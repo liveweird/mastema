@@ -57,6 +57,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.
 - Jolt's boxes are 1 mm smaller on every side than `FakeWorld`'s, so that a touch does not block sight.
 - Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch.
+- `jolt-world.ts` and `packages/sim/src/testing/fake-world.ts` also run in plain Node (`apps/game/scripts/physics-probe.mjs`), which cannot follow an import without a file extension. They take only types from the rest of `@mastema/sim`.
+- Do not put Jolt's cast settings back to their defaults: bodies then stick to walls (ADR 0004, "Sweeps").
 
 ## TypeScript is installed twice, on purpose
 In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/native` is TypeScript 7. `tsc` is TypeScript 7 and compiles. ESLint needs the compiler API, which TypeScript 7 no longer ships, so it parses with TypeScript 6. Do not "fix" the alias, merge the two or upgrade one alone. See ADR 0002.
