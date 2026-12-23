@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mastema/sim": "0.0.0",
+    "jolt-physics": "1.1.2",
     "playcanvas": "2.25.0"
   }
 }
