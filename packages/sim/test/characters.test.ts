@@ -80,6 +80,31 @@ describe('a new simulation', () => {
     );
   });
 
+  it('does not notice when the rules or a light source are changed afterwards', () => {
+    const run = (change: boolean) => {
+      const rules = structuredClone(RULES);
+      const light = structuredClone(source());
+      const sim = createSim({
+        seed: 1,
+        world: open,
+        lights: [{ source: light, position: { x: 0, y: 1, z: 0 } }],
+        rules,
+        // Running at 60 degrees from the facing: too far for a run.
+        characters: [spawn(WARRIOR, 0, 0, 0)],
+      });
+      if (change) {
+        Object.assign(rules.combat, { runAngle: 90 });
+        Object.assign(light, { brightness: 0 });
+      }
+      for (let tick = 0; tick < 5; tick++) {
+        step(sim, [{ kind: 'move', character: 0, x: 0.5, z: Math.sqrt(0.75), pace: 'run' }]);
+      }
+      return { position: sim.characters[0]?.position, brightness: sim.lights[0]?.brightness };
+    };
+
+    expect(run(true)).toEqual(run(false));
+  });
+
   it('answers the light level from its own world', () => {
     const lights = [{ source: source(), position: { x: 0, y: 1, z: 0 } }];
     const behind = { x: 3, y: 1, z: 0 };
@@ -113,6 +138,21 @@ describe('a command', () => {
     step(sim, [{ kind: 'guard', character: 0, up: false }]);
     expect(intent(sim)?.guard).toBe(false);
   });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    'to move by %s is to stand, also when it comes back from a file',
+    (nowhere) => {
+      const command: Command = { kind: 'move', character: 0, x: nowhere, z: 1, pace: 'walk' };
+      const live = two();
+      const replayed = two();
+
+      step(live, [command]);
+      step(replayed, [JSON.parse(JSON.stringify(command)) as Command]);
+
+      expect(intent(live)?.move).toEqual({ x: 0, z: 0 });
+      expect(intent(replayed)?.move).toEqual({ x: 0, z: 0 });
+    },
+  );
 
   it('counts the last of its kind given on a tick', () => {
     const sim = two();

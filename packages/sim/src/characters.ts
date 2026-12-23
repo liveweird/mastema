@@ -68,7 +68,7 @@ export interface RunningCharacter extends SimCharacter {
 }
 
 /** A copy of plain data, so that nothing outside can change what a run holds. */
-function copy<T>(value: T): T {
+export function copyOf<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
@@ -76,9 +76,9 @@ export function createCharacter(spawn: CharacterSpawn, id: number): RunningChara
   const { x, y, z } = spawn.position;
   return {
     id,
-    stats: copy(spawn.character),
-    skills: copy(spawn.skills),
-    personality: copy(spawn.personality),
+    stats: copyOf(spawn.character),
+    skills: copyOf(spawn.skills),
+    personality: copyOf(spawn.personality),
     control: spawn.control,
     position: { x, y, z },
     facing: { x: cosDegrees(spawn.facing), z: sinDegrees(spawn.facing) },

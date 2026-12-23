@@ -80,7 +80,7 @@ function addValue(hash: number, value: unknown): number {
 /**
  * A whole number of 32 bits that stands for the state of the run: the tick, the lights, the
  * characters and what combat, senses and brains keep. Two runs that differ in any of it give, in all
- * likelihood, different numbers. Content, the world and the events of the tick are left out.
+ * likelihood, different numbers. The world, the rules and the events of the tick are left out.
  */
 export function hashSim(sim: Sim): number {
   const { tick, lights, characters, combat, senses, brains } = sim as RunningSim;

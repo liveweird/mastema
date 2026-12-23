@@ -35,7 +35,12 @@ export function applyCommand(sim: RunningSim, command: Command): void {
   switch (command.kind) {
     case 'move':
       intent.pace = command.pace;
-      if (!unitOf(command.x, command.z, intent.move)) {
+      // JSON turns what is no number into null, which would replay as a direction.
+      if (
+        !Number.isFinite(command.x) ||
+        !Number.isFinite(command.z) ||
+        !unitOf(command.x, command.z, intent.move)
+      ) {
         intent.move.x = 0;
         intent.move.z = 0;
       }

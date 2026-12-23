@@ -4,6 +4,7 @@ import type { CombatRules, LightSource, SensesRules } from '@mastema/contracts';
 import { type Brain, createBrains, stepBrains } from './brain';
 import {
   type CharacterSpawn,
+  copyOf,
   createCharacter,
   type RunningCharacter,
   type SimCharacter,
@@ -96,7 +97,8 @@ export interface RunningSim extends Sim {
 }
 
 /**
- * The same seed, setup and commands give the same run, tick for tick. It throws when a character
+ * The same seed, setup and commands give the same run, tick for tick. The setup is copied, so that
+ * a number changed afterwards waits for the next run. It throws when a character
  * would start within 1 cm of a box or of another character.
  */
 export function createSim(options: SimOptions): Sim {
@@ -107,11 +109,11 @@ export function createSim(options: SimOptions): Sim {
   const sim: RunningSim = {
     tick: 0,
     world,
-    rules,
+    rules: rules && copyOf(rules),
     lights: options.lights.map(({ source, position: { x, y, z }, lit = true }) => {
       const flicker = createFlicker(seeds.next() * SEED_RANGE);
       const brightness = lit ? flickeredBrightness(source, flicker) : 0;
-      return { source, position: { x, y, z }, lit, brightness, flicker };
+      return { source: copyOf(source), position: { x, y, z }, lit, brightness, flicker };
     }),
     characters,
     events: [],
