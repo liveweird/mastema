@@ -65,9 +65,10 @@ export function flickeredBrightness(source: LightSource, flicker: Flicker): numb
 
 /**
  * The light level at a point, from 0 (dark) to 1 (fully lit). Each light in reach and in line of
- * sight adds `brightness × (1 − (d/reach)²)²`, where `d` is its distance from the point.
+ * sight adds `brightness × (1 − (d/reach)²)²`, where `d` is its distance from the point. A test may
+ * ask it of another world than the simulation's own.
  */
-export function lightLevelAt(sim: Sim, point: Point, world: IWorldQuery): number {
+export function lightLevelAt(sim: Sim, point: Point, world: IWorldQuery = sim.world): number {
   let level = 0;
   for (const { source, position, brightness } of sim.lights) {
     const dx = point.x - position.x;

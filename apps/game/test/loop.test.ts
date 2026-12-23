@@ -1,5 +1,6 @@
 import type { LightSource } from '@mastema/contracts';
 import { createSim, step } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -19,7 +20,11 @@ const FLAME: LightSource = {
 };
 
 const newSim = () =>
-  createSim({ seed: 5, lights: [{ source: FLAME, position: { x: 0, y: 0, z: 0 } }] });
+  createSim({
+    seed: 5,
+    world: new FakeWorld([]),
+    lights: [{ source: FLAME, position: { x: 0, y: 0, z: 0 } }],
+  });
 
 describe('the accumulator', () => {
   it('gives one tick for a frame of a sixtieth of a second', () => {

@@ -1,0 +1,81 @@
+# The simulation
+
+The rules of the game are in `packages/sim`. It knows nothing of the screen. The game, the tests and, later, the bot use it in the same way.
+
+## Building and stepping
+
+`createSim({ seed, world, lights, rules, characters })` builds a run. `step(sim, commands)` moves it on by one tick. Only `step` changes it, and it changes it in place.
+
+| Part of a `Sim` | What it holds |
+|---|---|
+| `tick` | Whole ticks since the start. |
+| `world` | The world query it was built with. |
+| `lights` | The lights, in the order given. See [light](light.md). |
+| `characters` | The characters, in the order given. A character's id is its place. |
+| `events` | What happened in the last tick. |
+
+Nobody is added or removed during a run. The dead stay where they fell and are flagged.
+
+Each character gets its own copy of its numbers, so that wounds and effects can change them later. `createSim` refuses a character that would start within 1 cm of a box or of another character.
+
+`rules` are the numbers of `content/combat` and `content/senses`. A simulation with characters needs them.
+
+## The order within a tick
+
+1. The events are emptied, and every noise.
+2. Flames flicker.
+3. Brains give their commands.
+4. The commands are taken: first the brains', then the caller's, which therefore win.
+5. Actions and timers.
+6. Movement.
+7. All hits of the tick are collected and then resolved together.
+8. Senses.
+9. Energy.
+10. Outcome.
+
+So a guard raised or a dodge started on the tick of a hit still counts.
+
+Steps 3, 5 and 7 to 10 are in `brain/`, `combat/` and `senses/`. Until slices 4 to 7 fill them, only the senses do anything: everyone notices everyone. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
+
+## Commands
+
+A command states what one character wants.
+
+| Command | Says | Holds |
+|---|---|---|
+| `move` | A direction on the floor and a pace: sneak, walk or run. A direction of 0, 0 stands. | Until the next `move`. |
+| `aim` | A point on the floor to turn to. | Until the next `aim`. |
+| `guard` | Up or down. | Until the next `guard`. |
+| `use` | A skill. | Asks once. |
+| `dodge` | | Asks once. |
+
+Only the newest `use` or `dodge` is kept, with the tick it came.
+
+## Events
+
+The picture, the sound and the tests read `sim.events` after every tick. The next tick empties the same list and fills it again. The kinds are those that `content/feel` answers. Nothing gives one until slice 4.
+
+## Turning and walking
+
+Characters move one after another, in the order of their ids.
+
+- **Turning.** A character turns towards its aim by no more than its turning speed allows. It turns before it moves.
+- **Pace.** It moves at the speed of its pace. It runs only when the way it moves is within the run angle, 45 degrees, of where it faces. Otherwise it walks.
+- **Sweeping.** The body is swept along the move by the world query, which answers with exact arithmetic (`sweep.ts`, [ADR 0004](../adr/0004-physics-engine.md)). It is swept grown by 1 cm. So it stays 1 cm clear of every box, square to the surface, at whatever angle it comes.
+- **Sliding.** What it meets takes away the part of the move that goes into it. The rest goes along the surface. There are at most 3 sweeps in a tick.
+- **Never back.** A slide that would turn back on the move ends it. So a body rests in a corner and does not shake.
+- **Others.** Another living character stops a body just as a box does, 1 cm short. A body slides round it. Nobody is pushed. Where two move into the same space, the lower id gets it.
+- **The dead** do not move and are not in anyone's way.
+
+## Noise
+
+A character's noise is how far the loudest thing it did this tick carries. Walking sets it from the pace. One who stands, or who is held where it is, makes the noise of standing.
+
+## Replay
+
+The same build, setup and commands give the same run, tick for tick.
+
+- **Chance.** The seed gives each light a generator of its own. A second root, half the generator's cycle away, gives each character one. So a new character never changes a flame.
+- **Arithmetic only.** Code in `packages/*/src` adds, subtracts, multiplies, divides and takes `Math.sqrt`. The other functions of `Math`, and `**`, may give different last bits in different engines. Lint refuses them. `angles.ts` gives sines and cosines.
+- **The hash.** `hashSim` turns the state into one number of 32 bits: the tick, the lights, the characters and what combat, senses and brains keep. It reads every key, so new state is counted without being named. It throws on what it cannot read, such as a `Map`. Content, the world and the events are left out. It does not tell -0 from 0, for a command written to a file loses the sign.
+- **The rules version.** `RULES_VERSION` goes up with every change that makes the same setup and commands run differently. A recording of another version is not replayed. Changing `content/` does not raise it: a recording holds its own numbers. Until the first recording is kept, in slice 8, it stays at 1.

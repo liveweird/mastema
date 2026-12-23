@@ -9,6 +9,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Tick** | One step of the simulation: 1/60 of a second, whatever the frame rate. All durations in the simulation are whole ticks. |
 | **Frame** | One drawn image. A frame may show no new tick, one or several. |
 | **Run** | One play of a dungeon, from entering it to death or escape. A run only goes forward. |
+| **Event** | One thing that happened in a tick, such as a hit. The simulation gives them, the game reads them. |
+| **Hash** | One number that stands for the whole state of a run, to tell that two runs are the same. |
+| **Rules version** | A number that goes up whenever the same setup and commands would run differently. |
 | **Seed** | The number all chance in a run comes from. The same seed and the same inputs give the same run. |
 | **Contract** | A JSON Schema in `contracts/`, with the TypeScript type generated from it. It says what a kind of data looks like. |
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
@@ -31,6 +34,11 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Side** | Which group a character fights for. Characters of different sides are enemies. |
 | **Spawn** | Where a character starts in a room, which way it faces and who controls it: the player or a brain. |
 | **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
+| **Command** | What a character is told to do: move, aim, guard, use a skill or dodge. The player, a brain and the bot act only through these. |
+| **Aim** | The point on the floor that a character turns to. |
+| **Pace** | How a character moves: sneaking, walking or running. |
+| **Slide** | What a body does with the part of its move that runs along what it met. |
+| **Noise** | How far the loudest thing a character did in a tick carries. |
 | **Brain** | What decides the commands of a character that no player controls. |
 | **Personality** | The numbers a brain fights by, as content. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |

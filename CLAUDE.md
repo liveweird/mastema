@@ -35,6 +35,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 ## Simulation
 - All chance comes from the seeded generator (`packages/sim/src/rng.ts`). `step` runs 60 times a second: it changes state in place.
 - The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
+- One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently.
+- `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
+- A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
 - `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
 - Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
 - `fc.assert` returns a promise: `await` it.
