@@ -78,7 +78,7 @@ async function brightness(page: Page, picture: Buffer, spots: readonly Spot[]): 
 }
 
 test('boots a room lit by one torch on WebGPU', async ({ page }) => {
-  await page.goto('/?width=640&height=360&paused=1');
+  await page.goto('/?room=torch-room&width=640&height=360&paused=1');
   await page.waitForFunction(() => window.__mastema !== undefined);
 
   const run = await page.evaluate(async () => {
@@ -116,7 +116,7 @@ test('boots a room lit by one torch on WebGPU', async ({ page }) => {
 });
 
 test('computes the light in the simulation: bright, dim and none', async ({ page }) => {
-  const game = await openGame(page, 'width=320&height=180&paused=1&seed=1');
+  const game = await openGame(page, 'room=torch-room&width=320&height=180&paused=1&seed=1');
   await game.evaluate((hook) => hook.frame(1));
 
   const [beside, farCorner, behindThePillar] = await levels(game);
@@ -128,7 +128,7 @@ test('computes the light in the simulation: bright, dim and none', async ({ page
 });
 
 test('shows a place that counts as half lit as half lit', async ({ page }) => {
-  const game = await openGame(page, 'width=640&height=360&paused=1&seed=1');
+  const game = await openGame(page, 'room=torch-room&width=640&height=360&paused=1&seed=1');
   await game.evaluate((hook) => hook.frame(120));
 
   const level = await game.evaluate(
@@ -147,7 +147,10 @@ test('shows a place that counts as half lit as half lit', async ({ page }) => {
 
 test('gives the same light for the same seed and tick after a reload', async ({ page }) => {
   const levelsAt = async (seed: number): Promise<number[]> => {
-    const game = await openGame(page, `width=320&height=180&paused=1&seed=${String(seed)}`);
+    const game = await openGame(
+      page,
+      `room=torch-room&width=320&height=180&paused=1&seed=${String(seed)}`,
+    );
     await game.evaluate((hook) => hook.frame(90));
     return levels(game);
   };
@@ -160,7 +163,7 @@ test('gives the same light for the same seed and tick after a reload', async ({ 
 
 test('draws the light of the tick it was asked for, in that very frame', async ({ page }) => {
   // The far corner is never fully lit, so its level follows the flicker.
-  const scout = await openGame(page, 'width=160&height=90&paused=1&seed=1');
+  const scout = await openGame(page, 'room=torch-room&width=160&height=90&paused=1&seed=1');
   const trace = await scout.evaluate(async (hook, [x, y, z]) => {
     const seen: number[] = [];
     for (let tick = 1; tick <= 90; tick++) {
@@ -173,7 +176,7 @@ test('draws the light of the tick it was asked for, in that very frame', async (
   const dimmest = trace.indexOf(Math.min(...trace.slice(0, 45))) + 1;
   const brightest = trace.indexOf(Math.max(...trace.slice(dimmest)), dimmest) + 1;
 
-  const game = await openGame(page, 'width=640&height=360&paused=1&seed=1');
+  const game = await openGame(page, 'room=torch-room&width=640&height=360&paused=1&seed=1');
   const pictureOf = async (tick: number): Promise<Buffer> => {
     await game.evaluate((hook, tick) => hook.frame(tick), tick);
     return page.locator('canvas').screenshot();
@@ -190,7 +193,7 @@ test('draws the light of the tick it was asked for, in that very frame', async (
 });
 
 test('draws only the frames it is asked for while paused', async ({ page }) => {
-  const game = await openGame(page, 'width=320&height=180&paused=1');
+  const game = await openGame(page, 'room=torch-room&width=320&height=180&paused=1');
 
   const drawn = await game.evaluate(async (hook) => {
     const first = hook.framesDrawn();
@@ -208,7 +211,7 @@ test('draws only the frames it is asked for while paused', async ({ page }) => {
 });
 
 test('refuses to go back to an earlier tick', async ({ page }) => {
-  const game = await openGame(page, 'width=320&height=180&paused=1');
+  const game = await openGame(page, 'room=torch-room&width=320&height=180&paused=1');
 
   const after = await game.evaluate(async (hook) => {
     await hook.frame(30);
@@ -227,11 +230,43 @@ test('refuses to go back to an earlier tick', async ({ page }) => {
 });
 
 test('keeps drawing, and the run keeps time, when it is not paused', async ({ page }) => {
-  await page.goto('/?width=320&height=180');
+  await page.goto('/?room=torch-room&width=320&height=180');
   await page.waitForFunction(() => {
     const game = window.__mastema;
     return game !== undefined && game.framesDrawn() >= 3 && game.tick >= 10;
   });
+});
+
+test('boots the duel room when the URL names none, lit at one end and dark at the other', async ({
+  page,
+}) => {
+  const game = await openGame(page, 'width=640&height=360&paused=1&seed=1');
+  await game.evaluate((hook) => hook.frame(1));
+
+  // The middle of each body where it starts.
+  const [atTheGoblin, atTheWarrior] = await game.evaluate((hook) => [
+    hook.lightLevelAt(-4, 0.6, -3.5),
+    hook.lightLevelAt(7, 0.9, 0),
+  ]);
+  expect(atTheGoblin).toBeGreaterThan(0.6);
+  expect(atTheWarrior).toBeLessThan(0.05);
+
+  // The floor where the goblin starts, and the floor in the middle of the picture, at the Warrior.
+  const picture = await page.locator('canvas').screenshot();
+  const [floorAtTheGoblin = 0, floorAtTheWarrior = 0] = await brightness(page, picture, [
+    { x: 0.3, y: 0.211 },
+    { x: 0.5, y: 0.5 },
+  ]);
+  expect(floorAtTheGoblin).toBeGreaterThan(40);
+  expect(floorAtTheWarrior).toBeLessThan(8);
+});
+
+test('boots the practice room, lit where the two stand', async ({ page }) => {
+  const game = await openGame(page, 'room=practice&width=320&height=180&paused=1');
+  await game.evaluate((hook) => hook.frame(1));
+
+  const level = await game.evaluate((hook) => hook.lightLevelAt(0, 0.9, 0));
+  expect(level).toBeGreaterThan(0.4);
 });
 
 // Without the fixture above: this one expects the page to report an error.
@@ -239,7 +274,7 @@ base('tells the player when the browser has no WebGPU', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'gpu', { value: undefined });
   });
-  await page.goto('/?width=320&height=180');
+  await page.goto('/?room=torch-room&width=320&height=180');
   await expect(page.getByRole('alert')).toHaveText('Mastema needs WebGPU: use a current Chrome');
 });
 
@@ -250,6 +285,6 @@ base('tells the player when the physics cannot start', async ({ page }) => {
       value: () => Promise.reject(new Error('No WebAssembly today')),
     });
   });
-  await page.goto('/?width=320&height=180');
+  await page.goto('/?room=torch-room&width=320&height=180');
   await expect(page.getByRole('alert')).toHaveText('Mastema could not start its physics');
 });

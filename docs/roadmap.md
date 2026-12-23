@@ -100,7 +100,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M0 Foundations (done, [plan](milestones/m0.md)):** repo, dev containers, `make` targets, schemas, docs. *Done when* a torch-lit room opens in the browser and `make check` passes.
   - **Speed test: passed on 2026-12-23.** A room with 8 shadow-casting flames and lit fog had to hold 60 fps at 1440p in Chrome, and held 120.
   - **First picture: done.** The game draws a lit room in headless Chromium, with WebGPU rendered in software in a container (`docs/adr/0003-rendering-in-headless-containers.md`).
-- **M1 The duel:** Warrior against one goblin in a grey test room, with dodge, block, parry and feint, plus enemy senses and scored decisions. *Done when* you find the fight fun; do not go on until it is.
+- **M1 The duel ([plan](milestones/m1.md)):** Warrior against one goblin in a grey test room, with dodge, block, parry and feint, plus enemy senses and scored decisions. *Done when* you find the fight fun; do not go on until it is.
 - **M2 The look:** the player's limited view, and one finished catacomb room showing all six light sources, with shadows, fog, final camera and walls that fade when they hide you. *Done when* you approve the style and it holds 60 fps at 1440p with 8 shadow-casting lights.
 - **M3 Wounds and groups:** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
 - **M4 Catacombs:** generate a room graph (main path, loops, side treasure), then place handmade rooms with stairs, galleries, pits and crypts on several heights, and place the lights. *Done when* 1,000 seeds all produce fully reachable dungeons.

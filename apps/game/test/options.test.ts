@@ -3,15 +3,22 @@ import { readOptions } from '../src/options';
 
 describe('readOptions', () => {
   it('draws at 1440p and runs when the URL says nothing', () => {
-    expect(readOptions('')).toEqual({ width: 2560, height: 1440, paused: false, seed: 1 });
+    expect(readOptions('')).toEqual({
+      width: 2560,
+      height: 1440,
+      paused: false,
+      seed: 1,
+      room: 'duel',
+    });
   });
 
-  it('takes the resolution, pause and seed from the URL', () => {
-    expect(readOptions('?width=640&height=360&paused=1&seed=42')).toEqual({
+  it('takes the resolution, pause, seed and room from the URL', () => {
+    expect(readOptions('?width=640&height=360&paused=1&seed=42&room=torch-room')).toEqual({
       width: 640,
       height: 360,
       paused: true,
       seed: 42,
+      room: 'torch-room',
     });
   });
 
@@ -29,6 +36,14 @@ describe('readOptions', () => {
 
   it.each(['0', '-640', '640.5', 'wide', ''])('ignores a width of "%s"', (width) => {
     expect(readOptions(`?width=${width}`).width).toBe(2560);
+  });
+
+  it.each(['duel', 'practice', 'torch-room'])('takes the room %s', (room) => {
+    expect(readOptions(`?room=${room}`).room).toBe(room);
+  });
+
+  it.each(['', 'cellar', 'Duel', 'constructor', '__proto__'])('ignores a room of "%s"', (room) => {
+    expect(readOptions(`?room=${room}`).room).toBe('duel');
   });
 
   it('stays running unless paused is 1', () => {

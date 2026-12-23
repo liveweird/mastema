@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Personality",
+  "description": "How a brain fights. A character that the player controls has one too, for when a brain takes over.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/utility"
+    },
+    {
+      "$ref": "#/definitions/dummy"
+    }
+  ],
+  "definitions": {
+    "utility": {
+      "title": "UtilityPersonality",
+      "description": "A brain that scores its options and picks among the best.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "brain",
+        "weights",
+        "reaction",
+        "decideEvery",
+        "randomness",
+        "parryShare",
+        "timingError",
+        "lapses",
+        "courage",
+        "keepDistance"
+      ],
+      "properties": {
+        "id": {
+          "description": "The name that other content and code use for this. The file has the same name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "brain": {
+          "description": "Which brain this is.",
+          "type": "string",
+          "enum": ["utility"]
+        },
+        "weights": {
+          "description": "How much each option counts.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approach",
+            "circle",
+            "retreat",
+            "attack",
+            "heavyAttack",
+            "interrupt",
+            "feint",
+            "block",
+            "dodge"
+          ],
+          "properties": {
+            "approach": {
+              "description": "The weight of coming nearer. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "circle": {
+              "description": "The weight of going round the enemy. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "retreat": {
+              "description": "The weight of backing away. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "attack": {
+              "description": "The weight of its fastest attack. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "heavyAttack": {
+              "description": "The weight of its hardest attack. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "interrupt": {
+              "description": "The weight of an attack that interrupts. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "feint": {
+              "description": "The weight of starting an attack to drop it. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "block": {
+              "description": "The weight of raising the guard. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "dodge": {
+              "description": "The weight of dodging. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          }
+        },
+        "reaction": {
+          "description": "How long ago what it acts on happened, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "decideEvery": {
+          "description": "How often it scores its options, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 2
+        },
+        "randomness": {
+          "description": "It picks among the options whose score is within this share of the best. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "parryShare": {
+          "description": "The share of blocks that it times as a parry. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "timingError": {
+          "description": "How far off its timed answers can be, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lapses": {
+          "description": "The share of threats that it does not answer. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "courage": {
+          "description": "The share of its health under which retreat gains weight. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "keepDistance": {
+          "description": "How far from its enemy it likes to stand, centre to centre, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      }
+    },
+    "dummy": {
+      "title": "DummyPersonality",
+      "description": "A brain that only repeats its attacks, and never moves or turns.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "brain", "everySeconds"],
+      "properties": {
+        "id": {
+          "description": "The name that other content and code use for this. The file has the same name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "brain": {
+          "description": "Which brain this is.",
+          "type": "string",
+          "enum": ["dummy"]
+        },
+        "everySeconds": {
+          "description": "How often it starts the next of its skills, in seconds.",
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 60
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "shield-bash",
+  "name": "Shield Bash",
+  "aim": { "kind": "target", "reach": 1.6, "arc": 60 },
+  "timing": "instant",
+  "windup": 0.25,
+  "active": 0.05,
+  "recovery": 0.45,
+  "energy": 20,
+  "damage": 6,
+  "guardCost": 10,
+  "stagger": 0.6,
+  "interrupts": true,
+  "cooldown": 4,
+  "walkShare": 0,
+  "leap": 0
+}

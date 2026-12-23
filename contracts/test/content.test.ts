@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -6,10 +6,18 @@ import { Ajv } from 'ajv';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const contracts = resolve(import.meta.dirname, '..');
+const content = resolve(contracts, '../content');
 
 /** Each folder of content/ and the schema that every file in it follows. */
 const SCHEMA_OF = {
+  characters: 'character',
+  combat: 'combat-rules',
+  feel: 'feel',
   'light-sources': 'light-source',
+  personalities: 'personality',
+  rooms: 'room',
+  senses: 'senses-rules',
+  skills: 'skill',
 };
 
 const ajv = new Ajv({ strict: true, allErrors: true });
@@ -18,13 +26,17 @@ async function readJson(path: string): Promise<unknown> {
   return JSON.parse(await readFile(path, 'utf8'));
 }
 
-const validators = new Map(
+const schemas = new Map(
   await Promise.all(
-    Object.entries(SCHEMA_OF).map(async ([folder, name]) => {
+    Object.values(SCHEMA_OF).map(async (name) => {
       const schema = await readJson(join(contracts, 'schemas', `${name}.schema.json`));
-      return [folder, ajv.compile(schema as object)] as const;
+      return [name, schema as object] as const;
     }),
   ),
+);
+
+const validators = new Map(
+  Object.entries(SCHEMA_OF).map(([folder, name]) => [folder, ajv.compile(schemas.get(name) ?? {})]),
 );
 
 /** Dot files, such as the .DS_Store that macOS leaves behind, are not content. */
@@ -70,54 +82,215 @@ async function contentProblems(root: string): Promise<string[]> {
   return problems;
 }
 
+/** Every part of a schema that is an object, with where it is. */
+function* parts(value: unknown, path: string): Generator<[string, Record<string, unknown>]> {
+  if (typeof value !== 'object' || value === null) return;
+  if (!Array.isArray(value)) yield [path, value as Record<string, unknown>];
+  for (const [key, inner] of Object.entries(value)) yield* parts(inner, `${path}/${key}`);
+}
+
+/**
+ * Where a schema leaves something open: an object that takes other keys or lets one be left out, a
+ * number without both its bounds, or a property that nothing describes.
+ */
+function schemaProblems(schema: unknown): string[] {
+  const problems: string[] = [];
+  for (const [path, part] of parts(schema, '#')) {
+    const { type, properties = {}, required, additionalProperties } = part;
+    if (type === 'object' && 'properties' in part) {
+      const keys = Object.keys(properties as object).sort();
+      const needed = Array.isArray(required) ? [...(required as string[])].sort() : [];
+      if (additionalProperties !== false) problems.push(`${path}: takes other keys`);
+      if (keys.join() !== needed.join()) problems.push(`${path}: not every key is required`);
+      for (const [key, property] of Object.entries(properties as Record<string, object>)) {
+        if (!('description' in property) && !('$ref' in property)) {
+          problems.push(`${path}/properties/${key}: has no description`);
+        }
+      }
+    }
+    if (type === 'number' || type === 'integer') {
+      if (typeof part['minimum'] !== 'number') problems.push(`${path}: has no minimum`);
+      if (typeof part['maximum'] !== 'number') problems.push(`${path}: has no maximum`);
+    }
+  }
+  return problems;
+}
+
 const temporary: string[] = [];
 
 afterEach(async () => {
   await Promise.all(temporary.splice(0).map((path) => rm(path, { recursive: true })));
 });
 
-/** A content folder holding `files`; a path ending in `/` is an empty folder. */
+/**
+ * A copy of content/ with `files` added. A path ending in `/` is a folder that is emptied; a path
+ * that starts with `-` is taken away.
+ */
 async function contentWith(files: Record<string, string>): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'content-'));
   temporary.push(root);
+  await cp(content, root, {
+    recursive: true,
+    filter: (source) => !source.includes('node_modules'),
+  });
   for (const [path, text] of Object.entries(files)) {
+    if (path.startsWith('-')) {
+      await rm(join(root, path.slice(1)), { recursive: true });
+      continue;
+    }
     const target = join(root, path);
+    if (path.endsWith('/')) await rm(target, { recursive: true });
     await mkdir(path.endsWith('/') ? target : dirname(target), { recursive: true });
     if (!path.endsWith('/')) await writeFile(target, text);
   }
   return root;
 }
 
-const invalidFixture = join(import.meta.dirname, 'fixtures/invalid-light-source.json');
+/** For each folder, the fixture that its schema rejects and every complaint about it. */
+const REJECTED: [string, string[]][] = [
+  [
+    'light-sources',
+    [
+      ': must NOT have additional properties {"additionalProperty":"warmth"}',
+      '/brightness: must be >= 0 {"comparison":">=","limit":0}',
+    ],
+  ],
+  [
+    'characters',
+    [
+      ': must NOT have additional properties {"additionalProperty":"mana"}',
+      `: must have required property 'hearing' {"missingProperty":"hearing"}`,
+      '/radius: must be >= 0.1 {"comparison":">=","limit":0.1}',
+      '/skills: must NOT have duplicate items (items ## 1 and 0 are identical) {"i":0,"j":1}',
+    ],
+  ],
+  [
+    'skills',
+    [
+      ': must NOT have additional properties {"additionalProperty":"mana"}',
+      '/timing: must be equal to one of the allowed values {"allowedValues":["instant","delayed"]}',
+      '/windup: must be >= 0.05 {"comparison":">=","limit":0.05}',
+    ],
+  ],
+  [
+    'combat',
+    [
+      ': must NOT have additional properties {"additionalProperty":"mana"}',
+      `: must have required property 'buffer' {"missingProperty":"buffer"}`,
+      '/commitmentShare: must be <= 1 {"comparison":"<=","limit":1}',
+    ],
+  ],
+  [
+    'senses',
+    [
+      ': must NOT have additional properties {"additionalProperty":"smell"}',
+      `/noise: must have required property 'fighting' {"missingProperty":"fighting"}`,
+      '/searchFor: must be >= 0 {"comparison":">=","limit":0}',
+    ],
+  ],
+  // A personality is one of two shapes, so the validator complains about both.
+  [
+    'personalities',
+    [
+      ...[
+        'weights',
+        'reaction',
+        'decideEvery',
+        'randomness',
+        'parryShare',
+        'timingError',
+        'lapses',
+        'courage',
+        'keepDistance',
+      ].map((key) => `: must have required property '${key}' {"missingProperty":"${key}"}`),
+      ': must NOT have additional properties {"additionalProperty":"everySeconds"}',
+      '/brain: must be equal to one of the allowed values {"allowedValues":["utility"]}',
+      '/everySeconds: must be >= 0.5 {"comparison":">=","limit":0.5}',
+      ': must match exactly one schema in oneOf {"passingSchemas":null}',
+    ],
+  ],
+  [
+    'rooms',
+    [
+      ': must NOT have additional properties {"additionalProperty":"roof"}',
+      '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall"]}',
+      '/spawns/1/facing: must be <= 360 {"comparison":"<=","limit":360}',
+    ],
+  ],
+  [
+    'feel',
+    [
+      `/events: must have required property 'ended' {"missingProperty":"ended"}`,
+      '/events/hit/pause: must be >= 0 {"comparison":">=","limit":0}',
+    ],
+  ],
+];
 
 describe('content', () => {
   it('follows its contracts', async () => {
-    expect(await contentProblems(resolve(contracts, '../content'))).toEqual([]);
+    expect(await contentProblems(content)).toEqual([]);
   });
 
-  it('cannot hold a negative brightness or an unknown key', async () => {
-    const text = await readFile(invalidFixture, 'utf8');
-    const root = await contentWith({ 'light-sources/bad.json': text });
+  it.each(REJECTED)('is rejected in %s, as the fixture shows', async (folder, expected) => {
+    const schema = SCHEMA_OF[folder as keyof typeof SCHEMA_OF];
+    const fixture = join(import.meta.dirname, `fixtures/invalid-${schema}.json`);
+    const root = await contentWith({ [`${folder}/bad.json`]: await readFile(fixture, 'utf8') });
 
-    expect(await contentProblems(root)).toEqual([
-      'light-sources/bad.json: must NOT have additional properties {"additionalProperty":"warmth"}',
-      'light-sources/bad.json/brightness: must be >= 0 {"comparison":">=","limit":0}',
-    ]);
+    expect((await contentProblems(root)).sort()).toEqual(
+      expected.map((problem) => `${folder}/bad.json${problem}`).sort(),
+    );
+  });
+
+  it('has a rejected fixture for every schema', () => {
+    expect(REJECTED.map(([folder]) => folder).sort()).toEqual(Object.keys(SCHEMA_OF).sort());
   });
 
   it('cannot have a folder or a file that no schema covers', async () => {
     const root = await contentWith({ 'monsters/rat.json': '{}', 'loose.json': '{}' });
 
     expect((await contentProblems(root)).sort()).toEqual([
-      'light-sources/: missing or empty folder',
       'loose.json: not a folder that has a schema, see SCHEMA_OF',
       'monsters: not a folder that has a schema, see SCHEMA_OF',
     ]);
   });
 
-  it('cannot have an empty folder', async () => {
-    const root = await contentWith({ 'light-sources/': '' });
+  it('cannot have an empty or a missing folder', async () => {
+    const root = await contentWith({ 'light-sources/': '', '-skills': '' });
 
-    expect(await contentProblems(root)).toEqual(['light-sources/: missing or empty folder']);
+    expect((await contentProblems(root)).sort()).toEqual([
+      'light-sources/: missing or empty folder',
+      'skills/: missing or empty folder',
+    ]);
+  });
+});
+
+describe('the schemas', () => {
+  it('cover every file in schemas/', async () => {
+    const files = await entries(join(contracts, 'schemas'));
+
+    expect(files.map(({ name }) => name).sort()).toEqual(
+      Object.values(SCHEMA_OF)
+        .map((name) => `${name}.schema.json`)
+        .sort(),
+    );
+  });
+
+  it.each([...schemas])('leave nothing open in %s', (_name, schema) => {
+    expect(schemaProblems(schema)).toEqual([]);
+  });
+
+  it('would be caught leaving something open', () => {
+    const open = {
+      type: 'object',
+      required: [],
+      properties: { size: { type: 'number', minimum: 0 } },
+    };
+
+    expect(schemaProblems(open)).toEqual([
+      '#: takes other keys',
+      '#: not every key is required',
+      '#/properties/size: has no description',
+      '#/properties/size: has no maximum',
+    ]);
   });
 });

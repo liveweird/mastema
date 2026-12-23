@@ -1,0 +1,30 @@
+{
+  "id": "broken-rules",
+  "commitmentShare": 1.5,
+  "rear": {
+    "arc": 120,
+    "damage": 1.5
+  },
+  "guard": {
+    "walkShare": 0.6,
+    "energyShare": 0.5,
+    "atLeast": 0.2,
+    "breakStagger": 1
+  },
+  "parry": {
+    "window": 0.2,
+    "rearm": 0.75,
+    "stagger": 1.2
+  },
+  "feint": {
+    "energy": 10,
+    "recovery": 0.15
+  },
+  "energy": {
+    "perSecond": 20,
+    "delay": 1
+  },
+  "runAngle": 45,
+  "targetRadius": 3,
+  "mana": 5
+}

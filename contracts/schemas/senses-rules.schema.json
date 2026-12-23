@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SensesRules",
+  "description": "The numbers of sight, hearing and awareness that are the same for every character.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "noise", "alertAfter", "searchAfter", "searchFor", "investigateAfter"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "noise": {
+      "description": "How far each noise carries to a listener of normal hearing, in metres.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standing", "sneaking", "walking", "running", "fighting"],
+      "properties": {
+        "standing": {
+          "description": "Standing still, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "sneaking": {
+          "description": "Sneaking, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "walking": {
+          "description": "Walking, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "running": {
+          "description": "Running, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "fighting": {
+          "description": "A windup, a hit or a block, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "alertAfter": {
+      "description": "How long a suspicious observer must see another to be alerted, in seconds.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "searchAfter": {
+      "description": "How long an alerted observer goes without contact before it searches, in seconds.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "searchFor": {
+      "description": "How long a searching observer looks about before it gives up, in seconds.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "investigateAfter": {
+      "description": "How long a suspicious observer looks before it goes to see, in seconds.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+    }
+  }
+}

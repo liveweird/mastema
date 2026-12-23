@@ -1,11 +1,14 @@
 // What `measure-physics.mjs` times. Node runs this file as it is; Chromium runs a bundle of it.
+import room from '../../../content/rooms/torch-room.json' with { type: 'json' };
 import { FakeWorld } from '../../../packages/sim/src/testing/fake-world.ts';
 import { createRng } from '../../../packages/sim/src/rng.ts';
-import { ROOM_BOXES } from '../src/scene/room-boxes.ts';
 import { createJoltWorld, loadJolt } from '../src/world/jolt-world.ts';
 
 const WARM_UP_BATCHES = 5;
 const BATCHES = 20;
+
+/** The room of ADR 0004's figures: M0's. */
+const ROOM_BOXES = room.boxes;
 
 const point = (x, y, z) => ({ x, y, z });
 

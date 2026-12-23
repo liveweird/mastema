@@ -1,0 +1,16 @@
+{
+  "id": "warrior",
+  "side": "adventurers",
+  "radius": 0.4,
+  "height": 1.8,
+  "eyeHeight": 1.6,
+  "health": 100,
+  "energy": 100,
+  "speed": { "sneak": 1.5, "walk": 3, "run": 5 },
+  "turnSpeed": 540,
+  "sight": { "cone": 120, "lit": 14, "dark": 6, "around": 2 },
+  "hearing": 1,
+  "guard": { "arc": 150, "costFactor": 1 },
+  "dodge": { "energy": 25, "distance": 3, "duration": 0.3, "invulnerable": 0.25, "recovery": 0.15 },
+  "skills": ["cleave", "shield-bash", "overhead-smash"]
+}

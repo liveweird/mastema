@@ -1,0 +1,17 @@
+{
+  "id": "goblin-lunge",
+  "name": "Lunge",
+  "aim": { "kind": "cone", "reach": 1.9, "arc": 40 },
+  "timing": "instant",
+  "windup": 0.6,
+  "active": 0.1,
+  "recovery": 0.6,
+  "energy": 25,
+  "damage": 22,
+  "guardCost": 30,
+  "stagger": 0.35,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0,
+  "leap": 2
+}

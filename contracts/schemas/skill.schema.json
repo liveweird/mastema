@@ -1,0 +1,170 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Skill",
+  "description": "Something a character does to hurt an enemy, such as Cleave.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "aim",
+    "timing",
+    "windup",
+    "active",
+    "recovery",
+    "energy",
+    "damage",
+    "guardCost",
+    "stagger",
+    "interrupts",
+    "cooldown",
+    "walkShare",
+    "leap"
+  ],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "description": "The name the player reads.",
+      "type": "string",
+      "minLength": 1
+    },
+    "aim": {
+      "description": "Where it lands.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/sector"
+        },
+        {
+          "$ref": "#/definitions/circle"
+        }
+      ]
+    },
+    "timing": {
+      "description": "instant: the area follows the facing until commitment. delayed: the area lies fixed on the floor from the first tick.",
+      "type": "string",
+      "enum": ["instant", "delayed"]
+    },
+    "windup": {
+      "description": "How long before it can hit, in seconds.",
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 5
+    },
+    "active": {
+      "description": "How long it can hit, in seconds.",
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 5
+    },
+    "recovery": {
+      "description": "How long after that before the character is free, in seconds.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "energy": {
+      "description": "The energy it costs, taken at commitment. No unit.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "damage": {
+      "description": "The health a hit takes. No unit.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "guardCost": {
+      "description": "The energy a blocked hit takes from the defender, before its own factor. No unit.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "stagger": {
+      "description": "How long a hit staggers, in seconds.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "interrupts": {
+      "description": "Whether it stops a committed attack.",
+      "type": "boolean"
+    },
+    "cooldown": {
+      "description": "How long before it can be used again, in seconds. 0 for no wait.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "walkShare": {
+      "description": "The share of its walking speed at which the character can still move while using it. No unit.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "leap": {
+      "description": "How far the character leaps forward in the active phase, in metres.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+    }
+  },
+  "definitions": {
+    "sector": {
+      "title": "SectorAim",
+      "description": "A part of a circle in front of the character, centred on its facing.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reach", "arc"],
+      "properties": {
+        "kind": {
+          "description": "cone: whatever is in it. target: it turns to the current target by itself.",
+          "type": "string",
+          "enum": ["cone", "target"]
+        },
+        "reach": {
+          "description": "From the centre of the attacker to the far edge of the area, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "arc": {
+          "description": "The whole angle of the area, in degrees.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 360
+        }
+      }
+    },
+    "circle": {
+      "title": "CircleAim",
+      "description": "A circle on the floor.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "radius", "range"],
+      "properties": {
+        "kind": {
+          "description": "A circle around the point aimed at.",
+          "type": "string",
+          "enum": ["circle"]
+        },
+        "radius": {
+          "description": "The radius of the area, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "range": {
+          "description": "The farthest the centre of the area can be from the centre of the attacker, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      }
+    }
+  }
+}

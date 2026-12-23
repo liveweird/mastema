@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. There is no playable game yet: so far one room, lit by one torch.
+**Status:** early development. There is no playable game yet: so far three rooms, lit by torches, with nobody in them.
 
 ![A dark stone room lit by a single torch](e2e/__screenshots__/torch-room.png)
 
@@ -10,7 +10,7 @@ You need Docker, Make and a current Chrome. Nothing else is installed on your ma
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180
+- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` or `?room=torch-room`
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests

@@ -21,12 +21,14 @@
     "brightness": {
       "description": "Light level at the source. No unit: 1 is fully lit.",
       "type": "number",
-      "minimum": 0
+      "minimum": 0,
+      "maximum": 10
     },
     "reach": {
       "description": "How far the light goes, in metres.",
       "type": "number",
-      "exclusiveMinimum": 0
+      "minimum": 0.1,
+      "maximum": 100
     },
     "flicker": {
       "description": "How the brightness wavers.",

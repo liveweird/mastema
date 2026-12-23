@@ -1,18 +1,19 @@
+import type { Room, RoomBox } from '@mastema/contracts';
 import { createSim, lightLevelAt } from '@mastema/sim';
 import * as pc from 'playcanvas';
-import { TORCH } from './content';
+import { entry, LIGHT_SOURCES, ROOMS } from './content';
 import { createDebugHook } from './debug-hook';
 import { createUpdate, stepTo } from './loop';
 import type { Options } from './options';
 import { createGpu } from './render/device';
 import { fadeAsSimulated } from './render/lights';
+import { placeCamera } from './render/camera';
 import { buildRoom } from './scene/room';
-import { ROOM_BOXES, TORCH_POSITION } from './scene/room-boxes';
 import { createJoltWorld, type JoltWorld } from './world/jolt-world';
 
-async function createPhysics(): Promise<JoltWorld> {
+async function createPhysics(boxes: readonly RoomBox[]): Promise<JoltWorld> {
   try {
-    return await createJoltWorld(ROOM_BOXES);
+    return await createJoltWorld(boxes);
   } catch (cause) {
     // Jolt's own message would mean nothing to the player.
     throw new Error('Mastema could not start its physics', { cause });
@@ -21,11 +22,16 @@ async function createPhysics(): Promise<JoltWorld> {
 
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
+  const room: Room = entry(ROOMS, options.room);
   // Both are needed before the first tick and the first frame.
-  const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics()]);
+  const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(room.boxes)]);
   const sim = createSim({
     seed: options.seed,
-    lights: [{ source: TORCH, position: TORCH_POSITION }],
+    lights: room.lights.map(({ source, position, lit }) => ({
+      source: entry(LIGHT_SOURCES, source),
+      position,
+      lit,
+    })),
   });
 
   const setup = new pc.AppOptions();
@@ -51,7 +57,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   lighting.shadowType = pc.SHADOW_PCF3_32F;
   lighting.shadowAtlasResolution = 2048;
 
-  const followSim = buildRoom(app, sim.lights);
+  const followSim = buildRoom(app, room, sim.lights);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -60,8 +66,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     nearClip: 1,
     farClip: 60,
   });
-  camera.setLocalPosition(12, 16, 16);
-  camera.lookAt(-0.6, 0, -0.5);
+  placeCamera(camera, room);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
 

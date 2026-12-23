@@ -42,19 +42,21 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 
 ## Contracts and content
 - Change the schema in `contracts/schemas/` first, then run `make contracts` and commit the result. Never edit `contracts/src/generated/`. Export a new type from `contracts/src/index.ts`.
-- State each unit in the schema descriptions.
+- State each unit in the schema descriptions. Every key is required, nothing else is allowed, and every number has a `minimum` and a `maximum`.
+- Every number of the game has one home, in `content/`. Import a new file in `apps/game/src/content.ts`, the one door to content.
 - Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/test/content.test.ts`.
 
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
-- Something that is only drawn, such as the torch stand, is not in `ROOM_BOXES` and casts no shadow. The picture then agrees with the light level.
+- Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
+- Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture must not change.
 - `window.__mastema.frame(tick)` steps to that tick and draws it. A run only goes forward: reload to start again.
 
 ## Physics
 - Jolt answers the simulation's questions about the world, in `apps/game/src/world/jolt-world.ts` (ADR 0004). That file imports no PlayCanvas, so tests run it in Node.
 - Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.
 - Jolt's boxes are 1 mm smaller on every side than `FakeWorld`'s, so that a touch does not block sight.
-- Blocks that meet must overlap. Sight and light slip along the plane between blocks that only touch.
+- Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch.
 
 ## TypeScript is installed twice, on purpose
 In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/native` is TypeScript 7. `tsc` is TypeScript 7 and compiles. ESLint needs the compiler API, which TypeScript 7 no longer ships, so it parses with TypeScript 6. Do not "fix" the alias, merge the two or upgrade one alone. See ADR 0002.

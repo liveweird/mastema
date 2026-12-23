@@ -1,4 +1,6 @@
-/** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&seed=7`. */
+import { ROOMS } from './content';
+
+/** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&seed=7&room=practice`. */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
   readonly width: number;
@@ -7,10 +9,15 @@ export interface Options {
   readonly paused: boolean;
   /** The seed of the run: the same seed and tick give the same light. */
   readonly seed: number;
+  /** The room to play, as named in content/rooms/. */
+  readonly room: string;
 }
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
 const LARGEST_SEED = 0xffff_ffff;
+
+/** The room of a URL that names none, or one that content does not have. */
+const DEFAULT_ROOM = 'duel';
 
 export function readOptions(query: string): Options {
   const params = new URLSearchParams(query);
@@ -19,10 +26,12 @@ export function readOptions(query: string): Options {
     return Number.isInteger(value) && value > 0 ? value : fallback;
   };
   const seed = params.get('seed') ?? '';
+  const room = params.get('room') ?? '';
   return {
     width: pixels('width', 2560),
     height: pixels('height', 1440),
     paused: params.get('paused') === '1',
     seed: /^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1,
+    room: Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM,
   };
 }

@@ -1,0 +1,17 @@
+{
+  "id": "overhead-smash",
+  "name": "Overhead Smash",
+  "aim": { "kind": "circle", "radius": 1.4, "range": 2.2 },
+  "timing": "delayed",
+  "windup": 0.9,
+  "active": 0.05,
+  "recovery": 0.7,
+  "energy": 30,
+  "damage": 45,
+  "guardCost": 50,
+  "stagger": 0.6,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0,
+  "leap": 0
+}
