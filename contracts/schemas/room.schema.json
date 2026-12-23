@@ -1,0 +1,209 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Room",
+  "description": "A place to fight in: what stands in it, what lights it and who starts where. y is up and the floor is at height 0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "boxes", "lights", "spawns"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "boxes": {
+      "description": "The solid boxes, with their faces square to the axes. Boxes that meet overlap.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/box"
+      }
+    },
+    "lights": {
+      "description": "The lights. Their order decides how each one flickers.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/light"
+      }
+    },
+    "spawns": {
+      "description": "Who starts in the room. A character's id in a run is its place in this list.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/spawn"
+      }
+    }
+  },
+  "definitions": {
+    "box": {
+      "title": "RoomBox",
+      "description": "A solid box.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stone", "centre", "size"],
+      "properties": {
+        "stone": {
+          "description": "What it is drawn as.",
+          "type": "string",
+          "enum": ["floor", "wall"]
+        },
+        "centre": {
+          "description": "The middle of the box, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "size": {
+          "description": "The whole length of the box along each axis, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "The whole length along x, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "y": {
+              "description": "The whole length along y, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "z": {
+              "description": "The whole length along z, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "title": "RoomLight",
+      "description": "A light in the room.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "position", "lit", "mount"],
+      "properties": {
+        "source": {
+          "description": "The id of its light source.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where the flame is, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "lit": {
+          "description": "Whether it burns at the start.",
+          "type": "boolean"
+        },
+        "mount": {
+          "description": "What holds it up in the picture.",
+          "type": "string",
+          "enum": ["stand", "wall"]
+        }
+      }
+    },
+    "spawn": {
+      "title": "Spawn",
+      "description": "Where a character starts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character", "control", "personality", "position", "facing"],
+      "properties": {
+        "character": {
+          "description": "The id of the character.",
+          "type": "string",
+          "minLength": 1
+        },
+        "control": {
+          "description": "Who decides what it does.",
+          "type": "string",
+          "enum": ["player", "brain"]
+        },
+        "personality": {
+          "description": "The id of the personality that a brain uses for it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where its feet are, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "facing": {
+          "description": "Where it looks, in degrees seen from above: 0 along +x, 90 along +z, 180 along −x, 270 along −z.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        }
+      }
+    }
+  }
+}

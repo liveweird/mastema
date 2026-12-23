@@ -1,0 +1,69 @@
+{
+  "id": "broken-feel",
+  "shake": {
+    "maxOffset": 0.25,
+    "fade": 0.5
+  },
+  "events": {
+    "skillStarted": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "committed": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "feinted": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "hit": {
+      "pause": -0.1,
+      "trauma": 0.5,
+      "flash": 0.1
+    },
+    "blocked": {
+      "pause": 0.03,
+      "trauma": 0.2,
+      "flash": 0.1
+    },
+    "parried": {
+      "pause": 0.12,
+      "trauma": 0.4,
+      "flash": 0.1
+    },
+    "guardBroken": {
+      "pause": 0.12,
+      "trauma": 0.6,
+      "flash": 0.1
+    },
+    "dodged": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "staggered": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "refused": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "noticed": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "died": {
+      "pause": 0.25,
+      "trauma": 1,
+      "flash": 0.1
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "broken-senses",
+  "noise": {
+    "standing": 0,
+    "sneaking": 2,
+    "walking": 6,
+    "running": 12
+  },
+  "alertAfter": 0.5,
+  "searchAfter": 1.5,
+  "searchFor": -1,
+  "investigateAfter": 1,
+  "smell": 5
+}

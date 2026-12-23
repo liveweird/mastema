@@ -1,0 +1,23 @@
+{
+  "id": "average-player",
+  "brain": "utility",
+  "weights": {
+    "approach": 1,
+    "circle": 1,
+    "retreat": 1,
+    "attack": 1,
+    "heavyAttack": 1,
+    "interrupt": 1,
+    "feint": 1,
+    "block": 1,
+    "dodge": 1
+  },
+  "reaction": 0.28,
+  "decideEvery": 0.2,
+  "randomness": 0.1,
+  "parryShare": 0.25,
+  "timingError": 0.06,
+  "lapses": 0.1,
+  "courage": 0.4,
+  "keepDistance": 1.6
+}

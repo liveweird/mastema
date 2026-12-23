@@ -13,6 +13,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Contract** | A JSON Schema in `contracts/`, with the TypeScript type generated from it. It says what a kind of data looks like. |
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
+| **Room** | A place to fight in, as content: its boxes, its lights and its spawns. |
+| **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
+| **Parapet** | A low wall. It stops a body, and the camera looks over it. |
+| **Mount** | What holds a light up in the picture: a stand on the floor or an arm from a wall. |
 | **World query** | A question the simulation asks about the world, such as whether one point has a line of sight to another. The physics engine answers it in the game, a simple stand-in in the tests. |
 | **Line of sight** | Nothing solid stands on the straight line between two points. |
 | **Light source** | Anything that gives light: a torch, a brazier, glowing fungus, a rune. |
@@ -20,3 +24,19 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Reach** | The distance, in metres, at which a light source no longer gives any light. |
 | **Flicker** | How a flame's brightness wavers. |
 | **Light level** | How bright a point is, from 0 (dark) to 1 (fully lit). It decides what can be seen there. See [light](design/light.md). |
+| **Character** | Someone who fights, such as the Warrior or a goblin skirmisher: a body and its skills. |
+| **Side** | Which group a character fights for. Characters of different sides are enemies. |
+| **Spawn** | Where a character starts in a room, which way it faces and who controls it: the player or a brain. |
+| **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
+| **Brain** | What decides the commands of a character that no player controls. |
+| **Personality** | The numbers a brain fights by, as content. |
+| **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
+| **Skill** | Something a character does to hurt an enemy, such as Cleave. |
+| **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
+| **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
+| **Guard** | What a character raises to take a hit on energy instead of health. |
+| **Parry** | A hit that meets a guard just raised: it costs nothing and staggers the attacker. |
+| **Dodge** | A quick step during which no hit lands. |
+| **Feint** | Dropping an attack before commitment. |
+| **Stagger** | A time in which a character can do nothing. |
+| **Feel** | What the game adds for the player to feel an event: hit pause, camera shake and flashes. |

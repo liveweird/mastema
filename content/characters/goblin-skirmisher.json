@@ -1,0 +1,22 @@
+{
+  "id": "goblin-skirmisher",
+  "side": "greenskins",
+  "radius": 0.3,
+  "height": 1.2,
+  "eyeHeight": 1.05,
+  "health": 60,
+  "energy": 70,
+  "speed": { "sneak": 1.8, "walk": 3.4, "run": 5.6 },
+  "turnSpeed": 720,
+  "sight": { "cone": 110, "lit": 14, "dark": 6, "around": 2 },
+  "hearing": 1.3,
+  "guard": { "arc": 120, "costFactor": 1.5 },
+  "dodge": {
+    "energy": 25,
+    "distance": 2.5,
+    "duration": 0.3,
+    "invulnerable": 0.25,
+    "recovery": 0.15
+  },
+  "skills": ["goblin-stab", "goblin-lunge"]
+}

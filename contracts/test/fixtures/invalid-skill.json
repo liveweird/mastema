@@ -1,0 +1,22 @@
+{
+  "id": "broken-skill",
+  "name": "Cleave",
+  "aim": {
+    "kind": "cone",
+    "reach": 2.2,
+    "arc": 100
+  },
+  "timing": "charged",
+  "windup": 0,
+  "active": 0.1,
+  "recovery": 0.4,
+  "energy": 15,
+  "damage": 20,
+  "guardCost": 20,
+  "stagger": 0.25,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0.3,
+  "leap": 0,
+  "mana": 5
+}

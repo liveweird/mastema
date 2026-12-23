@@ -1,0 +1,17 @@
+{
+  "id": "goblin-stab",
+  "name": "Stab",
+  "aim": { "kind": "cone", "reach": 1.7, "arc": 50 },
+  "timing": "instant",
+  "windup": 0.4,
+  "active": 0.05,
+  "recovery": 0.35,
+  "energy": 15,
+  "damage": 12,
+  "guardCost": 18,
+  "stagger": 0.2,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0.4,
+  "leap": 0
+}

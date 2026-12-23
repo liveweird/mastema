@@ -1,0 +1,142 @@
+{
+  "id": "duel",
+  "boxes": [
+    {
+      "stone": "floor",
+      "centre": {
+        "x": 0,
+        "y": -0.15,
+        "z": 0
+      },
+      "size": {
+        "x": 18.2,
+        "y": 0.3,
+        "z": 14.2
+      }
+    },
+    {
+      "stone": "wall",
+      "centre": {
+        "x": -9.5,
+        "y": 1.45,
+        "z": -0.45
+      },
+      "size": {
+        "x": 1,
+        "y": 3.1,
+        "z": 15.1
+      }
+    },
+    {
+      "stone": "wall",
+      "centre": {
+        "x": 0,
+        "y": 1.45,
+        "z": -7.5
+      },
+      "size": {
+        "x": 18.2,
+        "y": 3.1,
+        "z": 1
+      }
+    },
+    {
+      "stone": "wall",
+      "centre": {
+        "x": 9.2,
+        "y": 0.45,
+        "z": 0.15
+      },
+      "size": {
+        "x": 0.4,
+        "y": 1.1,
+        "z": 14.5
+      }
+    },
+    {
+      "stone": "wall",
+      "centre": {
+        "x": 0,
+        "y": 0.45,
+        "z": 7.2
+      },
+      "size": {
+        "x": 18.2,
+        "y": 1.1,
+        "z": 0.4
+      }
+    },
+    {
+      "stone": "wall",
+      "centre": {
+        "x": 1,
+        "y": 1.45,
+        "z": -1.5
+      },
+      "size": {
+        "x": 1.2,
+        "y": 3.1,
+        "z": 1.2
+      }
+    },
+    {
+      "stone": "wall",
+      "centre": {
+        "x": -2,
+        "y": 1.45,
+        "z": 3
+      },
+      "size": {
+        "x": 1.2,
+        "y": 3.1,
+        "z": 1.2
+      }
+    }
+  ],
+  "lights": [
+    {
+      "source": "torch",
+      "position": {
+        "x": -4,
+        "y": 2.2,
+        "z": -6.6
+      },
+      "lit": true,
+      "mount": "wall"
+    },
+    {
+      "source": "torch",
+      "position": {
+        "x": -8.6,
+        "y": 2.2,
+        "z": 2
+      },
+      "lit": true,
+      "mount": "wall"
+    }
+  ],
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": -3.5
+      },
+      "facing": 270
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { test } from './test';
 // The whole picture, compared with e2e/__screenshots__/torch-room.png. After an intended change to
 // the look, run `make e2e-update` and give the reason in the pull request.
 test('draws the torch-lit room as before', async ({ page }) => {
-  await page.goto('/?width=640&height=360&paused=1&seed=1');
+  await page.goto('/?width=640&height=360&paused=1&seed=1&room=torch-room');
   await page.waitForFunction(() => window.__mastema !== undefined);
   await page.evaluate(async () => {
     const hook = window.__mastema;

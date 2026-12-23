@@ -1,0 +1,190 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Feel",
+  "description": "How the game answers each thing that happens, for the player to feel it. The simulation knows none of this.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "shake", "events"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "shake": {
+      "description": "The camera shake.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxOffset", "fade"],
+      "properties": {
+        "maxOffset": {
+          "description": "The farthest the camera moves, at full trauma, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "fade": {
+          "description": "How long full trauma takes to fade away, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 5
+        }
+      }
+    },
+    "events": {
+      "description": "What each kind of event does.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skillStarted",
+        "committed",
+        "feinted",
+        "hit",
+        "blocked",
+        "parried",
+        "guardBroken",
+        "dodged",
+        "staggered",
+        "refused",
+        "noticed",
+        "died",
+        "ended"
+      ],
+      "properties": {
+        "skillStarted": {
+          "description": "When a skill starts.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "committed": {
+          "description": "When an attack is committed.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "feinted": {
+          "description": "When an attack is dropped.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "hit": {
+          "description": "When a hit lands.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "blocked": {
+          "description": "When a hit is blocked.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "parried": {
+          "description": "When a hit is parried.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "guardBroken": {
+          "description": "When a guard breaks.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "dodged": {
+          "description": "When a dodge starts.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "staggered": {
+          "description": "When a character is staggered.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "refused": {
+          "description": "When a skill cannot be used.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "noticed": {
+          "description": "When an observer changes its awareness.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "died": {
+          "description": "When a character dies.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "ended": {
+          "description": "When the fight ends, because one side has nobody left alive.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "definitions": {
+    "answer": {
+      "title": "Answer",
+      "description": "The answer to one kind of event.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pause", "trauma", "flash"],
+      "properties": {
+        "pause": {
+          "description": "How long the game holds still, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trauma": {
+          "description": "The trauma it adds to the camera shake, up to a total of 1. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "flash": {
+          "description": "How long the character that was struck flashes, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

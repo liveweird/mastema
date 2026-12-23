@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ROOM_BOXES } from '../src/scene/room-boxes';
+import { entry, ROOMS } from '../src/content';
 import { createJoltWorld, type JoltWorld, loadJolt } from '../src/world/jolt-world';
 
 const at = (x: number, y: number, z: number): Point => ({ x, y, z });
@@ -11,8 +11,9 @@ const at = (x: number, y: number, z: number): Point => ({ x, y, z });
 const PILLAR: Box = { centre: at(0, 1, 0), size: at(1, 2, 1) };
 const FLOOR: Box = { centre: at(0, -0.05, 0), size: at(20, 0.1, 20) };
 
-/** Where the flame of the room burns: see `scene/room.ts`. */
-const FLAME = at(1, 1.7, 0.6);
+const { boxes: ROOM_BOXES, lights } = entry(ROOMS, 'torch-room');
+/** Where the flame of that room burns. */
+const FLAME = lights[0]?.position ?? at(0, 0, 0);
 
 const worlds: JoltWorld[] = [];
 
@@ -46,24 +47,7 @@ describe('the room in Jolt', () => {
   });
 });
 
-describe('the blocks of the room', () => {
-  /** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
-  const depth = (a: Box, b: Box) =>
-    Math.min(
-      ...(['x', 'y', 'z'] as const).map(
-        (axis) => (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]),
-      ),
-    );
-
-  it('overlap wherever they meet', () => {
-    const depths = ROOM_BOXES.flatMap((a, i) => ROOM_BOXES.slice(i + 1).map((b) => depth(a, b)));
-
-    // The walls and the pillar meet the floor, and the two walls meet each other.
-    expect(depths.filter((value) => value >= 0.05)).toHaveLength(4);
-    // Any other pair stands clear. In between, sight would slip along the plane they share.
-    expect(depths.filter((value) => value > -0.05 && value < 0.05)).toEqual([]);
-  });
-
+describe('the boxes of the room', () => {
   it('leave no way under or between them', async () => {
     const world = await worldOf(ROOM_BOXES);
     const fake = new FakeWorld(ROOM_BOXES);

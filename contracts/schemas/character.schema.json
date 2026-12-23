@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Character",
+  "description": "Someone who fights, such as the Warrior: a body and what it can do.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "side",
+    "radius",
+    "height",
+    "eyeHeight",
+    "health",
+    "energy",
+    "speed",
+    "turnSpeed",
+    "sight",
+    "hearing",
+    "guard",
+    "dodge",
+    "skills"
+  ],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "side": {
+      "description": "Characters of different sides are enemies.",
+      "type": "string",
+      "enum": ["adventurers", "greenskins"]
+    },
+    "radius": {
+      "description": "The radius of the upright cylinder that is the body, in metres.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 2
+    },
+    "height": {
+      "description": "How tall the body is, in metres.",
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 4
+    },
+    "eyeHeight": {
+      "description": "How high the eyes are above the feet, in metres.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 4
+    },
+    "health": {
+      "description": "The most health, and the health at the start. No unit.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "energy": {
+      "description": "The most energy, and the energy at the start. No unit.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "speed": {
+      "description": "How fast it moves at each pace, in metres a second.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sneak", "walk", "run"],
+      "properties": {
+        "sneak": {
+          "description": "Sneaking, in metres a second.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "walk": {
+          "description": "Walking, in metres a second.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "run": {
+          "description": "Running, in metres a second.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 15
+        }
+      }
+    },
+    "turnSpeed": {
+      "description": "How fast it turns, in degrees a second.",
+      "type": "number",
+      "minimum": 30,
+      "maximum": 3600
+    },
+    "sight": {
+      "description": "What it can see.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cone", "lit", "dark", "around"],
+      "properties": {
+        "cone": {
+          "description": "The whole angle of the sight cone, in degrees, centred on the facing.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "lit": {
+          "description": "How far a fully lit body is seen inside the cone, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "dark": {
+          "description": "How far an unlit body is seen inside the cone, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "around": {
+          "description": "How near a body is seen on any side, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        }
+      }
+    },
+    "hearing": {
+      "description": "Multiplies the reach of every noise for this listener. No unit: 1 is normal.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "guard": {
+      "description": "Its raised guard.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arc", "costFactor"],
+      "properties": {
+        "arc": {
+          "description": "The whole angle in front that the guard covers, in degrees.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "costFactor": {
+          "description": "Multiplies the guard cost of a blocked skill. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "dodge": {
+      "description": "Its dodge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["energy", "distance", "duration", "invulnerable", "recovery"],
+      "properties": {
+        "energy": {
+          "description": "The energy a dodge costs. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "distance": {
+          "description": "How far a dodge covers, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "duration": {
+          "description": "How long the movement of a dodge takes, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 2
+        },
+        "invulnerable": {
+          "description": "How long no hit lands, from the start of the dodge, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "recovery": {
+          "description": "How long it cannot act after the movement, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      }
+    },
+    "skills": {
+      "description": "The skills it has, by id.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  }
+}
