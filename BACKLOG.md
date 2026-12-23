@@ -39,6 +39,15 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Glowing dungeon elements**, such as fungus.
 - [new] **Magical runes and inscriptions** that give off light.
 
+## Senses (0.1)
+
+Senses matter a great deal in this game and apply to the player and to enemies alike.
+
+- [new] **Range of sight.** What a character can see, limited by terrain, obstacles and the direction the character faces.
+- [new] **Range of hearing.** How far a character can hear, limited by terrain and obstacles.
+- [new] **No reaction without noticing.** Enemies do not react to a character they neither see nor hear.
+- [new] **Different senses per enemy type.** Each has its own sight and hearing.
+
 ## World and enemies (0.1)
 
 - [new] **Random dungeons.** Generated underground levels where you search for treasure and glory.
