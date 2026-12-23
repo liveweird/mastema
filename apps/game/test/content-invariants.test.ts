@@ -176,6 +176,28 @@ function levelsOver(room: Room, points: readonly Point[]): number[][] {
   return levels;
 }
 
+describe.each(Object.values(CHARACTERS))('the character $id', (character) => {
+  it('sees at least as far in the light as in the dark, and no less close around it', () => {
+    const { lit, dark, around } = character.sight;
+    expect(lit).toBeGreaterThanOrEqual(dark);
+    expect(dark).toBeGreaterThanOrEqual(around);
+  });
+
+  it('has its eyes within its body', () => {
+    expect(character.eyeHeight).toBeLessThanOrEqual(character.height);
+  });
+
+  it('is invulnerable for no longer than its dodge lasts', () => {
+    expect(character.dodge.invulnerable).toBeLessThanOrEqual(character.dodge.duration);
+  });
+
+  it('runs faster than it walks, and walks faster than it sneaks', () => {
+    const { sneak, walk, run } = character.speed;
+    expect(walk).toBeGreaterThan(sneak);
+    expect(run).toBeGreaterThan(walk);
+  });
+});
+
 describe('the duel room', () => {
   const room = entry(ROOMS, 'duel');
   const [warrior, goblin] = fighters(room);

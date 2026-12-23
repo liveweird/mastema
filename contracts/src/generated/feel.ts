@@ -74,7 +74,7 @@ export interface Feel {
      */
     died: Answer;
     /**
-     * When a skill ends.
+     * When the fight ends, because one side has nobody left alive.
      */
     ended: Answer;
   };

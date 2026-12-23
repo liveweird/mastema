@@ -148,7 +148,7 @@
           ]
         },
         "ended": {
-          "description": "When a skill ends.",
+          "description": "When the fight ends, because one side has nobody left alive.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

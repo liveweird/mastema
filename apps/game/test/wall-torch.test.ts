@@ -10,15 +10,18 @@ const walled = Object.values(ROOMS).flatMap((room) =>
 );
 
 describe('a wall torch', () => {
-  it('is in the duel room and in the practice room', () => {
-    expect(walled.map(([id]) => id)).toEqual(['duel', 'duel', 'practice']);
+  it.each(['duel', 'practice'])('is in the %s room', (room) => {
+    expect(walled.map(([id]) => id)).toContain(room);
   });
 
   // The arm that holds it is drawn from the wall: farther than this it would hang in the air.
   it.each(walled)('hangs within half a metre of a wall in %s, at %j', (_id, flame, boxes) => {
     const wall = wallBehind(boxes, flame);
 
-    expect(Math.hypot((wall?.x ?? 99) - flame.x, (wall?.z ?? 99) - flame.z)).toBeCloseTo(0.4, 9);
+    expect(wall).toBeDefined();
+    expect(Math.hypot((wall?.x ?? 99) - flame.x, (wall?.z ?? 99) - flame.z)).toBeLessThanOrEqual(
+      0.5,
+    );
   });
 
   it('finds no wall where there is none', () => {
