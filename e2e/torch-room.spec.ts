@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+import { test } from './test';
 
 // The whole picture, compared with e2e/__screenshots__/torch-room.png. After an intended change to
 // the look, run `make e2e-update` and give the reason in the pull request.
@@ -15,6 +17,7 @@ test('draws the torch-lit room as before', async ({ page }) => {
   await expect(page.locator('canvas')).toHaveScreenshot('torch-room.png', {
     // The default of 0.2 forgives a torch twice as bright, for the picture is nearly all dark.
     threshold: 0.02,
-    maxDiffPixelRatio: 0.01,
+    // Without the flame only 43 pixels differ, so a share of the picture would let it vanish.
+    maxDiffPixels: 10,
   });
 });
