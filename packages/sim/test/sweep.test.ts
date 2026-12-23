@@ -1,8 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { type Body, type Box, type Point, STEP, type SweepHit } from '../src';
-import { FakeWorld } from '../src/testing/fake-world';
+import { type Body, type Box, createSweep, type Point, STEP, type SweepHit } from '../src';
 
 const at = (x: number, y: number, z: number): Point => ({ x, y, z });
 /** A box by its ends along each axis. */
@@ -17,7 +16,7 @@ const BODY: Body = { radius: 0.4, height: 1.8 };
 /** What the sweep says, or `null` for a clear way. */
 function sweep(boxes: readonly Box[], from: Point, to: Point, body = BODY): SweepHit | null {
   const hit = { fraction: -1, normalX: 0, normalZ: 0 };
-  return new FakeWorld(boxes).sweep(body, from, to, hit) ? hit : null;
+  return createSweep(boxes)(body, from, to, hit) ? hit : null;
 }
 
 /** The distance on the floor from a point to a box's footprint: 0 inside it. */
@@ -29,11 +28,10 @@ function outside(x: number, z: number, { centre, size }: Box): number {
 
 /** Whether a body standing at `from` has the box level with it, so that it could meet it. */
 function level({ height }: Body, from: Point, { centre, size }: Box): boolean {
-  const foot = from.y + STEP;
-  return centre.y - size.y / 2 < foot + height && centre.y + size.y / 2 > foot;
+  return centre.y - size.y / 2 < from.y + height && centre.y + size.y / 2 > from.y + STEP;
 }
 
-describe('a swept body in the fake world', () => {
+describe('a swept body', () => {
   it('stops where it reaches a face, and says which way the face looks', () => {
     // The pillar's faces are 0.5 m out, and the body reaches 0.4 m from its middle.
     for (const [fromX, fromZ, normalX, normalZ] of [
@@ -74,7 +72,7 @@ describe('a swept body in the fake world', () => {
   it('leaves the hit as it was when the way is clear', () => {
     const hit = { fraction: 7, normalX: 8, normalZ: 9 };
 
-    expect(new FakeWorld([PILLAR]).sweep(BODY, at(-3, 0, 2), at(3, 0, 2), hit)).toBe(false);
+    expect(createSweep([PILLAR])(BODY, at(-3, 0, 2), at(3, 0, 2), hit)).toBe(false);
     expect(hit).toEqual({ fraction: 7, normalX: 8, normalZ: 9 });
   });
 
@@ -251,5 +249,49 @@ describe('over random moves', () => {
       }),
       PROPERTY,
     );
+  });
+
+  // Jolt failed this: a body that leaned into a wall by a hair ended up frozen to it (ADR 0004).
+  it('a body that walks almost along a wall can still step away', async () => {
+    const wall = box(at(-1, 0, -50), at(0, 3, 50));
+    const lean = fc
+      .tuple(fc.integer({ min: 1, max: 9999 }), fc.integer({ min: -15, max: -6 }))
+      .map(([digits, power]) => digits * 10 ** power);
+    let pressed = 0;
+    await fc.assert(
+      fc.property(
+        bodies,
+        lean,
+        fc.integer({ min: 0, max: 1000 }),
+        ({ radius, height }, into, gap) => {
+          const body = { radius, height };
+          const walk = createSweep([wall]);
+          const hit = { fraction: 1, normalX: 0, normalZ: 0 };
+          // Up to a micrometre from the wall.
+          let here = at(radius + gap * 1e-9, 0, -20);
+          for (let tick = 0; tick < 200; tick++) {
+            const to = at(here.x - 0.05 * into, 0, here.z + 0.05);
+            const stopped = walk(body, here, to, hit);
+            const share = stopped ? hit.fraction : 1;
+            // What is left of the move goes along the wall.
+            here = at(here.x + (to.x - here.x) * share, 0, here.z + 0.05);
+            if (stopped) pressed += 1;
+            expect(walk(body, here, at(here.x + 0.05, 0, here.z), hit)).toBe(false);
+            expect(walk(body, here, at(here.x, 0, here.z + 0.05), hit)).toBe(false);
+          }
+        },
+      ),
+      { ...PROPERTY, numRuns: 500 },
+    );
+    expect(pressed).toBeGreaterThan(10_000);
+  });
+
+  it('a body is not stuck a hair deeper than a move may take it', () => {
+    const wall = box(at(-1, 0, -50), at(0, 3, 50));
+    const here = at(BODY.radius - 1.001e-9, 0, 0);
+
+    expect(sweep([wall], here, at(here.x + 1, 0, 0))).toBeNull();
+    expect(sweep([wall], here, at(here.x, 0, 1))).toBeNull();
+    expect(sweep([wall], here, at(here.x - 1, 0, 0))?.fraction).toBe(0);
   });
 });

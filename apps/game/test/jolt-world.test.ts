@@ -198,7 +198,7 @@ describe('the memory of Jolt', () => {
     };
   }
 
-  function castRays(world: IWorldQuery, count: number): void {
+  function castRays(world: Pick<IWorldQuery, 'lineOfSight'>, count: number): void {
     for (let i = 0; i < count; i++) {
       const x = (i % 101) / 10 - 5;
       const z = (i % 89) / 10 - 4;

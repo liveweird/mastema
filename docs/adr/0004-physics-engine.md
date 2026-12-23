@@ -26,66 +26,18 @@ In both worlds a line can run exactly along the plane where two boxes touch. The
 
 Each has a test. A property test compares the two over 10,000 random lines in the room. It leaves out a line when moving every face by 1 cm would change its answer.
 
-## Sweeps
+## Moving characters: our own sweep, not Jolt's
 
-Added 2026-12-24. `IWorldQuery.sweep` moves an upright cylinder level along a straight line. Jolt answers with `NarrowPhaseQuery.CastShape` and the closest-hit collector, `FakeWorld` with a swept circle against the footprint of every box at the body's height. The cylinder begins `STEP`, 0.3 m, above the ground and ends at the top of the body's head.
+Added 2026-12-24. The simulation also asks how far a character gets along a straight line (`IWorldQuery.sweep`). The plan was a shape cast in Jolt. It was built, tested and dropped. `packages/sim/src/sweep.ts` answers instead: an upright cylinder, seen from above as a circle, against the boxes, in exact arithmetic. The game and `FakeWorld` use the same code. `apps/game/src/world/world.ts` puts it together with Jolt's line of sight.
 
-### Settings
+- **Jolt froze characters.** It counts a touch as a hit. A body that walked almost parallel to a wall, leaning in by a hundred-thousandth of a radian, crept up to it until every further sweep said it was stuck, even one straight away from the wall. In one trial that took about a quarter of such walks. No wall may do that to a player.
+- **It needed four settings changed and three workarounds** before that. With the default settings, bodies stuck to walls at once, and some directions were 72 degrees off.
+- **Our sweep is exact, small and faster.** It took 0.5 microseconds in a scene of 8 boxes, Jolt 3. It cannot freeze a body: how deep a move may take a body is ten times less than the depth that counts as inside. A property test walks bodies almost along a wall for 200 ticks at a time.
+- **Replays gain.** Movement is plain arithmetic in the simulation, the same on every machine.
 
-The plan was to cast with Jolt's default settings. They did not do.
+The price: it knows only upright boxes, and looks at all of them for each sweep. The dungeons of M4 need a grid to find the near ones. Slopes or slanted walls would need new code, or Jolt again.
 
-| Setting | Default | Now | What the default did |
-|---|---|---|---|
-| `mUseShrunkenShapeAndConvexRadius` | off | on | Bodies stuck where the sweep had stopped them, and normals up to 72 degrees off |
-| `mBackFaceModeConvex` | ignore | collide | Passed over what a body moves away from, so a body inside a box was told that its way out was clear |
-| `mReturnDeepestPoint` | off | on | Gave a body inside a box the way out of any point of the overlap |
-| `mCollisionTolerance` | 0.1 mm | 0.01 mm | 11 of 51,585 contacts had a normal more than 3 degrees off; now one, in an inside corner |
-
-With shrunken shapes the cylinder's rim is rounded by 5 cm. The boxes have no rounding, so seen from above their corners stay sharp. Rays ignore both.
-
-### Three things Jolt does
-
-- **A cast cannot be moved.** `RShapeCast` works out where its shape is when it is made, and nothing updates that. A cast moved afterwards finds nothing. So each sweep makes a cast and destroys it. That is one allocation in Jolt's memory for a sweep, where a ray has none; 200,000 sweeps leave the memory as it was. The other way is to write into Jolt's memory at places found by hand, which saves about 0.5 microseconds.
-- **The way out of a low box is up.** For a body inside one, Jolt's shortest way out is vertical, which a level move cannot take. The level way is then worked out from the box.
-- **It counts a touch as a hit.** A body left where Jolt says the contact is could often not leave: 1,098 of 16,736 in one trial. So a sweep holds the body 0.2 mm short of the contact, measured square to the surface. That takes at most 1 cm off a move, for one that meets a surface almost side on.
-
-### What the 1 mm does
-
-Jolt's boxes are still 1 mm smaller on every side.
-
-- A body that touches a true face is 1 mm clear of Jolt's, so it slides along the face and leaves it.
-- A body moving into a face stops 0.8 mm inside the true box, where `FakeWorld` stops it on the face.
-- A body less than about 1 mm inside a face is not inside for Jolt, and can leave. `FakeWorld` calls a body inside from 1 nanometre, which is only its allowance for rounding.
-
-### Where the two worlds differ
-
-- The 1 mm, as above. At a glancing angle it comes to more: in 100,000 random sweeps, 3 distances differed by 5.2 to 5.8 mm.
-- **A box whose top is less than 5 cm above the step.** The rounded rim lets the body go further in, by about 4 cm for a top 1 cm above the step. A top less than 1 mm above the step is passed over. Rooms have nothing of either height.
-- Where two answers are equally good, each world may give its own: the two walls of an inside corner met at the same moment, or a body in the very middle of a wall.
-
-The way out for a body inside a box is straight out from the nearest face, or from the corner beside which it stands.
-
-A test asks both worlds 10,000 random sweeps. Distances agree within 5 mm and normals within 3 degrees. It leaves out a sweep when 1 cm more or less of radius would change whether something stops the body, or move the stop by more than 10 cm, as when one radius grazes a corner and the other goes on to a wall.
-
-Jolt works in single precision. It is right 500 m from the origin, which a test checks. In a trial at 4 km, 130 of 51,581 stopped bodies could not leave again, so a level must stay near the origin.
-
-### For movement
-
-- **A body that starts inside a box gets a fraction of 0 whatever its move.** So movement must never leave one inside.
-- **Stay clear square to the surface, not along the move.** At a glancing angle, 1 cm back along the move is next to nothing off the wall.
-- A normal can be a degree or two off, so a slide straight along it can lean into the wall.
-
-### Cost
-
-`apps/game/test/jolt-sweep.test.ts` prints these, for 100,000 sweeps in a scene of 8 boxes, on the machine below. The counts of stuck bodies and wrong normals above came from throwaway scripts that are not kept.
-
-| Microseconds per sweep, in Node | A 5 cm step | A move of up to 6 m |
-|---|---|---|
-| Jolt, that test alone, three runs | 2.2 to 2.4 | 2.9 to 3.1 |
-| Jolt, with other tests running | 3.5 to 5.5 | 4.7 to 8.9 |
-| `FakeWorld`, alone | 0.40 to 0.45 | 0.48 to 0.54 |
-
-A sweep was not timed in Chromium.
+Jolt keeps line of sight, and later loose and breakable things.
 
 ## Measurements
 
