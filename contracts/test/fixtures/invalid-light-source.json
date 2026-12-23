@@ -1,0 +1,10 @@
+{
+  "id": "broken-torch",
+  "colour": [1, 0.55, 0.22],
+  "brightness": -1,
+  "reach": 10,
+  "flicker": { "amount": 0.23, "perSecond": 1.75 },
+  "canBePutOut": true,
+  "castsShadows": true,
+  "warmth": 1
+}

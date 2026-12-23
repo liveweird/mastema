@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LightSource",
+  "description": "Something that gives light, such as a torch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "colour", "brightness", "reach", "flicker", "canBePutOut", "castsShadows"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this light source.",
+      "type": "string",
+      "minLength": 1
+    },
+    "colour": {
+      "description": "Red, green and blue, each from 0 to 1.",
+      "type": "array",
+      "items": { "type": "number", "minimum": 0, "maximum": 1 },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "brightness": {
+      "description": "Light level at the source. No unit: 1 is fully lit.",
+      "type": "number",
+      "minimum": 0
+    },
+    "reach": {
+      "description": "How far the light goes, in metres.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "flicker": {
+      "description": "How the brightness wavers.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "perSecond"],
+      "properties": {
+        "amount": {
+          "description": "The largest share of the brightness that flicker adds or takes away, from 0 (steady) to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "perSecond": {
+          "description": "How many times a second the light wavers, in cycles per second (hertz).",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "canBePutOut": {
+      "description": "Whether the light can be put out.",
+      "type": "boolean"
+    },
+    "castsShadows": {
+      "description": "Whether the picture draws shadows from this light.",
+      "type": "boolean"
+    }
+  }
+}

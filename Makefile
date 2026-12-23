@@ -14,6 +14,15 @@ test: ## Run the unit tests
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format
 
+.PHONY: contracts
+contracts: ## Regenerate the types from the schemas
+	$(RUN) npm run contracts
+
+# Skips the entrypoint, which would run `npm ci` first and fail while the lock file is behind.
+.PHONY: install
+install: ## Update the lock file; add a package with: make install ARGS="-DE name@1.2.3"
+	docker compose run --build --rm --entrypoint npm dev install $(ARGS)
+
 shell: ## Open a shell in the container
 	$(RUN) bash
 

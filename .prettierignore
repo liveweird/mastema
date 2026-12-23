@@ -1,6 +1,8 @@
 # Markdown is left alone, so the formatter never fights the backlog tooling over BACKLOG.md.
 *.md
 package-lock.json
+# Written by `make contracts`, which the drift check compares byte for byte.
+contracts/src/generated/
 spikes/
 .claude/
 coverage/

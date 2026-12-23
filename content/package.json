@@ -1,0 +1,11 @@
+{
+  "name": "@mastema/content",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./*.json": "./*.json"
+  },
+  "scripts": {
+    "typecheck": "echo 'content holds only JSON: contracts/test/content.test.ts validates it.'"
+  }
+}
