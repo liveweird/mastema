@@ -1,0 +1,52 @@
+# Light
+
+How bright a place is decides what can be seen there, by the player and by enemies alike. The code is in `packages/sim/src/light.ts`.
+
+## Computed in the simulation
+
+The light level comes from the light sources and from lines of sight. It is never read from the screen.
+
+- The screen depends on the graphics card, the driver, the camera, the fog and the size of the window. The rules of the game must not.
+- A run has to replay exactly from its seed and inputs.
+- Stealth and enemy senses have to be testable with no engine and no browser.
+
+The picture will follow the simulation: the game will give each engine light the brightness that the simulation computes.
+
+## Light level at a point
+
+The level runs from 0 (dark) to 1 (fully lit). Every light source that is lit, within reach of the point and in line of sight of it adds:
+
+    brightness × (1 − (d / reach)²)²
+
+`d` is the distance from the light to the point, in metres. `brightness` is the brightness now, after flicker. The sum is capped at 1.
+
+The share of the brightness that arrives:
+
+| Distance, as a share of the reach | 0 | 1/4 | 1/2 | 3/4 | 1 |
+|---|---|---|---|---|---|
+| Share of the brightness | 1 | 0.88 | 0.56 | 0.19 | 0 |
+
+The curve is flat near the light and reaches 0 gently at the reach, so there is no visible edge. It needs no square root.
+
+The simulation asks the world whether anything solid stands between the light and the point, through `IWorldQuery.lineOfSight`. A light blocked by a wall or a pillar adds nothing.
+
+## Flicker
+
+A light source states two numbers:
+
+- `amount`: the largest share of the brightness that flicker adds or takes away, from 0 to 1.
+- `perSecond`: how many cycles a second.
+
+The brightness now is `brightness × (1 + amount × wave)`, where `wave` moves between −1 and 1.
+
+- One cycle is one swing above the plain brightness and one below it. There are `perSecond` cycles in a second.
+- Each swing heads for a new random height, between half and all of `amount`. So no two cycles look alike, and every cycle can be seen.
+- Between two heights the wave follows the smooth curve `p² × (3 − 2p)`, where `p` runs from 0 to 1 over the half cycle.
+- A light starts at a random point of its cycle, so that lights do not move in step.
+- With `amount` or `perSecond` at 0 the light is steady.
+- The simulation runs 60 ticks a second, so anything above 30 cycles a second behaves as 30.
+- A light that is out has a brightness of 0.
+
+## Replay
+
+All chance comes from the run's seed. The seed gives each light a generator of its own, in the order of the lights, so adding a light leaves the flicker of the others as it was. Nothing reads a clock. The model uses only plain arithmetic, so every JavaScript engine computes the same numbers.

@@ -31,6 +31,13 @@ Code in `packages/*` imports only relative paths and `@mastema/contracts`. It ne
 
 Every package has a `typecheck` script and its own `tsconfig.json` covering `src`. The root `tsconfig.json` covers the tests. A test folder it does not list fails lint. `content` holds no TypeScript, so its `typecheck` script only says so.
 
+## Simulation
+- All chance comes from the seeded generator (`packages/sim/src/rng.ts`). `step` runs 60 times a second: it changes state in place.
+- The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
+- `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
+- Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
+- `fc.assert` returns a promise: `await` it.
+
 ## Contracts and content
 - Change the schema in `contracts/schemas/` first, then run `make contracts` and commit the result. Never edit `contracts/src/generated/`. Export a new type from `contracts/src/index.ts`.
 - State each unit in the schema descriptions.
