@@ -37,22 +37,17 @@ function sizes(files) {
   };
 }
 
-/** Makes the game build Jolt in, which it will only do by itself from the next slice. */
-const addJolt = {
-  name: 'add-jolt',
-  transform(code, id) {
-    if (!id.endsWith('/src/main.ts')) return null;
-    return (
-      `${code}\nimport { createJoltWorld } from './world/jolt-world';\n` +
-      `import { ROOM_BOXES } from './scene/room-boxes';\n` +
-      `globalThis.joltWorld = createJoltWorld(ROOM_BOXES);\n`
-    );
-  },
+/** Puts an empty stand-in where the game imports Jolt, to size the game without it. */
+const dropJolt = {
+  name: 'drop-jolt',
+  enforce: 'pre',
+  resolveId: (id) => (id === 'jolt-physics' ? '\0no-jolt' : null),
+  load: (id) => (id === '\0no-jolt' ? 'export default () => Promise.resolve({});' : null),
 };
 
 async function bundleSizes() {
-  const without = sizes(await bundle({ build: {} }));
-  const withJolt = sizes(await bundle({ build: {}, plugins: [addJolt] }));
+  const without = sizes(await bundle({ build: {}, plugins: [dropJolt] }));
+  const withJolt = sizes(await bundle({ build: {} }));
   // The other flavour of the package, with the WebAssembly in a file of its own, as published.
   const dist = here('../../../node_modules/jolt-physics/dist/');
   const separate = sizes(

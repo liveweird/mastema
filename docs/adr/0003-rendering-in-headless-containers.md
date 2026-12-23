@@ -9,7 +9,7 @@ The containers have no GPU, on the Mac and in CI alike. The browser tests must s
 ## Decision
 
 - **WebGPU on SwiftShader**, in Playwright's headless Chromium, at 640x360, with these flags: `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader --use-webgpu-adapter=swiftshader`. Without `--use-vulkan=swiftshader` there is an adapter, but the canvas never shows anything.
-- **Tests draw frames one at a time.** With `paused=1`, `window.__mastema.frame(tick)` draws one frame and waits until the GPU has finished it. There are no sleeps and no retries.
+- **Tests draw frames one at a time.** With `paused=1`, `window.__mastema.frame(tick)` brings the simulation to that tick, draws one frame and waits until the GPU has finished it. A run only goes forward: an earlier tick is refused. There are no sleeps and no retries.
 - **GPU errors reach the console.** The engine's release build drops them, so the game listens for them and logs each one. The browser tests fail on any console error.
 - **CI runs on `ubuntu-24.04-arm`**, the architecture of the Mac's containers.
 

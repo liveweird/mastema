@@ -1,4 +1,6 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type JSHandle, type Page } from '@playwright/test';
+
+import type { DebugHook } from '../apps/game/src/debug-hook';
 
 /** Where to look on the canvas, as fractions of its width and height. */
 interface Spot {
@@ -26,9 +28,35 @@ const test = base.extend<{ noPageErrors: undefined }>({
   ],
 });
 
-/** Mean brightness, from 0 to 255, of a small square of the canvas at each spot. */
-async function brightness(page: Page, spots: readonly Spot[]): Promise<number[]> {
-  const png = (await page.locator('canvas').screenshot()).toString('base64');
+/** Where to ask the simulation, in metres. The torch burns at (1, 1.7, 0.6). */
+const FLOOR_BESIDE_THE_TORCH = [1.8, 0, 1.2] as const;
+const FLOOR_IN_THE_FAR_CORNER = [6, 0, -5] as const;
+const FLOOR_BEHIND_THE_PILLAR = [-3, 0, -2.3] as const;
+
+/** Opens the game and waits for its first frame. */
+async function openGame(page: Page, query: string): Promise<JSHandle<DebugHook>> {
+  await page.goto(`/?${query}`);
+  await page.waitForFunction(() => window.__mastema !== undefined);
+  const hook = await page.evaluateHandle(() => {
+    if (!window.__mastema) throw new Error('The debug hook is missing');
+    return window.__mastema;
+  });
+  await hook.evaluate((game) => game.ready);
+  return hook;
+}
+
+/** The simulation's light levels at those three places. */
+function levels(game: JSHandle<DebugHook>): Promise<number[]> {
+  return game.evaluate((hook, places) => places.map(([x, y, z]) => hook.lightLevelAt(x, y, z)), [
+    FLOOR_BESIDE_THE_TORCH,
+    FLOOR_IN_THE_FAR_CORNER,
+    FLOOR_BEHIND_THE_PILLAR,
+  ] as const);
+}
+
+/** Mean brightness, from 0 to 255, of a small square of a picture at each spot. */
+async function brightness(page: Page, picture: Buffer, spots: readonly Spot[]): Promise<number[]> {
+  const png = picture.toString('base64');
   return page.evaluate(
     async ({ png, spots }) => {
       const image = new Image();
@@ -60,7 +88,7 @@ async function brightness(page: Page, spots: readonly Spot[]): Promise<number[]>
   );
 }
 
-test('boots a room lit by one flame on WebGPU', async ({ page }) => {
+test('boots a room lit by one torch on WebGPU', async ({ page }) => {
   await page.goto('/?width=640&height=360&paused=1');
   await page.waitForFunction(() => window.__mastema !== undefined);
 
@@ -89,32 +117,114 @@ test('boots a room lit by one flame on WebGPU', async ({ page }) => {
   );
   expect(run.backend).toBe('webgpu');
 
-  const [besideTheFlame, farCorner] = await brightness(page, [BESIDE_THE_FLAME, FAR_CORNER]);
+  const picture = await page.locator('canvas').screenshot();
+  const [besideTheFlame, farCorner] = await brightness(page, picture, [
+    BESIDE_THE_FLAME,
+    FAR_CORNER,
+  ]);
   expect(besideTheFlame).toBeGreaterThan(60);
   expect(farCorner).toBeLessThan(8);
 });
 
-test('draws only the frames it is asked for while paused', async ({ page }) => {
-  await page.goto('/?width=320&height=180&paused=1');
-  await page.waitForFunction(() => window.__mastema !== undefined);
+test('computes the light in the simulation: bright, dim and none', async ({ page }) => {
+  const game = await openGame(page, 'width=320&height=180&paused=1&seed=1');
+  await game.evaluate((hook) => hook.frame(1));
 
-  const drawn = await page.evaluate(async () => {
-    const hook = window.__mastema;
-    if (!hook) throw new Error('The debug hook is missing');
-    await hook.ready;
-    const first = hook.framesDrawn();
-    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
-    const idle = hook.framesDrawn();
-    await hook.frame(1);
-    return { first, idle, asked: hook.framesDrawn() };
-  });
+  const [beside, farCorner, behindThePillar] = await levels(game);
 
-  expect(drawn).toEqual({ first: 1, idle: 1, asked: 2 });
+  expect(beside).toBeGreaterThan(0.6);
+  expect(farCorner).toBeGreaterThan(0.05);
+  expect(farCorner).toBeLessThan(0.3);
+  expect(behindThePillar).toBe(0);
 });
 
-test('keeps drawing when it is not paused', async ({ page }) => {
+test('gives the same light for the same seed and tick after a reload', async ({ page }) => {
+  const levelsAt = async (seed: number): Promise<number[]> => {
+    const game = await openGame(page, `width=320&height=180&paused=1&seed=${String(seed)}`);
+    await game.evaluate((hook) => hook.frame(90));
+    return levels(game);
+  };
+
+  const first = await levelsAt(7);
+
+  expect(await levelsAt(7)).toEqual(first);
+  expect(await levelsAt(8)).not.toEqual(first);
+});
+
+test('draws the light of the tick it was asked for, in that very frame', async ({ page }) => {
+  // The far corner is never fully lit, so its level follows the flicker.
+  const scout = await openGame(page, 'width=160&height=90&paused=1&seed=1');
+  const trace = await scout.evaluate(async (hook, [x, y, z]) => {
+    const seen: number[] = [];
+    for (let tick = 1; tick <= 90; tick++) {
+      await hook.frame(tick);
+      seen.push(hook.lightLevelAt(x, y, z));
+    }
+    return seen;
+  }, FLOOR_IN_THE_FAR_CORNER);
+  // The dimmest tick of the first 45, and the brightest after it.
+  const dimmest = trace.indexOf(Math.min(...trace.slice(0, 45))) + 1;
+  const brightest = trace.indexOf(Math.max(...trace.slice(dimmest)), dimmest) + 1;
+
+  const game = await openGame(page, 'width=640&height=360&paused=1&seed=1');
+  const pictureOf = async (tick: number): Promise<Buffer> => {
+    await game.evaluate((hook, tick) => hook.frame(tick), tick);
+    return page.locator('canvas').screenshot();
+  };
+  const dim = await pictureOf(dimmest);
+  const bright = await pictureOf(brightest);
+  const brightAgain = await pictureOf(brightest);
+
+  // A light that lagged a frame behind would make the first of these two differ from the second.
+  expect(bright.equals(brightAgain)).toBe(true);
+  const [dimFloor = 0] = await brightness(page, dim, [BESIDE_THE_FLAME]);
+  const [brightFloor = 0] = await brightness(page, bright, [BESIDE_THE_FLAME]);
+  expect(brightFloor - dimFloor).toBeGreaterThan(5);
+});
+
+test('draws only the frames it is asked for while paused', async ({ page }) => {
+  const game = await openGame(page, 'width=320&height=180&paused=1');
+
+  const drawn = await game.evaluate(async (hook) => {
+    const first = hook.framesDrawn();
+    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    const idle = { frames: hook.framesDrawn(), tick: hook.tick };
+    await hook.frame(30);
+    return { first, idle, asked: { frames: hook.framesDrawn(), tick: hook.tick } };
+  });
+
+  expect(drawn).toEqual({
+    first: 1,
+    idle: { frames: 1, tick: 0 },
+    asked: { frames: 2, tick: 30 },
+  });
+});
+
+test('refuses to go back to an earlier tick', async ({ page }) => {
+  const game = await openGame(page, 'width=320&height=180&paused=1');
+
+  const after = await game.evaluate(async (hook) => {
+    await hook.frame(30);
+    const refusal = await hook.frame(29).then(
+      () => 'drawn',
+      (error: unknown) => String(error),
+    );
+    return { refusal, frames: hook.framesDrawn(), tick: hook.tick };
+  });
+
+  expect(after).toEqual({
+    refusal: 'Error: A run only goes forward: it is at tick 30, and tick 29 is past',
+    frames: 2,
+    tick: 30,
+  });
+});
+
+test('keeps drawing, and the run keeps time, when it is not paused', async ({ page }) => {
   await page.goto('/?width=320&height=180');
-  await page.waitForFunction(() => (window.__mastema?.framesDrawn() ?? 0) >= 3);
+  await page.waitForFunction(() => {
+    const game = window.__mastema;
+    return game !== undefined && game.framesDrawn() >= 3 && game.tick >= 10;
+  });
 });
 
 // Without the fixture above: this one expects the page to report an error.
@@ -124,4 +234,15 @@ base('tells the player when the browser has no WebGPU', async ({ page }) => {
   });
   await page.goto('/?width=320&height=180');
   await expect(page.getByRole('alert')).toHaveText('Mastema needs WebGPU: use a current Chrome');
+});
+
+base('tells the player when the physics cannot start', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Jolt is the only WebAssembly in the game.
+    Object.defineProperty(WebAssembly, 'instantiate', {
+      value: () => Promise.reject(new Error('No WebAssembly today')),
+    });
+  });
+  await page.goto('/?width=320&height=180');
+  await expect(page.getByRole('alert')).toHaveText('Mastema could not start its physics');
 });

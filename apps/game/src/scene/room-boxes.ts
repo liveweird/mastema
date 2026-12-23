@@ -1,6 +1,6 @@
-// The blocks of the hard-coded room: the renderer draws them and physics blocks sight with them.
-// No engine here, so that tests in Node can read them.
-import type { Box } from '@mastema/sim';
+// The hard-coded room: its blocks, which the renderer draws and physics blocks sight with, and
+// where its torch burns. No engine here, so that tests in Node can read them.
+import type { Box, Point } from '@mastema/sim';
 
 export interface RoomBox extends Box {
   readonly stone: 'floor' | 'wall';
@@ -18,3 +18,9 @@ export const ROOM_BOXES: readonly RoomBox[] = [
   { stone: 'wall', centre: { x: -7, y: 1.45, z: -0.5 }, size: { x: 1, y: 3.1, z: 12 } },
   { stone: 'wall', centre: { x: -1.2, y: 1.45, z: -1 }, size: { x: 1.2, y: 3.1, z: 1.2 } },
 ];
+
+/**
+ * Where the flame of the torch is. The stand under it is only drawn: as a box here it would stop
+ * the torch's own light from reaching the floor below.
+ */
+export const TORCH_POSITION: Point = { x: 1, y: 1.7, z: 0.6 };

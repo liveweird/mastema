@@ -1,12 +1,31 @@
+import { createSim, lightLevelAt, step } from '@mastema/sim';
 import * as pc from 'playcanvas';
+import { TORCH } from './content';
 import { createDebugHook } from './debug-hook';
+import { createAccumulator, stepTo } from './loop';
 import type { Options } from './options';
 import { createGpu } from './render/device';
 import { buildRoom } from './scene/room';
+import { ROOM_BOXES, TORCH_POSITION } from './scene/room-boxes';
+import { createJoltWorld, type JoltWorld } from './world/jolt-world';
+
+async function createPhysics(): Promise<JoltWorld> {
+  try {
+    return await createJoltWorld(ROOM_BOXES);
+  } catch (cause) {
+    // Jolt's own message would mean nothing to the player.
+    throw new Error('Mastema could not start its physics', { cause });
+  }
+}
 
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
-  const gpu = await createGpu(canvas);
+  // Both are needed before the first tick and the first frame.
+  const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics()]);
+  const sim = createSim({
+    seed: options.seed,
+    lights: [{ source: TORCH, position: TORCH_POSITION }],
+  });
 
   const setup = new pc.AppOptions();
   setup.graphicsDevice = gpu.device;
@@ -30,7 +49,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   lighting.shadowType = pc.SHADOW_PCF3_32F;
   lighting.shadowAtlasResolution = 2048;
 
-  buildRoom(app);
+  const followSim = buildRoom(app, sim.lights);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -69,6 +88,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn += 1;
   });
 
+  // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run
+  // moves only when a frame is asked for.
+  if (!options.paused) {
+    const ticksDue = createAccumulator();
+    app.on('update', (seconds: number) => {
+      const ticks = ticksDue(seconds);
+      for (let i = 0; i < ticks; i++) step(sim);
+      followSim();
+    });
+  }
+
   app.start();
 
   const renderFrame = async (): Promise<void> => {
@@ -80,5 +110,15 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     });
     await gpu.finished();
   };
-  window.__mastema = createDebugHook(gpu.device.deviceType, renderFrame, () => framesDrawn);
+  window.__mastema = createDebugHook({
+    backend: gpu.device.deviceType,
+    renderFrame,
+    framesDrawn: () => framesDrawn,
+    tick: () => sim.tick,
+    advanceTo: (tick) => {
+      stepTo(sim, tick);
+      followSim();
+    },
+    lightLevelAt: (x, y, z) => lightLevelAt(sim, { x, y, z }, world),
+  });
 }

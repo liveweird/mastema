@@ -3,16 +3,29 @@ import { readOptions } from '../src/options';
 
 describe('readOptions', () => {
   it('draws at 1440p and runs when the URL says nothing', () => {
-    expect(readOptions('')).toEqual({ width: 2560, height: 1440, paused: false });
+    expect(readOptions('')).toEqual({ width: 2560, height: 1440, paused: false, seed: 1 });
   });
 
-  it('takes the resolution and pause from the URL', () => {
-    expect(readOptions('?width=640&height=360&paused=1')).toEqual({
+  it('takes the resolution, pause and seed from the URL', () => {
+    expect(readOptions('?width=640&height=360&paused=1&seed=42')).toEqual({
       width: 640,
       height: 360,
       paused: true,
+      seed: 42,
     });
   });
+
+  it.each(['0', '4294967295'])('takes a seed of %s', (seed) => {
+    expect(readOptions(`?seed=${seed}`).seed).toBe(Number(seed));
+  });
+
+  // Above 32 bits the generator would take it for another, smaller seed.
+  it.each(['', '-1', '1.5', '1e3', '0x10', 'dark', '4294967296'])(
+    'ignores a seed of "%s"',
+    (seed) => {
+      expect(readOptions(`?seed=${seed}`).seed).toBe(1);
+    },
+  );
 
   it.each(['0', '-640', '640.5', 'wide', ''])('ignores a width of "%s"', (width) => {
     expect(readOptions(`?width=${width}`).width).toBe(2560);

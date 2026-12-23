@@ -44,6 +44,11 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - State each unit in the schema descriptions.
 - Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/test/content.test.ts`.
 
+## The game
+- The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
+- Something that is only drawn, such as the torch stand, is not in `ROOM_BOXES` and casts no shadow. The picture then agrees with the light level.
+- `window.__mastema.frame(tick)` steps to that tick and draws it. A run only goes forward: reload to start again.
+
 ## Physics
 - Jolt answers the simulation's questions about the world, in `apps/game/src/world/jolt-world.ts` (ADR 0004). That file imports no PlayCanvas, so tests run it in Node.
 - Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.

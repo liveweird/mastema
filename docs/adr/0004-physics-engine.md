@@ -36,7 +36,7 @@ Machine: Apple M5 Max, in the arm64 container (Node 26.15.1, Chromium 161.0.8219
 
 ### Bundle size
 
-The script builds the game as it is, then with Jolt and the room's world added. Gzip is Node's, at its default level.
+The script builds the game with an empty stand-in for Jolt, then as it is. The figures below are from before the game itself used Jolt, when the script added it instead. Gzip is Node's, at its default level.
 
 | Bytes | Raw | Gzip |
 |---|---|---|

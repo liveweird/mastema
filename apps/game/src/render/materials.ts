@@ -94,6 +94,21 @@ export function stoneMaterial(
   return material;
 }
 
+/** A surface of one colour, for small things. `metalness` is 0 for wood and near 1 for iron. */
+export function plainMaterial(
+  colour: pc.Color,
+  metalness: number,
+  gloss: number,
+): pc.StandardMaterial {
+  const material = new pc.StandardMaterial();
+  material.diffuse = colour;
+  material.useMetalness = true;
+  material.metalness = metalness;
+  material.gloss = gloss;
+  material.update();
+  return material;
+}
+
 export function glowMaterial(colour: pc.Color, intensity: number): pc.StandardMaterial {
   const material = new pc.StandardMaterial();
   material.diffuse = new pc.Color(0, 0, 0);

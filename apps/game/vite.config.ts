@@ -11,6 +11,6 @@ export default defineConfig({
     watch: { usePolling: true },
   },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },
-  // PlayCanvas is most of the bundle.
-  build: { chunkSizeWarningLimit: 2500 },
+  // Jolt, with its WebAssembly inside, and PlayCanvas are nearly the whole bundle (ADR 0004).
+  build: { chunkSizeWarningLimit: 5000 },
 });
