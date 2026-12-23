@@ -22,6 +22,8 @@ Both block a line that starts or ends inside a box, and both let a line touch a 
 - A point less than 1 mm inside a box counts as on its surface.
 - Where two boxes touch there is a seam 2 mm wide. A line passes only if it stays inside the seam through the whole box.
 
+In both worlds a line can run exactly along the plane where two boxes touch. The 1 mm only widens that plane to the 2 mm seam. Torches and characters placed on a grid would hit it often: a line between two points at floor level would pass under every wall. So **blocks that meet must overlap**. The room's blocks overlap by 0.1 m and a test checks it. The level generator in M4 must keep to the same rule.
+
 Each has a test. A property test compares the two over 10,000 random lines in the room. It leaves out a line when moving every face by 1 cm would change its answer.
 
 ## Measurements

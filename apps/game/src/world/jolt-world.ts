@@ -8,7 +8,8 @@ export type JoltApi = Awaited<ReturnType<typeof initJolt>>;
 export interface JoltWorld extends IWorldQuery {
   /**
    * Gives the world's memory back, for Jolt frees nothing by itself. Jolt has 128 MB and each
-   * world takes about 10 MB of it, so destroy one before building the next.
+   * world takes about 10 MB of it, so destroy one before building the next. A second call does
+   * nothing, and a destroyed world answers no more questions.
    */
   destroy(): void;
 }
@@ -102,9 +103,12 @@ export async function createJoltWorld(boxes: readonly Box[]): Promise<JoltWorld>
   const bodyFilter = new jolt.BodyFilter();
   const shapeFilter = new jolt.ShapeFilter();
   const query = system.GetNarrowPhaseQuery();
+  let destroyed = false;
 
   return {
     lineOfSight(from: Point, to: Point): boolean {
+      // Its memory may belong to another world by now, which would answer without an error.
+      if (destroyed) throw new Error('This Jolt world has been destroyed');
       ray.mOrigin.Set(from.x, from.y, from.z);
       ray.mDirection.Set(to.x - from.x, to.y - from.y, to.z - from.z);
       collector.Reset();
@@ -121,6 +125,8 @@ export async function createJoltWorld(boxes: readonly Box[]): Promise<JoltWorld>
     },
 
     destroy(): void {
+      if (destroyed) return;
+      destroyed = true;
       for (const body of bodies) {
         const id = body.GetID();
         bodyInterface.RemoveBody(id);

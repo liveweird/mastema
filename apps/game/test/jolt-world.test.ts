@@ -46,6 +46,60 @@ describe('the room in Jolt', () => {
   });
 });
 
+describe('the blocks of the room', () => {
+  /** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
+  const depth = (a: Box, b: Box) =>
+    Math.min(
+      ...(['x', 'y', 'z'] as const).map(
+        (axis) => (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]),
+      ),
+    );
+
+  it('overlap wherever they meet', () => {
+    const depths = ROOM_BOXES.flatMap((a, i) => ROOM_BOXES.slice(i + 1).map((b) => depth(a, b)));
+
+    // The walls and the pillar meet the floor, and the two walls meet each other.
+    expect(depths.filter((value) => value >= 0.05)).toHaveLength(4);
+    // Any other pair stands clear. In between, sight would slip along the plane they share.
+    expect(depths.filter((value) => value > -0.05 && value < 0.05)).toEqual([]);
+  });
+
+  it('leave no way under or between them', async () => {
+    const world = await worldOf(ROOM_BOXES);
+    const fake = new FakeWorld(ROOM_BOXES);
+
+    for (const [from, to] of [
+      // At floor level, straight through the pillar and through the far wall.
+      [at(-1.2, 0, -3), at(-1.2, 0, 1)],
+      [at(3, 0, -5), at(3, 0, -7)],
+      // Along the plane where the two walls meet.
+      [at(-6.5, 1, -5), at(-6.5, 1, -7)],
+    ] as const) {
+      expect(world.lineOfSight(from, to), JSON.stringify({ from, to })).toBe(false);
+      expect(fake.lineOfSight(from, to), JSON.stringify({ from, to })).toBe(false);
+    }
+  });
+});
+
+describe('a destroyed world', () => {
+  it('answers no questions', async () => {
+    const world = await createJoltWorld([PILLAR]);
+    world.destroy();
+
+    expect(() => world.lineOfSight(FLAME, at(0, 0, 0))).toThrow('destroyed');
+  });
+
+  it('can be destroyed again without harm to a newer one', async () => {
+    const old = await createJoltWorld([PILLAR]);
+    old.destroy();
+    const world = await worldOf([PILLAR]);
+    old.destroy();
+
+    expect(world.lineOfSight(at(-3, 1, 0), at(3, 1, 0))).toBe(false);
+    expect(world.lineOfSight(at(-3, 1, 2), at(3, 1, 2))).toBe(true);
+  });
+});
+
 // Each line is asked of both worlds, in both directions.
 describe.each<[string, Box[], Point, Point, boolean]>([
   ['passes beside a box', [PILLAR], at(-3, 1, 2), at(3, 1, 2), true],

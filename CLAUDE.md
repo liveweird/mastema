@@ -48,6 +48,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Jolt answers the simulation's questions about the world, in `apps/game/src/world/jolt-world.ts` (ADR 0004). That file imports no PlayCanvas, so tests run it in Node.
 - Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.
 - Jolt's boxes are 1 mm smaller on every side than `FakeWorld`'s, so that a touch does not block sight.
+- Blocks that meet must overlap. Sight and light slip along the plane between blocks that only touch.
 
 ## TypeScript is installed twice, on purpose
 In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/native` is TypeScript 7. `tsc` is TypeScript 7 and compiles. ESLint needs the compiler API, which TypeScript 7 no longer ships, so it parses with TypeScript 6. Do not "fix" the alias, merge the two or upgrade one alone. See ADR 0002.
