@@ -1,0 +1,11 @@
+{
+  "name": "light-room",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": { "playcanvas": "2.25.0" },
+  "devDependencies": { "typescript": "7.1.2", "vite": "8.4.5" }
+}

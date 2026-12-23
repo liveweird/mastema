@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Mastema light room</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+      #hud { position: fixed; left: 12px; top: 12px; margin: 0; color: #d8c9a8; font: 13px/1.5 ui-monospace, monospace; background: #000a; padding: 8px 12px; white-space: pre; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <pre id="hud">starting</pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
