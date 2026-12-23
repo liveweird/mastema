@@ -1,10 +1,24 @@
 services:
+  dev:
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    init: true
+    # The built-in bridge avoids needing a free subnet when many projects run at once.
+    network_mode: bridge
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+
   light-room:
     build:
       context: .
       dockerfile: docker/spike.Dockerfile
     ports:
-      - "127.0.0.1:5180:5180"
+      - '127.0.0.1:5180:5180'
     init: true
     # The built-in bridge avoids needing a free subnet when many projects run at once.
     network_mode: bridge
+
+volumes:
+  node_modules:
