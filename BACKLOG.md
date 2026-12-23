@@ -75,6 +75,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Setting things on fire.** The player, and perhaps enemies, can ignite objects and creatures.
 - [new] **Immolating arrows.** Special ammunition that sets its target on fire. Needs "Setting things on fire".
 - [new] **Realistic fire spread.** Fire moves between flammable objects and creatures. Needs "Setting things on fire".
+- [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.
 - [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.
 
 ## Later: combat
