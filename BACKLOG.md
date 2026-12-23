@@ -62,13 +62,10 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Distinct, slightly simplified art style.** Attractive rather than photorealistic; enemies and surroundings are easy to tell apart.
 - [new] **Very good physics** and a realistic feel.
 
-## Engineering (0.1)
+## Engineering
 
-- [new] **Everything in containers.** Nothing is installed on the local machine.
-- [new] **Modern build and quality control.** Automated checks and a proper test pyramid.
-- [new] **Contract-first interfaces.**
-- [new] **Healthy engineering principles.** DRY, SRP, SOLID.
-- [new] **Documentation readable for agents and humans.**
+- [new] **Lint with TypeScript 7** once its checker supports typed lint rules. Until then lint parses with TypeScript 6 (ADR 0002).
+- [new] **Cache npm and the image in CI.** Each run downloads both again.
 
 ## Later: fire and light
 

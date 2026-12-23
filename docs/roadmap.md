@@ -19,7 +19,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Why not Babylon.js:** its clustered lights can't cast shadows and its volumetric lighting accepts only directional light. **Why not Three.js:** it renders well, but we would build more of the engine ourselves.
 - **Why not a native engine:** Godot has a higher graphics ceiling and is the fallback. Unreal needs local installs; Unity needs licence activation in containers.
 - **Language:** TypeScript in strict mode, no `any`, lint warnings are errors.
-- **Physics:** a WebAssembly engine (Jolt or the Ammo build PlayCanvas supports; decided in M0) for collisions and breakable props. Combat timing and damage never depend on it.
+- **Physics:** Jolt, a WebAssembly engine (`docs/adr/0004-physics-engine.md`), for collisions and breakable props. Combat timing and damage never depend on it.
 - **Assets:** glTF in Git LFS. KayKit (dungeon, adventurers, animations), Quaternius animation library and Poly Haven textures are all CC0. Record each source in `assets/LICENSES.md`.
 - **Containers:** Node, Playwright and Blender run only in containers, driven by `make dev|build|test|check`. Nothing is installed on the Mac; the game runs in the browser you already have.
 - **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images.
@@ -97,7 +97,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Debug overlay:** shows what an enemy senses, its scores and its chosen action.
 
 ## Milestones
-- **M0 Foundations:** repo, dev containers, `make` targets, schemas, docs. *Done when* a torch-lit room opens in the browser and `make check` passes.
+- **M0 Foundations (done, [plan](milestones/m0.md)):** repo, dev containers, `make` targets, schemas, docs. *Done when* a torch-lit room opens in the browser and `make check` passes.
   - **Speed test: passed on 2026-12-23.** A room with 8 shadow-casting flames and lit fog had to hold 60 fps at 1440p in Chrome, and held 120.
   - **First picture: done.** The game draws a lit room in headless Chromium, with WebGPU rendered in software in a container (`docs/adr/0003-rendering-in-headless-containers.md`).
   - Next, the rest of `docs/milestones/m0.md`: contracts, the simulation core, physics, the torch end to end and screenshot comparison.
