@@ -1,0 +1,35 @@
+# 3. Browser tests render WebGPU on SwiftShader
+
+Date: 2026-12-23. Status: accepted.
+
+## Context
+
+The containers have no GPU, on the Mac and in CI alike. The browser tests must still draw the real game, because the game supports only WebGPU.
+
+## Decision
+
+- **WebGPU on SwiftShader**, in Playwright's headless Chromium, at 640x360, with these flags: `--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader --use-webgpu-adapter=swiftshader`. Without `--use-vulkan=swiftshader` there is an adapter, but the canvas never shows anything.
+- **Tests draw frames one at a time.** With `paused=1`, `window.__mastema.frame(tick)` draws one frame and waits until the GPU has finished it. There are no sleeps and no retries.
+- **GPU errors reach the console.** The engine's release build drops them, so the game listens for them and logs each one. The browser tests fail on any console error.
+- **CI runs on `ubuntu-24.04-arm`**, the architecture of the Mac's containers.
+
+## Measurements
+
+The smoke test prints one line with the adapter and both times. The first frame is counted from the start of the page load. The time per frame is the mean of 10 frames drawn one after another, and includes the wait for the browser's next animation frame.
+
+| | Container on the Mac (Apple M5 Max) | CI (`ubuntu-24.04-arm`) |
+|---|---|---|
+| Chromium | 161.0.8219.4 | to be filled in |
+| Adapter | vendor `google`, architecture `swiftshader` | to be filled in |
+| First frame | 2.5 to 5.1 s | to be filled in |
+| Time per frame | 38 to 85 ms | to be filled in |
+
+The Mac figures are the range of six runs on 2026-12-23, some while the machine was busy with other work. `make e2e` passed three times in a row, taking 8 to 10 s each.
+
+The first and the 21st frame of one run gave byte-identical screenshots. Repeatability between runs and between machines is not tested yet: slice 7 does that.
+
+## Consequences
+
+- A flame, its shadow and lit fog draw correctly without a GPU.
+- SwiftShader says nothing about speed on real hardware. Frame rate is measured only in Chrome on the Mac.
+- Fog adds no light of its own (`ambientIntensity` 0). With the engine's default it turns the darkness grey.

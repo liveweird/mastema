@@ -99,7 +99,8 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 ## Milestones
 - **M0 Foundations:** repo, dev containers, `make` targets, schemas, docs. *Done when* a torch-lit room opens in the browser and `make check` passes.
   - **Speed test: passed on 2026-12-23.** A room with 8 shadow-casting flames and lit fog had to hold 60 fps at 1440p in Chrome, and held 120.
-  - Next, check screenshots from headless Chromium with software rendering in a container.
+  - **First picture: done.** The game draws a lit room in headless Chromium, with WebGPU rendered in software in a container (`docs/adr/0003-rendering-in-headless-containers.md`).
+  - Next, the rest of `docs/milestones/m0.md`: contracts, the simulation core, physics, the torch end to end and screenshot comparison.
 - **M1 The duel:** Warrior against one goblin in a grey test room, with dodge, block, parry and feint, plus enemy senses and scored decisions. *Done when* you find the fight fun; do not go on until it is.
 - **M2 The look:** the player's limited view, and one finished catacomb room showing all six light sources, with shadows, fog, final camera and walls that fade when they hide you. *Done when* you approve the style and it holds 60 fps at 1440p with 8 shadow-casting lights.
 - **M3 Wounds and groups:** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
