@@ -8,6 +8,8 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 ## Make targets
 - `make check`: every check, in parallel. Run it before each commit. CI runs the same target.
 - `make test`: unit tests only.
+- `make dev`: the game at http://localhost:5180. `make build`: its production build.
+- `make e2e`: the browser tests.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
 - `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
@@ -20,7 +22,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 
 ## Layout and imports
 - `packages/sim`: the rules of the game. No engine, browser or Node.
-- `apps/game` (not built yet): the PlayCanvas app. May import packages, contracts and content.
+- `apps/game`: the PlayCanvas app. May import packages, contracts and content.
 - `contracts/`: JSON Schemas with generated types.
 - `content/`: JSON data only.
 - `spikes/`: frozen. Do not change `spikes/`, `docker/spike.Dockerfile` or ADR 0001.
@@ -41,7 +43,12 @@ In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/na
 Every dependency is pinned to an exact version. The image is pinned by tag and digest.
 
 ## Ports
-The light room, and later the game, is served at http://localhost:5180.
+The game and the light room share http://localhost:5180, so `make dev` and `make light-room` stop each other.
+
+## Browser tests
+- `e2e/` draws the production build with WebGPU on SwiftShader at 640x360 (ADR 0003). Failures leave traces in `test-results/`.
+- No retries and no sleeps. Open the game with `paused=1` and draw with `window.__mastema.frame(tick)`.
+- Every test fails on a console error or a page error.
 
 ## Quality
 - Write tests first.

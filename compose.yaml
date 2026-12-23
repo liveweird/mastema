@@ -6,6 +6,11 @@ services:
     init: true
     # The built-in bridge avoids needing a free subnet when many projects run at once.
     network_mode: bridge
+    # Only `make dev` publishes this, with `--service-ports`.
+    ports:
+      - '127.0.0.1:5180:5180'
+    # Chromium, in the browser tests, needs more shared memory than the default 64 MB.
+    shm_size: 1gb
     volumes:
       - .:/workspace
       - node_modules:/workspace/node_modules
