@@ -2,12 +2,26 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. There is no playable game yet, only a lighting speed test.
+**Status:** early development. There is no playable game yet, only a lighting speed test and the toolchain.
 
 You need Docker, Make and a current Chrome. Nothing else is installed on your machine.
 
+## Play with the speed test
+
 - `make light-room` builds the test room and serves it at http://localhost:5180
 - `make light-room-stop` stops it
+
+## Work on the code
+
+- `make check` runs every check
+- `make test` runs the unit tests
+- `make format` reformats the code
+- `make shell` opens a shell in the container
+- `make stop` stops the containers
+- `make clean` also removes the volume, images and reports
+- `make help` lists the targets
+
+The first run downloads a large image and installs the dependencies.
 
 More: [roadmap](docs/roadmap.md), [backlog](BACKLOG.md), [decisions](docs/adr/).
 

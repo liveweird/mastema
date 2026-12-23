@@ -1,0 +1,8 @@
+# Markdown is left alone, so the formatter never fights the backlog tooling over BACKLOG.md.
+*.md
+package-lock.json
+spikes/
+.claude/
+coverage/
+test-results/
+dist/
