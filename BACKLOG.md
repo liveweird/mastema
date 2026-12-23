@@ -1,0 +1,89 @@
+# Mastema backlog
+
+Updated 2026-12-23. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+
+**Status tags.** Every top-level item under a `##` section opens with one tag:
+- `[next]`: what comes next;
+- `[todo]`: confirmed, to do;
+- `[new]`: proposed, not yet confirmed. Agents add items only as `[new]`, and only the user promotes them;
+- `[parked]`: deliberately set aside until a trigger;
+- `[blocked]`: waiting on someone or something else.
+
+Sections marked "0.1" belong to the first playable version. "Later" sections come after it.
+
+## Combat (0.1)
+
+- [new] **Cautious, tactical combat.** One enemy is a challenge and each additional one is a deadly threat. Bravado ends badly, as in Dark Souls.
+- [new] **Dodge, parry, block and feint.** Movement and timing decide fights. Enemies feint too.
+- [new] **Wildstar-style skills.** Some hit the current target automatically, others a ground area: cone, circle around the character, line.
+- [new] **Skill timing.** Immediate, channelled (breaks on movement or interrupt) and delayed.
+- [new] **Damage types.** Direct, critical and damage over time.
+- [new] **Buffs and debuffs.**
+- [new] **Wounds with consequences.** They slow you down, impair vision, poison you and so on.
+- [new] **Two resources: health and energy.**
+- [new] **Realistic ammunition.** Arrows and bolts are counted and run out. Some can be recovered, some break, and enemy archers run out too.
+
+## Classes (0.1)
+
+- [new] **Warrior.** Swords, axes and maces; direct face-to-face combat; its own skill set.
+- [new] **Rogue.** Daggers, sneaking and attacks from behind; its own skill set.
+- [new] **Hunter.** Bows and crossbows; distance combat; its own skill set.
+
+## Light and atmosphere (0.1)
+
+- [new] **Light matters.** Without light the player sees very little. The mood is dark and hopeless.
+- [new] **Player's torch**, if equipped.
+- [new] **Torches and braziers in the dungeon.**
+- [new] **Things already on fire** as light sources, where a level has any.
+- [new] **Occasional small shafts** that let in some light.
+- [new] **Glowing dungeon elements**, such as fungus.
+- [new] **Magical runes and inscriptions** that give off light.
+
+## World and enemies (0.1)
+
+- [new] **Random dungeons.** Generated underground levels where you search for treasure and glory.
+- [new] **Cathedral catacombs**, the first location.
+- [new] **Levels with real height.** Full 3D spaces that use all three dimensions.
+- [new] **Greenskins: goblins and orcs**, the first enemies.
+
+## Look and feel (0.1)
+
+- [new] **Slightly isometric camera**, as in Diablo and Diablo 2.
+- [new] **Distinct, slightly simplified art style.** Attractive rather than photorealistic; enemies and surroundings are easy to tell apart.
+- [new] **Very good physics** and a realistic feel.
+
+## Engineering (0.1)
+
+- [new] **Everything in containers.** Nothing is installed on the local machine.
+- [new] **Modern build and quality control.** Automated checks and a proper test pyramid.
+- [new] **Contract-first interfaces.**
+- [new] **Healthy engineering principles.** DRY, SRP, SOLID.
+- [new] **Documentation readable for agents and humans.**
+
+## Later: fire and light
+
+- [new] **Setting things on fire.** The player, and perhaps enemies, can ignite objects and creatures.
+- [new] **Immolating arrows.** Special ammunition that sets its target on fire. Needs "Setting things on fire".
+- [new] **Realistic fire spread.** Fire moves between flammable objects and creatures. Needs "Setting things on fire".
+- [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.
+
+## Later: combat
+
+- [new] **Magic, druidic powers, witchery and holy power.**
+- [new] **Secondary resources**, such as mana.
+- [new] **Weapon-specific skills.**
+- [new] **Skill combos.**
+- [new] **More classes.**
+
+## Later: world and enemies
+
+- [new] **More underground locations.** Mines, dungeons, underground temples of dark forces, with their own architecture.
+- [new] **More enemy types.**
+- [new] **Bosses.**
+
+## Later: items
+
+- [new] **Deep inventory system.** Many item types, including weapons.
+- [new] **Consumables.** Potions, elixirs and antidotes.
+- [new] **Food system.**
+- [new] **Varied loot and treasure.**
