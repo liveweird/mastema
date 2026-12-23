@@ -20,12 +20,13 @@ export function engineIntensity(brightness: number): number {
 /**
  * How light fades with distance in the picture: the curve of `lightLevelAt`, in the engine's shader
  * language. The engine's own curves fade far sooner, so a place that counts as half lit would look
- * dark. Both of the engine's modes get this curve, so that no light can use another.
+ * dark. Both of the engine's modes get this curve. Area lights, which the game does not
+ * use, would still keep the engine's own.
  */
 const FADE =
   'return square(saturate(1.0 - dot(lightDir, lightDir) / (lightRadius * lightRadius)));';
 
-/** Makes every light on this device fade as in the simulation. Call it before anything is drawn. */
+/** Makes the lights on this device fade as in the simulation. Call it before anything is drawn. */
 export function fadeAsSimulated(device: pc.GraphicsDevice): void {
   const chunks = pc.ShaderChunks.get(device, pc.SHADERLANGUAGE_WGSL);
   for (const [name, from] of [

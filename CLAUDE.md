@@ -1,6 +1,6 @@
 # Mastema: rules for agents
 
-A dark fantasy dungeon crawler for the browser, built with PlayCanvas and TypeScript. The plan is in `docs/roadmap.md`, the current milestone in `docs/milestones/`, decisions in `docs/adr/`.
+A dark fantasy dungeon crawler for the browser, built with PlayCanvas and TypeScript. The plan is in `docs/roadmap.md`, the current milestone in `docs/milestones/`, decisions in `docs/adr/`, the words we use in `docs/glossary.md`.
 
 ## Nothing on the host
 Never install anything on the machine. Node, npm, `tsc`, ESLint and every other tool run in the `dev` container. You need only Docker and Make. The host Make is 3.81, so keep the `Makefile` simple.
@@ -10,6 +10,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
 - `make e2e`: the browser tests.
+- `make e2e-update`: redraw the reference screenshots after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
 - `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
@@ -71,6 +72,8 @@ The game and the light room share http://localhost:5180, so `make dev` and `make
 
 ## Quality
 - Write tests first.
+- One responsibility per module. State each fact and rule once and refer to it. Depend on small interfaces, such as `IWorldQuery`, and add no abstraction before it has two users.
+- Write documents for agents and people alike: short, plain, and changed together with the code.
 - Lint findings are errors. Fix the code rather than switch a rule off.
 - Line coverage of `packages/*/src` is at least 90 %.
 - Never lower a threshold or a difficulty target without asking.

@@ -3,6 +3,10 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results',
+  // One baseline for every machine: the Mac's containers and CI render alike (ADR 0003).
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+  // A missing baseline fails. Only `make e2e-update` writes one.
+  updateSnapshots: 'none',
   forbidOnly: true,
   workers: 1,
   retries: 0,

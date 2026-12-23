@@ -1,6 +1,7 @@
 import { test as base, expect, type JSHandle, type Page } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import { test } from './test';
 
 /** Where to look on the canvas, as fractions of its width and height. */
 interface Spot {
@@ -13,22 +14,6 @@ const BESIDE_THE_FLAME: Spot = { x: 0.56, y: 0.64 };
 const FAR_CORNER: Spot = { x: 0.445, y: 0.24 };
 /** Where the camera sees `FLOOR_HALF_LIT`. */
 const HALF_LIT: Spot = { x: 0.57, y: 0.824 };
-
-/** Every test fails on a console error or an uncaught error in the page. */
-const test = base.extend<{ noPageErrors: undefined }>({
-  noPageErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-      });
-      page.on('pageerror', (error) => errors.push(error.message));
-      await use(undefined);
-      expect(errors).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
 
 /** Where to ask the simulation, in metres. The torch burns at (1, 1.7, 0.6). */
 const FLOOR_BESIDE_THE_TORCH = [1.8, 0, 1.2] as const;

@@ -25,6 +25,10 @@ test: ## Run the unit tests
 e2e: ## Build the game and run the browser tests
 	$(RUN) npm run check:e2e
 
+.PHONY: e2e-update
+e2e-update: ## Redraw the reference screenshots; say why in the pull request
+	$(RUN) sh -c 'npm run build && playwright test torch-room --update-snapshots=all'
+
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format
 
