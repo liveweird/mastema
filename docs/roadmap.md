@@ -120,7 +120,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 1. Save this plan as `docs/roadmap.md` and push.
 2. Before each milestone, have `architect` write its detailed plan to `docs/milestones/`. Do not plan later milestones in detail yet.
 3. Work in small slices, tests first: `implementer` builds, `gate-runner` runs `make check`, `reviewer` reviews, then commit.
-4. Commit, push, merge, tag and release without asking (you approved this). Use a branch and pull request per slice, and merge only when CI is green. Never force-push `main`.
+4. Commit, push, merge, tag and release without asking (you approved this). Use a branch and pull request per slice, and merge only when CI is green. The default branch is `master`; never force-push it.
 5. Tag each finished milestone (`v0.0.1` for M0, up to `v0.1.0` for M6) and attach the web build to its GitHub release. From M1 on, tag only after your playtest.
 6. Change numbers in `content/`, never in code. Do not lower a test threshold or difficulty target without asking.
 7. Record every new idea from the user in `BACKLOG.md` as `[new]` in the same session. Only the user promotes items; remove them when done.
