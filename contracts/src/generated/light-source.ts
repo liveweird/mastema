@@ -32,7 +32,7 @@ export interface LightSource {
      */
     amount: number;
     /**
-     * How many times a second the light wavers, in cycles per second (hertz).
+     * How many times a second the light wavers, in cycles per second (hertz). At most 15: at 60 ticks a second anything faster has too few ticks per cycle to show.
      */
     perSecond: number;
   };
