@@ -10,6 +10,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
 - `make e2e`: the browser tests.
+- `make e2e-update`: redraw the reference screenshots after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
 - `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
