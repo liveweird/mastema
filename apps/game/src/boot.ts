@@ -9,11 +9,11 @@ import { createGpu } from './render/device';
 import { fadeAsSimulated } from './render/lights';
 import { placeCamera } from './render/camera';
 import { buildRoom } from './scene/room';
-import { createJoltWorld, type JoltWorld } from './world/jolt-world';
+import { createWorld, type World } from './world/world';
 
-async function createPhysics(boxes: readonly RoomBox[]): Promise<JoltWorld> {
+async function createPhysics(boxes: readonly RoomBox[]): Promise<World> {
   try {
-    return await createJoltWorld(boxes);
+    return await createWorld(boxes);
   } catch (cause) {
     // Jolt's own message would mean nothing to the player.
     throw new Error('Mastema could not start its physics', { cause });

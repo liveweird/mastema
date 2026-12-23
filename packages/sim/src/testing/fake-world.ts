@@ -1,4 +1,6 @@
-import type { Box, IWorldQuery, Point } from '../world-query';
+// `apps/game/scripts/physics-probe.mjs` runs this file in plain Node, so its imports name the `.ts`.
+import { createSweep } from '../sweep.ts';
+import type { Box, IWorldQuery, Point } from '../world-query.ts';
 
 const AXES = ['x', 'y', 'z'] as const;
 
@@ -27,9 +29,11 @@ function crosses(from: Point, to: Point, { centre, size }: Box): boolean {
 /** A world of boxes, for tests. */
 export class FakeWorld implements IWorldQuery {
   readonly #boxes: readonly Box[];
+  readonly sweep: IWorldQuery['sweep'];
 
   constructor(boxes: readonly Box[]) {
     this.#boxes = boxes;
+    this.sweep = createSweep(boxes);
   }
 
   lineOfSight(from: Point, to: Point): boolean {

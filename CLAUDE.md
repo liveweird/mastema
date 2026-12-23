@@ -53,7 +53,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `window.__mastema.frame(tick)` steps to that tick and draws it. A run only goes forward: reload to start again.
 
 ## Physics
-- Jolt answers the simulation's questions about the world, in `apps/game/src/world/jolt-world.ts` (ADR 0004). That file imports no PlayCanvas, so tests run it in Node.
+- `createWorld` in `apps/game/src/world/world.ts` answers the simulation's questions about the world (ADR 0004). Jolt says what blocks a line of sight. The simulation's own `sweep.ts` moves characters: do not give that to Jolt, which froze them against walls.
+- Files that `apps/game/scripts/physics-probe.mjs` loads run in plain Node: they import no PlayCanvas, and name the `.ts` of a file whose values they import.
 - Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.
 - Jolt's boxes are 1 mm smaller on every side than `FakeWorld`'s, so that a touch does not block sight.
 - Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch.

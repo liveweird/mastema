@@ -19,6 +19,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Mount** | What holds a light up in the picture: a stand on the floor or an arm from a wall. |
 | **World query** | A question the simulation asks about the world, such as whether one point has a line of sight to another. The physics engine answers it in the game, a simple stand-in in the tests. |
 | **Line of sight** | Nothing solid stands on the straight line between two points. |
+| **Body** | A character as the world sees it: an upright cylinder with a radius and a height. |
+| **Sweep** | The world query that moves a body level along a straight line, and says how far it got and which way the surface it met faces. |
+| **Step** | 0.3 m, the height a body walks over. Nothing lower stops a sweep. |
 | **Light source** | Anything that gives light: a torch, a brazier, glowing fungus, a rune. |
 | **Brightness** | How strong a light source is now, after flicker. 0 when it is out. |
 | **Reach** | The distance, in metres, at which a light source no longer gives any light. |

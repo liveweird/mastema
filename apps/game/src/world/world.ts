@@ -1,0 +1,21 @@
+// The world of a room, as the simulation asks about it. No PlayCanvas here, so tests run it in Node.
+import { type Box, createSweep, type IWorldQuery } from '@mastema/sim';
+
+import { createJoltWorld } from './jolt-world';
+
+export interface World extends IWorldQuery {
+  /** Gives the memory of the physics engine back. Destroy one world before building the next. */
+  destroy(): void;
+}
+
+/** Jolt answers what blocks a line of sight. The simulation's own sweep moves the characters. */
+export async function createWorld(boxes: readonly Box[]): Promise<World> {
+  const jolt = await createJoltWorld(boxes);
+  return {
+    lineOfSight: (from, to) => jolt.lineOfSight(from, to),
+    sweep: createSweep(boxes),
+    destroy: () => {
+      jolt.destroy();
+    },
+  };
+}

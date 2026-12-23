@@ -26,6 +26,19 @@ In both worlds a line can run exactly along the plane where two boxes touch. The
 
 Each has a test. A property test compares the two over 10,000 random lines in the room. It leaves out a line when moving every face by 1 cm would change its answer.
 
+## Moving characters: our own sweep, not Jolt's
+
+Added 2026-12-24. The simulation also asks how far a character gets along a straight line (`IWorldQuery.sweep`). The plan was a shape cast in Jolt. It was built, tested and dropped. `packages/sim/src/sweep.ts` answers instead: an upright cylinder, seen from above as a circle, against the boxes, in exact arithmetic. The game and `FakeWorld` use the same code. `apps/game/src/world/world.ts` puts it together with Jolt's line of sight.
+
+- **Jolt froze characters.** It counts a touch as a hit. A body that walked almost parallel to a wall, leaning in by a hundred-thousandth of a radian, crept up to it until every further sweep said it was stuck, even one straight away from the wall. In one trial that took about a quarter of such walks. No wall may do that to a player.
+- **It needed four settings changed and three workarounds** before that. With the default settings, bodies stuck to walls at once, and some directions were 72 degrees off.
+- **Our sweep is exact, small and faster.** It took 0.5 microseconds in a scene of 8 boxes, Jolt 3. It cannot freeze a body: how deep a move may take a body is ten times less than the depth that counts as inside. A property test walks bodies almost along a wall for 200 ticks at a time.
+- **Replays gain.** Movement is plain arithmetic in the simulation, the same on every machine.
+
+The price: it knows only upright boxes, and looks at all of them for each sweep. The dungeons of M4 need a grid to find the near ones. Slopes or slanted walls would need new code, or Jolt again.
+
+Jolt keeps line of sight, and later loose and breakable things.
+
 ## Measurements
 
 `apps/game/scripts/measure-physics.mjs` makes every figure here. It takes about 15 s:

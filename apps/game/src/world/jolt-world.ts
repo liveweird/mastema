@@ -5,7 +5,8 @@ import initJolt from 'jolt-physics';
 
 export type JoltApi = Awaited<ReturnType<typeof initJolt>>;
 
-export interface JoltWorld extends IWorldQuery {
+/** The world as Jolt knows it. It answers who can see what; `world.ts` adds the rest. */
+export interface JoltWorld extends Pick<IWorldQuery, 'lineOfSight'> {
   /**
    * Gives the world's memory back, for Jolt frees nothing by itself. Jolt has 128 MB and each
    * world takes about 10 MB of it, so destroy one before building the next. A second call does
