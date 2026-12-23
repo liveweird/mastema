@@ -15,17 +15,21 @@
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
     "check:types": "tsc --version | grep -q 'Version 7\\.' && tsc -p tsconfig.json && npm run typecheck --workspaces",
+    "check:contracts": "node contracts/scripts/generate.mjs --check",
     "check:test": "vitest run --coverage",
     "test": "vitest run",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "contracts": "node contracts/scripts/generate.mjs --write"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.20.0",
     "eslint": "10.17.0",
     "globals": "17.15.1",
+    "json-schema-to-typescript": "16.0.0",
     "npm-run-all2": "9.1.0",
     "prettier": "3.10.3",
     "typescript": "npm:@typescript/typescript6@6.0.2",

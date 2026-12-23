@@ -7,7 +7,14 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['.claude/', 'spikes/', 'coverage/', 'test-results/', '**/dist/'],
+    ignores: [
+      '.claude/',
+      'spikes/',
+      'coverage/',
+      'test-results/',
+      '**/dist/',
+      'contracts/src/generated/',
+    ],
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   js.configs.recommended,

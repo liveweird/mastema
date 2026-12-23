@@ -9,7 +9,9 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make check`: every check, in parallel. Run it before each commit. CI runs the same target.
 - `make test`: unit tests only.
 - `make format`: reformat code, JSON and YAML.
-- `make shell`: a shell in the container. Add or change a dependency here with `npm install`.
+- `make contracts`: regenerate the types from the schemas.
+- `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
+- `make shell`: a shell in the container.
 - `make stop`: stop this project's containers, including the light room.
 - `make clean`: also remove this project's volume, built images and reports.
 - `make light-room`, `make light-room-stop`: the frozen speed test.
@@ -19,12 +21,18 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 ## Layout and imports
 - `packages/sim`: the rules of the game. No engine, browser or Node.
 - `apps/game` (not built yet): the PlayCanvas app. May import packages, contracts and content.
-- `contracts/`, `content/` (not built yet): JSON Schemas with generated types, and JSON data.
+- `contracts/`: JSON Schemas with generated types.
+- `content/`: JSON data only.
 - `spikes/`: frozen. Do not change `spikes/`, `docker/spike.Dockerfile` or ADR 0001.
 
 Code in `packages/*` imports only relative paths and `@mastema/contracts`. It never imports an app, PlayCanvas, Jolt or a `node:` module. It compiles with `"lib": ["ES2023"]` and `"types": []`, so `document` and `window` do not exist there. It does not use `Math.random`, `Date` or `performance`: a run must replay from its seed and inputs. Simulation time is whole ticks, 60 a second.
 
-Every package has a `typecheck` script and its own `tsconfig.json` covering `src`. The root `tsconfig.json` covers the tests. A test folder it does not list fails lint.
+Every package has a `typecheck` script and its own `tsconfig.json` covering `src`. The root `tsconfig.json` covers the tests. A test folder it does not list fails lint. `content` holds no TypeScript, so its `typecheck` script only says so.
+
+## Contracts and content
+- Change the schema in `contracts/schemas/` first, then run `make contracts` and commit the result. Never edit `contracts/src/generated/`. Export a new type from `contracts/src/index.ts`.
+- State each unit in the schema descriptions.
+- Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/test/content.test.ts`.
 
 ## TypeScript is installed twice, on purpose
 In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/native` is TypeScript 7. `tsc` is TypeScript 7 and compiles. ESLint needs the compiler API, which TypeScript 7 no longer ships, so it parses with TypeScript 6. Do not "fix" the alias, merge the two or upgrade one alone. See ADR 0002.
