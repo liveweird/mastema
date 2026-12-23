@@ -9,7 +9,7 @@ Nothing may be installed on the developer's machine. The Mac and CI should run t
 ## Decision
 
 - **One image for every tool:** `mcr.microsoft.com/playwright:v1.66.1-noble`, pinned by digest. It brings Node, Chromium and SwiftShader. Its tag and `@playwright/test` change together.
-- **One compose service, `dev`,** with `network_mode: bridge`, the repository at `/workspace` and `node_modules` in a named volume. The entrypoint runs `npm ci` when `package-lock.json` changes.
+- **One compose service, `dev`,** with `network_mode: bridge`, the repository at `/workspace` and `node_modules` in a named volume. The entrypoint runs `npm ci` when the manifests or the installed packages change.
 - **`make check` is one container** that runs every check in parallel with `run-p`. CI runs the same target on `ubuntu-24.04-arm`, the architecture of the Mac's containers.
 - **TypeScript 7.1.2 compiles** (installed as `@typescript/native`, which owns `tsc`). **TypeScript 6 parses for ESLint** (installed under the name `typescript`). typescript-eslint supports this layout.
 - **npm workspaces.** Packages export TypeScript source, so nothing is built between them.

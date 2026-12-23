@@ -14,7 +14,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make clean`: also remove this project's volume, built images and reports.
 - `make light-room`, `make light-room-stop`: the frozen speed test.
 
-`node_modules` lives in a named volume. The entrypoint runs `npm ci` only when `package-lock.json` has changed.
+`node_modules` lives in a named volume. The entrypoint runs `npm ci` only when the manifests or the installed packages have changed.
 
 ## Layout and imports
 - `packages/sim`: the rules of the game. No engine, browser or Node.
@@ -33,7 +33,7 @@ In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/na
 Every dependency is pinned to an exact version. The image is pinned by tag and digest.
 
 ## Ports
-The game and the light room are served at http://localhost:5180.
+The light room, and later the game, is served at http://localhost:5180.
 
 ## Quality
 - Write tests first.

@@ -3,7 +3,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['**/test/**/*.test.ts', 'tests/**/*.test.ts'],
+    // Any test file anywhere runs, so a misplaced one cannot be skipped in silence.
+    include: ['**/*.{test,spec}.{ts,tsx,mts,cts}'],
     exclude: [...configDefaults.exclude, '.claude/**', 'spikes/**', 'e2e/**'],
     coverage: {
       provider: 'v8',

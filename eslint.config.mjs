@@ -27,8 +27,20 @@ export default defineConfig(
   },
   {
     // Packages are engine-free: they run headless, in tests as in the game.
-    files: ['packages/*/src/**/*.ts'],
+    files: ['packages/*/src/**/*.{ts,tsx,mts,cts}'],
     rules: {
+      // A reference directive in one file would add the DOM or Node to the whole package.
+      '@typescript-eslint/triple-slash-reference': [
+        'error',
+        { lib: 'never', path: 'never', types: 'never' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression',
+          message: 'packages/* use static imports only, so the boundary rules can see them.',
+        },
+      ],
       'no-restricted-imports': [
         'error',
         {
@@ -52,7 +64,7 @@ export default defineConfig(
   },
   {
     // A run must replay from its seed and inputs: no clock and no unseeded chance.
-    files: ['packages/**/*.ts'],
+    files: ['packages/**/*.{ts,tsx,mts,cts}'],
     rules: {
       'no-restricted-globals': [
         'error',
@@ -62,6 +74,7 @@ export default defineConfig(
       'no-restricted-properties': [
         'error',
         { object: 'Math', property: 'random', message: 'Use the seeded generator.' },
+        { object: 'globalThis', property: 'Math', message: 'Use Math directly.' },
         { object: 'globalThis', property: 'Date', message: 'Simulation time is counted in ticks.' },
         {
           object: 'globalThis',

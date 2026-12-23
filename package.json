@@ -14,7 +14,7 @@
     "check": "run-p --aggregate-output --continue-on-error check:*",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
-    "check:types": "tsc -p tsconfig.json && npm run typecheck --workspaces",
+    "check:types": "tsc --version | grep -q 'Version 7\\.' && tsc -p tsconfig.json && npm run typecheck --workspaces",
     "check:test": "vitest run --coverage",
     "test": "vitest run",
     "format": "prettier --write ."
