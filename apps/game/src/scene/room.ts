@@ -66,7 +66,6 @@ function addLight(app: pc.AppBase, light: SimLight): () => void {
     type: 'omni',
     shadowBias: 0.2,
     normalOffsetBias: 0.05,
-    falloffMode: pc.LIGHTFALLOFF_INVERSESQUARED,
   });
   const { x, y, z } = light.position;
   entity.setLocalPosition(x, y, z);

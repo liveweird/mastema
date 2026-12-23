@@ -1,12 +1,12 @@
 // The drawn lights follow the simulated ones: nothing about a light is decided here.
 import type { SimLight } from '@mastema/sim';
-import type * as pc from 'playcanvas';
+import * as pc from 'playcanvas';
 
 /**
  * The calibration of the picture: the engine intensity of a light of brightness 1. Change this,
  * not the content, when the whole picture is too bright or too dark.
  */
-export const INTENSITY_PER_BRIGHTNESS = 2;
+export const INTENSITY_PER_BRIGHTNESS = 3.5;
 
 /**
  * The intensity that gives light in proportion to `brightness`. PlayCanvas raises an intensity
@@ -15,6 +15,35 @@ export const INTENSITY_PER_BRIGHTNESS = 2;
 export function engineIntensity(brightness: number): number {
   const wanted = brightness * INTENSITY_PER_BRIGHTNESS;
   return wanted >= 1 ? wanted : wanted ** (1 / 2.2);
+}
+
+/**
+ * How light fades with distance in the picture: the curve of `lightLevelAt`, in the engine's shader
+ * language. The engine's own curves fade far sooner, so a place that counts as half lit would look
+ * dark. Both of the engine's modes get this curve, so that no light can use another.
+ */
+const FADE =
+  'return square(saturate(1.0 - dot(lightDir, lightDir) / (lightRadius * lightRadius)));';
+
+/** Makes every light on this device fade as in the simulation. Call it before anything is drawn. */
+export function fadeAsSimulated(device: pc.GraphicsDevice): void {
+  const chunks = pc.ShaderChunks.get(device, pc.SHADERLANGUAGE_WGSL);
+  for (const [name, from] of [
+    ['falloffLinearPS', 'getFalloffLinear'],
+    ['falloffInvSquaredPS', 'getFalloffInvSquared'],
+  ] as const) {
+    // The engine's types do not say that a chunk is text.
+    const chunk: unknown = chunks.get(name);
+    const start = typeof chunk === 'string' ? chunk.indexOf(`fn ${from}(`) : -1;
+    if (typeof chunk !== 'string' || start < 0) {
+      throw new Error(`The engine has no ${from} to replace`);
+    }
+    // Whatever comes before it in the chunk stays: the engine uses it elsewhere.
+    chunks.set(
+      name,
+      `${chunk.slice(0, start)}fn ${from}(lightRadius: f32, lightDir: vec3f) -> f32 {\n\t${FADE}\n}\n`,
+    );
+  }
 }
 
 /** The height of a flame of brightness 1, in metres. */

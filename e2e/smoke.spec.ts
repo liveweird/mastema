@@ -8,9 +8,11 @@ interface Spot {
   readonly y: number;
 }
 
-// The floor next to the flame reads about 140, the floor where the two far walls meet about 2.
+// The floor next to the flame reads about 110, the floor where the two far walls meet about 3.
 const BESIDE_THE_FLAME: Spot = { x: 0.56, y: 0.64 };
 const FAR_CORNER: Spot = { x: 0.445, y: 0.24 };
+/** Where the camera sees `FLOOR_HALF_LIT`. */
+const HALF_LIT: Spot = { x: 0.57, y: 0.824 };
 
 /** Every test fails on a console error or an uncaught error in the page. */
 const test = base.extend<{ noPageErrors: undefined }>({
@@ -31,6 +33,8 @@ const test = base.extend<{ noPageErrors: undefined }>({
 /** Where to ask the simulation, in metres. The torch burns at (1, 1.7, 0.6). */
 const FLOOR_BESIDE_THE_TORCH = [1.8, 0, 1.2] as const;
 const FLOOR_IN_THE_FAR_CORNER = [6, 0, -5] as const;
+/** 5 m from the flame, half its reach. */
+const FLOOR_HALF_LIT = [4.5, 0, 3.7] as const;
 const FLOOR_BEHIND_THE_PILLAR = [-3, 0, -2.3] as const;
 
 /** Opens the game and waits for its first frame. */
@@ -136,6 +140,24 @@ test('computes the light in the simulation: bright, dim and none', async ({ page
   expect(farCorner).toBeGreaterThan(0.05);
   expect(farCorner).toBeLessThan(0.3);
   expect(behindThePillar).toBe(0);
+});
+
+test('shows a place that counts as half lit as half lit', async ({ page }) => {
+  const game = await openGame(page, 'width=640&height=360&paused=1&seed=1');
+  await game.evaluate((hook) => hook.frame(120));
+
+  const level = await game.evaluate(
+    (hook, [x, y, z]) => hook.lightLevelAt(x, y, z),
+    FLOOR_HALF_LIT,
+  );
+  expect(level).toBeGreaterThan(0.4);
+  expect(level).toBeLessThan(0.7);
+
+  const picture = await page.locator('canvas').screenshot();
+  const [beside = 0, halfLit = 0] = await brightness(page, picture, [BESIDE_THE_FLAME, HALF_LIT]);
+  // About 0.47. With the engine's own fade it was 0.23.
+  expect(halfLit / beside).toBeGreaterThan(0.38);
+  expect(halfLit / beside).toBeLessThan(0.7);
 });
 
 test('gives the same light for the same seed and tick after a reload', async ({ page }) => {

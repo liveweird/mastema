@@ -22,6 +22,16 @@ export function createAccumulator(): (seconds: number) => number {
   };
 }
 
+/** What to do before each frame: run the ticks that are due, then bring the picture up to them. */
+export function createUpdate(sim: Sim, follow: () => void): (seconds: number) => void {
+  const ticksDue = createAccumulator();
+  return (seconds) => {
+    const ticks = ticksDue(seconds);
+    for (let i = 0; i < ticks; i++) step(sim);
+    follow();
+  };
+}
+
 /** Steps the simulation to exactly `tick`. A run only goes forward, so an earlier tick throws. */
 export function stepTo(sim: Sim, tick: number): void {
   if (!Number.isSafeInteger(tick) || tick < 0) {

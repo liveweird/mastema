@@ -1,10 +1,11 @@
-import { createSim, lightLevelAt, step } from '@mastema/sim';
+import { createSim, lightLevelAt } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { TORCH } from './content';
 import { createDebugHook } from './debug-hook';
-import { createAccumulator, stepTo } from './loop';
+import { createUpdate, stepTo } from './loop';
 import type { Options } from './options';
 import { createGpu } from './render/device';
+import { fadeAsSimulated } from './render/lights';
 import { buildRoom } from './scene/room';
 import { ROOM_BOXES, TORCH_POSITION } from './scene/room-boxes';
 import { createJoltWorld, type JoltWorld } from './world/jolt-world';
@@ -43,6 +44,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   canvas.style.height = '100vh';
   app.autoRender = !options.paused;
 
+  fadeAsSimulated(gpu.device);
   app.scene.clusteredLightingEnabled = true;
   const lighting = app.scene.lighting;
   lighting.shadowsEnabled = true;
@@ -91,12 +93,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run
   // moves only when a frame is asked for.
   if (!options.paused) {
-    const ticksDue = createAccumulator();
-    app.on('update', (seconds: number) => {
-      const ticks = ticksDue(seconds);
-      for (let i = 0; i < ticks; i++) step(sim);
-      followSim();
-    });
+    app.on('update', createUpdate(sim, followSim));
   }
 
   app.start();
@@ -112,6 +109,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   };
   window.__mastema = createDebugHook({
     backend: gpu.device.deviceType,
+    paused: options.paused,
     renderFrame,
     framesDrawn: () => framesDrawn,
     tick: () => sim.tick,

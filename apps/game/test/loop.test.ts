@@ -3,7 +3,7 @@ import { createSim, step } from '@mastema/sim';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { createAccumulator, MAX_TICKS_PER_FRAME, stepTo } from '../src/loop';
+import { createAccumulator, createUpdate, MAX_TICKS_PER_FRAME, stepTo } from '../src/loop';
 
 /** The longest frame that never owes more ticks than one frame may run. */
 const LONGEST_MICROSECONDS = 83_000;
@@ -69,6 +69,27 @@ describe('the accumulator', () => {
         expect(ticks).toBe(Math.floor((microseconds * 60) / 1_000_000));
       }),
     );
+  });
+});
+
+describe('the update before each frame', () => {
+  it.each([60, 120, 144])('runs 60 ticks a second on a display of %s Hz', (hertz) => {
+    const sim = newSim();
+    const update = createUpdate(sim, () => undefined);
+
+    for (let frame = 0; frame < 2 * hertz; frame++) update(1 / hertz);
+
+    expect(sim.tick).toBe(120);
+  });
+
+  it('brings the picture up to the ticks it has just run', () => {
+    const sim = newSim();
+    const followed: number[] = [];
+    const update = createUpdate(sim, () => followed.push(sim.tick));
+
+    for (const seconds of [1 / 60, 2 / 60, 0, 1 / 60]) update(seconds);
+
+    expect(followed).toEqual([1, 3, 3, 4]);
   });
 });
 
