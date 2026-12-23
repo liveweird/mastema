@@ -42,7 +42,7 @@ export function createSim(options: {
   readonly seed: number;
   readonly lights: readonly LightPlacement[];
 }): Sim {
-  // Each light draws from a generator of its own, so adding a light leaves the others as they were.
+  // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(options.seed);
   const sim: RunningSim = {
     tick: 0,

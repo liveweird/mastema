@@ -18,6 +18,18 @@ describe('the seeded generator', () => {
     );
   });
 
+  // Changing these numbers changes every saved seed: the same dungeon would no longer return.
+  it('keeps its sequence from version to version', () => {
+    expect(take(createRng(1), 4)).toMatchInlineSnapshot(`
+      [
+        0.6270739405881613,
+        0.002735721180215478,
+        0.5274470399599522,
+        0.9810509674716741,
+      ]
+    `);
+  });
+
   it('gives another sequence for another seed', () => {
     expect(take(createRng(1), 10)).not.toEqual(take(createRng(2), 10));
   });

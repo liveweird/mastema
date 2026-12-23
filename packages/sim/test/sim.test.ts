@@ -42,6 +42,22 @@ describe('the simulation', () => {
     );
   });
 
+  // Pins the shape of the flicker as docs/design/light.md describes it. See also rng.test.ts.
+  it('keeps the flicker of a seed from version to version', () => {
+    const frames = traceOfOne(1, flickering, 160);
+
+    expect([0, 9, 19, 39, 79, 159].map((frame) => frames[frame])).toMatchInlineSnapshot(`
+      [
+        1.1633624020629392,
+        1.1530898185418503,
+        0.885976669665681,
+        1.215666172999247,
+        1.0887134456175362,
+        0.7970950126931313,
+      ]
+    `);
+  });
+
   it('flickers differently under another seed', async () => {
     await fc.assert(
       fc.property(seeds, seeds, (a, b) => {
@@ -58,7 +74,7 @@ describe('the simulation', () => {
     expect(frames.map(([first]) => first)).not.toEqual(frames.map(([, second]) => second));
   });
 
-  it('leaves the flicker of earlier lights alone when a light is added', () => {
+  it('leaves the flicker of the others alone when a light is added at the end', () => {
     const alone = trace(7, [torch]).flat();
 
     expect(trace(7, two).map(([first]) => first)).toEqual(alone);
@@ -140,8 +156,9 @@ describe('flicker', () => {
           (level, tick) => level > 1 && (levels[tick - 1] ?? level) <= 1,
         ).length;
 
-        // One cycle may be cut off at the ends; the margin is for rounding.
-        expect(Math.abs(cycles - perSecond * seconds)).toBeLessThan(1.001);
+        // One cycle may be cut off at the ends. Swings differ in height, by up to a factor of 2,
+        // which also moves a crossing by up to 0.11 of a cycle.
+        expect(Math.abs(cycles - perSecond * seconds)).toBeLessThan(1.12);
       }),
       RUNS,
     );

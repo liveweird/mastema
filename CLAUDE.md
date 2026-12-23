@@ -37,6 +37,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
 - Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
 - `fc.assert` returns a promise: `await` it.
+- Draw numbers with `between` from the test fixtures, never `fc.double`, whose values are nearly all next to 0. For a rule that matters, break the code once and see the test fail.
 
 ## Contracts and content
 - Change the schema in `contracts/schemas/` first, then run `make contracts` and commit the result. Never edit `contracts/src/generated/`. Export a new type from `contracts/src/index.ts`.

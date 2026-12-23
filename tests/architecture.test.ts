@@ -7,6 +7,8 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const packagesRoot = resolve(import.meta.dirname, '../packages');
+/** Packages may import it, so its source has to keep to the same boundary. */
+const contractsRoot = resolve(import.meta.dirname, '../contracts');
 
 /** The only packages that a package may depend on or import. */
 const ALLOWED = ['@mastema/contracts'];
@@ -61,6 +63,24 @@ function directivesOf(file: ts.SourceFile): string[] {
   ];
 }
 
+/**
+ * `declare` statements. One could claim that a browser or Node global exists here, and the compiler
+ * would believe it. `declare module 'name'` counts as an import instead.
+ */
+function declarationsOf(file: ts.SourceFile): string[] {
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    const named = ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name);
+    const declared =
+      ts.canHaveModifiers(node) &&
+      ts.getModifiers(node)?.some(({ kind }) => kind === ts.SyntaxKind.DeclareKeyword);
+    if (declared && !named) found.push(node.getText(file).split('\n', 1)[0] ?? '');
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
+
 /** Comments that switch off the type checker or the linter. */
 function silencersOf(file: ts.SourceFile): string[] {
   const comments = new Map<number, string>();
@@ -103,6 +123,7 @@ function sourceProblems(path: string, text: string): string[] {
           : `${path}: imports '${specifier}'`,
       ),
     ...directivesOf(file).map((directive) => `${path}: has a reference to ${directive}`),
+    ...declarationsOf(file).map((text) => `${path}: declares a global: ${text}`),
     ...silencersOf(file).map((comment) => `${path}: has the comment ${comment}`),
   ];
 }
@@ -145,6 +166,28 @@ function compilerProblems(config: unknown, folder: string): string[] {
   return problems;
 }
 
+/** The problems of every source file under `part` of the package in `folder`. */
+function folderProblems(folder: string, part = '.'): string[] {
+  const files = filesOf(join(folder, part));
+  if (files.length === 0) return [`${part}: has no source files`];
+  return files.flatMap(({ path, isLink }) => {
+    const local = relative(folder, path).split(sep).join('/');
+    return isLink
+      ? [`${local}: is a symbolic link`]
+      : sourceProblems(local, readFileSync(path, 'utf8'));
+  });
+}
+
+function readManifest(folder: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Record<string, unknown>;
+}
+
+function readCompilerConfig(folder: string): unknown {
+  const path = join(folder, 'tsconfig.json');
+  expect(existsSync(path)).toBe(true);
+  return (ts.readConfigFile(path, (file) => ts.sys.readFile(file)) as { config: unknown }).config;
+}
+
 /** Every source file of a package and every symbolic link, which could lead out of it. */
 function filesOf(folder: string): { path: string; isLink: boolean }[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -169,37 +212,23 @@ describe('the boundary of the packages', () => {
     const folder = join(packagesRoot, name);
 
     it('imports only what it may, and silences no check', () => {
-      const files = filesOf(folder);
-      expect(files.length).toBeGreaterThan(0);
-
-      const problems = files.flatMap(({ path, isLink }) => {
-        const local = relative(folder, path).split(sep).join('/');
-        return isLink
-          ? [`${local}: is a symbolic link`]
-          : sourceProblems(local, readFileSync(path, 'utf8'));
-      });
-
-      expect(problems).toEqual([]);
+      expect(folderProblems(folder)).toEqual([]);
     });
 
     it('depends only on what it may', () => {
-      const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Record<
-        string,
-        unknown
-      >;
-
-      expect(manifestProblems(manifest)).toEqual([]);
+      expect(manifestProblems(readManifest(folder))).toEqual([]);
     });
 
     it('compiles without the DOM or ambient types', () => {
-      const path = join(folder, 'tsconfig.json');
-      expect(existsSync(path)).toBe(true);
-      const { config } = ts.readConfigFile(path, (file) => ts.sys.readFile(file)) as {
-        config: unknown;
-      };
-
-      expect(compilerProblems(config, folder)).toEqual([]);
+      expect(compilerProblems(readCompilerConfig(folder), folder)).toEqual([]);
     });
+  });
+
+  it('holds for the source of the contracts, which packages import', () => {
+    // Its scripts and tests are tools and do use Node.
+    expect(folderProblems(contractsRoot, 'src')).toEqual([]);
+    expect(manifestProblems(readManifest(contractsRoot))).toEqual([]);
+    expect(compilerProblems(readCompilerConfig(contractsRoot), contractsRoot)).toEqual([]);
   });
 });
 
@@ -256,6 +285,16 @@ describe.each(['ts', 'tsx', 'mts', 'cts'])('the scanner, on a .%s file', (extens
     '/// <reference path="../../../apps/game/src/env.d.ts" />',
     '/// <amd-dependency path="playcanvas" />',
   ])('catches %s', (text) => {
+    expect(sourceProblems(inSource, text)).toHaveLength(1);
+  });
+
+  it.each([
+    'declare const localStorage: { getItem(key: string): string | null };',
+    'declare let process: { env: Record<string, string> };',
+    'declare function setTimeout(run: () => void, ms: number): number;',
+    'declare global {\n  const document: { title: string };\n}',
+    'export declare const performance: { now(): number };',
+  ])('catches the declared global in %j', (text) => {
     expect(sourceProblems(inSource, text)).toHaveLength(1);
   });
 

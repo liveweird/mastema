@@ -23,8 +23,19 @@ export const flickering = source({ flicker: { amount: 0.23, perSecond: 1.75 } })
 
 export const seeds = fc.integer({ min: 0, max: 0xffffffff });
 
+/**
+ * A number spread evenly over the range, with the ends turning up often. Not `fc.double`: it is even
+ * over bit patterns, so nearly all its values are next to 0 and most lights would give no light.
+ */
 export function between(min: number, max: number) {
-  return fc.double({ min, max, noNaN: true });
+  const steps = 1_000_000;
+  return fc.oneof(
+    { weight: 1, arbitrary: fc.constantFrom(min, max) },
+    {
+      weight: 9,
+      arbitrary: fc.nat(steps).map((step) => min + ((max - min) * step) / steps),
+    },
+  );
 }
 
 /** Points in a space the size of a room, so that lights often reach them. */

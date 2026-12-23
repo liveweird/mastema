@@ -44,9 +44,9 @@ The brightness now is `brightness × (1 + amount × wave)`, where `wave` moves b
 - Between two heights the wave follows the smooth curve `p² × (3 − 2p)`, where `p` runs from 0 to 1 over the half cycle.
 - A light starts at a random point of its cycle, so that lights do not move in step.
 - With `amount` or `perSecond` at 0 the light is steady.
-- The simulation runs 60 ticks a second, so anything above 30 cycles a second behaves as 30.
+- `perSecond` is at most 15. The simulation runs 60 ticks a second, so a faster flicker would have too few ticks per cycle to show.
 - A light that is out has a brightness of 0.
 
 ## Replay
 
-All chance comes from the run's seed. The seed gives each light a generator of its own, in the order of the lights, so adding a light leaves the flicker of the others as it was. Nothing reads a clock. The model uses only plain arithmetic, so every JavaScript engine computes the same numbers.
+All chance comes from the run's seed. The seed gives each light a generator of its own, in the order of the lights, so adding a light at the end leaves the flicker of the others as it was. Nothing reads a clock. The model uses only plain arithmetic, so every JavaScript engine computes the same numbers.
