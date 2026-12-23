@@ -78,6 +78,8 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 ## Later: world and enemies
 
 - [new] **More underground locations.** Mines, dungeons, underground temples of dark forces, with their own architecture.
+- [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
+- [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **More enemy types.**
 - [new] **Bosses.**
 
