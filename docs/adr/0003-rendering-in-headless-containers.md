@@ -26,10 +26,11 @@ The smoke test prints one line with the adapter and both times. The first frame 
 
 The CI figures are from one run. The Mac figures are the range of six runs on 2026-12-23, some while the machine was busy with other work. `make e2e` passed three times in a row, taking 8 to 10 s each.
 
-The first and the 21st frame of one run gave byte-identical screenshots. Repeatability between runs and between machines is not tested yet: slice 7 does that.
+The first and the 21st frame of one run gave byte-identical screenshots. On the Mac, five runs of the finished torch-lit room gave the same pixels as the reference picture.
 
 ## Consequences
 
+- One test compares the whole picture with a reference (`e2e/torch-room.spec.ts`). A pixel counts as different at a colour threshold of 0.02, and 1 % of the pixels may differ. Playwright's default threshold of 0.2 let a torch twice as bright pass, because the picture is nearly all dark. At 0.02 the test catches a torch 10 % brighter, but not 5 %.
 - A flame, its shadow and lit fog draw correctly without a GPU.
 - SwiftShader says nothing about speed on real hardware. Frame rate is measured only in Chrome on the Mac.
 - Fog adds no light of its own (`ambientIntensity` 0). With the engine's default it turns the darkness grey.
