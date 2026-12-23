@@ -85,7 +85,8 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 
 ## Later: items
 
-- [new] **Deep inventory system.** Many item types, including weapons.
+- [new] **Deep, complex inventory system.** Many item types, including weapons.
+- [new] **Loot mechanics.** What drops, from whom and how often. Expect a lot of tweaking.
 - [new] **Consumables.** Potions, elixirs and antidotes.
 - [new] **Food system.**
 - [new] **Varied loot and treasure.**
