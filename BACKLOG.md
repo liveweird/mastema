@@ -51,6 +51,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 ## World and enemies (0.1)
 
 - [new] **Random dungeons.** Generated underground levels where you search for treasure and glory.
+- [new] **Death ends the run.** The player then restarts the same dungeon or enters a new one.
 - [new] **Cathedral catacombs**, the first location.
 - [new] **Levels with real height.** Full 3D spaces that use all three dimensions.
 - [new] **Greenskins: goblins and orcs**, the first enemies.
