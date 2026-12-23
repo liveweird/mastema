@@ -1,5 +1,6 @@
 # `make dev` and `make light-room` share port 5180, so each stops the other first.
-# The dev server's container has a fixed name, so that it can be found and stopped.
+# The dev server's container has a fixed name, so that it can be found and stopped. A second
+# checkout shares that name along with the port, so starting there replaces the first server.
 .PHONY: help dev build check test e2e format shell stop clean light-room light-room-stop
 
 RUN = docker compose run --build --rm dev

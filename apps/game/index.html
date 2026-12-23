@@ -19,10 +19,22 @@
         height: 100vh;
         object-fit: contain;
       }
+      #failure {
+        position: fixed;
+        inset: 40% 0 auto;
+        margin: 0;
+        padding: 0 2rem;
+        color: #d8c9a8;
+        font:
+          1.25rem/1.5 Georgia,
+          serif;
+        text-align: center;
+      }
     </style>
   </head>
   <body>
     <canvas id="view"></canvas>
+    <p id="failure" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

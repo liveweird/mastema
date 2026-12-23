@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
 /** Where to look on the canvas, as fractions of its width and height. */
 interface Spot {
@@ -92,4 +92,36 @@ test('boots a room lit by one flame on WebGPU', async ({ page }) => {
   const [besideTheFlame, farCorner] = await brightness(page, [BESIDE_THE_FLAME, FAR_CORNER]);
   expect(besideTheFlame).toBeGreaterThan(60);
   expect(farCorner).toBeLessThan(8);
+});
+
+test('draws only the frames it is asked for while paused', async ({ page }) => {
+  await page.goto('/?width=320&height=180&paused=1');
+  await page.waitForFunction(() => window.__mastema !== undefined);
+
+  const drawn = await page.evaluate(async () => {
+    const hook = window.__mastema;
+    if (!hook) throw new Error('The debug hook is missing');
+    await hook.ready;
+    const first = hook.framesDrawn();
+    for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    const idle = hook.framesDrawn();
+    await hook.frame(1);
+    return { first, idle, asked: hook.framesDrawn() };
+  });
+
+  expect(drawn).toEqual({ first: 1, idle: 1, asked: 2 });
+});
+
+test('keeps drawing when it is not paused', async ({ page }) => {
+  await page.goto('/?width=320&height=180');
+  await page.waitForFunction(() => (window.__mastema?.framesDrawn() ?? 0) >= 3);
+});
+
+// Without the fixture above: this one expects the page to report an error.
+base('tells the player when the browser has no WebGPU', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'gpu', { value: undefined });
+  });
+  await page.goto('/?width=320&height=180');
+  await expect(page.getByRole('alert')).toHaveText('Mastema needs WebGPU: use a current Chrome');
 });
