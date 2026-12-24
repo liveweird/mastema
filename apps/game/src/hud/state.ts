@@ -4,7 +4,6 @@ import {
   type Action,
   actionOf,
   cooldownOf,
-  hasNoticed,
   type Refusal,
   refusalOf,
   type Sim,
@@ -15,6 +14,7 @@ import {
 
 import type { Duel } from '../duel';
 import type { Bindings } from '../input/input';
+import type { PlayerView } from '../render/view';
 import { END_DELAY, overFor } from '../restart';
 import { createTally, type Tally } from './tally';
 
@@ -43,10 +43,12 @@ export interface SlotView {
 
 export interface FoeView {
   readonly id: number;
-  /** Once it is hurt, while it lives and the player's character sees or hears it. */
+  /** Once it is hurt, while it lives and any of it is drawn. */
   shown: boolean;
-  /** Its health as a share of its most. */
+  /** Its health as a share of its most, when it was last seen. */
   share: number;
+  /** How much of it is drawn, from 0 to 1: its bar comes and goes with it. */
+  strength: number;
 }
 
 export interface HudView {
@@ -106,10 +108,15 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
 }
 
 /**
- * Returns a function that reads the fight for the player. It gives the same object, filled again,
- * on every call. It listens to the duel, so make it before the first tick.
+ * Returns a function that reads the fight for the player, `part` of the way through its last tick.
+ * It gives the same object, filled again, on every call. It listens to the duel, so make it before
+ * the first tick. `limited` says what of each character shows.
  */
-export function createHudReader(duel: Duel, player: number): () => HudView {
+export function createHudReader(
+  duel: Duel,
+  player: number,
+  limited: PlayerView,
+): (part?: number) => HudView {
   const { characters } = duel.sim;
   const view: HudView = {
     health: 0,
@@ -119,7 +126,7 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
     slots: slotsOf(duel.sim, player),
     foes: characters
       .filter(({ stats }) => stats.side !== characters[player]?.stats.side)
-      .map(({ id }) => ({ id, shown: false, share: 1 })),
+      .map(({ id }) => ({ id, shown: false, share: 1, strength: 0 })),
     outcome: null,
     seed: duel.seed,
     tally: createTally(duel, player),
@@ -134,16 +141,22 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
           refusedAt.set(event.skill ?? 'dodge', sim.tick);
         }
       }
+      for (const foe of view.foes) if (limited.live(foe.id)) readHealth(sim, foe);
     },
     restarted: (sim) => {
       refusedAt.clear();
       // The new fight may have been made with another cost.
       const cost = sim.characters[player]?.stats.dodge.energy ?? null;
       for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
+      for (const foe of view.foes) readHealth(sim, foe);
     },
   });
 
   const vitals: Vitals = { health: 0, energy: 0, elapsed: 0, left: 0 };
+  const readHealth = (sim: Sim, foe: FoeView): void => {
+    const most = sim.characters[foe.id]?.stats.health;
+    if (most) foe.share = vitalsOf(sim, foe.id, vitals).health / most;
+  };
   const action: Action = { kind: 'free', phase: null, skill: null };
 
   /** Why the slot would get nothing if asked now. A raised guard is never refused. */
@@ -173,17 +186,16 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
     }
   };
 
-  const readFoes = (sim: Sim): void => {
+  const readFoes = (sim: Sim, part: number): void => {
     for (let i = 0; i < view.foes.length; i++) {
       const foe = view.foes[i];
-      const character = foe && sim.characters[foe.id];
-      if (!foe || !character) continue;
-      foe.share = vitalsOf(sim, foe.id, vitals).health / character.stats.health;
-      foe.shown = !character.dead && foe.share < 1 && hasNoticed(sim, player, foe.id);
+      if (!foe) continue;
+      foe.strength = limited.share(foe.id, part);
+      foe.shown = sim.characters[foe.id]?.dead === false && foe.share < 1 && foe.strength > 0;
     }
   };
 
-  return () => {
+  return (part = 1) => {
     const { sim, ending } = duel;
     const who = sim.characters[player];
     if (!who) return view;
@@ -193,7 +205,7 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
     view.energy = vitals.energy;
     view.energyShare = vitals.energy / who.stats.energy;
     readSlots(sim);
-    readFoes(sim);
+    readFoes(sim, part);
     view.outcome = null;
     if (ending && overFor(duel) >= END_DELAY) {
       view.outcome = ending.winner === who.stats.side ? 'victory' : 'defeat';

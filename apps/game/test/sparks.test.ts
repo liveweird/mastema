@@ -17,9 +17,9 @@ const BLOW = 144;
 
 const newSparkView = () => ({ x: 0, y: 0, z: 0, size: 0, alpha: 0, turn: 0 });
 
-function fight() {
+function fight(share: (id: number, part: number) => number = () => 1) {
   const duel = createDuel({ room, seed: 1, world });
-  return { duel, sparks: createSparks(duel, numbers) };
+  return { duel, sparks: createSparks(duel, numbers, share) };
 }
 
 function runTo(duel: Duel, tick: number, ...commands: Command[]): void {
@@ -42,8 +42,8 @@ function showing(sparks: ReturnType<typeof createSparks>, part = 1) {
 }
 
 /** A guard raised this many ticks before the blow. */
-function meet(early: number) {
-  const made = fight();
+function meet(early: number, share?: (id: number, part: number) => number) {
+  const made = fight(share);
   runTo(made.duel, BLOW - early - 1);
   runTo(made.duel, BLOW, guard);
   return made;
@@ -106,6 +106,18 @@ describe('the sparks', () => {
     while (!broke() && duel.sim.tick < 4000) duel.tick();
 
     expect(showing(sparks).map(({ kind }) => kind)).toEqual(['guardBroken']);
+  });
+
+  it('show as much as is drawn of the one who guards', () => {
+    const asked = new Set<number>();
+    const half = meet(6, (id) => {
+      asked.add(id);
+      return 0.5;
+    });
+    expect(showing(half.sparks)[0]?.alpha).toBe(0.5);
+    expect([...asked]).toEqual([WARRIOR]);
+
+    expect(showing(meet(6, () => 0).sparks)).toEqual([]);
   });
 
   it('go with a restart', () => {

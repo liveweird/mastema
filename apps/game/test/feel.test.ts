@@ -4,9 +4,11 @@ import {
   type Sim,
   type SimEvent,
   type SimEventKind,
+  awareness,
   secondsToTicks,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { SoundName } from '../src/audio/sounds';
@@ -16,6 +18,7 @@ import { createDuel, type DuelListener } from '../src/duel';
 import type { Placed } from '../src/audio/engine';
 import { createFeel, SOUND_OF } from '../src/feel';
 import { SCREEN_UP } from '../src/render/camera';
+import { createPlayerView } from '../src/render/view';
 import { withoutBrains } from './rooms';
 
 const NUMBERS = entry(FEEL, 'standard');
@@ -389,6 +392,15 @@ describe('a fight', () => {
     expect(names().filter((name) => name === 'swing')).toEqual(['swing']);
   });
 
+  it('sounds no swing for a dodge', () => {
+    const { run, names } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+
+    run(30, [{ kind: 'dodge', character: WARRIOR }]);
+
+    expect(names()).toContain('dodge');
+    expect(names()).not.toContain('swing');
+  });
+
   it('is heard from the call to the blow', () => {
     const { duel, run, names, holds } = rig('practice');
 
@@ -430,5 +442,69 @@ describe('a fight', () => {
     expect(feel.flashing(GOBLIN)).toBe(false);
     expect(offset()).toEqual({ x: 0, z: 0 });
     expect(cleared).toEqual({ pause: 1, player: 1 });
+  });
+
+  // The limited view hides an enemy that is not noticed: no sound may tell of it either.
+  it('sounds nothing of a goblin that he neither sees nor hears', async () => {
+    const met = { sounds: 0, unnoticed: 0, deaths: 0, soundsAfterADeath: 0 };
+    const doing = fc.record({
+      ticks: fc.integer({ min: 5, max: 50 }),
+      x: fc.integer({ min: -9, max: 9 }),
+      z: fc.integer({ min: -7, max: 7 }),
+      pace: fc.constantFrom('sneak', 'walk', 'run'),
+      act: fc.constantFrom('none', 'none', 'goblin-stab', 'goblin-lunge', 'dodge'),
+    });
+
+    await fc.assert(
+      fc.property(fc.array(doing, { minLength: 4, maxLength: 12 }), (all) => {
+        const { duel, played, run } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+        const view = createPlayerView(duel, WARRIOR, NUMBERS.view);
+        const character = GOBLIN;
+        const tick = (): void => {
+          const before = played.length;
+          run(1);
+          const sounds = played.length - before;
+          const { seen, heard } = awareness(duel.sim, WARRIOR, GOBLIN);
+          met.sounds += sounds;
+          if (duel.diedAt(WARRIOR) !== null) met.soundsAfterADeath += sounds;
+          else if (!seen && !heard) met.unnoticed += 1;
+          // What is heard is shown, as a body or as a ring.
+          const shown = view.live(GOBLIN) || heard;
+          if (sounds > 0 && !shown) expect({ tick: duel.sim.tick, sounds }).toBe('shown');
+        };
+        for (const { ticks, x, z, pace, act } of all) {
+          const from = at(duel.sim, GOBLIN);
+          duel.play([
+            { kind: 'move', character, x: x - from.x, z: z - from.z, pace },
+            { kind: 'aim', character, x, z },
+          ]);
+          if (act === 'dodge') duel.play([{ kind: 'dodge', character }]);
+          else if (act !== 'none') duel.play([{ kind: 'use', character, skill: act }]);
+          for (let i = 0; i < ticks; i++) tick();
+        }
+        // Then it kills him, and runs about.
+        for (let i = 0; i < 1500 && duel.diedAt(WARRIOR) === null; i++) {
+          const from = at(duel.sim, GOBLIN);
+          const { x, z } = at(duel.sim, WARRIOR);
+          const far = Math.hypot(x - from.x, z - from.z) > 1.3 ? 1 : 0;
+          duel.play([
+            { kind: 'move', character, x: far * (x - from.x), z: far * (z - from.z), pace: 'run' },
+            { kind: 'aim', character, x, z },
+          ]);
+          if (far === 0) duel.play([{ kind: 'use', character, skill: 'goblin-stab' }]);
+          tick();
+        }
+        if (duel.diedAt(WARRIOR) === null) return;
+        met.deaths += 1;
+        duel.play([{ kind: 'move', character, x: -1, z: 0.2, pace: 'run' }]);
+        for (let i = 0; i < 90; i++) tick();
+      }),
+      { seed: 412, numRuns: 60 },
+    );
+
+    expect(met.sounds).toBeGreaterThan(100);
+    expect(met.unnoticed).toBeGreaterThan(1000);
+    expect(met.deaths).toBeGreaterThan(30);
+    expect(met.soundsAfterADeath).toBeGreaterThan(100);
   });
 });

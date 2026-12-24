@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createFight } from '../src/duel';
+import { createDuel, createFight } from '../src/duel';
+import { createAttackReader } from '../src/render/markings/attacks';
 import {
   fillGeometry,
   type FlatGeometry,
@@ -201,17 +202,76 @@ describe('the light that a marking is seen by', () => {
 
   it('decides how the marking of an enemy’s attack looks: in the dark it is not there', () => {
     const [lit, dark] = [stabAt(-4, -3.5), stabAt(6, 4)].map(({ sim, attack }) =>
-      lookOf(sim, attack, false, 1, createLook()),
+      lookOf(sim, attack, false, 1, 1, createLook()),
     );
 
     expect(lit?.rim).toBeGreaterThan(0);
     expect([dark?.rim, dark?.fill, dark?.teeth]).toEqual([0, 0, 0]);
   });
 
+  it('counts for as much as is drawn of the one who attacks', () => {
+    const { sim, attack } = stabAt(-4, -3.5);
+    const [whole, half, none] = [1, 0.5, 0].map((share) =>
+      lookOf(sim, attack, false, share, 1, createLook()),
+    );
+
+    expect(half?.rim).toBeCloseTo((whole?.rim ?? 0) / 2, 9);
+    expect(half?.fill).toBeCloseTo((whole?.fill ?? 0) / 2, 9);
+    expect([none?.rim, none?.fill, none?.teeth]).toEqual([0, 0, 0]);
+  });
+
   it('is none of your own’s concern: it is clear anywhere', () => {
     const dark = stabAt(6, 4);
 
     expect(levelOf(dark.sim, dark.area, true)).toBe(1);
+  });
+});
+
+describe('the attack that a marking shows', () => {
+  const room = entry(ROOMS, 'practice');
+  const newDuel = () => createDuel({ room, seed: 1, world });
+
+  it('is the one that runs, after each tick', () => {
+    const duel = newDuel();
+    const read = createAttackReader(duel, () => true);
+    while (duel.sim.tick < 300) {
+      duel.tick();
+      expect(read(1)).toEqual(attackOf(duel.sim, 1));
+    }
+  });
+
+  // The dummy stabs on tick 120. What it does once it is out of sight must not show.
+  it('stays as it was seen last, while its attacker is not seen', () => {
+    const duel = newDuel();
+    let seen = true;
+    const read = createAttackReader(duel, () => seen);
+    while (duel.sim.tick < 130) duel.tick();
+    const kept = structuredClone(read(1));
+    expect(kept?.elapsed).toBeGreaterThan(0);
+    seen = false;
+    for (let tick = 0; tick < 100; tick++) duel.tick();
+
+    expect(attackOf(duel.sim, 1)).toBeNull();
+    expect(read(1)).toEqual(kept);
+    seen = true;
+    duel.tick();
+    expect(read(1)).toBeNull();
+  });
+
+  it('is none that started unseen, and none after a restart', () => {
+    const duel = newDuel();
+    let seen = false;
+    const read = createAttackReader(duel, () => seen);
+    while (duel.sim.tick < 130) duel.tick();
+    expect(read(1)).toBeNull();
+    seen = true;
+    duel.tick();
+    expect(read(1)).not.toBeNull();
+    seen = false;
+
+    duel.restart();
+
+    expect(read(1)).toBeNull();
   });
 });
 

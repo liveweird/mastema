@@ -31,7 +31,7 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 
 ## Sparks
 
-`blocked`, `parried` and `guard broken` also leave a spark where the blow met the guard: its colour, glow, size and life are in `content/feel`. A spark shows over the bodies, and over the flash of one whose guard breaks. It goes by the ticks, not the clock, so a hit pause or a paused picture holds it, and a fight looks the same every time. At most two of one kind show at once.
+`blocked`, `parried` and `guard broken` also leave a spark where the blow met the guard: its colour, glow, size and life are in `content/feel`. A spark shows over the bodies, and over the flash of one whose guard breaks. It goes by the ticks, not the clock, so a hit pause or a paused picture holds it, and a fight looks the same every time. At most two of one kind show at once. A spark and a flash show no more of an enemy than the [limited view](senses.md#what-the-player-is-shown) does.
 
 ## Sound
 

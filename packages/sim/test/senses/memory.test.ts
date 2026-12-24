@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import * as fc from 'fast-check';
 
-import { createSim, describeSenses, hashSim, recall, type Sim } from '../../src';
+import { awareness, createSim, describeSenses, hashSim, recall, type Sim } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, GOBLIN, RULES, RUNS, spawn, WARRIOR } from '../fixtures';
 import { ARENA, orders, walk } from '../walks';
@@ -127,6 +127,21 @@ it('gives a brain a copy, which stays as it was', () => {
   }
 });
 
+// The picture asks on every frame, for the present and not for what was a reaction ago.
+it('gives the picture the present, the same record on every call', () => {
+  const sim = late(0.2);
+  const record = awareness(sim, 1, 0);
+  for (let tick = 1; tick <= 40; tick += 1) {
+    put(sim, 0, -2 + tick / 10, -2, 45);
+    sense(sim, [tick % 8]);
+
+    expect(awareness(sim, 1, 0)).toBe(record);
+    expect(record).toEqual(describeSenses(sim, 1).others[0]);
+    expect(awareness(sim, 0, 1)).toEqual(describeSenses(sim, 0).others[1]);
+  }
+  expect(recall(sim, 1, 0)).not.toEqual(record);
+});
+
 it('is counted by the hash', () => {
   const sim = late(0.2);
   sense(sim, [6]);
@@ -141,7 +156,9 @@ it('is counted by the hash', () => {
 it('keeps nothing of itself or of nobody', () => {
   const sim = late(0.2);
 
-  expect(() => recall(sim, 1, 1)).toThrow('keeps nothing');
-  expect(() => recall(sim, 1, 2)).toThrow('keeps nothing');
-  expect(() => recall(sim, 2, 0)).toThrow('no character');
+  for (const ask of [recall, awareness]) {
+    expect(() => ask(sim, 1, 1)).toThrow('keeps nothing');
+    expect(() => ask(sim, 1, 2)).toThrow('keeps nothing');
+    expect(() => ask(sim, 2, 0)).toThrow('no character');
+  }
 });

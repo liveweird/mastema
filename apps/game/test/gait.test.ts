@@ -21,9 +21,9 @@ const move = (x: number, z: number, pace: Pace = 'walk'): Command => ({
 });
 const aim = (x: number, z: number): Command => ({ kind: 'aim', character: WARRIOR, x, z });
 
-function newWalk() {
+function newWalk(live: (id: number) => boolean = () => true) {
   const duel = createDuel({ room, seed: 1, world: new FakeWorld([]) });
-  return { duel, gaitOf: createGaits(duel, looks) };
+  return { duel, gaitOf: createGaits(duel, looks, live) };
 }
 
 function run(duel: Duel, ticks: number, ...commands: Command[]): void {
@@ -132,6 +132,23 @@ describe('the legs of a character', () => {
     ['run', 'run'],
   ] as const)('%s with a clip for that speed', (pace, name) => {
     expect(goAt(0, pace).gaitOf(WARRIOR, 1).stride).toEqual(clips[name]);
+  });
+
+  it('stay as they were while he is not to be seen, and go on from there', () => {
+    let seen = true;
+    const { duel, gaitOf } = newWalk(() => seen);
+    run(duel, 10, aim(-1000, 0), move(-1, 0));
+    const { stride, time } = { ...gaitOf(WARRIOR, 1) };
+    expect(time).toBeGreaterThan(0);
+    seen = false;
+    run(duel, 10);
+
+    expect(gaitOf(WARRIOR, 1)).toMatchObject({ stride, time });
+    seen = true;
+    run(duel, 1);
+    // One tick further, not the 10 that he walked unseen.
+    const step = (3 / 60 / (clips.walk.metres * scale)) * clips.walk.seconds;
+    expect(gaitOf(WARRIOR, 1).time).toBeCloseTo(time + step, 6);
   });
 
   it('forget the walk when the fight starts again', () => {

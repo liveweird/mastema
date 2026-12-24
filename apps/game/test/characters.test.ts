@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry } from '../src/content';
-import { type Part, partsOf, yawDegrees } from '../src/render/characters/layout';
+import { CHARACTERS, entry, LOOKS } from '../src/content';
+import { eyeGlint } from '../src/render/characters/glow';
+import { eyesOf, type Part, partsOf, yawDegrees } from '../src/render/characters/layout';
 
 const warrior = entry(CHARACTERS, 'warrior');
 const goblin = entry(CHARACTERS, 'goblin-skirmisher');
@@ -14,7 +15,7 @@ function part(parts: readonly Part[], name: Part['name']): Part {
 
 // A part is placed as if its character stood at the origin and faced +z. Its right is then −x.
 describe.each([warrior, goblin])('the shapes of $id', (character) => {
-  const parts = partsOf(character, false);
+  const parts = partsOf(character, 0);
 
   it('holds the weapon on the right and the shield on the left, both to the front', () => {
     expect(part(parts, 'weapon').at.x).toBeLessThan(-character.radius);
@@ -40,20 +41,26 @@ describe.each([warrior, goblin])('the shapes of $id', (character) => {
 
 describe('who is who', () => {
   it('gives each side its own colour of body', () => {
-    expect(part(partsOf(warrior, false), 'body').colour).not.toEqual(
-      part(partsOf(goblin, false), 'body').colour,
+    expect(part(partsOf(warrior, 'own'), 'body').colour).not.toEqual(
+      part(partsOf(goblin, 0.1), 'body').colour,
     );
   });
 
-  it('lets every part of one that glows be seen, and none of one that does not', () => {
-    expect(partsOf(warrior, true).every(({ glow }) => glow > 0)).toBe(true);
-    expect(partsOf(warrior, false).every(({ glow }) => glow === 0)).toBe(true);
+  it('lets every part of the player’s own figure be seen, some of them better', () => {
+    const glows = partsOf(warrior, 'own').map(({ glow }) => glow);
+
+    expect(Math.min(...glows)).toBeGreaterThan(0);
+    expect(new Set(glows).size).toBeGreaterThan(1);
+  });
+
+  // docs/milestones/m2.md, decision 7. A part that gave off more would tell more than the pose.
+  it('gives every part of any other the same faint glow', () => {
+    expect(partsOf(goblin, 0.1).every(({ glow }) => glow === 0.1)).toBe(true);
   });
 });
 
 describe('the blades', () => {
-  const blade = (character: typeof goblin, glows = false) =>
-    part(partsOf(character, glows), 'weapon');
+  const blade = (character: typeof goblin) => part(partsOf(character, 0), 'weapon');
   const light = ([r, g, b]: Part['colour']): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
   // The player reads its windup to parry, so it has to be seen.
@@ -64,9 +71,30 @@ describe('the blades', () => {
     expect(blade(goblin).size.x).toBeGreaterThan(blade(warrior).size.x);
     expect(light(blade(goblin).colour)).toBeGreaterThan(light(blade(warrior).colour));
   });
+});
 
-  it('gives it no glow of its own, so that it shows nothing in the dark', () => {
-    expect(blade(goblin).glow).toBe(0);
+describe('eyes that glint', () => {
+  it('are the goblin’s and not the Warrior’s, with models and with shapes', () => {
+    expect(eyesOf(warrior)).toBeNull();
+    expect(eyesOf(goblin)?.at.y).toBe(goblin.eyeHeight);
+    expect(entry(LOOKS, warrior.id).eyes).toBeNull();
+    expect(entry(LOOKS, goblin.id).eyes).not.toBeNull();
+  });
+
+  it('stand out of the front of the face', () => {
+    const face = part(partsOf(goblin, 0), 'face');
+    const eyes = eyesOf(goblin);
+    const front = (eyes?.at.z ?? 0) + (eyes?.size ?? 0) / 2;
+
+    expect(front).toBeGreaterThan(face.at.z + face.size.z / 2);
+    expect(eyes?.at.x).toBeLessThan(face.size.x / 2);
+  });
+
+  it('glint only where the light level is under 0.3, and more the darker it is', () => {
+    expect([1, 0.5, 0.3].map(eyeGlint)).toEqual([0, 0, 0]);
+    expect(eyeGlint(0.25)).toBeGreaterThan(0);
+    expect(eyeGlint(0.2)).toBeGreaterThan(eyeGlint(0.25));
+    expect(eyeGlint(0)).toBe(1);
   });
 });
 

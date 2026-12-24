@@ -3,7 +3,7 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { ATMOSPHERES, entry } from '../src/content';
-import { SWITCHES } from '../src/debug/picture';
+import { FRAME_SWITCHES } from '../src/debug/picture';
 import { applyAtmosphere, type DrawnFrame } from '../src/render/frame';
 
 /** What the engine starts with, as far as an atmosphere sets it. */
@@ -101,13 +101,13 @@ describe('a switch of the picture', () => {
   });
 
   it('is there for every effect', () => {
-    expect(Object.keys(effects(newFrame())).sort()).toEqual([...SWITCHES].sort());
+    expect(Object.keys(effects(newFrame())).sort()).toEqual([...FRAME_SWITCHES].sort());
   });
 
-  it.each(SWITCHES)('turns %s off and leaves the others on', (name) => {
+  it.each(FRAME_SWITCHES)('turns %s off and leaves the others on', (name) => {
     const all = effects(drawn(named('catacomb')));
 
-    expect(Object.values(all)).toEqual(SWITCHES.map(() => true));
+    expect(Object.values(all)).toEqual(FRAME_SWITCHES.map(() => true));
     expect(effects(drawn(named('catacomb'), [name]))).toEqual({ ...all, [name]: false });
   });
 });

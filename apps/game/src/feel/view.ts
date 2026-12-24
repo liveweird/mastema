@@ -2,6 +2,7 @@
 import type { Feel } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
+import { ditherable, drawShare } from '../render/characters/fade';
 import { glowMaterial } from '../render/glow';
 import type { Offset } from './shake';
 
@@ -11,19 +12,25 @@ export function figureTag(id: number): string {
 }
 
 export interface FlashView {
-  /** Lights up the figure of a character, or puts it back. */
-  (id: number, lit: boolean): void;
+  /** Lights up the figure of a character, or puts it back. Only the `share` drawn of it flashes. */
+  (id: number, lit: boolean, share: number): void;
   /** Takes the colour and the glow anew, for they may have been changed. */
   readonly retune: () => void;
 }
 
-/** It lays one material over all the parts of a figure, so it changes nothing they are made of. */
+/**
+ * It lays one material over all the parts of a figure, so it changes nothing that they are made of.
+ * Each figure has one of its own, for they do not fade together.
+ */
 export function createFlashView(app: pc.AppBase, numbers: Feel['flash']): FlashView {
-  const flash = glowMaterial(new pc.Color(...numbers.colour), numbers.glow);
+  /** By id. */
+  const flashes: (pc.StandardMaterial | undefined)[] = [];
   /** By id, while a figure is lit: what each of its meshes had. */
   const kept: (readonly (readonly [pc.MeshInstance, pc.Material | null])[] | undefined)[] = [];
-  const light = (id: number, lit: boolean): void => {
+  const light = (id: number, lit: boolean, share: number): void => {
     const had = kept[id];
+    const flash = flashes[id];
+    if (lit && flash) drawShare(flash, share);
     if (lit === (had !== undefined)) return;
     if (had) {
       for (const [mesh, material] of had) mesh.material = material;
@@ -34,13 +41,20 @@ export function createFlashView(app: pc.AppBase, numbers: Feel['flash']): FlashV
     if (!figure) return;
     const meshes = figure.findComponents('render').flatMap((render) => render.meshInstances);
     kept[id] = meshes.map((mesh) => [mesh, mesh.material] as const);
-    for (const mesh of meshes) mesh.material = flash;
+    const over = (flashes[id] ??= ditherable(
+      glowMaterial(new pc.Color(...numbers.colour), numbers.glow),
+    ));
+    drawShare(over, share);
+    for (const mesh of meshes) mesh.material = over;
   };
   return Object.assign(light, {
     retune: () => {
-      flash.emissive.set(...numbers.colour);
-      flash.emissiveIntensity = numbers.glow;
-      flash.update();
+      for (const flash of flashes) {
+        if (!flash) continue;
+        flash.emissive.set(...numbers.colour);
+        flash.emissiveIntensity = numbers.glow;
+        flash.update();
+      }
     },
   });
 }

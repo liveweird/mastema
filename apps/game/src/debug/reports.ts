@@ -1,6 +1,5 @@
-// What the browser tests ask of the picture through the debug hook, beyond the simulation. Two of
-// the parts that will answer are still to be built (docs/milestones/m2.md): the limited view and
-// the benchmark.
+// What the browser tests ask of the picture through the debug hook, beyond the simulation. The
+// benchmark, which will answer `bench`, is still to be built (docs/milestones/m2.md).
 import type { Box } from '@mastema/sim';
 
 /** How much of a character is really drawn, and the mark it leaves. */
@@ -9,6 +8,8 @@ export interface ShownCharacter {
   /** From 0 (nothing) to 1 (all). */
   readonly share: number;
   readonly mark: 'heard' | 'remembered' | null;
+  /** Where the body is drawn, in metres, or `null` when none of it is. */
+  readonly at: { readonly x: number; readonly y: number; readonly z: number } | null;
 }
 
 /** The time a frame took, in milliseconds. */

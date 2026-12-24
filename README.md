@@ -47,7 +47,11 @@ The first run downloads a large image and installs the dependencies.
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
-A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. Below are your health and energy, and the three skills, the guard and the dodge, with their keys and why one cannot be used.
+A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none.
+
+You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
+
+Below are your health and energy, and the three skills, the guard and the dodge, with their keys and why one cannot be used.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 

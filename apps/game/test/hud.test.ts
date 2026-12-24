@@ -1,16 +1,18 @@
-import type { Command } from '@mastema/sim';
+import { type Command, hasNoticed } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { KEYS } from '../src/input/keys';
 import { createHudReader, FLASH_TICKS, keyOf, stateText } from '../src/hud/state';
 import { createTally, createTallyLine } from '../src/hud/tally';
+import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
 
 const room = entry(ROOMS, 'practice');
+const NUMBERS = entry(FEEL, 'standard').view;
 const world = new FakeWorld(boxesOf(room, PIECES));
 const WARRIOR = 0;
 const DUMMY = 1;
@@ -21,7 +23,7 @@ const atTheDummy: Command = { kind: 'aim', character: WARRIOR, x: -1, z: 0 };
 
 function newHud() {
   const duel = createDuel({ room, seed: 1, world });
-  const read = createHudReader(duel, WARRIOR);
+  const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
   // Nobody has noticed anybody before the first tick, so a target skill finds no target.
   duel.tick();
   return { duel, read };
@@ -142,11 +144,11 @@ describe('the bars', () => {
 
   it('give a bar to the enemy only once it is hurt, and none to the dead', () => {
     const { duel, read } = newHud();
-    expect(read().foes).toEqual([{ id: DUMMY, shown: false, share: 1 }]);
+    expect(read().foes).toMatchObject([{ id: DUMMY, shown: false, share: 1 }]);
 
     run(duel, 45, atTheDummy, use('cleave'));
     expect(read().foes).toEqual([
-      { id: DUMMY, shown: true, share: expect.closeTo(2 / 3, 9) as number },
+      { id: DUMMY, shown: true, share: expect.closeTo(2 / 3, 9) as number, strength: 1 },
     ]);
 
     for (let i = 0; i < 4 && !duel.ending; i++) run(duel, 80, use('cleave'));
@@ -154,20 +156,49 @@ describe('the bars', () => {
     expect(read().foes[0]?.shown).toBe(false);
   });
 
-  it('give no bar to a hurt enemy that he neither sees nor hears, or it would show in the dark', () => {
+  it('give the bar of an enemy as much as is drawn of it, and none to one he does not see', () => {
     const { duel, read } = newHud();
     run(duel, 60, atTheDummy, use('cleave'));
-    expect(read().foes[0]?.shown).toBe(true);
+    expect(read().foes[0]).toMatchObject({ shown: true, strength: 1 });
 
     // He backs off, for within 2 m he sees all round, then turns his back on it.
     run(duel, 25, { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'walk' });
-    run(duel, 30, { kind: 'aim', character: WARRIOR, x: 600, z: 0 });
+    duel.play([{ kind: 'aim', character: WARRIOR, x: 600, z: 0 }]);
+    const strengths: number[] = [];
+    for (let tick = 0; tick < 30; tick++) {
+      duel.tick();
+      strengths.push(read().foes[0]?.strength ?? Number.NaN);
+    }
 
     expect(duel.sim.tick).toBeLessThan(120);
+    expect(strengths.some((strength) => strength > 0 && strength < 1)).toBe(true);
+    expect(read().foes[0]).toMatchObject({ shown: false, strength: 0 });
+
+    // Heard, it is still not seen: the dummy winds up at tick 120.
+    run(duel, 125 - duel.sim.tick);
+    expect(hasNoticed(duel.sim, WARRIOR, DUMMY)).toBe(true);
     expect(read().foes[0]?.shown).toBe(false);
 
     run(duel, 30, atTheDummy);
-    expect(read().foes[0]?.shown).toBe(true);
+    expect(read().foes[0]).toMatchObject({ shown: true, strength: 1 });
+  });
+
+  it('do not tell of a wound that he did not see', () => {
+    const { duel, read } = newHud();
+    run(duel, 60, atTheDummy, use('cleave'));
+    const { share } = read().foes[0] ?? { share: 0 };
+    run(duel, 25, { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'walk' });
+    // Stopped a little after he turned away, while the bar still fades.
+    duel.play([{ kind: 'aim', character: WARRIOR, x: 600, z: 0 }]);
+    const fades = (): boolean => (read().foes[0]?.strength ?? 0) < 1;
+    while (!fades() && duel.sim.tick < 119) duel.tick();
+    const dummy = duel.sim.characters[DUMMY];
+    if (!dummy) throw new Error('There is no dummy');
+    (dummy.stats as { health: number }).health *= 2;
+
+    duel.tick();
+
+    expect(read().foes[0]).toMatchObject({ shown: true, share });
   });
 });
 

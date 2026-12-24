@@ -56,6 +56,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Memory** | The last place another was noticed, on which tick and by which sense. |
 | **Post** | Where a character was put, and goes back to when it gives up. |
 | **Reaction** | How long ago what a brain acts on happened. |
+| **Limited view** | The player is shown of the others only what his character notices. See [senses](design/senses.md#what-the-player-is-shown). |
+| **Share** | How much of a character is drawn, from 0 (nothing) to 1 (all). |
+| **Heard ring** | The faint ring on the floor where an enemy is heard and not seen. |
+| **Last-seen mark** | The dim broken ring where an enemy that was seen was last noticed. |
 | **Brain** | What decides the commands of a character that no player controls. |
 | **Personality** | The numbers a brain fights by, as content. |
 | **View** | All that a brain is handed to decide by: its own body now, and what its senses showed one reaction ago. See [ai](design/ai.md). |

@@ -61,8 +61,8 @@ function stageOf({ phase, committed }: Attack): MarkingLook['stage'] {
 }
 
 /**
- * The look of the marking of an attack, written into `out`. `own` is the player's; `level` is the
- * light level where an enemy's lies; `part` is how far the frame is into the next tick.
+ * The look of the marking of an attack, written into `out`. `own` is the player's; `level` is how
+ * brightly an enemy's is to be seen, from 0 to 1; `part` is how far the frame is into the next tick.
  */
 export function lookAt(
   attack: Attack,
@@ -123,14 +123,17 @@ export function levelOf(sim: Sim, area: Area, own: boolean): number {
 
 /**
  * The look of the marking of an attack that runs in this fight, written into `out`. `own` is the
- * player's; `part` is how far the frame is into the next tick.
+ * player's; `share` is how much of the attacker is drawn; `part` is how far the frame is into the
+ * next tick.
  */
 export function lookOf(
   sim: Sim,
   attack: Attack,
   own: boolean,
+  share: number,
   part: number,
   out: MarkingLook,
 ): MarkingLook {
-  return lookAt(attack, own, levelOf(sim, attack.area, own), part, out);
+  const level = share > 0 ? share * levelOf(sim, attack.area, own) : 0;
+  return lookAt(attack, own, level, part, out);
 }

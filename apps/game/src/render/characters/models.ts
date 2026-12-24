@@ -5,16 +5,14 @@ import * as pc from 'playcanvas';
 
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
-import type { Duel, Pose } from '../../duel';
 import { figureTag } from '../../feel/view';
 import { createShown, shownOf } from './clips';
+import type { Figure } from './figures';
 import { createGaits } from './gait';
-import { type Glowing, light } from './glow';
-import { yawDegrees } from './layout';
+import { addEyes, type Glowing } from './glow';
+import type { Fight } from './index';
 import { PALETTE_SIZE, paintPalette } from './palette';
-import { createPosedReader } from './posed';
-import { clipsOf, createRig, type Rig } from './rig';
-import { createStance, stanceOf } from './stance';
+import { clipsOf, createRig } from './rig';
 
 /** Served by the game itself. */
 const FILES: Record<Look['model'], URL> = {
@@ -22,7 +20,7 @@ const FILES: Record<Look['model'], URL> = {
   'rogue-hooded': new URL('../../../../../assets/characters/rogue-hooded.glb', import.meta.url),
 };
 
-/** How much of its colours each part gives off in the figure that glows. */
+/** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;
 /** How much more it takes to look pale: the plates are darker than the steel of the weapons. */
 const DARK = { body: 9, weapon: 2.5, shield: 2.5 } as const;
@@ -155,19 +153,11 @@ async function loadModels(
   }
 }
 
-interface Figure {
-  readonly look: Look;
-  readonly root: pc.Entity;
-  readonly rig: Rig;
-  /** The parts of one that glows. One that does not glow gives nothing away. */
-  readonly glowing: readonly Glowing[];
-}
-
 /**
  * Adds a figure to the scene. It casts no shadow: the simulation does not count bodies as blocking
  * light, so a shadow would make the floor look darker than it counts as.
  */
-function addFigure(app: pc.AppBase, look: Look, model: Model, id: number, own: boolean): Figure {
+function addFigure({ app, glow }: Fight, look: Look, model: Model, id: number, own: boolean) {
   const root = new pc.Entity(look.id);
   root.tags.add(figureTag(id));
   // The size is on a holder: a model brings a scale of its own.
@@ -183,20 +173,20 @@ function addFigure(app: pc.AppBase, look: Look, model: Model, id: number, own: b
   holder.addChild(body);
   app.root.addChild(root);
 
+  const materials: pc.StandardMaterial[] = [];
   const glowing: Glowing[] = [];
   const paint = (name: keyof typeof GLOW, meshes: readonly pc.MeshInstance[], bright: number) => {
     const material = meshes[0]?.material?.clone() as pc.StandardMaterial | undefined;
     if (!material) throw new Error(`The model of '${look.id}' has no ${name}`);
     material.diffuse = new pc.Color(bright, bright, bright);
     material.gloss = 0.4;
-    if (own) {
-      const colour = new pc.Color(1, 1, 1);
-      material.emissiveMap = material.diffuseMap;
-      material.emissive = colour.clone();
-      material.emissiveIntensity = GLOW[name];
-      glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
-    }
+    const colour = new pc.Color(1, 1, 1);
+    material.emissiveMap = material.diffuseMap;
+    material.emissive = colour.clone();
+    material.emissiveIntensity = own ? GLOW[name] : glow * bright;
+    if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
     material.update();
+    materials.push(material);
     for (const mesh of meshes) mesh.material = material;
   };
   const meshesOf = (entity: pc.GraphNode | null): pc.MeshInstance[] =>
@@ -231,44 +221,40 @@ function addFigure(app: pc.AppBase, look: Look, model: Model, id: number, own: b
     meshesOf(body).filter((mesh) => !held.includes(mesh)),
     1,
   );
-  return { look, root, rig: createRig(body, look, model.tracks), glowing };
+  const rig = createRig(body, look, model.tracks);
+  const head = body.findByName('head');
+  const eyes =
+    look.eyes && head
+      ? addEyes(
+          head,
+          { x: look.eyes.apart / 2, y: look.eyes.up, z: look.eyes.ahead },
+          look.eyes.size,
+          look.eyes.colour,
+        )
+      : null;
+  if (eyes) materials.push(eyes.material);
+  return { root, rig, materials, glowing, eyes };
 }
 
-/**
- * Loads the models and builds a figure for each character of the fight. The function it gives puts
- * them where they are to be drawn. It runs every frame and allocates nothing that it can avoid.
- */
-export async function buildModels(app: pc.AppBase, duel: Duel): Promise<(part: number) => void> {
+/** Loads the models and builds a figure for each character of the fight. */
+export async function buildModels(fight: Fight): Promise<Figure[]> {
+  const { app, duel, view } = fight;
   const looks = duel.sim.characters.map(({ stats }) => entry(LOOKS, stats.id));
-  if (looks.length === 0) return () => undefined;
+  if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
-  const figures = duel.sim.characters.map(({ id, control }) => {
+  const gaitOf = createGaits(duel, looks, view.live);
+  const shown = createShown();
+  return duel.sim.characters.map(({ id }) => {
     const look = looks[id];
     const model = look && models.get(look);
     if (!model) throw new Error(`Character ${String(id)} has no model`);
-    return addFigure(app, look, model, id, control === 'player');
+    const { rig, ...figure } = addFigure(fight, look, model, id, id === view.player);
+    return {
+      ...figure,
+      hold: (doing, _stance, part) => {
+        const gait = gaitOf(id, part);
+        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking);
+      },
+    };
   });
-
-  const read = createPosedReader(duel);
-  const gaitOf = createGaits(duel, looks);
-  const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
-  const stance = createStance();
-  const shown = createShown();
-  return (part) => {
-    for (let id = 0; id < figures.length; id++) {
-      const figure = figures[id];
-      const character = duel.sim.characters[id];
-      if (!figure || !character) continue;
-      duel.poseBetween(id, part, pose);
-      figure.root.setLocalPosition(pose.x, pose.y, pose.z);
-      figure.root.setLocalEulerAngles(0, yawDegrees(pose.facingX, pose.facingZ), 0);
-      const doing = read(id, part);
-      const gait = gaitOf(id, part);
-      const sneaking =
-        character.intent.pace === 'sneak' && (doing.kind === 'free' || doing.kind === 'guard');
-      figure.rig.pose(shownOf(figure.look, doing, gait, shown), gait, sneaking);
-      // The stance knows when he gleams, glints and pales.
-      light(figure.glowing, stanceOf(character.stats, doing, stance));
-    }
-  };
 }

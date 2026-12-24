@@ -67,8 +67,9 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
             emit(STEPS[pace].sound, id, noise[STEPS[pace].noise]);
           }
         }
-        const striking = actionOf(sim, id, scratch).phase === 'active';
-        // The simulation counts the noise of an attack in its windup only. The blow is heard as far.
+        const { kind, phase } = actionOf(sim, id, scratch);
+        // A dodge has an active part too, and its own sound.
+        const striking = kind === 'attack' && phase === 'active';
         if (striking && !trace.striking) emit('swing', id, noise.fighting);
         trace.striking = striking;
       }

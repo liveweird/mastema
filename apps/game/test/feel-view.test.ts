@@ -20,7 +20,7 @@ describe('the flash', () => {
       root: { findByTag: (tag: string) => (tag === figureTag(0) ? [figure] : []) },
     } as unknown as pc.AppBase;
     const flash = createFlashView(app, numbers);
-    flash(0, true);
+    flash(0, true, 1);
 
     numbers.colour = [0, 1, 0];
     numbers.glow = 7;
@@ -38,7 +38,12 @@ describe('the sparks', () => {
     const numbers = structuredClone(entry(FEEL, 'standard').sparks);
     const app = headlessApp();
     const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
-    const sparks = createSparkView(app, new pc.Entity(), numbers, createSparks(duel, numbers));
+    const sparks = createSparkView(
+      app,
+      new pc.Entity(),
+      numbers,
+      createSparks(duel, numbers, () => 1),
+    );
     const materialOf = (name: string) =>
       (app.root.findByName(name) as pc.Entity).render?.meshInstances[0]
         ?.material as pc.StandardMaterial;

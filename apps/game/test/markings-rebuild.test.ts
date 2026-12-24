@@ -4,9 +4,10 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
+import { entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { buildMarkings } from '../src/render/markings';
+import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 
@@ -24,7 +25,7 @@ describe('the markings at a restart', () => {
   it('are built anew for a skill whose reach or arc has changed, and only for that', () => {
     const app = headlessApp();
     const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
-    buildMarkings(app, duel);
+    buildMarkings(app, duel, createPlayerView(duel, 0, entry(FEEL, 'standard').view));
     const { aim } = entry(SKILLS, 'cleave');
     const smash = app.root.findByName('overhead-smash');
     const children = app.root.children.length;

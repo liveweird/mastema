@@ -32,7 +32,7 @@ const STEEL: Colour = [0.8, 0.84, 0.9];
 
 /**
  * The blade of each side, its width in radii. A goblin's is broad and pale, for the player reads its
- * windup to parry. It has no glow of its own, so it shows nothing in the dark.
+ * windup to parry.
  */
 const BLADES: Record<Character['side'], { readonly colour: Colour; readonly width: number }> = {
   adventurers: { colour: STEEL, width: 0.26 },
@@ -41,8 +41,8 @@ const BLADES: Record<Character['side'], { readonly colour: Colour; readonly widt
 const SHIELD: Colour = [0.75, 0.16, 0.08];
 
 /**
- * How much each part glows in one that glows. The weapon, the face and the shield give off more
- * than the body, so that they can still be told apart in the dark.
+ * How much each part of the player's own figure glows. The weapon, the face and the shield give off
+ * more than the body, so that they can still be told apart in the dark.
  */
 const GLOW: Record<Part['name'], number> = {
   body: 0.07,
@@ -65,6 +65,7 @@ const STANDING = {
   fallen: 0,
   part: 1,
   own: false,
+  sneaking: false,
   parrying: false,
   invulnerable: false,
   alongX: 0,
@@ -73,8 +74,11 @@ const STANDING = {
   jarred: null,
 } as const;
 
-/** A body with a face, a crest that points ahead, a weapon on the right and a shield on the left. */
-export function partsOf(character: Character, glows: boolean): readonly Part[] {
+/**
+ * A body with a face, a crest that points ahead, a weapon on the right and a shield on the left.
+ * `glow` is what every part gives off alike, or 'own' for the player's figure.
+ */
+export function partsOf(character: Character, glow: number | 'own'): readonly Part[] {
   const { side, radius, height, eyeHeight } = character;
   const part = (
     name: Part['name'],
@@ -83,7 +87,7 @@ export function partsOf(character: Character, glows: boolean): readonly Part[] {
     colour: Colour,
     turn: Part['turn'] = LEVEL,
     shape: Part['shape'] = 'box',
-  ): Part => ({ name, shape, size, at, turn, colour, glow: glows ? GLOW[name] : 0 });
+  ): Part => ({ name, shape, size, at, turn, colour, glow: glow === 'own' ? GLOW[name] : glow });
   const { body, face } = SIDES[side];
   const blade = BLADES[side];
   // Weapon and shield are built as they are held when standing free. A stance moves them.
@@ -128,6 +132,16 @@ export function partsOf(character: Character, glows: boolean): readonly Part[] {
       { pitch: rest.shieldPitch, yaw: rest.shieldYaw },
     ),
   ];
+}
+
+/** The two eyes of a goblin, to either side of the middle of its face; others have none that show. */
+export function eyesOf({ side, radius, eyeHeight }: Character) {
+  if (side !== 'greenskins') return null;
+  return {
+    at: { x: radius * 0.34, y: eyeHeight, z: radius * 1.16 },
+    size: radius * 0.24,
+    colour: [1, 0.72, 0.12] as Colour,
+  };
 }
 
 /** The turn about the y axis, in degrees, that brings +z to the facing. */

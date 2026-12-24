@@ -23,6 +23,10 @@ export interface Look {
    */
   head: number;
   /**
+   * Two eyes that glint in the dark, or null for one whose eyes do not. Lengths are in units of the file, from the bone of the head, which faces along z.
+   */
+  eyes: Eyes | null;
+  /**
    * The nodes that are shown besides the body and what the hands hold. All others are taken away.
    */
   gear: string[];
@@ -124,6 +128,31 @@ export interface Look {
    * @minItems 1
    */
   strikes: [Strike, ...Strike[]];
+}
+export interface Eyes {
+  /**
+   * From the middle of one to the middle of the other.
+   */
+  apart: number;
+  /**
+   * How far above the bone they are.
+   */
+  up: number;
+  /**
+   * How far in front of the bone they are.
+   */
+  ahead: number;
+  /**
+   * How wide each is.
+   */
+  size: number;
+  /**
+   * Red, green and blue, each from 0 to 1.
+   *
+   * @minItems 3
+   * @maxItems 3
+   */
+  colour: [number, number, number];
 }
 /**
  * Something a hand holds. Its model may be another than that of the character.

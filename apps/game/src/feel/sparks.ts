@@ -43,6 +43,8 @@ export interface Sparks {
 /** A spark that was struck. `born` is -1 for a slot that was never used. */
 interface Struck {
   born: number;
+  /** The one who guards. */
+  on: number;
   x: number;
   y: number;
   z: number;
@@ -51,12 +53,23 @@ interface Struck {
 const isSpark = (event: SimEvent): event is SimEvent & { readonly kind: SparkKind } =>
   (SPARK_KINDS as readonly string[]).includes(event.kind);
 
-export function createSparks(duel: Pick<Duel, 'sim' | 'listen'>, numbers: Feel['sparks']): Sparks {
+/** `share` says how much of a character is drawn: a spark shows as much as the one who guards. */
+export function createSparks(
+  duel: Pick<Duel, 'sim' | 'listen'>,
+  numbers: Feel['sparks'],
+  share: (id: number, part: number) => number,
+): Sparks {
   const slots: Record<SparkKind, Struck[]> = { parried: [], blocked: [], guardBroken: [] };
   const next: Record<SparkKind, number> = { parried: 0, blocked: 0, guardBroken: 0 };
   const clear = (): void => {
     for (const kind of SPARK_KINDS) {
-      slots[kind] = Array.from({ length: SPARK_SLOTS }, () => ({ born: -1, x: 0, y: 0, z: 0 }));
+      slots[kind] = Array.from({ length: SPARK_SLOTS }, () => ({
+        born: -1,
+        on: 0,
+        x: 0,
+        y: 0,
+        z: 0,
+      }));
       next[kind] = 0;
     }
   };
@@ -75,6 +88,7 @@ export function createSparks(duel: Pick<Duel, 'sim' | 'listen'>, numbers: Feel['
     const far = Math.sqrt(dx * dx + dz * dz);
     const out = defender.stats.radius + OUT;
     spark.born = sim.tick;
+    spark.on = event.character;
     spark.x = at.x + (far > 0 ? dx / far : defender.facing.x) * out;
     spark.y = at.y + defender.stats.height * HEIGHT;
     spark.z = at.z + (far > 0 ? dz / far : defender.facing.z) * out;
@@ -97,12 +111,14 @@ export function createSparks(duel: Pick<Duel, 'sim' | 'listen'>, numbers: Feel['
       const life = secondsToTicks(numbers[kind].life);
       const age = Math.max(0, duel.sim.tick - 1 + part - spark.born);
       if (age >= life) return false;
-      const share = age / life;
+      const drawn = share(spark.on, part);
+      if (drawn <= 0) return false;
+      const spent = age / life;
       out.x = spark.x;
-      out.y = spark.y - (kind === 'guardBroken' ? FALL * share * share : 0);
+      out.y = spark.y - (kind === 'guardBroken' ? FALL * spent * spent : 0);
       out.z = spark.z;
-      out.size = numbers[kind].size * (AT_FIRST + (1 - AT_FIRST) * share * (2 - share));
-      out.alpha = 1 - share * share;
+      out.size = numbers[kind].size * (AT_FIRST + (1 - AT_FIRST) * spent * (2 - spent));
+      out.alpha = drawn * (1 - spent * spent);
       out.turn = (spark.born * 47 + slot * 23) % 360;
       return true;
     },

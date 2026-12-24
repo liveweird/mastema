@@ -9,6 +9,7 @@
     "model",
     "scale",
     "head",
+    "eyes",
     "gear",
     "weapon",
     "shield",
@@ -36,6 +37,17 @@
       "type": "number",
       "minimum": 0.1,
       "maximum": 3
+    },
+    "eyes": {
+      "description": "Two eyes that glint in the dark, or null for one whose eyes do not. Lengths are in units of the file, from the bone of the head, which faces along z.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/eyes"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "gear": {
       "description": "The nodes that are shown besides the body and what the hands hold. All others are taken away.",
@@ -250,6 +262,48 @@
     }
   },
   "definitions": {
+    "eyes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apart", "up", "ahead", "size", "colour"],
+      "properties": {
+        "apart": {
+          "description": "From the middle of one to the middle of the other.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "up": {
+          "description": "How far above the bone they are.",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "ahead": {
+          "description": "How far in front of the bone they are.",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "size": {
+          "description": "How wide each is.",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        },
+        "colour": {
+          "description": "Red, green and blue, each from 0 to 1.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
     "cycle": {
       "description": "A clip that goes round and round.",
       "type": "object",

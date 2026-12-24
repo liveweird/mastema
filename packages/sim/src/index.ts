@@ -26,6 +26,7 @@ export { hashSim, RULES_VERSION } from './hash';
 export { type Cone, lightLevelAt, type SimLight } from './light';
 export {
   type Awareness,
+  awareness,
   describeSenses,
   type Doing,
   hasNoticed,
