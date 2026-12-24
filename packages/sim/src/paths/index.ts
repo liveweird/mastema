@@ -213,15 +213,22 @@ export function createPaths(
     waypoint.z = z;
   };
 
-  const gridFor = (radius: number): Grid => {
+  const gridOfRadius = (radius: number): Grid | undefined => {
+    // A loop, for a question makes nothing.
     for (let at = 0; at < grids.length; at += 1) {
       const one = grids[at];
       if (one?.radius === radius) return one;
     }
-    throw new Error(`no paths were made for a radius of ${String(radius)}`);
+    return undefined;
+  };
+  const gridFor = (radius: number): Grid => {
+    const one = gridOfRadius(radius);
+    if (!one) throw new Error(`no paths were made for a radius of ${String(radius)}`);
+    return one;
   };
 
   return {
+    holds: (radius: number): boolean => gridOfRadius(radius) !== undefined,
     route(radius: number, from: Point, to: Point, out: Waypoint[]): number {
       const on = gridFor(radius);
       // The straight way, and one who is there already.

@@ -6,7 +6,7 @@ import { createRng, type Rng, SEED_RANGE } from '../rng';
 import { copyAwareness, createAwareness, recall } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import type { IWorldQuery } from '../world-query';
+import type { IWorldQuery, PathQuery, Waypoint } from '../world-query';
 import { createOrders, decide, type Orders } from './decide';
 import { dummyCommand } from './dummy';
 import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
@@ -38,12 +38,13 @@ export function createViews(
   characters: readonly SimCharacter[],
   world: IWorldQuery,
   rules: SimRules | undefined,
+  paths: PathQuery | null,
 ): (View | null)[] {
   return characters.map((self) => {
     const { personality } = self;
     if (personality.brain !== 'utility' || !rules) return null;
     const others = characters.filter((other) => other !== self);
-    return createView(self, others, personality, rules, world, createAwareness);
+    return createView(self, others, personality, rules, world, createAwareness, paths);
   });
 }
 
@@ -105,7 +106,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     lookAtOthers(sim, id, mind, view);
     const fighter = ofCharacter(sim.combat, id);
     lookAtSelf(view, self, fighter, rules, tick);
-    decide(view, mind, rng, id, orders);
+    decide(view, mind, rng, orders);
     command(self, orders, into);
   }
 }
@@ -129,6 +130,8 @@ export interface Decision {
   /** How many of its attacks in a row have failed. */
   readonly foiled: number;
   readonly resting: boolean;
+  /** The waypoints that it has yet to pass, on its way round the walls. */
+  readonly waypoints: readonly Readonly<Waypoint>[];
 }
 
 /** What a brain keeps about its character, as a copy, for the debug hook and the overlay. */
@@ -138,7 +141,8 @@ export function describeBrain(
 ): { random: number; decision: Decision | null } {
   const { rng, mind } = ofCharacter((sim as RunningSim).brains, character);
   if (!mind) return { random: rng.state(), decision: null };
-  const { stage, foe, option, chosenAt, why, scores, answer, lapsed, foiled, resting } = mind;
+  const { stage, foe, option, chosenAt, why, scores, answer, lapsed, foiled, resting, route } =
+    mind;
   const copied = Object.fromEntries(OPTIONS.map((name) => [name, { ...scores[name] }])) as Record<
     Option,
     Scored
@@ -156,6 +160,7 @@ export function describeBrain(
       lapsed,
       foiled,
       resting,
+      waypoints: route.points.slice(route.next, route.count).map((point) => ({ ...point })),
     },
   };
 }

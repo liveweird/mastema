@@ -4,6 +4,7 @@
 import { cosDegrees, sinDegrees } from '../angles';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
+import type { Waypoint } from '../world-query';
 import {
   answeredMove,
   foil,
@@ -25,6 +26,7 @@ import {
   withinBackingOff,
 } from './options';
 import { middleOfFoes } from './others';
+import { isTurn, waypointTo } from './path';
 import { roam } from './roam';
 import { clearance, steer, type Way } from './steer';
 import { type View, wayTo } from './view';
@@ -81,14 +83,46 @@ function aimAt(out: Orders, x: number, z: number): void {
   out.aim.z = z;
 }
 
-/** Walks to a place, round what is in the way. Returns whether it is there. */
-export function goTo(view: View, mind: Mind, x: number, z: number, out: Orders): boolean {
+/**
+ * Sets out for a place where it believes something is, `far` metres away along the unit vector `x`,
+ * `z`: by the waypoints of its way where the walls ask for one, and round what is in its way.
+ */
+function makeFor(
+  view: View,
+  mind: Mind,
+  place: Readonly<Waypoint>,
+  seen: boolean,
+  x: number,
+  z: number,
+  far: number,
+  out: Orders,
+): void {
+  const by = waypointTo(view, mind.route, place, seen);
+  if (!by) {
+    steer(view, mind, x, z, far, out.move);
+    return;
+  }
   const { position } = view.own;
-  const dx = x - position.x;
-  const dz = z - position.z;
+  const dx = by.x - position.x;
+  const dz = by.z - position.z;
+  const near = Math.sqrt(dx * dx + dz * dz);
+  steer(view, mind, dx / near, dz / near, near, out.move);
+}
+
+/** Walks to a place that it does not see, or that `seen` says it does. Returns whether it is there. */
+function goTo(
+  view: View,
+  mind: Mind,
+  place: Readonly<Waypoint>,
+  seen: boolean,
+  out: Orders,
+): boolean {
+  const { position } = view.own;
+  const dx = place.x - position.x;
+  const dz = place.z - position.z;
   const far = Math.sqrt(dx * dx + dz * dz);
   if (far <= THERE) return true;
-  steer(view, mind, dx / far, dz / far, far, out.move);
+  makeFor(view, mind, place, seen, dx / far, dz / far, far, out);
   return false;
 }
 
@@ -214,8 +248,8 @@ function closesIn({ blow }: View, mind: Mind): boolean {
 }
 
 /** Whether something has happened that calls for a new choice now. */
-function hasToChoose(view: View, mind: Mind, id: number, rng: Rng): boolean {
-  const { own, tick, personality } = view;
+function hasToChoose(view: View, mind: Mind, rng: Rng): boolean {
+  const { own, tick } = view;
   const busy = own.action !== 'free';
   const freed = mind.busy && !busy;
   mind.busy = busy;
@@ -231,12 +265,13 @@ function hasToChoose(view: View, mind: Mind, id: number, rng: Rng): boolean {
   // How far away the enemy is it only knows late: an attack that is dropped ends the answer, no less.
   if (mind.answer.kind !== 'none') return tick >= mind.answer.until || !answeredMove(view, mind);
   if (freed) return true;
-  return (tick + id) % secondsToTicks(personality.decideEvery) === 0;
+  return isTurn(view);
 }
 
 function walkIn(view: View, mind: Mind, stopAt: number, out: Orders): void {
   if (view.distance <= stopAt) return;
-  steer(view, mind, view.towards.x, view.towards.z, view.distance, out.move);
+  const { known, towards, distance } = view;
+  makeFor(view, mind, known.place, known.seen, towards.x, towards.z, distance, out);
 }
 
 /**
@@ -383,9 +418,9 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
   }
 }
 
-function fight(view: View, mind: Mind, rng: Rng, id: number, out: Orders): void {
+function fight(view: View, mind: Mind, rng: Rng, out: Orders): void {
   noteRest(view, mind);
-  if (hasToChoose(view, mind, id, rng)) choose(view, mind, rng);
+  if (hasToChoose(view, mind, rng)) choose(view, mind, rng);
   carryOut(view, mind, rng, out);
 }
 
@@ -399,8 +434,8 @@ function reset(out: Orders): void {
   out.dodge = false;
 }
 
-/** One tick of the brain of character `id`. It writes what it wants into `out`. */
-export function decide(view: View, mind: Mind, rng: Rng, id: number, out: Orders): void {
+/** One tick of the brain of a character. It writes what it wants into `out`. */
+export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   reset(out);
   const { known, tick, lore, post, own, personality } = view;
   if (!view.foe) return;
@@ -412,21 +447,21 @@ export function decide(view: View, mind: Mind, rng: Rng, id: number, out: Orders
     case 'suspicious':
       aimAt(out, known.place.x, known.place.z);
       if (tick - mind.stageSince >= lore.investigateAfter) {
-        goTo(view, mind, known.place.x, known.place.z, out);
+        goTo(view, mind, known.place, known.seen, out);
       }
       break;
     case 'searching':
-      if (goTo(view, mind, known.place.x, known.place.z, out)) lookAbout(view, mind, out);
+      if (goTo(view, mind, known.place, known.seen, out)) lookAbout(view, mind, out);
       else aimAt(out, known.place.x, known.place.z);
       break;
     case 'gaveUp':
       if (personality.roams) lookFor(view, mind, rng, out);
-      else if (!goTo(view, mind, post.x, post.z, out)) {
+      else if (!goTo(view, mind, post, false, out)) {
         aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
       }
       break;
     case 'alerted':
-      fight(view, mind, rng, id, out);
+      fight(view, mind, rng, out);
       break;
   }
 }

@@ -2,13 +2,10 @@
 // is in the area of a blow and which way to back from them all. All by what the senses showed. The
 // order of the list decides nothing here.
 import { overlaps, type Area } from '../combat/areas';
-import { TICKS_PER_SECOND } from '../time';
 import type { SweepHit } from '../world-query';
 import type { Mind } from './mind';
 import type { Awareness, Move, Other, View } from './view';
 
-/** For how long it keeps to the enemy it has chosen, in ticks: half a second. */
-const KEEPS = TICKS_PER_SECOND / 2;
 /** The order in which enemies are attended to. */
 const RANK = { alerted: 4, suspicious: 3, searching: 2, gaveUp: 1, unaware: 0 } as const;
 
@@ -48,14 +45,15 @@ function matters(view: View, one: Other, than: Other): boolean {
 }
 
 /**
- * The enemy to fight: the one it has chosen, for half a second and while it is in touch with it, and
+ * The enemy to fight: the one it has chosen, for a time and while it is in touch with it, and
  * otherwise the one that matters most.
  */
 export function chooseFoe(view: View, mind: Mind, tick: number): Other | null {
   let best: Other | null = null;
   for (const other of view.others) {
     if (!other.hostile) continue;
-    const keeps = other.id === mind.foe && mind.foeSince >= 0 && tick - mind.foeSince < KEEPS;
+    const keeps =
+      other.id === mind.foe && mind.foeSince >= 0 && tick - mind.foeSince < view.lore.keepsFoe;
     if (keeps && inTouch(other.known)) return other;
     if (!best || matters(view, other, best)) best = other;
   }

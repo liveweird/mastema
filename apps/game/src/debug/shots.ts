@@ -205,9 +205,9 @@ const CATACOMB: Readonly<Record<string, Shot>> = {
       [-7, 1],
       [
         { name: 'the Warrior', x: -5.7, y: 1, z: 5.5 },
-        { name: 'the goblin', x: -5, y: 0.8, z: 0.8 },
+        { name: 'the goblin', x: -5, y: 0.8, z: 0.6 },
       ],
-      15,
+      13,
     ),
     seed: 4,
   },

@@ -65,6 +65,9 @@ export const WAYPOINTS = 16;
 
 /** What the simulation asks of the ways through its world. */
 export interface PathQuery {
+  /** Whether it was built for a body of this radius. */
+  holds(radius: number): boolean;
+
   /**
    * Writes the way for a body of this radius from `from` to `to` into `out`, from its start, and
    * returns how many waypoints it wrote: at most `WAYPOINTS`, and 0 when there is no way. Points
