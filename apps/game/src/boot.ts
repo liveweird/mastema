@@ -1,13 +1,18 @@
 import type { Room, RoomBox } from '@mastema/contracts';
-import { createSim, lightLevelAt } from '@mastema/sim';
 import * as pc from 'playcanvas';
-import { entry, LIGHT_SOURCES, ROOMS } from './content';
+import { entry, ROOMS } from './content';
+import { createReadout } from './debug';
 import { createDebugHook } from './debug-hook';
-import { createUpdate, stepTo } from './loop';
+import { createDuel, type Duel, playerOf, type Pose } from './duel';
+import { createAim } from './input/aim';
+import { createInput, type Input, listen } from './input/input';
+import { KEYS } from './input/keys';
+import { createUpdate } from './loop';
 import type { Options } from './options';
+import { CAMERA_FOV, cameraAround, cameraPlace, placeCamera } from './render/camera';
+import { buildCharacters } from './render/characters/shapes';
 import { createGpu } from './render/device';
 import { fadeAsSimulated } from './render/lights';
-import { placeCamera } from './render/camera';
 import { buildRoom } from './scene/room';
 import { createWorld, type World } from './world/world';
 
@@ -20,20 +25,53 @@ async function createPhysics(boxes: readonly RoomBox[]): Promise<World> {
   }
 }
 
+/** The keys and the mouse, for a room that has a player to take them. */
+function createPlayerInput(
+  canvas: HTMLCanvasElement,
+  room: Room,
+  { width, height }: Options,
+): Input | undefined {
+  const character = playerOf(room);
+  if (character === undefined) return undefined;
+  const input = createInput({ character, bindings: KEYS, aimAt: createAim(width / height) });
+  listen(input, { keys: window, canvas, picture: { width, height } });
+  return input;
+}
+
+/** Moves the camera with the player, if there is one. It runs every frame and allocates nothing. */
+function followPlayer(camera: pc.Entity, room: Room, duel: Duel): (part: number) => void {
+  const player = playerOf(room);
+  const view = cameraPlace(room);
+  placeCamera(camera, view);
+  if (player === undefined) return () => undefined;
+  const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
+  return (part) => {
+    placeCamera(camera, cameraAround(duel.poseBetween(player, part, pose), view));
+  };
+}
+
+/** Shows the tick and the frame time while the game runs by itself. */
+function showReadout(app: pc.AppBase, duel: Duel): void {
+  const element = document.querySelector<HTMLElement>('#readout');
+  if (!element) throw new Error('The page is missing its readout');
+  element.hidden = false;
+  const readout = createReadout(element);
+  // By the clock: the time that the engine gives stops at a tenth of a second.
+  let last = performance.now();
+  app.on('update', () => {
+    const now = performance.now();
+    readout((now - last) / 1000, duel.sim.tick);
+    last = now;
+  });
+}
+
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
   const room: Room = entry(ROOMS, options.room);
   // Both are needed before the first tick and the first frame.
   const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(room.boxes)]);
-  const sim = createSim({
-    seed: options.seed,
-    world,
-    lights: room.lights.map(({ source, position, lit }) => ({
-      source: entry(LIGHT_SOURCES, source),
-      position,
-      lit,
-    })),
-  });
+  const input = createPlayerInput(canvas, room, options);
+  const duel = createDuel({ room, seed: options.seed, world, input });
 
   const setup = new pc.AppOptions();
   setup.graphicsDevice = gpu.device;
@@ -58,16 +96,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   lighting.shadowType = pc.SHADOW_PCF3_32F;
   lighting.shadowAtlasResolution = 2048;
 
-  const followSim = buildRoom(app, room, sim.lights);
+  const followLights = buildRoom(app, room, duel.sim.lights);
+  const followCharacters = buildCharacters(app, duel);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
     clearColor: new pc.Color(0, 0, 0),
-    fov: 32,
+    fov: CAMERA_FOV,
     nearClip: 1,
     farClip: 60,
   });
-  placeCamera(camera, room);
+  const followCamera = followPlayer(camera, room, duel);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
 
@@ -96,12 +135,27 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn += 1;
   });
 
+  /** Brings the picture up to the fight, `part` of the way through its last tick. */
+  const draw = (part: number): void => {
+    followLights(duel.sim.lights);
+    followCharacters(part);
+    followCamera(part);
+  };
+
   // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run
   // moves only when a frame is asked for.
   if (!options.paused) {
-    app.on('update', createUpdate(sim, followSim));
+    app.on(
+      'update',
+      createUpdate(() => {
+        duel.tick();
+      }, draw),
+    );
+    showReadout(app, duel);
   }
 
+  // Puts everyone in place for the first frame.
+  draw(1);
   app.start();
 
   const renderFrame = async (): Promise<void> => {
@@ -116,13 +170,12 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   window.__mastema = createDebugHook({
     backend: gpu.device.deviceType,
     paused: options.paused,
+    duel,
+    // Paused, a frame shows each character where it is after the last tick.
+    draw: () => {
+      draw(1);
+    },
     renderFrame,
     framesDrawn: () => framesDrawn,
-    tick: () => sim.tick,
-    advanceTo: (tick) => {
-      stepTo(sim, tick);
-      followSim();
-    },
-    lightLevelAt: (x, y, z) => lightLevelAt(sim, { x, y, z }, world),
   });
 }

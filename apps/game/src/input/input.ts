@@ -1,0 +1,279 @@
+// Keys and mouse buttons turned into commands. A press is never lost between two ticks, and a
+// command is given only when it differs from the last one. No engine and no DOM types here, so
+// that tests run it in Node.
+import type { Command, Pace, Point } from '@mastema/sim';
+
+import type { CommandSource } from '../duel';
+import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
+import { type AimAt, type Spot, spotInPicture } from './aim';
+
+/** What one key does. `move` is a direction on the screen. */
+export type Action =
+  /** Walk that way for as long as it is held. */
+  | { readonly act: 'move'; readonly right: number; readonly up: number }
+  /** Run for as long as it is held, unless sneaking. */
+  | { readonly act: 'run' }
+  /** Switch sneaking on or off, at each press. */
+  | { readonly act: 'sneak' }
+  /** Keep the guard up for as long as it is held. */
+  | { readonly act: 'guard' }
+  /** Ask for a dodge, at each press. */
+  | { readonly act: 'dodge' }
+  /** Ask for a skill, at each press. */
+  | { readonly act: 'use'; readonly skill: string };
+
+/** The actions by the code of the key. */
+export type Bindings = Readonly<Record<string, Action>>;
+
+export interface Input extends CommandSource {
+  /** A key went down. Returns whether it is bound to anything. */
+  press(code: string): boolean;
+  release(code: string): void;
+  /** Releases every key, and drops what was pressed since the last tick. */
+  releaseAll(): void;
+  /** The cursor is over this spot of the picture. */
+  point(u: number, v: number): void;
+}
+
+/**
+ * A cursor this near to the player's feet, in metres, points nowhere: a hair's movement there would
+ * spin him round. He keeps the way he was last pointed.
+ */
+const AT_HIS_FEET = 0.2;
+
+export interface InputOptions {
+  /** The id of the player's character. */
+  readonly character: number;
+  readonly bindings: Bindings;
+  readonly aimAt: AimAt;
+}
+
+interface Key {
+  readonly action: Action;
+  down: boolean;
+  /** Pressed since the last tick: it counts for that tick, even if it is up again. */
+  tapped: boolean;
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type CommandOf<K extends Command['kind']> = Extract<Command, { kind: K }>;
+
+export function createInput({ character, bindings, aimAt }: InputOptions): Input {
+  const keys = new Map(
+    Object.entries(bindings).map(([code, action]) => [
+      code,
+      { action, down: false, tapped: false },
+    ]),
+  );
+  // A list as well, for going through a map would allocate on every tick.
+  const all: Key[] = [...keys.values()];
+  let sneaking = false;
+  /** The skills and dodges pressed for since the last tick, in order. */
+  const asked: Command[] = [];
+  const spot: Spot = { u: 0, v: 0 };
+  let pointed = false;
+
+  // What is held, as of this tick.
+  let right = 0;
+  let up = 0;
+  let running = false;
+  let guarding = false;
+
+  // One command of each kind that holds, filled again when it changes. What the simulation holds at
+  // the start of a fight is what they say at first.
+  const move: Mutable<CommandOf<'move'>> = { kind: 'move', character, x: 0, z: 0, pace: 'walk' };
+  const aim: Mutable<CommandOf<'aim'>> = { kind: 'aim', character, x: 0, z: 0 };
+  const guard: Mutable<CommandOf<'guard'>> = { kind: 'guard', character, up: false };
+  let aimed = false;
+  const floor = { x: 0, z: 0 };
+  /** From the player to where he was last pointed, no longer than `AT_HIS_FEET`. */
+  const ahead = { x: 0, z: 0 };
+  const commands: Command[] = [];
+
+  const readKeys = (): void => {
+    right = 0;
+    up = 0;
+    running = false;
+    guarding = false;
+    for (let i = 0; i < all.length; i++) {
+      const key = all[i];
+      if (!key || !(key.down || key.tapped)) continue;
+      key.tapped = false;
+      const { action } = key;
+      if (action.act === 'move') {
+        right += action.right;
+        up += action.up;
+      } else if (action.act === 'run') running = true;
+      else if (action.act === 'guard') guarding = true;
+    }
+  };
+
+  const giveMove = (): void => {
+    const alongRight = Math.sign(right);
+    const alongUp = Math.sign(up);
+    const x = SCREEN_RIGHT.x * alongRight + SCREEN_UP.x * alongUp;
+    const z = SCREEN_RIGHT.z * alongRight + SCREEN_UP.z * alongUp;
+    // Sneaking wins, so that a slip on Shift never makes a noise.
+    let pace: Pace = running ? 'run' : 'walk';
+    if (sneaking) pace = 'sneak';
+    if (x === move.x && z === move.z && pace === move.pace) return;
+    move.x = x;
+    move.z = z;
+    move.pace = pace;
+    commands.push(move);
+  };
+
+  const giveAim = (at: Point): void => {
+    if (!pointed || !aimAt(at, spot, floor)) return;
+    const x = floor.x - at.x;
+    const z = floor.z - at.z;
+    const far = Math.hypot(x, z);
+    if (far >= AT_HIS_FEET) {
+      ahead.x = (x / far) * AT_HIS_FEET;
+      ahead.z = (z / far) * AT_HIS_FEET;
+    } else {
+      if (ahead.x === 0 && ahead.z === 0) return;
+      floor.x = at.x + ahead.x;
+      floor.z = at.z + ahead.z;
+    }
+    if (aimed && floor.x === aim.x && floor.z === aim.z) return;
+    aimed = true;
+    aim.x = floor.x;
+    aim.z = floor.z;
+    commands.push(aim);
+  };
+
+  const releaseAll = (): void => {
+    for (const key of all) {
+      key.down = false;
+      key.tapped = false;
+    }
+    asked.length = 0;
+  };
+
+  return {
+    press: (code) => {
+      const key = keys.get(code);
+      if (!key) return false;
+      // Already down: the same press, said again.
+      if (key.down) return true;
+      key.down = true;
+      key.tapped = true;
+      const { action } = key;
+      if (action.act === 'sneak') sneaking = !sneaking;
+      else if (action.act === 'dodge') asked.push({ kind: 'dodge', character });
+      else if (action.act === 'use') asked.push({ kind: 'use', character, skill: action.skill });
+      return true;
+    },
+    release: (code) => {
+      const key = keys.get(code);
+      if (key) key.down = false;
+    },
+    releaseAll,
+    point: (u, v) => {
+      pointed = true;
+      spot.u = u;
+      spot.v = v;
+    },
+    commands: (sim) => {
+      const player = sim.characters[character];
+      commands.length = 0;
+      if (!player) return commands;
+      readKeys();
+      giveMove();
+      giveAim(player.position);
+      if (guarding !== guard.up) {
+        guard.up = guarding;
+        commands.push(guard);
+      }
+      for (let i = 0; i < asked.length; i++) {
+        const once = asked[i];
+        if (once) commands.push(once);
+      }
+      asked.length = 0;
+      return commands;
+    },
+    reset: () => {
+      // The keys that are still held stay held, and are given to the new fight.
+      for (const key of all) key.tapped = false;
+      asked.length = 0;
+      sneaking = false;
+      move.x = 0;
+      move.z = 0;
+      move.pace = 'walk';
+      guard.up = false;
+      aimed = false;
+      ahead.x = 0;
+      ahead.z = 0;
+    },
+  };
+}
+
+/** The fields of the browser's events that are read here. */
+interface Pressed extends Event {
+  readonly code: string;
+  readonly repeat?: boolean;
+  readonly button: number;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
+  readonly altKey?: boolean;
+  readonly clientX: number;
+  readonly clientY: number;
+}
+
+/** What of the window, and of the canvas, is listened to. */
+export interface Listening {
+  addEventListener(type: string, listener: (event: Event) => void): void;
+}
+
+export interface Listened {
+  /** The window. */
+  readonly keys: Listening;
+  readonly canvas: Listening & {
+    getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+  };
+  /** The resolution of the picture that the canvas shows. */
+  readonly picture: { readonly width: number; readonly height: number };
+}
+
+/** Ctrl, Alt and Cmd belong to the browser. */
+function forTheBrowser({ ctrlKey, metaKey, altKey }: Pressed): boolean {
+  return ctrlKey === true || metaKey === true || altKey === true;
+}
+
+/** Hands the window's keys and mouse to the input. */
+export function listen(input: Input, { keys, canvas, picture }: Listened): void {
+  const spot: Spot = { u: 0, v: 0 };
+  const on = (target: Listening, type: string, listener: (event: Pressed) => void): void => {
+    target.addEventListener(type, (event) => {
+      listener(event as Pressed);
+    });
+  };
+  on(keys, 'keydown', (event) => {
+    // While Cmd is down, macOS tells nobody that a key came up.
+    if (event.code.startsWith('Meta')) input.releaseAll();
+    if (forTheBrowser(event) || event.repeat === true) return;
+    if (input.press(event.code)) event.preventDefault();
+  });
+  on(keys, 'keyup', (event) => {
+    input.release(event.code);
+  });
+  on(keys, 'blur', () => {
+    input.releaseAll();
+  });
+  on(canvas, 'mousedown', (event) => {
+    if (!forTheBrowser(event)) input.press(`Mouse${String(event.button)}`);
+  });
+  // On the window: a button may come up outside the canvas.
+  on(keys, 'mouseup', (event) => {
+    input.release(`Mouse${String(event.button)}`);
+  });
+  on(canvas, 'contextmenu', (event) => {
+    event.preventDefault();
+  });
+  on(keys, 'mousemove', ({ clientX, clientY }) => {
+    const box = canvas.getBoundingClientRect();
+    spotInPicture(clientX - box.left, clientY - box.top, box, picture, spot);
+    input.point(spot.u, spot.v);
+  });
+}

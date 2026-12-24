@@ -9,6 +9,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Tick** | One step of the simulation: 1/60 of a second, whatever the frame rate. All durations in the simulation are whole ticks. |
 | **Frame** | One drawn image. A frame may show no new tick, one or several. |
 | **Run** | One play of a dungeon, from entering it to death or escape. A run only goes forward. |
+| **Fight** | One run of a single room, from tick 0. A restart builds a new one. |
 | **Event** | One thing that happened in a tick, such as a hit. The simulation gives them, the game reads them. |
 | **Hash** | One number that stands for the whole state of a run, to tell that two runs are the same. |
 | **Rules version** | A number that goes up whenever the same setup and commands would run differently. |
@@ -36,6 +37,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
 | **Command** | What a character is told to do: move, aim, guard, use a skill or dodge. The player, a brain and the bot act only through these. |
 | **Aim** | The point on the floor that a character turns to. |
+| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. |
+| **Glow** | Light that a shape gives off in the picture only. It lights nothing and does not change the light level. |
+| **Debug hook** | What the browser tests and the console reach at `window.__mastema`. |
 | **Pace** | How a character moves: sneaking, walking or running. |
 | **Slide** | What a body does with the part of its move that runs along what it met. |
 | **Noise** | How far the loudest thing a character did in a tick carries. |
