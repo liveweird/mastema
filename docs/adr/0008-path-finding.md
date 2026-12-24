@@ -1,6 +1,6 @@
 # 8. Ways round walls come from our own grid
 
-Date: 2026-12-24. Status: proposed. It is decision C of [M3](../milestones/m3.md), which is the user's to take.
+Date: 2026-12-24. Status: **accepted on trial** by the user the same day (decision C of [M3](../milestones/m3.md)): it is judged when goblins walk these paths in a fight.
 
 ## Context
 
@@ -12,7 +12,7 @@ A brain goes straight and steers round what is just ahead. To flank and to flee,
 2. **Recast Navigation.** It builds a navigation mesh and handles slopes and several floors. It is a WebAssembly package, and the tests would need a fake that agrees with it. It is not installed, and its size and speed were not measured.
 3. **No paths in M3.** Goblins would stick at tombs when they flank or flee.
 
-## Decision (proposed)
+## Decision
 
 Option 1. How it finds a way is in [ai](../design/ai.md#ways-round-walls). ADR 0004 took movement from Jolt for the same reason: what the rules ask of the world must be exact and the same everywhere.
 
