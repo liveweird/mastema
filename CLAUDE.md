@@ -56,6 +56,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
+- What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.
+- A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture must not change.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
@@ -101,6 +103,7 @@ The game and the light room share http://localhost:5180, so `make dev` and `make
 ## Browser tests
 - `e2e/` draws the production build with WebGPU on SwiftShader at 640x360 (ADR 0003). Failures leave traces in `test-results/`.
 - No retries and no sleeps. Open the game with `paused=1` and draw with `window.__mastema.frame(tick)`.
+- `calibration=1` draws for measuring: plain stone, no fog, bloom or tone curve. `e2e/light-kinds.spec.ts` holds the picture to the light level with it.
 - Every test fails on a console error or a page error.
 
 ## Quality

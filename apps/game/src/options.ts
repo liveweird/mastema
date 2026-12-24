@@ -13,6 +13,8 @@ export interface Options {
   readonly seed: number;
   /** The room to play, as named in content/rooms/. */
   readonly room: string;
+  /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
+  readonly calibration: boolean;
 }
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
@@ -37,5 +39,6 @@ export function readOptions(query: string): Options {
     hud: !paused || params.get('hud') === '1',
     seed: /^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1,
     room: Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM,
+    calibration: params.get('calibration') === '1',
   };
 }

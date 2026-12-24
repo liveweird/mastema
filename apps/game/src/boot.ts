@@ -11,6 +11,7 @@ import { createInput, type Input, listen } from './input/input';
 import { KEYS } from './input/keys';
 import { createUpdate } from './loop';
 import type { Options } from './options';
+import { calibrate } from './render/calibration';
 import {
   CAMERA_FOV,
   cameraAround,
@@ -158,7 +159,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   lighting.shadowType = pc.SHADOW_PCF3_32F;
   lighting.shadowAtlasResolution = 2048;
 
-  const followLights = buildRoom(app, room, duel.sim.lights);
+  const followLights = buildRoom(app, room, duel);
   const followCharacters = buildCharacters(app, duel);
   const followAttacks = buildMarkings(app, duel);
 
@@ -184,6 +185,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // Only the local lights light the fog: there is no sun underground.
   fog.light = null;
   fog.localOmniLights = true;
+  fog.localSpotLights = true;
   fog.localIntensity = 0.5;
   fog.density = 0.04;
   // Fog must not glow by itself, or the darkness turns grey.
@@ -191,6 +193,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   fog.heightBase = 0;
   fog.heightFalloff = 0.25;
   fog.maxDistance = 60;
+  if (options.calibration) calibrate(app, frame);
   frame.update();
 
   let framesDrawn = 0;
@@ -203,7 +206,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
   const draw = (part: number): void => {
-    followLights(duel.sim.lights);
+    followLights(part);
     followCharacters(part);
     followAttacks(part);
     followCamera(part);

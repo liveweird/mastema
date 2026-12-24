@@ -10,7 +10,9 @@ The light level comes from the light sources and from lines of sight. It is neve
 - A run has to replay exactly from its seed and inputs.
 - Stealth and enemy senses have to be testable with no engine and no browser.
 
-The picture follows the simulation. An enemy's attack marking, which gives no light, is as strong as the light level where it lies. Before each frame the game copies every light's colour, reach, shadow flag and brightness to its engine light. One number, in `apps/game/src/render/lights.ts`, turns brightness into engine intensity.
+The picture follows the simulation. An enemy's attack marking, which gives no light, is as strong as the light level where it lies. Before each frame the game copies every light's place, colour, reach, shadow flag, brightness and cone to its engine light. One number, in `apps/game/src/render/lights.ts`, turns brightness into engine intensity.
+
+The light level knows no colour, but the eye does: at the same strength violet looks far darker than orange. So each light is made stronger or weaker by how bright its colour looks. Then surfaces of light level 0.3 that face their light alike look equally bright under a rune and under a torch.
 
 Light also fades with distance in the picture exactly as it does in the simulation. The game replaces the engine's own curves for every light but area lights, which it does not use. Those curves fade far sooner: a place that counts as half lit would look dark. So a change to the curve below must be made in both places, `packages/sim/src/light.ts` and `apps/game/src/render/lights.ts`.
 
@@ -42,7 +44,7 @@ A light source's `shape` is a point, which gives light on every side, or a cone,
 
 of what a point light would, with `t` held between 0 and 1. `c` is the cosine of the angle between the axis and the way to the point. So the light is whole within the inner angle, gone beyond the outer and fades smoothly between. The axis is set when the run starts and does not turn, so nobody can carry a cone.
 
-The picture of cones is not built yet: until then it draws a cone as a light on every side. The engine's spot light has the same curve, but with clustered lighting it takes both angles 1 % smaller (`angleShrinkFactor` in its `scene/light.js`). Whoever draws cones must make up for that, or the edge of a shaft looks darker than it counts.
+The picture draws a cone as a spot light of the engine, which has the same curve. The game checks that when it starts, and does not start with another curve. With clustered lighting the engine takes both angles 1 % smaller (`angleShrinkFactor` in its `scene/light.js`), so `copyLight` hands them over that much larger. Otherwise the edge of a shaft would look darker than it counts. In the fog the engine shrinks nothing, so there the beam is 1 % wider than the light: a tenth of a degree for a shaft.
 
 ## Carried lights
 
@@ -50,6 +52,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 - On the floor the offset is shorter than the radius of the body, so the light is never inside a wall.
 - When its carrier dies it drops to 0.3 m above the floor and burns on.
+- The picture draws it between its places before and after the last tick, as it draws its carrier.
 
 ## Flicker
 
@@ -71,3 +74,25 @@ The brightness now is `brightness × (1 + amount × wave)`, where `wave` moves b
 ## Replay
 
 All chance comes from the run's seed. The seed gives each light a generator of its own, in the order of the lights, so adding a light at the end leaves the flicker of the others as it was. Nothing reads a clock. The model uses only plain arithmetic, so every JavaScript engine computes the same numbers.
+
+## What is drawn at a light
+
+`apps/game/src/scene/light-looks.ts` says what stands at each light, by the `drawnAs` of its source. All of it is drawn only: the simulation does not know it, so it casts no shadow. What glows goes dark with its light.
+
+| `drawnAs` | Drawn | Light in the fog |
+|---|---|---|
+| `flame` | A torch in its holder, by its mount. With the mount `none`, a brazier or a pyre, by the id of the source | Yes |
+| `shaft` | Nothing: it is light alone | Yes, made stronger, or the beam would not show from above |
+| `fungus` | A cluster of glowing caps | No |
+| `rune` | A glowing sign on a slab, set into a standing stone that faces the camera | No |
+
+A new fire with the mount `none` needs a look there, or the room does not start.
+
+## The picture agrees with the light level
+
+`e2e/light-kinds.spec.ts` holds the picture to the level, in the room `light-kinds` with its one bay for each kind. It opens the game with `calibration=1`, which draws for measuring: plain surfaces, no fog, no bloom, no shade in corners and no tone curve. Then on the floor of every bay:
+
+- the brightness of the picture, divided by the light level, is the same for every kind and at every place, within a quarter;
+- where the level is 0, the picture is dark.
+
+The light level is that of a point, and a floor gives back less of it the more aslant it falls. So the test also divides by the cosine of that angle: far from a low light, such as fungus, a floor looks darker than its level says.

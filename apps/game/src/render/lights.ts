@@ -1,19 +1,47 @@
 // The drawn lights follow the simulated ones: nothing about a light is decided here.
-import type { SimLight } from '@mastema/sim';
+import type { LightSource } from '@mastema/contracts';
+import type { Point, SimLight } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
+type Colour = LightSource['colour'];
+
 /**
- * The calibration of the picture: the engine intensity of a light of brightness 1. Change this,
- * not the content, when the whole picture is too bright or too dark.
+ * The calibration of the picture: the engine intensity of a light of brightness 1 with the colour
+ * of a torch. Change this, not the content, when the whole picture is too bright or too dark.
  */
 export const INTENSITY_PER_BRIGHTNESS = 3.5;
 
+/** The calibration of the fog: how much of its light each kind scatters into it. */
+const SCATTER: Readonly<Record<LightSource['drawnAs'], number>> = {
+  flame: 1,
+  // Seen from the side and from above, a beam scatters little towards the camera.
+  shaft: 60,
+  // A glow on a cap or a stone, not a cloud of light.
+  fungus: 0,
+  rune: 0,
+};
+
+/** Undoes the curve of an sRGB screen, as PlayCanvas does for a light's colour (`core/math/color.js`). */
+function linear(value: number): number {
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+/** How bright a colour looks. */
+function luminance(colour: Colour): number {
+  // By index: unpacking the array would make an iterator, and this runs every frame.
+  return 0.2126 * linear(colour[0]) + 0.7152 * linear(colour[1]) + 0.0722 * linear(colour[2]);
+}
+
+/** That of a torch, which the picture was calibrated with. */
+const TORCH_LUMINANCE = luminance([1, 0.55, 0.22]);
+
 /**
- * The intensity that gives light in proportion to `brightness`. PlayCanvas raises an intensity
- * below 1 to the power 2.2 (`scene/light.js`), which would make a dim light far too dim.
+ * The intensity that gives light in proportion to `brightness`, and as bright to the eye whatever
+ * its colour: the light level knows no colour. PlayCanvas raises an intensity below 1 to the power
+ * 2.2 (`scene/light.js`), which would make a dim light far too dim.
  */
-export function engineIntensity(brightness: number): number {
-  const wanted = brightness * INTENSITY_PER_BRIGHTNESS;
+export function engineIntensity(brightness: number, colour: Colour): number {
+  const wanted = brightness * INTENSITY_PER_BRIGHTNESS * (TORCH_LUMINANCE / luminance(colour));
   return wanted >= 1 ? wanted : wanted ** (1 / 2.2);
 }
 
@@ -26,9 +54,27 @@ export function engineIntensity(brightness: number): number {
 const FADE =
   'return square(saturate(1.0 - dot(lightDir, lightDir) / (lightRadius * lightRadius)));';
 
+/** The curve of a cone, as the engine's shader has it: that of `coneShare` in the simulation. */
+const SPOT_CURVE = `fn getSpotEffect(lightSpotDir: vec3f, lightInnerConeAngle: f32, lightOuterConeAngle: f32, lightDirNorm: vec3f) -> f32 {
+	let cosAngle: f32 = dot(lightDirNorm, lightSpotDir);
+	return smoothstep(lightOuterConeAngle, lightInnerConeAngle, cosAngle);
+}`;
+
+/**
+ * Throws when the engine's chunk for spot lights is not the curve that the simulation counts by, as
+ * a new version of the engine could bring. The chunk is the engine's own and stays as it is.
+ */
+export function checkSpotCurve(chunk: unknown): void {
+  const words = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
+  if (typeof chunk !== 'string' || words(chunk) !== words(SPOT_CURVE)) {
+    throw new Error('The engine has another curve for a spot light than the simulation');
+  }
+}
+
 /** Makes the lights on this device fade as in the simulation. Call it before anything is drawn. */
 export function fadeAsSimulated(device: pc.GraphicsDevice): void {
   const chunks = pc.ShaderChunks.get(device, pc.SHADERLANGUAGE_WGSL);
+  checkSpotCurve(chunks.get('spotPS'));
   for (const [name, from] of [
     ['falloffLinearPS', 'getFalloffLinear'],
     ['falloffInvSquaredPS', 'getFalloffInvSquared'],
@@ -47,28 +93,68 @@ export function fadeAsSimulated(device: pc.GraphicsDevice): void {
   }
 }
 
-/** The height of a flame of brightness 1, in metres. */
-export const FLAME_HEIGHT = 0.42;
-
-/** The drawn height of a flame. It leaps and sinks with the light, within what looks like fire. */
-export function flameHeight(brightness: number): number {
-  return FLAME_HEIGHT * Math.min(1.6, Math.max(0.3, brightness));
+/**
+ * How tall a flame is drawn, as a share of its plain height. It leaps and sinks with its light,
+ * within what looks like fire.
+ */
+export function flameStretch({ brightness, source }: SimLight): number {
+  return Math.min(1.6, Math.max(0.3, brightness / source.brightness));
 }
 
 /** What of an engine light the simulation decides. */
-export type DrawnLight = Pick<pc.LightComponent, 'color' | 'intensity' | 'range' | 'castShadows'>;
+export interface DrawnLight {
+  /** Where it is and which way it points. */
+  readonly place: pc.GraphNode;
+  readonly light: Pick<
+    pc.LightComponent,
+    | 'color'
+    | 'intensity'
+    | 'range'
+    | 'castShadows'
+    | 'innerConeAngle'
+    | 'outerConeAngle'
+    | 'volumetricScattering'
+  >;
+}
+
+/** The type of the engine light that draws a simulated one. */
+export function engineType({ cone }: SimLight): 'omni' | 'spot' {
+  return cone === null ? 'omni' : 'spot';
+}
 
 /**
- * Copies a simulated light to its engine light. It runs every frame, so it allocates nothing:
- * `colour` is room to hand the colour over, which the engine then copies.
+ * With clustered lighting the engine makes both angles of a spot light this much smaller
+ * (`angleShrinkFactor` in `scene/light.js`).
  */
-export function copyLight(from: SimLight, to: DrawnLight, colour: pc.Color): void {
-  // By index: unpacking the array would make an iterator.
-  colour.r = from.source.colour[0];
-  colour.g = from.source.colour[1];
-  colour.b = from.source.colour[2];
-  to.color = colour;
-  to.intensity = engineIntensity(from.brightness);
-  to.range = from.source.reach;
-  to.castShadows = from.source.castsShadows;
+const ENGINE_SHRINKS_ANGLES = 0.99;
+
+/** The way a spot light of the engine shines before it is turned. */
+const DOWN = new pc.Vec3(0, -1, 0);
+
+// Room to hand values over: `copyLight` runs every frame, so it allocates nothing.
+const colour = new pc.Color();
+const axis = new pc.Vec3();
+const turn = new pc.Quat();
+
+/**
+ * Copies a simulated light to its engine light. `at` is where to draw it, which may be between two
+ * ticks.
+ */
+export function copyLight(from: SimLight, at: Point, { place, light }: DrawnLight): void {
+  const { source, brightness, cone } = from;
+  place.setLocalPosition(at.x, at.y, at.z);
+  colour.r = source.colour[0];
+  colour.g = source.colour[1];
+  colour.b = source.colour[2];
+  light.color = colour;
+  light.intensity = engineIntensity(brightness, source.colour);
+  light.range = source.reach;
+  light.castShadows = source.castsShadows;
+  light.volumetricScattering = SCATTER[source.drawnAs];
+  if (cone !== null && source.shape.kind === 'cone') {
+    axis.set(cone.axis.x, cone.axis.y, cone.axis.z);
+    place.setLocalRotation(turn.setFromDirections(DOWN, axis));
+    light.innerConeAngle = source.shape.inner / ENGINE_SHRINKS_ANGLES;
+    light.outerConeAngle = source.shape.outer / ENGINE_SHRINKS_ANGLES;
+  }
 }

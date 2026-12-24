@@ -14,7 +14,7 @@ const arena = (characters = BODIES) =>
   createSim({ seed: 1, world, lights: [], rules: RULES, characters });
 
 // Thousands of ticks each: quick alone, and several times slower beside the rest of `make check`.
-describe('hearing', { timeout: 60_000 }, () => {
+describe('hearing', () => {
   it('measures the straight distance, through walls too', () => {
     const walls = new FakeWorld([block(1, 2, -5, 5)]);
 

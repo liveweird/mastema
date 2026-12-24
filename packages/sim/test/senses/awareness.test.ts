@@ -57,7 +57,7 @@ const BY_SENSES = [
 const BY_HIT = ['unaware>alerted', 'suspicious>alerted', 'searching>alerted', 'gaveUp>alerted'];
 
 // Thousands of ticks each: quick alone, and several times slower beside the rest of `make check`.
-describe('awareness', { timeout: 60_000 }, () => {
+describe('awareness', () => {
   it.each(['seen', 'heard', 'both'] as const)('turns suspicious on the first tick: %s', (what) => {
     const sim = watcher();
 

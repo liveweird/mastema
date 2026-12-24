@@ -12,7 +12,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight) or `?room=torch-room`
+- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight), `?room=torch-room` or `?room=light-kinds` (the six kinds of light)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
