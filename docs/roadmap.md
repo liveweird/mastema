@@ -85,12 +85,12 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Difficulty targets**, measured with a scripted average-skill bot: it beats one goblin about 85% of the time, two about 45%, three about 10%, and one orc about 60%.
 
 ## Enemy AI
-- **Our own code in `packages/sim`, no AI library**, so fights can be tested and replayed without the engine. Pathfinding comes from Recast Navigation, behind an interface.
+- **Our own code in `packages/sim`, no AI library**, so fights can be tested and replayed without the engine. Pathfinding comes from Recast Navigation, behind an interface. The plan of M3 proposes a grid of our own instead (its decision C).
 - **Senses feed every decision:** the AI gets only what the Senses rules let it notice, plus its memory of where it last noticed you. Tests enforce this.
 - **Decisions by scoring (utility AI):** five to ten times a second, as its personality says, an enemy scores its options: attack, feint, block, dodge, circle, retreat, put out the torch, call for help. It picks among the best with some seeded randomness, so it is not predictable.
 - **Actions by state machine:** the chosen action runs through the same windup, recovery and energy rules as the player's.
 - **Reaction delay:** 0.2 to 0.35 s depending on the enemy. This keeps fights fair and lets your feints fool them.
-- **Groups:** a coordinator gives out roles (engage, flank, hold back) and staggers attacks, so a group is deadly but readable.
+- **Groups:** a coordinator gives out roles (engage, flank, hold back) and staggers attacks, so a group is deadly but readable. The plan of M3 proposes that each enemy works out its own role from what it senses instead (its decision 30).
 - **Morale:** goblins may flee when alone or badly hurt; orcs rarely do.
 - **Personality is data:** score weights, reaction time and courage live in `content/`. The test bot that measures difficulty uses the same system.
 - **Debug overlay:** shows what an enemy senses, its scores and its chosen action.
@@ -101,7 +101,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
   - **First picture: done.** The game draws a lit room in headless Chromium, with WebGPU rendered in software in a container (`docs/adr/0003-rendering-in-headless-containers.md`).
 - **M1 The duel (built, playtest owed, [plan](milestones/m1.md)):** Warrior against one goblin in a grey test room, with dodge, block, parry and feint, plus enemy senses and scored decisions. *Done when* you find the fight fun; do not go on until it is. In the night of 2026-12-24 you asked to go on without waiting, so M2 was begun before the [playtest](playtests/m1.md).
 - **M2 The look (in work, [plan](milestones/m2.md)):** the player's limited view, and one finished catacomb room showing all six light sources, with shadows, fog, final camera and walls that fade when they hide you. *Done when* you approve the style and it holds 60 fps at 1440p with 8 shadow-casting lights.
-- **M3 Wounds and groups:** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
+- **M3 Wounds and groups ([plan](milestones/m3.md), with six decisions for you):** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
 - **M4 Catacombs:** generate a room graph (main path, loops, side treasure), then place handmade rooms with stairs, galleries, pits and crypts on several heights, and place the lights. *Done when* 1,000 seeds all produce fully reachable dungeons.
 - **M5 Rogue and Hunter:** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
 - **M6 Version 0.1:** simple treasure, restart the same dungeon or a new one, save on exit, menus, HUD, sound and music. *Done when* you can play a full run from start to death or escape.
