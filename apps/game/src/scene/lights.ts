@@ -43,6 +43,8 @@ function createMaterials(): Materials {
     charred: plainMaterial(new pc.Color(0.13, 0.09, 0.07), 0, 0.15),
     coal: plainMaterial(new pc.Color(0.05, 0.04, 0.04), 0, 0.2),
     ash: plainMaterial(new pc.Color(0.27, 0.26, 0.25), 0, 0.05),
+    // As dark as the stones of a wall, which have a texture.
+    slate: plainMaterial(new pc.Color(0.14, 0.133, 0.13), 0, 0.15),
     stone: plainMaterial(new pc.Color(0.5, 0.48, 0.47), 0, 0.2),
     stalk: plainMaterial(new pc.Color(0.5, 0.52, 0.42), 0, 0.2),
     cap: plainMaterial(new pc.Color(0.3, 0.38, 0.34), 0, 0.45),

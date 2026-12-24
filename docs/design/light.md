@@ -84,7 +84,7 @@ All chance comes from the run's seed. The seed gives each light a generator of i
 | `flame` | A torch in its holder, by its mount. With the mount `none`, a brazier or a pyre, by the id of the source. Where a piece holds the fire, that piece draws the bowl or the logs. Over it flames and embers | Yes |
 | `shaft` | Dust in its beam | Yes, made stronger, or the beam would not show from above |
 | `fungus` | A cluster of glowing caps, on whatever is under the light: the floor or the sill of a niche | No |
-| `rune` | A glowing sign. With the mount `wall`, on a slab in that wall; with its light under 0.3 m, flat on the floor; else on a slab in a standing stone that faces the camera | No |
+| `rune` | A glowing sign. With the mount `wall`, cut into a dark stone of that wall, where only its lines glow; with its light under 0.3 m, flat on the floor; else on a slab in a standing stone that faces the camera | No |
 
 A new fire with the mount `none` needs a look there, or the room does not start.
 
