@@ -9,9 +9,8 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 4. **Code licence:** MIT, with each asset keeping its own licence.
 
 5. **Engine and platform:** PlayCanvas in the browser, confirmed by the speed test in `docs/adr/0001-playcanvas-in-the-browser.md`. Godot 4.8 with C# was the fallback.
-
-## Still open (the default applies unless you comment)
-1. **Limited view:** enemies outside your 120° sight cone are hidden unless you hear them. The alternative is to show everything that is lit and not behind a wall.
+6. **Limited view:** enemies outside your 120° sight cone are hidden unless you hear them.
+7. **Controls:** keyboard and mouse. A trackpad is not a target.
 
 ## Tech stack
 - **Engine:** PlayCanvas (MIT), WebGPU renderer, clustered lighting with shadows, volumetric fog lit by local lights. Exact version pinned.
