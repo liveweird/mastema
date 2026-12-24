@@ -2,7 +2,7 @@
 // sight cone, and what of everyone really shows.
 import type * as pc from 'playcanvas';
 
-import type { Switch } from '../../debug/picture';
+import type { Switches } from '../../debug/picture';
 import type { ShownCharacter } from '../../debug/reports';
 import type { Duel } from '../../duel';
 import type { CharacterView } from '../characters';
@@ -22,13 +22,13 @@ export function buildSight(
   duel: Duel,
   view: PlayerView,
   characters: CharacterView,
-  off: readonly Switch[],
+  { isOn }: Pick<Switches, 'isOn'>,
 ): SightView {
   const marks = buildMarks(app, duel, view);
   const drawCone =
-    view.player === undefined || off.includes('cone')
+    view.player === undefined
       ? () => undefined
-      : buildCone(app, duel, view.player);
+      : buildCone(app, duel, view.player, () => isOn('cone'));
   return {
     draw: (part) => {
       marks.draw(part);

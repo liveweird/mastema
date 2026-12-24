@@ -11,6 +11,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
 - `make e2e`: the browser tests.
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
+- `make gallery`: draw every named shot into `reports/gallery/`. Look at the pictures after a change to the look.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
 - `make assets`: rebuild `assets/` from `tools/assets/`. Commit the result.
@@ -87,6 +88,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
 - The debug panel (Backquote) changes content while the game runs. Read a number of `content/feel` where it is used and keep no copy. What is built from a number of the fight is rebuilt at a restart, as `render/markings` is.
 - lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
+- A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
+- A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. Whatever follows the ticks listens before `boot.ts` plays a shot.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 

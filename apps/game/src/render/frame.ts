@@ -75,13 +75,16 @@ export function setUpLighting(
   scene.lighting.shadowAtlasResolution = atlas ?? shadows.atlas;
 }
 
-/** Makes the frame that the camera draws. */
+/**
+ * Makes the frame that the camera draws. Returns the door through which the numbers of the
+ * atmosphere, as they are then, are set anew, without the effects then switched off.
+ */
 export function createFrame(
   app: pc.AppBase,
   camera: pc.CameraComponent,
   atmosphere: Atmosphere,
   off: readonly Switch[],
-): void {
+): (off: readonly Switch[]) => void {
   const frame = new pc.CameraFrame(app, camera);
   frame.rendering.samples = 4;
   const fog = frame.volumetricFog;
@@ -93,6 +96,10 @@ export function createFrame(
   fog.ambientIntensity = 0;
   fog.heightBase = 0;
   fog.maxDistance = camera.farClip;
-  applyAtmosphere(frame, atmosphere, off);
-  frame.update();
+  const set = (left: readonly Switch[]): void => {
+    applyAtmosphere(frame, atmosphere, left);
+    frame.update();
+  };
+  set(off);
+  return set;
 }

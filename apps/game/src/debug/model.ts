@@ -27,7 +27,7 @@ export type ContentKind = keyof typeof CONTENT;
 export type When = 'now' | 'restart' | 'reload';
 
 const WHEN: Readonly<Record<ContentKind, When>> = {
-  atmospheres: 'reload',
+  atmospheres: 'now',
   cameras: 'reload',
   characters: 'restart',
   combat: 'restart',
@@ -86,8 +86,8 @@ export interface ModelOptions {
   readonly content: Readonly<Record<ContentKind, Readonly<Record<string, unknown>>>>;
   /** The schema of each folder. */
   readonly schemas: Readonly<Record<string, Schema>>;
-  /** Told when a number that takes hold at once has changed. */
-  readonly atOnce?: () => void;
+  /** Told when a number that takes hold at once has changed, and in which folder. */
+  readonly atOnce?: (kind: ContentKind) => void;
 }
 
 type Json = Record<string, unknown>;
@@ -209,7 +209,7 @@ function fileOf(
   const draft = structuredClone(table);
   let onDisk = JSON.stringify(draft);
   const when = WHEN[kind];
-  const walk: Walk = { root, changed: when === 'now' ? () => atOnce?.() : () => undefined };
+  const walk: Walk = { root, changed: when === 'now' ? () => atOnce?.(kind) : () => undefined };
   const place = { draft, live: when === 'reload' ? undefined : table };
   return {
     path: `${kind}/${name}.json`,

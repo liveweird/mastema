@@ -6,6 +6,7 @@
   "include": [
     "vitest.config.ts",
     "playwright.config.ts",
+    "playwright.gallery.config.ts",
     "contracts/test",
     "packages/*/test",
     "apps/*/test",

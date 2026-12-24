@@ -16,3 +16,31 @@ export function switchesIn(list: string): Switch[] {
   const names = list.split(',');
   return SWITCHES.filter((name) => names.includes(name));
 }
+
+/** The effects as they stand while the game runs: the debug panel switches them. */
+export interface Switches {
+  readonly isOn: (name: Switch) => boolean;
+  readonly set: (name: Switch, on: boolean) => void;
+  /** Draws the picture anew, as after a number of the atmosphere has changed. */
+  readonly apply: () => void;
+}
+
+/** `off` are those off at the start. `draw` is told those that are off whenever that may matter. */
+export function createSwitches(
+  off: readonly Switch[],
+  draw: (off: readonly Switch[]) => void,
+): Switches {
+  const left = new Set(off);
+  const apply = (): void => {
+    draw(SWITCHES.filter((name) => left.has(name)));
+  };
+  return {
+    isOn: (name) => !left.has(name),
+    set: (name, on) => {
+      if (on) left.delete(name);
+      else left.add(name);
+      apply();
+    },
+    apply,
+  };
+}

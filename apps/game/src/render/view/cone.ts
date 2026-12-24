@@ -13,8 +13,16 @@ const STRENGTH = 0.3;
 const EDGE = { from: 0.7, to: 3, width: 0.1 };
 const HEIGHT = 0.014;
 
-/** Returns a function that turns the edges with him, `part` of the way through the last tick. */
-export function buildCone(app: pc.AppBase, duel: Duel, player: number): (part: number) => void {
+/**
+ * Returns a function that turns the edges with him, `part` of the way through the last tick, while
+ * `isOn` says that they are to be drawn.
+ */
+export function buildCone(
+  app: pc.AppBase,
+  duel: Duel,
+  player: number,
+  isOn: () => boolean,
+): (part: number) => void {
   const cone = duel.sim.characters[player]?.stats.sight.cone ?? 0;
   const material = unlitMaterial();
   material.emissive = COLOUR;
@@ -29,7 +37,7 @@ export function buildCone(app: pc.AppBase, duel: Duel, player: number): (part: n
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
   return (part) => {
     // The dead see nothing.
-    entity.enabled = duel.sim.characters[player]?.dead === false;
+    entity.enabled = isOn() && duel.sim.characters[player]?.dead === false;
     if (!entity.enabled) return;
     duel.poseBetween(player, part, pose);
     entity.setLocalPosition(pose.x, pose.y + HEIGHT, pose.z);

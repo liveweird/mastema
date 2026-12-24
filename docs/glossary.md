@@ -46,6 +46,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. |
 | **Glow** | Light that a shape gives off in the picture only. It lights nothing and does not change the light level. |
 | **Debug hook** | What the browser tests and the console reach at `window.__mastema`. |
+| **Shot** | A picture with a name: a room, a seed, a script of commands and the tick that is held. |
+| **Gallery** | Every shot drawn into one page with its numbers, by `make gallery`. |
+| **Benchmark** | The measurement of the frame time that `bench=1` makes. |
 | **Pace** | How a character moves: sneaking, walking or running. |
 | **Slide** | What a body does with the part of its move that runs along what it met. |
 | **Noise** | How far the loudest thing a character did in a tick carries. |

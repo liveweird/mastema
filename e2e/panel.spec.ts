@@ -195,6 +195,95 @@ test('says why a restart is refused, and keeps the fight and its seed', async ({
   await expect(page.getByRole('status')).toHaveText('');
 });
 
+/** The canvas with the panel hidden, after one more frame of the tick it is at. */
+async function canvasOf(page: Page, game: JSHandle<DebugHook>): Promise<Buffer> {
+  await page.keyboard.press('Backquote');
+  await game.evaluate((hook) => hook.frame(hook.tick));
+  const picture = await page.locator('#view').screenshot();
+  await page.keyboard.press('Backquote');
+  return picture;
+}
+
+test('shows a number of the atmosphere changed in the panel at once', async ({ page }) => {
+  const game = await openPanel(page);
+  // The floor in front of the two, lit by the torch.
+  const [spot] = await spotsOf(game, [{ x: 0, y: 0, z: -1.5 }]);
+  if (!spot) throw new Error('It has a place on the screen');
+  const [before = 0] = await brightness(page, await canvasOf(page, game), [spot]);
+  expect(before).toBeGreaterThan(30);
+
+  await open(page, 'atmospheres (at once)', 'plain');
+  const exposure = field(page, 'exposure');
+  await exposure.fill('0.05');
+  await exposure.press('Enter');
+
+  const [after = 0] = await brightness(page, await canvasOf(page, game), [spot]);
+  expect(after).toBeLessThan(before / 3);
+});
+
+test('switches an effect of the picture off and on again while the game runs', async ({ page }) => {
+  const game = await openPanel(page);
+  const before = await canvasOf(page, game);
+  await open(page, 'Picture');
+  const fog = page.getByRole('checkbox', { name: 'fog' });
+  await expect(fog).toBeChecked();
+
+  await fog.click();
+  const without = await canvasOf(page, game);
+  await fog.click();
+  const again = await canvasOf(page, game);
+
+  expect(without.equals(before)).toBe(false);
+  expect(again.equals(before)).toBe(true);
+
+  // Not of the whole frame, as fog is, but something drawn on the floor.
+  await page.getByRole('checkbox', { name: 'cone' }).click();
+  expect((await canvasOf(page, game)).equals(before)).toBe(false);
+  await page.getByRole('checkbox', { name: 'cone' }).click();
+
+  // Right after a click, with the panel still open: the keys are the game's again, so Space dodges
+  // and leaves the box alone.
+  await fog.click();
+  const start = await warriorAt(game);
+  await page.keyboard.press('Space');
+  await run(game, 20);
+  expect(await warriorAt(game)).not.toEqual(start);
+  await expect(fog).not.toBeChecked();
+});
+
+// The tests above ask for a frame before they look, which would draw a change in any case.
+test('draws the paused picture anew by itself after a switch or a number', async ({ page }) => {
+  const game = await openPanel(page);
+  const framesDrawn = (): Promise<number> => game.evaluate((hook) => hook.framesDrawn());
+  /** Makes a change in the panel, and gives the canvas once the game has drawn it unasked. */
+  const after = async (change: () => Promise<void>): Promise<Buffer> => {
+    const drawn = await framesDrawn();
+    await change();
+    await page.waitForFunction((before) => (window.__mastema?.framesDrawn() ?? 0) > before, drawn);
+    // Hiding the panel draws nothing on the canvas.
+    await page.keyboard.press('Backquote');
+    const picture = await page.locator('#view').screenshot();
+    await page.keyboard.press('Backquote');
+    return picture;
+  };
+  const before = await canvasOf(page, game);
+
+  await open(page, 'Picture');
+  const cone = page.getByRole('checkbox', { name: 'cone' });
+  const without = await after(() => cone.click());
+  const again = await after(() => cone.click());
+  await open(page, 'atmospheres (at once)', 'plain');
+  const exposure = field(page, 'exposure');
+  const darker = await after(async () => {
+    await exposure.fill('0.05');
+    await exposure.press('Enter');
+  });
+
+  expect(without.equals(before)).toBe(false);
+  expect(again.equals(before)).toBe(true);
+  expect(darker.equals(before)).toBe(false);
+});
+
 test('shows a feel number changed in the panel at once', async ({ page }) => {
   const game = await openPanel(page);
   await open(page, 'feel (at once)', 'standard', 'flash');

@@ -19,11 +19,11 @@ import { boxesOf } from '../src/world/pieces';
 /** A model of a copy of the content, so that no test changes what another reads. */
 function model() {
   const content = structuredClone(CONTENT);
-  const felt: number[] = [];
+  const felt: string[] = [];
   const sections = createPanelModel({
     content,
     schemas: SCHEMAS,
-    atOnce: () => felt.push(1),
+    atOnce: (kind) => felt.push(kind),
   });
   return { content, sections, felt };
 }
@@ -172,7 +172,7 @@ describe('when a number applies', () => {
     offset.write(1);
 
     expect(entry(content.feel, 'standard').shake.maxOffset).toBe(1);
-    expect(felt).toHaveLength(1);
+    expect(felt).toEqual(['feel']);
     expect(sections.find(({ kind }) => kind === 'feel')?.when).toBe('now');
   });
 
@@ -193,17 +193,30 @@ describe('when a number applies', () => {
     windup.write(0.45);
   });
 
+  it('is at once for a number of an atmosphere, a tint among them', () => {
+    const { content, sections, felt } = model();
+    const plain = fileOf(sections, 'atmospheres/plain.json').fields;
+
+    numberAt(plain, 'exposure').write(2);
+    numberAt(plain, 'fog', 'tint', '1').write(0.5);
+
+    expect(entry(content.atmospheres, 'plain').exposure).toBe(2);
+    expect(entry(content.atmospheres, 'plain').fog.tint).toEqual([1, 0.5, 1]);
+    expect(felt).toEqual(['atmospheres', 'atmospheres']);
+    expect(sections.find(({ kind }) => kind === 'atmospheres')?.when).toBe('now');
+  });
+
   it('is after a save and a reload for the look of a room', () => {
-    const { content, sections } = model();
-    const exposure = numberAt(fileOf(sections, 'atmospheres/plain.json').fields, 'exposure');
-    const before = entry(content.atmospheres, 'plain').exposure;
+    const { content, sections, felt } = model();
+    const eye = numberAt(fileOf(sections, 'cameras/standard.json').fields, 'eye', 'y');
+    const before = entry(content.cameras, 'standard').eye.y;
 
-    exposure.write(2);
+    eye.write(20);
 
-    expect(exposure.read()).toBe(2);
-    expect(entry(content.atmospheres, 'plain').exposure).toBe(before);
+    expect(eye.read()).toBe(20);
+    expect(entry(content.cameras, 'standard').eye.y).toBe(before);
+    expect(felt).toEqual([]);
     expect(sections.filter(({ when }) => when === 'reload').map(({ kind }) => kind)).toEqual([
-      'atmospheres',
       'cameras',
       'looks',
       'materials',

@@ -4,6 +4,7 @@ import GUI from 'lil-gui';
 
 import type { Restart } from '../restart';
 import type { ContentKind, Field, Section, When } from './model';
+import { type Switches, SWITCHES } from './picture';
 
 const WHEN: Readonly<Record<When, string>> = {
   now: 'at once',
@@ -19,6 +20,8 @@ const NOTES: Partial<Record<ContentKind, string>> = {
 
 export interface PanelOptions {
   readonly sections: readonly Section[];
+  /** The effects of the picture, on or off. */
+  readonly switches: Switches;
   /** Returns why no fight could be built, or `null`. */
   readonly restart: (kind: Restart) => string | null;
   /** Left out, there is no server to save to. */
@@ -71,8 +74,24 @@ function addSection(gui: GUI, { kind, when, files }: Section): void {
   for (const file of files) addFields(folder.addFolder(file.name).close(), file.fields);
 }
 
+/** What is not content and so is never saved: which effects of the picture are drawn. */
+function addPicture(gui: GUI, switches: Switches): void {
+  const folder = gui.addFolder('Picture').close();
+  for (const name of SWITCHES) {
+    const bound = {
+      get value() {
+        return switches.isOn(name);
+      },
+      set value(next: boolean) {
+        switches.set(name, next);
+      },
+    };
+    folder.add(bound, 'value').name(name);
+  }
+}
+
 export function createPanel(options: PanelOptions): Panel {
-  const { sections, restart, save, closes, close, releaseKeys } = options;
+  const { sections, switches, restart, save, closes, close, releaseKeys } = options;
   const gui = new GUI({ title: 'Mastema tuning', width: 340 });
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -109,6 +128,7 @@ export function createPanel(options: PanelOptions): Panel {
   const saving = gui.add(buttons, 'save').name('Save to content/');
   if (!save) saving.disable().name('Save (needs make dev)');
   gui.$children.append(status);
+  addPicture(gui, switches);
   for (const section of sections) addSection(gui, section);
 
   // Before the fields, which keep their keys to themselves.
@@ -123,9 +143,9 @@ export function createPanel(options: PanelOptions): Panel {
     { capture: true },
   );
   gui.domElement.addEventListener('focusin', releaseKeys);
-  // A clicked button keeps the focus, the title of a folder too.
+  // A clicked button or checkbox keeps the focus, the title of a folder too.
   gui.domElement.addEventListener('click', ({ target }) => {
-    if (target instanceof Element && target.closest('button')) leave();
+    if (target instanceof Element && target.closest('button, input[type="checkbox"]')) leave();
   });
   // lil-gui lets a wheel over a number change it, unnoticed by one who only scrolls. Stopped on its
   // way in, the wheel still scrolls.

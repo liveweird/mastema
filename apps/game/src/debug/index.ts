@@ -4,9 +4,10 @@ import { CONTENT } from '../content';
 import type { Duel } from '../duel';
 import type { CameraView } from '../render/camera';
 import type { Restart } from '../restart';
-import { createPanelModel } from './model';
+import { type ContentKind, createPanelModel } from './model';
 import { createOverlay } from './overlay';
 import { createPanel } from './panel';
+import type { Switches } from './picture';
 import { saveChanged } from './save';
 import { SCHEMAS } from './schemas';
 import { tryDraft } from './trial';
@@ -18,8 +19,10 @@ export interface DebugToolsOptions {
   readonly aspect: number;
   /** Starts a new fight at once, and shows it. Returns why it could not, or `null`. */
   readonly restart: (kind: Restart) => string | null;
-  /** Takes the numbers of content/feel anew. */
-  readonly retune: () => void;
+  /** Takes the numbers of a folder of content/ anew, for those that apply at once. */
+  readonly retune: (kind: ContentKind) => void;
+  /** The effects of the picture, on or off. */
+  readonly switches: Switches;
   readonly releaseKeys: () => void;
   /** Whether a key is that of the panel. */
   readonly closes: (code: string) => boolean;
@@ -36,7 +39,7 @@ export interface DebugTools {
 
 /** Opens the panel and the overlay. */
 export function openDebugTools(options: DebugToolsOptions): DebugTools {
-  const { duel, view, aspect, restart, retune, releaseKeys, closes, canSave } = options;
+  const { duel, view, aspect, restart, retune, switches, releaseKeys, closes, canSave } = options;
   const sections = createPanelModel({ content: CONTENT, schemas: SCHEMAS, atOnce: retune });
   const overlay = createOverlay({ duel, view, aspect });
   let shown = true;
@@ -48,6 +51,7 @@ export function openDebugTools(options: DebugToolsOptions): DebugTools {
   };
   const panel = createPanel({
     sections,
+    switches,
     restart,
     save: canSave ? () => saveChanged(sections, tryDraft) : undefined,
     closes,

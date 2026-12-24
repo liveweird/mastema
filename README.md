@@ -17,6 +17,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
 - `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room` or `bay`
+- `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
 - `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))
@@ -28,6 +29,11 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make help` lists the targets
 
 The first run downloads a large image and installs the dependencies.
+
+Two more things to add to the address:
+
+- `?shot=duel-start` holds one named picture: its room, its seed and its tick, with no HUD and no panel. The names are in `apps/game/src/debug/shots.ts`.
+- `?bench=1` measures the time of a frame: 3 s of warm-up, then 10 s while the Warrior walks a square. The median and the 99th percentile show low on the left. A hidden tab makes it invalid.
 
 ## Controls
 
@@ -63,14 +69,15 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
 
-- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel` applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. One of the picture (rooms, pieces, materials, atmospheres, cameras, looks) applies once it is saved.
+- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel` or of an atmosphere applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, cameras, looks) applies once it is saved.
+- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette and grading. It is not content, so Save leaves it out.
 - **Restart** gives the same seed or a new one, at any time.
 - **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
 - **The overlay** draws the sight cone of the goblin at its present range, a ring for each noise as far as each listener hears it, the place it last noticed, the stage of each awareness, the phases of each action with commitment marked, and the score of each option of the brain with the choice and its reason.
 
 A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes.
 
-The playtest sheet is [docs/playtests/m1.md](docs/playtests/m1.md).
+The playtest sheets are [docs/playtests/m1.md](docs/playtests/m1.md), for the fight, and [docs/playtests/m2.md](docs/playtests/m2.md), for the look.
 
 More: [roadmap](docs/roadmap.md), [backlog](BACKLOG.md), [decisions](docs/adr/), [glossary](docs/glossary.md).
 

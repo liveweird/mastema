@@ -4,14 +4,18 @@ import { HANDLERS } from './assets';
 import { ATMOSPHERES, entry, FEEL, PIECES, ROOMS } from './content';
 import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
+import { attachBench } from './debug/bench';
+import { createBenchPage } from './debug/bench-page';
+import { createSwitches } from './debug/picture';
 import { createReadout } from './debug/readout';
+import { scripted } from './debug/shots';
 import { createDuel, type Duel, playerOf, type Pose } from './duel';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
 import { createInput, type Input, listen, listenForPanel } from './input/input';
 import { KEYS } from './input/keys';
-import { createUpdate } from './loop';
+import { createUpdate, stepTo } from './loop';
 import type { Options } from './options';
 import { plainSurfaces } from './render/calibration';
 import {
@@ -43,15 +47,18 @@ async function createPhysics(boxes: readonly RoomBox[]): Promise<World> {
   }
 }
 
-/** The keys and the mouse, for a room that has a player to take them. */
+/**
+ * The keys and the mouse, for a room that has a player to take them. A shot and the benchmark walk
+ * him by script, which nothing may disturb.
+ */
 function createPlayerInput(
   canvas: HTMLCanvasElement,
   room: Room,
-  { width, height }: Options,
+  { width, height, shot, bench }: Options,
   restart: (kind: Restart) => void,
 ): Input | undefined {
   const character = playerOf(room);
-  if (character === undefined) return undefined;
+  if (character === undefined || shot || bench) return undefined;
   const aimAt = createAim(width / height);
   const input = createInput({ character, bindings: KEYS, aimAt, restart });
   listen(input, { keys: window, canvas, picture: { width, height } });
@@ -209,7 +216,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const { glow } = entry(FEEL, 'standard').view;
   const characters = await buildCharacters({ app, duel, view: limited, glow }, options.figures);
   const followAttacks = buildMarkings(app, duel, limited);
-  const sight = buildSight(app, duel, limited, characters, options.off);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -223,7 +229,18 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({ app, camera, duel, view: limited, keys: window });
 
-  createFrame(app, camera.camera, atmosphere, options.off);
+  const setFrame = createFrame(app, camera.camera, atmosphere, options.off);
+  // Set anew when the panel switches an effect or changes a number of the atmosphere.
+  const switches = createSwitches(options.off, (off) => {
+    setUpLighting(app, atmosphere, options.atlas);
+    setFrame(off);
+    // Paused, nothing else would show it.
+    if (options.paused) {
+      draw(1);
+      app.renderNextFrame = true;
+    }
+  });
+  const sight = buildSight(app, duel, limited, characters, switches);
 
   let framesDrawn = 0;
   // Not 'frameend': the engine fires that on every tick, even when it draws nothing.
@@ -249,7 +266,11 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       }
       return refusal;
     },
-    retune: feel.retune,
+    retune: (kind) => {
+      if (kind === 'feel') feel.retune();
+      else if (kind === 'atmospheres') switches.apply();
+    },
+    switches,
     releaseKeys: () => input?.releaseAll(),
     closes: (code) => KEYS[code]?.act === 'panel',
     canSave: import.meta.env.DEV,
@@ -283,10 +304,15 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     showReadout(app, duel);
   }
 
-  // Puts everyone in place for the first frame.
-  draw(1);
-  app.start();
-
+  const bench = options.bench
+    ? attachBench({
+        app,
+        duel,
+        player: playerOf(room),
+        finished: gpu.finished,
+        page: createBenchPage(),
+      })
+    : undefined;
   const renderFrame = async (): Promise<void> => {
     await new Promise<void>((resolve) => {
       app.once('postrender', () => {
@@ -308,6 +334,16 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn: () => framesDrawn,
     sounds: feel.sounds,
     camera: { view, aspect: options.width / options.height },
-    reports: { casting: () => castingBoxes(app), shown: sight.shown },
+    reports: {
+      casting: () => castingBoxes(app),
+      shown: sight.shown,
+      ...(bench && { bench }),
+    },
   });
+  // Everything that listens to the ticks is there by now, the hook among them.
+  if (options.shot) stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
+
+  // Puts everyone in place for the first frame, which the hook has asked for.
+  draw(1);
+  app.start();
 }
