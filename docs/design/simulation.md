@@ -1,6 +1,6 @@
 # The simulation
 
-The rules of the game are in `packages/sim`. It knows nothing of the screen. The game, the tests and, later, the bot use it in the same way.
+The rules of the game are in `packages/sim`. It knows nothing of the screen. The game, the tests and the bot use it in the same way.
 
 ## Building and stepping
 

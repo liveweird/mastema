@@ -31,7 +31,7 @@ The first and the 21st frame of one run gave byte-identical screenshots. On the 
 
 ## Consequences
 
-- One test compares the whole picture with a reference (`e2e/torch-room.spec.ts`). A pixel counts as different at a colour threshold of 0.02, and at most 10 pixels may differ. Playwright's default threshold of 0.2 let a torch twice as bright pass, because the picture is nearly all dark. At 0.02 the test catches a torch 10 % brighter, but not 5 %. A share of the picture would be too coarse a limit: only 43 pixels differ when the flame is missing.
+- Some tests compare the whole picture with a reference, the first of them `e2e/torch-room.spec.ts`. A pixel counts as different at a colour threshold of 0.02, and at most 10 pixels may differ. Playwright's default threshold of 0.2 let a torch twice as bright pass, because the picture is nearly all dark. At 0.02 the test catches a torch 10 % brighter, but not 5 %. A share of the picture would be too coarse a limit: only 43 pixels differ when the flame is missing.
 - A flame, its shadow and lit fog draw correctly without a GPU.
 - SwiftShader says nothing about speed on real hardware. Frame rate is measured only in Chrome on the Mac.
 - Fog adds no light of its own (`ambientIntensity` 0). With the engine's default it turns the darkness grey.

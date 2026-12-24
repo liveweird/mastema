@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-23. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2026-12-24. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -66,6 +66,10 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **Lint with TypeScript 7** once its checker supports typed lint rules. Until then lint parses with TypeScript 6 (ADR 0002).
 - [new] **Cache npm and the image in CI.** Each run downloads both again.
+- [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
+- [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
+- [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
+- [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 
 ## Later: fire and light
 

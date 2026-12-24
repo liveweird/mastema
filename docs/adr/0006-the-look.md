@@ -1,6 +1,6 @@
 # 6. What the dungeon is built from
 
-Date: 2026-12-24. Status: **proposed**. The user chooses, from the picture of `?room=bay`.
+Date: 2026-12-24. Status: **proposed**. The user chooses, from the picture of `?room=bay`. Meanwhile the catacomb is built as proposed.
 
 ## Context
 

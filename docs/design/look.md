@@ -9,7 +9,7 @@ What makes the picture is content. The code that reads it holds only what is tru
 | `pieces/` | A model, whether it may fade, and its boxes. | `scene/pieces.ts` for the model, `world/pieces.ts` for the boxes |
 | `materials/` | What a surface is made of. The models name them. | `render/materials.ts`; `tools/assets/` for the span of `blocks` |
 
-- `plain` is the picture of the first two milestones: the reference pictures `torch-room.png` and `duel.png` are drawn with it. `calibration` lays nothing over the light, for measuring, and leaves out flames, embers and dust. `catacomb` is the look that M2 works towards: `bay.png` is drawn with it.
+- `plain` is the picture of the first two milestones: the reference pictures `torch-room.png`, `duel.png` and `bare-room.png` are drawn with it. `calibration` lays nothing over the light, for measuring, and leaves out flames, embers and dust. `catacomb` is the look that M2 works towards: `bay.png` and `catacomb.png` are drawn with it.
 - `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. With all of them off, only the stone and its light are left: `bare-room.png` is that picture. [ADR 0007](../adr/0007-the-picture-budget.md) says what each one costs. `atlas=1024` sets the side of the shadow texture.
 
 ## Looking at it
