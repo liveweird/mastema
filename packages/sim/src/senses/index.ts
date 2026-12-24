@@ -79,7 +79,9 @@ function look(
   known.seen = living && sees(sim, observer, other);
   known.heard = living && hears(sim.world, observer, other);
   if (known.seen || known.heard) {
-    remember(known, other.position, sim.tick, known.seen ? 'sight' : 'hearing');
+    // A hit of this tick stays known as one: whoever lands it is nearly always heard as well.
+    const hit = known.sense === 'hit' && known.tick === sim.tick;
+    remember(known, other.position, sim.tick, hit ? 'hit' : known.seen ? 'sight' : 'hearing');
   }
   if (known.seen) {
     known.facing.x = other.facing.x;
@@ -148,8 +150,8 @@ export function hasNoticed(sim: Sim, observer: number, other: number): boolean {
 }
 
 /**
- * What `observer` knew of `other` its reaction ago: all that a brain may read. The record is used
- * again on a later tick, so read it at once and keep no hold of it.
+ * What `observer` knew of `other` its reaction ago: all that a brain may read. It is a copy. The
+ * ring writes over its own record on the next tick, so a brain that kept that would see the present.
  */
 export function recall(sim: Sim, observer: number, other: number): Awareness {
   const { reaction, ring } = ofCharacter((sim as RunningSim).senses, observer);
@@ -157,7 +159,9 @@ export function recall(sim: Sim, observer: number, other: number): Awareness {
   const tick = Math.max(0, sim.tick - reaction);
   const known = ring[tick % ring.length]?.[other];
   if (!known) throw new Error(`Character ${String(observer)} keeps nothing of ${String(other)}`);
-  return known;
+  const copy = createAwareness();
+  copyAwareness(known, copy);
+  return copy;
 }
 
 /** What the senses keep about a character now, as a copy, for the debug hook. */

@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createSim, describeSenses, hasNoticed, type Sim, type Stage, step } from '../../src';
-import { senseHit } from '../../src/senses';
+import { senseHit, stepSenses } from '../../src/senses';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, GOBLIN, open, RULES, RUNS, spawn, WARRIOR } from '../fixtures';
 import { ARENA, block, orders, walk } from '../walks';
@@ -210,6 +210,21 @@ describe('awareness', { timeout: 60_000 }, () => {
       expect(spend(sim, 'nothing', 1)).toBe('searching');
     },
   );
+
+  it('remembers a hit as a hit on its tick, though it sees and hears who landed it', () => {
+    // Three metres apart, face to face, and both as loud as fighting.
+    const sim = sceneOf();
+    const running = inside(sim);
+    // The order of `step`: the hits of a tick and then its senses.
+    running.tick += 1;
+    for (const character of running.characters) character.noise = 20;
+    senseHit(running, 0, 1);
+    stepSenses(running);
+    expect(known(sim, 0, 1)).toMatchObject({ stage: 'alerted', sense: 'hit', seen: true });
+
+    sense(sim, [20, 20]);
+    expect(known(sim, 0, 1)).toMatchObject({ stage: 'alerted', sense: 'sight' });
+  });
 
   it('gives no second event for a second hit', () => {
     const sim = watcher();

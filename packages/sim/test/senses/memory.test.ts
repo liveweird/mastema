@@ -110,6 +110,23 @@ it('holds copies, and makes no new one after the start', () => {
   expect(recall(sim, 1, 0)).toEqual(old);
 });
 
+it('gives a brain a copy, which stays as it was', () => {
+  const sim = late(0.2);
+  for (let tick = 1; tick <= 40; tick += 1) {
+    put(sim, 0, -2 - tick / 10, -2);
+    sense(sim, [20]);
+  }
+  const kept = recall(sim, 1, 0);
+  const then = structuredClone(kept);
+
+  // The ring writes over the slot that was read, and then over all the others.
+  for (let tick = 1; tick <= 20; tick += 1) {
+    put(sim, 0, 5, -2);
+    sense(sim, [20]);
+    expect(kept).toEqual(then);
+  }
+});
+
 it('is counted by the hash', () => {
   const sim = late(0.2);
   sense(sim, [6]);
