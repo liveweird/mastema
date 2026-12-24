@@ -15,6 +15,10 @@ export const SWITCHES = [
   'flames',
   // The embers over flames and the dust in shafts.
   'specks',
+  // What gives fire its colour back where the grading takes it.
+  'fire-colour',
+  // The soft edges of shadows. Without them every edge is as sharp as the shadow texture.
+  'soft',
   // Without them every light shines through walls: for measuring only.
   'shadows',
 ] as const;

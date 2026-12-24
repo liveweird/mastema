@@ -144,15 +144,19 @@ function torch({ mount, position }: RoomLight, boxes: readonly RoomBox[]): Light
 
 /** Coals on the heap in a bowl: where each lies, how large it is and how strongly it glows. */
 const COALS = [
-  { x: 0.05, z: 0.04, up: 0.11, size: 0.17, glow: 0.8 },
-  { x: -0.13, z: 0.1, up: 0.1, size: 0.15, glow: 0.17 },
-  { x: 0.18, z: -0.08, up: 0.09, size: 0.14, glow: 0.1 },
-  { x: -0.07, z: -0.16, up: 0.1, size: 0.16, glow: 0.45 },
-  { x: 0.13, z: 0.18, up: 0.07, size: 0.13, glow: 0.06 },
-  { x: -0.24, z: -0.04, up: 0.06, size: 0.13, glow: 0.35 },
-  { x: 0.27, z: 0.07, up: 0.04, size: 0.11, glow: 0.25 },
-  { x: 0.08, z: -0.26, up: 0.04, size: 0.12, glow: 0.06 },
-  { x: -0.15, z: 0.24, up: 0.04, size: 0.11, glow: 0.3 },
+  { x: 0.05, z: 0.04, up: 0.11, size: 0.111, glow: 1.6 },
+  { x: -0.13, z: 0.1, up: 0.1, size: 0.093, glow: 0.6 },
+  { x: 0.18, z: -0.08, up: 0.09, size: 0.085, glow: 0.07 },
+  { x: -0.07, z: -0.16, up: 0.1, size: 0.102, glow: 1.1 },
+  { x: 0.13, z: 0.18, up: 0.07, size: 0.076, glow: 0.07 },
+  { x: -0.24, z: -0.04, up: 0.06, size: 0.085, glow: 0.8 },
+  { x: 0.27, z: 0.07, up: 0.04, size: 0.068, glow: 0.6 },
+  { x: 0.08, z: -0.26, up: 0.04, size: 0.076, glow: 0.07 },
+  { x: -0.15, z: 0.24, up: 0.04, size: 0.068, glow: 0.7 },
+  { x: -0.04, z: 0.15, up: 0.1, size: 0.06, glow: 1.3 },
+  { x: 0.16, z: 0.04, up: 0.1, size: 0.06, glow: 1 },
+  { x: -0.17, z: -0.18, up: 0.06, size: 0.06, glow: 0.07 },
+  { x: 0.2, z: -0.2, up: 0.05, size: 0.06, glow: 0.8 },
 ] as const;
 
 /**
@@ -494,7 +498,7 @@ function taller(tongues: readonly Tongue[], more: number): Tongue[] {
 
 /**
  * A fire. Where a piece of the room holds it, whose top is at `ground`, that piece draws the bowl or
- * the logs, and only the coals are left to draw here. All of it then stays within that piece.
+ * the logs with their dead coals, and only those that glow are left to draw here. All of it then stays within that piece.
  */
 function fire(id: string, { height, ground }: { height: number; ground: number }): LightLook {
   const kind = Object.hasOwn(FIRES, id) ? FIRES[id] : undefined;
@@ -511,7 +515,7 @@ function fire(id: string, { height, ground }: { height: number; ground: number }
     ...PLAIN,
     pieces: kind
       .pieces(kind.bed + kind.under)
-      .filter(({ glow }) => !held || glow > 0)
+      .filter(({ glow, shape }) => !held || (glow > 0 && shape === 'box'))
       .map((piece) => ({
         ...piece,
         at: within({ ...piece.at, y: piece.at.y - more }),

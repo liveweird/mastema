@@ -3,7 +3,7 @@
   "kind": "textured",
   "textures": "textures/blocks",
   "metres": 2,
-  "tint": [0.96, 0.98, 1],
-  "normal": 1.2,
+  "tint": [0.74, 0.87, 1],
+  "normal": 1.0,
   "metalness": 0
 }

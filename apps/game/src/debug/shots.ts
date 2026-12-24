@@ -39,6 +39,37 @@ const walk = (x: number, z: number): Command => ({
   z,
   pace: 'walk',
 });
+/** How far the Warrior gets in a tick, in metres. A test holds it to his numbers in content. */
+const METRES_PER_TICK = { sneak: 1.5 / 60, walk: 3 / 60 } as const;
+
+/** One straight line of a way: how he goes, and where to. */
+type Leg = readonly [pace: keyof typeof METRES_PER_TICK, x: number, z: number];
+
+/**
+ * What the Warrior is told to go from `from` along the legs, stand at the end of the last, and look
+ * at `aim`. It gives the tick on which he stands there, too.
+ */
+function way(
+  from: readonly [x: number, z: number],
+  legs: readonly Leg[],
+  aim: readonly [x: number, z: number],
+): { readonly script: Shot['script']; readonly there: number } {
+  const script: { at: number; command: Command }[] = [];
+  let [x, z] = from;
+  let at = 0;
+  for (const [pace, toX, toZ] of legs) {
+    script.push({
+      at,
+      command: { kind: 'move', character: WARRIOR, x: toX - x, z: toZ - z, pace },
+    });
+    at += Math.round(Math.hypot(toX - x, toZ - z) / METRES_PER_TICK[pace]);
+    [x, z] = [toX, toZ];
+  }
+  script.push({ at, command: walk(0, 0) });
+  script.push({ at, command: { kind: 'aim', character: WARRIOR, x: aim[0], z: aim[1] } });
+  return { script, there: at };
+}
+
 const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
 
 const floor = (name: string, x: number, z: number): Place => ({ name, x, y: 0, z });
@@ -57,6 +88,171 @@ const DUEL_START: Shot = {
     { name: 'where the unseen goblin stands', x: -4, y: 0.8, z: -3.5 },
     { name: 'the Warrior', x: 7, y: 1, z: 0 },
   ],
+};
+
+/** Where the Warrior stands in the catacomb at the start. */
+const HIS_PLACE = [8, 0] as const;
+/** Between the open tomb and the fallen pier, on his way to the far half of the room. */
+const PASSAGE: readonly Leg[] = [
+  ['sneak', 7.4, 1],
+  ['sneak', -1.2, 1],
+];
+/** To the middle of the room, from where he sees the goblin at its post. */
+const TO_THE_MIDDLE: readonly Leg[] = [
+  ['sneak', 7.4, 1],
+  ['sneak', 1, 1],
+  ['sneak', -1.2, -1],
+];
+/** Where the goblin stands until it notices somebody. */
+const ITS_POST = [-6, -4.5] as const;
+
+/** A shot of the catacomb once he has gone somewhere and stood there for half a second. */
+function inCatacomb(
+  legs: readonly Leg[],
+  aim: readonly [x: number, z: number],
+  places: readonly Place[],
+  wait = 30,
+): Shot {
+  const { script, there } = way(HIS_PLACE, legs, aim);
+  return { room: 'catacomb', seed: 1, script, tick: there + wait, places };
+}
+
+const CATACOMB_START: Shot = {
+  room: 'catacomb',
+  seed: 1,
+  script: [],
+  tick: 30,
+  places: [
+    { name: 'the Warrior', x: 8, y: 1, z: 0 },
+    floor('floor by his torch', 7, 1.4),
+    floor('floor by the fire basket', 4.2, 3.8),
+    floor('floor by the pyre', 7.6, -4.6),
+    floor('floor under the shaft', 8, 4),
+    { name: 'a whole pier', x: 6.6, y: 1.5, z: -2.5 },
+  ],
+};
+
+/** He sneaks, for the goblin stands at its post until it hears or sees him. */
+const CATACOMB: Readonly<Record<string, Shot>> = {
+  'catacomb-start': CATACOMB_START,
+  'catacomb-dark-end': inCatacomb(
+    [...PASSAGE, ['sneak', -1.6, 3.7], ['sneak', -6.2, 3.9]],
+    [-9, 3],
+    [
+      { name: 'the Warrior', x: -6.2, y: 1, z: 3.9 },
+      floor('floor beside him', -6.6, 5.4),
+      { name: 'fungus in a niche', x: -10, y: 1, z: 4 },
+    ],
+  ),
+  'catacomb-brazier': inCatacomb(
+    [
+      ['sneak', 7.4, 1],
+      ['sneak', 4.7, 1.1],
+      ['sneak', 4.9, 3.6],
+    ],
+    [4.2, 5],
+    [
+      { name: 'the Warrior', x: 4.9, y: 1, z: 3.6 },
+      { name: 'fire in the basket', x: 4.2, y: 0.8, z: 5 },
+      floor('floor by the fire basket', 3.2, 5.4),
+    ],
+  ),
+  'catacomb-shaft': inCatacomb(
+    [['sneak', 8.1, 4.5]],
+    [5, 5.5],
+    [
+      { name: 'the Warrior', x: 8.1, y: 1, z: 4.5 },
+      floor('floor in the shaft', 7.5, 5.2),
+      floor('floor beside the shaft', 6.4, 5),
+    ],
+  ),
+  'catacomb-fungus': inCatacomb(
+    [
+      ['sneak', 8, -3.9],
+      ['sneak', 3.4, -5.2],
+    ],
+    [3, -7],
+    [
+      { name: 'the Warrior', x: 3.4, y: 1, z: -5.2 },
+      { name: 'fungus in a niche', x: 3, y: 1, z: -7 },
+    ],
+  ),
+  'catacomb-rune': inCatacomb(
+    [...PASSAGE, ['sneak', -1.7, 3.4]],
+    [-2.9, 4.6],
+    [
+      { name: 'the Warrior', x: -1.7, y: 1, z: 3.4 },
+      { name: 'the sign on the grave', x: -2.9, y: 0.05, z: 4.6 },
+    ],
+  ),
+  'catacomb-pyre': inCatacomb(
+    [['sneak', 7.2, -4.6]],
+    [8.6, -6.4],
+    [
+      { name: 'the Warrior', x: 7.2, y: 1, z: -4.6 },
+      { name: 'fire on the pyre', x: 8.55, y: 0.9, z: -6.4 },
+      floor('floor by the pyre', 7, -6.2),
+    ],
+  ),
+  'catacomb-goblin-lit': inCatacomb(TO_THE_MIDDLE, ITS_POST, [
+    { name: 'the goblin', x: -6, y: 0.8, z: -4.5 },
+    floor('floor beside the goblin', -5, -4.2),
+  ]),
+  // The goblin has heard him and comes round a pier, which keeps the light of his torch off it.
+  'catacomb-goblin-eyes': {
+    ...inCatacomb(
+      [...PASSAGE, ['walk', -5.7, 5.5]],
+      [-7, 1],
+      [
+        { name: 'the Warrior', x: -5.7, y: 1, z: 5.5 },
+        { name: 'the goblin', x: -5, y: 0.8, z: 0.8 },
+      ],
+      15,
+    ),
+    seed: 4,
+  },
+  // His last steps are not quiet. Then he turns his back, and the goblin comes.
+  'catacomb-heard': inCatacomb(
+    [...TO_THE_MIDDLE, ['walk', 0.2, -1]],
+    [9, -1],
+    [{ name: 'the Warrior', x: 0.2, y: 1, z: -1 }],
+    62,
+  ),
+  'catacomb-behind-wall': inCatacomb(
+    [
+      ['sneak', 7.9, -3.8],
+      ['sneak', 5.2, -3.55],
+    ],
+    [0, -3.5],
+    [
+      { name: 'the Warrior', x: 5.2, y: 1, z: -3.55 },
+      { name: 'the pier above him', x: 6.6, y: 3, z: -2.5 },
+    ],
+  ),
+  // The goblin has heard him and makes ready to lunge, across the picture.
+  'catacomb-marking': {
+    ...inCatacomb(
+      [
+        ['sneak', 8, -3.9],
+        ['sneak', 0, -4.4],
+        ['walk', -3.2, -5.2],
+      ],
+      ITS_POST,
+      [{ name: 'the Warrior', x: -3.2, y: 1, z: -5.2 }, floor('floor in the marking', -4.6, -4.6)],
+      27,
+    ),
+    seed: 3,
+  },
+  'catacomb-unlit': inCatacomb(
+    [...PASSAGE, ['sneak', -1.6, 3], ['sneak', -3.6, 2.6]],
+    [-7, 4.9],
+    [
+      { name: 'the Warrior', x: -3.6, y: 1, z: 2.6 },
+      { name: 'the dead basket', x: -7.4, y: 0.35, z: 4.9 },
+      { name: 'the dead torch', x: 0, y: 2, z: -1.6 },
+    ],
+  ),
+  'catacomb-effects-off': { ...CATACOMB_START, off: SWITCHES },
 };
 
 export const SHOTS: Readonly<Record<string, Shot>> = {
@@ -95,6 +291,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     tick: 30,
     places: [floor('floor by the dummy', -1, 1.4)],
   },
+  ...CATACOMB,
   bay: {
     room: 'bay',
     seed: 1,

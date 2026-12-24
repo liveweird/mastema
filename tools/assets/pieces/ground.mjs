@@ -77,6 +77,37 @@ const floor = (seed, strewn, bones) => (mesh) => {
 };
 
 /**
+ * Cinders and flakes of ash that a fire has thrown around itself, thinner the further out: an oval
+ * `x` by `z` metres either way, with little where the fire itself lies. So many charred `sticks` have
+ * rolled out of it. They break the straight edge of the shade under the fire. Drawn only.
+ */
+const cinders = (seed, count, [x, z], sticks = 0) => (mesh) => {
+  const next = random(seed);
+  for (let i = 0; i < sticks; i++) {
+    const angle = ((i + next()) / sticks) * 2 * Math.PI;
+    const way = angle + (next() - 0.5) * 1.9;
+    const half = 0.1 + next() * 0.17;
+    const [cx, cz] = [0.62 * x * Math.cos(angle), 0.78 * z * Math.sin(angle)];
+    const end = (side) => [cx + side * half * Math.cos(way), 0.025, cz + side * half * Math.sin(way)];
+    const thick = 0.016 + next() * 0.022;
+    tube(mesh, 'coal', [end(-1), [cx, 0.03, cz], end(1)], [thick, thick * 1.1, thick * 0.5], 5);
+  }
+  for (let i = 0; i < count; i++) {
+    const angle = next() * 2 * Math.PI;
+    const out = 0.55 + 0.45 * next() * next();
+    const size = 0.012 + next() * next() * 0.045 * (1.5 - out);
+    ellipsoid(
+      mesh,
+      next() < 0.16 ? 'worn' : 'coal',
+      [x * out * Math.cos(angle), size * 0.2, z * out * Math.sin(angle)],
+      [size * (0.7 + next()), size * 0.45, size],
+      5,
+      3,
+    );
+  }
+};
+
+/**
  * Fallen stones in a heap, `high` metres in the middle. A body walks over what is lower than the
  * simulation's `STEP`, 0.3 m, so a low heap stays under it and a high one stops a body.
  */
@@ -292,5 +323,7 @@ export const GROUND = [
   { id: 'ledger-b', build: ledger(229, { broken: true }) },
   { id: 'ledger-c', build: ledger(233, { cross: false }) },
   { id: 'skulls', build: skulls },
+  { id: 'cinders-a', build: cinders(211, 90, [0.62, 0.62]) },
+  { id: 'cinders-b', build: cinders(223, 170, [0.95, 1.6], 22) },
   { id: 'bones', build: bones },
 ];

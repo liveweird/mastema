@@ -22,8 +22,10 @@ import coal from '@mastema/content/materials/coal.json';
 import dressed from '@mastema/content/materials/dressed.json';
 import flags from '@mastema/content/materials/flags.json';
 import iron from '@mastema/content/materials/iron.json';
+import pier from '@mastema/content/materials/pier.json';
 import props from '@mastema/content/materials/props.json';
 import wood from '@mastema/content/materials/wood.json';
+import worn from '@mastema/content/materials/worn.json';
 import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
 import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
@@ -32,6 +34,8 @@ import trainingDummy from '@mastema/content/personalities/training-dummy.json';
 import bier from '@mastema/content/pieces/bier.json';
 import bones from '@mastema/content/pieces/bones.json';
 import brazierPiece from '@mastema/content/pieces/brazier.json';
+import cindersA from '@mastema/content/pieces/cinders-a.json';
+import cindersB from '@mastema/content/pieces/cinders-b.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
 import floorSlabA from '@mastema/content/pieces/floor-slab-a.json';
 import floorSlabB from '@mastema/content/pieces/floor-slab-b.json';
@@ -146,8 +150,10 @@ export const MATERIALS = byId([
   dressed as Material,
   flags as Material,
   iron as Material,
+  pier as Material,
   props as Material,
   wood as Material,
+  worn as Material,
 ]);
 /** A look may leave a list empty. The compiler takes that for a list of nothing, and refuses a cast. */
 const asLook = (look: unknown): Look => look as Look;
@@ -161,6 +167,8 @@ export const PERSONALITIES = byId([
 export const PIECES = byId([
   bier,
   bones,
+  cindersA,
+  cindersB,
   brazierPiece,
   fireBasket,
   floorSlabA,

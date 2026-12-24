@@ -127,7 +127,7 @@
       "description": "The shadows that lights cast.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["lights", "atlas", "swapMargin"],
+      "required": ["lights", "atlas", "swapMargin", "flameRadius"],
       "properties": {
         "lights": {
           "description": "The most lights that cast shadows at once.",
@@ -146,6 +146,12 @@
           "type": "number",
           "minimum": 0,
           "maximum": 20
+        },
+        "flameRadius": {
+          "description": "How large every flame is taken to be where it throws a shadow: its radius, in metres. The larger, the softer an edge far from what throws it. At 0 every edge is sharp.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
         }
       }
     }

@@ -106,8 +106,9 @@ const ruin = (seed, stands) => (mesh) => {
     const inner = (end) => (Math.abs(end) === 1 ? end : end * 0.98);
     mortar(
       mesh,
-      [inner(from) + (from === -1 ? 0 : 0.03), Math.max(first, courseAt(course) - 0.05), CORE.low],
-      [inner(to) - (to === 1 ? 0 : 0.03), Math.min(last, courseAt(course + 1)) - 0.03, CORE.high],
+      [inner(from) + (from === -1 ? 0 : 0.03), Math.max(first, courseAt(course) - 0.12), CORE.low],
+      [inner(to) - (to === 1 ? 0 : 0.03), Math.min(last, courseAt(course + 1)) - 0.1, CORE.high],
+      'worn',
     );
   });
 };

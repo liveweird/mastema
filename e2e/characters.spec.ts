@@ -13,7 +13,7 @@ const SMALL = 'width=640&height=360&paused=1&seed=1';
 
 /** How bright the floor is at a place, with the figures of this kind, and the light level there. */
 async function floorAt(page: Page, query: string, place: Point) {
-  const game = await openGame(page, `${query}&${SMALL}&off=fog,bloom,occlusion`);
+  const game = await openGame(page, `${query}&${SMALL}&off=fog,bloom,occlusion,soft`);
   await game.evaluate((hook) => hook.frame(1));
   const picture = await page.locator('canvas').screenshot();
   const [bright = 0] = await brightness(page, picture, await spotsOf(game, [place]));
@@ -68,8 +68,8 @@ const walk = (game: JSHandle<DebugHook>, places: readonly { x: number; z: number
     { places, to },
   );
 
-test('keeps the flame of a torch at the hand that runs with it', async ({ page }) => {
-  const game = await openGame(page, `room=catacomb&${SMALL}&off=cone`);
+test('draws the flame of a running torch no frame late', async ({ page }) => {
+  const game = await openGame(page, `room=catacomb&${SMALL}&off=cone,soft`);
   await game.evaluate(async (hook) => {
     while (hook.tick < 40) {
       await hook.play([{ kind: 'move', character: 0, x: -1, z: 0, pace: 'run' }]);
@@ -92,7 +92,10 @@ type Scene = (hook: DebugHook) => Promise<void>;
  */
 async function flameFrom(page: Page, scene: Scene) {
   const draw = async (off: string) => {
-    const game = await openGame(page, `room=catacomb&${SMALL}&off=cone,fog,bloom,specks${off}`);
+    const game = await openGame(
+      page,
+      `room=catacomb&${SMALL}&off=cone,fog,bloom,specks,soft${off}`,
+    );
     await game.evaluate(scene);
     return { game, picture: await page.locator('canvas').screenshot() };
   };
@@ -118,13 +121,19 @@ async function flameFrom(page: Page, scene: Scene) {
   return { pixels: seen.length, light: to(light), hand: torch.hand && to(hand) };
 }
 
-test('draws the flame of a torch at the hand, and at its light when he has died', async ({
-  page,
-}) => {
+test('draws the flame of a torch at the hand that runs with it', async ({ page }) => {
   const alive = await flameFrom(page, async (hook) => {
     await hook.play([{ kind: 'move', character: 0, x: -1, z: 0, pace: 'run' }]);
     await hook.frame(40);
   });
+  console.table({ alive });
+
+  expect(alive.pixels).toBeGreaterThan(10);
+  expect(alive.hand).toBeLessThan(2);
+  expect(alive.light).toBeGreaterThan(3);
+});
+
+test('draws the flame of a torch at its light when he has died', async ({ page }) => {
   const dead = await flameFrom(page, async (hook) => {
     for (;;) {
       const [me, other] = hook.state().characters;
@@ -140,11 +149,8 @@ test('draws the flame of a torch at the hand, and at its light when he has died'
     }
     await hook.frame(hook.tick + 60);
   });
-  console.table({ alive, dead });
+  console.table({ dead });
 
-  expect(alive.pixels).toBeGreaterThan(10);
-  expect(alive.hand).toBeLessThan(2);
-  expect(alive.light).toBeGreaterThan(3);
   expect(dead.hand).toBeNull();
   expect(dead.pixels).toBeGreaterThan(5);
   expect(dead.light).toBeLessThan(8);

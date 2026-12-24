@@ -25,6 +25,10 @@ const FRAGMENT_HEAD = `
 fn shown(light: vec3f) -> vec4f {
 	return vec4f(gammaCorrectOutput(toneMap(light)), 0.0);
 }
+// The same for what burns. The alpha that it adds marks it (render/fire-mark.ts).
+fn shownAsFire(light: vec3f) -> vec4f {
+	return vec4f(shown(light).rgb, min(1.0, 20.0 * light.r));
+}
 `;
 
 export interface Cards {
@@ -41,7 +45,7 @@ export interface CardShaders {
    * `first`, `second` and `third`, and the place of the eye as `uniform.view_position`.
    */
   readonly vertex: string;
-  /** The fragment shader in WGSL. It returns `shown(light)`. */
+  /** The fragment shader in WGSL. It returns `shown(light)`, or `shownAsFire(light)`. */
   readonly fragment: string;
 }
 

@@ -26,6 +26,8 @@ const TRIANGLES = 5000;
 /** The pieces that nothing bumps into: they have no boxes. */
 const DRAWN_ONLY = [
   'bones',
+  'cinders-a',
+  'cinders-b',
   'floor-slab-a',
   'floor-slab-b',
   'floor-slab-c',

@@ -1,4 +1,11 @@
-import type { SimEvent } from '@mastema/sim';
+import {
+  attackOf,
+  awareness,
+  lightLevelAt,
+  type Point,
+  type SimEvent,
+  vitalsOf,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +18,7 @@ import { stepTo } from '../src/loop';
 import { CAMERA_FOV, cameraPlace } from '../src/render/camera';
 import { createCameraRig, followWithRig } from '../src/render/camera-rig';
 import { type Figure, followFigures } from '../src/render/characters/figures';
+import { eyeGlint } from '../src/render/characters/glow';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
 
@@ -36,7 +44,7 @@ function play(shot: Shot) {
   // The first frame draws everyone once; what counts is what the next has.
   app.fire('postrender');
   characters.draw(1);
-  return { duel, refused, characters, camera: rig?.now ?? cameraPlace(room) };
+  return { duel, refused, characters, view, camera: rig?.now ?? cameraPlace(room) };
 }
 
 /** It is in no scene, so it keeps for itself whether it is on. */
@@ -110,7 +118,7 @@ describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
 describe('a place of a shot that is named after a character', () => {
   const named = Object.entries(SHOTS).flatMap(([name, shot]) =>
     shot.places
-      .filter((place) => place.name.startsWith('the '))
+      .filter((place) => Object.hasOwn(BODIES, place.name))
       .map((place) => [name, place.name, place, shot] as const),
   );
 
@@ -167,6 +175,175 @@ describe('the shots', () => {
   it('show each of the rooms that are there to be judged', () => {
     const rooms = Object.values(SHOTS).map(({ room }) => room);
 
-    expect(rooms).toEqual(expect.arrayContaining(['bay', 'duel', 'light-kinds', 'practice']));
+    expect(rooms).toEqual(
+      expect.arrayContaining(['bay', 'catacomb', 'duel', 'light-kinds', 'practice']),
+    );
+  });
+});
+
+/** The simulation numbers the characters of the catacomb in the order of its spawns. */
+const [WARRIOR, GOBLIN] = [0, 1];
+
+describe('a shot of the catacomb', () => {
+  const shotOf = (name: string): Shot => entry(SHOTS, `catacomb-${name}`);
+  const bodyOf = (duel: ReturnType<typeof play>['duel'], id: number) => {
+    const body = duel.sim.characters[id];
+    if (!body) throw new Error(`There is no character ${String(id)}`);
+    return body;
+  };
+  const apart = (a: Pick<Point, 'x' | 'z'>, b: Pick<Point, 'x' | 'z'>): number =>
+    Math.hypot(a.x - b.x, a.z - b.z);
+  /** The light level at the height of a chest, without the torch in his hand. */
+  const levelWithoutHisTorch = (
+    { sim }: ReturnType<typeof play>['duel'],
+    { x, z }: Pick<Point, 'x' | 'z'>,
+  ): number => {
+    const lights = sim.lights.filter((_, i) => i !== 0);
+    return lightLevelAt({ ...sim, lights }, { x, y: 1, z });
+  };
+
+  it('is there for all that the look is judged by', () => {
+    const names = Object.keys(SHOTS).filter((name) => name.startsWith('catacomb-'));
+
+    expect(names.map((name) => name.slice('catacomb-'.length)).sort()).toEqual([
+      'behind-wall',
+      'brazier',
+      'dark-end',
+      'effects-off',
+      'fungus',
+      'goblin-eyes',
+      'goblin-lit',
+      'heard',
+      'marking',
+      'pyre',
+      'rune',
+      'shaft',
+      'start',
+      'unlit',
+    ]);
+  });
+
+  it('has him alive and whole when it is taken', () => {
+    for (const [name, shot] of Object.entries(SHOTS)) {
+      if (shot.room !== 'catacomb') continue;
+      const { duel } = play(shot);
+      const { dead, stats } = bodyOf(duel, WARRIOR);
+      expect(dead, name).toBe(false);
+      expect(vitalsOf(duel.sim, WARRIOR).health, name).toBe(stats.health);
+    }
+  });
+
+  it('shows him in the dark end, where only his torch gives light', () => {
+    const { duel } = play(shotOf('dark-end'));
+    const { position } = bodyOf(duel, WARRIOR);
+
+    expect(levelWithoutHisTorch(duel, position)).toBeLessThan(0.15);
+    expect(lightLevelAt(duel.sim, { ...position, y: 1 })).toBeGreaterThan(0.8);
+  });
+
+  it.each([
+    ['brazier', 'brazier', 2],
+    ['pyre', 'pyre', 2.5],
+    ['fungus', 'fungus', 2.5],
+    ['rune', 'rune', 2],
+  ])('shows him by the light it is named after: %s', (name, source, near) => {
+    const { duel } = play(shotOf(name));
+    const { position } = bodyOf(duel, WARRIOR);
+    const lights = duel.sim.lights.filter(
+      (light) => light.source.id === source && light.brightness,
+    );
+
+    expect(Math.min(...lights.map((light) => apart(light.position, position)))).toBeLessThan(near);
+  });
+
+  it('shows him in the shaft', () => {
+    const { duel } = play(shotOf('shaft'));
+    const { position } = bodyOf(duel, WARRIOR);
+    const lights = duel.sim.lights.filter(({ source }) => source.id === 'shaft');
+
+    expect(lightLevelAt({ ...duel.sim, lights }, { ...position, y: 1.5 })).toBeGreaterThan(0.3);
+  });
+
+  it('shows the goblin in the light and unaware of him', () => {
+    const { duel, characters } = play(shotOf('goblin-lit'));
+
+    expect(characters.drawn(GOBLIN)).toBe(1);
+    expect(levelWithoutHisTorch(duel, bodyOf(duel, GOBLIN).position)).toBeGreaterThan(0.8);
+    expect(awareness(duel.sim, GOBLIN, WARRIOR).seen).toBe(false);
+  });
+
+  it('shows the goblin whole where it is dark, with its face to the camera', () => {
+    const { duel, characters, camera } = play(shotOf('goblin-eyes'));
+    const { position, facing, stats } = bodyOf(duel, GOBLIN);
+    const [x, z] = [camera.eye.x - position.x, camera.eye.z - position.z];
+    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES));
+
+    expect(awareness(duel.sim, WARRIOR, GOBLIN).seen).toBe(true);
+    expect(characters.drawn(GOBLIN)).toBe(1);
+    // Where its eyes glint (`glow.ts`), as the picture reads the level.
+    const level = lightLevelAt(duel.sim, { ...position, y: position.y + stats.height / 2 });
+    expect(eyeGlint(level)).toBeGreaterThan(0.7);
+    expect((facing.x * x + facing.z * z) / Math.hypot(x, z)).toBeGreaterThan(0.6);
+    expect(world.lineOfSight(camera.eye, { ...position, y: position.y + stats.eyeHeight })).toBe(
+      true,
+    );
+  });
+
+  it('shows a ring where he hears the goblin, and nothing of its body', () => {
+    const { duel, characters, view } = play(shotOf('heard'));
+    const known = awareness(duel.sim, WARRIOR, GOBLIN);
+    const mark = { x: 0, y: 0, z: 0, age: 0, strength: 0 };
+    const rings = Array.from({ length: view.ringSlots }, (_, slot) =>
+      view.ring(GOBLIN, slot, 1, mark) ? mark.strength * (1 - mark.age) : 0,
+    );
+
+    expect(known).toMatchObject({ seen: false, heard: true });
+    expect(characters.drawn(GOBLIN)).toBe(0);
+    // Plainly to be seen: not one that has nearly gone.
+    expect(Math.max(...rings)).toBeGreaterThan(0.5);
+  });
+
+  it('has a pier between the camera and him', () => {
+    const { duel, camera } = play(shotOf('behind-wall'));
+    const { x, z } = bodyOf(duel, WARRIOR).position;
+    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES));
+
+    for (const y of [0.3, 0.9, 1.6]) {
+      expect(world.lineOfSight(camera.eye, { x, y, z }), String(y)).toBe(false);
+    }
+  });
+
+  it('shows the marking of an attack that both stand in the light for', () => {
+    const { duel, characters } = play(shotOf('marking'));
+    const [warrior, goblin] = [bodyOf(duel, WARRIOR), bodyOf(duel, GOBLIN)];
+
+    expect(attackOf(duel.sim, GOBLIN)).not.toBeNull();
+    expect(characters.drawn(GOBLIN)).toBe(1);
+    expect(apart(warrior.position, goblin.position)).toBeLessThan(3.5);
+    for (const { position } of [warrior, goblin]) {
+      expect(lightLevelAt(duel.sim, { ...position, y: 1 })).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('names a torch and a brazier that are out', () => {
+    const out = play(shotOf('unlit')).duel.sim.lights.filter(({ brightness }) => brightness === 0);
+    const at = shotOf('unlit').places.filter(({ name }) => name.startsWith('the dead '));
+
+    expect(out.map(({ source }) => source.id).sort()).toEqual(['brazier', 'torch']);
+    for (const place of at) {
+      expect(Math.min(...out.map(({ position }) => apart(position, place)))).toBeLessThan(0.1);
+    }
+  });
+});
+
+describe('a way of a shot', () => {
+  // The paces are written down in `shots.ts`, which may not read content.
+  it('ends where its last leg says', () => {
+    for (const [name, shot] of Object.entries(SHOTS)) {
+      const him = shot.places.find((place) => place.name === 'the Warrior');
+      if (shot.room !== 'catacomb' || !him) continue;
+      const { x, z } = play(shot).duel.sim.characters[0]?.position ?? { x: NaN, z: NaN };
+      expect(Math.hypot(x - him.x, z - him.z), name).toBeLessThan(0.05);
+    }
   });
 });

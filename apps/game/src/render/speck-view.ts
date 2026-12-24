@@ -31,7 +31,9 @@ varying @interpolate(flat) light: vec3f;
 fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 	var output: FragmentOutput;
 	let soft: f32 = max(0.0, 1.0 - dot(input.spot, input.spot));
-	output.color = shown(input.light * soft * soft);
+	let light: vec3f = input.light * soft * soft;
+	// Embers are warm, and the dust of a shaft is cold.
+	if (light.r > light.b) { output.color = shownAsFire(light); } else { output.color = shown(light); }
 	return output;
 }
 `;

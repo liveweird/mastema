@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
 import { cameraPlace } from '../render/camera';
+import { markAsCoal } from '../render/fire-mark';
 import { createFlameView, type FlameView } from '../render/flame-view';
 import {
   copyLight,
@@ -75,10 +76,18 @@ function capMaterial(body: pc.StandardMaterial, colour: pc.Color): pc.StandardMa
   return material;
 }
 
+/** What burns without a flame glows in a deeper colour than its light, as an ember does. */
+const emberColour = ({ r, g, b }: pc.Color): pc.Color => new pc.Color(r, g * 0.6, b * 0.05);
+
 /** The surface of what burns: lit as any other, with a glow from inside. */
-function emberMaterial(body: pc.StandardMaterial, colour: pc.Color): pc.StandardMaterial {
+function emberMaterial(
+  device: pc.GraphicsDevice,
+  body: pc.StandardMaterial,
+  colour: pc.Color,
+): pc.StandardMaterial {
   const material = body.clone();
-  material.emissive = colour;
+  material.emissive = emberColour(colour);
+  markAsCoal(device, material);
   material.update();
   return material;
 }
@@ -121,7 +130,9 @@ function addPieces(
       if (shape === 'cap') burning = capMaterial(materials[stuff], colour);
       else
         burning =
-          out === stuff ? glowMaterial(colour, glow) : emberMaterial(materials[stuff], colour);
+          out === stuff
+            ? glowMaterial(colour, glow)
+            : emberMaterial(cap.device, materials[stuff], colour);
     }
     const { entity, mesh } = addShape(parent, shape, burning, cap);
     entity.setLocalPosition(at.x, at.y, at.z);
@@ -229,7 +240,7 @@ function addLight(
       if (strength <= 0) continue;
       const light = strength * share * EMBER_GLOW;
       // It cools to a deeper colour.
-      const deep = 1 + 0.5 * age;
+      const deep = 1.25 + 0.5 * age;
       view.add(
         at.x + speck.x,
         at.y + speck.y,
