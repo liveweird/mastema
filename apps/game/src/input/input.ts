@@ -43,6 +43,8 @@ export interface Input extends CommandSource {
   releaseAll(): void;
   /** The cursor is over this spot of the picture. */
   point(u: number, v: number): void;
+  /** Where the cursor is, or `null` before it has been seen. Good until it moves. */
+  readonly cursor: () => Spot | null;
 }
 
 /**
@@ -136,7 +138,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
   };
 
   const giveAim = (at: Point): void => {
-    if (!pointed || !aimAt(at, spot, floor)) return;
+    if (!pointed || !aimAt(spot, floor)) return;
     const x = floor.x - at.x;
     const z = floor.z - at.z;
     const far = Math.hypot(x, z);
@@ -189,6 +191,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
       spot.u = u;
       spot.v = v;
     },
+    cursor: () => (pointed ? spot : null),
     commands: (sim) => {
       const player = sim.characters[character];
       commands.length = 0;
@@ -269,6 +272,12 @@ function forTheBrowser({ ctrlKey, metaKey, altKey }: Pressed): boolean {
   return ctrlKey === true || metaKey === true || altKey === true;
 }
 
+/** Whether the mouse is over the debug panel, which lil-gui draws. */
+function overPanel({ target }: Pressed): boolean {
+  const at = target as { closest?: (selector: string) => unknown } | null;
+  return (at?.closest?.('.lil-gui') ?? null) !== null;
+}
+
 /** Hands the window's keys and mouse to the input. */
 export function listen(input: Input, { keys, canvas, picture }: Listened): void {
   const spot: Spot = { u: 0, v: 0 };
@@ -303,7 +312,10 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
   on(keys, 'contextmenu', (event) => {
     event.preventDefault();
   });
-  on(keys, 'mousemove', ({ clientX, clientY }) => {
+  on(keys, 'mousemove', (event) => {
+    // There the cursor stays where it was: the camera looks ahead by it.
+    if (overPanel(event)) return;
+    const { clientX, clientY } = event;
     const box = canvas.getBoundingClientRect();
     spotInPicture(clientX - box.left, clientY - box.top, box, picture, spot);
     input.point(spot.u, spot.v);

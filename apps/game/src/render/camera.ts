@@ -10,14 +10,28 @@ const { eye: FROM_TARGET, still: STILL, fieldOfView } = entry(CAMERAS, 'standard
 /** The camera's field of view, from the top of the picture to the bottom, in degrees. */
 export const CAMERA_FOV = fieldOfView;
 
+// Where the camera stands from what it looks at is read at each use, here and below: the debug
+// panel changes it while the game runs.
+
 /** The direction on the floor that goes up the screen: away from the camera. */
 export const SCREEN_UP = {
-  x: -FROM_TARGET.x / Math.hypot(FROM_TARGET.x, FROM_TARGET.z),
-  z: -FROM_TARGET.z / Math.hypot(FROM_TARGET.x, FROM_TARGET.z),
-} as const;
+  get x(): number {
+    return -FROM_TARGET.x / Math.hypot(FROM_TARGET.x, FROM_TARGET.z);
+  },
+  get z(): number {
+    return -FROM_TARGET.z / Math.hypot(FROM_TARGET.x, FROM_TARGET.z);
+  },
+};
 
 /** The direction on the floor that goes to the right of the screen. */
-export const SCREEN_RIGHT = { x: -SCREEN_UP.z, z: SCREEN_UP.x } as const;
+export const SCREEN_RIGHT = {
+  get x(): number {
+    return -SCREEN_UP.z;
+  },
+  get z(): number {
+    return SCREEN_UP.x;
+  },
+};
 
 export interface CameraView {
   readonly eye: { x: number; y: number; z: number };

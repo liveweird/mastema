@@ -88,6 +88,7 @@ describe('readOptions', () => {
   it('turns off the effects of the picture that the URL names, and ignores other names', () => {
     expect(readOptions('?off=fog,bloom').off).toEqual(['fog', 'bloom']);
     expect(readOptions('?off=cone').off).toEqual(['cone']);
+    expect(readOptions('?off=fade').off).toEqual(['fade']);
     expect(readOptions('?off=bloom,sky,constructor,,bloom').off).toEqual(['bloom']);
     expect(readOptions('?off=').off).toEqual([]);
   });

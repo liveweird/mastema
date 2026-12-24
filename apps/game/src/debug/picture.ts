@@ -5,9 +5,9 @@ export const FRAME_SWITCHES = ['fog', 'bloom', 'occlusion', 'vignette', 'grading
 
 /**
  * One name for each effect: `off=fog,bloom` in the URL turns those two off. `cone` is the edges of
- * the sight cone on the floor.
+ * the sight cone on the floor, and `fade` the fading of what hides somebody.
  */
-export const SWITCHES = [...FRAME_SWITCHES, 'cone'] as const;
+export const SWITCHES = [...FRAME_SWITCHES, 'cone', 'fade'] as const;
 
 export type Switch = (typeof SWITCHES)[number];
 

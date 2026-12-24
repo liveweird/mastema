@@ -5,12 +5,24 @@ import * as pc from 'playcanvas';
 import type { Assets } from '../assets';
 import { entry, MATERIALS, PIECES } from '../content';
 import { loadSurface, type Surface } from '../render/materials';
+import type { Fadeable } from '../render/wall-fade';
+import { boxesOf } from '../world/pieces';
 
 /** A piece as it stands in the room. */
 export interface DrawnPiece {
   readonly standing: RoomPiece;
   /** How much of it is drawn, from 0 (nothing) to 1 (all). */
   readonly setOpacity: (share: number) => void;
+}
+
+/** The pieces that may fade, each with the boxes that it stands for. */
+export function fadeable(room: Room, pieces: readonly DrawnPiece[]): Fadeable[] {
+  return pieces
+    .filter(({ standing }) => entry(PIECES, standing.piece).fades)
+    .map(({ standing, setOpacity }) => ({
+      boxes: boxesOf({ ...room, boxes: [], pieces: [standing] }, PIECES),
+      setOpacity,
+    }));
 }
 
 /** The materials that a model names. */

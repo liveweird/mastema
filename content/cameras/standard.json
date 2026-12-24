@@ -1,9 +1,9 @@
 {
   "id": "standard",
   "fieldOfView": 32,
-  "eye": { "x": 12.6, "y": 16, "z": 16.5 },
-  "lookAhead": 0,
-  "halfLife": 0,
+  "eye": { "x": 10.3, "y": 15.4, "z": 13.6 },
+  "lookAhead": 2.5,
+  "halfLife": 0.1,
   "still": {
     "eye": { "x": 12, "y": 16, "z": 16 },
     "target": { "x": -0.6, "y": 0, "z": -0.5 }

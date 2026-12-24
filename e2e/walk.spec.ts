@@ -1,7 +1,7 @@
 import { expect, type JSHandle } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import { brightness, openGame } from './game';
+import { brightness, openGame, spotsOf } from './game';
 import { test } from './test';
 
 /** The Warrior's id in the duel room. */
@@ -74,12 +74,20 @@ test('walks by the keys, turns to the cursor and stops when the window loses foc
   expect(tapped.position.x).toBeGreaterThan(later.position.x);
   expect(after.position).toEqual(tapped.position);
 
-  // The camera has followed him, and he is drawn in the middle, glowing in the dark.
+  // The camera has followed him and looks ahead to the cursor, right of the middle. So he is drawn
+  // a little left of the middle, glowing in the dark.
   await game.evaluate((hook) => hook.frame(120));
+  const { x, z } = after.position;
+  const [feet = { x: 0, y: 0 }, chest = { x: 0, y: 0 }] = await spotsOf(game, [
+    { x, y: 0, z },
+    { x, y: 1, z },
+  ]);
+  expect(feet.x).toBeCloseTo(0.43, 1);
+  expect(feet.y).toBeCloseTo(0.5, 2);
   const picture = await page.locator('canvas').screenshot();
   const [him = 0, beside = 0] = await brightness(page, picture, [
-    { x: 0.5, y: 0.46 },
-    { x: 0.62, y: 0.46 },
+    chest,
+    { x: chest.x + 0.12, y: chest.y },
   ]);
   expect(him).toBeGreaterThan(beside + 8);
 });

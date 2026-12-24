@@ -4,13 +4,17 @@ import { CAMERAS, entry, ROOMS } from '../src/content';
 import { cameraAround, cameraPlace, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 
 describe('the camera', () => {
-  it('stands where it did in the first two milestones', () => {
-    expect(entry(CAMERAS, 'standard')).toMatchObject({
+  // Decision 18 of M2: the same side as before, 23 m away and 42 degrees above the floor.
+  it('stands a little nearer and steeper than in the first two milestones', () => {
+    const { fieldOfView, eye, lookAhead, halfLife } = entry(CAMERAS, 'standard');
+
+    expect({ fieldOfView, lookAhead, halfLife }).toEqual({
       fieldOfView: 32,
-      eye: { x: 12.6, y: 16, z: 16.5 },
-      lookAhead: 0,
-      halfLife: 0,
+      lookAhead: 2.5,
+      halfLife: 0.1,
     });
+    expect(Math.hypot(eye.x, eye.y, eye.z)).toBeCloseTo(23, 0);
+    expect((Math.atan2(eye.y, Math.hypot(eye.x, eye.z)) * 180) / Math.PI).toBeCloseTo(42, 0);
   });
 
   it("keeps M0's view in a room without a player", () => {
@@ -24,9 +28,9 @@ describe('the camera', () => {
     const { eye, target } = cameraPlace(entry(ROOMS, 'duel'));
 
     expect(target).toEqual({ x: 7, y: 0, z: 0 });
-    expect(eye.x - target.x).toBeCloseTo(12.6, 9);
-    expect(eye.y - target.y).toBeCloseTo(16, 9);
-    expect(eye.z - target.z).toBeCloseTo(16.5, 9);
+    expect(eye.x - target.x).toBeCloseTo(10.3, 9);
+    expect(eye.y - target.y).toBeCloseTo(15.4, 9);
+    expect(eye.z - target.z).toBeCloseTo(13.6, 9);
   });
 
   it('follows the player, writing into the view it is given', () => {
@@ -36,14 +40,14 @@ describe('the camera', () => {
 
     expect(moved).toBe(view);
     expect(view.target).toEqual({ x: -2, y: 0, z: 3 });
-    expect(view.eye.x).toBeCloseTo(10.6, 9);
-    expect(view.eye.z).toBeCloseTo(19.5, 9);
+    expect(view.eye.x).toBeCloseTo(8.3, 9);
+    expect(view.eye.z).toBeCloseTo(16.6, 9);
   });
 
   it('says which way on the floor is up the screen, and which is right', () => {
     // Up the screen is away from the camera, which stands towards +x and +z.
-    expect(SCREEN_UP.x).toBeCloseTo(-12.6 / Math.hypot(12.6, 16.5), 9);
-    expect(SCREEN_UP.z).toBeCloseTo(-16.5 / Math.hypot(12.6, 16.5), 9);
+    expect(SCREEN_UP.x).toBeCloseTo(-10.3 / Math.hypot(10.3, 13.6), 9);
+    expect(SCREEN_UP.z).toBeCloseTo(-13.6 / Math.hypot(10.3, 13.6), 9);
     expect(SCREEN_RIGHT).toEqual({ x: -SCREEN_UP.z, z: SCREEN_UP.x });
     expect(SCREEN_RIGHT.x).toBeGreaterThan(0);
     expect(SCREEN_RIGHT.z).toBeLessThan(0);

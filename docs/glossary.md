@@ -106,6 +106,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Occlusion** | The darkening of corners and crevices in the picture. |
 | **Shadow proxy** | The hidden copy of a box that a model draws. It casts the shadow, and the model casts none. |
 | **Shadow atlas** | The one texture that holds the shadows of every light. |
+| **Look-ahead** | How far the camera looks past the player's character towards the cursor. See [look](design/look.md#the-camera). |
+| **Fade** (of a wall) | A wall or piece drawn mostly away, dithered, because it hides somebody. It still stops light. |
 | **Look** | How a character is drawn with a model: which model, its size, gear, colours and clips, as content. See [look](design/look.md). |
 | **Clip** | One recorded motion inside a model, such as a swing. The game sets its time from the tick and never plays it. |
 | **Contact time** | The time in a clip at which the blow lands. It falls on the first tick that can hit. |
