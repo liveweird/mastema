@@ -80,7 +80,10 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
 - A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
 - Only the player's own figure glows, gleams, glints or pales.
-- Import `meshoptimizer` only when a room has something to load with it: it starts WebAssembly at once.
+- Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
+- Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
+- No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`.
+- Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 

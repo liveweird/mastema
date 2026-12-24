@@ -3,6 +3,7 @@
 import type { Held, Look } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
+import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import type { Duel, Pose } from '../../duel';
 import { figureTag } from '../../feel/view';
@@ -136,15 +137,13 @@ async function loadModel(app: pc.AppBase, look: Look, bytes: Bytes): Promise<Mod
   return { containers, tracks: new Map(tracks?.map((track) => [track.name, track])) };
 }
 
-/** The decoder is fetched only where there are models to load, for it starts WebAssembly at once. */
+/** Loads each look that the room needs. */
 async function loadModels(
   app: pc.AppBase,
   looks: ReadonlySet<Look>,
 ): Promise<ReadonlyMap<Look, Model>> {
   try {
-    const { MeshoptDecoder } = await import('meshoptimizer/decoder');
-    pc.meshoptInitialize({ decoder: MeshoptDecoder });
-    app.loader.addHandler('container', new pc.ContainerHandler(app));
+    await startDecoder();
     const bytes = createFetcher();
     return new Map(
       await Promise.all(

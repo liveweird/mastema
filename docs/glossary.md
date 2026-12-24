@@ -97,6 +97,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Material** | What a surface is made of, as content. A model names its materials. |
 | **Atmosphere** | What makes the picture of a room beyond its lights, as content: fog, bloom, tone, shadows. |
 | **Occlusion** | The darkening of corners and crevices in the picture. |
+| **Shadow proxy** | The hidden copy of a box that a model draws. It casts the shadow, and the model casts none. |
 | **Shadow atlas** | The one texture that holds the shadows of every light. |
 | **Look** | How a character is drawn with a model: which model, its size, gear, colours and clips, as content. See [look](design/look.md). |
 | **Clip** | One recorded motion inside a model, such as a swing. The game sets its time from the tick and never plays it. |

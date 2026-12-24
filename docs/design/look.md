@@ -6,12 +6,31 @@ What makes the picture is content. The code that reads it holds only what is tru
 |---|---|---|
 | `atmospheres/` | Ambient light, exposure, tone, bloom, occlusion, fog, vignette, colours, shadows. A room names one. | `render/frame.ts` |
 | `cameras/` | The angle of the camera, and its fixed place in a room without a player. | `render/camera.ts` |
-| `pieces/` | A model, whether it may fade, and its boxes. | `world/pieces.ts` |
-| `materials/` | What a surface is made of. The models name them. | `tools/assets/` for the span of `blocks`; the game once it draws pieces |
+| `pieces/` | A model, whether it may fade, and its boxes. | `scene/pieces.ts` for the model, `world/pieces.ts` for the boxes |
+| `materials/` | What a surface is made of. The models name them. | `render/materials.ts`; `tools/assets/` for the span of `blocks` |
 
-- `plain` is the picture of the first two milestones, and the two reference pictures are drawn with it. `calibration` lays nothing over the light, for measuring. `catacomb` is the look that M2 works towards.
-- `lookAhead` and `halfLife` of the camera, `view` in `content/feel`, and `lights` and `swapMargin` of an atmosphere have no reader yet, nor have `model` and `fades` of a piece: later slices of [M2](../milestones/m2.md) bring them. Until then a piece put into a room is solid and cannot be seen.
+- `plain` is the picture of the first two milestones: the reference pictures `torch-room.png` and `duel.png` are drawn with it. `calibration` lays nothing over the light, for measuring. `catacomb` is the look that M2 works towards: `bay.png` is drawn with it.
+- `lookAhead` and `halfLife` of the camera, `view` in `content/feel`, and `lights` and `swapMargin` of an atmosphere have no reader yet, nor has `fades` of a piece: later slices of [M2](../milestones/m2.md) bring them.
 - `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. `atlas=1024` sets the side of the shadow texture.
+
+## Dark and light
+
+Light decides who sees whom. So the picture must never look black where the light level is not 0, or the player stands in what he takes for darkness and is seen.
+
+- **`contrast` is 1 in every atmosphere,** and a test holds it. The engine adds contrast to the light itself, before exposure and tone. At 1.02 it cut everything dimmer than 0.0098 to black, and with it a floor at a level of 0.15. Below 1 it greys what should be black.
+- **A level of 0.15 on our floor can just be told from a level of 0.** `e2e/bay.spec.ts` holds the order and the distance. After a change to `catacomb`, or to the tint of `flags`, look at the table it prints.
+- **What lies over a dark floor is fog and bloom.** They light it where its level is 0, most of all in front of a flame. Raise `exposure` to show a dim floor, and lower `localLight` and `bloom` to keep the dark black.
+
+Brightness of the floor of our own stone in `?room=bay`, from 0 to 255, in Chrome at 1280x720. Each figure is the median of the places seen at that level, and in brackets the least and the most.
+
+| Light level | Before, with contrast 1.02 | `catacomb` now |
+|---|---|---|
+| 0 | 0 (0 to 1) | 3 (0 to 9) |
+| 0.13 to 0.17 | 0 (0 to 2) | 11 (5 to 14) |
+| 0.4 to 0.6 | 15 (5 to 25) | 30 (16 to 43) |
+| Over 0.9 | 58 (15 to 72) | 69 (34 to 84) |
+
+The level does not count how squarely light falls on the floor, and the picture does. So a floor far from a low torch looks darker than its level says.
 
 ## Rooms of pieces
 
@@ -19,7 +38,18 @@ A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. Th
 
 `boxesOf(room, pieces)` gives every solid box of a room: its own, then those of its pieces. Physics and picture ask it, and so must whatever else needs to know what is solid: `room.boxes` alone lacks the pieces.
 
-A box with the stone `none` is solid and is not drawn. `stone` says only how a box is drawn: a floor is any box whose top is at height 0. Those of pieces are, for the model draws them.
+`stone` says only how a box is drawn. A box with the stone `none` is solid and is not drawn. The boxes of pieces have it, for the model draws them. A floor is any box whose top is at height 0, whatever its stone: slabs have no boxes, so a room of slabs needs a floor box with the stone `none`.
+
+`?room=bay` is the trial of the style: our own pieces beside KayKit's ([ADR 0006](../adr/0006-the-look.md)).
+
+## Shadows
+
+The simulation counts light by the boxes, so the boxes cast the shadows and no model of the room does.
+
+- A box drawn as stone casts its own. A box with the stone `none` has a hidden copy, its **shadow proxy** (`scene/shadow-proxies.ts`), in a layer that the lights see and the camera does not. Every light must have `LIT_LAYERS`.
+- A proxy casts by its back faces. The stone that is drawn lies up to 5 cm behind the front of its box, and the front faces would speckle it with shadow.
+- With back faces alone, light runs through a box to the joints on its far side. So a box that its model fills has a core, 15 cm inside it, that casts by its front faces. Say so with `filled` in `content/pieces/`. `tests/pieces-fit.test.ts` holds that nothing to be seen lies in a core, for it would be black beside a torch: a round barrel does not fill its square box, nor does a sarcophagus with its lid askew. On a box without a core, or near an edge, a hairline of light can remain.
+- `casting()` of the browser tests' hook lists what casts. `e2e/bay.spec.ts` compares it with the boxes of the room.
 
 ## Assets
 
@@ -51,11 +81,13 @@ A box with the stone `none` is solid and is not drawn. `stone` says only how a b
 
 ## In PlayCanvas
 
-- Call `pc.meshoptInitialize` with the decoder of the `meshoptimizer` package before loading any model. Import the decoder only when a model is needed: it starts WebAssembly at once.
-- Load `colour` with `srgb: true`, the other textures without it, all with repeat.
+- Load every file through `apps/game/src/assets.ts`. It starts the meshopt decoder before the first model, loads each file once, and names the file that fails. The page shows "Loading" until the game has started. The engine tries a file again five times before it gives up, so the failure shows after about 6 s.
+- A new folder of `assets/` needs a line in the list at the top of `assets.ts`. The build then carries every file of that folder, and the browser fetches only those that the room uses.
+- `colour` is loaded with `srgb`, the other textures without it, all with repeat.
 - `metres` in a material is how far its textures span. `flags` spans 2 m by choice, to make the stones a little larger: Poly Haven gives its size as 1.8 m.
 - To scale UVs in metres, set every map's tiling to `1 / metres` and its offset to `(0, 1 - 1 / metres)`. The engine counts v from the other end, and without the offset the texture slides off the stones.
-- `arm`: `aoMap` reads `r`; `glossMap` reads `g` with `glossInvert`.
+- `arm`: `aoMap` reads `r`; `glossMap` reads `g` with `glossInvert`; `metalnessMap` reads `b`. `occludeDirect` lets the occlusion darken torchlight too, for there is almost no ambient light.
+- `setOpacity` of a drawn piece dithers it, so nothing needs sorting. Its shadow stays, for the proxies cast it.
 
 ## Characters
 

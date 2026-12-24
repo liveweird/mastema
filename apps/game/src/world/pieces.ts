@@ -12,8 +12,14 @@ const TURNED: Readonly<
   270: (x, z) => [z, -x],
 };
 
+/** A box of a room. */
+export interface SolidBox extends RoomBox {
+  /** Whether a model fills it. Only the box of a piece says so: a model draws no other. */
+  readonly filled?: boolean;
+}
+
 /** A box of a piece, where the piece stands. The model draws it, so the box itself is not drawn. */
-function placed({ centre, size }: PieceBox, { position, turn }: RoomPiece): RoomBox {
+function placed({ centre, size, filled }: PieceBox, { position, turn }: RoomPiece): SolidBox {
   const [x, z] = TURNED[turn](centre.x, centre.z);
   // A quarter turn lays the length along x along z, and the other way round.
   const across = turn === 90 || turn === 270;
@@ -21,6 +27,7 @@ function placed({ centre, size }: PieceBox, { position, turn }: RoomPiece): Room
     stone: 'none',
     centre: { x: position.x + x, y: position.y + centre.y, z: position.z + z },
     size: { x: across ? size.z : size.x, y: size.y, z: across ? size.x : size.z },
+    filled,
   };
 }
 
@@ -31,7 +38,7 @@ function placed({ centre, size }: PieceBox, { position, turn }: RoomPiece): Room
 export function boxesOf(
   { boxes, pieces: standing }: Room,
   pieces: Readonly<Record<string, Piece>>,
-): readonly RoomBox[] {
+): readonly SolidBox[] {
   return [
     ...boxes,
     ...standing.flatMap((piece) => {

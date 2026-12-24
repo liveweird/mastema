@@ -1,7 +1,7 @@
 import type { RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
-import { stoneMaterial } from '../render/materials';
+import { stoneMaterial } from '../render/stone';
 
 /** How much wall or floor one copy of the stone texture covers. */
 const METRES_PER_TEXTURE = 2.5;

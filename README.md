@@ -12,11 +12,11 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight), `?room=torch-room` or `?room=light-kinds` (the six kinds of light)
+- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light) or `?room=bay` (the trial of the style)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
-- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel` or `torch-room`
+- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room` or `bay`
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
 - `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))

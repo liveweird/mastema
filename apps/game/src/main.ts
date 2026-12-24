@@ -2,8 +2,11 @@ import { boot } from './boot';
 import { readOptions } from './options';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view');
+const loading = document.querySelector<HTMLElement>('#loading');
 const failure = document.querySelector<HTMLElement>('#failure');
-if (!canvas || !failure) throw new Error('The page is missing its canvas or its failure message');
+if (!canvas || !loading || !failure) {
+  throw new Error('The page is missing its canvas, its loading message or its failure message');
+}
 
 try {
   await boot(canvas, readOptions(location.search));
@@ -12,4 +15,7 @@ try {
   failure.textContent = error instanceof Error ? error.message : String(error);
   failure.hidden = false;
   throw error;
+} finally {
+  // The first frame is still to come, so the message is in no picture of the canvas.
+  loading.hidden = true;
 }

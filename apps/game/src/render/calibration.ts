@@ -10,7 +10,11 @@ export function plainSurfaces(root: pc.Entity): void {
     if (!(material instanceof pc.StandardMaterial) || !material.diffuseMap) continue;
     material.diffuseMap = null;
     material.normalMap = null;
+    material.aoMap = null;
+    material.glossMap = null;
+    material.metalnessMap = null;
     material.diffuse = PLAIN;
+    material.glossInvert = false;
     material.gloss = 0;
     material.update();
   }

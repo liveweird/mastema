@@ -1,20 +1,24 @@
 {
   "id": "catacomb",
   "ambient": [0.004, 0.0045, 0.006],
-  "exposure": 1,
+  "exposure": 2,
   "toneMapping": "aces",
-  "bloom": 0.03,
+  "bloom": 0.02,
   "occlusion": "lighting",
   "fog": {
     "density": 0.035,
     "heightFalloff": 0.25,
     "tint": [0.8, 0.88, 1],
-    "localLight": 0.6,
+    "localLight": 0.25,
     "steps": 12,
     "resolution": 0.5
   },
   "vignette": 0.5,
-  "saturation": 0.9,
-  "contrast": 1.05,
-  "shadows": { "lights": 8, "atlas": 4096, "swapMargin": 1.5 }
+  "saturation": 0.6,
+  "contrast": 1,
+  "shadows": {
+    "lights": 8,
+    "atlas": 4096,
+    "swapMargin": 1.5
+  }
 }
