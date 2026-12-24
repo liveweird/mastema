@@ -5,13 +5,17 @@ import { Mesh, place, random } from './mesh.mjs';
 import { block, mortar } from './masonry.mjs';
 import { ALL_FACES, extrude } from './shapes.mjs';
 
+/** The upper faces of a pier that broke, and all of one that fell: `pier` looks like fur in low light. */
+const WEATHERED = 'worn';
+
 /** A square slab of one or more stones, `half` wide either way, between two heights. */
-function course(mesh, next, half, from, to, split, faces = ['+x', '-x', '+y', '+z', '-z']) {
+function course(mesh, next, half, from, to, split, { faces = ['+x', '-x', '+y', '+z', '-z'], top } = {}) {
   const sides = [-half, ...(split ? [0.006 * (next() - 0.5)] : []), half];
   for (let i = 0; i + 1 < sides.length; i++) {
     for (let j = 0; j + 1 < sides.length; j++) {
       block(mesh, [sides[i], from, sides[j]], [sides[i + 1], to, sides[j + 1]], next, {
         material: 'pier',
+        top,
         cells: [1, 1, 1],
         chip: 0.035,
         faces,
@@ -32,6 +36,7 @@ const DRUM = (SHAFT.to - SHAFT.from) / SHAFT.courses;
 function drums(mesh, next, { courses = SHAFT.courses, broken = false } = {}) {
   const { from } = SHAFT;
   const height = DRUM;
+  const top = broken ? WEATHERED : undefined;
   for (let i = 0; i < courses; i++) {
     const last = broken && i === courses - 1;
     const half = 0.495 - next() * 0.008;
@@ -45,6 +50,7 @@ function drums(mesh, next, { courses = SHAFT.courses, broken = false } = {}) {
       if (i % 2) [min[0], min[2], max[0], max[2]] = [low, -half, high, half];
       block(mesh, min, max, next, {
         material: 'pier',
+        top,
         bevel: 0.035,
         chip: 0.035,
         cells: i % 2 ? [1, 1, 2] : [2, 1, 1],
@@ -54,8 +60,8 @@ function drums(mesh, next, { courses = SHAFT.courses, broken = false } = {}) {
       });
     }
   }
-  const top = broken ? from + (courses - 1) * height - 0.03 : SHAFT.to;
-  mortar(mesh, [-0.45, from, -0.45], [0.45, top, 0.45]);
+  const end = broken ? from + (courses - 1) * height - 0.03 : SHAFT.to;
+  mortar(mesh, [-0.45, from, -0.45], [0.45, end, 0.45], top);
 }
 
 /**
@@ -87,10 +93,10 @@ const CORNERS = [
   [1, -1],
 ];
 
-function base(mesh, next) {
+function base(mesh, next, top) {
   // The one on the floor has its underside too: the model reaches the floor.
-  course(mesh, next, 0.6, 0, 0.3, true, ALL_FACES);
-  course(mesh, next, 0.555, 0.3, 0.43, false);
+  course(mesh, next, 0.6, 0, 0.3, true, { faces: ALL_FACES, top });
+  course(mesh, next, 0.555, 0.3, 0.43, false, { top });
 }
 
 function capital(mesh, next) {
@@ -154,7 +160,7 @@ const springing = (seed, reaches) => (mesh) => {
 /** A pier that snapped: its base and the lowest `courses` of its shaft. */
 const snapped = (seed, courses) => (mesh) => {
   const next = random(seed);
-  base(mesh, next);
+  base(mesh, next, WEATHERED);
   drums(mesh, next, { courses, broken: true });
 };
 
@@ -167,7 +173,7 @@ function fallen(mesh) {
   ];
   for (const { x, half, turn, z } of lengths) {
     block(mesh, [x[0], 0, z - half], [x[1], 2 * half, z + half], next, {
-      material: 'pier',
+      material: WEATHERED,
       bevel: 0.04,
       chip: 0.09,
       rough: 0.025,

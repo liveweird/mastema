@@ -252,6 +252,22 @@ describe('what each light is drawn as', () => {
     expect(Math.max(...look.pieces.map(({ at }) => at.z))).toBeGreaterThan(-0.1);
   });
 
+  it('cuts a rune on a wall into a dark stone, which glows only in the lines of the sign', () => {
+    const { light } = moved('rune', {}, []);
+    const { pieces } = lookOf(
+      { ...light, mount: 'wall', position: { x: 0, y: 3, z: 0 } },
+      entry(LIGHT_SOURCES, 'rune'),
+      [boxAt(-0.6, 0, 4, 1)],
+    );
+    const [slab, ...sign] = pieces;
+
+    expect(slab).toMatchObject({ stuff: 'slate', glow: 0 });
+    // It lies nearly flush with the wall, which ends 0.1 m behind the light.
+    expect((slab?.at.z ?? 0) + (slab?.size.z ?? 0) / 2).toBeLessThan(-0.1 + 0.03);
+    expect(sign.some(({ glow }) => glow > 0)).toBe(true);
+    for (const { glow, size } of sign) if (glow > 0) expect(size.y).toBeLessThan(0.03);
+  });
+
   it.each([
     ['torch', 'charred'],
     ['brazier', 'ash'],

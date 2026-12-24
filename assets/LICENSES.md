@@ -26,9 +26,9 @@ Written by `make assets`. Do not edit it.
 | pieces/pier-arch-a.glb | tools/assets/pieces | Mastema | this repository | MIT | e32825463e12170827b13f62df607503f2eda4f32b914fe72d448b622dc3832c |
 | pieces/pier-arch-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 380fd0a75288e2b8ea305203a3e0e89fb164d96d102af9d74da352bd512003a9 |
 | pieces/pier-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 669122dd62c17af0c8c71958aeb73cc5aa853be0f855f98bcc04e58c9dce81cd |
-| pieces/pier-broken.glb | tools/assets/pieces | Mastema | this repository | MIT | 0810afed31c1479e695615ed82174cad18307788212d05a4dcd4f3b9d7df054c |
-| pieces/pier-fallen.glb | tools/assets/pieces | Mastema | this repository | MIT | a6a94615a3ad6f89500a172e1dd1e0fb6d19e9d7dd29762b2eceb49b078d5413 |
-| pieces/pier-stump.glb | tools/assets/pieces | Mastema | this repository | MIT | 3fc6012bf905ccb6c4cb3e18c14e2f23b0284d8910c0b2a7a5842cd56fd95806 |
+| pieces/pier-broken.glb | tools/assets/pieces | Mastema | this repository | MIT | 92b42fc1913be41bb221ff4cbde5bbbe4f22bbe20f814c6e1fc9376936d3dbd0 |
+| pieces/pier-fallen.glb | tools/assets/pieces | Mastema | this repository | MIT | f97074b2c9dcf10787476135ded921acbae0c529bd4ab62cfbed5f04cac84198 |
+| pieces/pier-stump.glb | tools/assets/pieces | Mastema | this repository | MIT | 0343cc23d1933e7fe9baee7f9891bcbace86496acbe894da0b251044640d8a85 |
 | pieces/pyre-bed.glb | tools/assets/pieces | Mastema | this repository | MIT | 71474d36139318e8e404792c828c596f78e1fabf4f9b353add0f24f46748ff46 |
 | pieces/rubble-a.glb | tools/assets/pieces | Mastema | this repository | MIT | 6df9c892177bbeb27624944a44f3994fca359aacf57e00ff197dee090f520592 |
 | pieces/rubble-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 0df0fe63f32632d4d291b64b808dabc5a67608441abc464fe0aae255d7f6843a |

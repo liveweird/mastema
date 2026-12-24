@@ -9,7 +9,7 @@ import type { EmberSpace } from '../render/specks';
 import { groundAt, HOLDER, wallBehind } from './wall';
 
 export type Stuff =
-  'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'stalk' | 'cap';
+  'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'slate' | 'stalk' | 'cap';
 
 /** One shape, placed from the light, in metres. Shapes are 1 m along each side before `size`. */
 export interface LightPiece {
@@ -393,13 +393,15 @@ function standingRune(height: number): LightPiece[] {
   ];
 }
 
-/** The same sign on a slab that is let into a wall `depth` behind the light. */
+/** The same sign, cut into a dark stone of a wall `depth` behind the light. Only its lines glow. */
 function wallRune(depth: number): LightPiece[] {
-  const back = 0.02 - depth;
+  // The stones of a wall are drawn up to 5 cm behind the front of its box.
+  const front = 0.02 - depth;
+  // As high as two courses of a wall.
+  const stone = plate({ x: 0, y: 0, z: front - 0.05 }, { x: 0.78, y: 0.76, z: 0.1 }, 0);
   return [
-    plate({ x: 0, y: 0, z: back }, { x: 0.62, y: 0.78, z: 0.1 }, 0),
-    plate({ x: 0, y: 0, z: back + 0.04 }, { x: 0.46, y: 0.6, z: 0.05 }, SLAB_GLOW),
-    ...SIGN.map((part) => ({ ...part, at: { ...part.at, z: part.at.z + back + 0.05 } })),
+    { ...stone, stuff: 'slate' },
+    ...SIGN.map((part) => ({ ...part, at: { ...part.at, z: part.at.z + front - 0.016 } })),
   ];
 }
 
