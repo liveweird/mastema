@@ -20,15 +20,79 @@ function lost(seed = 7): Duel {
 
 function newRestart(duel: Duel, next: number) {
   const shown: number[] = [];
+  const reasons: (string | null)[] = [];
   const restart = createRestart({
     duel,
     newSeed: () => next,
     showSeed: (seed) => {
       shown.push(seed);
     },
+    refused: (reason) => {
+      reasons.push(reason);
+    },
   });
-  return { restart, shown };
+  return { restart, shown, reasons };
 }
+
+/** A fight in a room that no new one can be built from: the dummy now stands inside the Warrior. */
+function spoilt(): Duel {
+  const own = structuredClone(room);
+  const duel = createDuel({ room: own, seed: 7, world });
+  duel.tick();
+  const [first, second] = own.spawns;
+  if (!first || !second) throw new Error('The room has two');
+  second.position = { ...first.position };
+  return duel;
+}
+
+describe('a restart that cannot build a fight', () => {
+  it('leaves the fight and its seed as they were, and says why', () => {
+    const duel = spoilt();
+    const sim = duel.sim;
+
+    expect(duel.restart(9)).toContain('no room');
+
+    expect(duel.sim).toBe(sim);
+    expect([duel.seed, duel.sim.tick]).toEqual([7, 1]);
+  });
+
+  it('keeps the seed in the URL, and passes the reason on instead of throwing', () => {
+    const duel = spoilt();
+    const { restart, shown, reasons } = newRestart(duel, 9);
+
+    expect([restart('new', true), restart('same', true)]).toEqual([false, false]);
+
+    expect(shown).toEqual([]);
+    expect(duel.seed).toBe(7);
+    expect(reasons).toEqual([
+      expect.stringContaining('no room'),
+      expect.stringContaining('no room'),
+    ]);
+  });
+
+  it('takes the reason back once a restart goes well', () => {
+    const duel = createDuel({ room, seed: 7, world });
+    const { restart, reasons } = newRestart(duel, 9);
+
+    restart('same', true);
+
+    expect(reasons).toEqual([null]);
+  });
+});
+
+describe('a restart from the debug panel', () => {
+  it('does not wait for the end of the fight', () => {
+    const duel = createDuel({ room, seed: 7, world });
+    duel.tick();
+    const { restart, shown } = newRestart(duel, 9);
+
+    expect(restart('same', true)).toBe(true);
+    expect([duel.sim.tick, duel.seed]).toEqual([0, 7]);
+
+    expect(restart('new', true)).toBe(true);
+    expect([duel.seed, shown]).toEqual([9, [9]]);
+  });
+});
 
 describe('a restart from the end screen', () => {
   it('does nothing while the fight goes on', () => {

@@ -4,8 +4,15 @@ import type { SimLight } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { Duel, Place } from '../duel';
-import { copyLight, type DrawnLight, engineType, flameStretch } from '../render/lights';
-import { glowMaterial, plainMaterial } from '../render/materials';
+import {
+  copyLight,
+  type DrawnLight,
+  engineType,
+  flameStretch,
+  shareOfPlain,
+} from '../render/lights';
+import { glowMaterial } from '../render/glow';
+import { plainMaterial } from '../render/materials';
 import { type LightPiece, lookOf, type Stuff } from './light-looks';
 import { LIT_LAYERS } from './shadow-proxies';
 
@@ -90,7 +97,7 @@ function addLight(
 
   return (now, at) => {
     copyLight(now, at, drawn);
-    glow(now.brightness / now.source.brightness);
+    glow(shareOfPlain(now));
     const stretch = flameStretch(now);
     for (const { entity, tongue } of flames) {
       entity.enabled = now.brightness > 0;

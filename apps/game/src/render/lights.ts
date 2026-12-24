@@ -93,12 +93,17 @@ export function fadeAsSimulated(device: pc.GraphicsDevice): void {
   }
 }
 
+/** A light's brightness as a share of that of its source; 0 for a source that gives no light. */
+export function shareOfPlain({ brightness, source }: SimLight): number {
+  return source.brightness > 0 ? brightness / source.brightness : 0;
+}
+
 /**
  * How tall a flame is drawn, as a share of its plain height. It leaps and sinks with its light,
  * within what looks like fire.
  */
-export function flameStretch({ brightness, source }: SimLight): number {
-  return Math.min(1.6, Math.max(0.3, brightness / source.brightness));
+export function flameStretch(light: SimLight): number {
+  return Math.min(1.6, Math.max(0.3, shareOfPlain(light)));
 }
 
 /** What of an engine light the simulation decides. */

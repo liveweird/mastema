@@ -1,0 +1,15 @@
+{
+  "atmospheres": "atmosphere",
+  "cameras": "camera",
+  "characters": "character",
+  "combat": "combat-rules",
+  "feel": "feel",
+  "light-sources": "light-source",
+  "looks": "look",
+  "materials": "material",
+  "personalities": "personality",
+  "pieces": "piece",
+  "rooms": "room",
+  "senses": "senses-rules",
+  "skills": "skill"
+}

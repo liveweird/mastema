@@ -25,6 +25,8 @@ export interface HudOptions {
   /** The camera's view, which follows the player. */
   readonly view: CameraView;
   readonly restart: (kind: Restart) => void;
+  /** Why the last restart could not be made, or `null`. */
+  readonly refusal: () => string | null;
 }
 
 function find(selector: string): HTMLElement {
@@ -38,7 +40,7 @@ function find(selector: string): HTMLElement {
  * last tick. It runs every frame.
  */
 export function createHud(options: HudOptions): (part: number) => void {
-  const { duel, player, bindings, aspect, view, restart } = options;
+  const { duel, player, bindings, aspect, view, restart, refusal } = options;
   const hud = find('#hud');
   // The HUD covers the picture, not the bars beside it.
   hud.style.setProperty('--aspect', String(aspect));
@@ -51,7 +53,7 @@ export function createHud(options: HudOptions): (part: number) => void {
     name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
   const bars = createBars(find('#vitals'), labels);
-  const endScreen = createEndScreen(find('#end'), restart);
+  const endScreen = createEndScreen(find('#end'), restart, refusal);
   const foes = find('#foes');
   const foeBars = new Map<number, FoeBar>(
     read().foes.map(({ id }) => [id, createFoeBar(foes, id)]),

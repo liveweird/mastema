@@ -1,6 +1,6 @@
 # Feel
 
-How the game answers what happens, so that the player feels it and, in the dark, hears it. The simulation knows none of this: the game reads the [events](simulation.md) after every tick. The code is in `apps/game/src/feel` and `apps/game/src/audio`, the numbers in `content/feel`. Only the shape of a sound is code (`audio/sounds.ts`).
+How the game answers what happens, so that the player feels it and, in the dark, hears it. The simulation knows none of this: the game reads the [events](simulation.md) after every tick. The code is in `apps/game/src/feel` and `apps/game/src/audio`, the numbers in `content/feel`. Only the shape of a sound is code (`audio/sounds.ts`). A number changed in the debug panel applies at once.
 
 ## The table
 

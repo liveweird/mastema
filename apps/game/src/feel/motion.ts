@@ -36,7 +36,7 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
   let traces: Trace[] = [];
   const scratch: Action = { kind: 'free', phase: null, skill: null };
   /** One who sets off takes his first step after half a stride. */
-  const rest = stride.walk / 2;
+  const rest = (): number => stride.walk / 2;
 
   /**
    * The pace that the simulation counted: by its noise, for one who slides along a wall is slower
@@ -58,7 +58,7 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
         trace.x = position.x;
         trace.z = position.z;
         const moved = Math.sqrt(dx * dx + dz * dz);
-        if (moved < STILL) trace.gone = rest;
+        if (moved < STILL) trace.gone = rest();
         else {
           const pace = paceOf(character);
           trace.gone += moved;
@@ -77,7 +77,7 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
       traces = sim.characters.map(({ position: { x, z } }) => ({
         x,
         z,
-        gone: rest,
+        gone: rest(),
         striking: false,
       }));
     },

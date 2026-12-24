@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createReadout } from '../src/debug';
+import { createReadout } from '../src/debug/readout';
 
 describe('the readout', () => {
   it('writes the tick and the mean time of a frame, four times a second', () => {

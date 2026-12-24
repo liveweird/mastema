@@ -164,9 +164,17 @@
         margin: 1cqh 0;
         font-size: 2.2cqh;
       }
+      #end [data-tally],
       #end [data-seed] {
         color: #857759;
         font-size: 1.8cqh;
+      }
+      #end [data-refused] {
+        max-width: 60cqh;
+        color: #d9705a;
+      }
+      #end [data-refused]:empty {
+        display: none;
       }
       #end button {
         margin: 1cqh 0.8cqh 0;
@@ -213,7 +221,9 @@
       <div id="end" role="dialog" aria-labelledby="end-title" hidden>
         <h2 id="end-title"></h2>
         <p data-tale></p>
+        <p data-tally></p>
         <p data-seed></p>
+        <p data-refused role="alert"></p>
         <button type="button" data-restart="same">Fight again<kbd>R</kbd></button>
         <button type="button" data-restart="new">New fight<kbd>N</kbd></button>
       </div>

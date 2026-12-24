@@ -102,4 +102,4 @@ The numbers in the code (`options.ts`) say what a brain makes of a situation, an
 
 ## Seeing what it thinks
 
-`describeBrain(sim, id)` gives plain data: the stage as it knows it, the option chosen, when and why, every score with its reason, the planned answer, its failures, and whether it rests or lets a blow pass by a lapse. In the browser console it is in `__mastema.state()`.
+`describeBrain(sim, id)` gives plain data: the stage as it knows it, the option chosen, when and why, every score with its reason, the planned answer, its failures, and whether it rests or lets a blow pass by a lapse. The overlay of the debug panel (`Backquote`) draws the scores as bars with the choice and its reason. In the browser console it is all in `__mastema.state()`.

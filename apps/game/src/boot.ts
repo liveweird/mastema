@@ -2,13 +2,14 @@ import type { Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
 import { ATMOSPHERES, entry, PIECES, ROOMS } from './content';
-import { createReadout } from './debug';
+import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
+import { createReadout } from './debug/readout';
 import { createDuel, type Duel, playerOf, type Pose } from './duel';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
-import { createHud } from './hud';
-import { createInput, type Input, listen } from './input/input';
+import { createHud, type HudOptions } from './hud';
+import { createInput, type Input, listen, listenForPanel } from './input/input';
 import { KEYS } from './input/keys';
 import { createUpdate } from './loop';
 import type { Options } from './options';
@@ -86,7 +87,10 @@ function followPlayer(
 }
 
 /** Restarts that write a new seed into the URL, without a reload. */
-function restartsOf(duel: Duel): (kind: Restart) => void {
+function restartsOf(
+  duel: Duel,
+  refused: (reason: string | null) => void,
+): (kind: Restart, anyTime?: boolean) => void {
   const draw = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
   const restart = createRestart({
     duel,
@@ -94,9 +98,10 @@ function restartsOf(duel: Duel): (kind: Restart) => void {
     showSeed: (seed) => {
       history.replaceState(history.state, '', withSeed(location.href, seed));
     },
+    refused,
   });
-  return (kind) => {
-    restart(kind);
+  return (kind, anyTime) => {
+    restart(kind, anyTime);
   };
 }
 
@@ -106,11 +111,11 @@ function createPlayerHud(
   { hud, width, height }: Options,
   duel: Duel,
   view: CameraView,
-  restart: (kind: Restart) => void,
+  restarts: Pick<HudOptions, 'restart' | 'refusal'>,
 ): (part: number) => void {
   const player = playerOf(room);
   if (!hud || player === undefined) return () => undefined;
-  return createHud({ duel, player, bindings: KEYS, aspect: width / height, view, restart });
+  return createHud({ duel, player, bindings: KEYS, aspect: width / height, view, ...restarts });
 }
 
 /** Shows the tick and the frame time while the game runs by itself. */
@@ -128,6 +133,35 @@ function showReadout(app: pc.AppBase, duel: Duel): void {
   });
 }
 
+/**
+ * The debug panel and its overlay, loaded on the first press of their key, so that the game does not
+ * carry them. Returns a function that draws the overlay, to call once a frame.
+ */
+function attachDebugTools(options: DebugToolsOptions): (part: number) => void {
+  let tools: DebugTools | undefined;
+  let loading = false;
+  listenForPanel(window, KEYS, () => {
+    if (tools) {
+      tools.toggle();
+      return;
+    }
+    if (loading) return;
+    loading = true;
+    void import('./debug')
+      .then(({ openDebugTools }) => {
+        tools = openDebugTools(options);
+      })
+      .catch((error: unknown) => {
+        // The next press tries again.
+        loading = false;
+        console.error(error);
+      });
+  });
+  return (part) => {
+    tools?.draw(part);
+  };
+}
+
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
   const room: Room = entry(ROOMS, options.room);
@@ -139,7 +173,11 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     restart(kind);
   });
   const duel = createDuel({ room, seed: options.seed, world, input });
-  const restart = restartsOf(duel);
+  /** Why the last restart that was asked for could not be made. */
+  let refusal: string | null = null;
+  const restart = restartsOf(duel, (reason) => {
+    refusal = reason;
+  });
 
   const setup = new pc.AppOptions();
   setup.graphicsDevice = gpu.device;
@@ -186,7 +224,29 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn += 1;
   });
 
-  const followHud = createPlayerHud(room, options, duel, view, restart);
+  const followHud = createPlayerHud(room, options, duel, view, {
+    restart,
+    refusal: () => refusal,
+  });
+
+  const drawDebugTools = attachDebugTools({
+    duel,
+    view,
+    aspect: options.width / options.height,
+    restart: (kind) => {
+      restart(kind, true);
+      // Paused, nothing else would show the new fight.
+      if (options.paused) {
+        draw(1);
+        app.renderNextFrame = true;
+      }
+      return refusal;
+    },
+    retune: feel.retune,
+    releaseKeys: () => input?.releaseAll(),
+    closes: (code) => KEYS[code]?.act === 'panel',
+    canSave: import.meta.env.DEV,
+  });
 
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
   const draw = (part: number): void => {
@@ -196,6 +256,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     followCamera(part);
     feel.draw(part);
     followHud(part);
+    drawDebugTools(part);
   };
 
   // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run

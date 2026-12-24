@@ -5,25 +5,11 @@ import { dirname, join, resolve } from 'node:path';
 import { Ajv } from 'ajv';
 import { afterEach, describe, expect, it } from 'vitest';
 
+// Each folder of content/ and the schema that every file in it follows.
+import SCHEMA_OF from '../schema-of.json';
+
 const contracts = resolve(import.meta.dirname, '..');
 const content = resolve(contracts, '../content');
-
-/** Each folder of content/ and the schema that every file in it follows. */
-const SCHEMA_OF = {
-  atmospheres: 'atmosphere',
-  cameras: 'camera',
-  characters: 'character',
-  combat: 'combat-rules',
-  feel: 'feel',
-  'light-sources': 'light-source',
-  materials: 'material',
-  looks: 'look',
-  personalities: 'personality',
-  pieces: 'piece',
-  rooms: 'room',
-  senses: 'senses-rules',
-  skills: 'skill',
-};
 
 const ajv = new Ajv({ strict: true, allErrors: true });
 

@@ -86,13 +86,13 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
     } else {
       tenths = 0;
       // With nothing against it, a slot that costs says what.
-      const cost = view.refusal === null && view.cost !== null;
-      costs(cost);
-      if (cost && view.cost !== price) {
-        price = view.cost;
+      const cost = view.refusal === null ? view.cost : null;
+      costs(cost !== null);
+      if (cost !== null && cost !== price) {
+        price = cost;
         priceText = `${String(price)} energy`;
       }
-      reason(cost ? priceText : stateText(view.refusal, 0));
+      reason(cost !== null ? priceText : stateText(view.refusal, 0));
     }
   };
 }

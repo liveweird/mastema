@@ -23,7 +23,12 @@ export type Action =
   /** Ask for a skill, at each press. */
   | { readonly act: 'use'; readonly skill: string }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
-  | { readonly act: 'restart'; readonly seed: Restart };
+  | { readonly act: 'restart'; readonly seed: Restart }
+  /**
+   * Open or close the debug panel, at each press. It is no command either, and `listenForPanel`
+   * answers it, for a room without a player has no input.
+   */
+  | { readonly act: 'panel' };
 
 /** The actions by the code of the key. */
 export type Bindings = Readonly<Record<string, Action>>;
@@ -226,6 +231,7 @@ interface Pressed extends Event {
   readonly ctrlKey?: boolean;
   readonly metaKey?: boolean;
   readonly altKey?: boolean;
+  readonly target: EventTarget | null;
   readonly clientX: number;
   readonly clientY: number;
 }
@@ -245,9 +251,17 @@ export interface Listened {
   readonly picture: { readonly width: number; readonly height: number };
 }
 
+const tagOf = ({ target }: Pressed): string | undefined =>
+  (target as { tagName?: string } | null)?.tagName;
+
 /** Space presses a button of the page that has the focus, as on the end screen. */
-function pressesButton({ code, target }: Pressed): boolean {
-  return code === 'Space' && (target as { tagName?: string } | null)?.tagName === 'BUTTON';
+function pressesButton(event: Pressed): boolean {
+  return event.code === 'Space' && tagOf(event) === 'BUTTON';
+}
+
+/** A key typed into a field, such as a number of the debug panel, belongs to the field. */
+function typed(event: Pressed): boolean {
+  return ['INPUT', 'SELECT', 'TEXTAREA'].includes(tagOf(event) ?? '');
 }
 
 /** Ctrl, Alt and Cmd belong to the browser. */
@@ -266,7 +280,7 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
   on(keys, 'keydown', (event) => {
     // While Cmd is down, macOS tells nobody that a key came up.
     if (event.code.startsWith('Meta')) input.releaseAll();
-    if (forTheBrowser(event) || pressesButton(event)) return;
+    if (forTheBrowser(event) || pressesButton(event) || typed(event)) return;
     // A repeat is no new press, but the browser would still act on it: Space scrolls.
     if (event.repeat === true ? input.binds(event.code) : input.press(event.code)) {
       event.preventDefault();
@@ -293,5 +307,16 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
     const box = canvas.getBoundingClientRect();
     spotInPicture(clientX - box.left, clientY - box.top, box, picture, spot);
     input.point(spot.u, spot.v);
+  });
+}
+
+/** Calls `toggle` at each press of the key of the debug panel. */
+export function listenForPanel(keys: Listening, bindings: Bindings, toggle: () => void): void {
+  keys.addEventListener('keydown', (event) => {
+    const pressed = event as Pressed;
+    if (bindings[pressed.code]?.act !== 'panel') return;
+    if (forTheBrowser(pressed) || typed(pressed)) return;
+    pressed.preventDefault();
+    if (pressed.repeat !== true) toggle();
   });
 }

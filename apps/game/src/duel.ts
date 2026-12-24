@@ -12,19 +12,17 @@ import {
   step,
 } from '@mastema/sim';
 
-import {
-  CHARACTERS,
-  COMBAT_RULES,
-  entry,
-  LIGHT_SOURCES,
-  PERSONALITIES,
-  SENSES_RULES,
-  SKILLS,
-} from './content';
+import { CONTENT, entry } from './content';
 
-function lightsOf({ lights }: Room): LightPlacement[] {
+/** The tables of content that a fight is made of. */
+export type FightContent = Pick<
+  typeof CONTENT,
+  'characters' | 'combat' | 'light-sources' | 'personalities' | 'senses' | 'skills'
+>;
+
+function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
   return lights.map(({ source, position, lit, towards, carriedBy }) => ({
-    source: entry(LIGHT_SOURCES, source),
+    source: entry(content['light-sources'], source),
     position,
     lit,
     towards,
@@ -33,25 +31,33 @@ function lightsOf({ lights }: Room): LightPlacement[] {
 }
 
 /** A character's id in the run is the place of its spawn in this list. */
-function spawnsOf({ spawns }: Room): CharacterSpawn[] {
+function spawnsOf({ spawns }: Room, content: FightContent): CharacterSpawn[] {
   return spawns.map(({ character, control, personality, position, facing }) => ({
-    character: entry(CHARACTERS, character),
-    skills: entry(CHARACTERS, character).skills.map((id) => entry(SKILLS, id)),
-    personality: entry(PERSONALITIES, personality),
+    character: entry(content.characters, character),
+    skills: entry(content.characters, character).skills.map((id) => entry(content.skills, id)),
+    personality: entry(content.personalities, personality),
     control,
     position,
     facing,
   }));
 }
 
-/** The simulation of a fight in the room, at tick 0. */
-export function createFight(room: Room, seed: number, world: IWorldQuery): Sim {
+/**
+ * The simulation of a fight in the room, at tick 0, made of the game's content unless other tables
+ * are given. It throws for content that makes no fight, as when two would start inside each other.
+ */
+export function createFight(
+  room: Room,
+  seed: number,
+  world: IWorldQuery,
+  content: FightContent = CONTENT,
+): Sim {
   return createSim({
     seed,
     world,
-    lights: lightsOf(room),
-    rules: { combat: entry(COMBAT_RULES, 'rules'), senses: entry(SENSES_RULES, 'rules') },
-    characters: spawnsOf(room),
+    lights: lightsOf(room, content),
+    rules: { combat: entry(content.combat, 'rules'), senses: entry(content.senses, 'rules') },
+    characters: spawnsOf(room, content),
   });
 }
 
@@ -111,8 +117,11 @@ export interface Duel {
   tick(): void;
   /** Commands for the next tick, on top of those of the input. They have the last word. */
   play(commands: readonly Command[]): void;
-  /** Builds the fight again on the same world, with the seed it had unless one is given. */
-  restart(seed?: number): void;
+  /**
+   * Builds the fight again on the same world, with the seed it had unless one is given. Returns
+   * `null`, or why no fight could be built from the content as it is now; then nothing has changed.
+   */
+  restart(seed?: number): string | null;
   listen(listener: DuelListener): void;
   /**
    * Writes into `out` where a character is to be drawn: `part` of the way from where it was before
@@ -222,14 +231,21 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
       played.push(...commands);
     },
     restart: (next = runningSeed) => {
+      let fight: Sim;
+      try {
+        fight = createFight(room, next, world);
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
       runningSeed = next;
-      sim = createFight(room, runningSeed, world);
+      sim = fight;
       record(sim, before);
       played.length = 0;
       ending = null;
       deaths.clear();
       input?.reset();
       for (const listener of listeners) listener.restarted?.(sim);
+      return null;
     },
     listen: (listener) => {
       listeners.push(listener);

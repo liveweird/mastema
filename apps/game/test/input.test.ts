@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
-import { type Bindings, createInput, type Input, listen } from '../src/input/input';
+import { type Bindings, createInput, type Input, listen, listenForPanel } from '../src/input/input';
 import { KEYS } from '../src/input/keys';
 import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 
@@ -44,6 +44,8 @@ const UP = [SCREEN_UP.x, SCREEN_UP.z] as const;
 describe('the bindings', () => {
   it('walk with WASD, run with Shift and sneak with C', () => {
     expect(Object.keys(KEYS).sort()).toEqual([
+      'Backquote',
+      'IntlBackslash',
       'KeyA',
       'KeyC',
       'KeyD',
@@ -69,6 +71,7 @@ describe('the bindings', () => {
     expect(KEYS.Mouse2).toEqual({ act: 'guard' });
     expect(KEYS.KeyR).toEqual({ act: 'restart', seed: 'same' });
     expect(KEYS.KeyN).toEqual({ act: 'restart', seed: 'new' });
+    expect(KEYS.Backquote).toEqual({ act: 'panel' });
   });
 });
 
@@ -372,6 +375,59 @@ function wired() {
   return { input, keys, canvas, send, sim: newSim() };
 }
 
+describe('the key of the debug panel', () => {
+  /** Listens alone, as in a room that has no player. */
+  function listening() {
+    const keys = new EventTarget();
+    let asked = 0;
+    listenForPanel(keys, KEYS, () => {
+      asked += 1;
+    });
+    const press = (fields: object, target?: object): Event => {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), fields);
+      if (target) Object.defineProperty(event, 'target', { value: target });
+      keys.dispatchEvent(event);
+      return event;
+    };
+    return { press, asked: () => asked };
+  }
+
+  it('asks for the panel once for each press', () => {
+    const { press, asked } = listening();
+
+    const down = press({ code: 'Backquote' });
+    press({ code: 'Backquote', repeat: true });
+    press({ code: 'Backquote' });
+
+    expect(down.defaultPrevented).toBe(true);
+    expect(asked()).toBe(2);
+  });
+
+  it('takes the key left of 1 as an ISO keyboard on a Mac sends it', () => {
+    const { press, asked } = listening();
+
+    press({ code: 'IntlBackslash' });
+
+    expect(asked()).toBe(1);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves it with %s to the browser', (modifier) => {
+    const { press, asked } = listening();
+
+    expect(press({ code: 'Backquote', [modifier]: true }).defaultPrevented).toBe(false);
+    expect(asked()).toBe(0);
+  });
+
+  it('does nothing for another key, or while a field is typed into', () => {
+    const { press, asked } = listening();
+
+    press({ code: 'KeyW' });
+    press({ code: 'Backquote' }, { tagName: 'INPUT' });
+
+    expect(asked()).toBe(0);
+  });
+});
+
 describe('listening to the window', () => {
   it('presses and releases keys by their code, and keeps the browser from acting on them', () => {
     const { input, keys, send, sim } = wired();
@@ -396,6 +452,30 @@ describe('listening to the window', () => {
     expect(event.defaultPrevented).toBe(false);
     expect(given(input, sim)).toEqual([]);
     expect(send(keys, 'keydown', { code: 'Space' }).defaultPrevented).toBe(true);
+  });
+
+  // Typing a number into the debug panel must not move the Warrior or swing his sword.
+  it.each(['INPUT', 'SELECT', 'TEXTAREA'])('leaves the keys of a %s to it', (tagName) => {
+    const { input, keys, send, sim } = wired();
+    for (const code of ['KeyW', 'KeyE', 'Space', 'Backquote']) {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), { code });
+      Object.defineProperty(event, 'target', { value: { tagName } });
+
+      keys.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+    }
+
+    expect(given(input, sim)).toEqual([]);
+    expect(send(keys, 'keydown', { code: 'KeyW' }).defaultPrevented).toBe(true);
+  });
+
+  it('gives no command for the key of the debug panel', () => {
+    const { input, keys, send, sim } = wired();
+
+    send(keys, 'keydown', { code: 'Backquote' });
+
+    expect(given(input, sim)).toEqual([]);
   });
 
   it('does not count the repeats of a held key', () => {

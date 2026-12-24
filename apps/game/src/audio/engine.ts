@@ -51,9 +51,10 @@ interface Opened {
   readonly noise: Noise;
 }
 
+/** The numbers are read on each use, so that a change of them applies at once. */
 export function createSoundEngine({
   open,
-  numbers: { volume, voices, vary },
+  numbers,
   random = Math.random,
 }: SoundOptions): SoundEngine {
   let audio: Opened | undefined;
@@ -79,7 +80,7 @@ export function createSoundEngine({
 
   /** Makes room for one more, unless all that plays matters more than it. */
   const room = (priority: Shape['priority']): boolean => {
-    if (playing.length < voices) return true;
+    if (playing.length < numbers.voices) return true;
     let least: Voice | undefined;
     for (const voice of playing) {
       if (!least || voice.priority < least.priority) least = voice;
@@ -94,6 +95,8 @@ export function createSoundEngine({
     const { priority, layers }: Shape = SOUNDS[name];
     if (!room(priority)) return;
     const { context, master, noise } = audio;
+    const { volume, vary } = numbers;
+    master.gain.value = volume;
     const loudness = context.createGain();
     loudness.gain.value = gain * (1 - vary * random());
     const side = context.createStereoPanner();
@@ -125,7 +128,7 @@ export function createSoundEngine({
           const context = open();
           const noise = whiteNoise(context, random);
           const master = context.createGain();
-          master.gain.value = muted ? 0 : volume;
+          master.gain.value = muted ? 0 : numbers.volume;
           master.connect(context.destination);
           audio = { context, master, noise };
         }
@@ -139,7 +142,7 @@ export function createSoundEngine({
     },
     toggleMute: () => {
       muted = !muted;
-      if (audio) audio.master.gain.value = muted ? 0 : volume;
+      if (audio) audio.master.gain.value = muted ? 0 : numbers.volume;
       return muted;
     },
     play,

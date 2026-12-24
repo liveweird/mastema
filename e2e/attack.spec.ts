@@ -133,6 +133,7 @@ test('a Warrior who stands still dies; the end screen shows, and R fights the sa
   await expect(end).toBeVisible();
   await expect(end).toContainText('You have died');
   await expect(end).toContainText('Seed 1');
+  await expect(end).toContainText('Wins 0 · Deaths 1');
   await expect(page.getByRole('meter', { name: 'health' })).toHaveText('0');
   await expect(slot(page, 'cleave')).toHaveAttribute('data-unusable', '');
 
@@ -143,6 +144,9 @@ test('a Warrior who stands still dies; the end screen shows, and R fights the sa
   await run(game, 600);
   expect(await game.evaluate((hook) => hook.hash())).toBe(hash);
   expect(new URL(page.url()).searchParams.get('seed')).toBe('1');
+  // The tally goes on over the restart.
+  await frame(game, 900);
+  await expect(end).toContainText('Wins 0 · Deaths 2');
 });
 
 test('N starts a new seed and writes it into the URL, without a reload', async ({ page }) => {
@@ -181,6 +185,7 @@ test('the dummy can be killed, which is a victory', async ({ page }) => {
 
   expect((await character(game, DUMMY)).dead).toBe(true);
   await expect(page.getByRole('dialog')).toContainText('Victory');
+  await expect(page.getByRole('dialog')).toContainText('Wins 1 · Deaths 0');
   await expect(page.locator('[data-foe]')).toBeHidden();
 });
 

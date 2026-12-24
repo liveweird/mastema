@@ -18,15 +18,6 @@ export function plainMaterial(
   return material;
 }
 
-export function glowMaterial(colour: pc.Color, intensity: number): pc.StandardMaterial {
-  const material = new pc.StandardMaterial();
-  material.diffuse = new pc.Color(0, 0, 0);
-  material.emissive = colour;
-  material.emissiveIntensity = intensity;
-  material.update();
-  return material;
-}
-
 /** A material of content/, in the two ways that a piece needs it. */
 export interface Surface {
   readonly whole: pc.StandardMaterial;

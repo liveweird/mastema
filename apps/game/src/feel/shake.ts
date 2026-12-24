@@ -45,14 +45,15 @@ function jolt(n: number, out: Jolt): void {
   out.up = length > 0 ? up / length : 0;
 }
 
-export function createShake({ maxOffset, fade, perSecond }: Feel['shake']): Shake {
+/** The numbers are read on each use, so that a change of them applies at once. */
+export function createShake(numbers: Feel['shake']): Shake {
   /** The trauma on tick `since`. */
   let level = 0;
   let since = 0;
   const from: Jolt = { right: 1, up: 0 };
   const to: Jolt = { right: 1, up: 0 };
   const trauma = (time: number): number =>
-    Math.max(0, level - Math.max(0, time - since) / (fade * TICKS_PER_SECOND));
+    Math.max(0, level - Math.max(0, time - since) / (numbers.fade * TICKS_PER_SECOND));
   return {
     add: (amount, tick) => {
       level = Math.min(1, trauma(tick) + amount);
@@ -65,11 +66,11 @@ export function createShake({ maxOffset, fade, perSecond }: Feel['shake']): Shak
       out.z = 0;
       if (now === 0) return out;
       // It goes in a straight line from one jolt to the next.
-      const step = (time * perSecond) / TICKS_PER_SECOND;
+      const step = (time * numbers.perSecond) / TICKS_PER_SECOND;
       jolt(Math.floor(step), from);
       jolt(Math.floor(step) + 1, to);
       const part = step - Math.floor(step);
-      const far = maxOffset * now * now;
+      const far = numbers.maxOffset * now * now;
       const right = (from.right * (1 - part) + to.right * part) * far;
       const up = (from.up * (1 - part) + to.up * part) * far;
       out.x = SCREEN_RIGHT.x * right + SCREEN_UP.x * up;

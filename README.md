@@ -45,12 +45,28 @@ The first run downloads a large image and installs the dependencies.
 | `R` | On the end screen: the same fight again |
 | `N` | On the end screen: a new one, with a new seed |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
+| `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. Below are your health and energy, and the three skills, the guard and the dodge, with their keys and why one cannot be used.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 
+The end screen counts your wins and deaths since the page opened.
+
 Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, the tick and the time of a frame show in the top left corner.
+
+## Tuning
+
+`Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
+
+- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel` applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. One of the picture (rooms, pieces, materials, atmospheres, cameras, looks) applies once it is saved.
+- **Restart** gives the same seed or a new one, at any time.
+- **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
+- **The overlay** draws the sight cone of the goblin at its present range, a ring for each noise as far as each listener hears it, the place it last noticed, the stage of each awareness, the phases of each action with commitment marked, and the score of each option of the brain with the choice and its reason.
+
+A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes.
+
+The playtest sheet is [docs/playtests/m1.md](docs/playtests/m1.md).
 
 More: [roadmap](docs/roadmap.md), [backlog](BACKLOG.md), [decisions](docs/adr/), [glossary](docs/glossary.md).
 

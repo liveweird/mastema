@@ -25,7 +25,7 @@ const NOISE = entry(SENSES_RULES, 'rules').noise;
 const WARRIOR = 0;
 const GOBLIN = 1;
 
-function rig(name = 'duel', room = entry(ROOMS, name)) {
+function rig(name = 'duel', room = entry(ROOMS, name), numbers = NUMBERS, noise = NOISE) {
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const played: (Placed & { name: SoundName })[] = [];
   const holds: number[] = [];
@@ -42,8 +42,8 @@ function rig(name = 'duel', room = entry(ROOMS, name)) {
       },
     },
     listener: WARRIOR,
-    feel: NUMBERS,
-    noise: NOISE,
+    feel: numbers,
+    noise,
     pause: {
       hold: (seconds) => holds.push(seconds),
       clear: () => {
@@ -337,6 +337,41 @@ describe('footsteps', () => {
     running.run(60, east('run'));
     expect(running.names()).toContain('stepRun');
     expect(running.played[0]?.gain).toBeLessThan(0.5);
+  });
+});
+
+describe('a number that is changed while a fight runs', () => {
+  const still = withoutBrains(entry(ROOMS, 'duel'));
+  const east: Command[] = [
+    { kind: 'move', character: GOBLIN, x: 1, z: 0, pace: 'walk' },
+    { kind: 'aim', character: GOBLIN, x: 9, z: -3.5 },
+  ];
+
+  // The noise is a rule of the senses, which the fight holds its own copy of.
+  it('waits for the next fight when it is the reach of a noise', () => {
+    const noise = { ...NOISE };
+    const { duel, run, names } = rig('duel', still, NUMBERS, noise);
+
+    noise.walking = 100;
+    run(60, east);
+    expect(names()).toEqual([]);
+
+    duel.restart();
+    run(60, east);
+    expect(names()).toContain('stepWalk');
+  });
+
+  it('applies at once when it is a stride', () => {
+    const numbers = structuredClone(NUMBERS);
+    const { run, names } = rig('duel', still, numbers);
+    const walk: Command = { kind: 'move', character: WARRIOR, x: -1, z: 0, pace: 'walk' };
+    run(60, [walk]);
+    const before = names().length;
+
+    numbers.sound.stride.walk = 0.2;
+    run(60);
+
+    expect(names().length - before).toBeGreaterThan(3 * before);
   });
 });
 

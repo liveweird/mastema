@@ -63,7 +63,10 @@ export interface FightFeel {
 export function createFeel(options: FeelOptions): FightFeel {
   const { duel, listener, feel, noise, pause, player } = options;
   const shake = createShake(feel.shake);
-  const motion = createMotion(feel.sound.stride, noise);
+  // The reach of each noise is a rule of the senses: a fight keeps the one it began with, as the
+  // simulation does.
+  const carried = { ...noise };
+  const motion = createMotion(feel.sound.stride, carried);
   /** By id: the first tick on which the character flashes no more. */
   const flashUntil: number[] = [];
   const heard: SoundName[] = [];
@@ -120,6 +123,7 @@ export function createFeel(options: FeelOptions): FightFeel {
       flashUntil.length = 0;
       heard.length = 0;
       player.stopAll();
+      Object.assign(carried, noise);
       motion.reset(sim);
     },
   });

@@ -16,6 +16,7 @@ import {
 import type { Duel } from '../duel';
 import type { Bindings } from '../input/input';
 import { END_DELAY, overFor } from '../restart';
+import { createTally, type Tally } from './tally';
 
 /** How long a refused skill flashes, in ticks. */
 export const FLASH_TICKS = 30;
@@ -27,7 +28,7 @@ export interface SlotView {
   /** The id of a skill, or one of `DEFENCES`. */
   readonly skill: string;
   /** The energy it takes, where the row shows it; `null` elsewhere. */
-  readonly cost: number | null;
+  cost: number | null;
   /** Why it would be refused if asked for now, or `null`. */
   refusal: Refusal | null;
   /** Ticks of cooldown left. */
@@ -57,6 +58,7 @@ export interface HudView {
   readonly foes: readonly FoeView[];
   outcome: 'victory' | 'defeat' | null;
   seed: number;
+  readonly tally: Tally;
 }
 
 /** The short reason under a skill that cannot be used. */
@@ -120,6 +122,7 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
       .map(({ id }) => ({ id, shown: false, share: 1 })),
     outcome: null,
     seed: duel.seed,
+    tally: createTally(duel, player),
   };
   const refusedAt = new Map<string, number>();
   duel.listen({
@@ -132,8 +135,11 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
         }
       }
     },
-    restarted: () => {
+    restarted: (sim) => {
       refusedAt.clear();
+      // The new fight may have been made with another cost.
+      const cost = sim.characters[player]?.stats.dodge.energy ?? null;
+      for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
     },
   });
 

@@ -1,6 +1,16 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vite';
 
+import { saveContent } from './dev/save-content.ts';
+
+const folder = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
+
 export default defineConfig({
+  // The Save button of the debug panel. The plugin is part of the dev server only.
+  plugins: [
+    saveContent({ content: folder('../../content'), contracts: folder('../../contracts') }),
+  ],
   // Keeps the dev server's cache in the node_modules volume, off the Mac.
   cacheDir: '../../node_modules/.vite/game',
   server: {

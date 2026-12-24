@@ -12,6 +12,7 @@ import {
   engineIntensity,
   engineType,
   flameStretch,
+  shareOfPlain,
   INTENSITY_PER_BRIGHTNESS,
 } from '../src/render/lights';
 
@@ -252,6 +253,13 @@ describe('the stretch of a flame', () => {
   it('follows the brightness, and is 1 at the plain brightness of its source', () => {
     expect(flameStretch(flame(1.2))).toBe(1);
     expect(flameStretch(flame(1.4))).toBeGreaterThan(flameStretch(flame(1)));
+  });
+
+  it('is at its lowest for a source of no brightness, which glows not at all', () => {
+    const none = simLight(0, { ...SOURCE, brightness: 0 });
+
+    expect(shareOfPlain(none)).toBe(0);
+    expect(flameStretch(none)).toBe(0.3);
   });
 
   it('stays within what looks like fire', () => {

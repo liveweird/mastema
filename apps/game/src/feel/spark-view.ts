@@ -21,20 +21,24 @@ interface Slot {
   readonly material: pc.StandardMaterial;
 }
 
+function paint(material: pc.StandardMaterial, { colour, glow }: Feel['sparks'][SparkKind]): void {
+  material.emissive = new pc.Color(...colour);
+  material.emissiveIntensity = glow;
+  material.update();
+}
+
 function addSlot(
   app: pc.AppBase,
   mesh: pc.Mesh,
-  { colour, glow }: Feel['sparks'][SparkKind],
+  numbers: Feel['sparks'][SparkKind],
   kind: SparkKind,
   place: number,
 ): Slot {
   const material = unlitMaterial();
-  material.emissive = new pc.Color(...colour);
-  material.emissiveIntensity = glow;
   // It covers what is behind it rather than adding its light, to show on a body that flashes, and it
   // shows over the bodies that it is struck between.
   material.depthTest = false;
-  material.update();
+  paint(material, numbers);
   const entity = new pc.Entity(`spark-${kind}`);
   const instance = new pc.MeshInstance(mesh, material);
   entity.addComponent('render', { meshInstances: [instance], castShadows: false });
@@ -43,16 +47,22 @@ function addSlot(
   return { kind, place, entity, material };
 }
 
-/**
- * Returns a function that brings the sparks up to the fight, `part` of the way through its last
- * tick. Call it once the camera is where it belongs.
- */
+export interface SparkView {
+  /**
+   * Brings the sparks up to the fight, `part` of the way through its last tick. Call it once the
+   * camera is where it belongs.
+   */
+  (part: number): void;
+  /** Takes the colours and the glows anew, for they may have been changed. */
+  readonly retune: () => void;
+}
+
 export function createSparkView(
   app: pc.AppBase,
   camera: pc.Entity,
   numbers: Feel['sparks'],
   sparks: Sparks,
-): (part: number) => void {
+): SparkView {
   const slots = SPARK_KINDS.flatMap((kind) => {
     const { rays, core } = SHAPES[kind];
     const mesh = meshOf(app.graphicsDevice, starGeometry(rays, core));
@@ -61,7 +71,7 @@ export function createSparkView(
     );
   });
   const shown: SparkShown = { x: 0, y: 0, z: 0, size: 0, alpha: 0, turn: 0 };
-  return (part) => {
+  const draw = (part: number): void => {
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
       if (!slot) continue;
@@ -78,4 +88,9 @@ export function createSparkView(
       }
     }
   };
+  return Object.assign(draw, {
+    retune: () => {
+      for (const { material, kind } of slots) paint(material, numbers[kind]);
+    },
+  });
 }
