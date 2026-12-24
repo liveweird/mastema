@@ -1,0 +1,130 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import { frameOf, freeCells, partsOf } from '../../src/paths/grid';
+import { createSearch, DIAGONAL, STRAIGHT } from '../../src/paths/search';
+import { between, RUNS } from '../fixtures';
+import { box, BRUTE, GOBLIN } from './scenes';
+
+/** A search over a map drawn in rows: `#` is closed, `a` and `b` the ends. */
+function searched(...rows: string[]): number[] {
+  const columns = rows[0]?.length ?? 0;
+  const map = rows.join('');
+  const free = Uint8Array.from(map, (sign) => (sign === '#' ? 0 : 1));
+  const way = new Int32Array(map.length);
+  const count = createSearch(columns, rows.length)(free, map.indexOf('a'), map.indexOf('b'), way);
+  return [...way.subarray(0, count)];
+}
+
+/** What a way costs, by the steps in it. */
+function costOf(way: Int32Array, count: number, columns: number): number {
+  let cost = 0;
+  for (let at = 1; at < count; at += 1) {
+    const step = Math.abs((way[at] ?? 0) - (way[at - 1] ?? 0));
+    cost += step === 1 || step === columns ? STRAIGHT : DIAGONAL;
+  }
+  return cost;
+}
+
+describe('the search', () => {
+  it('counts whole numbers: 10 straight and 14 across', () => {
+    expect([STRAIGHT, DIAGONAL]).toEqual([10, 14]);
+  });
+
+  it('gives the cells from one end to the other, both included', () => {
+    expect(searched('a..', '...', '..b')).toEqual([0, 4, 8]);
+    expect(searched('a...b')).toEqual([0, 1, 2, 3, 4]);
+    expect(searched('ab')).toEqual([0, 1]);
+  });
+
+  it('cuts no corner', () => {
+    expect(searched('a#', '.b')).toEqual([0, 2, 3]);
+    expect(searched('a.', '#b')).toEqual([0, 1, 3]);
+    expect(searched('a#', '#b')).toEqual([]);
+  });
+
+  it('breaks a tie between two ways by cost and then cell number', () => {
+    expect(searched('...', 'a#b', '...')).toEqual([3, 0, 1, 2, 5]);
+  });
+
+  it('takes the cheaper way so far before the lower cell number', () => {
+    // From the far corner to the middle of the left side: both first steps promise the same whole
+    // way. The straight one, to cell 7, has cost less than the one across, to cell 4.
+    expect(searched('...', 'b..', '..a')).toEqual([8, 7, 3]);
+  });
+
+  it('finds no way to a cell that is walled off', () => {
+    expect(searched('a.#.', '..#b', '..#.')).toEqual([]);
+  });
+
+  it('finds the same way again after other questions', () => {
+    const free = new Uint8Array(100).fill(1);
+    const search = createSearch(10, 10);
+    const first = new Int32Array(100);
+    const again = new Int32Array(100);
+    const count = search(free, 3, 96, first);
+    search(free, 90, 9, again);
+
+    expect(search(free, 3, 96, again)).toBe(count);
+    expect([...again.subarray(0, count)]).toEqual([...first.subarray(0, count)]);
+  });
+
+  it('finds a way between two cells exactly when they are of one part', async () => {
+    const maps = fc.array(fc.boolean(), { minLength: 48, maxLength: 48 });
+    const picks = fc.tuple(fc.nat(), fc.nat());
+
+    await fc.assert(
+      fc.property(maps, picks, (map, [one, other]) => {
+        const frame = { originX: 0, originZ: 0, columns: 8, rows: 6 };
+        const free = Uint8Array.from(map, (open) => (open ? 1 : 0));
+        const open = [...free.keys()].filter((cell) => free[cell] === 1);
+        fc.pre(open.length > 0);
+        const start = open[one % open.length] ?? 0;
+        const goal = open[other % open.length] ?? 0;
+        const parts = partsOf(frame, free);
+        const way = new Int32Array(48);
+
+        expect(createSearch(8, 6)(free, start, goal, way) > 0).toBe(parts[start] === parts[goal]);
+      }),
+      { ...RUNS, numRuns: 500 },
+    );
+  });
+
+  it('a wider body never finds a shorter way', async () => {
+    const blocks = fc.array(
+      fc
+        .record({
+          x: between(-4, 4),
+          z: between(-4, 4),
+          long: between(0.05, 2),
+          wide: between(0.05, 2),
+        })
+        .map(({ x, z, long, wide }) => box(x, x + long, z, z + wide)),
+      { minLength: 1, maxLength: 12 },
+    );
+    const picks = fc.tuple(fc.nat(), fc.nat());
+
+    await fc.assert(
+      fc.property(blocks, picks, (boxes, [one, other]) => {
+        const frame = frameOf(boxes, [GOBLIN, BRUTE]);
+        const narrow = freeCells(frame, boxes, GOBLIN);
+        const wide = freeCells(frame, boxes, BRUTE);
+        // Ends where both can stand.
+        const open = [...wide.keys()].filter((cell) => wide[cell] === 1);
+        const start = open[one % open.length] ?? 0;
+        const goal = open[other % open.length] ?? 0;
+        const search = createSearch(frame.columns, frame.rows);
+        const way = new Int32Array(wide.length);
+
+        const count = search(wide, start, goal, way);
+        fc.pre(count > 0);
+        const wider = costOf(way, count, frame.columns);
+        const found = search(narrow, start, goal, way);
+
+        expect(found).toBeGreaterThan(0);
+        expect(costOf(way, found, frame.columns)).toBeLessThanOrEqual(wider);
+      }),
+      { ...RUNS, numRuns: 300 },
+    );
+  });
+});

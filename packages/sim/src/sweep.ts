@@ -21,7 +21,7 @@ const TOUCH = 1e-9;
 const INSIDE = 1e-8;
 
 /** Whether the box is at a height where a body moving from `from` could meet it. */
-function level({ height }: Body, from: Point, { centre, size }: Box): boolean {
+export function level({ height }: Body, from: Point, { centre, size }: Box): boolean {
   return centre.y - size.y / 2 < from.y + height && centre.y + size.y / 2 > from.y + STEP;
 }
 

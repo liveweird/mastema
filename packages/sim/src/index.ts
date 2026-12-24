@@ -59,13 +59,18 @@ export {
   type SimRules,
   step,
 } from './sim';
+export { createPaths } from './paths';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';
 export { createSweep } from './sweep';
 export {
   type Body,
   type Box,
+  CLEARANCE,
   type IWorldQuery,
+  type PathQuery,
   type Point,
   STEP,
   type SweepHit,
+  type Waypoint,
+  WAYPOINTS,
 } from './world-query';

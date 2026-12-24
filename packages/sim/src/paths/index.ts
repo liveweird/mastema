@@ -1,0 +1,272 @@
+// Ways on foot through the boxes of a room: a search over a grid for each body radius, then pulled
+// straight where the real sweep is clear (ADR 0008, docs/design/ai.md). Once built, a question makes
+// nothing but the waypoints that the caller's array lacks.
+import {
+  type Body,
+  type Box,
+  CLEARANCE,
+  type IWorldQuery,
+  type PathQuery,
+  type Point,
+  type SweepHit,
+  type Waypoint,
+  WAYPOINTS,
+} from '../world-query';
+import { CELL, frameOf, freeCells, MARGIN, middleOf, partsOf, pocketsOf, sizesOf } from './grid';
+import { createSearch } from './search';
+
+/** How many cells to each side of a place are looked at for one that it leads to straight. */
+const NEAR = 3;
+/** Any connected part of the grid. */
+const ANY = -1;
+
+/** The grid for bodies of one radius. */
+interface Grid {
+  readonly radius: number;
+  readonly free: Uint8Array;
+  /** The connected part of each free cell. */
+  readonly parts: Int32Array;
+  /** 1 for each part that the body can leave, though no step of the grid does. */
+  readonly pockets: Uint8Array;
+  /** The part with the most cells: the open floor. */
+  readonly largest: number;
+  /** The body as movement sweeps it: what stops this stops the character. */
+  readonly grown: Body;
+  /** The body as a way is pulled straight with: as much room as a free cell keeps. */
+  readonly roomy: Body;
+}
+
+/** Where a way meets the grid. */
+interface End {
+  cell: number;
+  /** Whether the place itself leads straight to the cell, and so belongs to the way. */
+  joined: boolean;
+}
+
+/**
+ * The ways through a world of these boxes, for bodies of these radii. `world` sweeps through the
+ * same boxes.
+ */
+export function createPaths(
+  world: Pick<IWorldQuery, 'sweep'>,
+  boxes: readonly Box[],
+  bodies: readonly Body[],
+): PathQuery {
+  const frame = frameOf(boxes, bodies);
+  const { originX, originZ, columns, rows } = frame;
+  const search = createSearch(columns, rows);
+
+  // Scratch for one question.
+  const cells = new Int32Array(columns * rows);
+  /** The places of the way, from one end to the other. */
+  const lineX = new Float64Array(columns * rows + 2);
+  const lineZ = new Float64Array(columns * rows + 2);
+  const first: End = { cell: -1, joined: false };
+  const second: End = { cell: -1, joined: false };
+  const start = { x: 0, y: 0, z: 0 };
+  const goal = { x: 0, y: 0, z: 0 };
+  const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+
+  /** Whether nothing stops the body on the straight line between the two places. */
+  const clear = (body: Body, x: number, z: number, toX: number, toZ: number): boolean => {
+    start.x = x;
+    start.z = z;
+    goal.x = toX;
+    goal.z = toZ;
+    return !world.sweep(body, start, goal, hit);
+  };
+
+  const column = (cell: number): number => middleOf(originX, cell % columns);
+  const row = (cell: number): number => middleOf(originZ, (cell - (cell % columns)) / columns);
+
+  const gridOf = (radius: number): Grid => {
+    // The tallest of a radius, so that nothing is in the way of one that the grid forgot.
+    const height = Math.max(
+      ...bodies.filter((body) => body.radius === radius).map((body) => body.height),
+    );
+    const free = freeCells(frame, boxes, { radius, height });
+    const parts = partsOf(frame, free);
+    const sizes = sizesOf(parts);
+    const grown = { radius: radius + CLEARANCE, height };
+    const leads = (from: number, to: number): boolean =>
+      clear(grown, column(from), row(from), column(to), row(to));
+    return {
+      radius,
+      free,
+      parts,
+      pockets: pocketsOf(frame, parts, sizes, NEAR, leads),
+      largest: sizes.indexOf(Math.max(...sizes)),
+      grown,
+      roomy: { radius: radius + MARGIN, height },
+    };
+  };
+  const grids = [...new Set(bodies.map(({ radius }) => radius))].map(gridOf);
+  const squared = (cell: number, { x, z }: Point): number =>
+    (column(cell) - x) * (column(cell) - x) + (row(cell) - z) * (row(cell) - z);
+  const within = (value: number, count: number): number => Math.max(0, Math.min(count - 1, value));
+
+  // The search for the cell that one place meets: what `meet` asks, and what `offer` has found.
+  let grid: Grid;
+  let place: Point;
+  let part = ANY;
+  let nearest = Infinity;
+  let met = -1;
+
+  /** Takes the cell when it is the nearest yet, is wanted and, if `straight`, leads there. */
+  const offer = (cell: number, straight: boolean): void => {
+    const own = grid.parts[cell] ?? ANY;
+    if (grid.free[cell] !== 1 || (part !== ANY && own !== part)) return;
+    // A cell that need not be led to is never one of a pocket, where no way would go on.
+    if (!straight && grid.pockets[own] === 1) return;
+    const far = squared(cell, place);
+    if (far >= nearest) return;
+    if (straight && !clear(grid.grown, place.x, place.z, column(cell), row(cell))) return;
+    nearest = far;
+    met = cell;
+  };
+
+  /**
+   * Writes into `end` the nearest free cell that the place leads straight to, of the given part. A
+   * place where the body cannot stand gets the nearest free cell of all but the pockets, when any
+   * part will do. Returns false when there is neither.
+   */
+  const meet = (on: Grid, at: Point, end: End, of: number): boolean => {
+    grid = on;
+    place = at;
+    part = of;
+    nearest = Infinity;
+    met = -1;
+    const atColumn = within(Math.floor((at.x - originX) / CELL), columns);
+    const atRow = within(Math.floor((at.z - originZ) / CELL), rows);
+    // Its own cell first: it is mostly the answer, and then few others need a sweep.
+    offer(atRow * columns + atColumn, true);
+    for (let down = atRow - NEAR; down <= atRow + NEAR; down += 1) {
+      for (let across = atColumn - NEAR; across <= atColumn + NEAR; across += 1) {
+        if (down < 0 || down >= rows || across < 0 || across >= columns) continue;
+        offer(down * columns + across, true);
+      }
+    }
+    end.joined = met >= 0;
+    // Never of one part only: with nothing to lead there, that could be beyond a wall.
+    if (!end.joined && of === ANY && !clear(on.grown, at.x, at.z, at.x, at.z)) {
+      for (let cell = 0; cell < on.free.length; cell += 1) offer(cell, false);
+    }
+    end.cell = met;
+    return met >= 0;
+  };
+
+  /**
+   * Meets both places with cells that have a way between them. The nearest cell of a place may lie
+   * in a pocket: then that place takes a cell of the other's part, and when both lie in pockets,
+   * both take a cell of the open floor.
+   */
+  const meetBoth = (on: Grid, a: Point, b: Point): boolean => {
+    if (!meet(on, a, first, ANY) || !meet(on, b, second, ANY)) return false;
+    const goalPart = on.parts[second.cell] ?? ANY;
+    if (on.parts[first.cell] === goalPart) return true;
+    if (meet(on, a, first, goalPart)) return true;
+    meet(on, a, first, ANY);
+    if (meet(on, b, second, on.parts[first.cell] ?? ANY)) return true;
+    return meet(on, a, first, on.largest) && meet(on, b, second, on.largest);
+  };
+
+  /** How many places the line holds. */
+  let length = 0;
+  const add = (x: number, z: number): void => {
+    lineX[length] = x;
+    lineZ[length] = z;
+    length += 1;
+  };
+
+  /**
+   * Drops each place of the line whose neighbours see each other. What is left is where the line
+   * bends round something.
+   */
+  const pull = ({ roomy }: Grid): void => {
+    let kept = 1;
+    for (let next = 2; next < length; next += 1) {
+      const fromX = lineX[kept - 1] ?? 0;
+      const fromZ = lineZ[kept - 1] ?? 0;
+      if (clear(roomy, fromX, fromZ, lineX[next] ?? 0, lineZ[next] ?? 0)) continue;
+      lineX[kept] = lineX[next - 1] ?? 0;
+      lineZ[kept] = lineZ[next - 1] ?? 0;
+      kept += 1;
+    }
+    lineX[kept] = lineX[length - 1] ?? 0;
+    lineZ[kept] = lineZ[length - 1] ?? 0;
+    length = kept + 1;
+  };
+
+  /** Whether the way goes straight on through the cell at `at` of the cells found. */
+  const straightOn = (at: number, found: number): boolean =>
+    at > 0 &&
+    at < found - 1 &&
+    (cells[at] ?? 0) - (cells[at - 1] ?? 0) === (cells[at + 1] ?? 0) - (cells[at] ?? 0);
+
+  const write = (out: Waypoint[], at: number, x: number, z: number): void => {
+    const waypoint = out[at];
+    if (!waypoint) {
+      out[at] = { x, z };
+      return;
+    }
+    waypoint.x = x;
+    waypoint.z = z;
+  };
+
+  const gridFor = (radius: number): Grid => {
+    for (let at = 0; at < grids.length; at += 1) {
+      const one = grids[at];
+      if (one?.radius === radius) return one;
+    }
+    throw new Error(`no paths were made for a radius of ${String(radius)}`);
+  };
+
+  return {
+    route(radius: number, from: Point, to: Point, out: Waypoint[]): number {
+      const on = gridFor(radius);
+      // The straight way, and one who is there already.
+      const there = from.x === to.x && from.z === to.z;
+      if (there || clear(on.roomy, from.x, from.z, to.x, to.z)) {
+        write(out, 0, to.x, to.z);
+        return 1;
+      }
+
+      // The way is always worked out from the same end, so that the way back is the same way.
+      const swapped = to.x < from.x || (to.x === from.x && to.z < from.z);
+      const a = swapped ? to : from;
+      const b = swapped ? from : to;
+      if (!meetBoth(on, a, b)) return 0;
+      const found = search(on.free, first.cell, second.cell, cells);
+      if (found === 0) return 0;
+
+      length = 0;
+      if (first.joined) add(a.x, a.z);
+      for (let at = 0; at < found; at += 1) {
+        const cell = cells[at] ?? 0;
+        // A straight run of cells is one straight leg, so only its ends can be where the way bends.
+        if (!straightOn(at, found)) add(column(cell), row(cell));
+      }
+      if (second.joined) add(b.x, b.z);
+      if (length > 1) pull(on);
+
+      // Read from the caller's end. What it stands on is no waypoint.
+      let count = 0;
+      let lastX = from.x;
+      let lastZ = from.z;
+      for (let at = 0; at < length && count < WAYPOINTS; at += 1) {
+        const index = swapped ? length - 1 - at : at;
+        const x = lineX[index] ?? 0;
+        const z = lineZ[index] ?? 0;
+        if (x === lastX && z === lastZ) continue;
+        write(out, count, x, z);
+        count += 1;
+        lastX = x;
+        lastZ = z;
+      }
+      // Nothing to walk: the body is at the end of the way, which is not the same as having none.
+      if (count > 0) return count;
+      write(out, 0, from.x, from.z);
+      return 1;
+    },
+  };
+}
