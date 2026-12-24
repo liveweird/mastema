@@ -236,10 +236,14 @@ test('switches an effect of the picture off and on again while the game runs', a
   expect(without.equals(before)).toBe(false);
   expect(again.equals(before)).toBe(true);
 
-  // Not of the whole frame, as fog is, but something drawn on the floor.
-  await page.getByRole('checkbox', { name: 'cone' }).click();
-  expect((await canvasOf(page, game)).equals(before)).toBe(false);
-  await page.getByRole('checkbox', { name: 'cone' }).click();
+  // Not of the whole frame, as fog is: each is drawn or laid over the frame in its own way.
+  for (const name of ['cone', 'flames', 'shadows', 'dither']) {
+    const box = page.getByRole('checkbox', { name });
+    await box.click();
+    expect((await canvasOf(page, game)).equals(before), `without ${name}`).toBe(false);
+    await box.click();
+    expect((await canvasOf(page, game)).equals(before), `with ${name} again`).toBe(true);
+  }
 
   // Right after a click, with the panel still open: the keys are the game's again, so Space dodges
   // and leaves the box alone.

@@ -4,6 +4,7 @@ import type { Atmosphere } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
 import type { Switch } from '../debug/picture';
+import { BEAM_SHOWS } from './beam';
 
 const TONE_MAPPINGS: Readonly<Record<Atmosphere['toneMapping'], number>> = {
   linear: pc.TONEMAP_LINEAR,
@@ -58,22 +59,68 @@ export function applyAtmosphere(
   frame.grading.contrast = contrast;
 }
 
+/** How the shadows of a room are drawn. */
+export interface ShadowSetUp {
+  /** The side of the shadow texture, in pixels, instead of the atmosphere's. */
+  readonly atlas: number | null;
+  /** How many lights of the room can cast a shadow. */
+  readonly casters: number;
+  readonly off: readonly Switch[];
+}
+
 /**
- * Sets up what every light of the scene shares. Call it before the first light is made. `atlas`
- * is the side of the shadow texture, in pixels, instead of the atmosphere's.
+ * How many fields the shadow texture has along each side: enough for every light that may cast at
+ * once. Left alone, the engine divides it anew whenever that number changes, and then every shadow
+ * of the room turns sharper or softer at once.
  */
+export function atlasSplit(casters: number, most: number): number {
+  return Math.max(1, Math.ceil(Math.sqrt(Math.min(casters, most))));
+}
+
+/** Sets up what every light of the scene shares. Call it before the first light is made. */
 export function setUpLighting(
   { scene }: pc.AppBase,
   { ambient, exposure, shadows }: Atmosphere,
-  atlas: number | null,
+  { atlas, casters, off }: ShadowSetUp,
 ): void {
   scene.ambientLight = new pc.Color(...ambient);
   scene.exposure = exposure;
   scene.clusteredLightingEnabled = true;
-  scene.lighting.shadowsEnabled = true;
+  scene.lighting.shadowsEnabled = !off.includes('shadows');
   scene.lighting.shadowType = pc.SHADOW_PCF3_32F;
   scene.lighting.shadowAtlasResolution = atlas ?? shadows.atlas;
+  scene.lighting.atlasSplit = [atlasSplit(casters, shadows.lights)];
 }
+
+/** The line of the engine's fog that gives a spot light its cone. */
+const CONE_IN_FOG =
+  'atten = atten * getSpotEffect(uniform.uVolLightDir.xyz, uniform.uVolLightSpot.x, uniform.uVolLightSpot.y, lightDirNorm);';
+
+/**
+ * The engine's shader for lights in the fog, with beams that come out of the dark (`beam.ts`). It
+ * throws when the engine has another shader than the one known here.
+ */
+export function withSoftBeams(chunk: unknown): string {
+  if (typeof chunk !== 'string' || !chunk.includes(CONE_IN_FOG)) {
+    throw new Error('The engine draws the beam of a spot light in another way than before');
+  }
+  const { from, whole } = BEAM_SHOWS;
+  const soft = `${CONE_IN_FOG}
+				atten = atten * smoothstep(${from.toFixed(3)}, ${whole.toFixed(3)}, dot(lightVec, uniform.uVolLightDir.xyz));`;
+  // It is asked again whenever the fog is set anew, and the engine may not have put its own back.
+  return chunk.includes(soft) ? chunk : chunk.replace(CONE_IN_FOG, soft);
+}
+
+/**
+ * A grain of less than one step of the screen. The screen has 256 steps of brightness, and in dark
+ * fog each is wide enough to be seen as a band. The grain is always the same, and black stays black.
+ */
+const DITHER = `
+fn applyDither(color: vec3f, uv: vec2f) -> vec3f {
+	let grain: f32 = fract(52.9829189 * fract(dot(floor(pcPosition.xy), vec2f(0.06711056, 0.00583715))));
+	return color + vec3f((grain - 0.5) * 0.998 / 255.0);
+}
+`;
 
 /**
  * Makes the frame that the camera draws. Returns the door through which the numbers of the
@@ -96,9 +143,22 @@ export function createFrame(
   fog.ambientIntensity = 0;
   fog.heightBase = 0;
   fog.maxDistance = camera.farClip;
+  const device = app.graphicsDevice;
+  const chunks = pc.ShaderChunks.get(device, pc.SHADERLANGUAGE_WGSL);
+  const dither = new pc.CameraFrameEffect(device, 'dither', {
+    slot: pc.COMPOSESLOT_OUTPUT,
+    wgsl: DITHER,
+  });
   const set = (left: readonly Switch[]): void => {
     applyAtmosphere(frame, atmosphere, left);
+    if (left.includes('dither')) frame.removeEffect(dither);
+    else if (!frame.getEffect('dither')) frame.addEffect(dither);
     frame.update();
+    // The engine puts its shader here whenever it makes the fog, just now, and compiles it for the
+    // first frame.
+    if (fog.enabled) {
+      chunks.set('volumetricFogLocalPS', withSoftBeams(chunks.get('volumetricFogLocalPS')));
+    }
   };
   set(off);
   return set;

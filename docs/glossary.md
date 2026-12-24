@@ -34,6 +34,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Carried light** | A light that a character holds, and that goes where the character goes. |
 | **Carry** | Where a character holds a light: forward, to the left and above its feet. |
 | **Brightness** | How strong a light source is now, after flicker. 0 when it is out. |
+| **Tongue** | One flame of a fire: a card that faces the camera. A torch has three. |
+| **Ember** | A glowing speck that rises over a flame. |
+| **Dust** | Specks that drift in the beam of a shaft. |
 | **Reach** | The distance, in metres, at which a light source no longer gives any light. |
 | **Flicker** | How a flame's brightness wavers. |
 | **Light level** | How bright a point is, from 0 (dark) to 1 (fully lit). It decides what can be seen there. See [light](design/light.md). |
@@ -105,6 +108,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Atmosphere** | What makes the picture of a room beyond its lights, as content: fog, bloom, tone, shadows. |
 | **Occlusion** | The darkening of corners and crevices in the picture. |
 | **Shadow proxy** | The hidden copy of a box that a model draws. It casts the shadow, and the model casts none. |
+| **Shadow budget** | The rule for which lights cast shadows: the player's torch and the nearest, 8 at most. |
 | **Shadow atlas** | The one texture that holds the shadows of every light. |
 | **Look-ahead** | How far the camera looks past the player's character towards the cursor. See [look](design/look.md#the-camera). |
 | **Fade** (of a wall) | A wall or piece drawn mostly away, dithered, because it hides somebody. It still stops light. |

@@ -116,6 +116,7 @@ export interface DrawnLight {
     | 'intensity'
     | 'range'
     | 'castShadows'
+    | 'shadowIntensity'
     | 'innerConeAngle'
     | 'outerConeAngle'
     | 'volumetricScattering'
@@ -143,9 +144,14 @@ const turn = new pc.Quat();
 
 /**
  * Copies a simulated light to its engine light. `at` is where to draw it, which may be between two
- * ticks.
+ * ticks. `shadow` is how much of its shadow is drawn, from 0 to 1 (`shadow-budget.ts`).
  */
-export function copyLight(from: SimLight, at: Point, { place, light }: DrawnLight): void {
+export function copyLight(
+  from: SimLight,
+  at: Point,
+  { place, light }: DrawnLight,
+  shadow = 1,
+): void {
   const { source, brightness, cone } = from;
   place.setLocalPosition(at.x, at.y, at.z);
   colour.r = source.colour[0];
@@ -154,7 +160,9 @@ export function copyLight(from: SimLight, at: Point, { place, light }: DrawnLigh
   light.color = colour;
   light.intensity = engineIntensity(brightness, source.colour);
   light.range = source.reach;
-  light.castShadows = source.castsShadows;
+  // The engine draws the shadow of every light with this flag, even of one that is out.
+  light.castShadows = source.castsShadows && shadow > 0;
+  light.shadowIntensity = shadow;
   light.volumetricScattering = SCATTER[source.drawnAs];
   if (cone !== null && source.shape.kind === 'cone') {
     axis.set(cone.axis.x, cone.axis.y, cone.axis.z);

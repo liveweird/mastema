@@ -66,7 +66,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.
 - A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
-- Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture must not change.
+- Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
 - What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
@@ -94,6 +94,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.
 - What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. `?room=fade` shows it.
 - A browser test that compares pixels around a faded piece turns off fog, bloom and occlusion.
+- Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
+- At most 8 lights cast at once (`render/shadow-budget.ts`). One that has lost its shadow shines through walls, so keep to 8 lit casters within sight.
+- A new effect gets a row with its cost in ADR 0007.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 

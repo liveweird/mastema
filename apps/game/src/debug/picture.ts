@@ -3,11 +3,21 @@
 /** The effects of the atmosphere, which work on the whole frame. */
 export const FRAME_SWITCHES = ['fog', 'bloom', 'occlusion', 'vignette', 'grading'] as const;
 
-/**
- * One name for each effect: `off=fog,bloom` in the URL turns those two off. `cone` is the edges of
- * the sight cone on the floor, and `fade` the fading of what hides somebody.
- */
-export const SWITCHES = [...FRAME_SWITCHES, 'cone', 'fade'] as const;
+/** One name for each effect: `off=fog,bloom` in the URL turns those two off. */
+export const SWITCHES = [
+  ...FRAME_SWITCHES,
+  // The edges of the sight cone on the floor.
+  'cone',
+  // The fading of what hides somebody.
+  'fade',
+  // The grain that hides the steps between dark shades.
+  'dither',
+  'flames',
+  // The embers over flames and the dust in shafts.
+  'specks',
+  // Without them every light shines through walls: for measuring only.
+  'shadows',
+] as const;
 
 export type Switch = (typeof SWITCHES)[number];
 

@@ -16,7 +16,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
-- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `bay` or `catacomb`
+- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `bay`, `catacomb` or `atmosphere` (the bare room)
 - `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
@@ -70,7 +70,7 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
 
 - **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel`, of an atmosphere or of a camera applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, looks, and a camera's field of view) applies once it is saved. While the mouse is over the panel, the game takes the cursor to be where it was last, so the camera stays put.
-- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone and the fading of walls. It is not content, so Save leaves it out.
+- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone, the fading of walls, the grain, flames, embers and dust, and shadows. It is not content, so Save leaves it out.
 - **Restart** gives the same seed or a new one, at any time.
 - **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
 - **The overlay** draws the sight cone of the goblin at its present range, a ring for each noise as far as each listener hears it, the place it last noticed, the stage of each awareness, the phases of each action with commitment marked, and the score of each option of the brain with the choice and its reason.

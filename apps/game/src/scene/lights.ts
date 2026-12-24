@@ -1,9 +1,12 @@
 // The lights of a room and what is drawn at each. They follow the simulated lights.
-import type { Room, RoomBox } from '@mastema/contracts';
-import type { SimLight } from '@mastema/sim';
+import type { Atmosphere, Room, RoomBox } from '@mastema/contracts';
+import { type SimLight, TICKS_PER_SECOND } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
-import type { Duel, Place } from '../duel';
+import type { Switch } from '../debug/picture';
+import { type Duel, playerOf, type Place } from '../duel';
+import { cameraPlace } from '../render/camera';
+import { createFlameView, type FlameView } from '../render/flame-view';
 import {
   copyLight,
   type DrawnLight,
@@ -13,10 +16,22 @@ import {
 } from '../render/lights';
 import { glowMaterial } from '../render/glow';
 import { plainMaterial } from '../render/materials';
-import { type LightPiece, lookOf, type Stuff } from './light-looks';
+import { createShadowBudget } from '../render/shadow-budget';
+import { createSpeckView, type SpeckView } from '../render/speck-view';
+import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/specks';
+import { capGeometry } from './cap';
+import { leanOf, type LightLook, type LightPiece, lookOf, type Stuff } from './light-looks';
 import { LIT_LAYERS } from './shadow-proxies';
 
 type Materials = Readonly<Record<Stuff, pc.StandardMaterial>>;
+
+/** What a piece that glows is made of, and what it is while its light is out. */
+interface Glowing {
+  readonly mesh: pc.MeshInstance;
+  readonly glow: number;
+  readonly burning: pc.Material;
+  readonly dead: pc.Material;
+}
 
 function createMaterials(): Materials {
   return {
@@ -24,55 +39,161 @@ function createMaterials(): Materials {
     wood: plainMaterial(new pc.Color(0.3, 0.18, 0.09), 0, 0.2),
     rag: plainMaterial(new pc.Color(0.22, 0.13, 0.07), 0, 0.1),
     charred: plainMaterial(new pc.Color(0.13, 0.09, 0.07), 0, 0.15),
+    coal: plainMaterial(new pc.Color(0.05, 0.04, 0.04), 0, 0.2),
+    ash: plainMaterial(new pc.Color(0.27, 0.26, 0.25), 0, 0.05),
     stone: plainMaterial(new pc.Color(0.5, 0.48, 0.47), 0, 0.2),
     stalk: plainMaterial(new pc.Color(0.5, 0.52, 0.42), 0, 0.2),
+    cap: plainMaterial(new pc.Color(0.3, 0.38, 0.34), 0, 0.45),
   };
+}
+
+function createCapMesh(device: pc.GraphicsDevice): pc.Mesh {
+  const { positions, normals, glows, indices } = capGeometry();
+  const mesh = new pc.Mesh(device);
+  mesh.setPositions(positions);
+  mesh.setNormals(normals);
+  mesh.setColors32(
+    new Uint8Array(
+      glows.flatMap((glow) => {
+        const bits = Math.round(glow * 255);
+        return [bits, bits, bits, 255];
+      }),
+    ),
+  );
+  mesh.setIndices(indices);
+  mesh.update(pc.PRIMITIVE_TRIANGLES);
+  return mesh;
+}
+
+/** The surface of a cap: lit as any other, and it glows where its mesh says so. */
+function capMaterial(body: pc.StandardMaterial, colour: pc.Color): pc.StandardMaterial {
+  const material = body.clone();
+  material.emissive = colour;
+  material.emissiveVertexColor = true;
+  material.update();
+  return material;
+}
+
+/** The surface of what burns: lit as any other, with a glow from inside. */
+function emberMaterial(body: pc.StandardMaterial, colour: pc.Color): pc.StandardMaterial {
+  const material = body.clone();
+  material.emissive = colour;
+  material.update();
+  return material;
 }
 
 /** Adds a shape that is only drawn, so it casts no shadow. */
 function addShape(
   parent: pc.Entity,
-  type: LightPiece['shape'],
+  shape: LightPiece['shape'],
   material: pc.Material,
+  cap: pc.Mesh,
 ): { readonly entity: pc.Entity; readonly mesh: pc.MeshInstance } {
   const entity = new pc.Entity();
-  entity.addComponent('render', { type, material, castShadows: false });
+  entity.addComponent(
+    'render',
+    shape === 'cap'
+      ? { meshInstances: [new pc.MeshInstance(cap, material)], castShadows: false }
+      : { type: shape, material, castShadows: false },
+  );
   parent.addChild(entity);
   const mesh = entity.render?.meshInstances[0];
-  if (!mesh) throw new Error(`The engine made no ${type}`);
+  if (!mesh) throw new Error(`The engine made no ${shape}`);
   return { entity, mesh };
 }
 
-/** Draws the pieces, and returns a function that dims those that glow with their light. */
+/**
+ * Draws the pieces, and returns a function that dims those that glow with their light and turns
+ * what burns to what is left of it when the light is out.
+ */
 function addPieces(
   parent: pc.Entity,
   pieces: readonly LightPiece[],
   colour: pc.Color,
   materials: Materials,
-): (share: number) => void {
-  const glowing: { readonly mesh: pc.MeshInstance; readonly glow: number }[] = [];
-  for (const { shape, stuff, at, size, turn, glow } of pieces) {
-    const material = glow > 0 ? glowMaterial(colour, glow) : materials[stuff];
-    const { entity, mesh } = addShape(parent, shape, material);
+  cap: pc.Mesh,
+): (share: number, lit: boolean) => void {
+  const glowing: Glowing[] = [];
+  for (const { shape, stuff, out = stuff, at, size, turn, glow } of pieces) {
+    let burning: pc.Material = materials[stuff];
+    if (glow > 0) {
+      if (shape === 'cap') burning = capMaterial(materials[stuff], colour);
+      else
+        burning =
+          out === stuff ? glowMaterial(colour, glow) : emberMaterial(materials[stuff], colour);
+    }
+    const { entity, mesh } = addShape(parent, shape, burning, cap);
     entity.setLocalPosition(at.x, at.y, at.z);
     entity.setLocalEulerAngles(turn.x, turn.y, turn.z);
     entity.setLocalScale(size.x, size.y, size.z);
-    if (glow > 0) glowing.push({ mesh, glow });
+    if (glow > 0 || out !== stuff) glowing.push({ mesh, glow, burning, dead: materials[out] });
   }
-  return (share) => {
-    for (const { mesh, glow } of glowing) {
-      mesh.setParameter('material_emissiveIntensity', glow * share);
+  return (share, lit) => {
+    for (let i = 0; i < glowing.length; i++) {
+      const piece = glowing[i];
+      if (!piece) continue;
+      const material = lit ? piece.burning : piece.dead;
+      // Even the same one makes the engine look for its shaders again.
+      if (piece.mesh.material !== material) piece.mesh.material = material;
+      if (lit && piece.glow > 0) {
+        piece.mesh.setParameter('material_emissiveIntensity', piece.glow * share);
+      }
     }
   };
 }
 
-/** A light and what is drawn at it. Returns a function that brings both up to the simulation. */
+/** How strongly an ember glows, and a mote of dust in the light of its shaft. */
+const EMBER_GLOW = 6;
+const DUST_GLOW = 0.28;
+
+/** How many motes float in a shaft, for each metre that it is long. */
+const DUST_PER_METRE = 24;
+
+/** The space of the dust in a light, or `null` for a light that is no shaft. */
+function dustOf({ source, cone, position }: SimLight): DustSpace | null {
+  if (source.drawnAs !== 'shaft' || !cone) return null;
+  // The floor of every room is at height 0.
+  const toFloor = cone.axis.y < 0 ? -position.y / cone.axis.y : source.reach;
+  const { cosOuter } = cone;
+  return {
+    from: position,
+    axis: cone.axis,
+    length: Math.min(source.reach, toFloor),
+    slope: Math.sqrt(1 - cosOuter * cosOuter) / cosOuter,
+  };
+}
+
+/** What is drawn at a light: its pieces, its flame and its specks. */
+interface DrawnAt {
+  readonly look: LightLook;
+  /** The specks of a shaft. */
+  readonly dust: number;
+  /** Brings it up to the light, which is drawn at `at`, `seconds` into the fight. */
+  readonly follow: (
+    now: SimLight,
+    at: Place,
+    seconds: number,
+    shadow: number,
+    views: Views,
+  ) => void;
+}
+
+/** What draws them, or `null` while that is switched off. */
+interface Views {
+  flames: FlameView | null;
+  specks: SpeckView | null;
+}
+
+/** A light and what is drawn at it. `firstTongue` counts the tongues of the lights before it. */
 function addLight(
   app: pc.AppBase,
   light: SimLight,
-  { yaw, pieces, tongues }: ReturnType<typeof lookOf>,
+  index: number,
+  look: LightLook,
   materials: Materials,
-): (now: SimLight, at: Place) => void {
+  cap: pc.Mesh,
+  firstTongue: number,
+): DrawnAt {
   const place = new pc.Entity();
   place.addComponent('light', {
     type: engineType(light),
@@ -85,29 +206,80 @@ function addLight(
   const drawn: DrawnLight = { place, light: component };
 
   const colour = new pc.Color(...light.source.colour);
+  const linear = new pc.Color().linear(colour);
   const body = new pc.Entity();
-  body.setLocalEulerAngles(0, yaw, 0);
+  body.setLocalEulerAngles(0, look.yaw, 0);
   place.addChild(body);
-  const glow = addPieces(body, pieces, colour, materials);
-  const flames = tongues.map((tongue) => ({
-    ...addShape(body, 'cone', glowMaterial(colour, tongue.glow)),
-    tongue,
-  }));
+  const glow = addPieces(body, look.pieces, colour, materials, cap);
   app.root.addChild(place);
 
-  return (now, at) => {
-    copyLight(now, at, drawn);
-    glow(shareOfPlain(now));
-    const stretch = flameStretch(now);
-    for (const { entity, tongue } of flames) {
-      entity.enabled = now.brightness > 0;
-      const height = tongue.height * stretch;
-      entity.setLocalScale(tongue.width, height, tongue.width);
-      // The foot of the flame stays on what burns.
-      entity.setLocalPosition(tongue.at.x, tongue.at.y + (height - tongue.height) / 2, tongue.at.z);
+  const space = dustOf(light);
+  const dust = space ? Math.round(space.length * DUST_PER_METRE) : 0;
+  const speck: SpeckShown = { x: 0, y: 0, z: 0, size: 0, strength: 0, age: 0 };
+
+  const addSpecks = (view: SpeckView, at: Place, seconds: number, share: number): void => {
+    for (let i = 0; i < (look.embers?.count ?? 0); i++) {
+      if (!look.embers) return;
+      const { strength, size, age } = emberAt(look.embers.space, index, i, seconds, speck);
+      if (strength <= 0) continue;
+      const light = strength * share * EMBER_GLOW;
+      // It cools to a deeper colour.
+      const deep = 1 + 0.5 * age;
+      view.add(
+        at.x + speck.x,
+        at.y + speck.y,
+        at.z + speck.z,
+        size,
+        linear.r ** deep * light,
+        linear.g ** deep * light,
+        linear.b ** deep * light,
+      );
+    }
+    if (!space) return;
+    for (let i = 0; i < dust; i++) {
+      const { strength, size, x, y, z } = dustAt(space, index, i, seconds, speck);
+      if (strength <= 0) continue;
+      const light = strength * share * DUST_GLOW;
+      view.add(x, y, z, size, linear.r * light, linear.g * light, linear.b * light);
     }
   };
+
+  return {
+    look,
+    dust,
+    follow: (now, at, seconds, shadow, views) => {
+      copyLight(now, at, drawn, shadow);
+      const share = shareOfPlain(now);
+      const lit = now.brightness > 0;
+      glow(share, lit);
+      if (look.pivot !== null) {
+        const lean = leanOf(at.y);
+        // Turned about the rag, which stays below the flame: to the side, and up by as much.
+        body.setLocalEulerAngles(0, 0, lean);
+        body.setLocalPosition(lean > 0 ? look.pivot : 0, lean > 0 ? look.pivot : 0, 0);
+      }
+      if (!lit) return;
+      const flames = views.flames;
+      if (flames) {
+        const stretch = flameStretch(now);
+        for (let i = 0; i < look.tongues.length; i++) {
+          const tongue = look.tongues[i];
+          if (tongue) flames.add(tongue, at, linear, stretch, share, firstTongue + i);
+        }
+      }
+      const specks = views.specks;
+      if (specks) addSpecks(specks, at, seconds, share);
+    },
+  };
 }
+
+export interface LightOptions {
+  readonly shadows: Atmosphere['shadows'];
+  /** Asked every frame, for the debug panel switches effects while the game runs. */
+  readonly isOn: (name: Switch) => boolean;
+}
+
+const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
 
 /**
  * Builds the lights of the room, whose solid boxes are `boxes`. Returns a function that brings them
@@ -119,21 +291,62 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
+  { shadows, isOn }: LightOptions,
 ): (part: number) => void {
   const materials = createMaterials();
+  const cap = createCapMesh(app.graphicsDevice);
   // The simulated lights are those of the room, in its order.
-  const followers = room.lights.map((light, index) => {
+  let tongues = 0;
+  const all = room.lights.map((light, index) => {
     const simulated = duel.sim.lights[index];
     if (!simulated) throw new Error(`The simulation has no light ${String(index)}`);
-    return addLight(app, simulated, lookOf(light, simulated.source, boxes), materials);
+    const look = lookOf(light, simulated.source, boxes);
+    const first = tongues;
+    // Counted whether they burn or not, so that a flame stays the same when another goes out.
+    tongues += look.tongues.length;
+    return addLight(app, simulated, index, look, materials, cap, first);
   });
+  const flames = createFlameView(app, tongues);
+  const specks = createSpeckView(
+    app,
+    sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))),
+  );
+
+  const budget = createShadowBudget(shadows);
+  const player = playerOf(room);
+  const watched = cameraPlace(room).target;
+  // By the tick and not by the frame, so that the same tick always has the same shadows.
+  const choose = (): void => {
+    const { lights, characters } = duel.sim;
+    const from = player === undefined ? watched : characters[player]?.position;
+    budget.step(lights, from ?? watched, player ?? null);
+  };
+  duel.listen({
+    ticked: choose,
+    restarted: () => {
+      budget.restart();
+      choose();
+    },
+  });
+  choose();
+
   const at: Place = { x: 0, y: 0, z: 0 };
+  const views: Views = { flames, specks };
   return (part) => {
+    views.flames = isOn('flames') ? flames : null;
+    views.specks = isOn('specks') ? specks : null;
     // Read each time, for a restart brings new lights.
-    const { lights } = duel.sim;
-    for (let index = 0; index < followers.length; index++) {
+    const { lights, tick } = duel.sim;
+    const seconds = Math.max(0, tick - 1 + part) / TICKS_PER_SECOND;
+    flames.begin(seconds);
+    specks.begin();
+    for (let index = 0; index < all.length; index++) {
       const light = lights[index];
-      if (light) followers[index]?.(light, duel.lightBetween(index, part, at));
+      if (!light) continue;
+      duel.lightBetween(index, part, at);
+      all[index]?.follow(light, at, seconds, budget.strengthOf(index), views);
     }
+    flames.end();
+    specks.end();
   };
 }

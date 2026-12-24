@@ -7,7 +7,7 @@ import type { Duel } from '../duel';
 import type { Fadeable } from '../render/wall-fade';
 import { boxesOf } from '../world/pieces';
 import { addBoxes } from './boxes';
-import { buildLights } from './lights';
+import { buildLights, type LightOptions } from './lights';
 import { buildPieces, fadeable } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
 
@@ -22,13 +22,18 @@ export interface BuiltRoom {
 }
 
 /** Loads and builds the room with its lights. */
-export async function buildRoom(app: pc.AppBase, room: Room, duel: Duel): Promise<BuiltRoom> {
+export async function buildRoom(
+  app: pc.AppBase,
+  room: Room,
+  duel: Duel,
+  options: LightOptions,
+): Promise<BuiltRoom> {
   const boxes = boxesOf(room, PIECES);
   const stone = addBoxes(app, boxes);
   const pieces = await buildPieces(app, createAssets(app), room);
   addShadowProxies(app, boxes);
   return {
-    followLights: buildLights(app, room, boxes, duel),
+    followLights: buildLights(app, room, boxes, duel, options),
     walls: [...stone, ...fadeable(room, pieces)],
   };
 }

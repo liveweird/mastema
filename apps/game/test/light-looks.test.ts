@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { type LightLook, lookOf } from '../src/scene/light-looks';
+import { capGeometry } from '../src/scene/cap';
+import { leanOf, type LightLook, lookOf } from '../src/scene/light-looks';
 
 const lights = Object.values(ROOMS).flatMap((room) =>
   room.lights.map((light) => ({
@@ -29,6 +30,7 @@ describe('what each light is drawn as', () => {
     'has flames exactly when it burns: $light.source in $room',
     ({ source, look }) => {
       expect(look.tongues.length > 0).toBe(source.drawnAs === 'flame');
+      expect(look.embers !== null).toBe(source.drawnAs === 'flame');
     },
   );
 
@@ -60,7 +62,13 @@ describe('what each light is drawn as', () => {
   });
 
   it('is light alone for a shaft', () => {
-    expect(lookAt('shaft').look).toEqual({ yaw: 0, pieces: [], tongues: [] });
+    expect(lookAt('shaft').look).toEqual({
+      yaw: 0,
+      pieces: [],
+      tongues: [],
+      embers: null,
+      pivot: null,
+    });
   });
 
   it.each(['fungus', 'rune'])('glows by itself and stands on the floor: %s', (kind) => {
@@ -129,11 +137,13 @@ describe('what each light is drawn as', () => {
     const held = moved(kind, { x: 0, y: 1.6, z: 0 }, [boxAt(0, 0, top, 1)]);
 
     expect(held.look.pieces.length).toBeGreaterThan(0);
-    for (const { at, size } of held.look.pieces) {
-      // The embers lie in the top of the holder, and rise out of it.
+    for (const { at } of held.look.pieces) {
+      // The coals lie in the top of the holder.
       expect(Math.abs(held.height + at.y - top)).toBeLessThanOrEqual(0.1);
-      expect(held.height + at.y + size.y / 2).toBeGreaterThan(top + 0.05);
     }
+    // They rise out of it as a heap.
+    const highest = Math.max(...held.look.pieces.map(({ at, size }) => at.y + size.y / 2));
+    expect(held.height + highest).toBeGreaterThan(top + 0.05);
     for (const foot of feetOf(held)) {
       expect(foot).toBeGreaterThan(top - 0.1);
       expect(foot).toBeLessThan(top + 0.1);
@@ -240,5 +250,86 @@ describe('what each light is drawn as', () => {
     const backs = look.pieces.map(({ at, size }) => at.z - size.z / 2);
     expect(Math.min(...backs)).toBeLessThan(-0.1);
     expect(Math.max(...look.pieces.map(({ at }) => at.z))).toBeGreaterThan(-0.1);
+  });
+
+  it.each([
+    ['torch', 'charred'],
+    ['brazier', 'ash'],
+    ['pyre', 'ash'],
+  ])('shows a %s that is out as %s', (kind, dead) => {
+    const { pieces } = lookAt(kind).look;
+
+    expect(pieces.some(({ out }) => out === dead)).toBe(true);
+    // What glows in a fire is dead when it is out.
+    for (const { glow, out } of pieces) if (glow > 0) expect(out).toBe(dead);
+  });
+
+  it('throws its embers up over the flame, not beside it', () => {
+    for (const { look } of lights) {
+      const [flame] = look.tongues;
+      if (!flame || !look.embers) continue;
+      const { radius, from, to } = look.embers.space;
+      expect(radius).toBeGreaterThan(flame.width / 2);
+      expect(radius).toBeLessThan(2 * flame.height);
+      expect(from).toBeLessThan(flame.at.y + flame.height / 2);
+      expect(to).toBeGreaterThan(flame.at.y + flame.height / 2);
+    }
+  });
+});
+
+describe('a torch that was let fall', () => {
+  const torch = lights.find(({ light }) => light.source === 'torch');
+  if (!torch) throw new Error('There is no torch');
+  const { pieces, pivot } = lookOf({ ...torch.light, mount: 'hand' }, torch.source, []);
+
+  /** The lowest point of the torch over the floor, with its light at a height. */
+  function lowest(height: number): number {
+    const lean = (leanOf(height) * Math.PI) / 180;
+    return Math.min(
+      ...pieces.map(({ at, size }) => {
+        const middle = (pivot ?? 0) + Math.cos(lean) * (at.y - (pivot ?? 0));
+        return height + middle - (Math.cos(lean) * size.y + Math.sin(lean) * size.x) / 2;
+      }),
+    );
+  }
+
+  it('lies on the floor and does not reach through it', () => {
+    // 0.3 m is where the simulation leaves the light of one who has fallen (docs/design/light.md).
+    expect(lowest(0.3)).toBeGreaterThan(-0.02);
+    expect(lowest(0.3)).toBeLessThan(0.05);
+  });
+
+  it('is upright in the hand', () => {
+    expect(leanOf(1.5)).toBe(0);
+    expect(lowest(1.5)).toBeCloseTo(1.5 - 0.47, 9);
+  });
+
+  it('does not turn in a holder', () => {
+    for (const { light, look } of lights) if (light.mount !== 'hand') expect(look.pivot).toBeNull();
+  });
+});
+
+describe('the cap of a mushroom', () => {
+  const { positions, normals, glows, indices } = capGeometry();
+
+  it('is 1 m wide, round and looks outwards', () => {
+    expect(Math.max(...positions)).toBeCloseTo(0.5, 1);
+    for (let i = 0; i < glows.length; i++) {
+      const [x = 0, , z = 0] = positions.slice(3 * i, 3 * i + 3);
+      const [nx = 0, ny = 0, nz = 0] = normals.slice(3 * i, 3 * i + 3);
+      expect(Math.hypot(nx, ny, nz)).toBeCloseTo(1, 9);
+      // Under the cap the gills face down, and its rim and its top face away from the stalk.
+      if (ny >= 0) expect(nx * x + nz * z).toBeGreaterThanOrEqual(-1e-9);
+    }
+    expect(Math.max(...indices)).toBe(glows.length - 1);
+  });
+
+  it('glows from below, so that its top is no flat disc', () => {
+    const glowAt = (up: (y: number) => boolean): number[] =>
+      glows.filter((_, i) => up(positions[3 * i + 1] ?? 0));
+
+    expect(Math.min(...glowAt((y) => y < 0))).toBeGreaterThan(
+      3 * Math.max(...glowAt((y) => y > 0.3)),
+    );
   });
 });

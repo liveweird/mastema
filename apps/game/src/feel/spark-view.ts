@@ -7,6 +7,12 @@ import { meshOf, setStrength, unlitMaterial } from '../render/flat';
 import { starGeometry } from './spark-geometry';
 import { SPARK_KINDS, SPARK_SLOTS, type SparkKind, type SparkShown, type Sparks } from './sparks';
 
+/**
+ * How far a spark is drawn before its place, towards the camera, in metres. So it shows over the
+ * bodies that it is struck between, and a pillar in front of them still hides it.
+ */
+const BEFORE = 1.2;
+
 /** The rays and the core of each kind: a parry is a sharp star, a block a dull puff, a break shards. */
 const SHAPES: Record<SparkKind, { readonly rays: number; readonly core: number }> = {
   parried: { rays: 8, core: 0.18 },
@@ -35,9 +41,7 @@ function addSlot(
   place: number,
 ): Slot {
   const material = unlitMaterial();
-  // It covers what is behind it rather than adding its light, to show on a body that flashes, and it
-  // shows over the bodies that it is struck between.
-  material.depthTest = false;
+  // It covers what is behind it rather than adding its light, to show on a body that flashes.
   paint(material, numbers);
   const entity = new pc.Entity(`spark-${kind}`);
   const instance = new pc.MeshInstance(mesh, material);
@@ -70,6 +74,7 @@ export function createSparkView(
       addSlot(app, mesh, numbers[kind], kind, place),
     );
   });
+  const toCamera = new pc.Vec3();
   const shown: SparkShown = { x: 0, y: 0, z: 0, size: 0, alpha: 0, turn: 0 };
   const draw = (part: number): void => {
     for (let i = 0; i < slots.length; i++) {
@@ -78,7 +83,12 @@ export function createSparkView(
       const { entity, material } = slot;
       entity.enabled = sparks.look(slot.kind, slot.place, part, shown);
       if (!entity.enabled) continue;
-      entity.setPosition(shown.x, shown.y, shown.z);
+      toCamera.copy(camera.getPosition());
+      toCamera.x -= shown.x;
+      toCamera.y -= shown.y;
+      toCamera.z -= shown.z;
+      toCamera.normalize().mulScalar(BEFORE);
+      entity.setPosition(shown.x + toCamera.x, shown.y + toCamera.y, shown.z + toCamera.z);
       entity.setRotation(camera.getRotation());
       entity.rotateLocal(0, 0, shown.turn);
       entity.setLocalScale(shown.size, shown.size, shown.size);

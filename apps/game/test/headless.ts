@@ -14,7 +14,7 @@ export function headlessApp(): pc.AppBase {
   } as never;
   const options = new pc.AppOptions();
   options.graphicsDevice = new pc.NullGraphicsDevice(canvas);
-  options.componentSystems = [pc.RenderComponentSystem];
+  options.componentSystems = [pc.RenderComponentSystem, pc.LightComponentSystem];
   const app = new pc.AppBase(canvas);
   app.init(options);
   return app;
