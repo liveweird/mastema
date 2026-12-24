@@ -99,7 +99,7 @@ A brain asks for a way when it walks to a place where it believes something is: 
 
 - **When.** Only on its turn, the tick on which it scores (`decideEvery`). Only if a wall stops the straight way, or it does not see the place and that is more than 3 m off.
 - **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m, when a wall has come between it and its waypoint, and at the end of a way that was cut short. That there is no way it takes for an answer until the place has moved.
-- **Walking it.** A waypoint is passed within 5 cm, or left out once the one after it is straight ahead. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
+- **Walking it.** A waypoint is passed within 5 cm, or left out once the one after it is straight ahead, or once it has to walk round a body that stands on it. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
 - **What it keeps.** The waypoints are plain numbers in its `Mind`, so the hash counts them.
 - **Without a way** it goes straight and steers, as it does where the paths were not built for its radius or the simulation was given no boxes.
 

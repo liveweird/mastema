@@ -132,6 +132,29 @@ export function pastBodies(
   return free;
 }
 
+/**
+ * Whether a body that it knows of covers a place, and it has come as near to that body as `near`
+ * metres from touching it: it will not get to that place.
+ */
+export function isTaken(
+  { own, others, foe }: View,
+  { x, z }: Readonly<{ x: number; z: number }>,
+  near: number,
+): boolean {
+  const { position } = own;
+  for (const other of others) {
+    if (other === foe || !inTouch(other.known)) continue;
+    const { place } = other.known;
+    const room = own.radius + other.radius;
+    const off = (place.x - x) * (place.x - x) + (place.z - z) * (place.z - z);
+    const away =
+      (place.x - position.x) * (place.x - position.x) +
+      (place.z - position.z) * (place.z - position.z);
+    if (off < room * room && away < (room + near) * (room + near)) return true;
+  }
+  return false;
+}
+
 /** Whole numbers of this size add up the same in any order. */
 const FINE = 1 << 30;
 

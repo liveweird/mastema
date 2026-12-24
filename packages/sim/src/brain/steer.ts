@@ -7,7 +7,7 @@ import { pastBodies } from './others';
 import type { View } from './view';
 
 /** How far ahead it looks for walls, in metres. */
-const AHEAD = 1.2;
+export const AHEAD = 1.2;
 /** How much clearance the simulation keeps, and so a brain has to reckon with, in metres. */
 const CLEARANCE = 0.01;
 /** The turns away from the straight way that it tries on one side, in degrees, the least first. */

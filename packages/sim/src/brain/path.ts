@@ -3,6 +3,8 @@
 // the same in words.
 import { secondsToTicks } from '../time';
 import { CLEARANCE, type SweepHit, type Waypoint, WAYPOINTS } from '../world-query';
+import { isTaken } from './others';
+import { AHEAD } from './steer';
 import type { View } from './view';
 
 /** The least time between two questions of one brain, in ticks. */
@@ -133,7 +135,8 @@ export function waypointTo(
   if (isTurn(view)) look(view, route, goal, seen);
   for (; route.next < route.count; route.next += 1) {
     const point = route.points[route.next];
-    if (point && apart(view.own.position, point) > REACHED) {
+    // One that a body stands on it leaves out as soon as it has to walk round that body.
+    if (point && apart(view.own.position, point) > REACHED && !isTaken(view, point, AHEAD)) {
       return isStraight(route, point) ? null : point;
     }
   }

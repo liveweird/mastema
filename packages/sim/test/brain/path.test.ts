@@ -245,7 +245,10 @@ describe('what it keeps of the way', () => {
 });
 
 /** A goblin at the origin and a Warrior far out of sight and earshot, in a world of these boxes. */
-function scene(boxes: readonly Box[], { withPaths = true } = {}): Sim {
+function scene(
+  boxes: readonly Box[],
+  { withPaths = true, ally }: { withPaths?: boolean; ally?: Waypoint } = {},
+): Sim {
   return createSim({
     seed: 1,
     world: new FakeWorld(boxes),
@@ -258,17 +261,25 @@ function scene(boxes: readonly Box[], { withPaths = true } = {}): Sim {
         ...placed({ stats: GOBLIN, skills: GOBLIN_SKILLS, control: 'brain' }),
         personality: PERSONALITY,
       },
+      // One of its own side, who stands where he is put.
+      ...(ally ? [placed({ stats: GOBLIN, ...ally })] : []),
     ],
   });
 }
 
 /** Makes character `id` believe that it heard character `about` at a place, and steps once. */
-function believing(sim: Sim, id: number, about: number, place: Waypoint): void {
+function believing(
+  sim: Sim,
+  id: number,
+  about: number,
+  place: Waypoint,
+  stage: 'searching' | 'alerted' = 'searching',
+): void {
   const { now, ring } = (sim as RunningSim).senses[id] ?? { now: [], ring: [] };
   for (const known of [now, ...ring]) {
     const at = { x: place.x, y: 0, z: place.z };
     Object.assign(known[about] ?? {}, {
-      stage: 'searching',
+      stage,
       sense: 'hearing',
       tick: sim.tick,
       place: at,
@@ -298,6 +309,41 @@ describe('one who walks to what it heard', () => {
   it('gets out of a cup that steering alone stays in', () => {
     expect(walksTo(scene(CUP, { withPaths: false }), BEYOND)).toBeNaN();
     expect(walksTo(scene(CUP), BEYOND)).toBeGreaterThan(0);
+  });
+
+  // The corner that it makes for first, and places round it.
+  it.each([
+    [0, 0],
+    [-0.4, 0],
+    [0.4, 0],
+    [0, 0.4],
+    [0, -0.4],
+    [-0.8, 0],
+    [0, 0.8],
+  ])('gets past an ally who stands %d, %d m from a corner of its way', (dx, dz) => {
+    const corner = { x: 1.625, z: 3.375 };
+    const sim = scene(WALL, { ally: { x: corner.x + dx, z: corner.z + dz } });
+    believing(sim, 1, 0, BEYOND);
+    for (let tick = 0; tick < EVERY; tick += 1) believing(sim, 1, 0, BEYOND);
+    expect(Math.abs(mindOf(sim, 1).route.points[0]?.z ?? 0)).toBe(corner.z);
+    const alone = walksTo(scene(WALL), BEYOND);
+
+    expect(walksTo(sim, BEYOND)).toBeLessThan(alone + 120);
+  });
+
+  it('goes by its way to an enemy too', () => {
+    const near = (sim: Sim): number => {
+      let least = Infinity;
+      for (let tick = 0; tick < 600; tick += 1) {
+        believing(sim, 1, 0, BEYOND, 'alerted');
+        const { x, z } = placeOf(sim);
+        least = Math.min(least, Math.hypot(x - BEYOND.x, z - BEYOND.z));
+      }
+      return least;
+    };
+
+    expect(near(scene(CUP, { withPaths: false }))).toBeGreaterThan(2.5);
+    expect(near(scene(CUP))).toBeLessThan(2.5);
   });
 
   it('lists the waypoints that it has yet to pass', () => {
