@@ -16,7 +16,16 @@ import {
 import { hears } from './hearing';
 import { sees, writeDoing } from './sight';
 
-export type { Awareness, Doing, Phase, Sense, Stage } from './awareness';
+export {
+  type Awareness,
+  copyAwareness,
+  createAwareness,
+  type Doing,
+  type Phase,
+  type RunningAwareness,
+  type Sense,
+  type Stage,
+} from './awareness';
 export { soundDistance } from './hearing';
 export { sightRange } from './sight';
 
@@ -150,18 +159,23 @@ export function hasNoticed(sim: Sim, observer: number, other: number): boolean {
 }
 
 /**
- * What `observer` knew of `other` its reaction ago: all that a brain may read. It is a copy. The
- * ring writes over its own record on the next tick, so a brain that kept that would see the present.
+ * What `observer` knew of `other` its reaction ago: all that a brain may read. It is a copy, written
+ * into `out`. The ring writes over its own record on the next tick, so a brain that kept that would
+ * see the present.
  */
-export function recall(sim: Sim, observer: number, other: number): Awareness {
+export function recall(
+  sim: Sim,
+  observer: number,
+  other: number,
+  out: RunningAwareness = createAwareness(),
+): Awareness {
   const { reaction, ring } = ofCharacter((sim as RunningSim).senses, observer);
   // Before there is that much past, slot 0 still holds what it started with.
   const tick = Math.max(0, sim.tick - reaction);
   const known = ring[tick % ring.length]?.[other];
   if (!known) throw new Error(`Character ${String(observer)} keeps nothing of ${String(other)}`);
-  const copy = createAwareness();
-  copyAwareness(known, copy);
-  return copy;
+  copyAwareness(known, out);
+  return out;
 }
 
 /** What the senses keep about a character now, as a copy, for the debug hook. */

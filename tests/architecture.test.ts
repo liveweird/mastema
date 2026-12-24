@@ -199,6 +199,144 @@ function filesOf(folder: string): { path: string; isLink: boolean }[] {
   });
 }
 
+/** The folder of the brains, inside packages/sim. */
+const BRAIN = 'src/brain/';
+/** What every file of a brain may import. None of it holds what another character does. */
+const BRAIN_MAY = ['@mastema/contracts', 'src/angles', 'src/rng', 'src/time', 'src/world-query'];
+/** Modules of which one file may use the types, and nothing that runs. */
+const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
+  'src/brain/dummy.ts': ['src/commands'],
+  // It copies its own body out of these, and names the record that `recall` fills in.
+  'src/brain/view.ts': ['src/characters', 'src/combat/actions', 'src/senses/awareness', 'src/sim'],
+};
+/** The one file that is handed the simulation, and what it may import besides. */
+const BRAIN_DOOR = 'src/brain/index.ts';
+const DOOR_MAY = ['src/characters', 'src/commands', 'src/senses', 'src/sim'];
+/** What it may ask the senses for. The rest of them tells of now. */
+const SENSES_MAY = ['recall', 'createAwareness', 'copyAwareness'];
+/**
+ * Every use that the door makes of the simulation, as it is written there. Each stands for one place
+ * in the file: a second one, even of the same form, needs a line of its own.
+ */
+const DOOR_READS = [
+  'sim.rules',
+  'sim.tick',
+  // To hand a brain what it knew one reaction ago.
+  'lookAtFoes(sim, id, view)',
+  'recall(sim, id, foe.id, recalled)',
+  'sim.tick',
+  // To hand each brain its own body.
+  'sim.brains.length',
+  'ofCharacter(sim.characters, id)',
+  'ofCharacter(sim.brains, id)',
+  'sim.views[id]',
+  'ofCharacter(sim.combat, id)',
+  // To describe what a brain keeps.
+  'ofCharacter((sim as RunningSim).brains, character)',
+];
+/** The types of the simulation. Whatever has one of them has to be called `sim`. */
+const SIM_TYPES = ['Sim', 'RunningSim'];
+
+/** The names that an import takes, or `*`; each with whether it is only a type. */
+function namesOf({
+  importClause: clause,
+}: ts.ImportDeclaration): { name: string; type: boolean }[] {
+  if (!clause) return [{ name: '*', type: false }];
+  const typed = clause.phaseModifier === ts.SyntaxKind.TypeKeyword;
+  const bindings = clause.namedBindings;
+  if (clause.name || !bindings || ts.isNamespaceImport(bindings))
+    return [{ name: '*', type: typed }];
+  return bindings.elements.map(({ isTypeOnly, name, propertyName }) => ({
+    name: (propertyName ?? name).text,
+    type: typed || isTypeOnly,
+  }));
+}
+
+/** Whether `outer` only reaches further into `inner`, casts it or hands it to a function. */
+function goesOn(outer: ts.Node, inner: ts.Node): boolean {
+  if (ts.isCallExpression(outer)) return true;
+  return (
+    (ts.isParenthesizedExpression(outer) ||
+      ts.isAsExpression(outer) ||
+      ts.isPropertyAccessExpression(outer) ||
+      ts.isElementAccessExpression(outer)) &&
+    outer.expression === inner
+  );
+}
+
+/**
+ * Every use of the simulation in a file: each `sim`, with all that is done to it at once. One that is
+ * put under another name is a plain `sim` here, and so is on no list.
+ */
+function simReads(file: ts.SourceFile): string[] {
+  const found: string[] = [];
+  const isName = (node: ts.Node) => ts.isParameter(node.parent) && node.parent.name === node;
+  const visit = (node: ts.Node) => {
+    if (ts.isIdentifier(node) && node.text === 'sim' && !isName(node)) {
+      let use: ts.Node = node;
+      while (goesOn(use.parent, use)) use = use.parent;
+      found.push(use.getText(file).replace(/\s+/g, ' '));
+    } else if (ts.isTypeReferenceNode(node) && SIM_TYPES.includes(node.typeName.getText(file))) {
+      const { parent } = node;
+      const named = ts.isParameter(parent) ? parent.name : undefined;
+      const cast = ts.isAsExpression(parent) ? parent.expression : undefined;
+      if ((named ?? cast)?.getText(file) !== 'sim') found.push(parent.getText(file));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
+
+/** The uses beyond those listed, each line of the list standing for one. */
+function beyond(reads: readonly string[], listed: readonly string[]): string[] {
+  const left = [...listed];
+  return reads.filter((read) => {
+    const place = left.indexOf(read);
+    if (place >= 0) left.splice(place, 1);
+    return place < 0;
+  });
+}
+
+/**
+ * What lets a brain know more than its senses told it one reaction ago. `path` starts at the folder
+ * of packages/sim, and files outside the brain's folder have no such problem.
+ */
+function brainProblems(path: string, text: string): string[] {
+  if (!path.startsWith(BRAIN)) return [];
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const isDoor = path === BRAIN_DOOR;
+  const problems: string[] = [];
+  const modules = file.statements.filter(
+    (node) => ts.isImportDeclaration(node) || ts.isExportDeclaration(node),
+  );
+  for (const node of modules) {
+    if (!node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) continue;
+    const { text: specifier } = node.moduleSpecifier;
+    const target = specifier.startsWith('.')
+      ? posix.join(posix.dirname(path), specifier).replace(/\/index$/, '')
+      : specifier;
+    // The door is not for the files behind it: they would reach the simulation through it.
+    if (target === 'src/brain') problems.push(`${path}: imports its own door`);
+    if (target.startsWith(BRAIN) || target === 'src/brain' || BRAIN_MAY.includes(target)) continue;
+    const names = ts.isImportDeclaration(node)
+      ? namesOf(node)
+      : [{ name: '*', type: node.isTypeOnly }];
+    for (const { name, type } of names) {
+      const allowed =
+        (type && BRAIN_TYPES[path]?.includes(target)) ||
+        (isDoor &&
+          DOOR_MAY.includes(target) &&
+          (type || target !== 'src/senses' || SENSES_MAY.includes(name)));
+      if (!allowed) problems.push(`${path}: takes ${name} from '${specifier}'`);
+    }
+  }
+  for (const read of beyond(simReads(file), isDoor ? DOOR_READS : [])) {
+    problems.push(`${path}: reads ${read}`);
+  }
+  return problems;
+}
+
 const packages = readdirSync(packagesRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
@@ -229,6 +367,93 @@ describe('the boundary of the packages', () => {
     expect(folderProblems(contractsRoot, 'src')).toEqual([]);
     expect(manifestProblems(readManifest(contractsRoot))).toEqual([]);
     expect(compilerProblems(readCompilerConfig(contractsRoot), contractsRoot)).toEqual([]);
+  });
+});
+
+describe('the boundary of the brains', () => {
+  const folder = join(packagesRoot, 'sim');
+  const files = filesOf(join(folder, BRAIN)).map(({ path }) => ({
+    path: relative(folder, path).split(sep).join('/'),
+    text: readFileSync(path, 'utf8'),
+  }));
+
+  it('lets a brain learn of others through `recall` alone', () => {
+    expect(files.map(({ path }) => path)).toContain(BRAIN_DOOR);
+    expect(files.flatMap(({ path, text }) => brainProblems(path, text))).toEqual([]);
+  });
+
+  it('finds every way in which the door reads the simulation', () => {
+    const door = files.find(({ path }) => path === BRAIN_DOOR);
+    const file = ts.createSourceFile(BRAIN_DOOR, door?.text ?? '', ts.ScriptTarget.Latest, true);
+
+    // A use that is no longer there would leave the list too wide.
+    expect(simReads(file).sort()).toEqual([...DOOR_READS].sort());
+  });
+
+  // The rule proves on samples that it can fail.
+  it.each([
+    ['the senses of now', "import { hasNoticed } from '../senses';"],
+    ['combat', "import { actionOf } from '../combat';"],
+    ['the lights', "import { lightLevelAt } from '../light';"],
+    ['the simulation', "import { step } from '../sim';"],
+    ['the type of the simulation', "import type { Sim } from '../sim';"],
+    ['everything of the senses', "import * as senses from '../senses';"],
+    ['a re-export', "export { recall } from '../senses';"],
+    ['its own door', "import { stepBrains } from './index';"],
+    ['its own door by its folder', "import { stepBrains } from '.';"],
+    ['the state of the characters', 'const others = (sim) => sim.characters.length;'],
+  ])('catches %s in a file behind the door', (_what, text) => {
+    expect(brainProblems('src/brain/decide.ts', text)).toHaveLength(1);
+  });
+
+  it.each([
+    ['the senses of now', "import { hasNoticed } from '../senses';"],
+    ['combat', "import { actionOf } from '../combat';"],
+    ['another by its place', 'const foe = sim.characters[1];'],
+    ['another through a helper', 'const foe = ofCharacter(sim.characters, foeId);'],
+    ['the fight of another', 'const foe = ofCharacter(sim.combat, foeId);'],
+    ['what a cast hides', 'const foe = (sim as RunningSim).characters.at(0);'],
+    ['what is taken apart', 'const { characters } = sim;'],
+    ['what is renamed', 'const { characters: others } = sim as RunningSim;'],
+    ['a name in quotes', "const all = sim['characters'];"],
+    ['the events', 'for (const event of sim.events) notice(event);'],
+    ['the senses of all', 'const all = sim.senses;'],
+    ['the simulation handed on', 'decide(sim, view);'],
+    ['another name for it', 'const all = sim; const at = all.characters[1]?.position;'],
+    ['another name given later', 'let all; all = sim; look(all.characters);'],
+    ['a record that holds it', 'const held = { sim }; look(held);'],
+    ['another name as a parameter', 'const look = (all: RunningSim) => all.characters.length;'],
+    [
+      'a loop over all',
+      'for (const other of sim.characters) if (other.id !== id) look(other.position);',
+    ],
+    [
+      'a listed use made twice',
+      'for (const id of [1, 2]) ofCharacter(sim.combat, id); ofCharacter(sim.combat, id);',
+    ],
+  ])('catches %s in the door itself', (_what, text) => {
+    expect(brainProblems(BRAIN_DOOR, text)).toHaveLength(1);
+  });
+
+  it('catches a function where only a type may come from', () => {
+    const text = "import { createCharacter, type SimCharacter } from '../characters';";
+
+    expect(brainProblems('src/brain/view.ts', text)).toEqual([
+      "src/brain/view.ts: takes createCharacter from '../characters'",
+    ]);
+  });
+
+  it('lets through what a brain may use', () => {
+    const text = [
+      "import type { Skill } from '@mastema/contracts';",
+      "import { cosDegrees } from '../angles';",
+      "import type { Rng } from '../rng';",
+      "import type { IWorldQuery } from '../world-query';",
+      "import type { View } from './view';",
+    ].join('\n');
+
+    expect(brainProblems('src/brain/decide.ts', text)).toEqual([]);
+    expect(brainProblems('src/senses/index.ts', "import { step } from '../sim';")).toEqual([]);
   });
 });
 

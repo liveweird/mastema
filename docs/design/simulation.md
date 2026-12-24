@@ -36,7 +36,7 @@ Each character gets its own copy of its numbers, so that wounds and effects can 
 
 So a guard raised or a dodge started on the tick of a hit still counts.
 
-Steps 3, 5, 7 and 9 to 11 are in `brain/`, `combat/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7, 10 and 11, [light](light.md) those of step 8, and [senses](senses.md) those of step 9. Until slice 7 only the training dummy has a brain. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
+Steps 3, 5, 7 and 9 to 11 are in `brain/`, `combat/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7, 10 and 11, [light](light.md) those of step 8, and [senses](senses.md) those of step 9. [The brain](ai.md) has step 3. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
 
 ## Commands
 

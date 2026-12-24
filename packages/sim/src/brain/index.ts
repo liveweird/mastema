@@ -1,35 +1,162 @@
-// What decides the commands of a character that no player controls. So far only the training
-// dummy gives any; slice 7 fills in the brain that scores its options.
+// What decides the commands of a character that no player controls. This file is the one door of the
+// folder to the simulation: it hands each brain its view and turns what it wants into commands.
 import { ofCharacter, type SimCharacter } from '../characters';
 import type { Command } from '../commands';
 import { createRng, type Rng, SEED_RANGE } from '../rng';
-import type { RunningSim, Sim } from '../sim';
+import { copyAwareness, createAwareness, recall } from '../senses';
+import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
+import type { IWorldQuery } from '../world-query';
+import { createOrders, decide, type Orders } from './decide';
 import { dummyCommand } from './dummy';
+import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
+import { createView, lookAtSelf, matters, measure, type View } from './view';
+
+export type { Option } from './mind';
+export type { View } from './view';
 
 /** What one character's brain keeps. */
 export interface Brain {
   /** Its own generator: what one brain draws never changes what another does. */
   readonly rng: Rng;
+  /** `null` for a dummy, which keeps nothing. */
+  readonly mind: Mind | null;
 }
 
 /** A brain for each character, whoever controls it, seeded in the order of the characters. */
 export function createBrains(characters: readonly SimCharacter[], seed: number): Brain[] {
   const seeds = createRng(seed);
-  return characters.map(() => ({ rng: createRng(seeds.next() * SEED_RANGE) }));
+  return characters.map(({ personality }) => ({
+    rng: createRng(seeds.next() * SEED_RANGE),
+    mind: personality.brain === 'utility' ? createMind() : null,
+  }));
 }
 
-/** Adds to `orders` the commands of the brains for this tick. */
-export function stepBrains(sim: RunningSim, orders: Command[]): void {
-  for (const { id, control, dead, personality, skills } of sim.characters) {
-    if (control !== 'brain' || dead || personality.brain !== 'dummy') continue;
-    const every = secondsToTicks(personality.everySeconds);
-    const order = dummyCommand(sim.tick, every, id, skills);
-    if (order) orders.push(order);
+/** What each brain is handed: its enemies are fixed here, once, for nobody joins a run. */
+export function createViews(
+  characters: readonly SimCharacter[],
+  world: IWorldQuery,
+  rules: SimRules | undefined,
+): (View | null)[] {
+  return characters.map((self) => {
+    const { personality, stats } = self;
+    if (personality.brain !== 'utility' || !rules) return null;
+    const enemies = characters.filter((other) => other.stats.side !== stats.side);
+    return createView(self, enemies, personality, rules, world, createAwareness());
+  });
+}
+
+// Scratch, made once so that a tick allocates nothing but the commands that change something.
+const orders = createOrders();
+const recalled = createAwareness();
+
+/** Writes what the character knew one reaction ago of the enemy that matters most to it. */
+function lookAtFoes(sim: RunningSim, id: number, view: View): void {
+  view.foe = null;
+  for (const foe of view.foes) {
+    recall(sim, id, foe.id, recalled);
+    if (view.foe && !matters(view.own, recalled, view.known)) continue;
+    view.foe = foe;
+    copyAwareness(recalled, view.known);
+  }
+  // What was written at the end of a tick can be read on the next at the soonest.
+  view.seenAt = Math.max(0, sim.tick - Math.max(1, secondsToTicks(view.personality.reaction)));
+  measure(view);
+}
+
+/** Two ways that differ by less than this are the same. */
+const SAME_WAY = 1e-12;
+
+/** Gives the commands for what a brain wants and does not already have. */
+function command({ id, intent }: SimCharacter, wants: Orders, into: Command[]): void {
+  const { move, pace, aims, aim, guard, use, dodge } = wants;
+  const stands = move.x === 0 && move.z === 0;
+  // The intent holds the way made a unit vector once more, which may change its last bit.
+  const turns =
+    Math.abs(move.x - intent.move.x) > SAME_WAY || Math.abs(move.z - intent.move.z) > SAME_WAY;
+  if (turns || (!stands && pace !== intent.pace)) {
+    into.push({ kind: 'move', character: id, x: move.x, z: move.z, pace });
+  }
+  if (aims && !(intent.aiming && aim.x === intent.aim.x && aim.z === intent.aim.z)) {
+    into.push({ kind: 'aim', character: id, x: aim.x, z: aim.z });
+  }
+  if (guard !== intent.guard) into.push({ kind: 'guard', character: id, up: guard });
+  if (use !== '') into.push({ kind: 'use', character: id, skill: use });
+  if (dodge) into.push({ kind: 'dodge', character: id });
+}
+
+/** Adds to `into` the commands of the brains for this tick. */
+export function stepBrains(sim: RunningSim, into: Command[]): void {
+  const rules = sim.rules;
+  if (!rules) return;
+  const tick = sim.tick;
+  for (let id = 0; id < sim.brains.length; id += 1) {
+    const self = ofCharacter(sim.characters, id);
+    const { control, dead, personality, skills } = self;
+    if (control !== 'brain' || dead) continue;
+    if (personality.brain === 'dummy') {
+      const every = secondsToTicks(personality.everySeconds);
+      const order = dummyCommand(tick, every, id, skills);
+      if (order) into.push(order);
+      continue;
+    }
+    const { rng, mind } = ofCharacter(sim.brains, id);
+    const view = sim.views[id];
+    if (!mind || !view) continue;
+    lookAtFoes(sim, id, view);
+    const fighter = ofCharacter(sim.combat, id);
+    lookAtSelf(view, self, fighter, rules, tick);
+    decide(view, mind, rng, id, orders);
+    command(self, orders, into);
   }
 }
 
-/** What a brain keeps about its character, for the debug hook. */
-export function describeBrain(sim: Sim, character: number): { random: number } {
-  return { random: ofCharacter((sim as RunningSim).brains, character).rng.state() };
+/** What a brain that scores its options has decided, and what it decided by. */
+export interface Decision {
+  /** The stage of its awareness as it knows it: one reaction late. */
+  readonly stage: Mind['stage'];
+  readonly foe: number;
+  /** What it does; `none` while it does not fight. */
+  readonly option: Mind['option'];
+  /** The tick on which it chose that, and the reason in words. */
+  readonly chosenAt: number;
+  readonly why: string;
+  /** Every option with its score and the reason for it. */
+  readonly scores: Readonly<Record<Option, Readonly<Scored>>>;
+  /** The guard or the dodge it has planned for a blow. */
+  readonly answer: Readonly<Answer>;
+  /** Whether it lets the blow that is coming pass, by a lapse. */
+  readonly lapsed: boolean;
+  /** How many of its attacks in a row have failed. */
+  readonly foiled: number;
+  readonly resting: boolean;
+}
+
+/** What a brain keeps about its character, as a copy, for the debug hook and the overlay. */
+export function describeBrain(
+  sim: Sim,
+  character: number,
+): { random: number; decision: Decision | null } {
+  const { rng, mind } = ofCharacter((sim as RunningSim).brains, character);
+  if (!mind) return { random: rng.state(), decision: null };
+  const { stage, foe, option, chosenAt, why, scores, answer, lapsed, foiled, resting } = mind;
+  const copied = Object.fromEntries(OPTIONS.map((name) => [name, { ...scores[name] }])) as Record<
+    Option,
+    Scored
+  >;
+  return {
+    random: rng.state(),
+    decision: {
+      stage,
+      foe,
+      option,
+      chosenAt,
+      why,
+      scores: copied,
+      answer: { ...answer },
+      lapsed,
+      foiled,
+      resting,
+    },
+  };
 }

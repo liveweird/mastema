@@ -1,0 +1,265 @@
+// What a brain is handed: its own body, what its senses showed one reaction ago, and what every
+// fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
+// words.
+import type { Skill, UtilityPersonality } from '@mastema/contracts';
+
+import { unitOf } from '../angles';
+import type { SimCharacter } from '../characters';
+import type { Fighter } from '../combat/actions';
+import type { Awareness, RunningAwareness } from '../senses/awareness';
+import type { SimRules } from '../sim';
+import { secondsToTicks, TICKS_PER_SECOND } from '../time';
+import type { IWorldQuery, Point } from '../world-query';
+
+export type { Awareness } from '../senses/awareness';
+
+/** A skill as a brain reckons with it. Times are in ticks. */
+export interface Move {
+  readonly id: string;
+  /** Its place among the skills of its owner. */
+  readonly place: number;
+  readonly windup: number;
+  /** From the start to commitment. */
+  readonly commit: number;
+  readonly active: number;
+  readonly recovery: number;
+  /** From the middle of its owner to the furthest it can hit, without its leap. */
+  readonly reach: number;
+  readonly leap: number;
+  /** How far its owner can walk in a tick of it. */
+  readonly creep: number;
+  readonly energy: number;
+  readonly damage: number;
+  readonly guardCost: number;
+  readonly stagger: number;
+  readonly interrupts: boolean;
+}
+
+/** What is known of a fighter before the fight: its kind, not what it does. */
+export interface Kind {
+  readonly radius: number;
+  /** Half the angle that its guard covers, in degrees. */
+  readonly guardHalf: number;
+  readonly moves: readonly Move[];
+}
+
+/** An enemy: who it is, and its kind. */
+export interface Foe extends Kind {
+  readonly id: number;
+}
+
+/** The rules that a brain reckons with, in ticks. */
+export interface Lore {
+  /** How long it only looks at what it has noticed before it goes there. */
+  readonly investigateAfter: number;
+  /** For how long after its guard came down nobody can parry again. */
+  readonly rearm: number;
+  /** How long a parry, or a broken guard, staggers. */
+  readonly longStagger: number;
+  readonly feintEnergy: number;
+}
+
+/** A brain's own body. It knows this as it is now. */
+export interface Own extends Kind {
+  readonly height: number;
+  readonly position: Point;
+  readonly facing: { readonly x: number; readonly z: number };
+  /** What is left of its health and energy, as shares. */
+  health: number;
+  stamina: number;
+  /** What is left of its energy, as a number. */
+  energy: number;
+  readonly mostEnergy: number;
+  /** How far it walks, and how far it runs, in a tick. */
+  readonly walk: number;
+  readonly run: number;
+  action: Fighter['action'];
+  committed: boolean;
+  /** The tick on which its attack is committed. */
+  commitsAt: number;
+  /** The first tick of the recovery of its attack. */
+  recoversAt: number;
+  /** Whether it is free and no guard holds it: what it asks for begins at once. */
+  ready: boolean;
+  guardUp: boolean;
+  /** The first tick on which a guard raised by a new press would open a parry window. */
+  armedAt: number;
+  /** Whether its last attack has struck the enemy it attends to. */
+  struck: boolean;
+  /** For each of its skills, by its place, the tick from which it can be used again. */
+  readyAt: readonly number[];
+  readonly guardFactor: number;
+  readonly dodgeEnergy: number;
+  readonly dodgeDistance: number;
+}
+
+/** All that a decision is made from. It is written over on every tick. */
+export interface View {
+  tick: number;
+  /** The tick that what it knows of others is from. */
+  seenAt: number;
+  readonly personality: UtilityPersonality;
+  readonly lore: Lore;
+  /** What stands in the way. It holds no characters. */
+  world: IWorldQuery;
+  readonly own: Own;
+  /** Where it was put, and goes back to. */
+  readonly post: Point;
+  readonly foes: readonly Foe[];
+  /** The enemy it attends to, or `null` when it has none, and what it knew of it one reaction ago. */
+  foe: Foe | null;
+  readonly known: RunningAwareness;
+  /** The way from its own body to where it last knew that enemy: how far, and a unit vector. */
+  distance: number;
+  readonly towards: { x: number; z: number };
+}
+
+function reachOf({ aim }: Skill): number {
+  return aim.kind === 'circle' ? aim.range + aim.radius : aim.reach;
+}
+
+function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
+  return {
+    radius: stats.radius,
+    guardHalf: stats.guard.arc / 2,
+    moves: skills.map((skill, place) => {
+      const windup = secondsToTicks(skill.windup);
+      return {
+        id: skill.id,
+        place,
+        windup,
+        commit: Math.round(combat.commitmentShare * windup),
+        active: secondsToTicks(skill.active),
+        recovery: secondsToTicks(skill.recovery),
+        reach: reachOf(skill),
+        leap: skill.leap,
+        creep: (skill.walkShare * stats.speed.walk) / TICKS_PER_SECOND,
+        energy: skill.energy,
+        damage: skill.damage,
+        guardCost: skill.guardCost,
+        stagger: secondsToTicks(skill.stagger),
+        interrupts: skill.interrupts,
+      };
+    }),
+  };
+}
+
+function loreOf({ combat, senses }: SimRules): Lore {
+  return {
+    investigateAfter: secondsToTicks(senses.investigateAfter),
+    rearm: secondsToTicks(combat.parry.rearm),
+    longStagger: Math.min(
+      secondsToTicks(combat.parry.stagger),
+      secondsToTicks(combat.guard.breakStagger),
+    ),
+    feintEnergy: combat.feint.energy,
+  };
+}
+
+/** What a brain keeps of what does not change, made when the run is. */
+export function createView(
+  self: SimCharacter,
+  enemies: readonly SimCharacter[],
+  personality: UtilityPersonality,
+  rules: SimRules,
+  world: IWorldQuery,
+  known: RunningAwareness,
+): View {
+  const { stats, position, facing } = self;
+  return {
+    tick: 0,
+    seenAt: 0,
+    personality,
+    lore: loreOf(rules),
+    world,
+    own: {
+      ...kindOf(self, rules),
+      height: stats.height,
+      position,
+      facing,
+      health: 1,
+      stamina: 1,
+      energy: stats.energy,
+      mostEnergy: stats.energy,
+      walk: stats.speed.walk / TICKS_PER_SECOND,
+      run: stats.speed.run / TICKS_PER_SECOND,
+      action: 'free',
+      committed: false,
+      commitsAt: 0,
+      recoversAt: 0,
+      ready: true,
+      guardUp: false,
+      armedAt: 0,
+      struck: false,
+      readyAt: [],
+      guardFactor: stats.guard.costFactor,
+      dodgeEnergy: stats.dodge.energy,
+      dodgeDistance: stats.dodge.distance,
+    },
+    post: { x: position.x, y: position.y, z: position.z },
+    foes: enemies.map((enemy) => ({ ...kindOf(enemy, rules), id: enemy.id })),
+    foe: null,
+    known,
+    distance: 0,
+    towards: { x: 0, z: 0 },
+  };
+}
+
+/** Writes its own body, as it is now. */
+export function lookAtSelf(
+  view: View,
+  self: SimCharacter,
+  fighter: Readonly<Fighter>,
+  { combat }: SimRules,
+  tick: number,
+): void {
+  const { own } = view;
+  const { guard } = fighter;
+  // What ends on this tick is over before anything is begun.
+  const busy = fighter.action !== 'free' && tick < fighter.until;
+  view.tick = tick;
+  own.health = fighter.health / self.stats.health;
+  own.energy = fighter.energy;
+  own.stamina = own.mostEnergy > 0 ? fighter.energy / own.mostEnergy : 0;
+  own.action = busy ? fighter.action : 'free';
+  // Nor can what is committed on this tick still be dropped on it.
+  own.committed =
+    busy && (fighter.committed || (fighter.action === 'attack' && tick >= fighter.commitsAt));
+  own.commitsAt = fighter.commitsAt;
+  own.recoversAt = fighter.recoversAt;
+  const mayLower = guard.since + secondsToTicks(combat.guard.atLeast);
+  own.ready = !busy && !(guard.up && tick < mayLower);
+  own.guardUp = guard.up;
+  // One that is still up has yet to come down.
+  own.armedAt = guard.up ? Math.max(tick, mayLower) + view.lore.rearm : guard.armedAt;
+  own.struck = view.foe !== null && fighter.struck.includes(view.foe.id);
+  own.readyAt = fighter.readyAt;
+}
+
+/** The order in which enemies are attended to. */
+const RANK = { alerted: 4, suspicious: 3, searching: 2, gaveUp: 1, unaware: 0 } as const;
+
+function farFrom({ position }: Own, { place }: Awareness): number {
+  const x = place.x - position.x;
+  const z = place.z - position.z;
+  return x * x + z * z;
+}
+
+/** Whether one enemy matters more than another: by its stage, how fresh its place is, how near. */
+export function matters(own: Own, known: Awareness, than: Awareness): boolean {
+  if (known.stage !== than.stage) return RANK[known.stage] > RANK[than.stage];
+  if (known.tick !== than.tick) return known.tick > than.tick;
+  return farFrom(own, known) < farFrom(own, than);
+}
+
+/** Works out how the enemy it attends to stands to its own body. */
+export function measure(view: View): void {
+  const { own, known, towards } = view;
+  const x = known.place.x - own.position.x;
+  const z = known.place.z - own.position.z;
+  view.distance = Math.sqrt(x * x + z * z);
+  if (!unitOf(x, z, towards)) {
+    towards.x = own.facing.x;
+    towards.z = own.facing.z;
+  }
+}

@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. There is no playable game yet: so far you can walk a Warrior about a dark room, past a goblin who only stands there, and fight a training dummy in the practice room.
+**Status:** early development. There is no playable game yet: so far you can fight a goblin in a dark room, who looks for you, attacks, guards and dodges, and practise on a training dummy in the practice room.
 
 ![A dark stone room lit by a single torch](e2e/__screenshots__/torch-room.png)
 

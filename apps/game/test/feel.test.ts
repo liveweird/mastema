@@ -16,6 +16,7 @@ import { createDuel, type DuelListener } from '../src/duel';
 import type { Placed } from '../src/audio/engine';
 import { createFeel, SOUND_OF } from '../src/feel';
 import { SCREEN_UP } from '../src/render/camera';
+import { withoutBrains } from './rooms';
 
 const NUMBERS = entry(FEEL, 'standard');
 const NOISE = entry(SENSES_RULES, 'rules').noise;
@@ -24,8 +25,7 @@ const NOISE = entry(SENSES_RULES, 'rules').noise;
 const WARRIOR = 0;
 const GOBLIN = 1;
 
-function rig(name = 'duel') {
-  const room = entry(ROOMS, name);
+function rig(name = 'duel', room = entry(ROOMS, name)) {
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const played: (Placed & { name: SoundName })[] = [];
   const holds: number[] = [];
@@ -264,6 +264,8 @@ describe('what the Warrior hears', () => {
 });
 
 describe('footsteps', () => {
+  // The goblin would come for him, and be heard.
+  const still = () => rig('duel', withoutBrains(entry(ROOMS, 'duel')));
   const walk = (character: number, pace: 'sneak' | 'walk' | 'run'): Command => ({
     kind: 'move',
     character,
@@ -276,7 +278,7 @@ describe('footsteps', () => {
     ['sneak', 'stepSneak', 1.5],
     ['walk', 'stepWalk', 3],
   ] as const)('are heard at each stride of a %s', (pace, sound, speed) => {
-    const { run, names } = rig();
+    const { run, names } = still();
 
     run(180, [walk(WARRIOR, pace)]);
 
@@ -287,7 +289,7 @@ describe('footsteps', () => {
   });
 
   it('are those of a run along a wall, which slows him and hushes nothing', () => {
-    const { duel, run, played, names } = rig();
+    const { duel, run, played, names } = still();
     const [warrior] = duel.sim.characters;
     if (!warrior) throw new Error('No Warrior');
     // Slantwise at the far wall, the way he faces.
@@ -305,7 +307,7 @@ describe('footsteps', () => {
   });
 
   it('are those of a run when he runs', () => {
-    const { run, names } = rig();
+    const { run, names } = still();
 
     run(90, [walk(WARRIOR, 'run')]);
 
@@ -314,7 +316,7 @@ describe('footsteps', () => {
   });
 
   it('are none while he stands', () => {
-    const { run, names } = rig();
+    const { run, names } = still();
 
     run(300);
 
@@ -327,11 +329,11 @@ describe('footsteps', () => {
       { kind: 'move', character: GOBLIN, x: 1, z: 0, pace },
       { kind: 'aim', character: GOBLIN, x: 9, z: -3.5 },
     ];
-    const walking = rig();
+    const walking = still();
     walking.run(60, east('walk'));
     expect(walking.names()).toEqual([]);
 
-    const running = rig();
+    const running = still();
     running.run(60, east('run'));
     expect(running.names()).toContain('stepRun');
     expect(running.played[0]?.gain).toBeLessThan(0.5);

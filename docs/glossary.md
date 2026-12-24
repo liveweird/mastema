@@ -58,6 +58,13 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Reaction** | How long ago what a brain acts on happened. |
 | **Brain** | What decides the commands of a character that no player controls. |
 | **Personality** | The numbers a brain fights by, as content. |
+| **View** | All that a brain is handed to decide by: its own body now, and what its senses showed one reaction ago. See [ai](design/ai.md). |
+| **Option** | One thing a brain can choose while it fights, such as circling or a feint. |
+| **Score** | How much speaks for an option, times its weight in the personality. |
+| **Threat** | An attack of an enemy that would hit the brain's character if it did nothing. |
+| **Answer** | The guard or the dodge that a brain plans for a threat, to the tick. |
+| **Lapse** | A threat that a brain does not answer. |
+| **Opening** | A time in which an enemy cannot strike back: its recovery or a stagger. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
 | **Skill** | Something a character does to hurt an enemy, such as Cleave. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |

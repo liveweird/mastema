@@ -1,4 +1,4 @@
-export { describeBrain } from './brain';
+export { type Decision, describeBrain, type Option } from './brain';
 export type { CharacterSpawn, Intent, SimCharacter } from './characters';
 export {
   type Action,
