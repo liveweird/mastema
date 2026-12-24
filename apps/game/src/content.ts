@@ -18,6 +18,7 @@ import legWound from '@mastema/content/effects/leg-wound.json';
 import poison from '@mastema/content/effects/poison.json';
 import scorched from '@mastema/content/effects/scorched.json';
 import feelStandard from '@mastema/content/feel/standard.json';
+import lineUp from '@mastema/content/fights/line-up.json';
 import orcBruteFight from '@mastema/content/fights/orc-brute.json';
 import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
 import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
@@ -40,7 +41,10 @@ import pier from '@mastema/content/materials/pier.json';
 import props from '@mastema/content/materials/props.json';
 import wood from '@mastema/content/materials/wood.json';
 import worn from '@mastema/content/materials/worn.json';
+import archerLook from '@mastema/content/looks/goblin-archer.json';
 import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
+import bruteLook from '@mastema/content/looks/orc-brute.json';
+import orcLook from '@mastema/content/looks/orc-warrior.json';
 import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
 import archerPersonality from '@mastema/content/personalities/goblin-archer.json';
@@ -185,6 +189,7 @@ export const FIGHTS = byId([
   threeSkirmishers as Fight,
   orcWarriorFight as Fight,
   orcBruteFight as Fight,
+  lineUp as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
 export const LIGHT_SOURCES = byId([
@@ -211,7 +216,13 @@ export const MATERIALS = byId([
 /** A look may leave a list empty. The compiler takes that for a list of nothing, and refuses a cast. */
 const asLook = (look: unknown): Look => look as Look;
 /** By the id of the character. */
-export const LOOKS = byId([asLook(warriorLook), asLook(goblinLook)]);
+export const LOOKS = byId([
+  asLook(warriorLook),
+  asLook(goblinLook),
+  asLook(archerLook),
+  asLook(orcLook),
+  asLook(bruteLook),
+]);
 export const PERSONALITIES = byId([
   goblinPersonality as Personality,
   archerPersonality as Personality,

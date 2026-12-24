@@ -261,7 +261,7 @@ const REJECTED: [string, string[]][] = [
     [
       ': must NOT have additional properties {"additionalProperty":"wings"}',
       `: must have required property 'eyes' {"missingProperty":"eyes"}`,
-      '/model: must be equal to one of the allowed values {"allowedValues":["knight","rogue-hooded"]}',
+      '/model: must be equal to one of the allowed values {"allowedValues":["knight","rogue-hooded","barbarian"]}',
       '/bones/0/scale: must be >= 0.1 {"comparison":">=","limit":0.1}',
       '/rests: must be >= 0 {"comparison":">=","limit":0}',
       '/attached/0/shapes/0/sides: must be >= 3 {"comparison":">=","limit":3}',

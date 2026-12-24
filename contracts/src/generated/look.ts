@@ -3,7 +3,7 @@
 /**
  * A model, by its file name in assets/characters.
  */
-export type Model = 'knight' | 'rogue-hooded';
+export type Model = 'knight' | 'rogue-hooded' | 'barbarian';
 
 /**
  * How a character is drawn with a model: what it wears, its colours and which clip shows what it is doing.
@@ -116,6 +116,18 @@ export interface Look {
      * Falling. The end is held.
      */
     death: Part;
+    /**
+     * Putting out or lighting a fire.
+     */
+    interact: Part;
+    /**
+     * Taking something up from the floor.
+     */
+    pickUp: Part;
+    /**
+     * Throwing what it holds.
+     */
+    throw: Part;
     /**
      * A dodge, by the way it goes as the body sees it.
      */

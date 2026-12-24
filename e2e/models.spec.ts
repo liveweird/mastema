@@ -41,6 +41,19 @@ test('draws the characters with models of its own, the same way from run to run'
   expect((await cleave(page, PRACTICE)).equals(first)).toBe(true);
 });
 
+// The five side by side: told apart by their outlines first, then by their colours.
+test('draws a figure of its own for each kind of character', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const urls = requestsOf(page);
+  const game = await openGame(page, 'fight=line-up&width=1280&height=720&paused=1&seed=1');
+  // By now the view shows all whom he sees, and no brain has yet recalled anything to act on.
+  await game.evaluate((hook) => hook.frame(12));
+
+  expect(modelsIn(urls)).toHaveLength(3);
+  const clip = { x: 500, y: 210, width: 780, height: 320 };
+  await expect(page).toHaveScreenshot('models.png', { clip });
+});
+
 // He starts in the dark, where the floor beside him is black.
 test('shows the knight by his own faint glow in the dark', async ({ page }) => {
   const game = await openGame(page, 'room=duel&width=640&height=360&paused=1&seed=1');

@@ -129,6 +129,8 @@ export async function readSkeleton(model: string) {
   };
 
   return {
+    /** How many bones carry the skin. */
+    bones: root.listSkins()[0]?.listJoints().length ?? 0,
     nodeOf,
     /** Where a point of a node is at a time of a clip, in the units of the file. */
     at(clip: string, time: number, name: string, point: Vector = [0, 0, 0]): Vector {

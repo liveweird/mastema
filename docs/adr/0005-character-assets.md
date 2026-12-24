@@ -75,3 +75,18 @@ The proportions are mended after all, by data: the same two files and the same 7
 - The shadows of the characters cost no more than the measurements scatter: 6.2 ms a frame with them and 6.1 ms without in the catacomb, 2.8 ms either way in the practice room (Chrome, 2560x1440, no frame limit, six runs of 3 s each, other work on the machine). In the catacomb only the Warrior cast one.
 - Feet: at a walk and a run the standing foot keeps its place on the floor to within a tenth of the way covered. Sneaking slides by about a third, for the knees bend and the strides do not grow shorter with it.
 - What stays wrong: the hands and trunks are still broad, and the faces are plain up close. The walk is a slow run, for one round of the walking clips covers about 1.2 m, and at 3 m/s the legs would whirl.
+
+## Slice 4 of M3: two orcs and an archer
+
+One new file of the same pack at the same commit, `Barbarian.glb` (CC0), and data. `assets/` went from 12.5 to 15.6 MB of 20.
+
+| Who | From | What the look changes |
+|---|---|---|
+| Orc warrior | barbarian | No head, hat or cape of the file: a low skull, jaw, tusks, brow and a crest of our own. Long heavy arms, iron caps on the shoulders, a tall slab of a shield and a hooked chopper. |
+| Orc brute | barbarian | The same head, wider. A hunched back under a pelt with spikes of bone, one great pauldron, a skull on a strap and a double axe. Greyer than the warrior. |
+| Goblin archer | hooded rogue | The goblin's build and face under a cowl, the rogue's cape, a bow in the left hand, a quiver with red fletching, no shield. |
+
+- **Told apart by outline:** big ears and a round shield; a hood and a bow; a tall broad figure with a slab of a shield; a hunched mass with horns; a helmet and a red mantle.
+- **Green barbarian?** No: with the head of the file gone and the arms stretched, neither orc reads as one. That is our judgement, and the user's is still owed.
+- **What stays wrong.** The trunks and legs are still those of a stocky figurine. In the catacomb, whose grade takes most colour, the three greens and browns are alike, so the outline does the work. The brute's axe is dark iron held low, and its head dips into the floor at the end of a Slam (0.5 m) and in a Backhand (0.2 m), and by 0.13 m when it stands. The shield of the orc warrior shows nearly edge-on from some facings. The bow is drawn with no string pulled and no arrow: `2H_Ranged_Shoot` is made for a crossbow, so the draw is hard to read. An arrow in flight comes with slice 12.
+- **Legs take length, never scale.** A scaled leg holds the feet of a fallen body off the floor.
