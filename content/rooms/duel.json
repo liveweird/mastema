@@ -102,7 +102,9 @@
         "z": -6.6
       },
       "lit": true,
-      "mount": "wall"
+      "mount": "wall",
+      "towards": null,
+      "carriedBy": null
     },
     {
       "source": "torch",
@@ -112,7 +114,9 @@
         "z": 2
       },
       "lit": true,
-      "mount": "wall"
+      "mount": "wall",
+      "towards": null,
+      "carriedBy": null
     }
   ],
   "spawns": [

@@ -46,6 +46,8 @@ function addMount(
   mount: RoomLight['mount'],
   boxes: readonly RoomBox[],
 ): void {
+  // Nothing yet for a light in a hand or one that hangs from nothing.
+  if (mount === 'hand' || mount === 'none') return;
   const iron = plainMaterial(new pc.Color(0.16, 0.14, 0.13), 0.7, 0.4);
   const wood = plainMaterial(new pc.Color(0.3, 0.18, 0.09), 0, 0.2);
   const rag = plainMaterial(new pc.Color(0.22, 0.13, 0.07), 0, 0.1);
@@ -93,8 +95,6 @@ function addLight(app: pc.AppBase, light: SimLight): (to: SimLight) => void {
     shadowBias: 0.2,
     normalOffsetBias: 0.05,
   });
-  const { x, y, z } = light.position;
-  entity.setLocalPosition(x, y, z);
   const component = entity.light;
   if (!component) throw new Error('The light component was not created');
 
@@ -109,6 +109,9 @@ function addLight(app: pc.AppBase, light: SimLight): (to: SimLight) => void {
 
   const colour = new pc.Color();
   const follow = (light: SimLight): void => {
+    // A carried light moves.
+    const { x, y, z } = light.position;
+    entity.setLocalPosition(x, y, z);
     copyLight(light, component, colour);
     core.enabled = light.brightness > 0;
     const height = flameHeight(light.brightness);

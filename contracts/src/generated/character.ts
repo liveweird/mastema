@@ -117,6 +117,23 @@ export interface Character {
     recovery: number;
   };
   /**
+   * Where it holds a light, from its feet and by the way it faces. On the floor it is nearer to its middle than the radius of its body, so that the light is never inside a wall.
+   */
+  carry: {
+    /**
+     * In front, in metres; behind when less than 0.
+     */
+    forward: number;
+    /**
+     * To its left, in metres; to its right when less than 0.
+     */
+    left: number;
+    /**
+     * Above its feet, in metres.
+     */
+    height: number;
+  };
+  /**
    * The skills it has, by id.
    */
   skills: string[];

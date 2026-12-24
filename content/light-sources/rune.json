@@ -1,0 +1,11 @@
+{
+  "id": "rune",
+  "colour": [0.6, 0.15, 0.95],
+  "brightness": 0.3,
+  "reach": 3,
+  "flicker": { "amount": 0.4, "perSecond": 0.3 },
+  "canBePutOut": false,
+  "castsShadows": false,
+  "shape": { "kind": "point" },
+  "drawnAs": "rune"
+}

@@ -16,6 +16,8 @@ export function source(overrides: Partial<LightSource> = {}): LightSource {
     flicker: { amount: 0, perSecond: 0 },
     canBePutOut: true,
     castsShadows: true,
+    shape: { kind: 'point' },
+    drawnAs: 'flame',
     ...overrides,
   };
 }
@@ -102,6 +104,7 @@ export const WARRIOR: Character = {
   hearing: 1,
   guard: { arc: 150, costFactor: 1 },
   dodge: { energy: 25, distance: 3, duration: 0.3, invulnerable: 0.25, recovery: 0.15 },
+  carry: { forward: 0.25, left: 0.25, height: 1.5 },
   skills: ['cleave'],
 };
 
@@ -119,6 +122,7 @@ export const GOBLIN: Character = {
   hearing: 1.3,
   guard: { arc: 120, costFactor: 1.5 },
   dodge: { energy: 25, distance: 2.5, duration: 0.3, invulnerable: 0.25, recovery: 0.15 },
+  carry: { forward: 0.2, left: 0.2, height: 1 },
   skills: ['cleave'],
 };
 

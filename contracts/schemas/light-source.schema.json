@@ -4,7 +4,17 @@
   "description": "Something that gives light, such as a torch.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "colour", "brightness", "reach", "flicker", "canBePutOut", "castsShadows"],
+  "required": [
+    "id",
+    "colour",
+    "brightness",
+    "reach",
+    "flicker",
+    "canBePutOut",
+    "castsShadows",
+    "shape",
+    "drawnAs"
+  ],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this light source.",
@@ -57,6 +67,57 @@
     "castsShadows": {
       "description": "Whether the picture draws shadows from this light.",
       "type": "boolean"
+    },
+    "shape": {
+      "description": "Where the light goes: on every side, or into a cone.",
+      "oneOf": [{ "$ref": "#/definitions/point" }, { "$ref": "#/definitions/cone" }]
+    },
+    "drawnAs": {
+      "description": "What the picture draws at the light. The rules do not read it.",
+      "type": "string",
+      "enum": ["flame", "shaft", "fungus", "rune"]
+    }
+  },
+  "definitions": {
+    "point": {
+      "title": "PointShape",
+      "description": "Light on every side.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "description": "Which shape this is.",
+          "type": "string",
+          "enum": ["point"]
+        }
+      }
+    },
+    "cone": {
+      "title": "ConeShape",
+      "description": "Light into a cone, as a spot light gives it: all of it within the inner angle of the axis, none beyond the outer. The inner angle is under the outer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "inner", "outer"],
+      "properties": {
+        "kind": {
+          "description": "Which shape this is.",
+          "type": "string",
+          "enum": ["cone"]
+        },
+        "inner": {
+          "description": "Up to this angle from the axis the light is whole, in degrees.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 89
+        },
+        "outer": {
+          "description": "From this angle from the axis there is no light, in degrees.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 89
+        }
+      }
     }
   }
 }

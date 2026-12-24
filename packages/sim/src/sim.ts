@@ -2,6 +2,7 @@
 import type { CombatRules, LightSource, SensesRules } from '@mastema/contracts';
 
 import { type Brain, createBrains, stepBrains } from './brain';
+import { carryLights } from './carried';
 import {
   type CharacterSpawn,
   copyOf,
@@ -21,6 +22,7 @@ import { applyCommand, type Command } from './commands';
 import type { SimEvent } from './events';
 import {
   advanceFlicker,
+  createCone,
   createFlicker,
   type Flicker,
   flickeredBrightness,
@@ -41,10 +43,14 @@ const CHARACTER_ROOT = 0x8000_0000;
 /** A light to put into a new simulation. */
 export interface LightPlacement {
   readonly source: LightSource;
-  /** Where the flame is. */
+  /** Where the flame is. A carried light is at its carrier instead. */
   readonly position: Point;
   /** Left out, the light is lit. */
   readonly lit?: boolean;
+  /** A point that the axis of a cone goes through. A point light needs none. */
+  readonly towards?: Point | null;
+  /** The id of the character that carries it. */
+  readonly carriedBy?: number | null;
 }
 
 /** The numbers that are the same for every character, as content/combat and content/senses give. */
@@ -77,6 +83,7 @@ export interface Sim {
 }
 
 interface RunningLight extends SimLight {
+  readonly position: { x: number; y: number; z: number };
   brightness: number;
   readonly flicker: Flicker;
 }
@@ -99,7 +106,8 @@ export interface RunningSim extends Sim {
 /**
  * The same seed, setup and commands give the same run, tick for tick. The setup is copied, so that
  * a number changed afterwards waits for the next run. It throws when a character
- * would start within 1 cm of a box or of another character.
+ * would start within 1 cm of a box or of another character, for a carrier that is not there and for a
+ * cone that has no direction or a carrier.
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world, rules } = options;
@@ -110,10 +118,21 @@ export function createSim(options: SimOptions): Sim {
     tick: 0,
     world,
     rules: rules && copyOf(rules),
-    lights: options.lights.map(({ source, position: { x, y, z }, lit = true }) => {
+    lights: options.lights.map((placement) => {
+      const { source, position, lit = true, towards = null, carriedBy = null } = placement;
+      if (carriedBy !== null && source.shape.kind === 'cone') {
+        throw new Error(`The cone of '${source.id}' cannot be carried: it does not turn`);
+      }
       const flicker = createFlicker(seeds.next() * SEED_RANGE);
-      const brightness = lit ? flickeredBrightness(source, flicker) : 0;
-      return { source: copyOf(source), position: { x, y, z }, lit, brightness, flicker };
+      return {
+        source: copyOf(source),
+        position: { x: position.x, y: position.y, z: position.z },
+        lit,
+        brightness: lit ? flickeredBrightness(source, flicker) : 0,
+        carriedBy,
+        cone: createCone(source, position, towards),
+        flicker,
+      };
     }),
     characters,
     events: [],
@@ -128,6 +147,7 @@ export function createSim(options: SimOptions): Sim {
       throw new Error(`Character ${String(character.id)} has no room to start where it was put`);
     }
   }
+  carryLights(sim);
   return sim;
 }
 
@@ -156,6 +176,8 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   stepActions(running);
   stepMovement(running);
   resolveHits(running);
+  // After the hits, so that the light of one who fell on this tick is down before anyone looks.
+  carryLights(running);
   stepSenses(running);
   stepEnergy(running);
   stepOutcome(running);

@@ -4,14 +4,49 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { Character, Room } from '../src';
+import type { Character, LightSource, Room, RoomLight } from '../src';
 
 const content = resolve(import.meta.dirname, '../../content');
 
 /** Folder, then file name without `.json`, then what the file holds. */
 type Content = Record<string, Record<string, unknown>>;
 
-/** Every name that stands for nothing, and every file that is not named after its id. */
+/** What is wrong with how a room holds and points one of its lights. */
+function lightProblems(
+  light: RoomLight,
+  spawns: number,
+  source: LightSource | undefined,
+): string[] {
+  const { mount, towards, carriedBy, position } = light;
+  const problems: string[] = [];
+  if ((mount === 'hand') !== (carriedBy !== null)) {
+    problems.push('is carried exactly when its mount is the hand');
+  }
+  if (carriedBy !== null && carriedBy >= spawns) {
+    problems.push(`is carried by spawn ${String(carriedBy)}, which the room does not have`);
+  }
+  // A source that is not there is told of by its name.
+  if (!source) return problems;
+  const cone = source.shape.kind === 'cone';
+  if (carriedBy !== null && cone) problems.push('is a cone, which cannot be carried');
+  if (carriedBy !== null && !source.castsShadows) {
+    problems.push('is carried and casts no shadow, so it would shine through walls');
+  }
+  if (cone !== (towards !== null)) {
+    problems.push(
+      cone ? 'is a cone and points nowhere' : 'is not a cone and has a point to aim at',
+    );
+  }
+  if (towards && towards.x === position.x && towards.y === position.y && towards.z === position.z) {
+    problems.push('points at itself');
+  }
+  return problems;
+}
+
+/**
+ * Every name that stands for nothing, every file that is not named after its id, and every light
+ * that is held or pointed wrongly.
+ */
 function referenceProblems(files: Content): string[] {
   const problems: string[] = [];
   const known = (folder: string, id: string, where: string): void => {
@@ -30,9 +65,22 @@ function referenceProblems(files: Content): string[] {
       known('skills', skill, `characters/${name}.json`);
     }
   }
+  const sources = (files['light-sources'] ?? {}) as Record<string, LightSource>;
+  for (const [name, { shape }] of Object.entries(sources)) {
+    if (shape.kind === 'cone' && !(shape.inner < shape.outer)) {
+      problems.push(`light-sources/${name}.json: its inner angle is not under its outer`);
+    }
+  }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
     const { lights, spawns } = value as Room;
-    for (const { source } of lights) known('light-sources', source, `rooms/${name}.json`);
+    for (const [index, light] of lights.entries()) {
+      const { source } = light;
+      known('light-sources', source, `rooms/${name}.json`);
+      const found = Object.hasOwn(sources, source) ? sources[source] : undefined;
+      for (const problem of lightProblems(light, spawns.length, found)) {
+        problems.push(`rooms/${name}.json: light ${String(index)} ${problem}`);
+      }
+    }
     for (const { character, personality } of spawns) {
       known('characters', character, `rooms/${name}.json`);
       known('personalities', personality, `rooms/${name}.json`);
@@ -67,7 +115,7 @@ describe('the names in content', () => {
       rooms: {
         cellar: {
           id: 'cellar',
-          lights: [{ source: 'candle' }],
+          lights: [{ source: 'candle', mount: 'stand', towards: null, carriedBy: null }],
           spawns: [{ character: 'cat', personality: 'constructor' }],
         },
       },
@@ -79,6 +127,56 @@ describe('the names in content', () => {
       "rooms/cellar.json: names 'candle', which light-sources/ does not have",
       "rooms/cellar.json: names 'cat', which characters/ does not have",
       "rooms/cellar.json: names 'constructor', which personalities/ does not have",
+    ]);
+  });
+
+  it('would be caught holding or pointing a light wrongly', () => {
+    const position = { x: 1, y: 2, z: 3 };
+    const light = (source: string, mount: string, towards: unknown, carriedBy: number | null) => ({
+      source,
+      mount,
+      towards,
+      carriedBy,
+      position,
+    });
+    const cone = (inner: number, outer: number) => ({ shape: { kind: 'cone', inner, outer } });
+    const broken: Content = {
+      'light-sources': {
+        lamp: { id: 'lamp', castsShadows: true, shape: { kind: 'point' } },
+        glow: { id: 'glow', castsShadows: false, shape: { kind: 'point' } },
+        beam: { id: 'beam', castsShadows: true, ...cone(5, 9) },
+        flat: { id: 'flat', ...cone(9, 9) },
+      },
+      rooms: {
+        cellar: {
+          id: 'cellar',
+          lights: [
+            light('lamp', 'hand', null, null),
+            light('lamp', 'stand', null, 0),
+            light('lamp', 'hand', null, 1),
+            light('beam', 'none', null, null),
+            light('lamp', 'none', { x: 0, y: 0, z: 0 }, null),
+            light('beam', 'none', position, null),
+            light('beam', 'hand', { x: 0, y: 0, z: 0 }, 0),
+            light('glow', 'hand', null, 0),
+          ],
+          spawns: [{ character: 'cat', personality: 'shy' }],
+        },
+      },
+      characters: { cat: { id: 'cat', skills: [] } },
+      personalities: { shy: { id: 'shy' } },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      'light-sources/flat.json: its inner angle is not under its outer',
+      'rooms/cellar.json: light 0 is carried exactly when its mount is the hand',
+      'rooms/cellar.json: light 1 is carried exactly when its mount is the hand',
+      'rooms/cellar.json: light 2 is carried by spawn 1, which the room does not have',
+      'rooms/cellar.json: light 3 is a cone and points nowhere',
+      'rooms/cellar.json: light 4 is not a cone and has a point to aim at',
+      'rooms/cellar.json: light 5 points at itself',
+      'rooms/cellar.json: light 6 is a cone, which cannot be carried',
+      'rooms/cellar.json: light 7 is carried and casts no shadow, so it would shine through walls',
     ]);
   });
 });

@@ -2,7 +2,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { createSim, type IWorldQuery, lightLevelAt, type Point, step } from '@mastema/sim';
+import {
+  createSim,
+  type IWorldQuery,
+  type LightPlacement,
+  lightLevelAt,
+  type Point,
+  step,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import type { Room, RoomBox, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
@@ -184,6 +191,12 @@ describe.each(Object.values(CHARACTERS))('the character $id', (character) => {
     expect(dark).toBeGreaterThanOrEqual(around);
   });
 
+  // So a light in its hand is never inside a wall.
+  it('carries a light nearer to its middle than the radius of its body', () => {
+    const { forward, left } = character.carry;
+    expect(Math.hypot(forward, left)).toBeLessThan(character.radius);
+  });
+
   it('has its eyes within its body', () => {
     expect(character.eyeHeight).toBeLessThanOrEqual(character.height);
   });
@@ -196,6 +209,152 @@ describe.each(Object.values(CHARACTERS))('the character $id', (character) => {
     const { sneak, walk, run } = character.speed;
     expect(walk).toBeGreaterThan(sneak);
     expect(run).toBeGreaterThan(walk);
+  });
+});
+
+/** The level that one light of a room adds at a point, at its brightest, in the given world. */
+function addedBy(room: Room, index: number, world: IWorldQuery): (point: Point) => number {
+  const light = room.lights[index];
+  if (!light) throw new Error('No such light');
+  const source = entry(LIGHT_SOURCES, light.source);
+  const { brightness, flicker } = source;
+  const peak = { ...source, brightness: brightness * (1 + flicker.amount) };
+  const steady: LightPlacement = {
+    source: { ...peak, flicker: { amount: 0, perSecond: 0 } },
+    position: light.position,
+    towards: light.towards,
+  };
+  const sim = createSim({ seed: 1, world, lights: [steady] });
+  return (point) => lightLevelAt(sim, point);
+}
+
+/** The whole steps of `by` from `from` up to and with `to`. */
+function steps(from: number, to: number, by: number): number[] {
+  return Array.from(
+    { length: Math.floor((to - from) / by + ROUNDING) + 1 },
+    (_, i) => from + i * by,
+  );
+}
+
+/** Points over the floor of a room, at these heights, within `around` of a point seen from above. */
+function overTheFloor(
+  { boxes }: Room,
+  { x, z }: Point,
+  around: number,
+  heights: readonly number[],
+): Point[] {
+  const floors = boxes.filter(({ stone }) => stone === 'floor');
+  const by = 0.2;
+  return steps(x - around, x + around, by).flatMap((px) =>
+    steps(z - around, z + around, by)
+      .filter((pz) => floors.some((floor) => distanceTo(floor, { x: px, y: 0, z: pz }) === 0))
+      .flatMap((pz) => heights.map((py) => ({ x: px, y: py, z: pz }))),
+  );
+}
+
+/** The lowest height looked at, in metres: on the floor itself a point would count as inside it. */
+const JUST_ABOVE = 0.01;
+
+const within = ({ centre, size }: RoomBox, point: Point): boolean =>
+  (['x', 'y', 'z'] as const).every(
+    (axis) => Math.abs(point[axis] - centre[axis]) <= size[axis] / 2,
+  );
+
+/**
+ * The lights without a shadow that a box hides somewhere where they would add 0.03 or more to the
+ * light level. The picture cannot shade such a light, so there it would look lit and count as dark
+ * (decision 11 of docs/milestones/m2.md).
+ */
+function shiningThrough(room: Room): string[] {
+  const world = new FakeWorld(room.boxes);
+  const open = new FakeWorld([]);
+  return room.lights.flatMap((light, index) => {
+    const { castsShadows, reach } = entry(LIGHT_SOURCES, light.source);
+    if (castsShadows) return [];
+    const unhidden = addedBy(room, index, open);
+    const { position } = light;
+    const found = overTheFloor(
+      room,
+      position,
+      reach,
+      steps(JUST_ABOVE, position.y + reach, 0.2),
+    ).some(
+      (point) =>
+        unhidden(point) >= 0.03 &&
+        !world.lineOfSight(position, point) &&
+        !room.boxes.some((box) => within(box, point)),
+    );
+    return found ? [`light ${String(index)}, a ${light.source}`] : [];
+  });
+}
+
+describe('a light without a shadow', () => {
+  it.each(Object.values(ROOMS))('shines through no box in $id', (room) => {
+    expect(shiningThrough(room)).toEqual([]);
+  });
+
+  it('would be caught shining through a wall', () => {
+    const room = entry(ROOMS, 'light-kinds');
+    const fungus = room.lights.find(({ source }) => source === 'fungus');
+    if (!fungus) throw new Error('The room has no fungus');
+    const { x, z } = fungus.position;
+    const wall = {
+      stone: 'wall' as const,
+      centre: { x: x + 0.5, y: 0.5, z },
+      size: { x: 0.2, y: 1.2, z: 2 },
+    };
+
+    expect(shiningThrough({ ...room, boxes: [...room.boxes, wall], lights: [fungus] })).toEqual([
+      'light 0, a fungus',
+    ]);
+  });
+
+  it('would be caught shining through a slab that hides only the floor behind it', () => {
+    const room = entry(ROOMS, 'light-kinds');
+    const fungus = room.lights.find(({ source }) => source === 'fungus');
+    if (!fungus) throw new Error('The room has no fungus');
+    const { x, z } = fungus.position;
+    const low = { ...fungus, position: { x, y: 0.3, z } };
+    const slab = {
+      stone: 'wall' as const,
+      centre: { x: x + 0.5, y: 0.09, z },
+      size: { x: 0.2, y: 0.18, z: 4 },
+    };
+    const floor = {
+      stone: 'floor' as const,
+      centre: { x, y: -0.15, z },
+      size: { x: 8, y: 0.3, z: 8 },
+    };
+
+    expect(shiningThrough({ ...room, boxes: [floor], lights: [low] })).toEqual([]);
+    expect(shiningThrough({ ...room, boxes: [floor, slab], lights: [low] })).toEqual([
+      'light 0, a fungus',
+    ]);
+  });
+});
+
+describe('the room of the light kinds', () => {
+  const room = entry(ROOMS, 'light-kinds');
+
+  it('has one light of each kind of light source', () => {
+    expect(room.lights.map(({ source }) => source).sort()).toEqual(
+      Object.keys(LIGHT_SOURCES).sort(),
+    );
+  });
+
+  it('gives each a bay of its own: no point of the floor is reached by two', () => {
+    const world = new FakeWorld(room.boxes);
+    const lights = room.lights.map((_, index) => addedBy(room, index, world));
+    const floor = overTheFloor(room, { x: 0, y: 0, z: 0 }, 8, [0]);
+    const reached = floor.map((point) => lights.filter((added) => added(point) > 0).length);
+
+    expect(Math.max(...reached)).toBe(1);
+    for (const [index, added] of lights.entries()) {
+      expect(
+        floor.some((point) => added(point) > 0.1),
+        room.lights[index]?.source,
+      ).toBe(true);
+    }
   });
 });
 

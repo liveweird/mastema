@@ -63,7 +63,9 @@
         "z": 0.6
       },
       "lit": true,
-      "mount": "stand"
+      "mount": "stand",
+      "towards": null,
+      "carriedBy": null
     }
   ],
   "spawns": []

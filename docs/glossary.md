@@ -18,15 +18,21 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
 | **Room** | A place to fight in, as content: its boxes, its lights and its spawns. |
+| **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
 | **Parapet** | A low wall. It stops a body, and the camera looks over it. |
-| **Mount** | What holds a light up in the picture: a stand on the floor or an arm from a wall. |
+| **Mount** | What holds a light up in the picture: a stand on the floor, an arm from a wall, the hand of a character, or nothing. |
 | **World query** | A question the simulation asks about the world, such as whether one point has a line of sight to another. The physics engine answers it in the game, a simple stand-in in the tests. |
 | **Line of sight** | Nothing solid stands on the straight line between two points. |
 | **Body** | A character as the world sees it: an upright cylinder with a radius and a height. |
 | **Sweep** | The world query that moves a body level along a straight line, and says how far it got and which way the surface it met faces. |
 | **Step** | 0.3 m, the height a body walks over. Nothing lower stops a sweep. |
-| **Light source** | Anything that gives light: a torch, a brazier, glowing fungus, a rune. |
+| **Light source** | Anything that gives light: a torch, a brazier, a pyre, a shaft, glowing fungus, a rune. |
+| **Pyre** | A thing that burns where it lies, as a light source. |
+| **Shaft** | Daylight through a hole in the vault, as a light cone. |
+| **Light cone** | The narrow shape of a light that does not shine on every side: an axis and two angles. See [light](design/light.md). |
+| **Carried light** | A light that a character holds, and that goes where the character goes. |
+| **Carry** | Where a character holds a light: forward, to the left and above its feet. |
 | **Brightness** | How strong a light source is now, after flicker. 0 when it is out. |
 | **Reach** | The distance, in metres, at which a light source no longer gives any light. |
 | **Flicker** | How a flame's brightness wavers. |

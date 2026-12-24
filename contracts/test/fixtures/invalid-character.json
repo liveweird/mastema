@@ -29,6 +29,7 @@
     "invulnerable": 0.25,
     "recovery": 0.15
   },
+  "carry": { "forward": 0.25, "left": 0.25, "height": -1 },
   "skills": ["cleave", "cleave"],
   "mana": 5
 }

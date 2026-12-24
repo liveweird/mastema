@@ -38,6 +38,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. From the first recorded fight on, raise `RULES_VERSION` with every change that makes the same setup and commands run differently.
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
+- A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - A package's tests may not read `content/`. A test of the rules with the real content goes in `tests/`.
 - `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
@@ -49,6 +50,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Change the schema in `contracts/schemas/` first, then run `make contracts` and commit the result. Never edit `contracts/src/generated/`. Export a new type from `contracts/src/index.ts`.
 - State each unit in the schema descriptions. Every key is required, nothing else is allowed, and every number has a `minimum` and a `maximum`.
 - Every number of the game has one home, in `content/`. Import a new file in `apps/game/src/content.ts`, the one door to content.
+- A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.
 - Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/test/content.test.ts`.
 
 ## The game

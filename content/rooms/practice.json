@@ -76,7 +76,9 @@
         "z": -3.6
       },
       "lit": true,
-      "mount": "wall"
+      "mount": "wall",
+      "towards": null,
+      "carriedBy": null
     }
   ],
   "spawns": [

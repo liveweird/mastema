@@ -16,7 +16,7 @@ export {
 export type { Command, Pace } from './commands';
 export type { SimEvent, SimEventKind } from './events';
 export { hashSim, RULES_VERSION } from './hash';
-export { lightLevelAt, type SimLight } from './light';
+export { type Cone, lightLevelAt, type SimLight } from './light';
 export {
   type Awareness,
   describeSenses,

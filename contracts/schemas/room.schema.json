@@ -105,7 +105,7 @@
       "description": "A light in the room.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["source", "position", "lit", "mount"],
+      "required": ["source", "position", "lit", "mount", "towards", "carriedBy"],
       "properties": {
         "source": {
           "description": "The id of its light source.",
@@ -113,7 +113,7 @@
           "minLength": 1
         },
         "position": {
-          "description": "Where the flame is, in metres.",
+          "description": "Where the flame is, in metres. A carried light is at its carrier instead, and this counts for nothing.",
           "type": "object",
           "additionalProperties": false,
           "required": ["x", "y", "z"],
@@ -143,9 +143,44 @@
           "type": "boolean"
         },
         "mount": {
-          "description": "What holds it up in the picture.",
+          "description": "What holds it up in the picture: a stand on the floor, an arm from a wall, the hand of a character, or nothing.",
           "type": "string",
-          "enum": ["stand", "wall"]
+          "enum": ["stand", "wall", "hand", "none"]
+        },
+        "towards": {
+          "description": "For a light with a cone, a point that the axis of the cone goes through; for any other, null.",
+          "oneOf": [{ "$ref": "#/definitions/towards" }, { "type": "null" }]
+        },
+        "carriedBy": {
+          "description": "The spawn that carries it, as its place in `spawns` from 0, or null. It is carried exactly when its mount is the hand.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 63 }, { "type": "null" }]
+        }
+      }
+    },
+    "towards": {
+      "title": "Towards",
+      "description": "A point that a cone of light points at, in metres.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": {
+          "description": "Along x, in metres.",
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "y": {
+          "description": "Along y, in metres.",
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "z": {
+          "description": "Along z, in metres.",
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
         }
       }
     },

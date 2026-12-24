@@ -16,7 +16,7 @@ The rules of the game are in `packages/sim`. It knows nothing of the screen. The
 
 Nobody is added or removed during a run. The dead stay where they fell and are flagged.
 
-Each character gets its own copy of its numbers, so that wounds and effects can change them later. `createSim` refuses a character that would start within 1 cm of a box or of another character.
+Each character gets its own copy of its numbers, so that wounds and effects can change them later. `createSim` refuses a character that would start within 1 cm of a box or of another character, a light carried by nobody who is there, and a light cone with no direction.
 
 `rules` are the numbers of `content/combat` and `content/senses`. A simulation with characters needs them.
 
@@ -29,13 +29,14 @@ Each character gets its own copy of its numbers, so that wounds and effects can 
 5. Actions and timers.
 6. Movement.
 7. All hits of the tick are collected and then resolved together.
-8. Senses.
-9. Energy.
-10. Outcome.
+8. Carried lights move to their carriers.
+9. Senses.
+10. Energy.
+11. Outcome.
 
 So a guard raised or a dodge started on the tick of a hit still counts.
 
-Steps 3, 5 and 7 to 10 are in `brain/`, `combat/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7, 9 and 10, and [senses](senses.md) those of step 8. Until slice 7 only the training dummy has a brain. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
+Steps 3, 5, 7 and 9 to 11 are in `brain/`, `combat/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7, 10 and 11, [light](light.md) those of step 8, and [senses](senses.md) those of step 9. Until slice 7 only the training dummy has a brain. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
 
 ## Commands
 
