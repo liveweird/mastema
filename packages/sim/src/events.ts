@@ -12,7 +12,8 @@ import type { Point } from './world-query';
  * A blow ends in one of `hit`, `blocked`, `parried` and `guardBroken`, or in none when it passes
  * through a dodge. `dodged` says that a dodge began.
  *
- * The kinds from `afflicted` on belong to rules that are not yet written: nothing sends them.
+ * Of the kinds from `afflicted` on, only `afflicted`, `relieved` and `hurt` have their rules: the
+ * others are not yet sent.
  */
 export type SimEvent =
   | {

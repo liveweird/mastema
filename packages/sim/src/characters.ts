@@ -42,8 +42,14 @@ export interface Intent {
 export interface SimCharacter {
   /** Its place in the list of spawns, and in `sim.characters`. */
   readonly id: number;
-  /** Its own copy of its numbers, made at spawn. */
+  /** What content states of it: its own copy, made at spawn and never changed. */
+  readonly base: Readonly<Character>;
+  /** Its numbers now: `base` and what its effects make of it. Every rule reads these. */
   readonly stats: Readonly<Character>;
+  /** Multiplies the windup of its skills, by its effects. */
+  readonly windupFactor: number;
+  /** Whether no effect on it forbids a dodge. */
+  readonly canDodge: boolean;
   readonly skills: readonly Skill[];
   readonly personality: Personality;
   readonly control: Spawn['control'];
@@ -60,6 +66,9 @@ export interface SimCharacter {
 
 /** A character as the simulation itself sees it: what `step` may change. */
 export interface RunningCharacter extends SimCharacter {
+  readonly stats: Character;
+  windupFactor: number;
+  canDodge: boolean;
   readonly position: { x: number; y: number; z: number };
   readonly facing: { x: number; z: number };
   readonly intent: Intent;
@@ -76,7 +85,10 @@ export function createCharacter(spawn: CharacterSpawn, id: number): RunningChara
   const { x, y, z } = spawn.position;
   return {
     id,
+    base: copyOf(spawn.character),
     stats: copyOf(spawn.character),
+    windupFactor: 1,
+    canDodge: true,
     skills: copyOf(spawn.skills),
     personality: copyOf(spawn.personality),
     control: spawn.control,
@@ -102,4 +114,20 @@ export function ofCharacter<T>(list: readonly T[], id: number): T {
   const found = list[id];
   if (found === undefined) throw new Error(`There is no character ${String(id)}`);
   return found;
+}
+
+/** Where a character is now, as an event keeps it. */
+export function placeOf({ position: { x, y, z } }: SimCharacter): Point {
+  return { x, y, z };
+}
+
+/** Whether two sides still have someone alive. */
+export function contested(characters: readonly SimCharacter[]): boolean {
+  let side: Character['side'] | null = null;
+  for (const { dead, stats } of characters) {
+    if (dead) continue;
+    if (side !== null && side !== stats.side) return true;
+    side = stats.side;
+  }
+  return false;
 }

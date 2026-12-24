@@ -329,6 +329,7 @@ describe('the skill row', () => {
     expect(stateText('cooldown', 1)).toBe('0.1 s');
     expect(stateText('energy', 0)).toBe('no energy');
     expect(stateText('target', 0)).toBe('no target');
+    expect(stateText('held', 0)).toBe('held');
   });
 
   it('names the key of each skill, from the bindings', () => {

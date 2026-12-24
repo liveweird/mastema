@@ -1,15 +1,18 @@
-// The hits of a tick: all are found first and then dealt together, so that the order of the
-// characters decides no fight. What each meets, a guard or a body, is decided as they are found. Also
-// who is left standing.
+// The hits of a tick: all are found first and then dealt together. Those on one target are dealt in an
+// order that the places of the attackers give, so that the order of the characters decides nothing.
+// What each meets, a guard or a body, is decided as they are found. Also what a hit gives, who has
+// fallen and who is left standing.
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
-import { ofCharacter, type RunningCharacter } from '../characters';
+import { contested, ofCharacter, placeOf, type RunningCharacter } from '../characters';
+import { endEffects, give } from '../effects';
 import { senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import { type Fighter, phaseOf, placeOf, release, skillAt, stagger } from './actions';
+import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
 import { areaOf, emptyArea, overlaps } from './areas';
+import { damage } from './damage';
 import { invulnerable } from './dodge';
 import { inSteps, spend } from './energy';
 import { lowerGuard, parrying } from './guard';
@@ -20,6 +23,8 @@ interface Blow {
   readonly target: RunningCharacter;
   readonly skill: Skill;
   readonly rear: boolean;
+  /** Whether its target could not have guarded it: from behind, or on one who is staggered. */
+  readonly staggered: boolean;
   /** Whether it stops what the target is doing, if it gets through. */
   readonly stops: boolean;
   /** What it meets. A block that takes the last of the energy turns to `broken`. */
@@ -85,7 +90,10 @@ function staggers(sim: RunningSim, fighter: Fighter, skill: Skill): boolean {
   );
 }
 
-/** Adds to `blows` what this character hits on this tick: each enemy once for each use. */
+/**
+ * Adds to `blows` what this character hits on this tick: each enemy once for each use, and with a
+ * reckless skill each ally too.
+ */
 function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): void {
   const fighter = ofCharacter(sim.combat, attacker.id);
   if (attacker.dead || fighter.action !== 'attack' || phaseOf(fighter, sim.tick) !== 'active') {
@@ -96,7 +104,8 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
   for (const target of sim.characters) {
     if (
       target.dead ||
-      target.stats.side === attacker.stats.side ||
+      target === attacker ||
+      (!skill.reckless && target.stats.side === attacker.stats.side) ||
       fighter.struck.includes(target.id) ||
       !overlaps(area, target.position.x, target.position.z, target.stats.radius) ||
       // What passes through a dodge has not struck: this use may still hit when that time is over.
@@ -112,17 +121,23 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
       target,
       skill,
       rear,
+      staggered: ofCharacter(sim.combat, target.id).action === 'stagger',
       stops: staggers(sim, ofCharacter(sim.combat, target.id), skill),
       met: meets(sim, attacker, target, rear),
     });
   }
 }
 
-/** The one way health is taken. It gives how much was. */
-function damage(fighter: Fighter, amount: number): number {
-  const taken = Math.min(fighter.health, amount);
-  fighter.health -= taken;
-  return taken;
+/** What a blow takes from a body: its damage, by the resistance to its kind and by where it lands. */
+function harmOf({ combat }: SimRules, { target, skill, rear, staggered }: Blow): number {
+  // Content promises that only a skill of no damage has no kind of harm.
+  const resisted = skill.harm === 'none' ? 0 : target.stats.resists[skill.harm];
+  return (
+    skill.damage *
+    resisted *
+    (rear ? combat.rear.damage : 1) *
+    (staggered ? combat.staggered.damage : 1)
+  );
 }
 
 /**
@@ -160,9 +175,17 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
     sim.events.push({ kind: 'parried', ...event });
     return;
   }
-  const amount = skill.damage * (rear ? rules.combat.rear.damage : 1);
-  const taken = damage(ofCharacter(sim.combat, target.id), amount);
+  const taken = damage(ofCharacter(sim.combat, target.id), harmOf(rules, blow), attacker.id);
   sim.events.push({ kind: 'hit', ...event, damage: taken, rear });
+}
+
+/**
+ * For how long a blow of this skill staggers. Poise ignores a skill whose own stagger is shorter than
+ * its least, and scales any other. It has no say in a parry or a broken guard.
+ */
+function blowStagger({ stats: { poise } }: RunningCharacter, { stagger: seconds }: Skill): number {
+  if (secondsToTicks(seconds) < secondsToTicks(poise.least)) return 0;
+  return secondsToTicks(seconds * poise.factor);
 }
 
 /** Staggers whom this blow stops, if anyone, unless they have no health left. */
@@ -173,12 +196,46 @@ function stun(sim: RunningSim, rules: SimRules, blow: Blow): void {
   if (met === 'blocked' || (met === 'body' && !stops)) return;
   const stunned = parried ? attacker : target;
   if (ofCharacter(sim.combat, stunned.id).health <= 0) return;
-  const seconds = parried
-    ? rules.combat.parry.stagger
+  const ticks = parried
+    ? secondsToTicks(rules.combat.parry.stagger)
     : met === 'broken'
-      ? rules.combat.guard.breakStagger
-      : skill.stagger;
-  stagger(sim, stunned, rules, secondsToTicks(seconds), (parried ? target : attacker).id);
+      ? secondsToTicks(rules.combat.guard.breakStagger)
+      : blowStagger(stunned, skill);
+  stagger(sim, stunned, rules, ticks, (parried ? target : attacker).id);
+}
+
+/** Gives what a blow that got through gives, to one who has health left. */
+function afflict(sim: RunningSim, rules: SimRules, blow: Blow): void {
+  const { attacker, target, skill, rear, staggered, met } = blow;
+  if (met !== 'body' || ofCharacter(sim.combat, target.id).health <= 0) return;
+  for (const { effect, on } of skill.gives) {
+    if (on === 'hit' || (on === 'critical' && (rear || staggered))) {
+      give(sim, rules, target, effect, attacker.id);
+    }
+  }
+}
+
+/** Whether the attacker of `a` stands before that of `b`. Two living bodies are never at one place. */
+const standsBefore = (a: Blow, b: Blow): boolean =>
+  a.attacker.position.x < b.attacker.position.x ||
+  (a.attacker.position.x === b.attacker.position.x &&
+    a.attacker.position.z < b.attacker.position.z);
+
+/**
+ * Puts the blows on one target in the order of the places of their attackers, so that which of them
+ * took the last health or broke the guard does not depend on who is listed first. Blows on different
+ * targets keep their order, for it decides nothing.
+ */
+function settle(found: Blow[]): void {
+  for (let i = 0; i < found.length; i += 1) {
+    for (let j = i + 1; j < found.length; j += 1) {
+      const first = found[i] as Blow;
+      const later = found[j] as Blow;
+      if (later.target !== first.target || !standsBefore(later, first)) continue;
+      found[i] = later;
+      found[j] = first;
+    }
+  }
 }
 
 /** Collects every hit of the tick, then resolves them together, after movement. */
@@ -189,35 +246,50 @@ export function resolveHits(sim: RunningSim): void {
   blows.length = 0;
   for (const attacker of sim.characters) collect(sim, rules, attacker);
   if (blows.length === 0) return;
+  settle(blows);
   for (const blow of blows) land(sim, rules, blow);
   for (const blow of blows) stun(sim, rules, blow);
-  // Those with no health left fall only now, so that what they dealt on this tick stands.
-  for (const { attacker, target, met } of blows) {
-    const fighter = ofCharacter(sim.combat, target.id);
-    if (met !== 'body' || target.dead || fighter.health > 0) continue;
-    target.dead = true;
-    lowerGuard(fighter.guard, sim.tick + 1, rules);
-    release(fighter);
-    sim.events.push({ kind: 'died', character: target.id, by: attacker.id, at: placeOf(target) });
-  }
+  for (const blow of blows) afflict(sim, rules, blow);
   // Whoever was struck and lives knows who did it, whether it got through or not.
-  for (const { attacker, target } of blows) senseHit(sim, target.id, attacker.id);
+  for (const { attacker, target } of blows) {
+    if (ofCharacter(sim.combat, target.id).health > 0) senseHit(sim, target.id, attacker.id);
+  }
   blows.length = 0;
 }
 
 /**
+ * Counts the dead, after the hits and the effects, so that what one with no health left dealt on
+ * this tick stands.
+ */
+export function countDead(sim: RunningSim): void {
+  const { rules } = sim;
+  if (!rules) return;
+  for (const character of sim.characters) {
+    if (character.dead) continue;
+    const fighter = ofCharacter(sim.combat, character.id);
+    if (fighter.health > 0) continue;
+    character.dead = true;
+    lowerGuard(fighter.guard, sim.tick + 1, rules);
+    release(fighter);
+    endEffects(sim, rules, character);
+    sim.events.push({
+      kind: 'died',
+      character: character.id,
+      by: fighter.felledBy,
+      at: placeOf(character),
+    });
+  }
+}
+
+/**
  * Who is left, at the end of the tick. The fight is over when fewer than two sides have someone
- * alive. Only a death brings that about, and after it nobody is left to die, so it is told once.
+ * alive. Only a death brings that about, and after it effects take no health, so it is told once.
  */
 export function stepOutcome(sim: RunningSim): void {
   let died = false;
   for (const { kind } of sim.events) died ||= kind === 'died';
-  if (!died) return;
-  let winner: Character['side'] | null = null;
-  for (const { dead, stats } of sim.characters) {
-    if (dead) continue;
-    if (winner !== null && winner !== stats.side) return;
-    winner = stats.side;
-  }
+  if (!died || contested(sim.characters)) return;
+  const winner: Character['side'] | null =
+    sim.characters.find(({ dead }) => !dead)?.stats.side ?? null;
   sim.events.push({ kind: 'ended', winner });
 }

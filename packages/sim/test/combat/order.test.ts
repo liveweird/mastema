@@ -102,35 +102,15 @@ function commandsFor(sim: Sim, listed: readonly number[], given: readonly Order[
   });
 }
 
-/**
- * The keys of an event of this tick that only tell which of two blows on one was counted first:
- * which of them took the last health, broke the guard or staggered.
- */
-function orderOnly(event: SimEvent, sim: Sim): readonly string[] {
-  const keys = ['ticks', 'energy'];
-  if (['staggered', 'died', 'guardBroken'].includes(event.kind)) keys.push('by');
-  if (event.kind === 'hit' && sim.characters[event.character]?.dead) keys.push('damage');
-  const broke = sim.events.some(
-    (other) =>
-      other.kind === 'guardBroken' && 'character' in event && other.character === event.character,
-  );
-  // The other blow of that tick found the guard broken, so it says who was second.
-  if (event.kind === 'blocked' && broke) keys.push('by');
-  return keys;
-}
-
-/** An event of this tick with who it names, without what only the list decides. */
-function told(event: SimEvent, sim: Sim, listed: readonly number[]): string {
-  const left = orderOnly(event, sim);
+/** An event of this tick with who it names. */
+function told(event: SimEvent, listed: readonly number[]): string {
   const named = Object.fromEntries(
-    Object.entries(event)
-      .filter(([key]) => !left.includes(key))
-      .map(([key, value]) => [
-        key,
-        ['character', 'by', 'other'].includes(key) ? listed[value as number] : value,
-      ]),
+    Object.entries(event).map(([key, value]) => [
+      key,
+      ['character', 'by', 'other'].includes(key) ? listed[value as number] : value,
+    ]),
   );
-  return JSON.stringify({ ...named, kind: event.kind === 'guardBroken' ? 'blocked' : event.kind });
+  return JSON.stringify(named);
 }
 
 /**
@@ -160,9 +140,11 @@ function watch(
       const fighter = describeCombat(sim, id);
       const { position, facing, dead } = sim.characters[id] ?? {};
       const struck = fighter.struck.map((other) => listed[other]).sort();
-      return { ...fighter, struck, target: listed[fighter.target] ?? -1, position, facing, dead };
+      const target = listed[fighter.target] ?? -1;
+      const felledBy = listed[fighter.felledBy] ?? -1;
+      return { ...fighter, struck, target, felledBy, position, facing, dead };
     });
-    seen.push(JSON.stringify([state, sim.events.map((event) => told(event, sim, listed)).sort()]));
+    seen.push(JSON.stringify([state, sim.events.map((event) => told(event, listed)).sort()]));
   }
   return seen;
 }
@@ -199,7 +181,8 @@ function count(seen: readonly string[]): void {
   const times = (what: string) => timesIn(seen, what);
   met.hits += times('hit');
   met.parries += times('parried');
-  met.blocks += times('blocked');
+  // A block that breaks the guard is told as that.
+  met.blocks += times('blocked') + times('guardBroken');
   met.dodges += times('dodged');
   met.staggers += times('staggered');
 }

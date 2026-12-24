@@ -19,7 +19,7 @@ export { type Area, areaOf } from './areas';
 export { type Dodge, dodgeOf } from './dodge';
 export { stepEnergy } from './energy';
 export { type Guard, guardOf } from './guard';
-export { resolveHits, stepOutcome } from './hits';
+export { countDead, resolveHits, stepOutcome } from './hits';
 export { cooldownOf, type Vitals, vitalsOf } from './vitals';
 
 export function createCombat(characters: readonly SimCharacter[]): Fighter[] {

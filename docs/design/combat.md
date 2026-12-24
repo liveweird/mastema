@@ -11,7 +11,7 @@ An attack has three parts.
 | Part | What happens |
 |---|---|
 | **Windup** | It cannot hit yet. The attacker is loud. |
-| **Active phase** | It hits whatever enemy is in its area. |
+| **Active phase** | It hits whatever enemy is in its area, and with a reckless skill whoever is. |
 | **Recovery** | It cannot hit, and the attacker is not yet free. |
 
 **Commitment** comes 60 % of the way through the windup, to the nearest tick. A Cleave winds up for 27 ticks and is committed 16 ticks after it starts.
@@ -74,6 +74,7 @@ Raising the guard during an uncommitted windup drops the attack. It costs 10 ene
 
 A staggered character cannot act, move or turn, and has no guard. It lasts for as many ticks after the hit as its cause says: the skill, a parry or a broken guard.
 
+- **Poise** is a character's say in the stagger of a blow. A skill whose own stagger is shorter than the character's least does not stagger it at all. Any other staggers for its own time times the factor. So a brute (factor 0.4, least 0.3 s) shrugs off a Cleave (0.25 s), and a Shield Bash (0.6 s) staggers him for 0.24 s. Poise has no say in a parry or a broken guard.
 - A new stagger moves the end later. It never adds to what is left.
 - A hit never frees anyone sooner from a recovery or a dodge. A short stagger on a long recovery lasts as long as the recovery would have.
 - A hit on an uncommitted attack drops it. Nothing was paid, and nothing is owed.
@@ -102,17 +103,39 @@ The target of a target skill is the enemy the attacker sees or hears now that is
 
 ## Hits
 
-On each active tick the skill hits every enemy whose body reaches into the area, and that the attacker has a clear line to. To touch the edge is enough. Each use hits each enemy once at most.
+On each active tick the skill hits every enemy whose body reaches into the area, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most.
 
 The line runs from the middle of one body to the middle of the other. So a parapet 1 m high stops a blow, and a kerb does not.
 
-A hit takes health. From the rear 120 degrees it takes 1.5 times as much. Where the attacker stands decides this, also for a circle.
+A hit takes health: the skill's damage, times the target's **resistance** to its kind of harm (slash, pierce or blunt). From the rear 120 degrees it takes 1.5 times as much. Where the attacker stands decides this, also for a circle. A hit on one who is staggered is multiplied by a number of its own, now 1; from behind, both apply.
+
+A hit is **critical** when its target could not have guarded it: from the rear, or on one who is staggered. No dice decide it. It is what cuts and wounds.
 
 Whoever is hit and lives is alerted at once and knows where the blow came from (see [senses](senses.md)). One who is seen shows which skill it uses and which part of it, a feint or a stagger. Commitment does not show.
 
-**All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit counts: a tie goes to the defender. Two who strike each other on one tick both land. Who is listed first makes no difference. Where two blocked blows meet one guard, the one that takes the last of the energy is told as the one that broke it. Health never goes below 0, and whoever is left with none dies.
+**All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit counts: a tie goes to the defender. Two who strike each other on one tick both land. Who is listed first makes no difference: the blows on one target are dealt in the order of where their attackers stand, by x and then z, and that says which of two blows took the last health or broke the guard. Health is taken by `damage()` alone (`combat/damage.ts`) and never goes below 0. Whoever is left with none dies when the dead are counted, after the hits and the effects.
 
 The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss.
+
+## Effects
+
+A wound, a bleeding, a poison or a strengthening is an **effect**: data in `content/effects`, and the code in `packages/sim/src/effects`. A skill lists the effects that it gives, each with whom: to whom it **hits**, to whom it hits **critically**, or to its own user on **use**, on the tick on which its windup ends. A blow that is blocked, parried, dodged or that takes the last health gives none.
+
+| Effect | What it does | Lasts | Stacks | Given by |
+|---|---|---|---|---|
+| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Stab, Lunge or Hew |
+| Head wound | sight cone × 0.6, sight ranges × 0.7 | until treated | no | Overhead Smash and the brute's Slam |
+| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a goblin arrow, once arrows fly |
+| Arm wound | windups × 1.25 | until treated | no | no skill yet |
+| Poison | 1 health a second | 6 s | no | a goblin arrow, once arrows fly |
+| Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground, once it is the Warrior's |
+| Scorched | 5 health each half second | 0.5 s | no | fire, once it burns |
+
+- **The numbers.** A character keeps `base`, what content states, and `stats`, worked out from `base` and its effects each time one begins or ends. All multipliers of one number are multiplied. A stack counts once for them. When the last effect ends, the numbers are exactly `base` again. Every rule reads `stats`, so a head wound narrows the [senses](senses.md) by itself.
+- **Given again**, an effect starts its time anew and adds to its stack, up to its most. The beat of its harm runs on: or one given more often than it harms would never harm.
+- **Harm over time** is taken at the effect's interval, the first one interval after it was first given, times its stack. It goes through `damage()`, no resistance scales it, and it can kill. Once the fight is over it takes no more, so that who has won stands.
+- **Treating** an effect comes with the bandage. Until then a wound stays for the rest of the fight.
+- The dead have no effects.
 
 ## Energy
 
@@ -128,6 +151,7 @@ A skill or a dodge is refused, and said to be, for one of these reasons.
 | `cooldown` | It was committed too recently. |
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
+| `held` | A dodge, while an effect forbids it. |
 
 ## What the player sees
 

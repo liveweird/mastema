@@ -104,8 +104,8 @@ export interface Own extends Kind {
   energy: number;
   readonly mostEnergy: number;
   /** How far it walks, and how far it runs, in a tick. */
-  readonly walk: number;
-  readonly run: number;
+  walk: number;
+  run: number;
   action: Fighter['action'];
   committed: boolean;
   /** The tick on which its attack is committed. */
@@ -126,7 +126,7 @@ export interface Own extends Kind {
   readyAt: readonly number[];
   readonly guardFactor: number;
   readonly dodgeEnergy: number;
-  readonly dodgeDistance: number;
+  dodgeDistance: number;
 }
 
 /** All that a decision is made from. It is written over on every tick. */
@@ -283,6 +283,10 @@ export function lookAtSelf(
   // What ends on this tick is over before anything is begun.
   const busy = fighter.action !== 'free' && tick < fighter.until;
   view.tick = tick;
+  // An effect may have changed them.
+  own.walk = self.stats.speed.walk / TICKS_PER_SECOND;
+  own.run = self.stats.speed.run / TICKS_PER_SECOND;
+  own.dodgeDistance = self.stats.dodge.distance;
   own.health = fighter.health / self.stats.health;
   own.energy = fighter.energy;
   own.stamina = own.mostEnergy > 0 ? fighter.energy / own.mostEnergy : 0;

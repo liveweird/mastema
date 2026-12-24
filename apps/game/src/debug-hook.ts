@@ -3,6 +3,7 @@ import {
   type Command,
   describeBrain,
   describeCombat,
+  describeEffects,
   describeSenses,
   hashSim,
   type Intent,
@@ -31,6 +32,7 @@ export interface CharacterState {
   readonly noise: number;
   readonly dead: boolean;
   /** What the folders of the simulation say about it. */
+  readonly effects: ReturnType<typeof describeEffects>;
   readonly combat: ReturnType<typeof describeCombat>;
   readonly senses: ReturnType<typeof describeSenses>;
   readonly brain: ReturnType<typeof describeBrain>;
@@ -129,6 +131,7 @@ function stateOf(sim: Sim): GameState {
         noise,
         dead,
         combat: describeCombat(sim, id),
+        effects: describeEffects(sim, id),
         senses: describeSenses(sim, id),
         brain: describeBrain(sim, id),
       }),

@@ -70,6 +70,7 @@ export function stateText(refusal: Refusal | null, cooldown: number): string {
     return `${(Math.ceil((cooldown * 10) / TICKS_PER_SECOND) / 10).toFixed(1)} s`;
   }
   if (refusal === 'energy') return 'no energy';
+  if (refusal === 'held') return 'held';
   return refusal === 'target' ? 'no target' : '';
 }
 

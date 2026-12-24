@@ -21,6 +21,7 @@ export {
   vitalsOf,
 } from './combat';
 export type { Command, Pace } from './commands';
+export { type Active, type ActiveEffect, describeEffects, effectsOf } from './effects';
 export type { SimEvent, SimEventKind } from './events';
 export { hashSim, RULES_VERSION } from './hash';
 export { type Cone, lightLevelAt, type SimLight } from './light';
