@@ -58,6 +58,7 @@ export default defineConfig(
       'test-results/',
       '**/dist/',
       'contracts/src/generated/',
+      'tools/assets/.cache/',
     ],
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },

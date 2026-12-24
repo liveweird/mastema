@@ -1,0 +1,19 @@
+{
+  "id": "rubble-a",
+  "model": "pieces/rubble-a.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": {
+        "x": -0.0605,
+        "y": 0.0235,
+        "z": -0.0375
+      },
+      "size": {
+        "x": 1.561,
+        "y": 0.349,
+        "z": 1.431
+      }
+    }
+  ]
+}

@@ -34,6 +34,10 @@ e2e-update: ## Redraw one reference screenshot, e.g. SPEC=duel; say why in the p
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format
 
+.PHONY: assets
+assets: ## Fetch the asset sources and build assets/ from them
+	$(RUN) node tools/assets/build.mjs
+
 .PHONY: contracts
 contracts: ## Regenerate the types from the schemas
 	$(RUN) npm run contracts

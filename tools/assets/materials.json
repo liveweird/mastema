@@ -1,0 +1,10 @@
+{
+  "blocks": { "textures": "textures/blocks", "metres": 2, "tint": [0.82, 0.82, 0.84], "normal": 1.2, "metalness": 0 },
+  "brick": { "textures": "textures/brick", "metres": 1.5, "tint": [0.8, 0.76, 0.74], "normal": 1.2, "metalness": 0 },
+  "flags": { "textures": "textures/flags", "metres": 2, "tint": [0.8, 0.8, 0.82], "normal": 1.2, "metalness": 0 },
+  "bone": { "colour": [0.46, 0.41, 0.31], "gloss": 0.25, "metalness": 0 },
+  "iron": { "colour": [0.15, 0.14, 0.14], "gloss": 0.45, "metalness": 0.75 },
+  "wood": { "colour": [0.17, 0.11, 0.07], "gloss": 0.18, "metalness": 0 },
+  "coal": { "colour": [0.035, 0.032, 0.03], "gloss": 0.1, "metalness": 0 },
+  "props": { "atlas": "textures/props/colour.webp", "gloss": 0.15, "metalness": 0 }
+}
