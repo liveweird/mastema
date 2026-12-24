@@ -13,7 +13,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make e2e`: the browser tests, or some of them with `ARGS=e2e/duel.spec.ts`.
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make gallery`: draw every named shot into `reports/gallery/`. Look at the pictures after a change to the look.
-- `make difficulty`: the bot fights 2,000 duels and must win 80 % to 90 %. Run it before a pull request that changes `content/` or `packages/sim`, and put its line in the text.
+- `make difficulty`: the bot fights 2,000 fights of each kind in `apps/game/test/difficulty/kinds.ts`. It must win 80 % to 90 % of the duels; the other kinds are watched and cannot fail it. Run it before a pull request that changes `content/` or `packages/sim`, and put its lines in the text.
 - `make fights-update`: record `e2e/fights/` again, after raising `RULES_VERSION`. It refuses while the rules have changed and the version has not.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
@@ -70,6 +70,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
+- A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.

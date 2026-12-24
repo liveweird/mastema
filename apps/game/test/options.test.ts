@@ -11,6 +11,7 @@ describe('readOptions', () => {
       hud: true,
       seed: 1,
       room: 'duel',
+      fight: null,
       calibration: false,
       off: [],
       atlas: null,
@@ -28,6 +29,7 @@ describe('readOptions', () => {
       hud: false,
       seed: 42,
       room: 'torch-room',
+      fight: null,
       calibration: false,
       off: [],
       atlas: null,
@@ -70,6 +72,17 @@ describe('readOptions', () => {
 
   it.each(['', 'cellar', 'Duel', 'constructor', '__proto__'])('ignores a room of "%s"', (room) => {
     expect(readOptions(`?room=${room}`).room).toBe('duel');
+  });
+
+  it.each(['two-skirmishers', 'three-skirmishers'])('takes the fight %s, in its room', (fight) => {
+    expect(readOptions(`?fight=${fight}&room=torch-room`)).toMatchObject({ fight, room: 'duel' });
+  });
+
+  it.each(['', 'brawl', 'constructor', '__proto__'])('ignores a fight of "%s"', (fight) => {
+    expect(readOptions(`?fight=${fight}&room=practice`)).toMatchObject({
+      fight: null,
+      room: 'practice',
+    });
   });
 
   // Reference pictures are taken paused, so the HUD stays out of them unless asked for.
@@ -118,6 +131,14 @@ describe('readOptions', () => {
       hud: false,
       width: 1280,
       height: 720,
+    });
+  });
+
+  // A shot is a picture of its room with those who stand in it.
+  it('takes no fight along with a shot', () => {
+    expect(readOptions('?shot=still&fight=two-skirmishers', shots)).toMatchObject({
+      room: 'practice',
+      fight: null,
     });
   });
 

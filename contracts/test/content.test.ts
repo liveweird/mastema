@@ -174,6 +174,15 @@ const REJECTED: [string, string[]][] = [
     ],
   ],
   [
+    'fights',
+    [
+      ': must NOT have additional properties {"additionalProperty":"weather"}',
+      `: must have required property 'room' {"missingProperty":"room"}`,
+      '/timeOut: must be >= 10 {"comparison":">=","limit":10}',
+      '/spawns/0/facing: must be <= 360 {"comparison":"<=","limit":360}',
+    ],
+  ],
+  [
     'senses',
     [
       ': must NOT have additional properties {"additionalProperty":"smell"}',
@@ -350,6 +359,14 @@ describe('the schemas', () => {
 
   it.each([...schemas])('leave nothing open in %s', (_name, schema) => {
     expect(schemaProblems(schema)).toEqual([]);
+  });
+
+  // The panel and the dev server read one schema at a time, so a fight repeats it.
+  it('state a spawn the same way in a room and in a fight', () => {
+    const spawnOf = (name: string) =>
+      (schemas.get(name) as { definitions: { spawn: unknown } }).definitions.spawn;
+
+    expect(spawnOf('fight')).toEqual(spawnOf('room'));
   });
 
   it('would be caught leaving something open', () => {

@@ -376,6 +376,14 @@ describe('before anything is sent, the draft', () => {
     await refusedToSend(sections, /^practice: Character \d has no room/);
   });
 
+  it('is tried with every fight, whose spawns no room holds', async () => {
+    const sections = panel();
+    write(sections, 'fights/two-skirmishers.json', ['spawns', '2', 'position', 'x'], -4);
+    write(sections, 'fights/two-skirmishers.json', ['spawns', '2', 'position', 'z'], -3.5);
+
+    await refusedToSend(sections, /^two-skirmishers: Character 2 has no room/);
+  });
+
   it('is not tried when nothing has changed', async () => {
     let tried = 0;
 

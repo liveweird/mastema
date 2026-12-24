@@ -1,5 +1,6 @@
 // Who is listed first decides nothing: a Warrior who guards and dodges, a goblin that lunges and
-// another that stabs, played with the three listed every way round.
+// another that stabs, played with the three listed every way round. So are a blow that two share and
+// a meeting of three bodies.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -16,6 +17,7 @@ import {
   LUNGE,
   move,
   placed,
+  type Placed,
   SMASH,
   STAB,
   use,
@@ -100,14 +102,29 @@ function commandsFor(sim: Sim, listed: readonly number[], given: readonly Order[
   });
 }
 
-/** An event with who it names, and without what only tells which of two blows was counted first. */
-function told(event: SimEvent, listed: readonly number[]): string {
+/**
+ * The keys of an event of this tick that only tell which of two blows on one was counted first:
+ * which of them took the last health, broke the guard or staggered.
+ */
+function orderOnly(event: SimEvent, sim: Sim): readonly string[] {
+  const keys = ['ticks', 'energy'];
+  if (['staggered', 'died', 'guardBroken'].includes(event.kind)) keys.push('by');
+  if (event.kind === 'hit' && sim.characters[event.character]?.dead) keys.push('damage');
+  const broke = sim.events.some(
+    (other) =>
+      other.kind === 'guardBroken' && 'character' in event && other.character === event.character,
+  );
+  // The other blow of that tick found the guard broken, so it says who was second.
+  if (event.kind === 'blocked' && broke) keys.push('by');
+  return keys;
+}
+
+/** An event of this tick with who it names, without what only the list decides. */
+function told(event: SimEvent, sim: Sim, listed: readonly number[]): string {
+  const left = orderOnly(event, sim);
   const named = Object.fromEntries(
     Object.entries(event)
-      .filter(([key]) => !['ticks', 'energy'].includes(key))
-      .filter(
-        ([key]) => !(key === 'by' && ['staggered', 'died', 'guardBroken'].includes(event.kind)),
-      )
+      .filter(([key]) => !left.includes(key))
       .map(([key, value]) => [
         key,
         ['character', 'by', 'other'].includes(key) ? listed[value as number] : value,
@@ -116,25 +133,27 @@ function told(event: SimEvent, listed: readonly number[]): string {
   return JSON.stringify({ ...named, kind: event.kind === 'guardBroken' ? 'blocked' : event.kind });
 }
 
-/** Plays the orders with the three listed this way, and gives what each tick left. */
-function play(listed: readonly number[], given: readonly Order[], energy: number): string[] {
+/**
+ * Plays `ticks` ticks of the cast with the three listed this way, and gives what each tick left.
+ * `commandsAt` gives the commands of a tick.
+ */
+function watch(
+  cast: readonly Placed[],
+  listed: readonly number[],
+  ticks: number,
+  commandsAt: (sim: Sim, tick: number) => Command[],
+): string[] {
   const sim = fight(
     listed.map((who) => {
-      const here = HERE[who];
+      const here = cast[who];
       if (!here) throw new Error(`There is no fighter ${String(who)}`);
-      return placed(who === 0 ? { ...here, stats: { ...WARRIOR, energy } } : here);
+      return placed(here);
     }),
   );
   const idOf = (who: number) => listed.indexOf(who);
   const seen: string[] = [];
-  let dodged = false;
-  for (let tick = 1; tick < 260; tick += 1) {
-    const now = given.filter((order) => order.tick === tick);
-    const commands = commandsFor(sim, listed, now);
-    // A dodge takes its way as it starts: after that the Warrior stands.
-    if (dodged) commands.unshift(move(idOf(0), 0, 0));
-    dodged = now.some((order) => order.who === 0 && order.act === 'dodge');
-    step(sim, commands);
+  for (let tick = 1; tick < ticks; tick += 1) {
+    step(sim, commandsAt(sim, tick));
     const state = [0, 1, 2].map((who) => {
       const id = idOf(who);
       // Whom a use has hit is told in the order it found them.
@@ -143,20 +162,102 @@ function play(listed: readonly number[], given: readonly Order[], energy: number
       const struck = fighter.struck.map((other) => listed[other]).sort();
       return { ...fighter, struck, target: listed[fighter.target] ?? -1, position, facing, dead };
     });
-    seen.push(JSON.stringify([state, sim.events.map((event) => told(event, listed)).sort()]));
+    seen.push(JSON.stringify([state, sim.events.map((event) => told(event, sim, listed)).sort()]));
   }
   return seen;
 }
 
+/** Plays the orders with the three listed this way. */
+function play(listed: readonly number[], given: readonly Order[], energy: number): string[] {
+  const [warrior, ...goblins] = HERE;
+  const cast = [{ ...warrior, stats: { ...WARRIOR, energy } }, ...goblins];
+  const idOf = (who: number) => listed.indexOf(who);
+  let dodged = false;
+  return watch(cast, listed, 260, (sim, tick) => {
+    const now = given.filter((order) => order.tick === tick);
+    const commands = commandsFor(sim, listed, now);
+    // A dodge takes its way as it starts: after that the Warrior stands.
+    if (dodged) commands.unshift(move(idOf(0), 0, 0));
+    dodged = now.some((order) => order.who === 0 && order.act === 'dodge');
+    return commands;
+  });
+}
+
+/** Plays it every way round, expects the same of each, and gives what the first listing left. */
+function everyWayRound(playListed: (listed: readonly number[]) => string[]): string[] {
+  const [straight = [], ...others] = LISTINGS;
+  const first = playListed(straight);
+  for (const listed of others) expect(playListed(listed)).toEqual(first);
+  return first;
+}
+
+/** How often an event of this kind is in what was seen. */
+const timesIn = (seen: readonly string[], what: string): number =>
+  seen.join().split(`\\"kind\\":\\"${what}\\"`).length - 1;
+
 function count(seen: readonly string[]): void {
-  const all = seen.join();
-  const times = (what: string) => all.split(`\\"kind\\":\\"${what}\\"`).length - 1;
+  const times = (what: string) => timesIn(seen, what);
   met.hits += times('hit');
   met.parries += times('parried');
   met.blocks += times('blocked');
   met.dodges += times('dodged');
   met.staggers += times('staggered');
 }
+
+/** What one of the three does in the fight around a shared blow, and from which tick. */
+const part = <T extends string>(act: T, from: number, to: number) =>
+  fc.record({ act: fc.constant(act), tick: fc.integer({ min: from, max: to }) });
+
+/** The goblins often begin on the same tick, so that their blows land together. */
+const goblinPart = fc.record({
+  act: fc.constantFrom('stab', 'stab', 'stab', 'guard', 'stand'),
+  tick: fc.constantFrom(5, 5, 5, 3, 9),
+  degrees: between(18, 40),
+  distance: between(1.2, 1.9),
+  health: fc.integer({ min: 10, max: 60 }),
+});
+
+const shared = fc.record({
+  // A Cleave begun early lands as the goblins' strikes do. A guard may be up in time, or too late.
+  warrior: fc.oneof(part('cleave', 2, 8), part('guard', 2, 28)),
+  health: fc.integer({ min: 5, max: 40 }),
+  energy: fc.integer({ min: 5, max: 100 }),
+  goblins: fc.tuple(goblinPart, goblinPart),
+});
+
+/** A point so many metres from the origin, so many degrees round from +x. */
+function around(degrees: number, distance: number): { x: number; z: number } {
+  const way = (degrees * Math.PI) / 180;
+  return { x: distance * Math.cos(way), z: distance * Math.sin(way) };
+}
+
+type Scene = typeof shared extends fc.Arbitrary<infer Drawn> ? Drawn : never;
+
+/** A Warrior with a goblin ahead to each side, both within reach of one Cleave. */
+function sharedCast({ health, energy, goblins }: Scene): Placed[] {
+  return [
+    { stats: { ...WARRIOR, health, energy }, skills: [CLEAVE] },
+    ...goblins.map((goblin, index) => {
+      const degrees = index === 0 ? goblin.degrees : -goblin.degrees;
+      return {
+        stats: { ...GOBLIN, health: goblin.health },
+        skills: [STAB],
+        ...around(degrees, goblin.distance),
+        facing: (degrees + 180 + 360) % 360,
+      };
+    }),
+  ];
+}
+
+/** One who dodges, one who leaps and one who walks, each to the middle from its own side. */
+const meetingOfThree = fc.record({
+  turn: between(0, 360),
+  apart: fc.tuple(between(90, 150), between(210, 270)),
+  distances: fc.tuple(between(1.2, 2.2), between(1.6, 2.4), between(1, 2)),
+  dodges: fc.integer({ min: 30, max: 55 }),
+  lunges: fc.integer({ min: 2, max: 8 }),
+  walks: fc.integer({ min: 2, max: 45 }),
+});
 
 describe('the order of the list', { timeout: 60_000 }, () => {
   it('decides nothing about guards, dodges and leaps', async () => {
@@ -174,6 +275,104 @@ describe('the order of the list', { timeout: 60_000 }, () => {
 
     for (const what of ['hits', 'parries', 'blocks', 'dodges', 'staggers'] as const) {
       expect(met[what], what).toBeGreaterThan(20);
+    }
+  });
+
+  it('decides nothing about a blow that two share', async () => {
+    const often = { together: 0, onHim: 0, trades: 0, breaks: 0, deaths: 0 };
+    await fc.assert(
+      fc.property(shared, (scene) => {
+        const cast = sharedCast(scene);
+        const script = [scene.warrior, ...scene.goblins];
+        const seen = everyWayRound((listed) =>
+          watch(cast, listed, 90, (_, tick) =>
+            script.flatMap(({ act, tick: at }, who) => {
+              const id = listed.indexOf(who);
+              if (tick !== at || act === 'stand') return [];
+              if (act === 'guard') return [guard(id)];
+              return [use(id, act === 'cleave' ? CLEAVE : STAB)];
+            }),
+          ),
+        );
+
+        for (const line of seen) {
+          const [, events] = JSON.parse(line) as [unknown, string[]];
+          const blows = events
+            .map((event) => JSON.parse(event) as { kind: string; character: number; by: number })
+            .filter(({ kind }) => kind === 'hit' || kind === 'blocked');
+          const onGoblins = blows.filter(({ character }) => character !== 0).length;
+          const onHim = blows.length - onGoblins;
+          if (onGoblins === 2) often.together += 1;
+          if (onHim === 2) often.onHim += 1;
+          if (onGoblins > 0 && onHim > 0) often.trades += 1;
+        }
+        // A broken guard is told as a block, so it shows in the state.
+        if (seen.some((line) => line.includes('"energy":0,'))) often.breaks += 1;
+        often.deaths += timesIn(seen, 'died');
+      }),
+      RUNS,
+    );
+
+    for (const [what, times] of Object.entries(often)) expect(times, what).toBeGreaterThan(5);
+  });
+
+  it('decides nothing about a meeting of three bodies', async () => {
+    // Which two came to touch, over all the meetings.
+    const touched = [0, 0, 0];
+    await fc.assert(
+      fc.property(meetingOfThree, ({ turn, apart, distances, dodges, lunges, walks }) => {
+        const degrees = [turn, turn + apart[0], turn + apart[1]];
+        const cast = [
+          { stats: WARRIOR, skills: [CLEAVE] },
+          { stats: GOBLIN, skills: [LUNGE] },
+          { stats: GOBLIN, skills: [STAB] },
+        ].map((fighter, who) => ({
+          ...fighter,
+          ...around(degrees[who] ?? 0, distances[who] ?? 0),
+          facing: ((degrees[who] ?? 0) + 180) % 360,
+        }));
+        const towards = (who: number) => around((degrees[who] ?? 0) + 180, 1);
+
+        const seen = everyWayRound((listed) => {
+          const [he, leaper, walker] = [0, 1, 2].map((who) => listed.indexOf(who));
+          if (he === undefined || leaper === undefined || walker === undefined) {
+            throw new Error('A meeting of three needs three');
+          }
+          return watch(cast, listed, 100, (_, tick) => {
+            const commands: Command[] = [];
+            if (tick === walks) commands.push(move(walker, towards(2).x, towards(2).z));
+            if (tick === lunges) commands.push(aim(leaper, 0, 0), use(leaper, LUNGE));
+            if (tick === dodges) commands.push(move(he, towards(0).x, towards(0).z), dodge(he));
+            // A dodge takes its way as it starts: after that the Warrior stands.
+            if (tick === dodges + 1) commands.push(move(he, 0, 0));
+            return commands;
+          });
+        });
+
+        const states = seen.map(
+          (line) => (JSON.parse(line) as [{ position: { x: number; z: number } }[]])[0],
+        );
+        const pairs = [
+          [0, 1],
+          [0, 2],
+          [1, 2],
+        ] as const;
+        for (const [index, [a, b]] of pairs.entries()) {
+          const touch = states.some((state) => {
+            const one = state[a]?.position;
+            const other = state[b]?.position;
+            if (!one || !other) return false;
+            const radii = (cast[a]?.stats.radius ?? 0) + (cast[b]?.stats.radius ?? 0);
+            return Math.hypot(one.x - other.x, one.z - other.z) < radii + 0.03;
+          });
+          if (touch) touched[index] = (touched[index] ?? 0) + 1;
+        }
+      }),
+      RUNS,
+    );
+
+    for (const [index, times] of touched.entries()) {
+      expect(times, `pair ${String(index)}`).toBeGreaterThan(5);
     }
   });
 });

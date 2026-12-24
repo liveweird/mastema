@@ -81,4 +81,12 @@ describe('the report on a batch', () => {
       'duel: 1,704 of 2,000 won, 85.2 % ±1.6, 9 timed out, 143 s',
     );
   });
+
+  it('says so of a rate that cannot fail the run', () => {
+    const report = reportOn('two-goblins', 'adventurers', records);
+
+    expect(lineOf(report, 2.4, true)).toBe(
+      'two-goblins: 2 of 4 won, 50.0 % ±49.0, 1 timed out, 2 s (watched)',
+    );
+  });
 });

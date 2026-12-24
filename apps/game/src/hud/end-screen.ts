@@ -6,7 +6,7 @@ import type { HudView } from './state';
 import { createTallyLine } from './tally';
 
 const WORDS = {
-  victory: { title: 'Victory', tale: 'Your foe lies still.' },
+  victory: { title: 'Victory', tale: 'Nothing else moves here.' },
   defeat: { title: 'You have died', tale: 'The dark keeps what it takes.' },
 };
 

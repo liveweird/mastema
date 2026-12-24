@@ -1,0 +1,18 @@
+{
+  "id": "bad",
+  "weather": "rain",
+  "timeOut": 1,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 400
+    }
+  ]
+}

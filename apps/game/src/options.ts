@@ -1,8 +1,11 @@
-import { ROOMS } from './content';
+import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
 
-/** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`. */
+/**
+ * Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`,
+ * or `?fight=two-skirmishers`, which names its own room.
+ */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
   readonly width: number;
@@ -15,6 +18,8 @@ export interface Options {
   readonly seed: number;
   /** The room to play, as named in content/rooms/. */
   readonly room: string;
+  /** The fight to play, as named in content/fights/, or `null` for those who stand in the room. */
+  readonly fight: string | null;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
   /** The effects of the picture to leave out, e.g. `off=fog,bloom`. */
@@ -46,18 +51,24 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
   };
   const seed = params.get('seed') ?? '';
   const room = params.get('room') ?? '';
+  const named = params.get('fight') ?? '';
   const name = params.get('shot') ?? '';
   const shot = (Object.hasOwn(shots, name) ? shots[name] : undefined) ?? null;
   const bench = !shot && params.get('bench') === '1';
   const paused = shot !== null || (!bench && params.get('paused') === '1');
   const off = switchesIn(params.get('off') ?? '');
+  // A shot shows its room with those who stand in it.
+  const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
+  // A fight names its room.
+  const asked = fight === null ? room : entry(FIGHTS, fight).room;
   return {
     width: pixels('width', 2560),
     height: pixels('height', 1440),
     paused,
     hud: shot ? shot.hud === true : !paused || params.get('hud') === '1',
     seed: shot?.seed ?? (/^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1),
-    room: shot?.room ?? (Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM),
+    room: shot?.room ?? (Object.hasOwn(ROOMS, asked) ? asked : DEFAULT_ROOM),
+    fight,
     calibration: params.get('calibration') === '1',
     off: shot?.off ? SWITCHES.filter((one) => off.includes(one) || shot.off?.includes(one)) : off,
     atlas: pixels('atlas', null),

@@ -3,6 +3,7 @@ export type { Camera } from './generated/camera';
 export type { Character } from './generated/character';
 export type { CombatRules } from './generated/combat-rules';
 export type { Feel } from './generated/feel';
+export type { Fight } from './generated/fight';
 export type { ConeShape, LightSource, PointShape } from './generated/light-source';
 export type {
   AtlasMaterial,

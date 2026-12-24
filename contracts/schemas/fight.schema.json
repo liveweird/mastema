@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fight",
+  "description": "Who fights in a room and where each starts. It takes the place of the spawns of the room, and all else of the room stays.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "room", "timeOut", "spawns"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "room": {
+      "description": "The id of the room it is fought in.",
+      "type": "string",
+      "minLength": 1
+    },
+    "timeOut": {
+      "description": "How long the measure lets it go on before it counts it as not won, in seconds. The game itself has no time limit.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 600
+    },
+    "spawns": {
+      "description": "Who takes part, and where each starts. The first is the player. A light that the room has carried stays with the same place in this list.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/spawn"
+      }
+    }
+  },
+  "definitions": {
+    "spawn": {
+      "title": "Spawn",
+      "description": "Where a character starts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character", "control", "personality", "position", "facing"],
+      "properties": {
+        "character": {
+          "description": "The id of the character.",
+          "type": "string",
+          "minLength": 1
+        },
+        "control": {
+          "description": "Who decides what it does.",
+          "type": "string",
+          "enum": ["player", "brain"]
+        },
+        "personality": {
+          "description": "The id of the personality that a brain uses for it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where its feet are, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "facing": {
+          "description": "Where it looks, in degrees seen from above: 0 along +x, 90 along +z, 180 along −x, 270 along −z.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        }
+      }
+    }
+  }
+}

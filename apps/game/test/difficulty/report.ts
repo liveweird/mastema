@@ -36,7 +36,8 @@ export interface SideReport {
 }
 
 export interface Report {
-  readonly room: string;
+  /** The kind of fight, as `kinds.ts` names it. */
+  readonly kind: string;
   readonly fights: number;
   readonly won: number;
   /** In percent, with how far off it may be: the real rate lies within it 19 times out of 20. */
@@ -103,13 +104,13 @@ function sideReport(all: readonly Deeds[]): SideReport {
 }
 
 /** `side` is the one whose victories count as won. */
-export function reportOn(room: string, side: string, records: readonly FightRecord[]): Report {
+export function reportOn(kind: string, side: string, records: readonly FightRecord[]): Report {
   const fights = records.length;
   const won = records.filter(({ winner }) => winner === side).length;
   const share = won / fights;
   const seconds = (ticks: number): number => ticks / TICKS_PER_SECOND;
   return {
-    room,
+    kind,
     fights,
     won,
     rate: round(100 * share, 1),
@@ -131,14 +132,15 @@ export function reportOn(room: string, side: string, records: readonly FightReco
   };
 }
 
-/** The one line for a pull request. */
+/** The one line for a pull request. `watched`: its rate cannot fail the run. */
 export function lineOf(
-  { room, fights, won, rate, margin, timedOut }: Report,
+  { kind, fights, won, rate, margin, timedOut }: Report,
   seconds: number,
+  watched = false,
 ): string {
   const whole = (value: number): string => value.toLocaleString('en-GB');
   return (
-    `${room}: ${whole(won)} of ${whole(fights)} won, ${rate.toFixed(1)} % ±${margin.toFixed(1)}, ` +
-    `${whole(timedOut)} timed out, ${String(Math.round(seconds))} s`
+    `${kind}: ${whole(won)} of ${whole(fights)} won, ${rate.toFixed(1)} % ±${margin.toFixed(1)}, ` +
+    `${whole(timedOut)} timed out, ${String(Math.round(seconds))} s${watched ? ' (watched)' : ''}`
   );
 }

@@ -1,7 +1,7 @@
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
-import { ATMOSPHERES, CAMERAS, entry, FEEL, PIECES, ROOMS } from './content';
+import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS } from './content';
 import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { attachBench } from './debug/bench';
@@ -9,7 +9,7 @@ import { createBenchPage } from './debug/bench-page';
 import { createSwitches, type Switch } from './debug/picture';
 import { createReadout } from './debug/readout';
 import { scripted } from './debug/shots';
-import { createDuel, type Duel, playerOf } from './duel';
+import { createDuel, type Duel, playerOf, roomOf } from './duel';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
@@ -192,7 +192,8 @@ function attachDebugTools(options: DebugToolsOptions): (part: number) => void {
 
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
-  const room: Room = entry(ROOMS, options.room);
+  const room: Room =
+    options.fight === null ? entry(ROOMS, options.room) : roomOf(entry(FIGHTS, options.fight));
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   // Both are needed before the first tick and the first frame.
   const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(boxesOf(room, PIECES))]);
