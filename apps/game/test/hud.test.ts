@@ -89,14 +89,58 @@ describe('the bars', () => {
 });
 
 describe('the skill row', () => {
-  it('has a slot for each of the character’s skills, in order', () => {
+  it('has a slot for each of the character’s skills, in order, then the guard and the dodge', () => {
     const { read } = newHud();
 
     expect(read().slots.map(({ skill }) => skill)).toEqual([
       'cleave',
       'shield-bash',
       'overhead-smash',
+      'guard',
+      'dodge',
     ]);
+  });
+
+  it('marks the guard while it is up', () => {
+    const { duel, read } = newHud();
+
+    run(duel, 5, { kind: 'guard', character: WARRIOR, up: true });
+
+    expect(slot(read(), 'guard')).toMatchObject({ inUse: true, unusable: false, refusal: null });
+    run(duel, 30, { kind: 'guard', character: WARRIOR, up: false });
+    expect(slot(read(), 'guard').inUse).toBe(false);
+  });
+
+  it('gives the cost of the dodge, and of nothing else', () => {
+    const { read } = newHud();
+
+    expect(read().slots.map(({ cost }) => cost)).toEqual([null, null, null, null, 25]);
+  });
+
+  it('marks the dodge while he dodges', () => {
+    const { duel, read } = newHud();
+
+    run(duel, 3, { kind: 'dodge', character: WARRIOR });
+
+    expect(slot(read(), 'dodge').inUse).toBe(true);
+    run(duel, 40);
+    expect(slot(read(), 'dodge').inUse).toBe(false);
+  });
+
+  it('says when there is no energy to dodge, and flashes when it is asked for', () => {
+    const { duel, read } = newHud();
+    // Four dodges one after another spend all there is.
+    for (let i = 0; i < 4; i++) run(duel, 30, { kind: 'dodge', character: WARRIOR });
+
+    expect(slot(read(), 'dodge')).toMatchObject({
+      refusal: 'energy',
+      unusable: true,
+      refused: false,
+    });
+    run(duel, 1, { kind: 'dodge', character: WARRIOR });
+    expect(slot(read(), 'dodge').refused).toBe(true);
+    run(duel, FLASH_TICKS);
+    expect(slot(read(), 'dodge').refused).toBe(false);
   });
 
   it('marks the skill in use', () => {
@@ -104,9 +148,9 @@ describe('the skill row', () => {
 
     run(duel, 5, use('cleave'));
 
-    expect(read().slots.map(({ inUse }) => inUse)).toEqual([true, false, false]);
+    expect(read().slots.map(({ inUse }) => inUse)).toEqual([true, false, false, false, false]);
     run(duel, 100);
-    expect(read().slots.map(({ inUse }) => inUse)).toEqual([false, false, false]);
+    expect(read().slots.map(({ inUse }) => inUse)).toEqual([false, false, false, false, false]);
   });
 
   it('says why a skill would be refused: cooldown, energy or target', () => {
@@ -160,11 +204,9 @@ describe('the skill row', () => {
     const { duel, read } = newHud();
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();
 
-    expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual([
-      [true, null],
-      [true, null],
-      [true, null],
-    ]);
+    expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual(
+      Array.from({ length: 5 }, () => [true, null]),
+    );
   });
 
   it('writes a short reason', () => {
@@ -179,6 +221,8 @@ describe('the skill row', () => {
     expect(keyOf(KEYS, 'cleave')).toBe('LMB');
     expect(keyOf(KEYS, 'shield-bash')).toBe('Q');
     expect(keyOf(KEYS, 'overhead-smash')).toBe('E');
+    expect(keyOf(KEYS, 'guard')).toBe('RMB');
+    expect(keyOf(KEYS, 'dodge')).toBe('Space');
     expect(keyOf(KEYS, 'whirlwind')).toBe('');
   });
 });

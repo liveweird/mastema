@@ -42,6 +42,23 @@ export interface Feel {
     glow: number;
   };
   /**
+   * The sparks where a blow meets a guard, by the event that makes them.
+   */
+  sparks: {
+    /**
+     * When a hit is parried.
+     */
+    parried: Spark;
+    /**
+     * When a hit is blocked.
+     */
+    blocked: Spark;
+    /**
+     * When a guard breaks.
+     */
+    guardBroken: Spark;
+  };
+  /**
    * How sounds are placed and played. The shape of each sound is code.
    */
   sound: {
@@ -144,6 +161,30 @@ export interface Feel {
      */
     ended: Answer;
   };
+}
+/**
+ * How one spark looks.
+ */
+export interface Spark {
+  /**
+   * Red, green and blue, each from 0 to 1.
+   *
+   * @minItems 3
+   * @maxItems 3
+   */
+  colour: [number, number, number];
+  /**
+   * How strongly it gives off that colour. No unit.
+   */
+  glow: number;
+  /**
+   * Its radius when it has grown, in metres.
+   */
+  size: number;
+  /**
+   * How long it shows, in seconds.
+   */
+  life: number;
 }
 /**
  * The answer to one kind of event.

@@ -40,12 +40,13 @@ The first run downloads a large image and installs the dependencies.
 | Left button | Cleave, a sweep in front |
 | `Q` | Shield Bash: he turns to the enemy by the cursor and stops its attack |
 | `E` | Overhead Smash, on the floor by the cursor |
-| Right button | Raise the guard. Early in a windup it feints. Blocking and parrying come later |
+| Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints |
+| `Space` | Dodge the way he walks, or backwards when he stands |
 | `R` | On the end screen: the same fight again |
 | `N` | On the end screen: a new one, with a new seed |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 
-A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. Below are your health and energy, and the three skills with their keys and why one cannot be used.
+A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. Below are your health and energy, and the three skills, the guard and the dodge, with their keys and why one cannot be used.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them.
 

@@ -1,0 +1,122 @@
+import type { Command, Sim } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import { entry, ROOMS } from '../src/content';
+import { createDuel, type Duel } from '../src/duel';
+import { createPosedReader } from '../src/render/characters/posed';
+
+const room = entry(ROOMS, 'practice');
+const world = new FakeWorld(room.boxes);
+const WARRIOR = 0;
+const DUMMY = 1;
+
+const newDuel = (): Duel => createDuel({ room, seed: 1, world });
+
+function run(duel: Duel, ticks: number, ...commands: Command[]): void {
+  duel.play(commands);
+  for (let tick = 0; tick < ticks; tick++) duel.tick();
+}
+
+const guard = (up: boolean): Command => ({ kind: 'guard', character: WARRIOR, up });
+const dodge: Command = { kind: 'dodge', character: WARRIOR };
+const walk = (x: number, z: number): Command => ({
+  kind: 'move',
+  character: WARRIOR,
+  x,
+  z,
+  pace: 'walk',
+});
+
+const facing = (sim: Sim) => {
+  const found = sim.characters[WARRIOR]?.facing;
+  if (!found) throw new Error('There is no Warrior');
+  return found;
+};
+
+describe('what a character is read to be doing', () => {
+  it('is standing free at first, the player’s own and the enemy’s not', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', own: true });
+    expect(read(DUMMY, 1)).toMatchObject({ kind: 'free', own: false });
+  });
+
+  it('tells how long the guard has been up, and whether it would parry', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    run(duel, 3, guard(true));
+
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'guard', elapsed: 2, parrying: true });
+    run(duel, 20);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'guard', elapsed: 22, parrying: false });
+    run(duel, 1, guard(false));
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', parrying: false });
+  });
+
+  it('gives a dodge its lengths, and the time in which no hit lands', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    run(duel, 1, dodge);
+
+    expect(read(WARRIOR, 1)).toMatchObject({
+      kind: 'dodge',
+      elapsed: 0,
+      active: 18,
+      recovery: 9,
+      invulnerable: true,
+    });
+    run(duel, 16);
+    expect(read(WARRIOR, 1)).toMatchObject({ elapsed: 16, invulnerable: false });
+    run(duel, 20);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', invulnerable: false, alongZ: 0 });
+  });
+
+  it('says that he dodges backwards when he stands', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    run(duel, 1, dodge);
+
+    const posed = read(WARRIOR, 1);
+    expect(posed.alongZ).toBeCloseTo(-1, 9);
+    expect(posed.alongX).toBeCloseTo(0, 9);
+  });
+
+  it('says which side he dodges to, as his own body sees it', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    // He faces −x, so +z of the room is on his left.
+    expect(facing(duel.sim).x).toBeCloseTo(-1, 6);
+    run(duel, 1, walk(0, 1), dodge);
+
+    const posed = read(WARRIOR, 1);
+    expect(posed.alongX).toBeCloseTo(1, 3);
+    expect(posed.alongZ).toBeCloseTo(0, 1);
+  });
+
+  it('keeps the lengths of an attack, and the tick of a death', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    run(duel, 5, { kind: 'use', character: WARRIOR, skill: 'cleave' });
+
+    expect(read(WARRIOR, 0.5)).toMatchObject({
+      kind: 'attack',
+      skill: 'cleave',
+      windup: 27,
+      active: 6,
+      recovery: 24,
+      part: 0.5,
+    });
+    while (!duel.ending && duel.sim.tick < 2000) duel.tick();
+    run(duel, 10);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'dead', fallen: 10 });
+  });
+
+  it('fills the same object again, so that a frame allocates nothing', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+
+    expect(read(WARRIOR, 1)).toBe(read(DUMMY, 1));
+  });
+});

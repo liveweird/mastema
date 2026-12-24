@@ -8,8 +8,8 @@ How the game answers what happens, so that the player feels it and, in the dark,
 |---|---|---|
 | skill started | | the call of a goblin skill, else `windup` |
 | hit | yes | `hit` |
-| blocked | yes | `block` |
-| parried | yes | `parry` |
+| blocked | no flash | `block` |
+| parried | no flash | `parry` |
 | guard broken | yes | `guardBreak` |
 | died | yes | `death` |
 | dodged | | `dodge` |
@@ -17,7 +17,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | refused | | `refused`, for the player only |
 | committed, staggered, noticed, ended | | none |
 
-Commitment has no sound, for it [does not show](combat.md). The flash is that of the one struck.
+Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
 Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`.
 
@@ -29,6 +29,10 @@ It lives in the loop. While it holds, no tick runs and none is lost, so replays 
 
 Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. The camera moves by trauma squared times `shake.maxOffset`, in a direction worked out from the tick. So a fight shakes the same way every time, and a paused picture holds still. The camera moves without turning, and the aim is worked out without the shake.
 
+## Sparks
+
+`blocked`, `parried` and `guard broken` also leave a spark where the blow met the guard: its colour, glow, size and life are in `content/feel`. A spark shows over the bodies, and over the flash of one whose guard breaks. It goes by the ticks, not the clock, so a hit pause or a paused picture holds it, and a fight looks the same every time. At most two of one kind show at once.
+
 ## Sound
 
 - **Who hears.** The player hears by the rule of the [senses](senses.md): a noise carries its reach times his hearing. What he does, and what is done to him, he always hears.
@@ -37,6 +41,6 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 - **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.
 - **Audio** starts on the first key or click. `M` mutes. Without audio the game goes on in silence.
 
-A restart clears trauma, holds, flashes and running sounds. `sounds()` on the debug hook gives the names heard in this fight.
+A restart clears trauma, holds, flashes, sparks and running sounds. `sounds()` on the debug hook gives the names heard in this fight.
 
 `e2e/sounds.spec.ts` renders every sound offline, checks it by numbers and leaves it in `test-results/sounds/`.

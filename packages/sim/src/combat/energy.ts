@@ -17,19 +17,29 @@ export function spend(fighter: Fighter, amount: number, tick: number): void {
  */
 const STEPS = 100 * TICKS_PER_SECOND;
 
-/** Energy returns to the living once they have spent nothing for a while. */
+/** The nearest whole number of steps, so that two amounts that are equal compare as equal. */
+export function inSteps(energy: number): number {
+  return Math.round(energy * STEPS) / STEPS;
+}
+
+/**
+ * Energy returns to the living once they have spent nothing for a while, and more slowly to one with
+ * its guard up.
+ */
 export function stepEnergy(sim: RunningSim): void {
   const { rules, tick } = sim;
   if (!rules) return;
   const { perSecond, delay } = rules.combat.energy;
+  const { energyShare } = rules.combat.guard;
   const wait = secondsToTicks(delay);
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);
     if (tick - fighter.spentAt > wait) {
+      const share = fighter.guard.up ? energyShare : 1;
       fighter.energy = Math.min(
         character.stats.energy,
-        Math.round((fighter.energy + perSecond / TICKS_PER_SECOND) * STEPS) / STEPS,
+        inSteps(fighter.energy + (perSecond * share) / TICKS_PER_SECOND),
       );
     }
   }

@@ -8,6 +8,9 @@ import type { Point } from './world-query';
 /**
  * One thing that happened. `character` is the id of the one it happened to, `by` of the one who did
  * it, and `at` where the first of them stood. The kinds are those that content/feel answers.
+ *
+ * A blow ends in one of `hit`, `blocked`, `parried` and `guardBroken`, or in none when it passes
+ * through a dodge. `dodged` says that a dodge began.
  */
 export type SimEvent =
   | {

@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 
 import type { Duel } from '../../duel';
 import { yawDegrees } from '../characters/layout';
+import { meshOf, unlitMaterial } from '../flat';
 import {
   fillGeometry,
   type FlatGeometry,
@@ -32,36 +33,6 @@ interface Paint {
   readonly fill: pc.StandardMaterial;
   readonly rim: pc.StandardMaterial;
   readonly teeth: pc.StandardMaterial;
-}
-
-/** A surface that gives its own colour, lit by nothing and hiding nothing behind it. */
-function paint(): pc.StandardMaterial {
-  const material = new pc.StandardMaterial();
-  material.useLighting = false;
-  material.useSkybox = false;
-  material.diffuse = new pc.Color(0, 0, 0);
-  material.emissive = new pc.Color(0, 0, 0);
-  // The mesh says how strong it is at each point, the material how strong it is as a whole.
-  material.opacityVertexColor = true;
-  material.opacityVertexColorChannel = 'a';
-  material.opacity = 0;
-  material.blendType = pc.BLEND_NORMAL;
-  material.depthWrite = false;
-  material.cull = pc.CULLFACE_NONE;
-  material.update();
-  return material;
-}
-
-function meshOf(device: pc.GraphicsDevice, { positions, alphas, indices }: FlatGeometry): pc.Mesh {
-  const mesh = new pc.Mesh(device);
-  mesh.setPositions(positions);
-  mesh.setNormals(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)));
-  mesh.setColors32(
-    new Uint8Array(alphas.flatMap((alpha) => [255, 255, 255, Math.round(alpha * 255)])),
-  );
-  mesh.setIndices(indices);
-  mesh.update(pc.PRIMITIVE_TRIANGLES);
-  return mesh;
 }
 
 const shapeOf = ({ aim }: Skill): Shape =>
@@ -130,7 +101,7 @@ interface Marked {
 }
 
 function addMarked(app: pc.AppBase, { control, skills }: SimCharacter): Marked {
-  const materials = { fill: paint(), rim: paint(), teeth: paint() };
+  const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
   return {
     own: control === 'player',
     groups: skills.map((skill) => addGroup(app, skill, materials)),

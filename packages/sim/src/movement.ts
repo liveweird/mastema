@@ -1,5 +1,6 @@
-// How a character turns and walks. It moves along a straight line, slides along what it meets and
-// stops at the others. Nobody is pushed. What combat allows of this, it says through `steer`.
+// How a character turns and moves. It goes along a straight line, slides along what it meets and
+// stops at the others. Nobody is pushed. What combat allows of this, and when a dodge or a leap takes
+// the place of walking, it says through `steer`.
 // docs/design/simulation.md says the same in words.
 import { cosDegrees, sinDegrees, unitOf } from './angles';
 import type { RunningCharacter } from './characters';
@@ -17,6 +18,11 @@ const SWEEPS = 3;
 const TOUCH = 1e-9;
 /** A run at exactly the run angle counts as within it, whatever the rounding. */
 const ROUNDING = 1e-9;
+/**
+ * A dodge or a leap that goes this straight at a body ends there: the cosine of 45 degrees. More
+ * to the side, it slides past, so that one who is held close can still get away.
+ */
+const HEAD_ON = cosDegrees(45);
 /** A tick's move shorter than this, in metres, is standing still. */
 const STILL = 1e-6;
 
@@ -26,8 +32,22 @@ const NOISE = { sneak: 'sneaking', walk: 'walking', run: 'running' } as const;
 const body = { radius: 0, height: 0 };
 const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+/** Whether `hit` is another body, not a box. */
+let metBody = false;
 const towards = { x: 0, z: 0 };
-const steering: Steering = { turns: false, x: 0, z: 0, walkShare: null };
+const steering: Steering = {
+  turns: false,
+  x: 0,
+  z: 0,
+  walkShare: null,
+  by: 'walk',
+  thrown: { x: 0, z: 0 },
+};
+/**
+ * The order in which the kinds of move are made. Where two would take the same room, a dodge goes
+ * first and a leap last, whoever is listed first: a tie goes to the defender.
+ */
+const MOVES = ['dodge', 'walk', 'leap'] as const;
 
 /**
  * The shape that is swept for a character: its body grown by the clearance. What this shape only
@@ -88,6 +108,7 @@ function meetBody(
   hit.fraction = share;
   hit.normalX = atX / length;
   hit.normalZ = atZ / length;
+  metBody = true;
   return true;
 }
 
@@ -97,6 +118,7 @@ function meet(sim: RunningSim, character: RunningCharacter, x: number, z: number
   to.x = position.x + x;
   to.y = position.y;
   to.z = position.z + z;
+  metBody = false;
   let stopped = sim.world.sweep(sweptShape(character), position, to, hit);
   for (const other of sim.characters) {
     if (other === character || other.dead) continue;
@@ -105,8 +127,17 @@ function meet(sim: RunningSim, character: RunningCharacter, x: number, z: number
   return stopped;
 }
 
-/** Moves the character by up to `dx`, `dz`, sliding along whatever is in the way. */
-function slide(sim: RunningSim, character: RunningCharacter, dx: number, dz: number): void {
+/**
+ * Moves the character by up to `dx`, `dz`, sliding along whatever is in the way. `thrown`: by a
+ * dodge or a leap, which does not slide round a body that it goes straight at.
+ */
+function slide(
+  sim: RunningSim,
+  character: RunningCharacter,
+  dx: number,
+  dz: number,
+  thrown: boolean,
+): void {
   const { position } = character;
   // The part of the move still to make.
   let x = dx;
@@ -121,6 +152,7 @@ function slide(sim: RunningSim, character: RunningCharacter, dx: number, dz: num
     z *= 1 - share;
     // What goes into the surface is lost. A sweep only stops a move that goes into what it met.
     const into = x * hit.normalX + z * hit.normalZ;
+    if (thrown && metBody && -into >= HEAD_ON * Math.sqrt(x * x + z * z)) return;
     x -= into * hit.normalX;
     z -= into * hit.normalZ;
     // A slide never turns back on the move, or a body in a corner would shake from side to side.
@@ -171,7 +203,7 @@ function walk(
     const speed = Math.min(stats.speed[pace], most);
     const length = speed / TICKS_PER_SECOND;
     const { x, z } = position;
-    slide(sim, character, intent.move.x * length, intent.move.z * length);
+    slide(sim, character, intent.move.x * length, intent.move.z * length, false);
     // One who is held where it stands makes no noise of walking.
     if (Math.abs(position.x - x) > STILL || Math.abs(position.z - z) > STILL) {
       reachOfNoise = rules.senses.noise[NOISE[pace]];
@@ -181,8 +213,23 @@ function walk(
 }
 
 /**
- * Turns every living character and then moves each, in the order of their ids. All turn first, so
- * that who turns to whom does not depend on who is listed first.
+ * Makes the move of a dodge or a leap, through the same sweep as a step. A dodge is as loud as
+ * running; a leap says nothing that its windup did not.
+ */
+function hurl(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  { by, thrown }: Steering,
+): void {
+  slide(sim, character, thrown.x, thrown.z, true);
+  const loud = rules.senses.noise[by === 'dodge' ? 'running' : 'standing'];
+  character.noise = Math.max(character.noise, loud);
+}
+
+/**
+ * Turns every living character and then moves each. All turn first, so that who turns to whom does
+ * not depend on who is listed first. Those that move in the same way move in the order of their ids.
  */
 export function stepMovement(sim: RunningSim): void {
   const { rules } = sim;
@@ -190,12 +237,16 @@ export function stepMovement(sim: RunningSim): void {
   if (!rules) return;
   for (const character of sim.characters) {
     if (character.dead) continue;
-    steer(sim, character, steering);
+    steer(sim, rules, character, steering);
     turn(character, steering);
   }
-  for (const character of sim.characters) {
-    if (character.dead) continue;
-    steer(sim, character, steering);
-    walk(sim, character, rules, steering);
+  for (const by of MOVES) {
+    for (const character of sim.characters) {
+      if (character.dead) continue;
+      steer(sim, rules, character, steering);
+      if (steering.by !== by) continue;
+      if (by === 'walk') walk(sim, character, rules, steering);
+      else hurl(sim, character, rules, steering);
+    }
   }
 }

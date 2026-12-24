@@ -1,5 +1,5 @@
-// Puts the feel of a fight together in the browser: the pause for the loop, the flashes and the
-// shake for the picture, and the sound.
+// Puts the feel of a fight together in the browser: the pause for the loop, the flashes, the shake
+// and the sparks for the picture, and the sound.
 import type * as pc from 'playcanvas';
 
 import { createSoundEngine, listenForSound } from '../audio/engine';
@@ -8,6 +8,8 @@ import type { Duel } from '../duel';
 import type { Listening } from '../input/input';
 import { createFeel } from './index';
 import { createHitPause, type HitPause } from './hit-pause';
+import { createSparkView } from './spark-view';
+import { createSparks } from './sparks';
 import { createFlashView, shakeCamera } from './view';
 
 export interface AttachedFeel {
@@ -42,6 +44,7 @@ export function attachFeel({ app, camera, duel, listener, keys }: AttachOptions)
     player,
   });
   const flash = createFlashView(app, numbers.flash);
+  const sparks = createSparkView(app, camera, numbers.sparks, createSparks(duel, numbers.sparks));
   const offset = { x: 0, z: 0 };
   return {
     pause,
@@ -49,6 +52,7 @@ export function attachFeel({ app, camera, duel, listener, keys }: AttachOptions)
     draw: (part) => {
       for (let id = 0; id < duel.sim.characters.length; id++) flash(id, feel.flashing(id));
       shakeCamera(camera, feel.shake(part, offset));
+      sparks(part);
     },
   };
 }

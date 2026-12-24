@@ -23,7 +23,7 @@ const room = (everySeconds = 2, control: 'brain' | 'player' = 'brain') =>
   ]);
 
 describe('the training dummy', () => {
-  it('uses its skills in turn, every so often, and never moves or turns', () => {
+  it('uses its skills in turn, every so often, and never walks or turns', () => {
     const sim = room();
 
     const events = run(sim, 600);
@@ -35,7 +35,9 @@ describe('the training dummy', () => {
       [480, 'goblin-lunge'],
       [600, 'goblin-stab'],
     ]);
-    expect(sim.characters[1]?.position).toEqual({ x: -1, y: 0, z: 0 });
+    // Only the leap of its lunge moved it, as far as the body before it.
+    expect(sim.characters[1]?.position.x).toBeCloseTo(1 - 0.71, 9);
+    expect(sim.characters[1]?.intent.move).toEqual({ x: 0, z: 0 });
     expect(sim.characters[1]?.facing).toEqual({ x: 1, z: 0 });
     // It hits the one who stands before it.
     expect(health(sim)).toBe(999 - 2 * (12 + 22));

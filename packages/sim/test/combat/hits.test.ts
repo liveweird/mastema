@@ -83,7 +83,12 @@ describe('what a hit stops', () => {
   );
 
   it('a hit before commitment staggers, a hit after it does not, and an interrupting hit always does', async () => {
-    const reach = (skill: Skill): Skill => ({ ...skill, aim: { kind: 'cone', reach: 2, arc: 90 } });
+    // And none leaps: this goblin faces away, and would leap out of reach.
+    const reach = (skill: Skill): Skill => ({
+      ...skill,
+      aim: { kind: 'cone', reach: 2, arc: 90 },
+      leap: 0,
+    });
     await fc.assert(
       fc.property(
         fc.constantFrom(CLEAVE, SMASH, STAB, LUNGE).map(reach),
@@ -354,6 +359,8 @@ describe('two hits on one tick', () => {
       skill: fc.nat(2),
     });
     let crossed = 0;
+    // Two that leap into the same room are a matter of who moves first, as two that walk are.
+    const standing = GOBLIN_SKILLS.map((skill) => ({ ...skill, leap: 0 }));
     await fc.assert(
       fc.property(
         fc.array(entry, { minLength: 2, maxLength: 12 }),
@@ -363,8 +370,8 @@ describe('two hits on one tick', () => {
         (orders, healths, turned, order) => {
           const here = [
             { stats: WARRIOR, skills: WARRIOR_SKILLS, x: 0, z: 0, facing: 0 },
-            { stats: GOBLIN, skills: GOBLIN_SKILLS, x: 1.4, z: 0.2, facing: 180 },
-            { stats: GOBLIN, skills: GOBLIN_SKILLS, x: -0.2, z: 1.3, facing: turned },
+            { stats: GOBLIN, skills: standing, x: 1.4, z: 0.2, facing: 180 },
+            { stats: GOBLIN, skills: standing, x: -0.2, z: 1.3, facing: turned },
           ].map((each, index) => ({
             ...each,
             stats: { ...each.stats, health: healths[index] ?? 1 },

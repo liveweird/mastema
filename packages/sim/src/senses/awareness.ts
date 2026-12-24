@@ -8,7 +8,7 @@ export type Stage = 'unaware' | 'suspicious' | 'alerted' | 'searching' | 'gaveUp
 /** How the other was last noticed. */
 export type Sense = 'none' | 'sight' | 'hearing' | 'hit';
 
-/** Which part of an attack. */
+/** Which part of an attack or of a dodge, whose movement is its active part. */
 export type Phase = 'none' | 'windup' | 'active' | 'recovery';
 
 /** What a seen character is doing. `writeDoing` in sight.ts fills it in. */

@@ -1,34 +1,34 @@
-// What fighting lets a character do with its feet and its facing. Movement asks this for every
-// living character and does the moving. Slice 5 adds the guard here, and the dodge and the leap as
-// a move of their own, which movement must also make through its slide.
+// What fighting lets a character do with its feet and its facing, and where it throws it: a dodge or
+// the leap of a skill. Movement asks this for every living character and does the moving, all of it
+// through its slide.
 import { ofCharacter, type RunningCharacter } from '../characters';
 import { hasNoticed } from '../senses';
-import type { RunningSim } from '../sim';
-import { skillAt } from './actions';
+import type { RunningSim, SimRules } from '../sim';
+import { type Fighter, phaseOf, skillAt } from './actions';
+import { dodgeMove } from './dodge';
 
 export interface Steering {
   /** Whether it turns, and if so towards which point on the floor. */
   turns: boolean;
   x: number;
   z: number;
-  /** The most it may go, as a share of its walking speed; `null` leaves it its own pace. */
+  /** The most it may walk, as a share of its walking speed; `null` leaves it its own pace. */
   walkShare: number | null;
+  /** How it moves on this tick: on its feet, or thrown by a dodge or a leap. */
+  by: 'walk' | 'dodge' | 'leap';
+  /** The move of a dodge or a leap on this tick, in metres. */
+  readonly thrown: { x: number; z: number };
 }
 
-export function steer(sim: RunningSim, character: RunningCharacter, out: Steering): void {
-  const fighter = ofCharacter(sim.combat, character.id);
-  const { intent } = character;
-  out.turns = intent.aiming;
-  out.x = intent.aim.x;
-  out.z = intent.aim.z;
-  out.walkShare = null;
-  if (fighter.action === 'free') return;
-  if (fighter.action === 'stagger') {
-    out.turns = false;
-    out.walkShare = 0;
-    return;
-  }
-  out.walkShare = skillAt(character, fighter.skill).walkShare;
+/** Writes into `out` what the skill of an attack or a feint lets its character do. */
+function attacking(
+  sim: RunningSim,
+  character: RunningCharacter,
+  fighter: Fighter,
+  out: Steering,
+): void {
+  const skill = skillAt(character, fighter.skill);
+  out.walkShare = skill.walkShare;
   if (fighter.committed) {
     out.turns = false;
   } else if (fighter.target >= 0) {
@@ -41,5 +41,45 @@ export function steer(sim: RunningSim, character: RunningCharacter, out: Steerin
     out.turns = true;
     out.x = position.x;
     out.z = position.z;
+  }
+  if (fighter.action === 'attack' && skill.leap > 0 && phaseOf(fighter, sim.tick) === 'active') {
+    // Committed, so the facing is where it will stay.
+    const along = skill.leap / (fighter.recoversAt - fighter.activeAt);
+    out.by = 'leap';
+    out.thrown.x = character.facing.x * along;
+    out.thrown.z = character.facing.z * along;
+  }
+}
+
+export function steer(
+  sim: RunningSim,
+  rules: SimRules,
+  character: RunningCharacter,
+  out: Steering,
+): void {
+  const fighter = ofCharacter(sim.combat, character.id);
+  const { intent } = character;
+  out.turns = intent.aiming;
+  out.x = intent.aim.x;
+  out.z = intent.aim.z;
+  out.walkShare = null;
+  out.by = 'walk';
+  switch (fighter.action) {
+    case 'free':
+      if (fighter.guard.up) out.walkShare = rules.combat.guard.walkShare;
+      return;
+    case 'stagger':
+      out.turns = false;
+      out.walkShare = 0;
+      return;
+    case 'dodge':
+      // Committed to it: it neither turns nor walks until it is over.
+      out.turns = false;
+      out.walkShare = 0;
+      if (dodgeMove(character, fighter, sim.tick, out.thrown)) out.by = 'dodge';
+      return;
+    case 'attack':
+    case 'feint':
+      attacking(sim, character, fighter, out);
   }
 }

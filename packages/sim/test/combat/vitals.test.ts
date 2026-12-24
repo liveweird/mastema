@@ -1,8 +1,8 @@
 // What the picture reads of a fighter on every frame, written into what it hands in.
 import { describe, expect, it } from 'vitest';
 
-import { attackOf, cooldownOf, refusalOf, step, vitalsOf } from '../../src';
-import { aim, BASH, CLEAVE, duel, fighter, run, SMASH, STAB, use } from './fixtures';
+import { attackOf, cooldownOf, dodgeOf, guardOf, refusalOf, step, vitalsOf } from '../../src';
+import { aim, BASH, CLEAVE, dodge, duel, fighter, guard, run, SMASH, STAB, use } from './fixtures';
 
 describe('the vitals of a fighter', () => {
   it('are its health and energy, as combat keeps them', () => {
@@ -97,5 +97,53 @@ describe('an attack written into what is handed in', () => {
 
     expect(attackOf(sim, 1, out)).toBeNull();
     expect(out.area).toEqual(before);
+  });
+});
+
+describe('why a dodge would be refused', () => {
+  it('is for want of energy, as `step` itself finds', () => {
+    const sim = duel(1.5);
+    expect(refusalOf(sim, 0, null)).toBeNull();
+
+    // Four dodges of 25 one after another spend all there is.
+    for (let i = 0; i < 4; i++) run(sim, 30, dodge(0));
+
+    expect(refusalOf(sim, 0, null)).toBe('energy');
+    step(sim, [dodge(0)]);
+    expect(sim.events).toContainEqual(
+      expect.objectContaining({ kind: 'refused', skill: null, reason: 'energy' }),
+    );
+  });
+});
+
+describe('a guard and a dodge written into what is handed in', () => {
+  it('fills the same object again for a guard, and gives what a fresh one would', () => {
+    const sim = duel(1.5);
+    run(sim, 3, guard(0));
+    const out = guardOf(sim, 0);
+    if (!out) throw new Error('There is no guard');
+
+    run(sim, 20);
+
+    expect(guardOf(sim, 0, out)).toBe(out);
+    expect(out).toEqual(guardOf(sim, 0));
+    expect(guardOf(sim, 1, out)).toBeNull();
+  });
+
+  it('fills the same objects again for a dodge', () => {
+    const sim = duel(1.5);
+    step(sim, [dodge(0)]);
+    const out = dodgeOf(sim, 0);
+    if (!out) throw new Error('There is no dodge');
+    const { direction, ticks } = out;
+
+    run(sim, 20);
+    const again = dodgeOf(sim, 0, out);
+
+    expect(again).toBe(out);
+    expect(again?.direction).toBe(direction);
+    expect(again?.ticks).toBe(ticks);
+    expect(again).toEqual(dodgeOf(sim, 0));
+    expect(dodgeOf(sim, 1, out)).toBeNull();
   });
 });

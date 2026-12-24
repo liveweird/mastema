@@ -11,8 +11,9 @@ export const KEYS: Bindings = {
   ShiftRight: { act: 'run' },
   KeyC: { act: 'sneak' },
   Mouse0: { act: 'use', skill: 'cleave' },
-  // Until slice 5 the guard does one thing: raised during an early windup, it feints.
+  // A tap parries, a hold blocks, and a press during an early windup feints.
   Mouse2: { act: 'guard' },
+  Space: { act: 'dodge' },
   KeyQ: { act: 'use', skill: 'shield-bash' },
   KeyE: { act: 'use', skill: 'overhead-smash' },
   // Once the fight has ended.

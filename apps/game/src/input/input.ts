@@ -31,6 +31,8 @@ export type Bindings = Readonly<Record<string, Action>>;
 export interface Input extends CommandSource {
   /** A key went down. Returns whether it is bound to anything. */
   press(code: string): boolean;
+  /** Whether a key is bound to anything. */
+  binds(code: string): boolean;
   release(code: string): void;
   /** Releases every key, and drops what was pressed since the last tick. */
   releaseAll(): void;
@@ -157,6 +159,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
   };
 
   return {
+    binds: (code) => keys.has(code),
     press: (code) => {
       const key = keys.get(code);
       if (!key) return false;
@@ -242,6 +245,11 @@ export interface Listened {
   readonly picture: { readonly width: number; readonly height: number };
 }
 
+/** Space presses a button of the page that has the focus, as on the end screen. */
+function pressesButton({ code, target }: Pressed): boolean {
+  return code === 'Space' && (target as { tagName?: string } | null)?.tagName === 'BUTTON';
+}
+
 /** Ctrl, Alt and Cmd belong to the browser. */
 function forTheBrowser({ ctrlKey, metaKey, altKey }: Pressed): boolean {
   return ctrlKey === true || metaKey === true || altKey === true;
@@ -258,8 +266,11 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
   on(keys, 'keydown', (event) => {
     // While Cmd is down, macOS tells nobody that a key came up.
     if (event.code.startsWith('Meta')) input.releaseAll();
-    if (forTheBrowser(event) || event.repeat === true) return;
-    if (input.press(event.code)) event.preventDefault();
+    if (forTheBrowser(event) || pressesButton(event)) return;
+    // A repeat is no new press, but the browser would still act on it: Space scrolls.
+    if (event.repeat === true ? input.binds(event.code) : input.press(event.code)) {
+      event.preventDefault();
+    }
   });
   on(keys, 'keyup', (event) => {
     input.release(event.code);

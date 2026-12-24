@@ -12,9 +12,6 @@ const room = entry(ROOMS, 'duel');
 const world = new FakeWorld(room.boxes);
 const newSim = (): Sim => createFight(room, 1, world);
 
-/** What slice 5 adds, as data: the input already knows what to do with it. */
-const LATER: Bindings = { ...KEYS, Space: { act: 'dodge' } };
-
 /** A pretend aim: the spot itself, offset by where the player stands. */
 function newInput(bindings: Bindings = KEYS, restart?: (kind: 'same' | 'new') => void) {
   return createInput({
@@ -59,10 +56,12 @@ describe('the bindings', () => {
       'Mouse2',
       'ShiftLeft',
       'ShiftRight',
+      'Space',
     ]);
   });
 
-  it('use the three skills, raise the guard and fight again', () => {
+  it('use the three skills, raise the guard, dodge and fight again', () => {
+    expect(KEYS.Space).toEqual({ act: 'dodge' });
     expect(KEYS.Mouse0).toEqual({ act: 'use', skill: 'cleave' });
     expect(KEYS.KeyQ).toEqual({ act: 'use', skill: 'shield-bash' });
     expect(KEYS.KeyE).toEqual({ act: 'use', skill: 'overhead-smash' });
@@ -173,7 +172,7 @@ describe('the commands of a tick', () => {
   });
 
   it('ask once for each press of a skill or a dodge, in the order pressed', () => {
-    const input = newInput(LATER);
+    const input = newInput();
     const sim = newSim();
     input.press('KeyQ');
     input.release('KeyQ');
@@ -197,7 +196,7 @@ describe('the commands of a tick', () => {
   });
 
   it('raise the guard while it is held, and for a tick after a tap', () => {
-    const input = newInput(LATER);
+    const input = newInput();
     const sim = newSim();
     input.press('Mouse2');
 
@@ -259,7 +258,7 @@ describe('the commands of a tick', () => {
   });
 
   it('release everything when told to, and give what undoes it', () => {
-    const input = newInput(LATER);
+    const input = newInput();
     const sim = newSim();
     input.press('KeyW');
     input.press('ShiftLeft');
@@ -281,7 +280,7 @@ describe('the commands of a tick', () => {
   });
 
   it('are given afresh after a reset, for the keys still held, without what was queued', () => {
-    const input = newInput(LATER);
+    const input = newInput();
     const sim = newSim();
     input.press('KeyC');
     input.press('KeyW');
@@ -299,6 +298,17 @@ describe('the commands of a tick', () => {
       move(...UP),
       { kind: 'aim', character: 0, x: 7.5, z: 0.5 },
     ]);
+  });
+
+  it('give a guard that is still held to the new fight', () => {
+    const input = newInput();
+    input.press('Mouse2');
+    const guard = { kind: 'guard', character: 0, up: true };
+    expect(given(input, newSim())).toEqual([guard]);
+
+    input.reset();
+
+    expect(given(input, newSim())).toEqual([guard]);
   });
 
   it('keep the way he was pointed while the cursor is at his feet', () => {
@@ -346,7 +356,7 @@ describe('the commands of a tick', () => {
 
 /** The window and the canvas, as far as the input listens to them. */
 function wired() {
-  const input = newInput(LATER);
+  const input = newInput();
   const keys = new EventTarget();
   // 1000 by 1000 pixels showing a picture of 1000 by 500: bars of 250 above and below.
   const canvas = Object.assign(new EventTarget(), {
@@ -375,11 +385,43 @@ describe('listening to the window', () => {
     expect(send(keys, 'keydown', { code: 'KeyP' }).defaultPrevented).toBe(false);
   });
 
+  it('leaves Space to a button that has the focus, which it presses', () => {
+    const { input, keys, send, sim } = wired();
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Space' });
+    Object.defineProperty(event, 'target', { value: { tagName: 'BUTTON' } });
+
+    keys.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(given(input, sim)).toEqual([]);
+    expect(send(keys, 'keydown', { code: 'Space' }).defaultPrevented).toBe(true);
+  });
+
   it('does not count the repeats of a held key', () => {
     const { input, keys, send, sim } = wired();
 
     send(keys, 'keydown', { code: 'KeyW', repeat: true });
 
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  // Space scrolls a page, and goes on doing so for as long as it is held.
+  it('keeps the browser from acting on the repeats of a bound key too', () => {
+    const { keys, send } = wired();
+
+    send(keys, 'keydown', { code: 'Space' });
+
+    expect(send(keys, 'keydown', { code: 'Space', repeat: true }).defaultPrevented).toBe(true);
+    expect(send(keys, 'keydown', { code: 'KeyP', repeat: true }).defaultPrevented).toBe(false);
+  });
+
+  it('dodges at Space, once for each press', () => {
+    const { input, keys, send, sim } = wired();
+
+    send(keys, 'keydown', { code: 'Space' });
+    send(keys, 'keydown', { code: 'Space', repeat: true });
+
+    expect(given(input, sim)).toEqual([{ kind: 'dodge', character: 0 }]);
     expect(given(input, sim)).toEqual([]);
   });
 

@@ -172,3 +172,44 @@ test('holds still at a blow while it runs by itself, and then goes on', async ({
   // A hit holds for 0.07 s, which is more than four frames. Without a hold it would be one.
   expect(ticks.filter((at) => at === blow).length).toBeGreaterThanOrEqual(4);
 });
+
+test('holds still longer at a parry, and rings', async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.goto('/?room=practice&width=160&height=90&seed=1');
+  await page.waitForFunction(() => window.__mastema !== undefined);
+  await startAudio(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
+  /** The tick, the one on which the dummy's running blow can land, and the one of a parry. */
+  const look = () =>
+    page.evaluate(() => {
+      const hook = window.__mastema;
+      const combat = hook?.state().characters[1]?.combat;
+      return {
+        tick: hook?.tick ?? 0,
+        blow: combat?.action === 'attack' ? combat.activeAt : undefined,
+        parried: hook?.events().find((event) => event.kind === 'parried')?.tick,
+      };
+    });
+
+  const ticks: number[] = [];
+  let raised = false;
+  let parried: number | undefined;
+  while (parried === undefined || (ticks.at(-1) ?? 0) < parried + 5) {
+    await page.clock.runFor(16);
+    const seen = await look();
+    ticks.push(seen.tick);
+    parried ??= seen.parried;
+    // The guard goes up a few ticks before the blow, in the parry window.
+    if (!raised && seen.blow !== undefined && seen.blow - seen.tick <= 8) {
+      // The mouse stays where it has been all along, so the Warrior does not turn.
+      await page.mouse.down({ button: 'right' });
+      raised = true;
+    }
+  }
+
+  const sounds = await page.evaluate(() => window.__mastema?.sounds());
+  expect(sounds).toContain('parry');
+  expect(sounds).not.toContain('hit');
+  // A parry holds for 0.12 s, which is more than seven frames.
+  expect(ticks.filter((at) => at === parried).length).toBeGreaterThanOrEqual(7);
+});

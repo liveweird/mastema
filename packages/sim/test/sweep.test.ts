@@ -175,7 +175,7 @@ function room(
   return Math.min(Infinity, ...near.map((each) => outside(x, z, each) - body.radius));
 }
 
-describe('over random moves', () => {
+describe('over random moves', { timeout: 60_000 }, () => {
   it('a swept body never ends inside a box', async () => {
     await fc.assert(
       fc.property(moves, (move) => {

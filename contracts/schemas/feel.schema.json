@@ -4,7 +4,7 @@
   "description": "How the game answers each thing that happens, for the player to feel it. The simulation knows none of this.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "shake", "flash", "sound", "events"],
+  "required": ["id", "shake", "flash", "sparks", "sound", "events"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -55,6 +55,26 @@
           "type": "number",
           "minimum": 0,
           "maximum": 20
+        }
+      }
+    },
+    "sparks": {
+      "description": "The sparks where a blow meets a guard, by the event that makes them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parried", "blocked", "guardBroken"],
+      "properties": {
+        "parried": {
+          "description": "When a hit is parried.",
+          "allOf": [{ "$ref": "#/definitions/spark" }]
+        },
+        "blocked": {
+          "description": "When a hit is blocked.",
+          "allOf": [{ "$ref": "#/definitions/spark" }]
+        },
+        "guardBroken": {
+          "description": "When a guard breaks.",
+          "allOf": [{ "$ref": "#/definitions/spark" }]
         }
       }
     },
@@ -256,6 +276,40 @@
     }
   },
   "definitions": {
+    "spark": {
+      "title": "Spark",
+      "description": "How one spark looks.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colour", "glow", "size", "life"],
+      "properties": {
+        "colour": {
+          "description": "Red, green and blue, each from 0 to 1.",
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "glow": {
+          "description": "How strongly it gives off that colour. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "size": {
+          "description": "Its radius when it has grown, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "life": {
+          "description": "How long it shows, in seconds.",
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 2
+        }
+      }
+    },
     "answer": {
       "title": "Answer",
       "description": "The answer to one kind of event.",

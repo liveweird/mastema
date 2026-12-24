@@ -29,6 +29,15 @@ const SIDES: Record<Character['side'], { readonly body: Colour; readonly face: C
   greenskins: { body: [0.2, 0.75, 0.12], face: [0.85, 0.95, 0.2] },
 };
 const STEEL: Colour = [0.8, 0.84, 0.9];
+
+/**
+ * The blade of each side, its width in radii. A goblin's is broad and pale, for the player reads its
+ * windup to parry. It has no glow of its own, so it shows nothing in the dark.
+ */
+const BLADES: Record<Character['side'], { readonly colour: Colour; readonly width: number }> = {
+  adventurers: { colour: STEEL, width: 0.26 },
+  greenskins: { colour: [0.98, 0.95, 0.82], width: 0.58 },
+};
 const SHIELD: Colour = [0.75, 0.16, 0.08];
 
 /**
@@ -55,6 +64,11 @@ const STANDING = {
   recovery: 0,
   fallen: 0,
   part: 1,
+  own: false,
+  parrying: false,
+  invulnerable: false,
+  alongX: 0,
+  alongZ: 0,
 } as const;
 
 /** A body with a face, a crest that points ahead, a weapon on the right and a shield on the left. */
@@ -69,6 +83,7 @@ export function partsOf(character: Character, glows: boolean): readonly Part[] {
     shape: Part['shape'] = 'box',
   ): Part => ({ name, shape, size, at, turn, colour, glow: glows ? GLOW[name] : 0 });
   const { body, face } = SIDES[side];
+  const blade = BLADES[side];
   // Weapon and shield are built as they are held when standing free. A stance moves them.
   const rest = stanceOf(character, STANDING, createStance());
   return [
@@ -96,9 +111,9 @@ export function partsOf(character: Character, glows: boolean): readonly Part[] {
     ),
     part(
       'weapon',
-      { x: radius * 0.26, y: radius * 0.26, z: bladeLength(character) },
+      { x: radius * blade.width, y: radius * 0.26, z: bladeLength(character) },
       bladeMiddle(character, rest, { x: 0, y: 0, z: 0 }),
-      STEEL,
+      blade.colour,
       { pitch: rest.pitch, yaw: rest.yaw },
     ),
     // Out past the side of the body and ahead of it, so that it shows from behind too. It is

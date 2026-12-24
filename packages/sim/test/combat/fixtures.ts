@@ -149,6 +149,7 @@ export const aim = (character: number, x: number, z: number): Command => ({
   x,
   z,
 });
+export const dodge = (character: number): Command => ({ kind: 'dodge', character });
 export const move = (character: number, x: number, z: number): Command => ({
   kind: 'move',
   character,
@@ -173,6 +174,20 @@ export function run(
       if (event.kind !== 'noticed') seen.push({ ...event, tick: sim.tick });
     }
   }
+  return seen;
+}
+
+/**
+ * Steps until the tick `until`, giving on each tick what the script holds for it, and gives the
+ * events as `run` does.
+ */
+export function play(
+  sim: Sim,
+  until: number,
+  script: Readonly<Record<number, readonly Command[]>> = {},
+): (SimEvent & { tick: number })[] {
+  const seen: (SimEvent & { tick: number })[] = [];
+  while (sim.tick < until) seen.push(...run(sim, 1, ...(script[sim.tick + 1] ?? [])));
   return seen;
 }
 

@@ -16,35 +16,79 @@ An attack has three parts.
 
 **Commitment** comes 60 % of the way through the windup, to the nearest tick. A Cleave winds up for 27 ticks and is committed 16 ticks after it starts.
 
-Before commitment the attacker still turns towards where it aims, at its turning speed, and may feint. On commitment four things happen at once: the energy is paid, the facing is locked until the recovery ends, the cooldown starts, and the attack can no longer be dropped.
+Before commitment the attacker still turns towards where it aims, at its turning speed, and may feint or dodge. On commitment four things happen at once: the energy is paid, the facing is locked until the recovery ends, the cooldown starts, and the attack can no longer be dropped.
 
-All through the attack the attacker walks no faster than the skill's share of its walking speed, and no faster than the pace it chose. It cannot run.
+All through the attack the attacker walks no faster than the skill's share of its walking speed, and no faster than the pace it chose. It cannot run. It has no guard.
+
+**A leap.** A skill with a leap, such as the goblin's Lunge, throws the attacker forward along its facing, an equal part on each active tick. It never passes a wall, and it ends at a body that it goes straight at ([simulation](simulation.md)).
 
 ## What stops what
 
 | The one who is hit is | An ordinary hit | A hit that interrupts |
 |---|---|---|
-| free, or staggered | staggers | staggers |
+| free, dodging or staggered | staggers | staggers |
 | winding up, not committed | staggers | staggers |
 | winding up, committed, or in the active phase | only hurts | staggers |
 | in recovery, or in a feint's recovery | staggers | staggers |
 
 So two committed fighters trade blows. The one who strikes into a windup stops it, the one who strikes too late takes the blow he did not stop. Death stops everything.
 
-## Stagger
+A blow that meets a guard is another matter (below), and one that meets a dodge in its first ticks is no blow at all.
 
-A staggered character cannot act, move or turn. It lasts for as many ticks after the hit as the skill says.
+## Guard
 
-- A new stagger moves the end later. It never adds to what is left.
-- A hit never frees anyone sooner from a recovery. A short stagger on a long recovery lasts as long as the recovery would have.
-- A hit on an uncommitted attack drops it. Nothing was paid, and nothing is owed.
-- An interrupted committed attack keeps what it paid: the energy is gone and the cooldown runs.
+One button. The guard goes up at once when a free character wants it, and covers an arc in front of it: 150 degrees for the Warrior, 120 for a goblin. A held button raises it as soon as the character is free.
+
+A raised guard stays up for at least 12 ticks, whatever the button does. A skill or a dodge asked for in those ticks waits for them to end. Only a stagger or death takes it down sooner.
+
+With the guard up a character walks at 0.6 of its walking speed, cannot run, turns as usual, and regains energy at half speed.
+
+**Block.** A hit that meets the guard takes no health and does not stagger. It takes energy: the skill's guard cost times the defender's factor (a goblin's is 1.5). It is heard like any blow, and the one who blocked knows who struck.
+
+**Broken guard.** A block that empties the energy, or that finds it empty, breaks the guard: a stagger of 72 ticks, as after a parry. That blow still takes no health. A block that costs nothing breaks nothing.
+
+**Parry.** A hit in the first 12 ticks of a fresh guard costs nothing and staggers the attacker for 72 ticks, whatever it was doing and whatever the skill. So a parry stops an interrupting skill too. Every hit in those ticks is parried: two attackers who strike on one tick are both staggered.
+
+A guard is fresh, and has that window, when both of these hold:
+
+- **It was down for 45 ticks.** Tapping earns one window and no more.
+- **A new press raised it.** That is a press on the tick it goes up, or no more than 12 ticks before. A button held through an attack, a dodge or a stagger raises a guard that only blocks. So does a press that was spent on a feint.
+
+So a tap is a parry attempt and a hold is a block. A guard raised on the tick of a hit still counts.
+
+**Past the guard.** A hit from outside the arc is an ordinary hit. A hit from the rear is never blocked, however wide the guard.
+
+## Dodge
+
+A dodge costs 25 energy, paid at once. It goes 3 m in 18 ticks (a goblin 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls. It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
+
+No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery. All 27 ticks are committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves.
+
+It can start when the character is free, when it guards, and in an uncommitted windup, which it drops: nothing is paid but the dodge. So a dodge is the dearer, safer way out of an attack, and a feint the cheaper one.
 
 ## Feint
 
-Raising the guard during an uncommitted windup drops the attack. It costs 10 energy and 9 ticks, and nothing else: no cooldown starts. Only raising it counts. A guard that was already up when the attack started does nothing, so let go and press again. Without 10 energy there is no feint and the attack goes on.
+Raising the guard during an uncommitted windup drops the attack. It costs 10 energy and 9 ticks, and nothing else: no cooldown starts. Only a new press counts. A guard that was held when the attack started does nothing, so let go and press again. Without 10 energy there is no feint and the attack goes on. A dodge asked for on the same tick goes instead.
 
-The guard does nothing else yet. Blocking, parrying and dodging come in slice 5.
+## Stagger
+
+A staggered character cannot act, move or turn, and has no guard. It lasts for as many ticks after the hit as its cause says: the skill, a parry or a broken guard.
+
+- A new stagger moves the end later. It never adds to what is left.
+- A hit never frees anyone sooner from a recovery or a dodge. A short stagger on a long recovery lasts as long as the recovery would have.
+- A hit on an uncommitted attack drops it. Nothing was paid, and nothing is owed.
+- An interrupted committed attack keeps what it paid: the energy is gone and the cooldown runs.
+
+## Asking too early
+
+A skill or a dodge that cannot start yet waits for up to 12 ticks and starts on the first tick it can. Only one waits, and a newer one takes its place. It lives in the simulation, so a brain and a replay get the same help as the player.
+
+- Being busy is what makes it wait: an attack, a feint, a dodge, a stagger, or the first 12 ticks of a guard. A dodge does not wait for an uncommitted windup.
+- When it could start and may not, it is refused and gone. It does not wait for energy or a cooldown.
+- Older than 12 ticks, it is dropped without a word.
+- The guard does not wait like this: it is a button that is down or not.
+
+When several are due on one tick, the dodge goes first, then a feint, then a skill, then the guard. So a skill and a guard pressed together give the skill.
 
 ## Where a skill lands
 
@@ -66,26 +110,24 @@ A hit takes health. From the rear 120 degrees it takes 1.5 times as much. Where 
 
 Whoever is hit and lives is alerted at once and knows where the blow came from (see [senses](senses.md)). One who is seen shows which skill it uses and which part of it, a feint or a stagger. Commitment does not show.
 
-**All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit will count (slice 5). Two who strike each other on one tick both land. Who is listed first makes no difference. Health never goes below 0, and whoever is left with none dies.
+**All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit counts: a tie goes to the defender. Two who strike each other on one tick both land. Who is listed first makes no difference. Where two blocked blows meet one guard, the one that takes the last of the energy is told as the one that broke it. Health never goes below 0, and whoever is left with none dies.
 
 The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss.
 
 ## Energy
 
-Energy returns at 20 a second once 60 ticks have passed without spending any. It never goes above the character's most.
+Energy returns at 20 a second once 60 ticks have passed without spending any, and at 10 with the guard up. A block spends, as an attack, a feint and a dodge do. It never goes above the character's most.
 
 ## Refusals
 
-A skill is refused, and said to be, for one of these reasons.
+A skill or a dodge is refused, and said to be, for one of these reasons.
 
 | Reason | Why |
 |---|---|
 | `unknown` | The character does not have the skill. |
 | `cooldown` | It was committed too recently. |
-| `energy` | There is not enough. It must all be there at the start, though it is paid at commitment. |
+| `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
-
-A character who is attacking, feinting or staggered is not refused: what it asks for is dropped. Slice 5 makes it wait up to 12 ticks.
 
 ## What the player sees
 
@@ -98,12 +140,18 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 **Bodies.** Each skill has a windup, a blow and a recovery that look unlike each other (`render/characters/stance.ts`), and so do a feint, a stagger and death. A stance does not show commitment either. The player's weapon gleams while it can hit; an enemy's never does, or it would show in the dark.
 
-**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees or hears it. The skill row says why a skill would be refused. Once the fight is over, the end screen says who won and offers the same seed again or a new one.
+**Guard.** The shield comes forward and tips back, so that it shows from above. In the player's parry window it is pushed further out and glints pale gold. An enemy's guard looks the same in the window and after it: its parry is not announced.
+
+**Dodge.** The body leans and ducks the way it goes, and rises in the recovery. While no hit can land, the player's own figure turns pale and cold; an enemy's does not.
+
+**Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them.
+
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees or hears it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Once the fight is over, the end screen says who won and offers the same seed again or a new one.
 
 ## Noise
 
-A windup, a hit and a blow taken make the noise of fighting, which carries 20 m.
+An attack until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running.
 
 ## The training dummy
 
-Its brain uses its skills in turn, one every `everySeconds`. It never moves or turns. If it is busy or lacks the energy at that moment, that turn is lost.
+Its brain uses its skills in turn, one every `everySeconds`. It never walks or turns: only the leap of a lunge moves it. A turn waits 12 ticks like any request. If it is still busy then, or lacks the energy, that turn is lost.

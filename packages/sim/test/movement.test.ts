@@ -287,7 +287,7 @@ describe('two characters', () => {
 
   it('walk through the dead, who stay where they fell', () => {
     const sim = simOf([spawn(WARRIOR, 0, 0), spawn(GOBLIN, 1, 0, 0)]);
-    // Slice 4 is what kills.
+    // Only a blow kills, so it is made dead by hand.
     (sim.characters[1] as { dead: boolean }).dead = true;
 
     run(sim, 60, move(1, 0), move(0, 1, 'walk', 1), aim(0, 5, 1));
