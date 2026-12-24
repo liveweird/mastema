@@ -1,0 +1,6 @@
+{
+  "id": "kaykit-floor",
+  "model": "props/kaykit-floor.glb",
+  "fades": false,
+  "boxes": []
+}

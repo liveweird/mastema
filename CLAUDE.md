@@ -3,7 +3,7 @@
 A dark fantasy dungeon crawler for the browser, built with PlayCanvas and TypeScript. The plan is in `docs/roadmap.md`, the current milestone in `docs/milestones/`, decisions in `docs/adr/`, the words we use in `docs/glossary.md`.
 
 ## Nothing on the host
-Never install anything on the machine. Node, npm, `tsc`, ESLint and every other tool run in the `dev` container. You need only Docker and Make. The host Make is 3.81, so keep the `Makefile` simple.
+Never install anything on the machine. Node, npm, `tsc`, ESLint and every other tool run in the `dev` container. You need only Docker, Make and Git LFS. The host Make is 3.81, so keep the `Makefile` simple.
 
 ## Make targets
 - `make check`: every check, in parallel. Run it before each commit. CI runs the same target.
@@ -13,6 +13,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
+- `make assets`: rebuild `assets/` from `tools/assets/`. Commit the result.
 - `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
 - `make shell`: a shell in the container.
 - `make stop`: stop this project's containers, including the light room.
@@ -71,6 +72,12 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 - A struck figure gets another material for a moment and then its own back. So a cue changes the properties of a figure's material and never swaps it.
+
+## Assets
+- `assets/` is built by `make assets` and kept in Git LFS. Never edit it by hand: change `tools/assets/`, run `make assets` and commit both.
+- A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence.
+- Everything under `assets/` stays below 20 MB. Never raise that without asking.
+- A piece's model and its boxes stay within 5 cm of each other (`docs/design/look.md`).
 
 ## Physics
 - `createWorld` in `apps/game/src/world/world.ts` answers the simulation's questions about the world (ADR 0004). Jolt says what blocks a line of sight. The simulation's own `sweep.ts` moves characters: do not give that to Jolt, which froze them against walls.

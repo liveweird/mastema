@@ -19,6 +19,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # The assets are in Git LFS, and downloads count against a monthly allowance. Cached by the
+      # list of objects, only a change of assets costs traffic. There is no fallback to an older
+      # cache: it would carry every old object along for ever.
+      - name: Name the LFS objects
+        id: lfs
+        shell: bash
+        run: echo "key=lfs-$(git lfs ls-files -l | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the LFS objects between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.lfs.outputs.key }}
+
+      - name: Fetch the LFS objects unless the cache holds them
+        run: git lfs pull
+
       - name: Run every check in the container
         run: make check
 

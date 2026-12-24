@@ -8,3 +8,5 @@ spikes/
 coverage/
 test-results/
 dist/
+# Written by `make assets`, which has to give the same bytes every time.
+assets/

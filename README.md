@@ -6,7 +6,9 @@ A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is 
 
 ![A dark stone room lit by a single torch](e2e/__screenshots__/torch-room.png)
 
-You need Docker, Make and a current Chrome. Nothing else is installed on your machine.
+You need Docker, Make, Git LFS and a current Chrome. Nothing else is installed on your machine.
+
+Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lfs pull` in a clone that was made without it.
 
 ## See it and work on it
 
@@ -17,6 +19,7 @@ You need Docker, Make and a current Chrome. Nothing else is installed on your ma
 - `make e2e-update SPEC=duel` redraws one reference screenshot: `duel` or `torch-room`
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
+- `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))
 - `make install` updates the lock file after a dependency change
 - `make shell` opens a shell in the container
 - `make stop` stops the containers

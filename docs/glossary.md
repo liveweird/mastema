@@ -75,3 +75,5 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |
 | **Call** | The sound of a goblin skill at its windup. Each skill has its own. |
+| **Asset** | A model or a texture under `assets/`, built by `make assets`. See [look](design/look.md). |
+| **Piece** | A model of part of a room, such as a wall or a sarcophagus, with the boxes that belong to it. |

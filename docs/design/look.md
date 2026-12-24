@@ -1,0 +1,45 @@
+# The look: assets
+
+`assets/` holds the models and textures of the game. `make assets` builds all of it from `tools/assets/`, and the result is committed through Git LFS. Nobody needs to run it to play or to test. `assets/LICENSES.md` is written by the same run. Do not edit anything under `assets/` by hand.
+
+| Folder | What | Made from |
+|---|---|---|
+| `textures/` | 1k WebP: `colour`, `normal` (OpenGL style) and `arm` (occlusion in red, roughness in green, metal in blue). `props/colour.webp` is the grim atlas of the KayKit props. | Poly Haven, KayKit |
+| `pieces/` | Our own pieces: meshopt GLB and a JSON file of the same name. | `tools/assets/pieces/` |
+| `props/` | KayKit props, the same way. | KayKit Dungeon Remastered 1.0 |
+| `characters/` | The knight and the hooded rogue, with every clip. | KayKit Adventurers 1.0 |
+
+## Pieces
+
+- Metres, y up. A piece stands on y = 0, centred on x and z. A wall faces along z, and its ends are at x = ±1.
+- UVs are in metres. A material says how many metres its textures span.
+- The GLB holds no textures. Each primitive's material has only a name, which `tools/assets/materials.json` defines.
+- Positions, normals and tangents are stored as whole numbers. The model's node carries the scale and the offset, so place a copy by moving a parent of it.
+- The boxes are what blocks bodies, sight and light, and what casts shadows. Walls reach 5 cm past their module, so that neighbours overlap. `tests/pieces-fit.test.ts` holds every piece and prop with boxes to this:
+  - No point of the model is more than 5 cm from the nearest box.
+  - The boxes together reach at most 5 cm past the model's bounds.
+  - Each side of each box has some of the model within 5 cm of it.
+  - Two boxes of a piece overlap by 5 cm or more, or are at least 5 cm apart.
+- That does not show that a box is full. A solid box over bars or thin parts passes, because something is drawn near each of its sides. Where an opening matters, name points in it under `openings` in the same test.
+- The walls, the niche and the gate share their courses and the stones across their seams, so any of them may stand beside any other. A wall's stones are cut from single blocks of the `blocks` texture: `masonry.mjs` records where they are, so changing that texture means measuring it again.
+- A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
+- A light inside a box lights nothing: keep flames above the boxes of what holds them.
+- A piece has fewer than 5,000 triangles.
+
+## In PlayCanvas
+
+- Call `pc.meshoptInitialize` with the decoder of the `meshoptimizer` package before loading any model.
+- Load `colour` with `srgb: true`, the other textures without it, all with repeat.
+- `metres` in a material is how far its textures span. `flags` spans 2 m by choice, to make the stones a little larger: Poly Haven gives its size as 1.8 m.
+- To scale UVs in metres, set every map's tiling to `1 / metres` and its offset to `(0, 1 - 1 / metres)`. The engine counts v from the other end, and without the offset the texture slides off the stones.
+- `arm`: `aoMap` reads `r`; `glossMap` reads `g` with `glossInvert`.
+
+## Adding an asset
+
+**A piece of our own.** Write its builder in `tools/assets/pieces/`, add it to the list in its file, and give its boxes. If nothing should bump into it, give none and name it in `tests/pieces-fit.test.ts`. Run `make assets`, then `make check`. Look at it under one low light before you commit it.
+
+**A source.** Add its set to `tools/assets/sources.json`: home, author, version, licence (CC0 only, so far), and each file's URL, SHA-256 and length. A GitHub URL names a commit. `fetch.mjs` allows two hosts: extend the list with the reason. Then say in `build.mjs` what to make of it, and in `origins.mjs` which files come from it.
+
+A texture also needs an entry in `TEXTURES` in `origins.mjs` and a material in `materials.json`.
+
+All of `assets/` stays under 20 MB.

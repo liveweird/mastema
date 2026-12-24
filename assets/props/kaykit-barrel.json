@@ -1,0 +1,19 @@
+{
+  "id": "kaykit-barrel",
+  "model": "props/kaykit-barrel.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": {
+        "x": 0,
+        "y": 0.975,
+        "z": 0
+      },
+      "size": {
+        "x": 1.8,
+        "y": 2.05,
+        "z": 1.8
+      }
+    }
+  ]
+}
