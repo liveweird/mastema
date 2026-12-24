@@ -92,6 +92,22 @@ describe('the sound engine', () => {
     expect(sound.playing()).toBe(0);
   });
 
+  it('takes a changed volume and number of voices at once', () => {
+    const audio = fakeAudio();
+    const numbers = { ...NUMBERS };
+    const sound = createSoundEngine({ open: () => audio.context, numbers, random: () => 0.5 });
+    sound.unlock();
+    const [master] = audio.nodes.filter(({ kind }) => kind === 'gain');
+
+    numbers.volume = 0.9;
+    numbers.voices = 1;
+    sound.play('hit', HERE);
+    sound.play('hit', HERE);
+
+    expect((master as unknown as { gain: { value: number } }).gain.value).toBe(0.9);
+    expect(sound.playing()).toBe(1);
+  });
+
   it('places a sound by its loudness and its side', () => {
     const { engine: sound, voices, nodes } = engine(() => 0.5);
     sound.unlock();

@@ -35,6 +35,19 @@ describe('the shake', () => {
     expect(at(createShake(NUMBERS), 123)).toEqual({ x: 0, z: 0 });
   });
 
+  it('takes a changed number at once', () => {
+    const numbers = { ...NUMBERS };
+    const shake = createShake(numbers);
+    shake.add(1, 0);
+
+    numbers.maxOffset = 2;
+    const far = length(at(shake, 0));
+    numbers.fade = 0.05;
+
+    expect(far).toBeCloseTo(2, 9);
+    expect(at(shake, 10)).toEqual({ x: 0, z: 0 });
+  });
+
   it('moves by trauma squared', () => {
     const shake = createShake(NUMBERS);
     shake.add(0.5, 600);

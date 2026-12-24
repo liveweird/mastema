@@ -1,5 +1,5 @@
-// The two ways to fight again once a fight has ended: the same seed, or a new one. No engine and no
-// DOM here, so that tests run it in Node.
+// The two ways to fight again: the same seed, or a new one. The player has them once a fight has
+// ended, the debug panel at any time. No engine and no DOM here, so that tests run it in Node.
 import type { Duel } from './duel';
 
 export type Restart = 'same' | 'new';
@@ -18,23 +18,28 @@ export interface RestartOptions {
   readonly newSeed: (current: number) => number;
   /** Tells the player, in the URL, which seed now runs. */
   readonly showSeed: (seed: number) => void;
+  /** Told after each try: why no fight could be built, or `null` once one has been. */
+  readonly refused: (reason: string | null) => void;
 }
 
-/** Does nothing until the end screen shows. It returns whether it restarted. */
+/**
+ * Does nothing until the end screen shows, unless it is told that any time will do, as the debug
+ * panel tells it. It returns whether it restarted: content that the panel has changed may make no
+ * fight.
+ */
 export function createRestart({
   duel,
   newSeed,
   showSeed,
-}: RestartOptions): (kind: Restart) => boolean {
-  return (kind) => {
-    if (overFor(duel) < END_DELAY) return false;
-    if (kind === 'same') {
-      duel.restart();
-      return true;
-    }
-    const seed = newSeed(duel.seed);
-    showSeed(seed);
-    duel.restart(seed);
+  refused,
+}: RestartOptions): (kind: Restart, anyTime?: boolean) => boolean {
+  return (kind, anyTime = false) => {
+    if (!anyTime && overFor(duel) < END_DELAY) return false;
+    const seed = kind === 'same' ? duel.seed : newSeed(duel.seed);
+    const reason = duel.restart(seed);
+    refused(reason);
+    if (reason !== null) return false;
+    if (kind === 'new') showSeed(seed);
     return true;
   };
 }

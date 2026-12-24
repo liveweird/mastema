@@ -2,11 +2,12 @@ import type { Command } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, type Duel } from '../src/duel';
+import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { KEYS } from '../src/input/keys';
 import { createHudReader, FLASH_TICKS, keyOf, stateText } from '../src/hud/state';
+import { createTally, createTallyLine } from '../src/hud/tally';
 import { END_DELAY } from '../src/restart';
 
 const room = entry(ROOMS, 'practice');
@@ -36,6 +37,87 @@ const slot = (view: ReturnType<ReturnType<typeof createHudReader>>, skill: strin
   if (!found) throw new Error(`There is no slot for ${skill}`);
   return found;
 };
+
+describe('the tally of wins and deaths', () => {
+  /** A tally that is told of ends, as a duel would tell it. */
+  function counted() {
+    const duel = createDuel({ room, seed: 1, world });
+    let listener: DuelListener = {};
+    const tally = createTally(
+      {
+        get sim() {
+          return duel.sim;
+        },
+        listen: (to) => {
+          listener = to;
+        },
+      },
+      WARRIOR,
+    );
+    const end = (winner: 'adventurers' | 'greenskins' | null): void => {
+      listener.ticked?.({ ...duel.sim, events: [{ kind: 'ended', winner }] });
+    };
+    return { tally, end, listener: () => listener };
+  }
+
+  it('starts at nothing and counts each fight that ends', () => {
+    const { tally, end } = counted();
+    expect(tally).toEqual({ wins: 0, deaths: 0 });
+
+    end('adventurers');
+    end('greenskins');
+    end('adventurers');
+    // Both fell at once: he died.
+    end(null);
+
+    expect(tally).toEqual({ wins: 2, deaths: 2 });
+  });
+
+  it('is written out only when a count has changed, for it is asked on every frame', () => {
+    const written: string[] = [];
+    const line = createTallyLine((text) => {
+      written.push(text);
+    });
+    const tally = { wins: 0, deaths: 0 };
+
+    line(tally);
+    line(tally);
+    tally.wins = 1;
+    line(tally);
+    line(tally);
+    tally.deaths = 2;
+    line(tally);
+
+    expect(written).toEqual(['Wins 0 · Deaths 0', 'Wins 1 · Deaths 0', 'Wins 1 · Deaths 2']);
+  });
+
+  it('keeps its count over a restart, and is part of what the HUD shows', () => {
+    const { duel, read } = newHud();
+    while (!duel.ending && duel.sim.tick < 2000) duel.tick();
+    expect(read().tally).toEqual({ wins: 0, deaths: 1 });
+
+    duel.restart();
+    duel.tick();
+
+    expect(read().tally).toEqual({ wins: 0, deaths: 1 });
+  });
+});
+
+describe('a number that the panel changed', () => {
+  it('shows in the skill row after the restart', () => {
+    const warrior = entry(CHARACTERS, 'warrior');
+    const { dodge } = warrior;
+    const { duel, read } = newHud();
+    Object.assign(dodge, { energy: 40 });
+    try {
+      expect(slot(read(), 'dodge').cost).toBe(25);
+      duel.restart();
+      expect(slot(read(), 'dodge').cost).toBe(40);
+    } finally {
+      Object.assign(dodge, { energy: 25 });
+    }
+  });
+});
 
 describe('the bars', () => {
   it('start full, and give the player’s health and energy', () => {

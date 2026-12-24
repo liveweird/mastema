@@ -2,7 +2,7 @@
 import type { Feel } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
-import { glowMaterial } from '../render/materials';
+import { glowMaterial } from '../render/glow';
 import type { Offset } from './shake';
 
 /** The tag of the entity that draws a character. */
@@ -10,18 +10,19 @@ export function figureTag(id: number): string {
   return `figure-${String(id)}`;
 }
 
-/**
- * Returns a function that lights up the figure of a character, or puts it back. It lays one
- * material over all its parts, so it changes nothing that they are made of.
- */
-export function createFlashView(
-  app: pc.AppBase,
-  { colour, glow }: Feel['flash'],
-): (id: number, lit: boolean) => void {
-  const flash = glowMaterial(new pc.Color(...colour), glow);
+export interface FlashView {
+  /** Lights up the figure of a character, or puts it back. */
+  (id: number, lit: boolean): void;
+  /** Takes the colour and the glow anew, for they may have been changed. */
+  readonly retune: () => void;
+}
+
+/** It lays one material over all the parts of a figure, so it changes nothing they are made of. */
+export function createFlashView(app: pc.AppBase, numbers: Feel['flash']): FlashView {
+  const flash = glowMaterial(new pc.Color(...numbers.colour), numbers.glow);
   /** By id, while a figure is lit: what each of its meshes had. */
   const kept: (readonly (readonly [pc.MeshInstance, pc.Material | null])[] | undefined)[] = [];
-  return (id, lit) => {
+  const light = (id: number, lit: boolean): void => {
     const had = kept[id];
     if (lit === (had !== undefined)) return;
     if (had) {
@@ -35,6 +36,13 @@ export function createFlashView(
     kept[id] = meshes.map((mesh) => [mesh, mesh.material] as const);
     for (const mesh of meshes) mesh.material = flash;
   };
+  return Object.assign(light, {
+    retune: () => {
+      flash.emissive.set(...numbers.colour);
+      flash.emissiveIntensity = numbers.glow;
+      flash.update();
+    },
+  });
 }
 
 /** Moves the camera off its place without turning it. The aim is worked out without it. */

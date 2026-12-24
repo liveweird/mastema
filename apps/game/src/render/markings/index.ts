@@ -26,6 +26,8 @@ interface Group {
   readonly thin: pc.Entity;
   readonly heavy: pc.Entity;
   readonly teeth: pc.Entity;
+  /** What its meshes were made for. */
+  readonly shape: Shape;
 }
 
 /** The materials of one character's markings: one attack at a time, so its skills share them. */
@@ -54,6 +56,7 @@ function addGroup(app: pc.AppBase, skill: Skill, materials: Paint): Group {
     return entity;
   };
   const group = {
+    shape,
     root,
     fill: add(fillGeometry(shape), materials.fill, HEIGHT.fill),
     thin: add(rimGeometry(shape, RIM.thin), materials.rim, HEIGHT.rim),
@@ -94,7 +97,8 @@ function show(group: Group, materials: Paint, look: MarkingLook): void {
 /** What one character's markings are made of, and what it was last asked to show. */
 interface Marked {
   readonly own: boolean;
-  readonly groups: readonly Group[];
+  /** By the place of the skill. */
+  readonly groups: Group[];
   readonly materials: Paint;
   /** Room for `attackOf` to write into. */
   attack?: Attack;
@@ -109,6 +113,19 @@ function addMarked(app: pc.AppBase, { control, skills }: SimCharacter): Marked {
   };
 }
 
+/** Makes anew the meshes of each skill whose reach or arc a new fight has changed. */
+function reshape(app: pc.AppBase, { skills }: SimCharacter, { groups, materials }: Marked): void {
+  for (let place = 0; place < skills.length; place++) {
+    const skill = skills[place];
+    const group = groups[place];
+    if (!skill || !group) continue;
+    const { radius, arc } = shapeOf(skill);
+    if (radius === group.shape.radius && arc === group.shape.arc) continue;
+    group.root.destroy();
+    groups[place] = addGroup(app, skill, materials);
+  }
+}
+
 /**
  * Builds the markings of every character of the fight. Returns a function that brings them up to
  * the last tick, `part` of the way into the next. It runs every frame and allocates nothing that it
@@ -117,6 +134,15 @@ function addMarked(app: pc.AppBase, { control, skills }: SimCharacter): Marked {
 export function buildMarkings(app: pc.AppBase, duel: Duel): (part: number) => void {
   const marked = duel.sim.characters.map((character) => addMarked(app, character));
   const look = createLook();
+  duel.listen({
+    restarted: (sim) => {
+      for (let id = 0; id < marked.length; id++) {
+        const character = sim.characters[id];
+        const one = marked[id];
+        if (character && one) reshape(app, character, one);
+      }
+    },
+  });
 
   /** Draws the marking of one character, if it attacks. Returns the place of its group, or -1. */
   const draw = (id: number, one: Marked, part: number): number => {

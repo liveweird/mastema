@@ -57,7 +57,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - State each unit in the schema descriptions. Every key is required, nothing else is allowed, and every number has a `minimum` and a `maximum`.
 - Every number of the game has one home, in `content/`. Import a new file in `apps/game/src/content.ts`, the one door to content.
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.
-- Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/test/content.test.ts`.
+- Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/schema-of.json`, which the tests, the debug panel and the save endpoint read.
 
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
@@ -84,6 +84,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
 - No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`.
 - Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
+- The debug panel (Backquote) changes content while the game runs. Read a number of `content/feel` where it is used and keep no copy. What is built from a number of the fight is rebuilt at a restart, as `render/markings` is.
+- lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 

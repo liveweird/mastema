@@ -18,6 +18,8 @@ export interface AttachedFeel {
   /** Call once the figures and the camera are where they belong for this frame. */
   readonly draw: (part: number) => void;
   readonly sounds: () => readonly string[];
+  /** Call when the numbers of content/feel have been changed. */
+  readonly retune: () => void;
 }
 
 export interface AttachOptions {
@@ -49,6 +51,11 @@ export function attachFeel({ app, camera, duel, listener, keys }: AttachOptions)
   return {
     pause,
     sounds: feel.sounds,
+    retune: () => {
+      // The rest of the numbers are read where they are used.
+      flash.retune();
+      sparks.retune();
+    },
     draw: (part) => {
       for (let id = 0; id < duel.sim.characters.length; id++) flash(id, feel.flashing(id));
       shakeCamera(camera, feel.shake(part, offset));
