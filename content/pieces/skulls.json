@@ -1,0 +1,6 @@
+{
+  "id": "skulls",
+  "model": "pieces/skulls.glb",
+  "fades": false,
+  "boxes": []
+}

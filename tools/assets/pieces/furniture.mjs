@@ -1,5 +1,6 @@
 // What stands on the floor of a catacomb: sarcophagi, the brazier and the bier.
 
+import { skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
 import { block } from './masonry.mjs';
 import { ALL_FACES, ellipsoid, lathe, stone, tube } from './shapes.mjs';
@@ -72,58 +73,6 @@ function lid(next, wide, long) {
   return mesh;
 }
 
-/** A skull, looking along +y: the dead lie on their backs. */
-function skull(mesh, [x, y, z]) {
-  ellipsoid(mesh, 'bone', [x, y, z], [0.085, 0.078, 0.1], 10, 8);
-  ellipsoid(mesh, 'bone', [x, y - 0.02, z + 0.09], [0.052, 0.042, 0.048], 8, 6);
-  for (const side of [-1, 1]) {
-    ellipsoid(mesh, 'coal', [x + side * 0.033, y + 0.064, z + 0.04], [0.025, 0.018, 0.024], 7, 5);
-  }
-  ellipsoid(mesh, 'coal', [x, y + 0.052, z + 0.085], [0.011, 0.01, 0.016], 6, 4);
-}
-
-/** A long bone from one point to another, knobbed at both ends. */
-function limb(mesh, from, to, thick = 0.018) {
-  const middle = [0, 1, 2].map((i) => (from[i] + to[i]) / 2);
-  tube(mesh, 'bone', [from, middle, to], [thick * 1.4, thick * 0.85, thick * 1.4], 5);
-  for (const end of [from, to]) {
-    ellipsoid(mesh, 'bone', end, [thick * 1.6, thick * 1.4, thick * 1.6], 5, 3);
-  }
-}
-
-/** A skeleton on its back with its head towards -z, lying on a surface at height `y`. */
-function skeleton(mesh, next, y, chestOnly = false) {
-  const jitter = () => (next() - 0.5) * 0.03;
-  skull(mesh, [0.02, y + 0.08, -0.76]);
-  for (let i = 0; i < (chestOnly ? 9 : 13); i++) {
-    ellipsoid(mesh, 'bone', [jitter() * 0.4, y + 0.03, -0.62 + i * 0.055], [0.03, 0.026, 0.022], 6, 3);
-  }
-  for (let i = 0; i < 6; i++) {
-    const z = -0.52 + i * 0.062;
-    const wide = 0.17 - Math.abs(i - 2) * 0.014;
-    for (const side of [-1, 1]) {
-      const path = [
-        [side * 0.015, y + 0.04, z],
-        [side * wide * 0.65, y + 0.1 + jitter() * 0.5, z + 0.012],
-        [side * wide, y + 0.075, z + 0.028],
-        [side * wide * 0.72, y + 0.115 - i * 0.008, z + 0.055],
-      ];
-      tube(mesh, 'bone', path, [0.011, 0.01, 0.009, 0.006], 4);
-    }
-  }
-  // In a coffin only what the gap shows is worth building.
-  if (chestOnly) return;
-  for (const side of [-1, 1]) {
-    ellipsoid(mesh, 'bone', [side * 0.07, y + 0.045, 0.09], [0.075, 0.035, 0.085], 8, 5);
-    limb(mesh, [side * 0.1, y + 0.04, 0.13], [side * (0.13 + jitter()), y + 0.03, 0.52], 0.022);
-    limb(mesh, [side * 0.135, y + 0.03, 0.56], [side * (0.12 + jitter()), y + 0.025, 0.93], 0.017);
-    ellipsoid(mesh, 'bone', [side * 0.13, y + 0.03, 0.98], [0.035, 0.025, 0.06], 7, 4);
-    limb(mesh, [side * 0.2, y + 0.04, -0.54], [side * 0.27, y + 0.028, -0.24], 0.017);
-    limb(mesh, [side * 0.275, y + 0.028, -0.2], [side * 0.14, y + 0.05 + jitter(), 0.03], 0.012);
-    limb(mesh, [side * 0.02, y + 0.07, -0.58], [side * 0.18, y + 0.055, -0.55], 0.009);
-  }
-}
-
 const sarcophagus = (seed, askew) => (mesh) => {
   const next = random(seed);
   coffin(mesh, next);
@@ -134,6 +83,69 @@ const sarcophagus = (seed, askew) => (mesh) => {
     place(mesh, lid(next, 0.98, 2.18), {}, [0, 0.74, 0]);
   }
 };
+
+/** The likeness of a dead knight, carved in stone, on his back with his head towards -z. */
+function effigy(mesh, next, y) {
+  const carved = (middle, radii, segments = 10, rings = 6) => {
+    ellipsoid(mesh, 'dressed', middle, radii, segments, rings);
+  };
+  // The cushion under his head.
+  slab(mesh, next, [-0.2, y - 0.02, -0.92], [0.2, y + 0.07, -0.66], { bevel: 0.035, chip: 0.01, material: 'dressed', even: true });
+  carved([0, y + 0.13, -0.76], [0.085, 0.1, 0.115]);
+  carved([0, y + 0.06, -0.36], [0.215, 0.13, 0.32]);
+  carved([0, y + 0.05, 0.02], [0.18, 0.105, 0.26]);
+  for (const side of [-1, 1]) {
+    carved([side * 0.2, y + 0.075, -0.5], [0.075, 0.075, 0.09]);
+    tube(mesh, 'dressed', [
+      [side * 0.22, y + 0.07, -0.5],
+      [side * 0.24, y + 0.075, -0.24],
+      [side * 0.05, y + 0.18, -0.2],
+    ], [0.055, 0.05, 0.035], 7);
+    tube(mesh, 'dressed', [
+      [side * 0.09, y + 0.05, 0.08],
+      [side * 0.085, y + 0.075, 0.42],
+      [side * 0.08, y + 0.05, 0.76],
+    ], [0.095, 0.07, 0.05], 8);
+    carved([side * 0.085, y + 0.09, 0.82], [0.045, 0.085, 0.05], 8, 5);
+  }
+  // His sword lies on him, with its hilt under his hands.
+  slab(mesh, next, [-0.028, y + 0.13, -0.16], [0.028, y + 0.17, 0.62], { bevel: 0.01, chip: 0, material: 'dressed', even: true });
+  slab(mesh, next, [-0.13, y + 0.15, -0.11], [0.13, y + 0.19, -0.065], { bevel: 0.01, chip: 0, material: 'dressed', even: true });
+}
+
+/** The tomb of someone who mattered: a coffin closed by one stone, and his likeness on it. */
+function tomb(mesh) {
+  const next = random(127);
+  coffin(mesh, next);
+  slab(mesh, next, [-0.49, 0.74, -1.09], [0.49, 0.85, 1.09], {
+    bevel: 0.03,
+    chip: 0.03,
+    material: 'dressed',
+    even: true,
+  });
+  effigy(mesh, next, 0.85);
+}
+
+/** The same tomb, robbed: the head end of its lid is gone, and he looks out. */
+function tombOpen(mesh) {
+  const next = random(139);
+  coffin(mesh, next);
+  skeleton(mesh, next, 0.2, true);
+  const lid = new Mesh();
+  slab(lid, next, [-0.46, 0, -0.62], [0.46, 0.105, 0.62], {
+    bevel: 0.03,
+    chip: 0.1,
+    material: 'dressed',
+    even: true,
+  });
+  slab(lid, next, [-0.055, 0.09, -0.6], [0.055, 0.14, 0.58], {
+    bevel: 0.015,
+    chip: 0.03,
+    material: 'dressed',
+    even: true,
+  });
+  place(mesh, lid, { y: -4 }, [0, 0.74, 0.42]);
+}
 
 /** An iron bowl of coals on three legs, on a stone. The flame is the game's to draw. */
 function brazier(mesh) {
@@ -177,6 +189,42 @@ function brazier(mesh) {
   }
 }
 
+/**
+ * A small basket of iron bars on a stone, full of coals. It is low and narrow, for its box is what
+ * shades the floor under a flame.
+ */
+function fireBasket(mesh) {
+  const next = random(157);
+  const ring = (radius, y, thick) => {
+    lathe(mesh, 'iron', [
+      [radius - thick, y - thick],
+      [radius + thick, y - thick],
+      [radius + thick, y + thick],
+      [radius - thick, y + thick],
+      [radius - thick, y - thick],
+    ], 18);
+  };
+  const bars = 11;
+  for (let i = 0; i < bars; i++) {
+    const angle = (i / bars) * 2 * Math.PI;
+    const at = (radius, y) => [radius * Math.cos(angle), y, radius * Math.sin(angle)];
+    tube(mesh, 'iron', [at(0.08, 0.17), at(0.17, 0.2), at(0.215, 0.36), at(0.24, 0.55)], 0.012, 5);
+  }
+  ring(0.175, 0.21, 0.012);
+  ring(0.215, 0.36, 0.013);
+  ring(0.235, 0.5, 0.017);
+  lathe(mesh, 'iron', [[0, 0.165], [0.165, 0.17], [0.165, 0.195], [0, 0.195]], 14);
+  slab(mesh, next, [-0.14, -0.03, -0.14], [0.14, 0.18, 0.14], { bevel: 0.025, chip: 0.05 });
+  for (let i = 0; i < 34; i++) {
+    const y = 0.22 + next() * 0.27;
+    const out = Math.sqrt(next()) * (0.11 + (y - 0.22) * 0.24);
+    const angle = next() * 2 * Math.PI;
+    const size = 0.055 + next() * 0.05;
+    const radii = [size * (0.6 + next() * 0.4), size * (0.4 + next() * 0.3), size * 0.65];
+    ellipsoid(mesh, 'coal', [out * Math.cos(angle), y, out * Math.sin(angle)], radii, 5, 3);
+  }
+}
+
 /** A plank or post. */
 function timber(mesh, next, min, max) {
   const u = next() * 2;
@@ -213,9 +261,35 @@ function bier(mesh) {
   skeleton(mesh, next, 0.7);
 }
 
+/**
+ * Charred logs laid crosswise, a few planks on them, and the one who burns there. It is low, for its
+ * boxes are what shades the floor under the flames.
+ */
+function pyreBed(mesh) {
+  const next = random(163);
+  const log = (from, to, thick) => {
+    const middle = [0, 1, 2].map((i) => (from[i] + to[i]) / 2 + (i === 1 ? 0 : (next() - 0.5) * 0.04));
+    tube(mesh, 'coal', [from, middle, to], [thick, thick * 1.05, thick * 0.9], 9);
+  };
+  for (const x of [-0.38, 0, 0.37]) log([x, 0.1, -1.02 - next() * 0.06], [x, 0.1, 1.08], 0.1);
+  for (const z of [-0.85, -0.42, 0.03, 0.44, 0.88]) {
+    const lean = (next() - 0.5) * 0.12;
+    log([-0.49, 0.27, z - lean], [0.48, 0.27, z + lean], 0.075);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = -0.36 + i * 0.185;
+    timber(mesh, next, [x, 0.345, -0.98 + next() * 0.12], [x + 0.165, 0.38, 0.94 + next() * 0.1]);
+  }
+  skeleton(mesh, next, 0.38);
+}
+
 export const FURNITURE = [
   { id: 'sarcophagus-a', build: sarcophagus(111, false) },
   { id: 'sarcophagus-b', build: sarcophagus(113, true) },
+  { id: 'tomb', build: tomb },
+  { id: 'tomb-open', build: tombOpen },
   { id: 'brazier', build: brazier },
+  { id: 'fire-basket', build: fireBasket },
+  { id: 'pyre-bed', build: pyreBed },
   { id: 'bier', build: bier },
 ];

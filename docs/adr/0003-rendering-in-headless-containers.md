@@ -23,8 +23,9 @@ The smoke test prints one line with the adapter and both times. The first frame 
 | Adapter | vendor `google`, architecture `swiftshader` | the same |
 | First frame | 2.5 to 5.1 s | 4.0 s |
 | Time per frame | 38 to 85 ms | 152 ms |
+| Time per frame of `?room=catacomb` | 364 to 679 ms | not measured yet |
 
-The CI figures are from one run. The Mac figures are the range of six runs on 2026-12-23, some while the machine was busy with other work. `make e2e` passed three times in a row, taking 8 to 10 s each.
+The CI figures are from one run. The Mac figures are the range of six runs on 2026-12-23, some while the machine was busy with other work. The catacomb, with 8 lights that cast shadows, was measured in two runs on 2026-12-24, both beside other work; `e2e/catacomb.spec.ts` prints its time. `make e2e` passed three times in a row, taking 8 to 10 s each.
 
 The first and the 21st frame of one run gave byte-identical screenshots. On the Mac, five runs of the finished torch-lit room gave the same pixels as the reference picture.
 

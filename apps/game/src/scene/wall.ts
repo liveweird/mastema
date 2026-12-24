@@ -1,4 +1,4 @@
-// Where a wall torch hangs from. No engine here, so that tests run it in Node.
+// Where what is drawn at a light hangs from, or stands on. No engine here, so that tests run it in Node.
 import type { RoomBox } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 
@@ -25,4 +25,16 @@ export function wallBehind(boxes: readonly RoomBox[], flame: Point): Point | und
     }
   }
   return nearest;
+}
+
+/** The height of what is straight under a point: the top of the highest box there, or the floor. */
+export function groundAt(boxes: readonly RoomBox[], { x, y, z }: Point): number {
+  let ground = 0;
+  for (const { centre, size } of boxes) {
+    const top = centre.y + size.y / 2;
+    if (top > y || top <= ground) continue;
+    if (Math.abs(x - centre.x) > size.x / 2 || Math.abs(z - centre.z) > size.z / 2) continue;
+    ground = top;
+  }
+  return ground;
 }

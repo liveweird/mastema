@@ -46,16 +46,25 @@ export function blockUv(min, max, next) {
   };
 }
 
-/** One stone of the blocks texture with its own block, rough and chipped. */
-export function block(mesh, min, max, next, options = {}) {
-  stone(mesh, 'blocks', {
+/**
+ * One stone of the blocks texture with its own block, rough and chipped. `material` may name another
+ * that uses the same texture. `even` squeezes the texture as much along a face as across it, for a
+ * stone so large that no block holds it.
+ */
+export function block(mesh, min, max, next, { material = 'blocks', even, ...options } = {}) {
+  const uv = blockUv(min, max, next);
+  const evenly = (face) => {
+    const { su, sv, ...at } = uv(face);
+    return { ...at, su: Math.min(su, sv), sv: Math.min(su, sv) };
+  };
+  stone(mesh, material, {
     min,
     max,
     bevel: 0.022,
     rough: 0.012,
     chip: 0.028,
     seed: Math.floor(next() * 1e6),
-    uv: blockUv(min, max, next),
+    uv: even ? evenly : uv,
     ...options,
   });
 }
@@ -72,8 +81,11 @@ const SEAM_BLOCKS = BLOCKS.filter((b) => b.w >= 0.72);
 /** The height of the floor of course `i`. */
 export const courseAt = (i) => COURSES.slice(0, i).reduce((sum, height) => sum + height, 0);
 
-/** The half of the stone that crosses the seam at x = ±1, on the side `end` (-1 or 1). */
-function seamStone(mesh, course, end, length, depth) {
+/**
+ * The half of the stone that crosses the seam at x = ±1, on the side `end` (-1 or 1). `faces` are
+ * those that only a broken wall shows.
+ */
+function seamStone(mesh, course, end, length, depth, faces) {
   const from = courseAt(course);
   const min = [end < 0 ? -1 : 1 - length, from + GAP / 2, -depth];
   const max = [end < 0 ? -1 + length : 1, from + COURSES[course] - GAP / 2, depth];
@@ -93,9 +105,25 @@ function seamStone(mesh, course, end, length, depth) {
     rough: 0.008,
     seed: course,
     open: [end < 0 ? '-x' : '+x'],
-    faces: ['+z', '-z', end < 0 ? '-x' : '+x', ...(course === COURSES.length - 1 ? ['+y'] : [])],
+    faces: ['+z', '-z', end < 0 ? '-x' : '+x', ...faces],
     uv,
   });
+}
+
+/** A stone of a broken wall, whose top shows the three that lie behind each other in its depth. */
+function rubbleCore(mesh, next, min, max, faces) {
+  const cuts = [min[2], -0.17 + (next() - 0.5) * 0.14, 0.17 + (next() - 0.5) * 0.14, max[2]];
+  for (let i = 0; i < 3; i++) {
+    const top = max[1] - next() * 0.045;
+    block(mesh, [min[0], min[1], cuts[i] + 0.004], [max[0], top, cuts[i + 1] - 0.004], next, {
+      faces,
+      cells: [2, 1, 1],
+      rough: 0.02,
+      chip: 0.07,
+      bevel: 0.03,
+      even: true,
+    });
+  }
 }
 
 /** Cuts `from`..`to` into stones of `short` to `long`, with no joint near one in `below`. */
@@ -117,11 +145,16 @@ function lengths(from, to, next, below, short = 0.36, long = 0.74) {
   return [[from, to]];
 }
 
+/** Whether a stone from `a` to `b` of a broken wall has nothing on some part of it. */
+const shows = ({ above }, a, b) => above !== undefined && (a < above[0] || b > above[1]);
+
 /**
  * The courses of a straight wall piece, 2 m wide and 1 m thick, whose faces lie at z = ±0.5.
  *
  * `split(course)` may return the stretches of x that the course's stones cover, and whether they
  * are only the back half of the wall; `missing` lists stones that have fallen out of the front.
+ * Where no stretch reaches a seam, the wall is broken off, and no stone crosses it. `above`
+ * of a stretch is what still stands on it: beyond that, the tops of its stones show.
  */
 export function wallCourses(mesh, next, { split, missing = [], proud = 0.02 } = {}) {
   let below = [];
@@ -131,13 +164,17 @@ export function wallCourses(mesh, next, { split, missing = [], proud = 0.02 } = 
     const top = course === COURSES.length - 1;
     const crossing = course % 2 === 1;
     const reach = crossing ? [-1 + 0.2 + next() * 0.14, 1 - 0.2 - next() * 0.14] : [-1, 1];
-    if (crossing) {
-      seamStone(mesh, course, -1, reach[0] + 1, 0.49);
-      seamStone(mesh, course, 1, 1 - reach[1], 0.49);
-    }
     const stretches = split?.(course) ?? [{ x: [-1, 1] }];
+    if (crossing) {
+      for (const [i, end] of [-1, 1].entries()) {
+        const at = stretches.find(({ x }) => x[i] === end);
+        const length = Math.abs(end - reach[i]);
+        if (at) seamStone(mesh, course, end, length, 0.49, top || shows(at, end, end) ? ['+y'] : []);
+        else reach[i] = end;
+      }
+    }
     const joints = crossing ? [...reach] : [];
-    for (const { x, z = [-0.5, 0.5], faces } of stretches) {
+    for (const { x, z = [-0.5, 0.5], faces, above } of stretches) {
       const first = Math.max(x[0], reach[0]);
       const last = Math.min(x[1], reach[1]);
       if (last - first < 0.06) continue;
@@ -146,13 +183,18 @@ export function wallCourses(mesh, next, { split, missing = [], proud = 0.02 } = 
         joints.push(a);
         const left = a === -1 ? a : a + GAP / 2;
         const right = b === 1 ? b : b - GAP / 2;
+        const open = shows({ above }, a, b);
         const out = missing.find(([c, at]) => c === course && at > a && at < b);
         const back = z[0] + (z[0] === -0.5 ? next() * proud : 0);
         const front = z[1] - (z[1] === 0.5 ? next() * proud + (out ? 0.045 : 0) : 0);
-        const sides = ['+z', '-z', ...(top ? ['+y'] : [])];
+        const sides = ['+z', '-z', ...(top || open ? ['+y'] : [])];
         if (a === x[0] || a === -1 || out) sides.push('-x');
         if (b === x[1] || b === 1 || out) sides.push('+x');
         if (faces) sides.push(...faces.filter((face) => !sides.includes(face)));
+        if (open) {
+          rubbleCore(mesh, next, [left, from, back], [right, to, front], sides);
+          return;
+        }
         // A broken stone: sunk into the wall, rough and with its corners gone.
         const broken = out ? { rough: 0.03, chip: 0.1, cells: [2, 2, 1] } : {};
         block(mesh, [left, from, back], [right, to, front], next, { faces: sides, ...broken });

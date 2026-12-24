@@ -81,12 +81,16 @@ All chance comes from the run's seed. The seed gives each light a generator of i
 
 | `drawnAs` | Drawn | Light in the fog |
 |---|---|---|
-| `flame` | A torch in its holder, by its mount. With the mount `none`, a brazier or a pyre, by the id of the source | Yes |
+| `flame` | A torch in its holder, by its mount. With the mount `none`, a brazier or a pyre, by the id of the source. Where a piece holds the fire, that piece draws the bowl or the logs | Yes |
 | `shaft` | Nothing: it is light alone | Yes, made stronger, or the beam would not show from above |
-| `fungus` | A cluster of glowing caps | No |
-| `rune` | A glowing sign on a slab, set into a standing stone that faces the camera | No |
+| `fungus` | A cluster of glowing caps, on whatever is under the light: the floor or the sill of a niche | No |
+| `rune` | A glowing sign. With the mount `wall`, on a slab in that wall; with its light under 0.3 m, flat on the floor; else on a slab in a standing stone that faces the camera | No |
 
 A new fire with the mount `none` needs a look there, or the room does not start.
+
+What holds a fire shades the floor around it: the lower the light above it, the wider. So make what holds it low and narrow, and light it higher than its coals. The flames are drawn taller by as much, from the same coals. A fire lit too low for its flames stops the room from starting.
+
+What stands at a light stands on a box: the floor, or what a piece holds. A stair is only drawn, so nothing can stand on it: hang a torch on the wall there. A test holds every room to it.
 
 ## The picture agrees with the light level
 
