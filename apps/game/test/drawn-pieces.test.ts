@@ -1,0 +1,116 @@
+import type { Material, Piece, RoomPiece } from '@mastema/contracts';
+import * as pc from 'playcanvas';
+import { describe, expect, it } from 'vitest';
+
+import type { Assets } from '../src/assets';
+import { entry, MATERIALS, ROOMS } from '../src/content';
+import { loadSurface } from '../src/render/materials';
+import { fadeParts, type Part, placeAt } from '../src/scene/pieces';
+import { boxesOf } from '../src/world/pieces';
+
+describe('the place of a drawn piece', () => {
+  /** One box, off the middle along both axes, so that a wrong turn would show. */
+  const corner: Piece = {
+    id: 'corner',
+    model: 'pieces/corner.glb',
+    fades: false,
+    boxes: [{ centre: { x: 0.7, y: 0.5, z: 0.2 }, size: { x: 1, y: 1, z: 1 }, filled: false }],
+  };
+
+  it.each([0, 90, 180, 270] as const)('is that of its boxes, turned by %i degrees', (turn) => {
+    const standing: RoomPiece = { piece: 'corner', position: { x: 3, y: 0.5, z: -4 }, turn };
+    const room = { ...entry(ROOMS, 'torch-room'), boxes: [], pieces: [standing] };
+    const centre = boxesOf(room, { corner })[0]?.centre;
+
+    const parent = new pc.GraphNode();
+    placeAt(parent, standing);
+    const drawn = parent.getWorldTransform().transformPoint(new pc.Vec3(0.7, 0.5, 0.2));
+
+    expect(drawn.x).toBeCloseTo(centre?.x ?? NaN, 5);
+    expect(drawn.y).toBeCloseTo(centre?.y ?? NaN, 5);
+    expect(drawn.z).toBeCloseTo(centre?.z ?? NaN, 5);
+  });
+});
+
+describe('a piece that fades', () => {
+  /** A part that notes each material it is given and each share it is drawn at. */
+  function part() {
+    const surface = { whole: new pc.StandardMaterial(), dithered: new pc.StandardMaterial() };
+    const given: pc.Material[] = [];
+    const shares: unknown[] = [];
+    let material: pc.Material | null = surface.whole;
+    const mesh: Part['mesh'] = {
+      get material() {
+        return material;
+      },
+      set material(next) {
+        material = next;
+        if (next) given.push(next);
+      },
+      setParameter: (name, value) => {
+        expect(name).toBe('material_opacity');
+        shares.push(value);
+      },
+    };
+    return { part: { mesh, surface }, surface, given, shares };
+  }
+
+  it('is dithered while a part of it is drawn, and whole again after', () => {
+    const { part: one, surface, given, shares } = part();
+
+    for (const share of [1, 0.6, 0.15, 0.15, 0.7, 1, 1]) fadeParts([one], share);
+
+    // A new material makes the engine look for shaders, so it comes only with a change.
+    expect(given).toEqual([surface.dithered, surface.whole]);
+    expect(shares).toEqual([1, 0.6, 0.15, 0.15, 0.7, 1, 1]);
+  });
+});
+
+describe('a material', () => {
+  /** Notes what is asked for, and hands out a stand-in for each texture. */
+  function recorder(): { assets: Assets; asked: [path: string, srgb: boolean][] } {
+    const asked: [path: string, srgb: boolean][] = [];
+    const assets: Assets = {
+      model: () => Promise.reject(new Error('A material needs no model')),
+      texture: (path, srgb) => {
+        asked.push([path, srgb]);
+        return Promise.resolve({ path } as unknown as pc.Texture);
+      },
+    };
+    return { assets, asked };
+  }
+
+  it('of stone loads its colours as colours, and its numbers as they are', async () => {
+    const { assets, asked } = recorder();
+
+    await loadSurface(assets, entry(MATERIALS, 'blocks'));
+
+    expect(asked.sort()).toEqual([
+      ['textures/blocks/arm.webp', false],
+      ['textures/blocks/colour.webp', true],
+      ['textures/blocks/normal.webp', false],
+    ]);
+  });
+
+  it('of stone puts every texture in the same place, by its span in metres', async () => {
+    const stone = { ...entry(MATERIALS, 'blocks'), metres: 1.6 } as Material;
+
+    const { whole } = await loadSurface(recorder().assets, stone);
+
+    for (const map of ['diffuse', 'normal', 'ao', 'gloss', 'metalness'] as const) {
+      expect(whole[`${map}MapTiling`].x, map).toBeCloseTo(1 / 1.6);
+      expect(whole[`${map}MapTiling`].y, map).toBeCloseTo(1 / 1.6);
+      expect(whole[`${map}MapOffset`].x, map).toBe(0);
+      expect(whole[`${map}MapOffset`].y, map).toBeCloseTo(1 - 1 / 1.6);
+    }
+  });
+
+  it.each(Object.values(MATERIALS))('$id can be drawn whole and in part', async (material) => {
+    const { whole, dithered } = await loadSurface(recorder().assets, material);
+
+    expect(whole.name).toBe(material.id);
+    expect(whole.opacityDither).toBe(pc.DITHER_NONE);
+    expect(dithered.opacityDither).not.toBe(pc.DITHER_NONE);
+    expect(dithered.diffuseMap).toBe(whole.diffuseMap);
+  });
+});

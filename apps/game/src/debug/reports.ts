@@ -1,6 +1,6 @@
-// What the browser tests ask of the picture through the debug hook, beyond the simulation. The
-// parts of the picture that will answer are still to be built (docs/milestones/m2.md): the limited
-// view, the shadows of the boxes and the benchmark.
+// What the browser tests ask of the picture through the debug hook, beyond the simulation. Two of
+// the parts that will answer are still to be built (docs/milestones/m2.md): the limited view and
+// the benchmark.
 import type { Box } from '@mastema/sim';
 
 /** How much of a character is really drawn, and the mark it leaves. */
@@ -21,7 +21,7 @@ export interface Bench {
 export interface PictureReports {
   /** The characters, by id. */
   readonly shown: () => readonly ShownCharacter[] | null;
-  /** The boxes that cast the shadows of the room. */
+  /** The bounds of everything that casts a shadow. */
   readonly casting: () => readonly Box[] | null;
   /** The last finished measurement. */
   readonly bench: () => Bench | null;

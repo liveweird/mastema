@@ -43,6 +43,10 @@ export interface PieceBox {
     z: number;
   };
   /**
+   * Whether the model fills the box: nothing of it that can be seen lies more than 0.15 m inside. The picture then stops light at the near side of the box too. Only for a box over 0.3 m thick.
+   */
+  filled: boolean;
+  /**
    * The whole length of the box along each axis, in metres.
    */
   size: {

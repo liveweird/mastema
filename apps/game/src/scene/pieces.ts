@@ -1,0 +1,97 @@
+// Draws the pieces of a room with their models. No model casts a shadow: the proxies of its boxes do.
+import type { Room, RoomPiece } from '@mastema/contracts';
+import * as pc from 'playcanvas';
+
+import type { Assets } from '../assets';
+import { entry, MATERIALS, PIECES } from '../content';
+import { loadSurface, type Surface } from '../render/materials';
+
+/** A piece as it stands in the room. */
+export interface DrawnPiece {
+  readonly standing: RoomPiece;
+  /** How much of it is drawn, from 0 (nothing) to 1 (all). */
+  readonly setOpacity: (share: number) => void;
+}
+
+/** The materials that a model names. */
+const materialsOf = ({ materials }: pc.ContainerResource): string[] =>
+  materials.map((asset) => (asset.resource as pc.Material).name);
+
+/** Puts the parent of a model where the piece stands: the model's own node has a scale and an offset. */
+export function placeAt(parent: pc.GraphNode, { position, turn }: RoomPiece): void {
+  parent.setLocalPosition(position.x, position.y, position.z);
+  // The engine counts the other way round.
+  parent.setLocalEulerAngles(0, -turn, 0);
+}
+
+/** A part of a drawn piece, with the material that it is drawn with now. */
+export interface Part {
+  readonly mesh: Pick<pc.MeshInstance, 'material' | 'setParameter'>;
+  readonly surface: Surface;
+}
+
+/** Draws a share of the parts, from 0 (nothing) to 1 (all). */
+export function fadeParts(parts: readonly Part[], share: number): void {
+  for (const { mesh, surface } of parts) {
+    const material = share < 1 ? surface.dithered : surface.whole;
+    // Even the same one makes the engine look for its shaders again.
+    if (mesh.material !== material) mesh.material = material;
+    mesh.setParameter('material_opacity', share);
+  }
+}
+
+function addPiece(
+  app: pc.AppBase,
+  standing: RoomPiece,
+  model: pc.ContainerResource,
+  surfaces: ReadonlyMap<string, Surface>,
+): DrawnPiece {
+  const place = new pc.Entity(standing.piece);
+  placeAt(place, standing);
+  const body = model.instantiateRenderEntity({ castShadows: false });
+  place.addChild(body);
+  app.root.addChild(place);
+
+  const parts = body
+    .findComponents('render')
+    .flatMap(({ meshInstances }) => meshInstances)
+    .map((mesh) => {
+      const surface = surfaces.get(mesh.material?.name ?? '');
+      if (!surface)
+        throw new Error(`The model of '${standing.piece}' has a part without a material`);
+      mesh.material = surface.whole;
+      return { mesh, surface };
+    });
+  return {
+    standing,
+    setOpacity: (share) => {
+      fadeParts(parts, share);
+    },
+  };
+}
+
+/** Loads what the pieces of the room are drawn with, and draws them, in the order of the room. */
+export async function buildPieces(
+  app: pc.AppBase,
+  assets: Assets,
+  { pieces }: Room,
+): Promise<DrawnPiece[]> {
+  const models = new Map(
+    await Promise.all(
+      [...new Set(pieces.map(({ piece }) => piece))].map(
+        async (id) => [id, await assets.model(entry(PIECES, id).model)] as const,
+      ),
+    ),
+  );
+  const names = new Set([...models.values()].flatMap(materialsOf));
+  const surfaces = new Map(
+    await Promise.all(
+      [...names].map(async (id) => [id, await loadSurface(assets, entry(MATERIALS, id))] as const),
+    ),
+  );
+  return pieces.map((standing) => {
+    const model = models.get(standing.piece);
+    if (!model) throw new Error(`The piece '${standing.piece}' was not loaded`);
+    return addPiece(app, standing, model, surfaces);
+  });
+}

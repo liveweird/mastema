@@ -51,6 +51,7 @@ import steps from '@mastema/content/pieces/steps.json';
 import wallA from '@mastema/content/pieces/wall-a.json';
 import wallB from '@mastema/content/pieces/wall-b.json';
 import wallC from '@mastema/content/pieces/wall-c.json';
+import bay from '@mastema/content/rooms/bay.json';
 import duel from '@mastema/content/rooms/duel.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
@@ -154,7 +155,13 @@ export const PIECES = byId([
   wallB,
   wallC,
 ] satisfies Piece[]);
-export const ROOMS = byId([duel as Room, practice as Room, torchRoom as Room, lightKinds as Room]);
+export const ROOMS = byId([
+  bay as Room,
+  duel as Room,
+  practice as Room,
+  torchRoom as Room,
+  lightKinds as Room,
+]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([
   cleave as Skill,

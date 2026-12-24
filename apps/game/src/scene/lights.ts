@@ -7,6 +7,7 @@ import type { Duel, Place } from '../duel';
 import { copyLight, type DrawnLight, engineType, flameStretch } from '../render/lights';
 import { glowMaterial, plainMaterial } from '../render/materials';
 import { type LightPiece, lookOf, type Stuff } from './light-looks';
+import { LIT_LAYERS } from './shadow-proxies';
 
 type Materials = Readonly<Record<Stuff, pc.StandardMaterial>>;
 
@@ -68,6 +69,7 @@ function addLight(
   const place = new pc.Entity();
   place.addComponent('light', {
     type: engineType(light),
+    layers: LIT_LAYERS,
     shadowBias: 0.2,
     normalOffsetBias: 0.05,
   });

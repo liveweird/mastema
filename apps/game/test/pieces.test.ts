@@ -12,7 +12,7 @@ const STEP: Piece = {
   id: 'step',
   model: 'pieces/step.glb',
   fades: false,
-  boxes: [{ centre: { x: 1, y: 0.5, z: 0.25 }, size: { x: 2, y: 1, z: 0.5 } }],
+  boxes: [{ centre: { x: 1, y: 0.5, z: 0.25 }, size: { x: 2, y: 1, z: 0.5 }, filled: true }],
 };
 
 function placed(...pieces: RoomPiece[]): Room {
@@ -45,12 +45,14 @@ describe('the boxes of a room', () => {
       stone: 'none',
       centre: { x: 11, y: 2.5, z: 20.25 },
       size: { x: 2, y: 1, z: 0.5 },
+      filled: true,
     });
     // As a character's facing: a quarter turn takes +x to +z, and swaps the two lengths.
     expect(boxAt(90)).toEqual({
       stone: 'none',
       centre: { x: 9.75, y: 2.5, z: 21 },
       size: { x: 0.5, y: 1, z: 2 },
+      filled: true,
     });
     expect(boxAt(180)).toMatchObject({
       centre: { x: 9, y: 2.5, z: 19.75 },

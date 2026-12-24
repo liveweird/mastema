@@ -1,5 +1,6 @@
 import type { Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
+import { HANDLERS } from './assets';
 import { ATMOSPHERES, entry, PIECES, ROOMS } from './content';
 import { createReadout } from './debug';
 import { createDebugHook } from './debug-hook';
@@ -26,6 +27,7 @@ import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
+import { castingBoxes } from './scene/shadow-proxies';
 import { boxesOf } from './world/pieces';
 import { createWorld, type World } from './world/world';
 
@@ -146,6 +148,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     pc.CameraComponentSystem,
     pc.LightComponentSystem,
   ];
+  setup.resourceHandlers = HANDLERS;
   const app = new pc.AppBase(canvas);
   app.init(setup);
   app.setCanvasFillMode(pc.FILLMODE_NONE);
@@ -158,7 +161,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   fadeAsSimulated(gpu.device);
   setUpLighting(app, atmosphere, options.atlas);
 
-  const followLights = buildRoom(app, room, duel);
+  const followLights = await buildRoom(app, room, duel);
   if (options.calibration) plainSurfaces(app.root);
   const followCharacters = await buildCharacters(app, duel, options.figures);
   const followAttacks = buildMarkings(app, duel);
@@ -236,5 +239,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn: () => framesDrawn,
     sounds: feel.sounds,
     camera: { view, aspect: options.width / options.height },
+    reports: { casting: () => castingBoxes(app) },
   });
 }

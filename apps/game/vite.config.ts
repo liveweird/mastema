@@ -11,6 +11,12 @@ export default defineConfig({
     watch: { usePolling: true },
   },
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },
-  // Jolt, with its WebAssembly inside, and PlayCanvas are nearly the whole bundle (ADR 0004).
-  build: { chunkSizeWarningLimit: 5000 },
+  build: {
+    // Jolt, with its WebAssembly inside, is the largest part of the game (ADR 0004). It hardly ever
+    // changes, so it has a file of its own, which a browser can keep when the game changes.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'jolt', test: /jolt-physics/ }] } },
+    },
+    chunkSizeWarningLimit: 5000,
+  },
 });

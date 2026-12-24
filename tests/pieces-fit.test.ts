@@ -9,6 +9,7 @@ import { validateBytes } from 'gltf-validator';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { entry, MATERIALS, PIECES } from '../apps/game/src/content';
+import { CORE_DEPTH } from '../apps/game/src/scene/shadow-proxies';
 import { STEP } from '../packages/sim/src/world-query.ts';
 import { createIO, pieceGlb } from '../tools/assets/gltf.mjs';
 import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
@@ -94,11 +95,61 @@ function cut(shape: readonly Vector[], i: 0 | 1 | 2, side: 1 | -1, limit: number
   });
 }
 
-/** Whether any of a triangle lies in a box: the box's six sides cut it down to what is inside. */
-function reaches(triangle: Triangle, { min, max }: Box): boolean {
+/** What of a triangle lies in a box: the box's six sides cut it down to that. */
+function inside(triangle: Triangle, { min, max }: Box): readonly Vector[] {
   let shape: readonly Vector[] = triangle;
   for (const i of AXES) shape = cut(cut(shape, i, 1, min[i]), i, -1, max[i]);
-  return shape.length > 0;
+  return shape;
+}
+const reaches = (triangle: Triangle, box: Box): boolean => inside(triangle, box).length > 0;
+
+const minus = (a: Vector, b: Vector): Vector => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Vector, b: Vector): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vector, b: Vector): Vector => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+
+/** Whether a ray meets a triangle, further than a tenth of a millimetre away. */
+function meets(from: Vector, way: Vector, [a, b, c]: Triangle): boolean {
+  const [ab, ac, start] = [minus(b, a), minus(c, a), minus(from, a)];
+  const across = cross(way, ac);
+  const scale = dot(ab, across);
+  if (Math.abs(scale) < 1e-12) return false;
+  const u = dot(start, across) / scale;
+  const along = cross(start, ab);
+  const v = dot(way, along) / scale;
+  return u >= 0 && v >= 0 && u + v <= 1 && dot(ac, along) / scale > 1e-4;
+}
+
+/** Ways to look, spread evenly over a sphere. */
+const WAYS = Array.from({ length: 200 }, (_, i): Vector => {
+  const y = 1 - (2 * i + 1) / 200;
+  const round = Math.sqrt(1 - y * y);
+  const angle = i * Math.PI * (3 - Math.sqrt(5));
+  return [Math.cos(angle) * round, y, Math.sin(angle) * round];
+});
+
+/** How many triangles have a part in the core of a box that can be seen from outside the model. */
+function seenInCore(triangles: readonly Triangle[], { min, max }: Box): number {
+  const core: Box = {
+    min: [min[0] + CORE_DEPTH, min[1] + CORE_DEPTH, min[2] + CORE_DEPTH],
+    max: [max[0] - CORE_DEPTH, max[1] - CORE_DEPTH, max[2] - CORE_DEPTH],
+  };
+  return triangles.filter((triangle) => {
+    const shape = inside(triangle, core);
+    if (shape.length === 0) return false;
+    const mean = (i: 0 | 1 | 2) => shape.reduce((sum, point) => sum + point[i], 0) / shape.length;
+    const middle: Vector = [mean(0), mean(1), mean(2)];
+    const [a, b, c] = triangle;
+    const outwards = cross(minus(b, a), minus(c, a));
+    return WAYS.some(
+      (way) =>
+        dot(way, outwards) > 0 &&
+        !triangles.some((other) => other !== triangle && meets(middle, way, other)),
+    );
+  }).length;
 }
 
 /** The sides of a box within 5 cm of which nothing of the model lies. */
@@ -220,6 +271,16 @@ describe('every piece', () => {
     },
   );
 
+  // The core of a filled box casts by its near side, and would blacken what is drawn inside it.
+  it.each(
+    pieces.flatMap((piece) =>
+      piece.boxes.flatMap((box, i) => (box.filled ? [[piece.id, i, piece, box] as const] : [])),
+    ),
+  )('%s fills its box %i: nothing to be seen lies in the core', async (_, __, { model }, box) => {
+    expect(Math.min(box.size.x, box.size.y, box.size.z)).toBeGreaterThan(2 * CORE_DEPTH + 0.05);
+    expect(seenInCore(await trianglesOf(model), cornersOf(box))).toBe(0);
+  });
+
   // As the boxes of a room must: in between, sight would slip along the plane two boxes share.
   it.each(pieces.map((piece) => [piece.id, piece] as const))(
     '%s has boxes that overlap by 5 cm or more where they meet, and stand clear otherwise',
@@ -273,6 +334,29 @@ describe('the rule of the sides', () => {
 
   it('names the sides of a box near which nothing is drawn', () => {
     expect(bareSides(slab, { min: [0, -0.04, 0], max: [1.4, 0.5, 1] })).toEqual(['+x', '+y']);
+  });
+});
+
+describe('the rule of the core', () => {
+  it('names what a round barrel or a heap shows inside its box', async () => {
+    for (const id of ['kaykit-barrel', 'kaykit-rubble']) {
+      const { model, boxes } = byId(id);
+      const triangles = await trianglesOf(model);
+      const seen = boxes.map((box) => seenInCore(triangles, cornersOf(box)));
+      expect(Math.max(...seen), id).toBeGreaterThan(20);
+    }
+  });
+
+  it('leaves alone what other stones hide', async () => {
+    const { model, boxes } = byId('pier-a');
+    const triangles = await trianglesOf(model);
+    const shaft = boxes[1];
+    if (!shaft) throw new Error('The pier has lost its shaft');
+
+    const buried = triangles.filter((triangle) => seenInCore([triangle], cornersOf(shaft)) > 0);
+
+    expect(buried.length).toBeGreaterThan(20);
+    expect(seenInCore(triangles, cornersOf(shaft))).toBe(0);
   });
 });
 

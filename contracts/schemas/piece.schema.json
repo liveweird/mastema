@@ -34,7 +34,7 @@
       "description": "A solid box.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["centre", "size"],
+      "required": ["centre", "size", "filled"],
       "properties": {
         "centre": {
           "description": "The middle of the box, in metres from the middle of the piece on the floor.",
@@ -61,6 +61,10 @@
               "maximum": 100
             }
           }
+        },
+        "filled": {
+          "description": "Whether the model fills the box: nothing of it that can be seen lies more than 0.15 m inside. The picture then stops light at the near side of the box too. Only for a box over 0.3 m thick.",
+          "type": "boolean"
         },
         "size": {
           "description": "The whole length of the box along each axis, in metres.",

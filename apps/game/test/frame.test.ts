@@ -73,13 +73,21 @@ describe('an atmosphere', () => {
     expect(frame.grading.enabled).toBe(false);
   });
 
+  // The engine adds contrast to the light itself: `0.5 + (light - 0.5) * contrast`. Above 1 that
+  // cuts what is dim off to black, though the light level is not 0, and below 1 it greys the dark.
+  it.each(Object.values(ATMOSPHERES))('$id leaves the dark as it is', ({ contrast }) => {
+    expect(contrast).toBe(1);
+  });
+
   it('gives the catacomb its tint, its vignette and its colours', () => {
+    // Read from content, for these numbers are tuned.
+    const { fog, vignette, saturation, contrast } = named('catacomb');
     const frame = drawn(named('catacomb'));
     const { tint } = frame.volumetricFog;
 
-    expect([tint.r, tint.g, tint.b]).toEqual([0.8, 0.88, 1]);
-    expect(frame.vignette).toEqual({ enabled: true, intensity: 0.5 });
-    expect(frame.grading).toEqual({ enabled: true, saturation: 0.9, contrast: 1.05 });
+    expect([tint.r, tint.g, tint.b]).toEqual(fog.tint);
+    expect(frame.vignette).toEqual({ enabled: true, intensity: vignette });
+    expect(frame.grading).toEqual({ enabled: true, saturation, contrast });
   });
 });
 

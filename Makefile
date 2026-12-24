@@ -28,7 +28,7 @@ e2e: ## Build the game and run the browser tests
 # One picture at a time, so that no other is redrawn by accident.
 .PHONY: e2e-update
 e2e-update: ## Redraw one reference screenshot, e.g. SPEC=duel; say why in the pull request
-	@test -n "$(SPEC)" || { echo 'Name the picture: make e2e-update SPEC=duel or SPEC=torch-room'; exit 1; }
+	@test -n "$(SPEC)" || { echo 'Name the picture: make e2e-update SPEC=duel, SPEC=torch-room or SPEC=bay'; exit 1; }
 	$(RUN) sh -c 'npm run build && playwright test $(SPEC).spec --update-snapshots=all'
 
 format: ## Reformat code, JSON and YAML

@@ -188,6 +188,7 @@
         font: 1.8cqh monospace;
         color: #9a8a6a;
       }
+      #loading,
       #failure {
         position: fixed;
         inset: 40% 0 auto;
@@ -198,6 +199,9 @@
           1.25rem/1.5 Georgia,
           serif;
         text-align: center;
+      }
+      #loading {
+        color: #857759;
       }
     </style>
   </head>
@@ -215,6 +219,7 @@
       </div>
     </div>
     <p id="readout" hidden></p>
+    <p id="loading" role="status">Loading</p>
     <p id="failure" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -275,6 +275,7 @@ const REJECTED: [string, string[]][] = [
     [
       `: must have required property 'fades' {"missingProperty":"fades"}`,
       '/model: must match pattern "^(pieces|props)/[a-z0-9-]+\\.glb$" {"pattern":"^(pieces|props)/[a-z0-9-]+\\\\.glb$"}',
+      `/boxes/0: must have required property 'filled' {"missingProperty":"filled"}`,
       '/boxes/0: must NOT have additional properties {"additionalProperty":"stone"}',
       '/boxes/0/size/z: must be >= 0.05 {"comparison":">=","limit":0.05}',
     ],

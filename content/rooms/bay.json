@@ -1,0 +1,570 @@
+{
+  "id": "bay",
+  "atmosphere": "catacomb",
+  "boxes": [
+    {
+      "stone": "none",
+      "centre": {
+        "x": 2,
+        "y": -0.15,
+        "z": 4
+      },
+      "size": {
+        "x": 21,
+        "y": 0.3,
+        "z": 13
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "piece": "kaykit-wall",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-wall",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-wall",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 0
+      },
+      "turn": 270
+    },
+    {
+      "piece": "kaykit-wall",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 4
+      },
+      "turn": 270
+    },
+    {
+      "piece": "kaykit-wall",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 8
+      },
+      "turn": 270
+    },
+    {
+      "piece": "kaykit-floor",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 0
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-floor",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 4
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-floor",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 8
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-floor",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": 0
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-floor",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": 4
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-floor",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": 8
+      },
+      "turn": 0
+    },
+    {
+      "piece": "kaykit-pillar",
+      "position": {
+        "x": -5,
+        "y": 0,
+        "z": 1.4
+      },
+      "turn": 270
+    },
+    {
+      "piece": "wall-c",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "wall-a",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "niche",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "wall-b",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "wall-c",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "wall-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": -2
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": -1
+      },
+      "turn": 180
+    },
+    {
+      "piece": "floor-slab-b",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": 1
+      },
+      "turn": 180
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": 3
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": 5
+      },
+      "turn": 270
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": 7
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 1,
+        "y": 0,
+        "z": 9
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": -1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": 1
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": 3
+      },
+      "turn": 180
+    },
+    {
+      "piece": "floor-slab-c",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": 5
+      },
+      "turn": 270
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": 7
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 3,
+        "y": 0,
+        "z": 9
+      },
+      "turn": 270
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": -1
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 3
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 5
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-b",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 7
+      },
+      "turn": 270
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 9
+      },
+      "turn": 180
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": -1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 1
+      },
+      "turn": 270
+    },
+    {
+      "piece": "floor-slab-b",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 3
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 5
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 7
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 9
+      },
+      "turn": 270
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": -1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": 1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-c",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": 3
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": 5
+      },
+      "turn": 0
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": 7
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": 9
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": -1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": 1
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": 3
+      },
+      "turn": 180
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": 5
+      },
+      "turn": 180
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": 7
+      },
+      "turn": 90
+    },
+    {
+      "piece": "floor-slab-a",
+      "position": {
+        "x": 11,
+        "y": 0,
+        "z": 9
+      },
+      "turn": 90
+    },
+    {
+      "piece": "pier-a",
+      "position": {
+        "x": 4.4,
+        "y": 0,
+        "z": 1.4
+      },
+      "turn": 0
+    },
+    {
+      "piece": "sarcophagus-b",
+      "position": {
+        "x": 8.3,
+        "y": 0,
+        "z": 1.5
+      },
+      "turn": 0
+    },
+    {
+      "piece": "rubble-a",
+      "position": {
+        "x": 1.1,
+        "y": 0,
+        "z": -0.5
+      },
+      "turn": 90
+    },
+    {
+      "piece": "brazier",
+      "position": {
+        "x": 9.2,
+        "y": 0,
+        "z": -0.7
+      },
+      "turn": 0
+    }
+  ],
+  "lights": [
+    {
+      "source": "torch",
+      "position": {
+        "x": -3.1,
+        "y": 2.2,
+        "z": -1.25
+      },
+      "lit": true,
+      "mount": "wall",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "torch",
+      "position": {
+        "x": 6.4,
+        "y": 2.2,
+        "z": -1.1
+      },
+      "lit": true,
+      "mount": "wall",
+      "towards": null,
+      "carriedBy": null
+    }
+  ],
+  "spawns": []
+}
