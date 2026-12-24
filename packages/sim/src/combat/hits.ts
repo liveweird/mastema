@@ -118,6 +118,8 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
 export function resolveHits(sim: RunningSim): void {
   const { rules } = sim;
   if (!rules) return;
+  // Empty already, unless the world threw while an earlier tick was collected.
+  blows.length = 0;
   for (const attacker of sim.characters) collect(sim, rules, attacker);
   if (blows.length === 0) return;
   for (const blow of blows) land(sim, rules, blow);

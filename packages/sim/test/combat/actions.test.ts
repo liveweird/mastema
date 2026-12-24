@@ -1,9 +1,12 @@
 // One character at a time: the parts of an attack, commitment, feint, refusal, cooldown, energy,
 // and what an attack does to walking and turning.
 import type { Skill } from '@mastema/contracts';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { actionOf, attackOf, refusalOf, type Sim, step } from '../../src';
+import { actionOf, attackOf, type IWorldQuery, refusalOf, type Sim, step } from '../../src';
+import { cosDegrees, sinDegrees } from '../../src/angles';
+import { between as range, RUNS } from '../fixtures';
 import {
   aim,
   BASH,
@@ -143,6 +146,22 @@ describe('energy', () => {
     expect(energy(sim)).toBeCloseTo(90, 9);
     run(sim, 600);
     expect(energy(sim)).toBe(100);
+  });
+
+  it('is whole again after a whole second, so that it pays for what it should', () => {
+    for (const cost of [20, 25, 30]) {
+      const spent = { ...CLEAVE, id: 'spent', energy: 40, windup: 0 };
+      const costly = { ...CLEAVE, id: 'costly', energy: cost };
+      const sim = duel(9, { stats: { ...WARRIOR, energy: 40 }, skills: [spent, costly] });
+      run(sim, 1, use(0, spent));
+      expect(energy(sim)).toBe(0);
+
+      // 60 ticks of waiting, and 3 for each of energy.
+      run(sim, 60 + cost * 3);
+
+      expect(energy(sim)).toBe(cost);
+      expect(refusalOf(sim, 0, 'costly')).toBeNull();
+    }
   });
 
   it('is not held back by what costs nothing', () => {
@@ -370,6 +389,53 @@ describe('the target of a skill', () => {
     // Nine ticks at 9 degrees a tick, towards the goblin, and then committed.
     expect(facing(sim).x).toBeCloseTo(Math.cos((81 * Math.PI) / 180), 9);
     expect(facing(sim).z).toBeCloseTo(-Math.sin((81 * Math.PI) / 180), 9);
+  });
+});
+
+describe('turning to a target', () => {
+  it('stops when the target is no longer noticed', () => {
+    let clear = true;
+    const world: IWorldQuery = { lineOfSight: () => clear, sweep: () => false };
+    const goblin = placed({ stats: GOBLIN, x: 0, z: 1.4, facing: 180 });
+    const sim = fight([placed({}), goblin], world);
+    step(sim);
+    run(sim, 3, use(0, BASH));
+    const turned = facing(sim);
+    expect(turned.z).toBeGreaterThan(0.4);
+
+    // It goes behind something, and sneaks on without a sound.
+    clear = false;
+    run(sim, 1);
+    const lost = facing(sim);
+    run(sim, 4);
+
+    expect(facing(sim)).toEqual(lost);
+    expect(attackOf(sim, 0)?.committed).toBe(false);
+  });
+
+  it('does not depend on who is listed first', async () => {
+    let hits = 0;
+    await fc.assert(
+      fc.property(range(0, 360), range(0.8, 1.7), range(0, 360), (at, far, way) => {
+        const turn = (degrees: number) => [cosDegrees(degrees), sinDegrees(degrees)] as const;
+        const [x, z] = turn(at);
+        const warrior = placed({});
+        const goblin = placed({ stats: GOBLIN, x: x * far, z: z * far, facing: 0 });
+        const play = (first: boolean) => {
+          const id = first ? 0 : 1;
+          const sim = fight(first ? [warrior, goblin] : [goblin, warrior]);
+          step(sim);
+          run(sim, 25, use(id, BASH), move(1 - id, ...turn(way)));
+          return { facing: facing(sim, id), health: health(sim, 1 - id) };
+        };
+
+        const played = play(true);
+        if (played.health < GOBLIN.health) hits += 1;
+        expect(play(false)).toEqual(played);
+      }),
+      RUNS,
+    );
+    expect(hits).toBeGreaterThan(20);
   });
 });
 

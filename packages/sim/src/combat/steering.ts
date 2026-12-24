@@ -2,6 +2,7 @@
 // living character and does the moving. Slice 5 adds the guard here, and the dodge and the leap as
 // a move of their own, which movement must also make through its slide.
 import { ofCharacter, type RunningCharacter } from '../characters';
+import { hasNoticed } from '../senses';
 import type { RunningSim } from '../sim';
 import { skillAt } from './actions';
 
@@ -31,6 +32,11 @@ export function steer(sim: RunningSim, character: RunningCharacter, out: Steerin
   if (fighter.committed) {
     out.turns = false;
   } else if (fighter.target >= 0) {
+    // Once lost, its place is not given away: the attack goes on the way it was going.
+    if (!hasNoticed(sim, character.id, fighter.target)) {
+      out.turns = false;
+      return;
+    }
     const { position } = ofCharacter(sim.characters, fighter.target);
     out.turns = true;
     out.x = position.x;

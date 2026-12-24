@@ -180,7 +180,10 @@ function walk(
   character.noise = Math.max(character.noise, reachOfNoise);
 }
 
-/** Turns and moves every living character, one after another in the order of their ids. */
+/**
+ * Turns every living character and then moves each, in the order of their ids. All turn first, so
+ * that who turns to whom does not depend on who is listed first.
+ */
 export function stepMovement(sim: RunningSim): void {
   const { rules } = sim;
   // Only a simulation with characters needs rules.
@@ -189,6 +192,10 @@ export function stepMovement(sim: RunningSim): void {
     if (character.dead) continue;
     steer(sim, character, steering);
     turn(character, steering);
+  }
+  for (const character of sim.characters) {
+    if (character.dead) continue;
+    steer(sim, character, steering);
     walk(sim, character, rules, steering);
   }
 }

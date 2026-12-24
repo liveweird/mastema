@@ -51,7 +51,7 @@ The guard does nothing else yet. Blocking, parrying and dodging come in slice 5.
 Each skill has an area on the floor, and one function gives it, both to the rules and to the picture.
 
 - **A cone** starts at the attacker and lies along its facing. It follows the attacker as it walks, and its facing until commitment.
-- **A target skill** is a cone too. The attacker turns to its target by itself until commitment, but no faster than it can turn: a Shield Bash turns 81 degrees before it is committed.
+- **A target skill** is a cone too. The attacker turns to its target by itself until commitment, but no faster than it can turn: a Shield Bash turns 81 degrees before it is committed. A target that is no longer seen or heard is not followed.
 - **A circle** lies at the point aimed at, pulled in to the skill's range. A delayed circle is fixed on the first tick. An instant one follows the aim until commitment. One who has not aimed strikes straight ahead, at full range.
 
 The target of a target skill is the enemy the attacker sees or hears now that is nearest the point aimed at, within 3 m of it. It is chosen when the skill starts and kept.

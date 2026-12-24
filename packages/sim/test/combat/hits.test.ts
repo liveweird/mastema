@@ -3,7 +3,7 @@ import type { Skill } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { actionOf, type Command, type Sim, step } from '../../src';
+import { actionOf, type Command, type IWorldQuery, type Sim, step } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between as range, RUNS } from '../fixtures';
 import { block } from '../walks';
@@ -134,17 +134,16 @@ const STABBING: Skill = { ...STAB, aim: { kind: 'cone', reach: 2, arc: 90 } };
 
 describe('a stagger', () => {
   it('that comes again moves its end later and does not add', () => {
-    const long = { ...STAB, id: 'long', stagger: 1 };
-    const sim = duel(1.5, { skills: [BASH, CLEAVE] }, { stats: { ...GOBLIN, health: 999 } });
+    const long = { ...BASH, id: 'long', stagger: 1 };
+    const sim = duel(1.5, { skills: [long, CLEAVE] }, { stats: { ...GOBLIN, health: 999 } });
 
-    // The bash hits on tick 17 and staggers to tick 53.
-    run(sim, 16, use(0, BASH));
-    expect(fighter(sim, 1)).toMatchObject({ action: 'stagger', since: 17, until: 54 });
+    // The bash hits on tick 17 and staggers for 60 ticks.
+    run(sim, 16, use(0, long));
+    expect(fighter(sim, 1)).toMatchObject({ action: 'stagger', since: 17, until: 78 });
     run(sim, 30);
-    // A Cleave, free at tick 47, hits on tick 75, when the goblin is free again.
-    run(sim, 29, use(0, CLEAVE));
-    expect(fighter(sim, 1)).toMatchObject({ action: 'stagger', since: 75, until: 91 });
-    expect(long.stagger).toBe(1);
+    // A Cleave, free at tick 47, hits on tick 75, in the middle of that, and staggers for 15.
+    run(sim, 28, use(0, CLEAVE));
+    expect(fighter(sim, 1)).toMatchObject({ action: 'stagger', since: 17, until: 91 });
   });
 
   it('never ends sooner than the one it meets, nor than the recovery it breaks', () => {
@@ -250,6 +249,33 @@ describe('a hit', () => {
 
     expect(sim.characters.map(({ noise }) => noise)).toEqual([20, 20]);
   });
+});
+
+it('leaves nothing behind for another fight when the world fails', () => {
+  // How many more questions the world answers.
+  let answers = Infinity;
+  const world: IWorldQuery = {
+    lineOfSight: () => {
+      answers -= 1;
+      if (answers < 0) throw new Error('The world is gone');
+      return true;
+    },
+    sweep: () => false,
+  };
+  // Two in reach: the first is found, and the question about the second fails.
+  const goblins = [0.5, -0.5].map((z) => placed({ stats: GOBLIN, x: 1.4, z, facing: 180 }));
+  const sim = fight([placed({}), ...goblins], world);
+  step(sim);
+  run(sim, 27, use(0, CLEAVE));
+  answers = 1;
+  expect(() => {
+    step(sim);
+  }).toThrow('The world is gone');
+
+  const next = duel(1.5);
+  step(next);
+
+  expect(health(next, 1)).toBe(GOBLIN.health);
 });
 
 describe('two hits on one tick', () => {

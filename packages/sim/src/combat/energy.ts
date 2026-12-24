@@ -11,6 +11,12 @@ export function spend(fighter: Fighter, amount: number, tick: number): void {
   fighter.spentAt = tick;
 }
 
+/**
+ * Energy is counted in whole steps, a hundred to what 1 a second gives in a tick. So a second of 20
+ * gives 20, and not a hair less, which would refuse a skill that costs 20.
+ */
+const STEPS = 100 * TICKS_PER_SECOND;
+
 /** Energy returns to the living once they have spent nothing for a while. */
 export function stepEnergy(sim: RunningSim): void {
   const { rules, tick } = sim;
@@ -23,7 +29,7 @@ export function stepEnergy(sim: RunningSim): void {
     if (tick - fighter.spentAt > wait) {
       fighter.energy = Math.min(
         character.stats.energy,
-        fighter.energy + perSecond / TICKS_PER_SECOND,
+        Math.round((fighter.energy + perSecond / TICKS_PER_SECOND) * STEPS) / STEPS,
       );
     }
   }

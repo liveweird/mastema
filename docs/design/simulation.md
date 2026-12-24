@@ -57,7 +57,7 @@ The picture, the sound and the tests read `sim.events` after every tick. The nex
 
 ## Turning and walking
 
-Characters move one after another, in the order of their ids.
+All characters turn first. Then they move one after another, in the order of their ids.
 
 - **Turning.** A character turns towards its aim by no more than its turning speed allows. It turns before it moves.
 - **Pace.** It moves at the speed of its pace. It runs only when the way it moves is within the run angle, 45 degrees, of where it faces. Otherwise it walks.
