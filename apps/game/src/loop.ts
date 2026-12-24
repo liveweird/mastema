@@ -1,6 +1,8 @@
 // How the simulation keeps up with time. No engine here, so that tests run it in Node.
 import { type Sim, step, TICKS_PER_SECOND } from '@mastema/sim';
 
+import { createHitPause, type HitPause } from './feel/hit-pause';
+
 /** No frame runs more ticks than this, so a slow machine falls behind rather than freezes. */
 export const MAX_TICKS_PER_FRAME = 5;
 
@@ -11,8 +13,10 @@ const ROUNDING = 1e-6;
 export interface Accumulator {
   /** The whole ticks to run for a frame of this many seconds. */
   (seconds: number): number;
-  /** The part of a tick left over, from 0 to below 1. */
+  /** The part of a tick left over, from 0 to below 1, plus whatever was put back. */
   readonly left: () => number;
+  /** Ticks that were due and have not run: they are due again. */
+  readonly putBack: (ticks: number) => void;
 }
 
 /**
@@ -28,22 +32,31 @@ export function createAccumulator(): Accumulator {
     owed = Math.max(0, owed - ticks);
     return Math.min(ticks, MAX_TICKS_PER_FRAME);
   };
-  return Object.assign(due, { left: () => owed });
+  return Object.assign(due, {
+    left: () => owed,
+    putBack: (ticks: number) => {
+      owed += ticks;
+    },
+  });
 }
 
 /**
  * What to do before each frame: run the ticks that are due, then draw, with the part of a tick
- * left over, so that the picture can stand between the last two ticks.
+ * left over, so that the picture can stand between the last two ticks. While `pause` holds, no tick
+ * runs and none is lost.
  */
 export function createUpdate(
   tick: () => void,
   draw: (part: number) => void,
+  pause: HitPause = createHitPause(),
 ): (seconds: number) => void {
   const ticksDue = createAccumulator();
   return (seconds) => {
-    const ticks = ticksDue(seconds);
-    for (let i = 0; i < ticks; i++) tick();
-    draw(ticksDue.left());
+    let ticks = ticksDue(pause.pass(seconds));
+    // A tick may ask for a hold, and then those after it wait.
+    for (; ticks > 0 && !pause.held(); ticks--) tick();
+    ticksDue.putBack(ticks);
+    draw(Math.min(1, ticksDue.left()));
   };
 }
 

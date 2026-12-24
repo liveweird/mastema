@@ -1,0 +1,42 @@
+# Feel
+
+How the game answers what happens, so that the player feels it and, in the dark, hears it. The simulation knows none of this: the game reads the [events](simulation.md) after every tick. The code is in `apps/game/src/feel` and `apps/game/src/audio`, the numbers in `content/feel`. Only the shape of a sound is code (`audio/sounds.ts`).
+
+## The table
+
+| Event | Hit pause, shake, flash | Sound |
+|---|---|---|
+| skill started | | the call of a goblin skill, else `windup` |
+| hit | yes | `hit` |
+| blocked | yes | `block` |
+| parried | yes | `parry` |
+| guard broken | yes | `guardBreak` |
+| died | yes | `death` |
+| dodged | | `dodge` |
+| feinted | | `feint` |
+| refused | | `refused`, for the player only |
+| committed, staggered, noticed, ended | | none |
+
+Commitment has no sound, for it [does not show](combat.md). The flash is that of the one struck.
+
+Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`.
+
+## Hit pause
+
+It lives in the loop. While it holds, no tick runs and none is lost, so replays and bots never notice. Of several holds the longest counts. The `frame` and `run` of the debug hook have no loop and no pause.
+
+## Shake
+
+Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. The camera moves by trauma squared times `shake.maxOffset`, in a direction worked out from the tick. So a fight shakes the same way every time, and a paused picture holds still. The camera moves without turning, and the aim is worked out without the shake.
+
+## Sound
+
+- **Who hears.** The player hears by the rule of the [senses](senses.md): a noise carries its reach times his hearing. What he does, and what is done to him, he always hears.
+- **Reach.** A sound of an event carries as far as the noise of the one it happened to on that tick. A footfall carries the noise of its pace. A swing carries the noise of fighting.
+- **Loudness and side.** Full up to `sound.fullWithin`, then in inverse proportion to the distance. It leans to the side of the screen it comes from.
+- **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.
+- **Audio** starts on the first key or click. `M` mutes. Without audio the game goes on in silence.
+
+A restart clears trauma, holds, flashes and running sounds. `sounds()` on the debug hook gives the names heard in this fight.
+
+`e2e/sounds.spec.ts` renders every sound offline, checks it by numbers and leaves it in `test-results/sounds/`.

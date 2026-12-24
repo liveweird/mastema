@@ -45,7 +45,7 @@ export function entry<T>(table: Table<T>, id: string): T {
 // compiler reads a plain string for a name. Elsewhere `satisfies` lets it check the shape itself.
 export const CHARACTERS = byId([warrior as Character, goblinSkirmisher as Character]);
 export const COMBAT_RULES = byId([combatRules satisfies CombatRules]);
-export const FEEL = byId([feelStandard satisfies Feel]);
+export const FEEL = byId([feelStandard as Feel]);
 export const LIGHT_SOURCES = byId([torch as LightSource]);
 export const PERSONALITIES = byId([
   goblinPersonality as Personality,

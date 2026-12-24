@@ -1,0 +1,377 @@
+import schema from '../../../contracts/schemas/feel.schema.json';
+import {
+  type Command,
+  type Sim,
+  type SimEvent,
+  type SimEventKind,
+  secondsToTicks,
+} from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import type { SoundName } from '../src/audio/sounds';
+import { CHARACTERS, entry, FEEL, ROOMS, SENSES_RULES } from '../src/content';
+import { createDuel, type DuelListener } from '../src/duel';
+import type { Placed } from '../src/audio/engine';
+import { createFeel, SOUND_OF } from '../src/feel';
+import { SCREEN_UP } from '../src/render/camera';
+
+const NUMBERS = entry(FEEL, 'standard');
+const NOISE = entry(SENSES_RULES, 'rules').noise;
+
+/** The ids of the two in both rooms. */
+const WARRIOR = 0;
+const GOBLIN = 1;
+
+function rig(name = 'duel') {
+  const room = entry(ROOMS, name);
+  const duel = createDuel({ room, seed: 1, world: new FakeWorld(room.boxes) });
+  const played: (Placed & { name: SoundName })[] = [];
+  const holds: number[] = [];
+  const cleared = { pause: 0, player: 0 };
+  let listener: DuelListener = {};
+  const feel = createFeel({
+    duel: {
+      get sim() {
+        return duel.sim;
+      },
+      listen: (to) => {
+        listener = to;
+        duel.listen(to);
+      },
+    },
+    listener: WARRIOR,
+    feel: NUMBERS,
+    noise: NOISE,
+    pause: {
+      hold: (seconds) => holds.push(seconds),
+      clear: () => {
+        cleared.pause += 1;
+      },
+    },
+    player: {
+      play: (sound, place) => played.push({ name: sound, ...place }),
+      stopAll: () => {
+        cleared.player += 1;
+      },
+    },
+  });
+  /** A tick in which these happened, with these noises, by id. */
+  const pretend = (events: readonly SimEvent[], noises: readonly number[] = [20, 20]): void => {
+    const characters = duel.sim.characters.map((character, id) => ({
+      ...character,
+      noise: noises[id] ?? 0,
+    }));
+    listener.ticked?.({ ...duel.sim, characters, events });
+  };
+  const run = (ticks: number, commands: readonly Command[] = []): void => {
+    duel.play(commands);
+    for (let i = 0; i < ticks; i++) duel.tick();
+  };
+  const offset = (part = 1) => feel.shake(part, { x: 0, z: 0 });
+  const names = () => played.map((sound) => sound.name);
+  return { duel, feel, played, holds, cleared, pretend, run, offset, names };
+}
+
+function at(sim: Sim, id: number) {
+  const character = sim.characters[id];
+  if (!character) throw new Error(`There is no character ${String(id)}`);
+  return { ...character.position };
+}
+
+/** An event of each kind that lands on the goblin, by the Warrior. */
+function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
+  const who = { character: GOBLIN, at: at(sim, GOBLIN) };
+  const blow = { ...who, by: WARRIOR, skill: 'cleave' };
+  return {
+    skillStarted: { kind: 'skillStarted', ...who, skill: 'goblin-stab' },
+    committed: { kind: 'committed', ...who, skill: 'goblin-stab' },
+    feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
+    hit: { kind: 'hit', ...blow, damage: 20, rear: false },
+    blocked: { kind: 'blocked', ...blow, energy: 20 },
+    parried: { kind: 'parried', ...blow },
+    guardBroken: { kind: 'guardBroken', ...blow },
+    dodged: { kind: 'dodged', ...who },
+    staggered: { kind: 'staggered', ...who, by: WARRIOR, ticks: 15 },
+    refused: { kind: 'refused', ...who, skill: 'goblin-stab', reason: 'energy' },
+    noticed: { kind: 'noticed', character: GOBLIN, other: WARRIOR, stage: 'alerted' },
+    died: { kind: 'died', ...who, by: WARRIOR },
+    ended: { kind: 'ended', winner: 'adventurers' },
+  };
+}
+
+describe('the table', () => {
+  const kinds = [...schema.properties.events.required].sort();
+
+  it('has a row for every kind of event, and every row its numbers in content', () => {
+    expect(Object.keys(SOUND_OF).sort()).toEqual(kinds);
+    expect(Object.keys(NUMBERS.events).sort()).toEqual(kinds);
+    expect(Object.keys(eventsOf(rig().duel.sim)).sort()).toEqual(kinds);
+  });
+
+  it.each(['hit', 'blocked', 'parried', 'guardBroken', 'died'] as const)(
+    'answers %s with its pause, its trauma, a flash of the struck one and a sound',
+    (kind) => {
+      const { duel, feel, holds, pretend, offset, names } = rig('practice');
+      // On every second tick the shake stands at a jolt, as far out as the trauma sends it.
+      duel.tick();
+      duel.tick();
+      const numbers = NUMBERS.events[kind];
+
+      pretend([eventsOf(duel.sim)[kind]]);
+
+      expect(holds).toEqual([numbers.pause]);
+      const { x, z } = offset();
+      expect(Math.sqrt(x * x + z * z)).toBeCloseTo(
+        NUMBERS.shake.maxOffset * numbers.trauma ** 2,
+        9,
+      );
+      expect(feel.flashing(GOBLIN)).toBe(true);
+      expect(feel.flashing(WARRIOR)).toBe(false);
+      const sound = { hit: 'hit', blocked: 'block', parried: 'parry' } as const;
+      expect(names()).toEqual([
+        { ...sound, guardBroken: 'guardBreak', died: 'death' }[kind as 'hit'],
+      ]);
+    },
+  );
+
+  it('flashes for as long as content says', () => {
+    const { duel, feel, pretend } = rig('practice');
+    pretend([eventsOf(duel.sim).hit]);
+    const lit = secondsToTicks(NUMBERS.events.hit.flash);
+
+    for (let tick = 0; tick < lit; tick++) {
+      expect(feel.flashing(GOBLIN), String(tick)).toBe(true);
+      duel.tick();
+    }
+    expect(feel.flashing(GOBLIN)).toBe(false);
+  });
+
+  it.each([
+    ['dodged', 'dodge'],
+    ['feinted', 'feint'],
+    ['skillStarted', 'callStab'],
+  ] as const)('answers %s with a sound and nothing else', (kind, sound) => {
+    const { duel, feel, holds, pretend, offset, names } = rig('practice');
+    pretend([eventsOf(duel.sim)[kind]]);
+
+    expect(names()).toEqual([sound]);
+    expect(holds).toEqual([]);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+    expect(feel.flashing(GOBLIN)).toBe(false);
+  });
+
+  // Commitment does not show: a sound for it would give it away (docs/design/combat.md).
+  it.each(['committed', 'staggered', 'noticed', 'ended'] as const)(
+    'makes no sound of %s',
+    (kind) => {
+      const { duel, pretend, names } = rig('practice');
+      pretend([eventsOf(duel.sim)[kind]]);
+
+      expect(names()).toEqual([]);
+    },
+  );
+
+  it('tells only the player of a refusal', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { refused } = eventsOf(duel.sim);
+    pretend([refused]);
+    expect(names()).toEqual([]);
+
+    pretend([{ ...refused, character: WARRIOR } as SimEvent]);
+
+    expect(names()).toEqual(['refused']);
+  });
+
+  it('gives each goblin skill a call of its own, and the Warrior the sound of making ready', () => {
+    const calls = Object.values(CHARACTERS)
+      .filter(({ side }) => side === 'greenskins')
+      .flatMap(({ skills }) => skills)
+      .map((skill) =>
+        SOUND_OF.skillStarted({
+          kind: 'skillStarted',
+          character: 1,
+          skill,
+          at: { x: 0, y: 0, z: 0 },
+        }),
+      );
+
+    expect(calls).toEqual(['callStab', 'callLunge']);
+    for (const skill of entry(CHARACTERS, 'warrior').skills) {
+      expect(
+        SOUND_OF.skillStarted({
+          kind: 'skillStarted',
+          character: 0,
+          skill,
+          at: { x: 0, y: 0, z: 0 },
+        }),
+      ).toBe('windup');
+    }
+  });
+});
+
+describe('what the Warrior hears', () => {
+  /** The goblin's call from a place, with the noise it makes. */
+  function call(dx: number, dz: number, noise = NOISE.fighting) {
+    const { duel, played, pretend } = rig();
+    const warrior = at(duel.sim, WARRIOR);
+    const event = {
+      kind: 'skillStarted',
+      character: GOBLIN,
+      skill: 'goblin-stab',
+      at: { x: warrior.x + dx, y: 0, z: warrior.z + dz },
+    } as const;
+    pretend([event], [0, noise]);
+    return played[0];
+  }
+
+  it('is nothing beyond the reach of the noise, by the hearing of the Warrior', () => {
+    expect(call(-19.9, 0)).toBeDefined();
+    expect(call(-20.1, 0)).toBeUndefined();
+    expect(call(-5, 0, 4)).toBeUndefined();
+    expect(call(-3, 0, 4)).toBeDefined();
+    expect(call(-1, 0, 0)).toBeUndefined();
+  });
+
+  it('is fainter from farther away', () => {
+    const near = call(-2, 0)?.gain ?? 0;
+    const middle = call(-6, 0)?.gain ?? 0;
+    const far = call(-12, 0)?.gain ?? 0;
+
+    expect(near).toBe(1);
+    expect(middle).toBeCloseTo(NUMBERS.sound.fullWithin / 6, 9);
+    expect(far).toBeCloseTo(NUMBERS.sound.fullWithin / 12, 9);
+  });
+
+  it('leans to the side of the screen that it comes from', () => {
+    // The right of the screen is towards +x and −z, and up is towards −x and −z.
+    expect(call(3, -3)?.pan).toBeGreaterThan(0.2);
+    expect(call(-3, 3)?.pan).toBeLessThan(-0.2);
+    expect(call(3 * SCREEN_UP.x, 3 * SCREEN_UP.z)?.pan).toBeCloseTo(0, 9);
+    expect(call(14, -10)?.pan).toBeCloseTo(NUMBERS.sound.panMost, 9);
+  });
+
+  it('includes what is done to him and by him, whatever the noise says', () => {
+    const { duel, pretend, names } = rig();
+    const { parried } = eventsOf(duel.sim);
+
+    pretend([{ ...parried, at: { x: -40, y: 0, z: 0 } } as SimEvent], [0, 0]);
+
+    expect(names()).toEqual(['parry']);
+  });
+});
+
+describe('footsteps', () => {
+  const walk = (character: number, pace: 'sneak' | 'walk' | 'run'): Command => ({
+    kind: 'move',
+    character,
+    x: -1,
+    z: 0,
+    pace,
+  });
+
+  it.each([
+    ['sneak', 'stepSneak', 1.5],
+    ['walk', 'stepWalk', 3],
+  ] as const)('are heard at each stride of a %s', (pace, sound, speed) => {
+    const { run, names } = rig();
+
+    run(180, [walk(WARRIOR, pace)]);
+
+    const strides = (3 * speed) / NUMBERS.sound.stride[pace];
+    expect(names().every((name) => name === sound)).toBe(true);
+    expect(names().length).toBeGreaterThanOrEqual(Math.floor(strides));
+    expect(names().length).toBeLessThanOrEqual(Math.ceil(strides + 0.5));
+  });
+
+  it('are those of a run when he runs', () => {
+    const { run, names } = rig();
+
+    run(90, [walk(WARRIOR, 'run')]);
+
+    expect(names()).toContain('stepRun');
+    expect(names()).not.toContain('stepWalk');
+  });
+
+  it('are none while he stands', () => {
+    const { run, names } = rig();
+
+    run(300);
+
+    expect(names()).toEqual([]);
+  });
+
+  // They start 11.5 m apart: a walk carries 6 m, a run 12.
+  it('of the goblin are heard only as far as its pace carries', () => {
+    const east = (pace: 'walk' | 'run'): Command[] => [
+      { kind: 'move', character: GOBLIN, x: 1, z: 0, pace },
+      { kind: 'aim', character: GOBLIN, x: 9, z: -3.5 },
+    ];
+    const walking = rig();
+    walking.run(60, east('walk'));
+    expect(walking.names()).toEqual([]);
+
+    const running = rig();
+    running.run(60, east('run'));
+    expect(running.names()).toContain('stepRun');
+    expect(running.played[0]?.gain).toBeLessThan(0.5);
+  });
+});
+
+describe('a fight', () => {
+  const cleave: Command = { kind: 'use', character: WARRIOR, skill: 'cleave' };
+
+  it('sounds each swing once, at its first active tick', () => {
+    const { run, names } = rig('practice');
+
+    run(26, [cleave]);
+    expect(names().filter((name) => name === 'swing')).toEqual([]);
+    run(2);
+    expect(names().filter((name) => name === 'swing')).toEqual(['swing']);
+    run(40);
+    expect(names().filter((name) => name === 'swing')).toEqual(['swing']);
+  });
+
+  it('is heard from the call to the blow', () => {
+    const { duel, run, names, holds } = rig('practice');
+
+    run(360);
+
+    const heard = names();
+    expect(heard.indexOf('callStab')).toBeGreaterThanOrEqual(0);
+    expect(heard.indexOf('hit')).toBeGreaterThan(heard.indexOf('callStab'));
+    expect(heard).toContain('callLunge');
+    expect(holds).toContain(NUMBERS.events.hit.pause);
+    expect(duel.sim.tick).toBe(360);
+  });
+
+  it('gives the same sounds, flashes and shake from run to run', () => {
+    const record = () => {
+      const { run, names, offset, feel } = rig('practice');
+      const seen: unknown[] = [];
+      for (let tick = 0; tick < 300; tick++) {
+        run(1, tick === 0 ? [cleave] : []);
+        seen.push([offset(), offset(0.5), feel.flashing(GOBLIN), feel.flashing(WARRIOR)]);
+      }
+      return { seen, names: names() };
+    };
+    const first = record();
+
+    expect(record()).toEqual(first);
+    expect(first.seen).toContainEqual([expect.anything(), expect.anything(), true, false]);
+  });
+
+  it('is forgotten by a restart', () => {
+    const { duel, feel, cleared, pretend, offset, run } = rig('practice');
+    run(1);
+    pretend([eventsOf(duel.sim).died]);
+    expect(feel.sounds()).toEqual(['death']);
+
+    duel.restart();
+
+    expect(feel.sounds()).toEqual([]);
+    expect(feel.flashing(GOBLIN)).toBe(false);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+    expect(cleared).toEqual({ pause: 1, player: 1 });
+  });
+});

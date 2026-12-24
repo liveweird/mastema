@@ -4,6 +4,7 @@ import { entry, ROOMS } from './content';
 import { createReadout } from './debug';
 import { createDebugHook } from './debug-hook';
 import { createDuel, type Duel, playerOf, type Pose } from './duel';
+import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createInput, type Input, listen } from './input/input';
 import { KEYS } from './input/keys';
@@ -43,7 +44,12 @@ function followPlayer(camera: pc.Entity, room: Room, duel: Duel): (part: number)
   const player = playerOf(room);
   const view = cameraPlace(room);
   placeCamera(camera, view);
-  if (player === undefined) return () => undefined;
+  // Placed anew each frame, for the shake moves the camera off its place.
+  if (player === undefined) {
+    return () => {
+      placeCamera(camera, view);
+    };
+  }
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
   return (part) => {
     placeCamera(camera, cameraAround(duel.poseBetween(player, part, pose), view));
@@ -109,6 +115,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const followCamera = followPlayer(camera, room, duel);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
+  const feel = attachFeel({ app, camera, duel, listener: playerOf(room), keys: window });
 
   const frame = new pc.CameraFrame(app, camera.camera);
   frame.rendering.toneMapping = pc.TONEMAP_ACES;
@@ -140,6 +147,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     followLights(duel.sim.lights);
     followCharacters(part);
     followCamera(part);
+    feel.draw(part);
   };
 
   // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run
@@ -147,9 +155,13 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   if (!options.paused) {
     app.on(
       'update',
-      createUpdate(() => {
-        duel.tick();
-      }, draw),
+      createUpdate(
+        () => {
+          duel.tick();
+        },
+        draw,
+        feel.pause,
+      ),
     );
     showReadout(app, duel);
   }
@@ -177,5 +189,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     },
     renderFrame,
     framesDrawn: () => framesDrawn,
+    sounds: feel.sounds,
   });
 }

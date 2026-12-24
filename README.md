@@ -34,6 +34,7 @@ The first run downloads a large image and installs the dependencies.
 | `Shift`, held | Run, towards where the Warrior faces. It does nothing while he sneaks |
 | `C` | Start or stop sneaking |
 | Mouse | He turns towards the point of the floor under the cursor |
+| `M` | Mute or unmute the sound, which starts with your first key or click |
 
 Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, the tick and the time of a frame show in the top left corner.
 

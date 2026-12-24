@@ -66,4 +66,6 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Interrupt** | A hit that stops even a committed attack. |
 | **Rear** | The arc behind a character: a hit from it does more damage, and no guard covers it. |
 | **Refusal** | A skill asked for and not started, for lack of energy, cooldown or a target. |
-| **Feel** | What the game adds for the player to feel an event: hit pause, camera shake and flashes. |
+| **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
+| **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |
+| **Call** | The sound of a goblin skill at its windup. Each skill has its own. |
