@@ -13,6 +13,13 @@ What makes the picture is content. The code that reads it holds only what is tru
 - `lookAhead` and `halfLife` of the camera, `view.wallFade` in `content/feel`, and `lights` and `swapMargin` of an atmosphere have no reader yet, nor has `fades` of a piece: later slices of [M2](../milestones/m2.md) bring them.
 - `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. `atlas=1024` sets the side of the shadow texture.
 
+## Looking at it
+
+- **The panel** (`Backquote`) applies a number of an atmosphere at once, through the door that `render/frame.ts` gives, and its folder "Picture" switches the effects of `debug/picture.ts`. The numbers of a camera still wait for a save and a reload: its field of view and the way up the screen are fixed when the game loads.
+- **A shot** (`shot=<name>`) is data in `debug/shots.ts`: a room, a seed, what the Warrior is told and the tick whose picture is held. A tick's picture is always the same, so a shot can be compared before and after a change. To add one, add it there; `apps/game/test/shots.test.ts` plays it.
+- **The gallery** (`make gallery`) draws every shot at 1280x720 on SwiftShader into `reports/gallery/`, with the numbers of each in `stats.json`. It judges nothing and is no part of `make check`.
+- **The benchmark** (`bench=1`) measures as [ADR 0001](../adr/0001-playcanvas-in-the-browser.md) did (`debug/measure.ts`). The budget is for Chrome on the Mac; on SwiftShader the figure says little.
+
 ## Dark and light
 
 Light decides who sees whom. So the picture must never look black where the light level is not 0, or the player stands in what he takes for darkness and is seen.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { type Shot, SHOTS } from '../src/debug/shots';
 import { readOptions } from '../src/options';
 
 describe('readOptions', () => {
@@ -14,6 +15,8 @@ describe('readOptions', () => {
       off: [],
       atlas: null,
       figures: 'models',
+      shot: null,
+      bench: false,
     });
   });
 
@@ -29,6 +32,8 @@ describe('readOptions', () => {
       off: [],
       atlas: null,
       figures: 'models',
+      shot: null,
+      bench: false,
     });
   });
 
@@ -96,5 +101,51 @@ describe('readOptions', () => {
 
   it('stays running unless paused is 1', () => {
     expect(readOptions('?paused=0').paused).toBe(false);
+  });
+
+  const shot: Shot = { room: 'practice', seed: 9, tick: 40, script: [], places: [] };
+  const shots = { still: shot, shown: { ...shot, hud: true, off: ['fog'] as const } };
+
+  it('takes the room and the seed of a named shot, which it holds with no HUD', () => {
+    const options = readOptions('?shot=still&room=bay&seed=3&hud=1&width=1280&height=720', shots);
+
+    expect(options).toMatchObject({
+      shot,
+      room: 'practice',
+      seed: 9,
+      paused: true,
+      hud: false,
+      width: 1280,
+      height: 720,
+    });
+  });
+
+  it('shows the HUD and leaves effects out where the shot asks', () => {
+    expect(readOptions('?shot=shown&off=bloom', shots)).toMatchObject({
+      hud: true,
+      off: ['fog', 'bloom'],
+    });
+  });
+
+  it.each(['', 'nothing', 'Still', 'constructor', '__proto__'])(
+    'ignores a shot of "%s"',
+    (name) => {
+      expect(readOptions(`?shot=${name}&seed=3`, shots)).toMatchObject({
+        shot: null,
+        seed: 3,
+        paused: false,
+      });
+    },
+  );
+
+  it('knows the shots of the game when it is given none', () => {
+    expect(readOptions('?shot=duel-start').shot).toBe(SHOTS['duel-start']);
+  });
+
+  it('measures when bench is 1, and then the game runs', () => {
+    expect(readOptions('?bench=1&paused=1')).toMatchObject({ bench: true, paused: false });
+    expect(readOptions('?bench=0')).toMatchObject({ bench: false });
+    // A shot holds still, so there is nothing to measure.
+    expect(readOptions('?bench=1&shot=still', shots)).toMatchObject({ bench: false, paused: true });
   });
 });

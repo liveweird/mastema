@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // `make gallery` has a config of its own.
+  testIgnore: 'gallery/**',
   outputDir: './test-results',
   // One baseline for every machine: the Mac's containers and CI render alike (ADR 0003).
   snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',

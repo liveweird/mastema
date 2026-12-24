@@ -35,6 +35,10 @@ e2e-update: ## Redraw one reference screenshot, e.g. SPEC=duel; say why in the p
 	@test -n "$(SPEC)" || { echo 'Name the picture: make e2e-update SPEC=duel, SPEC=torch-room or SPEC=bay'; exit 1; }
 	$(RUN) sh -c 'npm run build && playwright test $(SPEC).spec --update-snapshots=all'
 
+.PHONY: gallery
+gallery: ## Draw every named shot into reports/gallery/
+	$(RUN) npm run gallery
+
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format
 
@@ -61,7 +65,7 @@ stop: ## Stop this project's containers
 clean: ## Also remove this project's volume, built images and reports
 	docker rm --force mastema-dev
 	docker compose down --remove-orphans --volumes --rmi local
-	rm -rf coverage test-results apps/game/dist
+	rm -rf coverage reports test-results apps/game/dist
 
 light-room: ## Build and serve the lighting speed test at http://localhost:5180
 	docker rm --force mastema-dev

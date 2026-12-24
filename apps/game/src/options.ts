@@ -1,5 +1,6 @@
 import { ROOMS } from './content';
-import { type Switch, switchesIn } from './debug/picture';
+import { type Switch, SWITCHES, switchesIn } from './debug/picture';
+import { type Shot, SHOTS } from './debug/shots';
 
 /** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`. */
 export interface Options {
@@ -22,6 +23,13 @@ export interface Options {
   readonly atlas: number | null;
   /** How the characters are drawn: with models, or with plain shapes. */
   readonly figures: 'models' | 'shapes';
+  /**
+   * The named shot to hold, or `null`. It sets the room, the seed and the pause, hides the HUD
+   * unless it asks for it, and may leave effects out.
+   */
+  readonly shot: Shot | null;
+  /** Measure the time of a frame while a walk moves the player. The game then runs. */
+  readonly bench: boolean;
 }
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
@@ -30,7 +38,7 @@ const LARGEST_SEED = 0xffff_ffff;
 /** The room of a URL that names none, or one that content does not have. */
 const DEFAULT_ROOM = 'duel';
 
-export function readOptions(query: string): Options {
+export function readOptions(query: string, shots: Readonly<Record<string, Shot>> = SHOTS): Options {
   const params = new URLSearchParams(query);
   const pixels = <T>(key: string, fallback: T): number | T => {
     const value = Number(params.get(key));
@@ -38,17 +46,23 @@ export function readOptions(query: string): Options {
   };
   const seed = params.get('seed') ?? '';
   const room = params.get('room') ?? '';
-  const paused = params.get('paused') === '1';
+  const name = params.get('shot') ?? '';
+  const shot = (Object.hasOwn(shots, name) ? shots[name] : undefined) ?? null;
+  const bench = !shot && params.get('bench') === '1';
+  const paused = shot !== null || (!bench && params.get('paused') === '1');
+  const off = switchesIn(params.get('off') ?? '');
   return {
     width: pixels('width', 2560),
     height: pixels('height', 1440),
     paused,
-    hud: !paused || params.get('hud') === '1',
-    seed: /^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1,
-    room: Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM,
+    hud: shot ? shot.hud === true : !paused || params.get('hud') === '1',
+    seed: shot?.seed ?? (/^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1),
+    room: shot?.room ?? (Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM),
     calibration: params.get('calibration') === '1',
-    off: switchesIn(params.get('off') ?? ''),
+    off: shot?.off ? SWITCHES.filter((one) => off.includes(one) || shot.off?.includes(one)) : off,
     atlas: pixels('atlas', null),
     figures: params.get('figures') === 'shapes' ? 'shapes' : 'models',
+    shot,
+    bench,
   };
 }

@@ -1,5 +1,4 @@
-// What the browser tests ask of the picture through the debug hook, beyond the simulation. The
-// benchmark, which will answer `bench`, is still to be built (docs/milestones/m2.md).
+// What the browser tests ask of the picture through the debug hook, beyond the simulation.
 import type { Box } from '@mastema/sim';
 
 /** How much of a character is really drawn, and the mark it leaves. */
@@ -12,10 +11,20 @@ export interface ShownCharacter {
   readonly at: { readonly x: number; readonly y: number; readonly z: number } | null;
 }
 
-/** The time a frame took, in milliseconds. */
+/** What `bench=1` measured (`measure.ts`). Times are in milliseconds. */
 export interface Bench {
+  /** How many frames were timed. */
+  readonly frames: number;
+  /** The time between one frame and the next: that of half of them, and of all but the slowest 1 %. */
   readonly median: number;
   readonly percentile99: number;
+  readonly worst: number;
+  /** How many frames the GPU finished in each second. Far under 1000 / median, frames piled up. */
+  readonly finishedPerSecond: number;
+  /** From sending a frame to the GPU finishing it, for all but the slowest 1 %. */
+  readonly lagPercentile99: number;
+  /** `false` when the tab was hidden while measuring. */
+  readonly valid: boolean;
 }
 
 /** Each answer is `null` while there is nothing yet to tell. */
