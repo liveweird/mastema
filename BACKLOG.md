@@ -39,6 +39,7 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Glowing dungeon elements**, such as fungus.
 - [new] **Magical runes and inscriptions** that give off light.
 - [new] **Enemies that carry torches.**
+- [new] **Shadows of the still world for lights beyond the 8** that may cast at once.
 
 ## Senses (0.1)
 
@@ -65,6 +66,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Distinct, slightly simplified art style.** Attractive rather than photorealistic; enemies and surroundings are easy to tell apart.
 - [new] **Very good physics** and a realistic feel.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
+- [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
 
 ## Engineering
 
@@ -75,6 +77,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
 - [new] **A grid for the sweep in large rooms** (ADR 0004 expects the need in M4).
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
+- [new] **KTX2 textures,** which take less memory on the graphics card.
 
 ## Later: fire and light
 
