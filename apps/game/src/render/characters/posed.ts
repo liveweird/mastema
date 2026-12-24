@@ -46,7 +46,27 @@ export function createPosedReader(duel: Duel): (id: number, part: number) => Pos
     invulnerable: false,
     alongX: 0,
     alongZ: 0,
+    tick: 0,
+    jarred: null,
   };
+
+  /** By id: the tick on which a blow last met its guard. */
+  const met: (number | undefined)[] = [];
+  /** By id: the tick of the blow that staggered it last. */
+  const staggered: (number | undefined)[] = [];
+  duel.listen({
+    ticked: (sim) => {
+      for (let i = 0; i < sim.events.length; i++) {
+        const event = sim.events[i];
+        if (event?.kind === 'blocked') met[event.character] = sim.tick;
+        else if (event?.kind === 'staggered') staggered[event.character] = sim.tick;
+      }
+    },
+    restarted: () => {
+      met.length = 0;
+      staggered.length = 0;
+    },
+  });
 
   const readAttack = (id: number, room: Room): void => {
     const attack = attackOf(duel.sim, id, room.attack);
@@ -62,6 +82,17 @@ export function createPosedReader(duel: Duel): (id: number, part: number) => Pos
     if (!up) return;
     posed.elapsed = up.elapsed;
     posed.parrying = up.parrying;
+    const blow = met[id];
+    // A blow that met the guard before this one has nothing to do with it.
+    if (blow !== undefined && duel.sim.tick - blow <= up.elapsed) {
+      posed.jarred = duel.sim.tick - blow;
+    }
+  };
+
+  /** A blow in the middle of a stagger starts it again in the picture, so that it shows as a blow. */
+  const readStagger = (id: number): void => {
+    const blow = staggered[id];
+    if (blow !== undefined) posed.elapsed = Math.min(posed.elapsed, duel.sim.tick - blow);
   };
 
   const readDodge = (id: number, room: Room): void => {
@@ -96,9 +127,12 @@ export function createPosedReader(duel: Duel): (id: number, part: number) => Pos
     posed.invulnerable = false;
     posed.alongX = 0;
     posed.alongZ = 0;
+    posed.tick = sim.tick;
+    posed.jarred = null;
     if (action.kind === 'attack') readAttack(id, room);
     else if (action.kind === 'guard') readGuard(id);
     else if (action.kind === 'dodge') readDodge(id, room);
+    else if (action.kind === 'stagger') readStagger(id);
     return posed;
   };
 }

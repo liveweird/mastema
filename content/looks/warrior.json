@@ -1,0 +1,238 @@
+{
+  "id": "warrior",
+  "model": "knight",
+  "scale": 1.02,
+  "head": 0.6,
+  "gear": ["Knight_Helmet", "Knight_Cape"],
+  "weapon": {
+    "model": "knight",
+    "node": "1H_Sword",
+    "size": 1,
+    "brightness": 1.4
+  },
+  "shield": {
+    "model": "knight",
+    "node": "Badge_Shield",
+    "size": 1,
+    "brightness": 1
+  },
+  "palette": [
+    {
+      "what": "plate",
+      "column": 3,
+      "row": 0,
+      "top": [0.34, 0.35, 0.37],
+      "bottom": [0.13, 0.135, 0.15]
+    },
+    {
+      "what": "edges of the plate",
+      "column": 7,
+      "row": 0,
+      "top": [0.42, 0.41, 0.4],
+      "bottom": [0.17, 0.17, 0.18]
+    },
+    {
+      "what": "mail",
+      "column": 7,
+      "row": 1,
+      "top": [0.17, 0.17, 0.18],
+      "bottom": [0.08, 0.08, 0.09]
+    },
+    {
+      "what": "buckle",
+      "column": 2,
+      "row": 1,
+      "top": [0.4, 0.36, 0.28],
+      "bottom": [0.2, 0.17, 0.12]
+    },
+    {
+      "what": "straps",
+      "column": 6,
+      "row": 0,
+      "top": [0.22, 0.14, 0.09],
+      "bottom": [0.1, 0.06, 0.04]
+    },
+    {
+      "what": "lining",
+      "column": 4,
+      "row": 0,
+      "top": [0.14, 0.14, 0.15],
+      "bottom": [0.07, 0.07, 0.08]
+    },
+    {
+      "what": "cloth",
+      "column": 0,
+      "row": 1,
+      "top": [0.33, 0.06, 0.05],
+      "bottom": [0.13, 0.02, 0.03]
+    },
+    {
+      "what": "badge",
+      "column": 1,
+      "row": 1,
+      "top": [0.3, 0.27, 0.22],
+      "bottom": [0.15, 0.13, 0.1]
+    },
+    {
+      "what": "skin",
+      "column": 0,
+      "row": 0,
+      "top": [0.13, 0.1, 0.08],
+      "bottom": [0.07, 0.05, 0.04]
+    },
+    {
+      "what": "hair",
+      "column": 1,
+      "row": 0,
+      "top": [0.08, 0.06, 0.05],
+      "bottom": [0.04, 0.03, 0.03]
+    },
+    {
+      "what": "eyes",
+      "column": 2,
+      "row": 0,
+      "top": [0.03, 0.03, 0.03],
+      "bottom": [0.01, 0.01, 0.01]
+    },
+    {
+      "what": "blade and boss",
+      "column": 3,
+      "row": 1,
+      "top": [0.62, 0.64, 0.68],
+      "bottom": [0.3, 0.31, 0.34]
+    },
+    {
+      "what": "grip and wood",
+      "column": 5,
+      "row": 1,
+      "top": [0.26, 0.16, 0.1],
+      "bottom": [0.12, 0.07, 0.05]
+    },
+    {
+      "what": "back of the shield",
+      "column": 6,
+      "row": 1,
+      "top": [0.2, 0.17, 0.14],
+      "bottom": [0.1, 0.08, 0.07]
+    }
+  ],
+  "clips": {
+    "idle": {
+      "clip": "Idle",
+      "seconds": 1.0667
+    },
+    "sneak": {
+      "clip": "Walking_A",
+      "seconds": 1.0667,
+      "metres": 0.9,
+      "towards": 0
+    },
+    "walk": {
+      "clip": "Running_B",
+      "seconds": 1.0667,
+      "metres": 2.53,
+      "towards": 0
+    },
+    "run": {
+      "clip": "Running_A",
+      "seconds": 0.8,
+      "metres": 3.54,
+      "towards": 0
+    },
+    "left": {
+      "clip": "Running_Strafe_Left",
+      "seconds": 0.8,
+      "metres": 3.48,
+      "towards": 60
+    },
+    "right": {
+      "clip": "Running_Strafe_Right",
+      "seconds": 0.8,
+      "metres": 3.48,
+      "towards": -60
+    },
+    "guard": {
+      "clip": "Block",
+      "from": 0.1,
+      "to": 0.36
+    },
+    "parry": {
+      "clip": "Block_Attack",
+      "from": 0.33,
+      "to": 0.46
+    },
+    "jarred": {
+      "clip": "Block_Hit",
+      "from": 0.05,
+      "to": 1.0667
+    },
+    "flinch": {
+      "clip": "Hit_A",
+      "from": 0.04,
+      "to": 0.6667
+    },
+    "reel": {
+      "clip": "Hit_B",
+      "from": 0.05,
+      "to": 0.8667
+    },
+    "feint": {
+      "clip": "Dodge_Backward",
+      "from": 0.03,
+      "to": 0.2
+    },
+    "death": {
+      "clip": "Death_A",
+      "from": 0,
+      "to": 0.8
+    },
+    "dodge": {
+      "ahead": {
+        "clip": "Dodge_Forward",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "back": {
+        "clip": "Dodge_Backward",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "left": {
+        "clip": "Dodge_Left",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "right": {
+        "clip": "Dodge_Right",
+        "from": 0.05,
+        "to": 0.4
+      }
+    }
+  },
+  "strikes": [
+    {
+      "skill": "cleave",
+      "clip": "1H_Melee_Attack_Slice_Horizontal",
+      "drawn": 0.2,
+      "contact": 0.25,
+      "through": 0.32,
+      "end": 1.0667
+    },
+    {
+      "skill": "shield-bash",
+      "clip": "Block_Attack",
+      "drawn": 0.2667,
+      "contact": 0.4,
+      "through": 0.4667,
+      "end": 0.8
+    },
+    {
+      "skill": "overhead-smash",
+      "clip": "1H_Melee_Attack_Chop",
+      "drawn": 0.5,
+      "contact": 0.6,
+      "through": 0.6667,
+      "end": 1.0667
+    }
+  ]
+}

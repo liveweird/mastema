@@ -19,7 +19,7 @@ import {
   type CameraView,
   placeCamera,
 } from './render/camera';
-import { buildCharacters } from './render/characters/shapes';
+import { buildCharacters } from './render/characters';
 import { createGpu } from './render/device';
 import { createFrame, setUpLighting } from './render/frame';
 import { fadeAsSimulated } from './render/lights';
@@ -160,7 +160,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   const followLights = buildRoom(app, room, duel);
   if (options.calibration) plainSurfaces(app.root);
-  const followCharacters = buildCharacters(app, duel);
+  const followCharacters = await buildCharacters(app, duel, options.figures);
   const followAttacks = buildMarkings(app, duel);
 
   const camera = new pc.Entity();

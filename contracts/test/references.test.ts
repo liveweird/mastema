@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { Character, LightSource, Room, RoomLight } from '../src';
+import type { Character, LightSource, Look, Room, RoomLight } from '../src';
 
 const content = resolve(import.meta.dirname, '../../content');
 
@@ -39,6 +39,35 @@ function lightProblems(
   }
   if (towards && towards.x === position.x && towards.y === position.y && towards.z === position.z) {
     problems.push('points at itself');
+  }
+  return problems;
+}
+
+/** Where the looks and the characters do not go together: each has the other, with all its skills. */
+function lookProblems(files: Content): string[] {
+  const looks = (files['looks'] ?? {}) as Record<string, Look>;
+  const characters = (files['characters'] ?? {}) as Record<string, Character>;
+  const problems: string[] = [];
+  for (const [name, { skills }] of Object.entries(characters)) {
+    const strikes = Object.hasOwn(looks, name) ? looks[name]?.strikes : undefined;
+    if (!strikes) {
+      problems.push(`characters/${name}.json: has no look`);
+      continue;
+    }
+    for (const skill of skills) {
+      if (!strikes.some((strike) => strike.skill === skill)) {
+        problems.push(`looks/${name}.json: has no clip for '${skill}'`);
+      }
+    }
+    for (const [index, { skill }] of strikes.entries()) {
+      if (!skills.includes(skill)) problems.push(`looks/${name}.json: '${skill}' is not its skill`);
+      if (strikes.findIndex((strike) => strike.skill === skill) < index) {
+        problems.push(`looks/${name}.json: has two clips for '${skill}'`);
+      }
+    }
+  }
+  for (const name of Object.keys(looks)) {
+    if (!Object.hasOwn(characters, name)) problems.push(`looks/${name}.json: is of no character`);
   }
   return problems;
 }
@@ -108,7 +137,9 @@ async function readContent(): Promise<Content> {
 
 describe('the names in content', () => {
   it('all stand for something, and every file is named after its id', async () => {
-    expect(referenceProblems(await readContent())).toEqual([]);
+    const files = await readContent();
+
+    expect([...referenceProblems(files), ...lookProblems(files)]).toEqual([]);
   });
 
   it('would be caught standing for nothing', () => {
@@ -133,6 +164,27 @@ describe('the names in content', () => {
       "rooms/cellar.json: names 'candle', which light-sources/ does not have",
       "rooms/cellar.json: names 'cat', which characters/ does not have",
       "rooms/cellar.json: names 'constructor', which personalities/ does not have",
+    ]);
+  });
+
+  it('would be caught without a look, and with one that does not fit', () => {
+    const broken: Content = {
+      characters: {
+        cat: { id: 'cat', skills: [] },
+        rat: { id: 'rat', skills: ['bite', 'claw'] },
+      },
+      looks: {
+        dog: { id: 'dog', strikes: [] },
+        rat: { id: 'rat', strikes: [{ skill: 'bite' }, { skill: 'sting' }, { skill: 'bite' }] },
+      },
+    };
+
+    expect(lookProblems(broken)).toEqual([
+      'characters/cat.json: has no look',
+      "looks/rat.json: has no clip for 'claw'",
+      "looks/rat.json: 'sting' is not its skill",
+      "looks/rat.json: has two clips for 'bite'",
+      'looks/dog.json: is of no character',
     ]);
   });
 

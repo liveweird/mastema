@@ -13,6 +13,7 @@ describe('readOptions', () => {
       calibration: false,
       off: [],
       atlas: null,
+      figures: 'models',
     });
   });
 
@@ -27,6 +28,7 @@ describe('readOptions', () => {
       calibration: false,
       off: [],
       atlas: null,
+      figures: 'models',
     });
   });
 
@@ -45,6 +47,17 @@ describe('readOptions', () => {
   it.each(['0', '-640', '640.5', 'wide', ''])('ignores a width of "%s"', (width) => {
     expect(readOptions(`?width=${width}`).width).toBe(2560);
   });
+
+  it('draws the characters with shapes when the URL asks for them', () => {
+    expect(readOptions('?figures=shapes').figures).toBe('shapes');
+  });
+
+  it.each(['', 'models', 'Shapes', 'constructor'])(
+    'draws models for figures of "%s"',
+    (figures) => {
+      expect(readOptions(`?figures=${figures}`).figures).toBe('models');
+    },
+  );
 
   it.each(['duel', 'practice', 'torch-room'])('takes the room %s', (room) => {
     expect(readOptions(`?room=${room}`).room).toBe(room);

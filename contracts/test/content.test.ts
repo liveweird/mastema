@@ -17,6 +17,7 @@ const SCHEMA_OF = {
   feel: 'feel',
   'light-sources': 'light-source',
   materials: 'material',
+  looks: 'look',
   personalities: 'personality',
   pieces: 'piece',
   rooms: 'room',
@@ -227,6 +228,17 @@ const REJECTED: [string, string[]][] = [
       '/lights/1/carriedBy: must be >= 0 {"comparison":">=","limit":0}',
       '/lights/1/carriedBy: must be null {"type":"null"}',
       '/lights/1/carriedBy: must match exactly one schema in oneOf {"passingSchemas":null}',
+    ],
+  ],
+  [
+    'looks',
+    [
+      ': must NOT have additional properties {"additionalProperty":"wings"}',
+      '/model: must be equal to one of the allowed values {"allowedValues":["knight","rogue-hooded"]}',
+      '/head: must be >= 0.1 {"comparison":">=","limit":0.1}',
+      '/palette/0/top: must NOT have fewer than 3 items {"limit":3}',
+      `/clips: must have required property 'death' {"missingProperty":"death"}`,
+      `/strikes/0: must have required property 'contact' {"missingProperty":"contact"}`,
     ],
   ],
   [

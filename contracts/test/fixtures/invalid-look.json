@@ -1,0 +1,129 @@
+{
+  "id": "broken-look",
+  "model": "dragon",
+  "scale": 0.58,
+  "head": 0,
+  "gear": ["Rogue_Cape"],
+  "weapon": {
+    "model": "rogue-hooded",
+    "node": "Knife",
+    "size": 1.5,
+    "brightness": 1.6
+  },
+  "shield": null,
+  "palette": [
+    {
+      "what": "skin",
+      "column": 0,
+      "row": 0,
+      "top": [0.1, 0.2],
+      "bottom": [0.2, 0.26, 0.12]
+    }
+  ],
+  "clips": {
+    "idle": {
+      "clip": "Idle",
+      "seconds": 1.0667
+    },
+    "sneak": {
+      "clip": "Walking_A",
+      "seconds": 1.0667,
+      "metres": 0.94,
+      "towards": 0
+    },
+    "walk": {
+      "clip": "Running_B",
+      "seconds": 1.0667,
+      "metres": 2.53,
+      "towards": 0
+    },
+    "run": {
+      "clip": "Running_A",
+      "seconds": 0.8,
+      "metres": 3.54,
+      "towards": 0
+    },
+    "left": {
+      "clip": "Running_Strafe_Left",
+      "seconds": 0.8,
+      "metres": 3.48,
+      "towards": 60
+    },
+    "right": {
+      "clip": "Running_Strafe_Right",
+      "seconds": 0.8,
+      "metres": 3.48,
+      "towards": -60
+    },
+    "guard": {
+      "clip": "Block",
+      "from": 0.1,
+      "to": 0.36
+    },
+    "parry": {
+      "clip": "Block_Attack",
+      "from": 0.33,
+      "to": 0.46
+    },
+    "jarred": {
+      "clip": "Block_Hit",
+      "from": 0.05,
+      "to": 1.0667
+    },
+    "flinch": {
+      "clip": "Hit_A",
+      "from": 0.04,
+      "to": 0.6667
+    },
+    "reel": {
+      "clip": "Hit_B",
+      "from": 0.05,
+      "to": 0.8667
+    },
+    "feint": {
+      "clip": "Dodge_Backward",
+      "from": 0.03,
+      "to": 0.2
+    },
+    "dodge": {
+      "ahead": {
+        "clip": "Dodge_Forward",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "back": {
+        "clip": "Dodge_Backward",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "left": {
+        "clip": "Dodge_Left",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "right": {
+        "clip": "Dodge_Right",
+        "from": 0.05,
+        "to": 0.4
+      }
+    }
+  },
+  "strikes": [
+    {
+      "skill": "goblin-stab",
+      "clip": "1H_Melee_Attack_Stab",
+      "drawn": 0.3,
+      "through": 0.5,
+      "end": 1.6
+    },
+    {
+      "skill": "goblin-lunge",
+      "clip": "1H_Melee_Attack_Chop",
+      "drawn": 0.5,
+      "contact": 0.6,
+      "through": 0.6667,
+      "end": 1.0667
+    }
+  ],
+  "wings": 2
+}

@@ -1,0 +1,451 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Look",
+  "description": "How a character is drawn with a model: what it wears, its colours and which clip shows what it is doing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "model",
+    "scale",
+    "head",
+    "gear",
+    "weapon",
+    "shield",
+    "palette",
+    "clips",
+    "strikes"
+  ],
+  "properties": {
+    "id": {
+      "description": "The character this is the look of, by its id in content/characters. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "$ref": "#/definitions/model"
+    },
+    "scale": {
+      "description": "How large it is drawn, in metres for each unit of the file.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 5
+    },
+    "head": {
+      "description": "The size of its head, as a share of what the file has.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 3
+    },
+    "gear": {
+      "description": "The nodes that are shown besides the body and what the hands hold. All others are taken away.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "weapon": {
+      "description": "What the right hand holds.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/held"
+        }
+      ]
+    },
+    "shield": {
+      "description": "What the left hand holds, or null.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/held"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "palette": {
+      "description": "The colours of the model. They take the place of the texture in the file, which is 8 fields wide and 4 high.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/field"
+      }
+    },
+    "clips": {
+      "description": "The clips of everything but a skill.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idle",
+        "sneak",
+        "walk",
+        "run",
+        "left",
+        "right",
+        "guard",
+        "parry",
+        "jarred",
+        "flinch",
+        "reel",
+        "feint",
+        "death",
+        "dodge"
+      ],
+      "properties": {
+        "idle": {
+          "description": "Standing free.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/cycle"
+            }
+          ]
+        },
+        "sneak": {
+          "description": "Going slowly: sneaking, or walking behind a guard or in an attack.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/stride"
+            }
+          ]
+        },
+        "walk": {
+          "description": "Walking ahead, and backwards when gone through the other way.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/stride"
+            }
+          ]
+        },
+        "run": {
+          "description": "Running ahead.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/stride"
+            }
+          ]
+        },
+        "left": {
+          "description": "Going to its left, and back to its right when gone through the other way.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/stride"
+            }
+          ]
+        },
+        "right": {
+          "description": "Going to its right, and back to its left when gone through the other way.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/stride"
+            }
+          ]
+        },
+        "guard": {
+          "description": "Raising the guard. The end is held.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "parry": {
+          "description": "The guard in the parry window. Only the player's own figure shows it.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "jarred": {
+          "description": "A blow has just met the guard.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "flinch": {
+          "description": "A short stagger: one that is over before this clip would be.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "reel": {
+          "description": "A longer stagger, as after a parry.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "feint": {
+          "description": "Dropping an attack.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "death": {
+          "description": "Falling. The end is held.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "dodge": {
+          "description": "A dodge, by the way it goes as the body sees it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ahead", "back", "left", "right"],
+          "properties": {
+            "ahead": {
+              "description": "Ahead.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/part"
+                }
+              ]
+            },
+            "back": {
+              "description": "Backwards.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/part"
+                }
+              ]
+            },
+            "left": {
+              "description": "To its left.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/part"
+                }
+              ]
+            },
+            "right": {
+              "description": "To its right.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/part"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "strikes": {
+      "description": "A clip for each skill of the character.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/strike"
+      }
+    }
+  },
+  "definitions": {
+    "cycle": {
+      "description": "A clip that goes round and round.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip", "seconds"],
+      "properties": {
+        "clip": {
+          "description": "The clip, as the model's file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "seconds": {
+          "description": "How long one round of the clip is, in seconds.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        }
+      }
+    },
+    "stride": {
+      "description": "A clip of legs that carry the body along.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip", "seconds", "metres", "towards"],
+      "properties": {
+        "clip": {
+          "description": "The clip, as the model's file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "seconds": {
+          "description": "How long one round of the clip is, in seconds.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "metres": {
+          "description": "How far one round carries the body before the model is scaled, in metres, so that a foot on the floor does not slide.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 20
+        },
+        "towards": {
+          "description": "The way it carries the body, in degrees from straight ahead towards its left.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "part": {
+      "description": "Part of a clip, gone through once.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip", "from", "to"],
+      "properties": {
+        "clip": {
+          "description": "The clip, as the model's file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "description": "The clip time at which it starts, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "to": {
+          "description": "The clip time at which it ends, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "held": {
+      "description": "Something a hand holds. Its model may be another than that of the character.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "node", "size", "brightness"],
+      "properties": {
+        "model": {
+          "$ref": "#/definitions/model"
+        },
+        "node": {
+          "description": "The node of the model that is shown for it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "description": "Its size, as a share of what the file has.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5
+        },
+        "brightness": {
+          "description": "How bright its colours are, as a share of those in the palette.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "strike": {
+      "description": "The clip of one skill. It is stretched so that these moments fall on those of the attack.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill", "clip", "drawn", "contact", "through", "end"],
+      "properties": {
+        "skill": {
+          "description": "The skill, by its id in content/skills.",
+          "type": "string",
+          "minLength": 1
+        },
+        "clip": {
+          "description": "The clip, as the model's file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "drawn": {
+          "description": "The clip time at which the weapon is drawn back furthest, in seconds. It is held there until just before the blow.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "contact": {
+          "description": "The clip time at which the weapon is where it strikes, in seconds: the first tick that can hit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "through": {
+          "description": "The clip time at which the blow is spent, in seconds: the last tick that can hit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "end": {
+          "description": "The clip time at which the attacker stands free again, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "field": {
+      "description": "One field of the palette. Its colour runs from the top to the bottom.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "column", "row", "top", "bottom"],
+      "properties": {
+        "what": {
+          "description": "What it colours, for the reader.",
+          "type": "string",
+          "minLength": 1
+        },
+        "column": {
+          "description": "Its place from the left, from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "row": {
+          "description": "Its place from the top, from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "top": {
+          "description": "Red, green and blue at the top, from 0 to 1.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "bottom": {
+          "description": "Red, green and blue at the bottom, from 0 to 1.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "model": {
+      "description": "A model, by its file name in assets/characters.",
+      "type": "string",
+      "enum": ["knight", "rogue-hooded"]
+    }
+  }
+}

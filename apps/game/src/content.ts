@@ -21,6 +21,8 @@ import flags from '@mastema/content/materials/flags.json';
 import iron from '@mastema/content/materials/iron.json';
 import props from '@mastema/content/materials/props.json';
 import wood from '@mastema/content/materials/wood.json';
+import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
+import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
 import trainingDummy from '@mastema/content/personalities/training-dummy.json';
@@ -67,6 +69,7 @@ import type {
   Feel,
   LightSource,
   Material,
+  Look,
   Personality,
   Piece,
   Room,
@@ -117,6 +120,8 @@ export const MATERIALS = byId([
   props as Material,
   wood as Material,
 ]);
+/** By the id of the character. */
+export const LOOKS = byId([warriorLook as Look, goblinLook as Look]);
 export const PERSONALITIES = byId([
   goblinPersonality as Personality,
   averagePlayer as Personality,
@@ -168,6 +173,7 @@ export const CONTENT = {
   feel: FEEL,
   'light-sources': LIGHT_SOURCES,
   materials: MATERIALS,
+  looks: LOOKS,
   personalities: PERSONALITIES,
   pieces: PIECES,
   rooms: ROOMS,
