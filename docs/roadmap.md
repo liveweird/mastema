@@ -85,7 +85,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Difficulty targets**, measured with a scripted average-skill bot: it beats one goblin about 85% of the time, two about 45%, three about 10%, and one orc about 60%.
 
 ## Enemy AI
-- **Our own code in `packages/sim`, no AI library**, so fights can be tested and replayed without the engine. Pathfinding comes from Recast Navigation, behind an interface. The plan of M3 proposes a grid of our own instead (its decision C).
+- **Our own code in `packages/sim`, no AI library**, so fights can be tested and replayed without the engine. Paths come from a grid of our own, behind an interface ([ADR 0008](adr/0008-path-finding.md)). Recast Navigation is looked at again if stairs and galleries ask for it.
 - **Senses feed every decision:** the AI gets only what the Senses rules let it notice, plus its memory of where it last noticed you. Tests enforce this.
 - **Decisions by scoring (utility AI):** five to ten times a second, as its personality says, an enemy scores its options: attack, feint, block, dodge, circle, retreat, put out the torch, call for help. It picks among the best with some seeded randomness, so it is not predictable.
 - **Actions by state machine:** the chosen action runs through the same windup, recovery and energy rules as the player's.

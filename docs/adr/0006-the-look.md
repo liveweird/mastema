@@ -1,6 +1,6 @@
 # 6. What the dungeon is built from
 
-Date: 2026-12-24. Status: **proposed**. The user chooses, from the picture of `?room=bay`. Meanwhile the catacomb is built as proposed.
+Date: 2026-12-24. Status: **accepted** by the user the same day. This settles the style of the stone; the look as a whole is still to be judged with the [sheet of M2](../playtests/m2.md).
 
 ## Context
 
@@ -13,7 +13,7 @@ The game wants a dark, realistic, grim catacomb under a cathedral. The style is 
 | Models in the bay | 687 KB | 68 KB |
 | Textures in the bay | 3,818 KB, of which 3,030 KB are normal maps | 10 KB |
 
-## Proposal
+## Decision
 
 **Build the room from our own pieces. Keep KayKit for small props whose outline matters more than their surface**, such as candles and rubble.
 
@@ -31,7 +31,7 @@ What speaks against it:
 
 The flames are the same on both sides.
 
-If the user chooses KayKit, the loader, the shadows and the materials stay as they are. The rooms change, and `content/pieces/` needs a scale, for the walls and props are too large for a man of 1.8 m.
+If KayKit is ever chosen after all, the loader, the shadows and the materials stay as they are. The rooms change, and `content/pieces/` needs a scale, for the walls and props are too large for a man of 1.8 m.
 
 ## Sources
 
