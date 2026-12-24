@@ -5,7 +5,7 @@ import type { LightSource, RoomBox, RoomLight } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
-import { HOLDER, wallBehind } from './wall';
+import { groundAt, HOLDER, wallBehind } from './wall';
 
 export type Stuff = 'iron' | 'wood' | 'rag' | 'charred' | 'stone' | 'stalk';
 
@@ -64,10 +64,16 @@ function upright(
   };
 }
 
+/** The nearest wall to a light that hangs on one. */
+function wallOf(light: Point, boxes: readonly RoomBox[]): Point {
+  const wall = wallBehind(boxes, light);
+  if (!wall) throw new Error('What hangs on a wall needs a wall');
+  return wall;
+}
+
 /** The arm of a wall torch, from the wall behind it. */
 function wallArm(flame: Point, boxes: readonly RoomBox[]): LightPiece {
-  const wall = wallBehind(boxes, flame);
-  if (!wall) throw new Error('A wall torch needs a wall to hang on');
+  const wall = wallOf(flame, boxes);
   const dx = flame.x - wall.x;
   const dz = flame.z - wall.z;
   return {
@@ -226,38 +232,207 @@ function fungus(height: number): LightPiece[] {
   ]);
 }
 
-/** A glowing slab, with a brighter sign on it, set into a standing stone. */
-function rune(height: number): LightPiece[] {
-  const front = 0.03;
-  const block = (stuff: Stuff, at: Point, size: Point, glow: number, roll = 0): LightPiece => ({
-    shape: 'box',
-    stuff,
-    at,
-    size,
-    turn: { x: 0, y: 0, z: roll },
-    glow,
+/** A box of a rune, seen from its front: x to the right, y up and z out of the stone. */
+function plate(at: Point, size: Point, glow: number, roll = 0): LightPiece {
+  return { shape: 'box', stuff: 'stone', at, size, turn: { x: 0, y: 0, z: roll }, glow };
+}
+
+/** How far the sign stands before the light, and so before the middle of its slab. */
+const FRONT = 0.03;
+
+/**
+ * The strokes of the sign, from end to end: the alchemists' for earth, a triangle on its point with
+ * a bar through it. No letter of a real alphabet of runes, for some of those stand for ugly things
+ * today.
+ */
+const STROKES = [
+  { from: [-0.17, 0.155], to: [0.17, 0.15] },
+  { from: [-0.152, 0.15], to: [0.002, -0.14] },
+  { from: [0.15, 0.154], to: [-0.003, -0.13] },
+  { from: [-0.14, -0.004], to: [0.13, 0.004] },
+] as const;
+
+/** How well each part of a stroke still glows and how wide it is cut, one stroke after another. */
+const WORN = [
+  { glow: 0.35, width: 0.018 },
+  { glow: 0.75, width: 0.024 },
+  { glow: 0.45, width: 0.015 },
+  { glow: 0.6, width: 0.022 },
+  { glow: 0.15, width: 0.014 },
+  { glow: 0.65, width: 0.021 },
+  { glow: 0.25, width: 0.016 },
+] as const;
+const PARTS = 3;
+
+/** One stroke: a dark groove, and in it three parts that glow, each to its own degree. */
+function stroke({ from, to }: (typeof STROKES)[number], index: number): LightPiece[] {
+  const [x, y] = [to[0] - from[0], to[1] - from[1]];
+  const length = Math.hypot(x, y);
+  const roll = (Math.atan2(y, x) * 180) / Math.PI;
+  const at = (share: number, z: number): Point => ({
+    x: from[0] + x * share,
+    y: from[1] + y * share,
+    z,
   });
+  const groove = plate(at(0.5, FRONT - 0.01), { x: length + 0.03, y: 0.06, z: 0.02 }, 0, roll);
+  return [
+    { ...groove, stuff: 'charred' },
+    ...Array.from({ length: PARTS }, (_, part) => {
+      const { glow, width } = WORN[(index * PARTS + part) % WORN.length] ?? WORN[0];
+      const size = { x: length / PARTS - 0.004, y: width, z: 0.02 };
+      return plate(at((part + 0.5) / PARTS, FRONT - 0.006), size, glow, roll);
+    }),
+  ];
+}
+
+const SIGN: readonly LightPiece[] = STROKES.flatMap(stroke);
+
+/** How brightly the slab around the sign glows: just enough to be seen beside the sign. */
+const SLAB_GLOW = 0.06;
+
+/** A slab with a glowing sign cut into it, set into a standing stone. */
+function standingRune(height: number): LightPiece[] {
   const stoneTop = 0.52;
   return [
-    block('stone', { x: 0, y: 0.06 - height, z: -0.16 }, { x: 0.95, y: 0.12, z: 0.6 }, 0),
-    block(
-      'stone',
+    plate({ x: 0, y: 0.06 - height, z: -0.16 }, { x: 0.95, y: 0.12, z: 0.6 }, 0),
+    plate(
       { x: 0, y: (stoneTop - height) / 2, z: -0.16 },
       { x: 0.66, y: stoneTop + height, z: 0.28 },
       0,
     ),
-    block('stone', NONE, { x: 0.4, y: 0.66, z: 0.05 }, 0.35),
-    // The sign: the alchemists' for earth, a triangle on its point with a bar through it. No letter
-    // of a real alphabet of runes, for some of those stand for ugly things today.
-    block('stone', { x: 0, y: 0.15, z: front }, { x: 0.34, y: 0.05, z: 0.03 }, 6),
-    block('stone', { x: -0.075, y: 0.01, z: front }, { x: 0.05, y: 0.33, z: 0.03 }, 6, 28),
-    block('stone', { x: 0.075, y: 0.01, z: front }, { x: 0.05, y: 0.33, z: 0.03 }, 6, -28),
-    block('stone', { x: 0, y: 0, z: front }, { x: 0.28, y: 0.04, z: 0.03 }, 6),
+    plate(NONE, { x: 0.4, y: 0.66, z: 0.05 }, SLAB_GLOW),
+    ...SIGN,
   ];
 }
 
+/** The same sign on a slab that is let into a wall `depth` behind the light. */
+function wallRune(depth: number): LightPiece[] {
+  const back = 0.02 - depth;
+  return [
+    plate({ x: 0, y: 0, z: back }, { x: 0.62, y: 0.78, z: 0.1 }, 0),
+    plate({ x: 0, y: 0, z: back + 0.04 }, { x: 0.46, y: 0.6, z: 0.05 }, SLAB_GLOW),
+    ...SIGN.map((part) => ({ ...part, at: { ...part.at, z: part.at.z + back + 0.05 } })),
+  ];
+}
+
+/** The same sign, twice as large, cut into the floor `height` below the light. Its top is up the screen. */
+function floorRune(height: number): LightPiece[] {
+  const large = 2;
+  return SIGN.map(({ at, size, turn, ...part }) => ({
+    ...part,
+    // Laid on its back, what was up points away from the camera, and what was in front is on top.
+    at: { x: at.x * large, y: at.z + 0.022 - height, z: -at.y * large },
+    size: { x: size.x * large, y: size.z, z: size.y * large },
+    turn: { x: 0, y: turn.z, z: 0 },
+  }));
+}
+
+/** The lowest that the light of a rune can be in a standing stone, in metres. Below, it lies flat. */
+const STANDS = 0.3;
+
 /** The turn that brings a front to the camera, which looks at every room from the same side. */
 const TO_CAMERA = (Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) * 180) / Math.PI;
+
+function rune({ mount, position }: RoomLight, boxes: readonly RoomBox[]): LightLook {
+  if (mount === 'wall') {
+    const wall = wallOf(position, boxes);
+    const [x, z] = [position.x - wall.x, position.z - wall.z];
+    return {
+      yaw: (Math.atan2(x, z) * 180) / Math.PI,
+      pieces: wallRune(Math.hypot(x, z)),
+      tongues: [],
+    };
+  }
+  const pieces = position.y < STANDS ? floorRune(position.y) : standingRune(position.y);
+  return { yaw: TO_CAMERA, pieces, tongues: [] };
+}
+
+/** The shapes that stand on what is under the light, without those that would hang over its edge. */
+function onItsGround(
+  pieces: readonly LightPiece[],
+  { position: { x, y, z } }: RoomLight,
+  boxes: readonly RoomBox[],
+): LightPiece[] {
+  const ground = groundAt(boxes, { x, y, z });
+  return pieces.filter(({ at }) => groundAt(boxes, { x: x + at.x, y, z: z + at.z }) === ground);
+}
+
+/** A fire that nothing holds in the hand or on a wall. */
+interface Fire {
+  /** All of it, as it stands on the floor with its light this high. */
+  readonly pieces: (height: number) => LightPiece[];
+  readonly tongues: readonly Tongue[];
+  /** The middle of the embers, in metres above the floor. */
+  readonly embers: number;
+  /** How far under its light they are when it burns low. A light may be higher, never lower. */
+  readonly under: number;
+  /**
+   * In a piece of the room: how far the middle of the embers is under the top of what holds them,
+   * and how wide the fire is against one on the floor.
+   */
+  readonly held: { readonly sunk: number; readonly wide: number };
+}
+
+const FIRES: Readonly<Record<string, Fire>> = {
+  brazier: {
+    pieces: brazier,
+    tongues: BRAZIER_FLAME,
+    embers: 1.03,
+    under: 0.22,
+    held: { sunk: 0.02, wide: 0.6 },
+  },
+  pyre: {
+    pieces: pyre,
+    tongues: PYRE_FLAME,
+    embers: 0.36,
+    under: 0.64,
+    held: { sunk: 0.1, wide: 0.75 },
+  },
+};
+
+/**
+ * The flames of a light that is `more` metres higher than when they burn low, so that what they burn
+ * in shades less of the floor. They still stand on the same coals, and are taller by as much.
+ */
+function taller(tongues: readonly Tongue[], more: number): Tongue[] {
+  const tallest = Math.max(...tongues.map(({ height }) => height));
+  return tongues.map(({ at, height, ...tongue }) => {
+    const grown = (more * height) / tallest;
+    return { ...tongue, at: { ...at, y: at.y - more + grown / 2 }, height: height + grown };
+  });
+}
+
+/**
+ * A fire. Where a piece of the room holds it, whose top is at `ground`, that piece draws the bowl or
+ * the logs, and only the embers are left to draw here. All of it then stays within that piece.
+ */
+function fire(id: string, { height, ground }: { height: number; ground: number }): LightLook {
+  const kind = Object.hasOwn(FIRES, id) ? FIRES[id] : undefined;
+  if (!kind) throw new Error(`There is no look for a '${id}' that nothing holds`);
+  const held = ground > 0;
+  const lowest = (held ? ground - kind.held.sunk : kind.embers) + kind.under;
+  const more = height - lowest;
+  // The flames would be shorter than nothing, or start under the coals.
+  if (more < -0.001) throw new Error(`Light the ${id} at ${lowest.toFixed(2)} m or higher`);
+  const wide = held ? kind.held.wide : 1;
+  const within = ({ x, y, z }: Point): Point => ({ x: x * wide, y, z: z * wide });
+  return {
+    yaw: 0,
+    pieces: kind
+      .pieces(kind.embers + kind.under)
+      .filter(({ glow }) => !held || glow > 0)
+      .map((piece) => ({
+        ...piece,
+        at: within({ ...piece.at, y: piece.at.y - more }),
+        size: within(piece.size),
+      })),
+    tongues: taller(kind.tongues, more).map((tongue) => ({
+      ...tongue,
+      at: within(tongue.at),
+      width: tongue.width * wide,
+    })),
+  };
+}
 
 /** What is drawn at a light of a room. The floor is at height 0. */
 export function lookOf(
@@ -266,13 +441,14 @@ export function lookOf(
   boxes: readonly RoomBox[],
 ): LightLook {
   const height = light.position.y;
+  const ground = groundAt(boxes, light.position);
   switch (source.drawnAs) {
     case 'shaft':
       return { yaw: 0, pieces: [], tongues: [] };
     case 'fungus':
-      return { yaw: 0, pieces: fungus(height), tongues: [] };
+      return { yaw: 0, pieces: onItsGround(fungus(height - ground), light, boxes), tongues: [] };
     case 'rune':
-      return { yaw: TO_CAMERA, pieces: rune(height), tongues: [] };
+      return rune(light, boxes);
     case 'flame':
       break;
   }
@@ -280,12 +456,5 @@ export function lookOf(
   if (light.mount !== 'none') {
     return { yaw: 0, pieces: torch(light, boxes), tongues: TORCH_FLAME };
   }
-  switch (source.id) {
-    case 'brazier':
-      return { yaw: 0, pieces: brazier(height), tongues: BRAZIER_FLAME };
-    case 'pyre':
-      return { yaw: 0, pieces: pyre(height), tongues: PYRE_FLAME };
-    default:
-      throw new Error(`There is no look for a '${source.id}' that nothing holds`);
-  }
+  return fire(source.id, { height, ground });
 }

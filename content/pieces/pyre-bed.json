@@ -1,0 +1,33 @@
+{
+  "id": "pyre-bed",
+  "model": "pieces/pyre-bed.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": {
+        "x": 0,
+        "y": 0.185,
+        "z": 0
+      },
+      "size": {
+        "x": 0.98,
+        "y": 0.47,
+        "z": 2.16
+      },
+      "filled": false
+    },
+    {
+      "centre": {
+        "x": 0,
+        "y": 0.41,
+        "z": -0.425
+      },
+      "size": {
+        "x": 0.46,
+        "y": 0.22,
+        "z": 0.95
+      },
+      "filled": false
+    }
+  ]
+}

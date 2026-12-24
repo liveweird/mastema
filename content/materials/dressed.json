@@ -1,0 +1,9 @@
+{
+  "id": "dressed",
+  "kind": "textured",
+  "textures": "textures/blocks",
+  "metres": 2,
+  "tint": [1, 1, 1],
+  "normal": 0.45,
+  "metalness": 0
+}

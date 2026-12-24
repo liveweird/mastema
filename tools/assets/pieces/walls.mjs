@@ -2,7 +2,7 @@
 // across their seams, so any of them may stand beside any other.
 
 import { random } from './mesh.mjs';
-import { mortar, voussoirs, wallCourses } from './masonry.mjs';
+import { courseAt, mortar, voussoirs, wallCourses } from './masonry.mjs';
 import { extrude, stone, tube } from './shapes.mjs';
 
 /** The module is 2 x 4 x 1 m. The mortar behind the stones fills it up to here. */
@@ -60,8 +60,9 @@ function niche(mesh) {
   mortar(mesh, [-1, 2.8, -0.14], [1, CORE.top, CORE.high]);
 }
 
-/** Where the bars of the gate stand. */
+/** Where the bars of the gate stand, and how near the front, so that nobody can step into its arch. */
 const BARS = [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5];
+const BARS_AT = 0.36;
 /** How high the arch is above x, for an opening of 0.6 m to either side that springs at 2 m. */
 const archAt = (x) => 2 + Math.sqrt(0.36 - x * x);
 /** A 1.2 m arched opening through the wall, closed by iron bars. */
@@ -75,16 +76,41 @@ function gate(mesh) {
   mortar(mesh, [-1, 2.8, CORE.low], [1, CORE.top, CORE.high]);
   for (const x of BARS) {
     const top = archAt(x) + 0.03;
-    tube(mesh, 'iron', [[x, 0, 0], [x, top / 2, 0], [x, top, 0]], 0.028, 8);
+    tube(mesh, 'iron', [[x, 0, BARS_AT], [x, top / 2, BARS_AT], [x, top, BARS_AT]], 0.028, 8);
   }
   const rails = [0.28, 1.9];
   for (const y of rails) {
-    stone(mesh, 'iron', { min: [-0.62, y - 0.03, -0.04], max: [0.62, y + 0.03, 0.04], bevel: 0.008 });
+    stone(mesh, 'iron', { min: [-0.62, y - 0.03, BARS_AT - 0.04], max: [0.62, y + 0.03, BARS_AT + 0.04], bevel: 0.008 });
     for (const x of BARS) {
-      tube(mesh, 'iron', [[x, y, 0.035], [x, y, 0.06]], [0.018, 0.008], 6);
+      tube(mesh, 'iron', [[x, y, BARS_AT + 0.035], [x, y, BARS_AT + 0.06]], [0.018, 0.008], 6);
     }
   }
 }
+
+/** A course that is still there from seam to seam. */
+const WHOLE = [-1, 1];
+
+/**
+ * A wall that has fallen, down to what `stands`: for each course from the floor up, the stretch of x
+ * that is left. Its boxes in content/pieces/ follow the same steps.
+ */
+const ruin = (seed, stands) => (mesh) => {
+  const next = random(seed);
+  const [first, last] = [courseAt(0), courseAt(stands.length)];
+  wallCourses(mesh, next, {
+    proud: 0.04,
+    split: (course) =>
+      stands[course] ? [{ x: stands[course], above: stands[course + 1] ?? [0, 0] }] : [],
+  });
+  stands.forEach(([from, to], course) => {
+    const inner = (end) => (Math.abs(end) === 1 ? end : end * 0.98);
+    mortar(
+      mesh,
+      [inner(from) + (from === -1 ? 0 : 0.03), Math.max(first, courseAt(course) - 0.05), CORE.low],
+      [inner(to) - (to === 1 ? 0 : 0.03), Math.min(last, courseAt(course + 1)) - 0.03, CORE.high],
+    );
+  });
+};
 
 export const WALLS = [
   { id: 'wall-a', build: wall(11) },
@@ -94,6 +120,26 @@ export const WALLS = [
     build: wall(23, { missing: [[6, 0.15], [2, -0.3], [3, 0.35]] }),
   },
   { id: 'wall-c', build: wall(37, { proud: 0.045 }) },
+  {
+    id: 'wall-ruin',
+    // From the full height at one end down to 1.6 m at the other.
+    build: ruin(131, [
+      WHOLE,
+      WHOLE,
+      WHOLE,
+      WHOLE,
+      [-1, 0.72],
+      [-1, 0.5],
+      [-1, 0.16],
+      [-1, 0.05],
+      [-1, -0.38],
+      [-1, -0.62],
+    ]),
+  },
+  // Three stubs. They follow each other from high to low, so that the top of a ruin rolls.
+  { id: 'wall-low-a', build: ruin(151, [WHOLE, WHOLE, WHOLE, [-1, 0.25]]) },
+  { id: 'wall-low-b', build: ruin(173, [WHOLE, WHOLE, [-1, -0.3]]) },
+  { id: 'wall-low-c', build: ruin(179, [WHOLE, WHOLE, [-0.1, 0.5]]) },
   { id: 'niche', build: niche },
   { id: 'gate', build: gate },
 ];

@@ -106,6 +106,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence.
 - Everything under `assets/` stays below 20 MB. Never raise that without asking.
 - The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
+- The walls on the +x and +z side of a room are ruins, or they hide it from the camera.
+- Light a brazier or a pyre well above its coals: what holds it shades the floor.
+- After adding a model, restart `make dev`, or the game does not find it.
 - What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.
 
 ## Physics

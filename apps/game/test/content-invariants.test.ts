@@ -256,6 +256,20 @@ function distance(a: Spawn, b: Spawn): number {
   return Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
 }
 
+/** Where a light is at the start: in the hand of the one who carries it, or at its own place. */
+function heldAt({ spawns }: Room, { position, carriedBy }: Room['lights'][number]): Point {
+  const carrier = carriedBy === null ? undefined : spawns[carriedBy];
+  if (!carrier) return position;
+  const { forward, left, height } = entry(CHARACTERS, carrier.character).carry;
+  const radians = (carrier.facing * Math.PI) / 180;
+  const [ahead, side] = [Math.cos(radians), Math.sin(radians)];
+  return {
+    x: carrier.position.x + ahead * forward + side * left,
+    y: height,
+    z: carrier.position.z + side * forward - ahead * left,
+  };
+}
+
 /** The light level at each point over ten seconds of flicker, for several seeds. */
 function levelsOver(room: Room, points: readonly Point[]): number[][] {
   const world: IWorldQuery = new FakeWorld(solid(room));
@@ -264,10 +278,11 @@ function levelsOver(room: Room, points: readonly Point[]): number[][] {
     const sim = createSim({
       seed,
       world,
-      lights: room.lights.map(({ source, position, lit }) => ({
-        source: entry(LIGHT_SOURCES, source),
-        position,
-        lit,
+      lights: room.lights.map((light) => ({
+        source: entry(LIGHT_SOURCES, light.source),
+        position: heldAt(room, light),
+        lit: light.lit,
+        towards: light.towards,
       })),
     });
     for (let tick = 0; tick < 600; tick++) {
@@ -505,4 +520,140 @@ describe('the practice room', () => {
       expect(Math.min(...levels)).toBeGreaterThan(0.4);
     }
   });
+});
+
+describe('the catacomb', () => {
+  const room = entry(ROOMS, 'catacomb');
+  const [warrior, goblin] = fighters(room);
+  const world = new FakeWorld(solid(room));
+  const shadowed = room.lights.filter(({ source }) => entry(LIGHT_SOURCES, source).castsShadows);
+
+  /** The highest thing straight under a point, from the floor up. */
+  const under = ({ x, z }: Point): number =>
+    Math.max(
+      0,
+      ...solid(room).flatMap((box) => (distanceTo(box, { x, y: 0, z }) > 0 ? [] : top(box))),
+    );
+
+  it('has lights of all six kinds', () => {
+    expect(new Set(room.lights.map(({ source }) => source))).toEqual(
+      new Set(Object.keys(LIGHT_SOURCES)),
+    );
+  });
+
+  // The picture draws the shadows of 8 lights at once (decision 22 of docs/milestones/m2.md).
+  it('has 8 lit lights that cast shadows, and 2 more that could be lit', () => {
+    expect(shadowed.filter(({ lit }) => lit)).toHaveLength(8);
+    expect(shadowed).toHaveLength(10);
+  });
+
+  it('gives the Warrior a torch in his hand', () => {
+    const carried = room.lights.filter(({ carriedBy }) => carriedBy !== null);
+
+    expect(carried).toMatchObject([
+      { source: 'torch', lit: true, mount: 'hand', carriedBy: room.spawns.indexOf(warrior) },
+    ]);
+  });
+
+  it('starts the Warrior and the goblin in the light', () => {
+    for (const levels of levelsOver(room, [middle(warrior), middle(goblin)])) {
+      expect(Math.min(...levels)).toBeGreaterThan(0.6);
+    }
+  });
+
+  // The one furthest from every fire that burns.
+  it('is dark in its darkest corner, however the lights flicker', () => {
+    const [levels = []] = levelsOver(room, [{ x: -9.3, y: JUST_ABOVE, z: 6.3 }]);
+
+    expect(Math.max(...levels)).toBeLessThan(0.02);
+  });
+
+  it('is lit by each shaft where it falls', () => {
+    const shafts = room.lights.flatMap(({ source, towards }, index) =>
+      source === 'shaft' && towards ? [{ index, towards }] : [],
+    );
+    expect(shafts).toHaveLength(2);
+    for (const { index, towards } of shafts) {
+      const spot = { ...towards, y: under(towards) + JUST_ABOVE };
+      expect(addedBy(room, index, world)(spot), String(index)).toBeGreaterThan(0.4);
+    }
+  });
+
+  it('is nowhere lit by fungus alone to more than 0.3', () => {
+    const fungi = room.lights.flatMap(({ source }, index) => (source === 'fungus' ? [index] : []));
+    const added = fungi.map((index) => addedBy(room, index, world));
+    const near = fungi.flatMap((index) => {
+      const { position } = room.lights[index] ?? { position: { x: 0, y: 0, z: 0 } };
+      // All that one of them reaches, on the floor and at the height of its light.
+      return overTheFloor(room, position, 2.5, [JUST_ABOVE, position.y]);
+    });
+    const levels = near.map((point) => added.reduce((sum, level) => sum + level(point), 0));
+
+    expect(fungi).toHaveLength(7);
+    expect(Math.max(...levels)).toBeLessThan(0.3);
+  });
+
+  it('starts them 13 to 15 m apart, with the Warrior outside the sight cone of the goblin', () => {
+    const { sight } = entry(CHARACTERS, goblin.character);
+
+    expect(distance(warrior, goblin)).toBeGreaterThanOrEqual(13);
+    expect(distance(warrior, goblin)).toBeLessThanOrEqual(15);
+    expect(angleTo(goblin, warrior.position)).toBeGreaterThan(sight.cone / 2);
+  });
+
+  it('turns the goblin to a torch that burns', () => {
+    const torches = room.lights.filter(({ source, lit }) => source === 'torch' && lit);
+
+    expect(Math.min(...torches.map(({ position }) => angleTo(goblin, position)))).toBeLessThan(2);
+  });
+
+  /** Every place of a grid of 10 cm that a body can walk to from its spawn. */
+  function walkedBy({ character, position }: Spawn): Set<string> {
+    const { radius, height } = entry(CHARACTERS, character);
+    const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+    const at = (i: number, j: number): Point => ({ x: i / 10, y: 0, z: j / 10 });
+    const start: [number, number] = [Math.round(position.x * 10), Math.round(position.z * 10)];
+    const found = new Set([start.join()]);
+    const open = [start];
+    for (let next = open.pop(); next; next = open.pop()) {
+      const [i, j] = next;
+      for (const [k, l] of [
+        [i + 1, j],
+        [i - 1, j],
+        [i, j + 1],
+        [i, j - 1],
+      ] as const) {
+        if (found.has([k, l].join()) || Math.abs(k) > 150 || Math.abs(l) > 120) continue;
+        if (world.sweep({ radius, height }, at(i, j), at(k, l), hit)) continue;
+        found.add([k, l].join());
+        open.push([k, l]);
+      }
+    }
+    return found;
+  }
+
+  it.each([warrior, goblin])(
+    'lets the $character walk to every open place, and to none outside',
+    (spawn) => {
+      const { radius, height } = entry(CHARACTERS, spawn.character);
+      const walked = walkedBy(spawn);
+      const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+      const shut: string[] = [];
+      for (let i = -99; i <= 99; i += 1) {
+        for (let j = -69; j <= 69; j += 1) {
+          const at = { x: i / 10, y: 0, z: j / 10 };
+          if (world.sweep({ radius, height }, at, at, hit) || walked.has([i, j].join())) continue;
+          shut.push([i, j].join());
+        }
+      }
+      const outside = [...walked].filter((place) => {
+        const [i = NaN, j = NaN] = place.split(',').map(Number);
+        return Math.abs(i) > 100 || Math.abs(j) > 70;
+      });
+
+      expect(shut).toEqual([]);
+      expect(outside).toEqual([]);
+      expect(walked.size).toBeGreaterThan(15_000);
+    },
+  );
 });

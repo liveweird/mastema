@@ -47,7 +47,9 @@ A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. Th
 
 `stone` says only how a box is drawn. A box with the stone `none` is solid and is not drawn. The boxes of pieces have it, for the model draws them. A floor is any box whose top is at height 0, whatever its stone: slabs have no boxes, so a room of slabs needs a floor box with the stone `none`.
 
-`?room=bay` is the trial of the style: our own pieces beside KayKit's ([ADR 0006](../adr/0006-the-look.md)).
+`?room=bay` is the trial of the style: our own pieces beside KayKit's ([ADR 0006](../adr/0006-the-look.md)). `?room=catacomb` is the finished room of [M2](../milestones/m2.md), all of our own stone.
+
+The camera looks from +x and +z at every room. So the walls on those sides are ruins (`wall-ruin`, `wall-low-a` to `-c`), low enough to see over and too high to step over.
 
 ## Shadows
 
@@ -82,6 +84,8 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
   - Two boxes of a piece overlap by 5 cm or more, or are at least 5 cm apart. So a bar of the gate ends 5 cm inside the stone above it, and each step of the arch covers a bar's box wholly or stands clear of it.
 - That does not show that a box is full. A solid box over bars or thin parts passes, because something is drawn near each of its sides. Where an opening matters, name points in it under `openings` in the same test.
 - The walls, the niche and the gate share their courses and the stones across their seams, so any of them may stand beside any other. A wall's stones are cut from single blocks of the `blocks` texture: `masonry.mjs` records where they are, so changing that texture means measuring it again.
+- Large smooth stones, such as a lid, take the material `dressed`: the same stone with a flatter normal map. A low light makes the full one look like fur.
+- A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the two boxes of `fire-basket`.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.

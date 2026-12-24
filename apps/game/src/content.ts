@@ -17,6 +17,7 @@ import blocks from '@mastema/content/materials/blocks.json';
 import bone from '@mastema/content/materials/bone.json';
 import brick from '@mastema/content/materials/brick.json';
 import coal from '@mastema/content/materials/coal.json';
+import dressed from '@mastema/content/materials/dressed.json';
 import flags from '@mastema/content/materials/flags.json';
 import iron from '@mastema/content/materials/iron.json';
 import props from '@mastema/content/materials/props.json';
@@ -27,7 +28,9 @@ import averagePlayer from '@mastema/content/personalities/average-player.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
 import trainingDummy from '@mastema/content/personalities/training-dummy.json';
 import bier from '@mastema/content/pieces/bier.json';
+import bones from '@mastema/content/pieces/bones.json';
 import brazierPiece from '@mastema/content/pieces/brazier.json';
+import fireBasket from '@mastema/content/pieces/fire-basket.json';
 import floorSlabA from '@mastema/content/pieces/floor-slab-a.json';
 import floorSlabB from '@mastema/content/pieces/floor-slab-b.json';
 import floorSlabC from '@mastema/content/pieces/floor-slab-c.json';
@@ -40,18 +43,37 @@ import kaykitPillar from '@mastema/content/pieces/kaykit-pillar.json';
 import kaykitRubble from '@mastema/content/pieces/kaykit-rubble.json';
 import kaykitTorch from '@mastema/content/pieces/kaykit-torch.json';
 import kaykitWall from '@mastema/content/pieces/kaykit-wall.json';
+import ledgerA from '@mastema/content/pieces/ledger-a.json';
+import ledgerB from '@mastema/content/pieces/ledger-b.json';
+import ledgerC from '@mastema/content/pieces/ledger-c.json';
 import niche from '@mastema/content/pieces/niche.json';
 import pierA from '@mastema/content/pieces/pier-a.json';
+import pierArchA from '@mastema/content/pieces/pier-arch-a.json';
+import pierArchB from '@mastema/content/pieces/pier-arch-b.json';
 import pierB from '@mastema/content/pieces/pier-b.json';
+import pierBroken from '@mastema/content/pieces/pier-broken.json';
+import pierFallen from '@mastema/content/pieces/pier-fallen.json';
+import pierStump from '@mastema/content/pieces/pier-stump.json';
+import pyreBed from '@mastema/content/pieces/pyre-bed.json';
 import rubbleA from '@mastema/content/pieces/rubble-a.json';
 import rubbleB from '@mastema/content/pieces/rubble-b.json';
 import sarcophagusA from '@mastema/content/pieces/sarcophagus-a.json';
 import sarcophagusB from '@mastema/content/pieces/sarcophagus-b.json';
+import skulls from '@mastema/content/pieces/skulls.json';
+import stairDown from '@mastema/content/pieces/stair-down.json';
+import stairHead from '@mastema/content/pieces/stair-head.json';
 import steps from '@mastema/content/pieces/steps.json';
+import tombOpen from '@mastema/content/pieces/tomb-open.json';
+import tomb from '@mastema/content/pieces/tomb.json';
 import wallA from '@mastema/content/pieces/wall-a.json';
 import wallB from '@mastema/content/pieces/wall-b.json';
 import wallC from '@mastema/content/pieces/wall-c.json';
+import wallLowA from '@mastema/content/pieces/wall-low-a.json';
+import wallLowB from '@mastema/content/pieces/wall-low-b.json';
+import wallLowC from '@mastema/content/pieces/wall-low-c.json';
+import wallRuin from '@mastema/content/pieces/wall-ruin.json';
 import bay from '@mastema/content/rooms/bay.json';
+import catacombRoom from '@mastema/content/rooms/catacomb.json';
 import duel from '@mastema/content/rooms/duel.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
@@ -116,6 +138,7 @@ export const MATERIALS = byId([
   bone as Material,
   brick as Material,
   coal as Material,
+  dressed as Material,
   flags as Material,
   iron as Material,
   props as Material,
@@ -130,7 +153,9 @@ export const PERSONALITIES = byId([
 ]);
 export const PIECES = byId([
   bier,
+  bones,
   brazierPiece,
+  fireBasket,
   floorSlabA,
   floorSlabB,
   floorSlabC,
@@ -143,20 +168,39 @@ export const PIECES = byId([
   kaykitRubble,
   kaykitTorch,
   kaykitWall,
+  ledgerA,
+  ledgerB,
+  ledgerC,
   niche,
   pierA,
+  pierArchA,
+  pierArchB,
   pierB,
+  pierBroken,
+  pierFallen,
+  pierStump,
+  pyreBed,
   rubbleA,
   rubbleB,
   sarcophagusA,
   sarcophagusB,
+  skulls,
+  stairDown,
+  stairHead,
   steps,
+  tombOpen,
+  tomb,
   wallA,
   wallB,
   wallC,
+  wallLowA,
+  wallLowB,
+  wallLowC,
+  wallRuin,
 ] satisfies Piece[]);
 export const ROOMS = byId([
   bay as Room,
+  catacombRoom as Room,
   duel as Room,
   practice as Room,
   torchRoom as Room,

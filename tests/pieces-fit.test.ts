@@ -25,12 +25,18 @@ const TRIANGLES = 5000;
 
 /** The pieces that nothing bumps into: they have no boxes. */
 const DRAWN_ONLY = [
+  'bones',
   'floor-slab-a',
   'floor-slab-b',
   'floor-slab-c',
   'kaykit-candles',
   'kaykit-floor',
   'kaykit-torch',
+  'ledger-a',
+  'ledger-b',
+  'ledger-c',
+  'skulls',
+  'stair-down',
   'steps',
 ];
 
@@ -394,9 +400,9 @@ describe('openings', () => {
   });
 
   it('light passes between the bars of the gate and not through them', () => {
-    expect(inside('gate', [0, 1, 0])).toBe(false);
-    expect(inside('gate', [0.2, 1.4, 0])).toBe(false);
-    expect(inside('gate', [0.1, 1, 0])).toBe(true);
+    expect(inside('gate', [0, 1, 0.36])).toBe(false);
+    expect(inside('gate', [0.2, 1.4, 0.36])).toBe(false);
+    expect(inside('gate', [0.1, 1, 0.36])).toBe(true);
   });
 
   it('light passes between the bars of the KayKit gate and not through them', () => {

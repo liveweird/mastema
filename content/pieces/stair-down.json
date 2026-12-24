@@ -1,0 +1,6 @@
+{
+  "id": "stair-down",
+  "model": "pieces/stair-down.glb",
+  "fades": false,
+  "boxes": []
+}
