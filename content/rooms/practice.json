@@ -1,5 +1,6 @@
 {
   "id": "practice",
+  "atmosphere": "plain",
   "boxes": [
     {
       "stone": "floor",
@@ -67,6 +68,7 @@
       }
     }
   ],
+  "pieces": [],
   "lights": [
     {
       "source": "torch",

@@ -2,14 +2,15 @@ import type { Command } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel } from '../src/duel';
 import { KEYS } from '../src/input/keys';
 import { createHudReader, FLASH_TICKS, keyOf, stateText } from '../src/hud/state';
 import { END_DELAY } from '../src/restart';
 
 const room = entry(ROOMS, 'practice');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 const WARRIOR = 0;
 const DUMMY = 1;
 

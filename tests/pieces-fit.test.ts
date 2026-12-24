@@ -1,18 +1,17 @@
-// A piece's model and its boxes are one thing: the boxes block bodies, sight and light, and cast
-// the shadows, so the model has to stay where they are.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// The boxes of a piece are content, its model is built by `make assets`. The boxes block bodies, sight
+// and light, and cast the shadows, so the model has to stay where they are.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import type { NodeIO } from '@gltf-transform/core';
+import type { Material, Piece, PieceBox } from '@mastema/contracts';
 import { validateBytes } from 'gltf-validator';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { entry, MATERIALS, PIECES } from '../apps/game/src/content';
 import { STEP } from '../packages/sim/src/world-query.ts';
-
 import { createIO, pieceGlb } from '../tools/assets/gltf.mjs';
-import { PROPS } from '../tools/assets/kaykit.mjs';
-import { pieceJson } from '../tools/assets/piece-json.mjs';
-import { buildPiece, PIECES } from '../tools/assets/pieces/index.mjs';
+import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
 
 const root = join(import.meta.dirname, '..');
 const assets = join(root, 'assets');
@@ -39,19 +38,7 @@ interface Box {
   readonly min: Vector;
   readonly max: Vector;
 }
-interface Named {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
-interface PieceFile {
-  readonly id: string;
-  readonly model: string;
-  readonly fades: boolean;
-  readonly boxes: readonly { readonly centre: Named; readonly size: Named }[];
-}
-
-const cornersOf = ({ centre, size }: PieceFile['boxes'][number]): Box => ({
+const cornersOf = ({ centre, size }: PieceBox): Box => ({
   min: [centre.x - size.x / 2, centre.y - size.y / 2, centre.z - size.z / 2],
   max: [centre.x + size.x / 2, centre.y + size.y / 2, centre.z + size.z / 2],
 });
@@ -134,7 +121,7 @@ function bareSides(triangles: readonly Triangle[], { min, max }: Box): string[] 
 }
 
 /** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
-function depth(a: PieceFile['boxes'][number], b: PieceFile['boxes'][number]): number {
+function depth(a: PieceBox, b: PieceBox): number {
   return Math.min(
     ...(['x', 'y', 'z'] as const).map(
       (axis) => (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]),
@@ -143,7 +130,7 @@ function depth(a: PieceFile['boxes'][number], b: PieceFile['boxes'][number]): nu
 }
 
 /** The pairs of boxes that meet by less than 5 cm, or stand less than 5 cm apart. */
-function loose(boxes: PieceFile['boxes']): string[] {
+function loose(boxes: readonly PieceBox[]): string[] {
   return boxes.flatMap((a, i) =>
     boxes.slice(i + 1).flatMap((b, j) => {
       const value = depth(a, b);
@@ -153,19 +140,8 @@ function loose(boxes: PieceFile['boxes']): string[] {
   );
 }
 
-const pieces = ['pieces', 'props'].flatMap((folder) =>
-  readdirSync(join(assets, folder))
-    .filter((name) => name.endsWith('.json'))
-    .map((name) => ({
-      folder,
-      file: JSON.parse(readFileSync(join(assets, folder, name), 'utf8')) as PieceFile,
-    })),
-);
-const byId = (id: string) => {
-  const found = pieces.find(({ file }) => file.id === id);
-  if (!found) throw new Error(`No piece ${id}`);
-  return found.file;
-};
+const pieces = Object.values(PIECES);
+const byId = (id: string): Piece => entry(PIECES, id);
 
 let io: NodeIO;
 beforeAll(async () => {
@@ -202,42 +178,42 @@ async function trianglesOf(model: string): Promise<Triangle[]> {
 }
 
 describe('every piece', () => {
-  it('is a model and a JSON file of the same name', () => {
-    for (const folder of ['pieces', 'props']) {
-      const names = readdirSync(join(assets, folder));
-      const of = (end: string) =>
-        names.filter((name) => name.endsWith(end)).map((name) => name.slice(0, -end.length));
-      expect(of('.glb')).toEqual(of('.json'));
-    }
-    for (const { folder, file } of pieces) expect(file.model).toBe(`${folder}/${file.id}.glb`);
+  it('has a model of its own name, and every model of a piece is one', () => {
+    const models = ['pieces', 'props'].flatMap((folder) =>
+      readdirSync(join(assets, folder))
+        .filter((name) => name !== '.DS_Store')
+        .map((name) => `${folder}/${name}`),
+    );
+    expect(pieces.map(({ model }) => model).sort()).toEqual(models.sort());
+    for (const { id, model } of pieces) expect(basename(model)).toBe(`${id}.glb`);
   });
 
   it('has boxes unless it is only drawn', () => {
-    const without = pieces.filter(({ file }) => file.boxes.length === 0).map(({ file }) => file.id);
+    const without = pieces.filter(({ boxes }) => boxes.length === 0).map(({ id }) => id);
     expect(without.sort()).toEqual(DRAWN_ONLY);
   });
 
   it('has no box thinner than a room allows', () => {
-    for (const { file } of pieces) {
-      for (const { size } of file.boxes) {
-        expect(Math.min(size.x, size.y, size.z), file.id).toBeGreaterThanOrEqual(0.05);
+    for (const { id, boxes } of pieces) {
+      for (const { size } of boxes) {
+        expect(Math.min(size.x, size.y, size.z), id).toBeGreaterThanOrEqual(0.05);
       }
     }
   });
 
-  it.each(pieces.map(({ file }) => [file.id, file] as const))(
+  it.each(pieces.map((piece) => [piece.id, piece] as const))(
     '%s stays within 5 cm of its boxes',
-    async (_, file) => {
-      const points = (await trianglesOf(file.model)).flat();
-      expect(misfits(points, file.boxes.map(cornersOf))).toEqual([]);
+    async (_, { model, boxes }) => {
+      const points = (await trianglesOf(model)).flat();
+      expect(misfits(points, boxes.map(cornersOf))).toEqual([]);
     },
   );
 
-  it.each(pieces.map(({ file }) => [file.id, file] as const))(
+  it.each(pieces.map((piece) => [piece.id, piece] as const))(
     '%s has something drawn near every side of every box',
-    async (_, file) => {
-      const triangles = await trianglesOf(file.model);
-      const bare = file.boxes.flatMap((box, i) =>
+    async (_, { model, boxes }) => {
+      const triangles = await trianglesOf(model);
+      const bare = boxes.flatMap((box, i) =>
         bareSides(triangles, cornersOf(box)).map((side) => `box ${String(i)}, side ${side}`),
       );
       expect(bare).toEqual([]);
@@ -245,10 +221,10 @@ describe('every piece', () => {
   );
 
   // As the boxes of a room must: in between, sight would slip along the plane two boxes share.
-  it.each(pieces.map(({ file }) => [file.id, file] as const))(
+  it.each(pieces.map((piece) => [piece.id, piece] as const))(
     '%s has boxes that overlap by 5 cm or more where they meet, and stand clear otherwise',
-    (_, file) => {
-      expect(loose(file.boxes)).toEqual([]);
+    (_, { boxes }) => {
+      expect(loose(boxes)).toEqual([]);
     },
   );
 });
@@ -297,20 +273,6 @@ describe('the rule of the sides', () => {
 
   it('names the sides of a box near which nothing is drawn', () => {
     expect(bareSides(slab, { min: [0, -0.04, 0], max: [1.4, 0.5, 1] })).toEqual(['+x', '+y']);
-  });
-});
-
-describe('the JSON of a piece', () => {
-  it('keeps every edge of a box to the millimetre', () => {
-    const box = { min: [0.465, -0.05, -0.15], max: [0.65, 2.65, 0.5] } as const;
-    const written = JSON.parse(
-      pieceJson('pieces', { id: 'a', fades: false }, [box]).toString(),
-    ) as PieceFile;
-    const [read] = written.boxes.map(cornersOf);
-    for (const i of AXES) {
-      expect(read?.min[i]).toBeCloseTo(box.min[i], 9);
-      expect(read?.max[i]).toBeCloseTo(box.max[i], 9);
-    }
   });
 });
 
@@ -373,32 +335,18 @@ describe('openings', () => {
 });
 
 describe('our own pieces', () => {
-  const materials = Object.keys(
-    JSON.parse(readFileSync(join(root, 'tools/assets/materials.json'), 'utf8')) as object,
-  );
-
-  it.each(PIECES.map((piece) => [piece.id, piece] as const))(
+  it.each(BUILT.map((piece) => [piece.id, piece] as const))(
     '%s is what its script builds, under 5,000 triangles',
     async (id, piece) => {
-      const { mesh, boxes } = buildPiece(piece);
+      const mesh = buildPiece(piece);
       expect(mesh.triangles).toBeLessThan(TRIANGLES);
       // The same bytes: a build is repeatable, and nobody changed a script without building.
-      const committed = (end: string) => readFileSync(join(assets, 'pieces', `${id}.${end}`));
-      expect((await pieceGlb(io, id, mesh)).equals(committed('glb'))).toBe(true);
-      expect(pieceJson('pieces', piece, boxes).equals(committed('json'))).toBe(true);
+      const committed = readFileSync(join(assets, 'pieces', `${id}.glb`));
+      expect((await pieceGlb(io, id, mesh)).equals(committed)).toBe(true);
     },
   );
 
-  // Their models need the sources to build, their boxes do not.
-  it.each(PROPS.map((prop) => [prop.id, prop] as const))(
-    'the JSON of %s is what its script writes',
-    (id, prop) => {
-      const committed = readFileSync(join(assets, 'props', `${id}.json`), 'utf8');
-      expect(committed).toBe(pieceJson('props', prop, prop.boxes).toString());
-    },
-  );
-
-  it.each(PIECES.map(({ id }) => id))('%s has tangents, UVs and known materials', async (id) => {
+  it.each(BUILT.map(({ id }) => id))('%s has tangents and UVs', async (id) => {
     const document = await io.read(join(assets, 'pieces', `${id}.glb`));
     for (const mesh of document.getRoot().listMeshes()) {
       for (const primitive of mesh.listPrimitives()) {
@@ -408,9 +356,36 @@ describe('our own pieces', () => {
           'TANGENT',
           'TEXCOORD_0',
         ]);
-        expect(materials).toContain(primitive.getMaterial()?.getName());
       }
     }
+  });
+});
+
+describe('the materials', () => {
+  /** The files under assets/ that a material is made of. */
+  const filesOf = (material: Material): string[] => {
+    if (material.kind === 'plain') return [];
+    if (material.kind === 'atlas') return [material.atlas];
+    return ['colour', 'normal', 'arm'].map((map) => `${material.textures}/${map}.webp`);
+  };
+
+  it.each(pieces.map(({ id, model }) => [id, model] as const))(
+    'of %s are all in content',
+    async (_, model) => {
+      const document = await io.read(join(assets, model));
+      const names = document
+        .getRoot()
+        .listMaterials()
+        .map((material) => material.getName());
+      expect(names.length).toBeGreaterThan(0);
+      expect(names.filter((name) => !Object.hasOwn(MATERIALS, name))).toEqual([]);
+    },
+  );
+
+  it('have every texture they name', () => {
+    const files = Object.values(MATERIALS).flatMap(filesOf);
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((file) => !existsSync(join(assets, file)))).toEqual([]);
   });
 });
 

@@ -2,12 +2,13 @@ import type { Command, Sim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
 
 const room = entry(ROOMS, 'practice');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 const WARRIOR = 0;
 const DUMMY = 1;
 

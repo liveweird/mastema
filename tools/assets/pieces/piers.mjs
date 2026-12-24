@@ -88,15 +88,9 @@ const pier = (seed, ribs) => (mesh) => {
   course(mesh, next, 0.6, 3.43, 3.6, true);
   block(mesh, [-0.24, 3.59, -0.24], [0.24, 3.76, 0.24], next, { chip: 0.07, cells: [1, 1, 1] });
   CORNERS.forEach((corner, i) => rib(mesh, next, corner, ribs[i]));
-  return [
-    { min: [-0.6, -0.05, -0.6], max: [0.6, 0.45, 0.6] },
-    { min: [-0.5, 0.4, -0.5], max: [0.5, 3.3, 0.5] },
-    { min: [-0.6, 3.25, -0.6], max: [0.6, 3.63, 0.6] },
-    { min: [-0.45, 3.58, -0.45], max: [0.45, 4.0, 0.45] },
-  ];
 };
 
 export const PIERS = [
-  { id: 'pier-a', fades: true, build: pier(61, [1, 0.45, 0.7, 0.95]) },
-  { id: 'pier-b', fades: true, build: pier(73, [0.5, 1, 0.85, 0]) },
+  { id: 'pier-a', build: pier(61, [1, 0.45, 0.7, 0.95]) },
+  { id: 'pier-b', build: pier(73, [0.5, 1, 0.85, 0]) },
 ];

@@ -133,7 +133,6 @@ const sarcophagus = (seed, askew) => (mesh) => {
   } else {
     place(mesh, lid(next, 0.98, 2.18), {}, [0, 0.74, 0]);
   }
-  return [{ min: [-0.5, -0.05, -1.1], max: [0.5, 0.9, 1.1] }];
 };
 
 /** An iron bowl of coals on three legs, on a stone. The flame is the game's to draw. */
@@ -176,11 +175,6 @@ function brazier(mesh) {
     const radii = [size * (0.45 + next() * 0.35), size * (0.3 + next() * 0.25), size * 0.5];
     ellipsoid(mesh, 'coal', at, radii, 5, 3);
   }
-  return [
-    { min: [-0.25, -0.05, -0.25], max: [0.25, 0.2, 0.25] },
-    { min: [-0.23, 0.15, -0.23], max: [0.23, 0.78, 0.23] },
-    { min: [-0.4, 0.73, -0.4], max: [0.4, 1.1, 0.4] },
-  ];
 }
 
 /** A plank or post. */
@@ -201,17 +195,14 @@ function timber(mesh, next, min, max) {
 /** A wooden bier with iron bands, and whoever was left on it. */
 function bier(mesh) {
   const next = random(149);
-  const legs = [];
   for (const x of [-0.42, 0.42]) {
     for (const z of [-0.98, 0.98]) {
       // A little into the floor: its chipped foot stays within 5 cm of its box.
       timber(mesh, next, [x - 0.055, -0.01, z - 0.055], [x + 0.055, 0.72, z + 0.055]);
       stone(mesh, 'iron', { min: [x - 0.063, 0.57, z - 0.063], max: [x + 0.063, 0.63, z + 0.063], bevel: 0.006 });
-      legs.push({ min: [x - 0.08, -0.05, z - 0.08], max: [x + 0.08, 0.6, z + 0.08] });
     }
     timber(mesh, next, [x - 0.045, 0.56, -1.09], [x + 0.045, 0.66, 1.09]);
     timber(mesh, next, [x - 0.03, 0.22, -0.95], [x + 0.03, 0.28, 0.95]);
-    legs.push({ min: [x - 0.035, 0.2, -0.96], max: [x + 0.035, 0.3, 0.96] });
   }
   for (const z of [-0.98, 0.98]) timber(mesh, next, [-0.47, 0.56, z - 0.04], [0.47, 0.65, z + 0.04]);
   for (let i = 0; i < 5; i++) {
@@ -220,12 +211,11 @@ function bier(mesh) {
     timber(mesh, next, [x, 0.655 - drop, -1.05 + next() * 0.07], [x + 0.166, 0.705 - drop, 1.05 - next() * 0.07]);
   }
   skeleton(mesh, next, 0.7);
-  return [{ min: [-0.5, 0.55, -1.1], max: [0.5, 0.88, 1.1] }, ...legs];
 }
 
 export const FURNITURE = [
-  { id: 'sarcophagus-a', fades: false, build: sarcophagus(111, false) },
-  { id: 'sarcophagus-b', fades: false, build: sarcophagus(113, true) },
-  { id: 'brazier', fades: false, build: brazier },
-  { id: 'bier', fades: false, build: bier },
+  { id: 'sarcophagus-a', build: sarcophagus(111, false) },
+  { id: 'sarcophagus-b', build: sarcophagus(113, true) },
+  { id: 'brazier', build: brazier },
+  { id: 'bier', build: bier },
 ];

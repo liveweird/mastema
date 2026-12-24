@@ -1,4 +1,5 @@
 import { ROOMS } from './content';
+import { type Switch, switchesIn } from './debug/picture';
 
 /** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice`. */
 export interface Options {
@@ -15,6 +16,10 @@ export interface Options {
   readonly room: string;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
+  /** The effects of the picture to leave out, e.g. `off=fog,bloom`. */
+  readonly off: readonly Switch[];
+  /** The side of the shadow texture in pixels, or `null` for that of the atmosphere. */
+  readonly atlas: number | null;
 }
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
@@ -25,8 +30,8 @@ const DEFAULT_ROOM = 'duel';
 
 export function readOptions(query: string): Options {
   const params = new URLSearchParams(query);
-  const pixels = (key: string, fallback: number): number => {
-    const value = Number(params.get(key) ?? fallback);
+  const pixels = <T>(key: string, fallback: T): number | T => {
+    const value = Number(params.get(key));
     return Number.isInteger(value) && value > 0 ? value : fallback;
   };
   const seed = params.get('seed') ?? '';
@@ -40,5 +45,7 @@ export function readOptions(query: string): Options {
     seed: /^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1,
     room: Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM,
     calibration: params.get('calibration') === '1',
+    off: switchesIn(params.get('off') ?? ''),
+    atlas: pixels('atlas', null),
   };
 }

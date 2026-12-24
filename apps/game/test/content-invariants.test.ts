@@ -11,10 +11,11 @@ import {
   step,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
-import type { Room, RoomBox, Spawn } from '@mastema/contracts';
+import type { Room, RoomBox, RoomPiece, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, CONTENT, entry, LIGHT_SOURCES, ROOMS } from '../src/content';
+import { CAMERAS, CHARACTERS, CONTENT, entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 
 const root = resolve(import.meta.dirname, '../../../content');
 
@@ -47,8 +48,11 @@ describe('the tables of content.ts', () => {
 
 it('give every character a skill and every room a box', () => {
   for (const { id, skills } of Object.values(CHARACTERS)) expect(skills, id).not.toEqual([]);
-  for (const { id, boxes } of Object.values(ROOMS)) expect(boxes, id).not.toEqual([]);
+  for (const room of Object.values(ROOMS)) expect(solid(room), room.id).not.toEqual([]);
 });
+
+/** Every solid box of a room, those of its pieces too. */
+const solid = (room: Room): readonly RoomBox[] => boxesOf(room, PIECES);
 
 /** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
 function depth(a: RoomBox, b: RoomBox): number {
@@ -72,29 +76,63 @@ const bottom = ({ centre, size }: RoomBox): number => centre.y - size.y / 2;
 /** A rounding error in the content's decimals is not a gap. */
 const ROUNDING = 1e-9;
 
+/**
+ * Whether a box is a floor: its top is at height 0. How it is drawn does not say so, for under
+ * slabs of stone the floor itself is not drawn.
+ */
+const isFloor = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
+
+/** The boxes that do meet, deep enough that nothing slips along the plane between them. */
+const joined = (a: RoomBox, b: RoomBox): boolean => depth(a, b) >= 0.05 - ROUNDING;
+
+/** The pairs that meet by less than 5 cm or stand less than 5 cm apart, by their places. */
+function loosePairs(boxes: readonly RoomBox[]): string[] {
+  return boxes.flatMap((a, i) =>
+    boxes.slice(i + 1).flatMap((b, j) => {
+      const clear = depth(a, b) <= -0.05 + ROUNDING;
+      return clear || joined(a, b) ? [] : [`${String(i)} and ${String(i + j + 1)}`];
+    }),
+  );
+}
+
+/** Those of these boxes that neither reach into the floor nor hang on one that does. */
+function floating(boxes: readonly RoomBox[], floors: readonly RoomBox[]): RoomBox[] {
+  let held = floors;
+  let left = [...boxes];
+  while (held.length > 0) {
+    const next = left.filter((box) => held.some((other) => joined(box, other)));
+    left = left.filter((box) => !next.includes(box));
+    held = next;
+  }
+  return left;
+}
+
 function bodyOf({ character }: Spawn): { radius: number; height: number } {
   return entry(CHARACTERS, character);
 }
 
-describe.each(Object.values(ROOMS))('the room $id', ({ boxes, spawns }: Room) => {
-  const floors = boxes.filter(({ stone }) => stone === 'floor');
+describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
+  const { spawns } = room;
+  const boxes = solid(room);
+  const floors = boxes.filter(isFloor);
 
   // In between, sight would slip along the plane two boxes share.
   it('has boxes that overlap by 5 cm or more where they meet, and stand clear otherwise', () => {
-    const depths = boxes.flatMap((a, i) => boxes.slice(i + 1).map((b) => depth(a, b)));
-
-    expect(depths.filter((value) => value > -0.05 + ROUNDING && value < 0.05 - ROUNDING)).toEqual(
-      [],
-    );
+    expect(loosePairs(boxes)).toEqual([]);
   });
 
-  it('has no box that floats: each reaches into the floor', () => {
-    const floating = boxes.filter(
-      (box) =>
-        box.stone !== 'floor' && !floors.some((floor) => depth(box, floor) >= 0.05 - ROUNDING),
-    );
+  it('has no box of its own that floats: each reaches into the floor', () => {
+    const own = room.boxes.filter((box) => !isFloor(box));
 
-    expect(floating).toEqual([]);
+    expect(own.filter((box) => !floors.some((floor) => joined(box, floor)))).toEqual([]);
+  });
+
+  it('has no piece that floats: its boxes hold together and reach into the floor', () => {
+    for (const piece of room.pieces) {
+      expect(floating(solid({ ...room, boxes: [], pieces: [piece] }), floors), piece.piece).toEqual(
+        [],
+      );
+    }
   });
 
   it('puts every spawn on the floor', () => {
@@ -132,6 +170,64 @@ describe.each(Object.values(ROOMS))('the room $id', ({ boxes, spawns }: Room) =>
   });
 });
 
+describe('a room of pieces', () => {
+  const floor: RoomBox = {
+    stone: 'floor',
+    centre: { x: 0, y: -0.15, z: 0 },
+    size: { x: 20, y: 0.3, z: 20 },
+  };
+  const built = (...pieces: RoomPiece[]): readonly RoomBox[] =>
+    solid({ ...entry(ROOMS, 'torch-room'), boxes: [floor], pieces });
+  const standing = (
+    piece: string,
+    x: number,
+    z: number,
+    turn: RoomPiece['turn'] = 0,
+    y = 0,
+  ): RoomPiece => ({ piece, position: { x, y, z }, turn });
+
+  it('has walls that overlap at their module of 2 m, whichever way they are turned', () => {
+    for (const turn of [0, 180] as const) {
+      expect(loosePairs(built(standing('wall-a', 0, 0), standing('niche', 2, 0, turn)))).toEqual(
+        [],
+      );
+    }
+    for (const turn of [90, 270] as const) {
+      const boxes = built(standing('wall-a', 0, 0, turn), standing('gate', 0, 2, turn));
+      expect(loosePairs(boxes)).toEqual([]);
+    }
+  });
+
+  it('would be caught with a gap between two of them', () => {
+    expect(loosePairs(built(standing('wall-a', 0, 0), standing('wall-b', 2.12, 0)))).toEqual([
+      '1 and 2',
+    ]);
+    expect(
+      loosePairs(built(standing('wall-a', 0, 0, 90), standing('wall-b', 0, 2.12, 90))),
+    ).toEqual(['1 and 2']);
+  });
+
+  it.each(Object.values(PIECES))('can hold $id, which stands in the floor as one', ({ id }) => {
+    const [, ...boxes] = built(standing(id, 0, 0));
+
+    expect(floating(boxes, [floor])).toEqual([]);
+  });
+
+  it('would be caught holding one that floats', () => {
+    const [, ...boxes] = built(standing('gate', 0, 0, 0, 0.1));
+
+    expect(floating(boxes, [floor])).toEqual(boxes);
+  });
+});
+
+it('no camera stands straight above what it follows, for then no way is up the screen', () => {
+  for (const { id, eye, still } of Object.values(CAMERAS)) {
+    expect(Math.hypot(eye.x, eye.z), id).toBeGreaterThan(0);
+    const { eye: from, target } = still;
+    expect(Math.hypot(from.x - target.x, from.z - target.z), id).toBeGreaterThan(0);
+  }
+});
+
 /** The player's spawn and the other one. */
 function fighters({ spawns }: Room): [Spawn, Spawn] {
   const player = spawns.find(({ control }) => control === 'player');
@@ -162,7 +258,7 @@ function distance(a: Spawn, b: Spawn): number {
 
 /** The light level at each point over ten seconds of flicker, for several seeds. */
 function levelsOver(room: Room, points: readonly Point[]): number[][] {
-  const world: IWorldQuery = new FakeWorld(room.boxes);
+  const world: IWorldQuery = new FakeWorld(solid(room));
   const levels: number[][] = points.map(() => []);
   for (const seed of [1, 2, 3, 4, 5]) {
     const sim = createSim({
@@ -238,12 +334,12 @@ function steps(from: number, to: number, by: number): number[] {
 
 /** Points over the floor of a room, at these heights, within `around` of a point seen from above. */
 function overTheFloor(
-  { boxes }: Room,
+  room: Room,
   { x, z }: Point,
   around: number,
   heights: readonly number[],
 ): Point[] {
-  const floors = boxes.filter(({ stone }) => stone === 'floor');
+  const floors = solid(room).filter(isFloor);
   const by = 0.2;
   return steps(x - around, x + around, by).flatMap((px) =>
     steps(z - around, z + around, by)
@@ -266,23 +362,22 @@ const within = ({ centre, size }: RoomBox, point: Point): boolean =>
  * (decision 11 of docs/milestones/m2.md).
  */
 function shiningThrough(room: Room): string[] {
-  const world = new FakeWorld(room.boxes);
+  const world = new FakeWorld(solid(room));
   const open = new FakeWorld([]);
+  const boxes = solid(room);
   return room.lights.flatMap((light, index) => {
     const { castsShadows, reach } = entry(LIGHT_SOURCES, light.source);
     if (castsShadows) return [];
     const unhidden = addedBy(room, index, open);
     const { position } = light;
-    const found = overTheFloor(
-      room,
-      position,
-      reach,
-      steps(JUST_ABOVE, position.y + reach, 0.2),
-    ).some(
+    const points = overTheFloor(room, position, reach, steps(JUST_ABOVE, position.y + reach, 0.2));
+    // Without a place to look at, the test would say nothing.
+    if (points.length === 0) throw new Error(`The room ${room.id} has no floor by its light`);
+    const found = points.some(
       (point) =>
         unhidden(point) >= 0.03 &&
         !world.lineOfSight(position, point) &&
-        !room.boxes.some((box) => within(box, point)),
+        !boxes.some((box) => within(box, point)),
     );
     return found ? [`light ${String(index)}, a ${light.source}`] : [];
   });
@@ -343,7 +438,7 @@ describe('the room of the light kinds', () => {
   });
 
   it('gives each a bay of its own: no point of the floor is reached by two', () => {
-    const world = new FakeWorld(room.boxes);
+    const world = new FakeWorld(solid(room));
     const lights = room.lights.map((_, index) => addedBy(room, index, world));
     const floor = overTheFloor(room, { x: 0, y: 0, z: 0 }, 8, [0]);
     const reached = floor.map((point) => lights.filter((added) => added(point) > 0).length);
@@ -383,7 +478,7 @@ describe('the duel room', () => {
   it('puts a pillar between them', () => {
     const eyes = above(goblin, entry(CHARACTERS, goblin.character).eyeHeight);
 
-    expect(new FakeWorld(room.boxes).lineOfSight(eyes, middle(warrior))).toBe(false);
+    expect(new FakeWorld(solid(room)).lineOfSight(eyes, middle(warrior))).toBe(false);
   });
 
   it('turns the goblin to a torch and the Warrior to −x', () => {

@@ -11,6 +11,8 @@ describe('readOptions', () => {
       seed: 1,
       room: 'duel',
       calibration: false,
+      off: [],
+      atlas: null,
     });
   });
 
@@ -23,6 +25,8 @@ describe('readOptions', () => {
       seed: 42,
       room: 'torch-room',
       calibration: false,
+      off: [],
+      atlas: null,
     });
   });
 
@@ -61,6 +65,19 @@ describe('readOptions', () => {
   it('draws for measuring only when calibration is 1', () => {
     expect(readOptions('?calibration=1').calibration).toBe(true);
     expect(readOptions('?calibration=0').calibration).toBe(false);
+  });
+
+  it('turns off the effects of the picture that the URL names, and ignores other names', () => {
+    expect(readOptions('?off=fog,bloom').off).toEqual(['fog', 'bloom']);
+    expect(readOptions('?off=bloom,sky,constructor,,bloom').off).toEqual(['bloom']);
+    expect(readOptions('?off=').off).toEqual([]);
+  });
+
+  it('takes the size of the shadow atlas from the URL, if it is one', () => {
+    expect(readOptions('?atlas=1024').atlas).toBe(1024);
+    for (const atlas of ['0', '-1', '20.5', 'large', '']) {
+      expect(readOptions(`?atlas=${atlas}`).atlas, atlas).toBeNull();
+    }
   });
 
   it('stays running unless paused is 1', () => {

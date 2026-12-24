@@ -73,32 +73,7 @@ const floor = (seed, strewn, bones) => (mesh) => {
   flags(mesh, next);
   pebbles(mesh, next, strewn);
   for (let i = 0; i < bones; i++) bone(mesh, next, [(next() - 0.5) * 1.2, (next() - 0.5) * 1.2]);
-  return [];
 };
-
-/** The vertices of the top of a heap. */
-const upper = (p) => p[1] > 0.3;
-
-/**
- * The bounds of the vertices for which `wanted` holds, as a box whose underside is at `bottom`, or
- * lower where a stone has sunk further into the floor.
- */
-function boundsOf(mesh, wanted, bottom) {
-  const min = [Infinity, Infinity, Infinity];
-  const max = [-Infinity, -Infinity, -Infinity];
-  for (const { positions } of mesh.parts.values()) {
-    for (const p of positions.filter(wanted)) {
-      for (let axis = 0; axis < 3; axis++) {
-        min[axis] = Math.min(min[axis], p[axis]);
-        max[axis] = Math.max(max[axis], p[axis]);
-      }
-    }
-  }
-  min[1] = wanted === upper ? bottom : Math.min(min[1], bottom);
-  const up = (value) => Math.ceil(value * 1000) / 1000;
-  const down = (value) => Math.floor(value * 1000) / 1000;
-  return { min: min.map(down), max: max.map(up) };
-}
 
 /**
  * Fallen stones in a heap, `high` metres in the middle. A body walks over what is lower than the
@@ -130,8 +105,6 @@ const rubble = (seed, count, high) => (mesh) => {
     const middle = [0.8 * out * Math.cos(angle), lift, 0.72 * out * Math.sin(angle)];
     lump(mesh, next, middle, [size * (0.8 + next() * 0.9), tall, size]);
   }
-  if (low) return [boundsOf(mesh, () => true, -0.05)];
-  return [boundsOf(mesh, (p) => p[1] <= 0.3, -0.05), boundsOf(mesh, upper, 0.25)];
 };
 
 /** Five steps that rise away from the gate, towards -z. Drawn only: nobody climbs yet. */
@@ -151,14 +124,13 @@ function steps(mesh) {
     }
   }
   stone(mesh, 'blocks', { min: [-0.78, 0, -0.7], max: [0.78, 0.02, 0.7], bevel: 0.002, cells: [1, 1, 1], uv: () => ({ u: 0.03, v: 0.43, su: 0.4, sv: 0.2 }) });
-  return [];
 }
 
 export const GROUND = [
-  { id: 'floor-slab-a', fades: false, build: floor(81, 3, 0) },
-  { id: 'floor-slab-b', fades: false, build: floor(83, 26, 0) },
-  { id: 'floor-slab-c', fades: false, build: floor(85, 9, 3) },
-  { id: 'rubble-a', fades: false, build: rubble(91, 34, 0.26) },
-  { id: 'rubble-b', fades: false, build: rubble(93, 38, 0.8) },
-  { id: 'steps', fades: false, build: steps },
+  { id: 'floor-slab-a', build: floor(81, 3, 0) },
+  { id: 'floor-slab-b', build: floor(83, 26, 0) },
+  { id: 'floor-slab-c', build: floor(85, 9, 3) },
+  { id: 'rubble-a', build: rubble(91, 34, 0.26) },
+  { id: 'rubble-b', build: rubble(93, 38, 0.8) },
+  { id: 'steps', build: steps },
 ];

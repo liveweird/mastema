@@ -4,7 +4,7 @@
   "description": "How the game answers each thing that happens, for the player to feel it. The simulation knows none of this.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "shake", "flash", "sparks", "sound", "events"],
+  "required": ["id", "shake", "flash", "sparks", "view", "sound", "events"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -46,7 +46,11 @@
         "colour": {
           "description": "Red, green and blue, each from 0 to 1.",
           "type": "array",
-          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
           "minItems": 3,
           "maxItems": 3
         },
@@ -75,6 +79,78 @@
         "guardBroken": {
           "description": "When a guard breaks.",
           "allOf": [{ "$ref": "#/definitions/spark" }]
+        }
+      }
+    },
+    "view": {
+      "description": "How the player is shown what the Warrior sees, hears and remembers.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fadeIn", "fadeOut", "lastSeen", "ring", "glow", "wallFade"],
+      "properties": {
+        "fadeIn": {
+          "description": "How long a body takes to appear when it is first seen, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "fadeOut": {
+          "description": "How long a body takes to go when it is no longer seen, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "lastSeen": {
+          "description": "How long the mark stays where a body was last noticed, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "ring": {
+          "description": "The ring on the floor where an enemy is heard and not seen.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["every", "lasts"],
+          "properties": {
+            "every": {
+              "description": "How long after the start of one ring the next one starts, in seconds.",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "lasts": {
+              "description": "How long one ring takes to open and be gone, in seconds.",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            }
+          }
+        },
+        "glow": {
+          "description": "How strongly a body that is seen gives off a colour of its own, to be made out in the dark. It lights nothing. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wallFade": {
+          "description": "How a piece fades when it hides somebody.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["duration", "opacity"],
+          "properties": {
+            "duration": {
+              "description": "How long it takes, in seconds.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "opacity": {
+              "description": "What is left of it, from 0 (nothing) to 1 (all).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
         }
       }
     },

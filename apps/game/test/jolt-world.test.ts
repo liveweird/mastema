@@ -3,17 +3,19 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
 import { createJoltWorld, type JoltWorld, loadJolt } from '../src/world/jolt-world';
+import { boxesOf } from '../src/world/pieces';
 
 const at = (x: number, y: number, z: number): Point => ({ x, y, z });
 
 const PILLAR: Box = { centre: at(0, 1, 0), size: at(1, 2, 1) };
 const FLOOR: Box = { centre: at(0, -0.05, 0), size: at(20, 0.1, 20) };
 
-const { boxes: ROOM_BOXES, lights } = entry(ROOMS, 'torch-room');
+const ROOM = entry(ROOMS, 'torch-room');
+const ROOM_BOXES = boxesOf(ROOM, PIECES);
 /** Where the flame of that room burns. */
-const FLAME = lights[0]?.position ?? at(0, 0, 0);
+const FLAME = ROOM.lights[0]?.position ?? at(0, 0, 0);
 
 const worlds: JoltWorld[] = [];
 

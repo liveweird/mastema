@@ -73,6 +73,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
+- What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 
@@ -87,7 +88,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `assets/` is built by `make assets` and kept in Git LFS. Never edit it by hand: change `tools/assets/`, run `make assets` and commit both.
 - A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence.
 - Everything under `assets/` stays below 20 MB. Never raise that without asking.
-- A piece's model and its boxes stay within 5 cm of each other (`docs/design/look.md`).
+- The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
+- What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.
 
 ## Physics
 - `createWorld` in `apps/game/src/world/world.ts` answers the simulation's questions about the world (ADR 0004). Jolt says what blocks a line of sight. The simulation's own `sweep.ts` moves characters: do not give that to Jolt, which froze them against walls.
@@ -109,6 +111,7 @@ The game and the light room share http://localhost:5180, so `make dev` and `make
 - `e2e/` draws the production build with WebGPU on SwiftShader at 640x360 (ADR 0003). Failures leave traces in `test-results/`.
 - No retries and no sleeps. Open the game with `paused=1` and draw with `window.__mastema.frame(tick)`.
 - `calibration=1` draws for measuring: plain stone, no fog, bloom or tone curve. `e2e/light-kinds.spec.ts` holds the picture to the light level with it.
+- A browser test cannot import a module that imports content. Ask the hook, such as `screenOf`.
 - Every test fails on a console error or a page error.
 
 ## Quality

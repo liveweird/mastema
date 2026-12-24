@@ -2,12 +2,13 @@ import { hashSim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, createFight, type Duel } from '../src/duel';
 import { createRestart, END_DELAY, otherSeed, withSeed } from '../src/restart';
+import { boxesOf } from '../src/world/pieces';
 
 const room = entry(ROOMS, 'practice');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 
 /** A fight in which the Warrior stood until the dummy killed him, and the end screen shows. */
 function lost(seed = 7): Duel {

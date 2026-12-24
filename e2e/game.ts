@@ -1,8 +1,6 @@
 import type { JSHandle, Page } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import { spotOf } from '../apps/game/src/input/aim';
-import { CAMERA_FOV, type CameraView } from '../apps/game/src/render/camera';
 import type { Point } from '../packages/sim/src/index';
 
 /** Where to look on the canvas, as fractions of its width and height. */
@@ -23,11 +21,17 @@ export async function openGame(page: Page, query: string): Promise<JSHandle<Debu
   return hook;
 }
 
-/** Where a point of the world lies on the canvas, by the game's own reckoning. */
-export function spotAt(view: CameraView, point: Point, aspect: number): Spot {
-  const spot = { u: 0, v: 0 };
-  if (!spotOf(view, CAMERA_FOV, aspect, point, spot)) throw new Error('It is behind the camera');
-  return { x: spot.u, y: spot.v };
+/** Where points of the world lie on the canvas, by the game's own reckoning. */
+export function spotsOf(game: JSHandle<DebugHook>, points: readonly Point[]): Promise<Spot[]> {
+  return game.evaluate(
+    (hook, all) =>
+      all.map(({ x, y, z }) => {
+        const spot = hook.screenOf(x, y, z);
+        if (!spot) throw new Error('It is behind the camera');
+        return spot;
+      }),
+    points,
+  );
 }
 
 /** How to read a picture. */

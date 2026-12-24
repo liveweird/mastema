@@ -1,0 +1,7 @@
+{
+  "id": "wood",
+  "kind": "plain",
+  "colour": [0.17, 0.11, 0.07],
+  "gloss": 0.18,
+  "metalness": 0
+}

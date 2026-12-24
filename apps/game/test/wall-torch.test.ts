@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
 import { wallBehind } from '../src/scene/wall';
+import { boxesOf } from '../src/world/pieces';
 
 const walled = Object.values(ROOMS).flatMap((room) =>
   room.lights
     .filter(({ mount }) => mount === 'wall')
-    .map(({ position }) => [room.id, position, room.boxes] as const),
+    .map(({ position }) => [room.id, position, boxesOf(room, PIECES)] as const),
 );
 
 describe('a wall torch', () => {
@@ -24,7 +25,30 @@ describe('a wall torch', () => {
     );
   });
 
+  it('hangs on the wall of a piece as on a wall of the room', () => {
+    const room = {
+      ...entry(ROOMS, 'torch-room'),
+      boxes: [],
+      pieces: [{ piece: 'wall-a', position: { x: 0, y: 0, z: 0 }, turn: 0 as const }],
+    };
+
+    expect(wallBehind(boxesOf(room, PIECES), { x: 0.3, y: 2.2, z: 0.9 })).toMatchObject({
+      x: 0.3,
+      z: 0.5,
+    });
+  });
+
+  it('hangs on no floor', () => {
+    const floor = {
+      stone: 'floor',
+      centre: { x: 0, y: 2, z: 0 },
+      size: { x: 4, y: 1, z: 4 },
+    } as const;
+
+    expect(wallBehind([floor], { x: 0, y: 2.2, z: 0 })).toBeUndefined();
+  });
+
   it('finds no wall where there is none', () => {
-    expect(wallBehind(entry(ROOMS, 'duel').boxes, { x: 0, y: 9, z: 0 })).toBeUndefined();
+    expect(wallBehind(boxesOf(entry(ROOMS, 'duel'), PIECES), { x: 0, y: 9, z: 0 })).toBeUndefined();
   });
 });

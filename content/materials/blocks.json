@@ -1,0 +1,9 @@
+{
+  "id": "blocks",
+  "kind": "textured",
+  "textures": "textures/blocks",
+  "metres": 2,
+  "tint": [0.82, 0.82, 0.84],
+  "normal": 1.2,
+  "metalness": 0
+}

@@ -1,10 +1,10 @@
 // Stones laid as a mason would, each cut from one block of the `blocks` texture, so that no painted
 // joint crosses a stone. The numbers below are read off that texture, in pixels.
 
-import materials from '../materials.json' with { type: 'json' };
+import blocks from '../../../content/materials/blocks.json' with { type: 'json' };
 import { extrude, stone } from './shapes.mjs';
 
-const SPAN = materials.blocks.metres;
+const SPAN = blocks.metres;
 const TEXELS = 1024;
 /** The texture's courses, top to bottom, and the blocks in each, in pixels. */
 const ROWS = [
@@ -192,21 +192,4 @@ export function voussoirs(mesh, next, { spring, inner, outer, count, z0, z1 }) {
       v: next() * 1.5,
     });
   }
-}
-
-/** The square corners that a semicircular opening leaves, as boxes: left and right, `steps` each. */
-export function archBoxes(spring, radius, steps, z0, z1) {
-  const boxes = [];
-  for (let i = 1; i <= steps; i++) {
-    const angle = (Math.PI / 2) * (i / (steps + 1));
-    const x = radius * Math.cos(angle);
-    const y = spring + radius * Math.sin(angle);
-    for (const side of [-1, 1]) {
-      boxes.push({
-        min: [side < 0 ? -radius - 0.05 : x, y, z0],
-        max: [side < 0 ? -x : radius + 0.05, spring + radius + 0.05, z1],
-      });
-    }
-  }
-  return boxes;
 }

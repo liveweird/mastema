@@ -1,5 +1,6 @@
 {
   "id": "broken-room",
+  "atmosphere": "",
   "boxes": [
     {
       "stone": "wood",
@@ -91,6 +92,13 @@
         "y": 3.1,
         "z": 1.2
       }
+    }
+  ],
+  "pieces": [
+    {
+      "piece": "wall-a",
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "turn": 45
     }
   ],
   "lights": [

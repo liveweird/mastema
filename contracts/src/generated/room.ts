@@ -9,9 +9,17 @@ export interface Room {
    */
   id: string;
   /**
-   * The solid boxes, with their faces square to the axes. Boxes that meet overlap.
+   * The id of the atmosphere that it is drawn in.
+   */
+  atmosphere: string;
+  /**
+   * The solid boxes that belong to no piece, with their faces square to the axes. Boxes that meet overlap.
    */
   boxes: RoomBox[];
+  /**
+   * The pieces it is built from. Their boxes are as solid as its own.
+   */
+  pieces: RoomPiece[];
   /**
    * The lights. Their order decides how each one flickers.
    */
@@ -26,9 +34,9 @@ export interface Room {
  */
 export interface RoomBox {
   /**
-   * What it is drawn as.
+   * What it is drawn as. One that is drawn as nothing is as solid as the others.
    */
-  stone: 'floor' | 'wall';
+  stone: 'floor' | 'wall' | 'none';
   /**
    * The middle of the box, in metres.
    */
@@ -63,6 +71,36 @@ export interface RoomBox {
      */
     z: number;
   };
+}
+/**
+ * A piece that stands in the room.
+ */
+export interface RoomPiece {
+  /**
+   * The id of the piece.
+   */
+  piece: string;
+  /**
+   * Where the middle of its foot stands, in metres.
+   */
+  position: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * How far it is turned, in degrees seen from above, counted as `facing` is: at 90 what pointed along +x points along +z.
+   */
+  turn: 0 | 90 | 180 | 270;
 }
 /**
  * A light in the room.

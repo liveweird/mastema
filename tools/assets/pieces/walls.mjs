@@ -2,17 +2,15 @@
 // across their seams, so any of them may stand beside any other.
 
 import { random } from './mesh.mjs';
-import { archBoxes, mortar, voussoirs, wallCourses } from './masonry.mjs';
+import { mortar, voussoirs, wallCourses } from './masonry.mjs';
 import { extrude, stone, tube } from './shapes.mjs';
 
-/** The module is 2 x 4 x 1 m. Its boxes reach 5 cm past it into neighbours and the floor. */
-const SOLID = [{ min: [-1.05, -0.05, -0.5], max: [1.05, 4.05, 0.5] }];
+/** The module is 2 x 4 x 1 m. The mortar behind the stones fills it up to here. */
 const CORE = { low: -0.44, high: 0.44, top: 3.965 };
 
 const wall = (seed, options) => (mesh) => {
   wallCourses(mesh, random(seed), options);
   mortar(mesh, [-1, 0, CORE.low], [1, CORE.top, CORE.high]);
-  return SOLID;
 };
 
 /**
@@ -60,32 +58,12 @@ function niche(mesh) {
     mortar(mesh, [Math.min(side, side * 0.69), 2, -0.14], [Math.max(side, side * 0.69), 2.8, CORE.high]);
   }
   mortar(mesh, [-1, 2.8, -0.14], [1, CORE.top, CORE.high]);
-  return [
-    { min: [-1.05, -0.05, -0.5], max: [1.05, 4.05, -0.1] },
-    { min: [-1.05, -0.05, -0.15], max: [-0.45, 4.05, 0.5] },
-    { min: [0.45, -0.05, -0.15], max: [1.05, 4.05, 0.5] },
-    { min: [-0.5, -0.05, -0.15], max: [0.5, 0.8, 0.5] },
-    { min: [-0.5, 2.45, -0.15], max: [0.5, 4.05, 0.5] },
-    ...archBoxes(2, 0.45, 4, -0.15, 0.5),
-  ];
 }
 
 /** Where the bars of the gate stand. */
 const BARS = [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5];
 /** How high the arch is above x, for an opening of 0.6 m to either side that springs at 2 m. */
 const archAt = (x) => 2 + Math.sqrt(0.36 - x * x);
-/**
- * The stone of the arch below its crown, as a step on each side: from `x` out into the jamb, `from`
- * that height up. A step covers a bar's box wholly or stands clear of it.
- */
-const HAUNCHES = [
-  { x: 0.465, from: 2.28 },
-  { x: 0.265, from: 2.47 },
-];
-const CROWN = 2.6;
-/** The box of a bar ends 5 cm inside the stone above it. */
-const barTop = (bar) => (HAUNCHES.find(({ x }) => Math.abs(bar) >= x)?.from ?? CROWN) + 0.05;
-
 /** A 1.2 m arched opening through the wall, closed by iron bars. */
 function gate(mesh) {
   const next = random(53);
@@ -106,28 +84,16 @@ function gate(mesh) {
       tube(mesh, 'iron', [[x, y, 0.035], [x, y, 0.06]], [0.018, 0.008], 6);
     }
   }
-  return [
-    { min: [-1.05, -0.05, -0.5], max: [-0.6, 4.05, 0.5] },
-    { min: [0.6, -0.05, -0.5], max: [1.05, 4.05, 0.5] },
-    { min: [-0.65, CROWN, -0.5], max: [0.65, 4.05, 0.5] },
-    ...HAUNCHES.flatMap(({ x, from }) => [
-      { min: [-0.65, from, -0.5], max: [-x, CROWN + 0.05, 0.5] },
-      { min: [x, from, -0.5], max: [0.65, CROWN + 0.05, 0.5] },
-    ]),
-    ...BARS.map((x) => ({ min: [x - 0.035, -0.05, -0.035], max: [x + 0.035, barTop(x), 0.035] })),
-    ...rails.map((y) => ({ min: [-0.65, y - 0.035, -0.045], max: [0.65, y + 0.035, 0.065] })),
-  ];
 }
 
 export const WALLS = [
-  { id: 'wall-a', fades: true, build: wall(11) },
+  { id: 'wall-a', build: wall(11) },
   {
     id: 'wall-b',
-    fades: true,
     // Three stones of one face have broken away.
     build: wall(23, { missing: [[6, 0.15], [2, -0.3], [3, 0.35]] }),
   },
-  { id: 'wall-c', fades: true, build: wall(37, { proud: 0.045 }) },
-  { id: 'niche', fades: true, build: niche },
-  { id: 'gate', fades: true, build: gate },
+  { id: 'wall-c', build: wall(37, { proud: 0.045 }) },
+  { id: 'niche', build: niche },
+  { id: 'gate', build: gate },
 ];

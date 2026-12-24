@@ -10,11 +10,15 @@ const content = resolve(contracts, '../content');
 
 /** Each folder of content/ and the schema that every file in it follows. */
 const SCHEMA_OF = {
+  atmospheres: 'atmosphere',
+  cameras: 'camera',
   characters: 'character',
   combat: 'combat-rules',
   feel: 'feel',
   'light-sources': 'light-source',
+  materials: 'material',
   personalities: 'personality',
+  pieces: 'piece',
   rooms: 'room',
   senses: 'senses-rules',
   skills: 'skill',
@@ -215,7 +219,9 @@ const REJECTED: [string, string[]][] = [
     'rooms',
     [
       ': must NOT have additional properties {"additionalProperty":"roof"}',
-      '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall"]}',
+      '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall","none"]}',
+      '/atmosphere: must NOT have fewer than 1 characters {"limit":1}',
+      '/pieces/0/turn: must be equal to one of the allowed values {"allowedValues":[0,90,180,270]}',
       '/spawns/1/facing: must be <= 360 {"comparison":"<=","limit":360}',
       '/lights/0/mount: must be equal to one of the allowed values {"allowedValues":["stand","wall","hand","none"]}',
       '/lights/1/carriedBy: must be >= 0 {"comparison":">=","limit":0}',
@@ -228,6 +234,59 @@ const REJECTED: [string, string[]][] = [
     [
       `/events: must have required property 'ended' {"missingProperty":"ended"}`,
       '/events/hit/pause: must be >= 0 {"comparison":">=","limit":0}',
+      '/view/fadeOut: must be >= 0 {"comparison":">=","limit":0}',
+      `/view/ring: must have required property 'every' {"missingProperty":"every"}`,
+    ],
+  ],
+  [
+    'atmospheres',
+    [
+      ': must NOT have additional properties {"additionalProperty":"sky"}',
+      `: must have required property 'vignette' {"missingProperty":"vignette"}`,
+      '/toneMapping: must be equal to one of the allowed values {"allowedValues":["linear","aces","agx"]}',
+      '/fog/density: must be >= 0 {"comparison":">=","limit":0}',
+      '/fog/tint: must NOT have fewer than 3 items {"limit":3}',
+      '/shadows/atlas: must be integer {"type":"integer"}',
+    ],
+  ],
+  [
+    'cameras',
+    [
+      ': must NOT have additional properties {"additionalProperty":"zoom"}',
+      `: must have required property 'halfLife' {"missingProperty":"halfLife"}`,
+      '/fieldOfView: must be <= 90 {"comparison":"<=","limit":90}',
+      '/eye/y: must be >= 1 {"comparison":">=","limit":1}',
+    ],
+  ],
+  [
+    'pieces',
+    [
+      `: must have required property 'fades' {"missingProperty":"fades"}`,
+      '/model: must match pattern "^(pieces|props)/[a-z0-9-]+\\.glb$" {"pattern":"^(pieces|props)/[a-z0-9-]+\\\\.glb$"}',
+      '/boxes/0: must NOT have additional properties {"additionalProperty":"stone"}',
+      '/boxes/0/size/z: must be >= 0.05 {"comparison":">=","limit":0.05}',
+    ],
+  ],
+  // As a personality, a material is one of several shapes, and each of them complains.
+  [
+    'materials',
+    [
+      ...['textures', 'metres', 'tint', 'normal'].map(
+        (key) => `: must have required property '${key}' {"missingProperty":"${key}"}`,
+      ),
+      ': must NOT have additional properties {"additionalProperty":"colour"}',
+      ': must NOT have additional properties {"additionalProperty":"gloss"}',
+      '/kind: must be equal to one of the allowed values {"allowedValues":["textured"]}',
+      '/colour: must NOT have fewer than 3 items {"limit":3}',
+      '/gloss: must be <= 1 {"comparison":"<=","limit":1}',
+      `: must have required property 'atlas' {"missingProperty":"atlas"}`,
+      ': must NOT have additional properties {"additionalProperty":"colour"}',
+      '/kind: must be equal to one of the allowed values {"allowedValues":["atlas"]}',
+      '/gloss: must be <= 1 {"comparison":"<=","limit":1}',
+      ...['textured', 'plain', 'atlas'].map(
+        () => `: must have required property 'metalness' {"missingProperty":"metalness"}`,
+      ),
+      ': must match exactly one schema in oneOf {"passingSchemas":null}',
     ],
   ],
 ];

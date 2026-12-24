@@ -1,0 +1,153 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Atmosphere",
+  "description": "What makes the picture of a room: its fog, its glow and its tone. The simulation knows none of this.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "ambient",
+    "exposure",
+    "toneMapping",
+    "bloom",
+    "occlusion",
+    "fog",
+    "vignette",
+    "saturation",
+    "contrast",
+    "shadows"
+  ],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "ambient": {
+      "description": "The light that falls on everything, whatever the lights do: red, green and blue, each from 0 to 1. It stays almost nothing, for the light level does not count it.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "exposure": {
+      "description": "What the brightness of the whole picture is multiplied by. No unit: 1 leaves it as it is. It never adapts by itself, or the dark would look lit.",
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10
+    },
+    "toneMapping": {
+      "description": "How brightness becomes what the screen can show. Linear cuts off what is too bright; the others bend towards it.",
+      "type": "string",
+      "enum": ["linear", "aces", "agx"]
+    },
+    "bloom": {
+      "description": "How strongly bright things bleed into what is around them, from 0 (not at all) to 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "occlusion": {
+      "description": "How corners and crevices are darkened: not at all, in the lighting itself, or over the finished picture.",
+      "type": "string",
+      "enum": ["none", "lighting", "combine"]
+    },
+    "fog": {
+      "description": "The fog that the lights shine through. It gives no light of its own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["density", "heightFalloff", "tint", "localLight", "steps", "resolution"],
+      "properties": {
+        "density": {
+          "description": "How thick it is at the floor, per metre: about the share of the light that a metre of it takes. At 0 there is no fog.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "heightFalloff": {
+          "description": "How fast it thins with height, per metre: at 0 it is as thick everywhere.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "tint": {
+          "description": "What the fog makes of the light in it: red, green and blue, each from 0 to 1.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "localLight": {
+          "description": "What the light of flames and shafts in the fog is multiplied by. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "steps": {
+          "description": "How many places along each line of sight the lights are looked up at. More is finer and slower.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 64
+        },
+        "resolution": {
+          "description": "The width of the fog's own picture, as a share of the whole one's.",
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 1
+        }
+      }
+    },
+    "vignette": {
+      "description": "How much the edges of the picture are darkened, from 0 (not at all) to 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "saturation": {
+      "description": "How strong the colours are. No unit: 0 is grey and 1 leaves them as they are.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "contrast": {
+      "description": "How far light and dark are apart. No unit: 1 leaves them as they are.",
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 1.5
+    },
+    "shadows": {
+      "description": "The shadows that lights cast.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lights", "atlas", "swapMargin"],
+      "properties": {
+        "lights": {
+          "description": "The most lights that cast shadows at once.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "atlas": {
+          "description": "The side of the square texture that holds every shadow, in pixels.",
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 8192
+        },
+        "swapMargin": {
+          "description": "How much nearer than another a light has to be to take its shadow over, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      }
+    }
+  }
+}

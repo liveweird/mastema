@@ -1,0 +1,7 @@
+{
+  "id": "coal",
+  "kind": "plain",
+  "colour": [0.035, 0.032, 0.03],
+  "gloss": 0.1,
+  "metalness": 0
+}

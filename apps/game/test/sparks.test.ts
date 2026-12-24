@@ -2,13 +2,14 @@ import type { Command } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FEEL, ROOMS } from '../src/content';
+import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel } from '../src/duel';
 import { starGeometry } from '../src/feel/spark-geometry';
 import { createSparks, SPARK_KINDS, SPARK_SLOTS, type SparkKind } from '../src/feel/sparks';
 
 const room = entry(ROOMS, 'practice');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 const numbers = entry(FEEL, 'standard').sparks;
 const WARRIOR = 0;
 /** The first tick on which the dummy's first stab can hit. */

@@ -27,7 +27,6 @@ const STARTS: Record<string, readonly [number, string][]> = {
     [0, 'RIFF'],
     [8, 'WEBP'],
   ],
-  '.json': [[0, '{']],
 };
 
 const POINTER = 'version https://git-lfs.github.com/spec/';
@@ -93,7 +92,7 @@ function assetFiles(): Map<string, Buffer> {
 describe('assets/', () => {
   it('holds only what is registered, whole and within 20 MB', () => {
     const files = assetFiles();
-    expect(files.size).toBeGreaterThan(40);
+    expect(files.size).toBeGreaterThan(30);
     expect(problemsOf(files, readFileSync(join(assets, 'LICENSES.md'), 'utf8'))).toEqual([]);
   });
 
@@ -164,6 +163,10 @@ describe('the rules for assets', () => {
   it('refuse a file of the wrong kind', () => {
     expect(check('textures/a.webp', model)).toEqual(['textures/a.webp is not a .webp file']);
     expect(check('a.png', model)).toEqual(['a.png is of a kind that assets/ does not hold']);
+    // What a piece is belongs in content/.
+    expect(check('pieces/a.json', model)).toEqual([
+      'pieces/a.json is of a kind that assets/ does not hold',
+    ]);
   });
 
   it('hold the budget', () => {

@@ -4,11 +4,11 @@ import { resolve } from 'node:path';
 import { expect, type JSHandle } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import { cameraPlace } from '../apps/game/src/render/camera';
-import type { Room, RoomLight } from '../contracts/src/index';
+import { boxesOf } from '../apps/game/src/world/pieces';
+import type { Camera, Room, RoomLight } from '../contracts/src/index';
 import type { Point } from '../packages/sim/src/index';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
-import { brightness, openGame, spotAt } from './game';
+import { brightness, openGame, spotsOf } from './game';
 import { test } from './test';
 
 // The room has one bay for each kind of light source, and no light reaches the bay of another.
@@ -17,7 +17,6 @@ import { test } from './test';
 // Twice the usual size: at the rim of the beam the light changes within a few pixels.
 const SIZE = { width: 1280, height: 720 };
 test.use({ viewport: SIZE });
-const ASPECT = SIZE.width / SIZE.height;
 const QUERY = `room=light-kinds&width=${String(SIZE.width)}&height=${String(SIZE.height)}&paused=1&seed=1`;
 
 /** A tick at which no flame flares up: a light level stops at 1, and the picture does not. */
@@ -26,10 +25,11 @@ const CALM = 53;
 /** How far the picture may be from the light level: decision 28 of docs/milestones/m2.md. */
 const QUARTER = 1.25;
 
-const readRoom = async (): Promise<Room> =>
-  JSON.parse(
-    await readFile(resolve(import.meta.dirname, '../content/rooms/light-kinds.json'), 'utf8'),
-  ) as Room;
+// Read as files: a browser test cannot import a module that imports content.
+const read = async (file: string): Promise<unknown> =>
+  JSON.parse(await readFile(resolve(import.meta.dirname, '../content', file), 'utf8'));
+
+const readRoom = async (): Promise<Room> => (await read('rooms/light-kinds.json')) as Room;
 
 /** The floor of the bay that a light stands in, looked at every 20 cm, clear of the walls. */
 function floorAround({ position }: RoomLight): Point[] {
@@ -78,7 +78,8 @@ const apart = (a: number, b: number): number => Math.max(a, b) / Math.min(a, b);
 
 test('looks as bright as the light level says, for every kind of light', async ({ page }) => {
   const room = await readRoom();
-  const view = cameraPlace(room);
+  // Nobody plays in this room, so the camera stands still.
+  const { eye } = ((await read('cameras/standard.json')) as Camera).still;
   const game = await openGame(page, `${QUERY}&calibration=1`);
   await game.evaluate((hook, tick) => hook.frame(tick), CALM);
   const picture = await page.locator('canvas').screenshot();
@@ -87,20 +88,19 @@ test('looks as bright as the light level says, for every kind of light', async (
     centre: position,
     size: { x: 1.9, y: 2.4, z: 1.9 },
   }));
-  const seen = new FakeWorld([...room.boxes, ...drawn]);
+  // It throws if the room ever gets a piece: this file cannot import those.
+  const seen = new FakeWorld([...boxesOf(room, {}), ...drawn]);
 
   const kinds = [];
   for (const light of room.lights) {
     const places = floorAround(light).filter((place) =>
-      around(place).every((point) => seen.lineOfSight(view.eye, point)),
+      around(place).every((point) => seen.lineOfSight(eye, point)),
     );
     const levels = await levelsAt(game, places);
-    const bright = await brightness(
-      page,
-      picture,
-      places.map((place) => spotAt(view, place, ASPECT)),
-      { side: 3, linear: true },
-    );
+    const bright = await brightness(page, picture, await spotsOf(game, places), {
+      side: 3,
+      linear: true,
+    });
     const measured = places.map((place, i) => {
       const [level = 0, ...near] = levels[i] ?? [];
       return {
@@ -158,7 +158,6 @@ test('looks as bright as the light level says, for every kind of light', async (
 
 test('shows the shaft in the fog, and nothing beside it', async ({ page }) => {
   const room = await readRoom();
-  const view = cameraPlace(room);
   const shaft = room.lights.find(({ source }) => source === 'shaft');
   if (!shaft) throw new Error('The room has no shaft');
   const game = await openGame(page, QUERY);
@@ -170,10 +169,10 @@ test('shows the shaft in the fog, and nothing beside it', async ({ page }) => {
   const [within = 0, beside = 0] = await brightness(
     page,
     picture,
-    [
+    await spotsOf(game, [
       { x, y: 3, z },
       { x: x - 1.5, y: 3, z: z + 1.5 },
-    ].map((point) => spotAt(view, point, ASPECT)),
+    ]),
   );
 
   expect(within).toBeGreaterThan(beside + 12);
