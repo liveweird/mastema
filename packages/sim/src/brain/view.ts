@@ -6,7 +6,7 @@ import type { UtilityPersonality } from '@mastema/contracts';
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
-import type { Awareness, RunningAwareness } from '../senses/awareness';
+import type { RunningAwareness } from '../senses/awareness';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
 import type { IWorldQuery, Point } from '../world-query';
@@ -26,6 +26,11 @@ export interface Move {
   /** From the middle of its owner to the furthest it can hit, without its leap. */
   readonly reach: number;
   readonly leap: number;
+  /** The shape of what it hits: a cone of `arc` degrees, or a circle of radius `spread` that is set
+   * down up to `range` away. A cone has no spread, a circle an arc of 360. */
+  readonly arc: number;
+  readonly range: number;
+  readonly spread: number;
   /** How far its owner can walk in a tick of it. */
   readonly creep: number;
   readonly energy: number;
@@ -43,9 +48,27 @@ export interface Kind {
   readonly moves: readonly Move[];
 }
 
-/** An enemy: who it is, and its kind. */
-export interface Foe extends Kind {
+/** Another character, friend or foe: who it is, its kind, and what the senses showed of it. */
+export interface Other extends Kind {
   readonly id: number;
+  /** Whether it is of another side. */
+  readonly hostile: boolean;
+  /** What it knew of it one reaction ago. */
+  readonly known: RunningAwareness;
+}
+
+/** The blow that would land first. `threatOf` in mind.ts writes it. */
+export interface Blow {
+  /** Who strikes it, and with what; `null` when no blow is coming. */
+  foe: Other | null;
+  move: Move | null;
+  /** The tick on which that attack began, as far as it can tell. */
+  since: number;
+  /** From its own body to where it last knew the striker: how far, and a unit vector. */
+  distance: number;
+  readonly towards: { x: number; z: number };
+  /** Whether another lands within one guard's time, from where the guard cannot cover both. */
+  pinched: boolean;
 }
 
 /** The rules that a brain reckons with, in ticks. */
@@ -61,6 +84,8 @@ export interface Lore {
   readonly feintEnergy: number;
   /** For how long after a feint its guard is not yet up. */
   readonly feintRecovery: number;
+  /** One guard's time: the least that a raised guard stays up. */
+  readonly hold: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -90,8 +115,9 @@ export interface Own extends Kind {
   parriesUntil: number;
   /** The first tick on which a guard raised by a new press would open a parry window. */
   armedAt: number;
-  /** Whether its last attack has struck the enemy it attends to. */
+  /** Whether its last attack has struck the enemy it attends to, and whether it has struck any. */
   struck: boolean;
+  landed: boolean;
   /** For each of its skills, by its place, the tick from which it can be used again. */
   readyAt: readonly number[];
   readonly guardFactor: number;
@@ -111,13 +137,15 @@ export interface View {
   readonly own: Own;
   /** Where it was put, and goes back to. */
   readonly post: Point;
-  readonly foes: readonly Foe[];
-  /** The enemy it attends to, or `null` when it has none, and what it knew of it one reaction ago. */
-  foe: Foe | null;
+  /** Everyone else in the run, noticed or not. */
+  readonly others: readonly Other[];
+  /** The enemy it fights, or `null` when it has none, and what it knew of it one reaction ago. */
+  foe: Other | null;
   readonly known: RunningAwareness;
   /** The way from its own body to where it last knew that enemy: how far, and a unit vector. */
   distance: number;
   readonly towards: { x: number; z: number };
+  readonly blow: Blow;
 }
 
 function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
@@ -138,6 +166,9 @@ function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
         recovery: secondsToTicks(skill.recovery),
         reach: aim.kind === 'circle' ? aim.range + aim.radius : aim.reach,
         leap: skill.leap,
+        arc: skill.aim.kind === 'circle' ? 360 : skill.aim.arc,
+        range: skill.aim.kind === 'circle' ? skill.aim.range : 0,
+        spread: skill.aim.kind === 'circle' ? skill.aim.radius : 0,
         creep: (skill.walkShare * stats.speed.walk) / TICKS_PER_SECOND,
         energy: skill.energy,
         damage: skill.damage,
@@ -160,17 +191,19 @@ function loreOf({ combat, senses }: SimRules): Lore {
     ),
     feintEnergy: combat.feint.energy,
     feintRecovery: secondsToTicks(combat.feint.recovery),
+    hold: secondsToTicks(combat.guard.atLeast),
   };
 }
 
 /** What a brain keeps of what does not change, made when the run is. */
 export function createView(
   self: SimCharacter,
-  enemies: readonly SimCharacter[],
+  others: readonly SimCharacter[],
   personality: UtilityPersonality,
   rules: SimRules,
   world: IWorldQuery,
-  known: RunningAwareness,
+  /** Makes an empty record, for `recall` to fill in. */
+  record: () => RunningAwareness,
 ): View {
   const { stats, position, facing } = self;
   return {
@@ -199,17 +232,31 @@ export function createView(
       parriesUntil: 0,
       armedAt: 0,
       struck: false,
+      landed: false,
       readyAt: [],
       guardFactor: stats.guard.costFactor,
       dodgeEnergy: stats.dodge.energy,
       dodgeDistance: stats.dodge.distance,
     },
     post: { x: position.x, y: position.y, z: position.z },
-    foes: enemies.map((enemy) => ({ ...kindOf(enemy, rules), id: enemy.id })),
+    others: others.map((other) => ({
+      ...kindOf(other, rules),
+      id: other.id,
+      hostile: other.stats.side !== stats.side,
+      known: record(),
+    })),
     foe: null,
-    known,
+    known: record(),
     distance: 0,
     towards: { x: 0, z: 0 },
+    blow: {
+      foe: null,
+      move: null,
+      since: 0,
+      distance: 0,
+      towards: { x: 0, z: 0 },
+      pinched: false,
+    },
   };
 }
 
@@ -242,33 +289,29 @@ export function lookAtSelf(
   // One that is still up has yet to come down.
   own.armedAt = guard.up ? Math.max(tick, mayLower) + view.lore.rearm : guard.armedAt;
   own.struck = view.foe !== null && fighter.struck.includes(view.foe.id);
+  own.landed = fighter.struck.length > 0;
   own.readyAt = fighter.readyAt;
 }
 
-/** The order in which enemies are attended to. */
-const RANK = { alerted: 4, suspicious: 3, searching: 2, gaveUp: 1, unaware: 0 } as const;
-
-function farFrom({ position }: Own, { place }: Awareness): number {
+/**
+ * Writes into `towards` the unit vector from its own body to a place, or the way it faces when it
+ * stands there, and returns how far that place is.
+ */
+export function wayTo(
+  { position, facing }: Own,
+  place: Point,
+  towards: { x: number; z: number },
+): number {
   const x = place.x - position.x;
   const z = place.z - position.z;
-  return x * x + z * z;
-}
-
-/** Whether one enemy matters more than another: by its stage, how fresh its place is, how near. */
-export function matters(own: Own, known: Awareness, than: Awareness): boolean {
-  if (known.stage !== than.stage) return RANK[known.stage] > RANK[than.stage];
-  if (known.tick !== than.tick) return known.tick > than.tick;
-  return farFrom(own, known) < farFrom(own, than);
+  if (!unitOf(x, z, towards)) {
+    towards.x = facing.x;
+    towards.z = facing.z;
+  }
+  return Math.sqrt(x * x + z * z);
 }
 
 /** Works out how the enemy it attends to stands to its own body. */
 export function measure(view: View): void {
-  const { own, known, towards } = view;
-  const x = known.place.x - own.position.x;
-  const z = known.place.z - own.position.z;
-  view.distance = Math.sqrt(x * x + z * z);
-  if (!unitOf(x, z, towards)) {
-    towards.x = own.facing.x;
-    towards.z = own.facing.z;
-  }
+  view.distance = wayTo(view.own, view.known.place, view.towards);
 }

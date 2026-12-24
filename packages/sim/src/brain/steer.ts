@@ -1,8 +1,9 @@
-// How a brain finds its way without a path: straight at where it wants to go, and round what the
-// world puts in the way. It asks the world only about walls, never about who stands where.
+// How a brain finds its way without a path: straight at where it wants to go, and round what is in
+// the way: the walls, which it asks the world, and the bodies that it knows of.
 import { cosDegrees, sinDegrees } from '../angles';
 import type { SweepHit } from '../world-query';
 import type { Mind } from './mind';
+import { pastBodies } from './others';
 import type { View } from './view';
 
 /** How far ahead it looks for walls, in metres. */
@@ -28,13 +29,15 @@ const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const body = { radius: 0, height: 0 };
 
 /** How much of `length` metres along a unit vector its body can go, from 0 to 1. */
-export function clearance({ own, world }: View, x: number, z: number, length: number): number {
+export function clearance(view: View, x: number, z: number, length: number): number {
+  const { own, world } = view;
   body.radius = own.radius + CLEARANCE;
   body.height = own.height;
   to.x = own.position.x + x * length;
   to.y = own.position.y;
   to.z = own.position.z + z * length;
-  return world.sweep(body, own.position, to, hit) ? hit.fraction : 1;
+  const walls = world.sweep(body, own.position, to, hit) ? hit.fraction : 1;
+  return pastBodies(view, x, z, length, walls, hit);
 }
 
 function tryTurns(
@@ -49,6 +52,8 @@ function tryTurns(
   for (const { cos, sin } of turns) {
     const turnedX = x * cos - z * sin * side;
     const turnedZ = x * sin * side + z * cos;
+    // A body in the way is found far sooner than a wall, so it is asked first.
+    if (pastBodies(view, turnedX, turnedZ, length, 1, hit) < 1) continue;
     if (clearance(view, turnedX, turnedZ, length) < 1) continue;
     out.x = turnedX;
     out.z = turnedZ;

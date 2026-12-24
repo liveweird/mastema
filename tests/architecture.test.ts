@@ -209,6 +209,11 @@ const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
   // It copies its own body out of these, and names the record that `recall` fills in.
   'src/brain/view.ts': ['src/characters', 'src/combat/actions', 'src/senses/awareness', 'src/sim'],
 };
+/** Plain functions of numbers that one file may use, which tell it of nobody. */
+const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  // Whether a body at a place that it remembers is in the area of a blow.
+  'src/brain/others.ts': { 'src/combat/areas': ['overlaps', 'Area'] },
+};
 /** The one file that is handed the simulation, and what it may import besides. */
 const BRAIN_DOOR = 'src/brain/index.ts';
 const DOOR_MAY = ['src/characters', 'src/commands', 'src/senses', 'src/sim'];
@@ -222,8 +227,9 @@ const DOOR_READS = [
   'sim.rules',
   'sim.tick',
   // To hand a brain what it knew one reaction ago.
-  'lookAtFoes(sim, id, view)',
-  'recall(sim, id, foe.id, recalled)',
+  'lookAtOthers(sim, id, mind, view)',
+  'chooseFoe(view, mind, sim.tick)',
+  'recall(sim, id, other.id, other.known)',
   'sim.tick',
   // To hand each brain its own body.
   'sim.brains.length',
@@ -325,6 +331,7 @@ function brainProblems(path: string, text: string): string[] {
     for (const { name, type } of names) {
       const allowed =
         (type && BRAIN_TYPES[path]?.includes(target)) ||
+        BRAIN_SUMS[path]?.[target]?.includes(name) ||
         (isDoor &&
           DOOR_MAY.includes(target) &&
           (type || target !== 'src/senses' || SENSES_MAY.includes(name)));
@@ -433,6 +440,15 @@ describe('the boundary of the brains', () => {
     ],
   ])('catches %s in the door itself', (_what, text) => {
     expect(brainProblems(BRAIN_DOOR, text)).toHaveLength(1);
+  });
+
+  it('lets one file use a sum of combat and nothing else of it', () => {
+    const sum = "import { overlaps, type Area } from '../combat/areas';";
+    const more = "import { areaOf } from '../combat/areas';";
+
+    expect(brainProblems('src/brain/others.ts', sum)).toEqual([]);
+    expect(brainProblems('src/brain/others.ts', more)).toHaveLength(1);
+    expect(brainProblems('src/brain/decide.ts', sum)).toHaveLength(2);
   });
 
   it('catches a function where only a type may come from', () => {
