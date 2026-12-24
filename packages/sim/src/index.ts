@@ -5,7 +5,18 @@ export type { Command, Pace } from './commands';
 export type { SimEvent, SimEventKind } from './events';
 export { hashSim, RULES_VERSION } from './hash';
 export { lightLevelAt, type SimLight } from './light';
-export { describeSenses, hasNoticed, type Stage } from './senses';
+export {
+  type Awareness,
+  describeSenses,
+  type Doing,
+  hasNoticed,
+  type Phase,
+  recall,
+  type Sense,
+  sightRange,
+  soundDistance,
+  type Stage,
+} from './senses';
 export {
   createSim,
   type LightPlacement,

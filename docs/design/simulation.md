@@ -35,7 +35,7 @@ Each character gets its own copy of its numbers, so that wounds and effects can 
 
 So a guard raised or a dodge started on the tick of a hit still counts.
 
-Steps 3, 5 and 7 to 10 are in `brain/`, `combat/` and `senses/`. Until slices 4 to 7 fill them, only the senses do anything: everyone notices everyone. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
+Steps 3, 5 and 7 to 10 are in `brain/`, `combat/` and `senses/`. Until slices 4, 5 and 7 fill them, only the [senses](senses.md) do anything. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
 
 ## Commands
 

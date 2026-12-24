@@ -38,6 +38,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently.
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
+- Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
+- A package's tests may not read `content/`. A test of the rules with the real content goes in `tests/`.
 - `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
 - Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
 - `fc.assert` returns a promise: `await` it.

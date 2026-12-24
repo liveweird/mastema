@@ -1,0 +1,62 @@
+// What is seen: a line from the eyes to the middle of the other body, the cone in front, a little all
+// around, and further the more light falls on the other (decision 16 of docs/milestones/m1.md).
+import type { Character } from '@mastema/contracts';
+
+import { cosDegrees } from '../angles';
+import type { SimCharacter } from '../characters';
+import { lightLevelAt } from '../light';
+import type { RunningSim, Sim } from '../sim';
+import type { Doing } from './awareness';
+
+/** One exactly on the edge of the cone is inside it, whatever the rounding. */
+const ROUNDING = 1e-9;
+
+// Scratch for one look, made once so that a tick allocates nothing.
+const eyes = { x: 0, y: 0, z: 0 };
+const middle = { x: 0, y: 0, z: 0 };
+
+/** How far a body inside the cone is seen, at a light level from 0 to 1. */
+export function sightRange({ lit, dark }: Character['sight'], level: number): number {
+  return dark + (lit - dark) * level;
+}
+
+/** Whether the way `x`, `z` on the floor is inside the cone of one who faces `facing`. */
+function inCone({ facing, stats }: SimCharacter, x: number, z: number): boolean {
+  const least = cosDegrees(stats.sight.cone / 2) - ROUNDING;
+  return facing.x * x + facing.z * z >= least * Math.sqrt(x * x + z * z);
+}
+
+/**
+ * Whether `observer` sees `other`. A ray costs far more than the rest, so the cheap questions come
+ * first: too far, out of the cone, one line of sight, and only then the light, a ray for each lamp.
+ */
+export function sees(sim: Sim, observer: SimCharacter, other: SimCharacter): boolean {
+  const { sight, eyeHeight } = observer.stats;
+  const x = other.position.x - observer.position.x;
+  const y = other.position.y - observer.position.y;
+  const z = other.position.z - observer.position.z;
+  const far = Math.sqrt(x * x + y * y + z * z);
+  if (far > Math.max(sight.around, sight.lit, sight.dark)) return false;
+  if (far > sight.around && !inCone(observer, x, z)) return false;
+
+  eyes.x = observer.position.x;
+  eyes.y = observer.position.y + eyeHeight;
+  eyes.z = observer.position.z;
+  middle.x = other.position.x;
+  middle.y = other.position.y + other.stats.height / 2;
+  middle.z = other.position.z;
+  if (!sim.world.lineOfSight(eyes, middle)) return false;
+
+  // So near that no light is needed.
+  if (far <= Math.max(sight.around, Math.min(sight.lit, sight.dark))) return true;
+  return far <= sightRange(sight, lightLevelAt(sim, middle));
+}
+
+/**
+ * Writes what `other` can be seen to be doing. Nobody does anything until slice 4, which reads it
+ * here from `sim.combat[other]`: this function is the only thing it has to change.
+ */
+export function writeDoing(_sim: RunningSim, _other: number, into: Doing): void {
+  into.action = 'none';
+  into.phase = 'none';
+}

@@ -19,7 +19,7 @@ interface Inside {
   characters: { position: { x: number; z: number }; stats: { health: number } }[];
   lights: { flicker: { rng: { next: () => number }; progress: number } }[];
   combat: Record<string, unknown>[];
-  senses: { noticed: boolean[] }[];
+  senses: { now: ({ tick: number } | null)[] }[];
   brains: { rng: { next: () => number } }[];
 }
 
@@ -79,7 +79,13 @@ describe('the hash', () => {
     ],
     ['the generator of a flame', ({ lights }) => void lights[0]?.flicker.rng.next()],
     ['the generator of a brain', ({ brains }) => void brains[1]?.rng.next()],
-    ['what the senses keep', ({ senses }) => void senses[0]?.noticed.fill(false)],
+    [
+      'what the senses keep',
+      ({ senses }) => {
+        const known = senses[0]?.now[1];
+        if (known) known.tick += 1;
+      },
+    ],
     [
       'what the combat keeps',
       ({ combat: [first] }) => {

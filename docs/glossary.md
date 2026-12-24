@@ -39,6 +39,13 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Pace** | How a character moves: sneaking, walking or running. |
 | **Slide** | What a body does with the part of its move that runs along what it met. |
 | **Noise** | How far the loudest thing a character did in a tick carries. |
+| **Sight cone** | The angle in front of a character inside which it sees far. See [senses](design/senses.md). |
+| **Contact** | Seeing, hearing or being hit by another: the only ways to learn anything of it. |
+| **Awareness** | What one character knows of another: its stage and its memory. |
+| **Stage** | How aware an observer is of another: unaware, suspicious, alerted, searching or gave up. |
+| **Memory** | The last place another was noticed, on which tick and by which sense. |
+| **Post** | Where a character was put, and goes back to when it gives up. |
+| **Reaction** | How long ago what a brain acts on happened. |
 | **Brain** | What decides the commands of a character that no player controls. |
 | **Personality** | The numbers a brain fights by, as content. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |

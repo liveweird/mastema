@@ -56,7 +56,7 @@
       "maximum": 10
     },
     "searchAfter": {
-      "description": "How long an alerted observer goes without contact before it searches, in seconds.",
+      "description": "How long a suspicious or alerted observer goes without contact before it searches, in seconds.",
       "type": "number",
       "minimum": 0,
       "maximum": 30

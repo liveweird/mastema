@@ -38,7 +38,7 @@ export interface SensesRules {
    */
   alertAfter: number;
   /**
-   * How long an alerted observer goes without contact before it searches, in seconds.
+   * How long a suspicious or alerted observer goes without contact before it searches, in seconds.
    */
   searchAfter: number;
   /**
