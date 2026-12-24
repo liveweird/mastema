@@ -1,5 +1,6 @@
 // The debug panel as it is seen: lil-gui over the model of `model.ts`, which holds the numbers and
 // decides what a change does.
+import type { Recording } from '@mastema/sim';
 import GUI from 'lil-gui';
 
 import type { Restart } from '../restart';
@@ -26,6 +27,8 @@ export interface PanelOptions {
   readonly restart: (kind: Restart) => string | null;
   /** Left out, there is no server to save to. */
   readonly save?: (() => Promise<readonly string[]>) | undefined;
+  /** The fight that runs now, as a file. */
+  readonly recording: () => Recording;
   /** Whether a key closes the panel again. */
   readonly closes: (code: string) => boolean;
   readonly close: () => void;
@@ -40,6 +43,24 @@ export interface Panel {
 /** Gives the focus back to the game, or Space and Enter would still work the panel. */
 function leave(): void {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+/** How long a file stays there for the browser to read, in milliseconds. */
+const KEPT_FOR = 60_000;
+
+/** Hands a fight to the browser as a file to keep. `__mastema.replay` runs it again. */
+function keep(recording: Recording): void {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(recording)], { type: 'application/json' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `mastema-fight-seed-${String(recording.setup.seed)}.json`;
+  link.click();
+  // The browser reads it after this task, and when it first asks where to save it, much later.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, KEPT_FOR);
 }
 
 function addFields(folder: GUI, fields: readonly Field[]): void {
@@ -91,7 +112,7 @@ function addPicture(gui: GUI, switches: Switches): void {
 }
 
 export function createPanel(options: PanelOptions): Panel {
-  const { sections, switches, restart, save, closes, close, releaseKeys } = options;
+  const { sections, switches, restart, save, recording, closes, close, releaseKeys } = options;
   const gui = new GUI({ title: 'Mastema tuning', width: 340 });
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -121,10 +142,13 @@ export function createPanel(options: PanelOptions): Panel {
       again('new');
     },
     save: saveChanges,
-    // "Save this fight" goes here, once slice 8 has brought the replay file.
+    fight: () => {
+      keep(recording());
+    },
   };
   gui.add(buttons, 'same').name('Restart, same seed');
   gui.add(buttons, 'new').name('Restart, new seed');
+  gui.add(buttons, 'fight').name('Save this fight');
   const saving = gui.add(buttons, 'save').name('Save to content/');
   if (!save) saving.disable().name('Save (needs make dev)');
   gui.$children.append(status);

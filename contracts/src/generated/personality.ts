@@ -71,7 +71,7 @@ export interface UtilityPersonality {
    */
   randomness: number;
   /**
-   * The share of blocks that it times as a parry. No unit.
+   * The share of the blows that it means to parry, if it can. No unit.
    */
   parryShare: number;
   /**
@@ -90,6 +90,10 @@ export interface UtilityPersonality {
    * How far from its enemy it likes to stand, centre to centre, in metres.
    */
   keepDistance: number;
+  /**
+   * Whether it goes to look for enemies while it knows of none, instead of staying at its post.
+   */
+  roams: boolean;
 }
 /**
  * A brain that only repeats its attacks, and never moves or turns.

@@ -27,7 +27,8 @@
         "timingError",
         "lapses",
         "courage",
-        "keepDistance"
+        "keepDistance",
+        "roams"
       ],
       "properties": {
         "id": {
@@ -131,7 +132,7 @@
           "maximum": 1
         },
         "parryShare": {
-          "description": "The share of blocks that it times as a parry. No unit.",
+          "description": "The share of the blows that it means to parry, if it can. No unit.",
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -159,6 +160,10 @@
           "type": "number",
           "minimum": 0,
           "maximum": 20
+        },
+        "roams": {
+          "description": "Whether it goes to look for enemies while it knows of none, instead of staying at its post.",
+          "type": "boolean"
         }
       }
     },

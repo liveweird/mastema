@@ -3,21 +3,22 @@
   "brain": "utility",
   "weights": {
     "approach": 1,
-    "circle": 1,
+    "circle": 0.7,
     "retreat": 1,
-    "attack": 1,
-    "heavyAttack": 1,
+    "attack": 1.1,
+    "heavyAttack": 1.2,
     "interrupt": 1,
     "feint": 1,
     "block": 1,
-    "dodge": 1
+    "dodge": 0.6
   },
   "reaction": 0.2,
-  "decideEvery": 0.2,
+  "decideEvery": 0.1,
   "randomness": 0.15,
   "parryShare": 0.2,
   "timingError": 0.05,
-  "lapses": 0.08,
+  "lapses": 0.05,
   "courage": 0.4,
-  "keepDistance": 2.9
+  "keepDistance": 2.8,
+  "roams": false
 }

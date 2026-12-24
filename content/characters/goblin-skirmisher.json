@@ -10,7 +10,7 @@
   "turnSpeed": 720,
   "sight": { "cone": 110, "lit": 14, "dark": 6, "around": 2 },
   "hearing": 1.3,
-  "guard": { "arc": 120, "costFactor": 1.5 },
+  "guard": { "arc": 120, "costFactor": 0.5 },
   "dodge": {
     "energy": 25,
     "distance": 2.5,

@@ -39,6 +39,14 @@ e2e-update: ## Redraw one reference screenshot, e.g. SPEC=duel; say why in the p
 gallery: ## Draw every named shot into reports/gallery/
 	$(RUN) npm run gallery
 
+.PHONY: difficulty
+difficulty: ## Let the bot fight 2,000 duels: does it win 80 % to 90 %?
+	$(RUN) npm run --silent difficulty
+
+.PHONY: fights-update
+fights-update: ## Record e2e/fights/ again, after the rules version went up
+	$(RUN) npm run --silent fights-update
+
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format
 

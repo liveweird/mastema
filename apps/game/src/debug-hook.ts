@@ -7,6 +7,7 @@ import {
   hashSim,
   type Intent,
   lightLevelAt,
+  type Recording,
   type Sim,
   type SimEvent,
 } from '@mastema/sim';
@@ -16,6 +17,7 @@ import type { Duel } from './duel';
 import { spotOf } from './input/aim';
 import { stepTo } from './loop';
 import { CAMERA_FOV, type CameraView } from './render/camera';
+import { type ReplayResult, replayFile } from './replay-file';
 
 /** One character, as plain data: a copy, which the run does not change. */
 export interface CharacterState {
@@ -74,6 +76,10 @@ export interface DebugHook extends PictureReports {
   readonly hash: () => number;
   /** Everything that happened in this fight so far. */
   readonly events: () => readonly TickEvent[];
+  /** The fight that runs now, as a file that `replay` takes. */
+  readonly recording: () => Recording;
+  /** Runs a recorded fight from start to end beside the one on screen, which it leaves alone. */
+  readonly replay: (file: Recording) => Promise<ReplayResult>;
   /** The names of the sounds that the player has heard in this fight, in order. */
   readonly sounds: () => readonly string[];
   /** The light level at a point, in metres, as the simulation computes it now. */
@@ -181,6 +187,8 @@ export function createDebugHook(parts: DebugParts): DebugHook {
     state: () => stateOf(duel.sim),
     hash: () => hashSim(duel.sim),
     events: () => [...events],
+    recording: () => duel.recording(),
+    replay: replayFile,
     sounds: () => [...(parts.sounds?.() ?? [])],
     lightLevelAt: (x, y, z) => lightLevelAt(duel.sim, { x, y, z }),
     screenOf: (x, y, z) => {

@@ -22,7 +22,7 @@ import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, GOBLIN_SKILLS, placed, type Placed, RULES, WARRIOR } from '../combat/fixtures';
 import { seeds, source } from '../fixtures';
 
-/** The goblin's numbers in content/, but for the weights, which are all 1 here as they are there. */
+/** A goblin before any tuning: all its weights are 1. The one in content/ has other numbers. */
 export const GOBLINS: UtilityPersonality = {
   id: 'goblin-skirmisher',
   brain: 'utility',
@@ -45,6 +45,7 @@ export const GOBLINS: UtilityPersonality = {
   lapses: 0.08,
   courage: 0.4,
   keepDistance: 2.9,
+  roams: false,
 };
 
 export const personalityOf = ({

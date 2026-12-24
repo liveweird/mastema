@@ -176,12 +176,13 @@ test('N starts a new seed and writes it into the URL, without a reload', async (
 
 test('the dummy can be killed, which is a victory', async ({ page }) => {
   const game = await openGame(page, WITH_HUD);
-  for (const tick of [1, 60, 120]) {
+  // A Cleave takes 66 ticks, and the dummy's Stab staggers him from tick 144 to 156.
+  for (const tick of [1, 70, 160]) {
     await run(game, tick);
     await use(game, 'cleave');
   }
 
-  await frame(game, 220);
+  await frame(game, 280);
 
   expect((await character(game, DUMMY)).dead).toBe(true);
   await expect(page.getByRole('dialog')).toContainText('Victory');

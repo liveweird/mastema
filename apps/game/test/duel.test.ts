@@ -1,4 +1,4 @@
-import { type Command, hashSim, type SimEvent, step } from '@mastema/sim';
+import { type Command, hashSim, replay, type SimEvent, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -378,5 +378,47 @@ describe('what a duel remembers of a fight', () => {
     duel.restart();
 
     expect(hashAt600()).toBe(first);
+  });
+});
+
+describe('the recording of a duel', () => {
+  // The input gives the same objects again and again, as the keys and the mouse do.
+  const move = { kind: 'move' as const, character: WARRIOR, x: -1, z: 0, pace: 'walk' as const };
+  const reusing = (): CommandSource =>
+    pretendInput((tick) => {
+      if (tick % 40 !== 0) return [];
+      move.x = tick % 80 === 0 ? -1 : 1;
+      return [move];
+    }).source;
+
+  it('replays to the same hash: the commands of the input and those played', () => {
+    const duel = createDuel({ room, seed: 7, world, input: reusing() });
+    for (let tick = 0; tick < 200; tick++) {
+      if (tick === 90) duel.play([{ kind: 'use', character: WARRIOR, skill: 'cleave' }]);
+      duel.tick();
+    }
+
+    const file = JSON.parse(JSON.stringify(duel.recording())) as ReturnType<Duel['recording']>;
+    const { sim, differsAt } = replay(file, new FakeWorld(file.setup.boxes));
+
+    expect(file.ticks).toBe(200);
+    expect(file.room).toBe(room.id);
+    expect(file.commands.map(({ tick }) => tick)).toEqual([1, 41, 81, 91, 121, 161]);
+    expect(differsAt).toBeNull();
+    expect(hashSim(sim)).toBe(hashSim(duel.sim));
+  });
+
+  it('begins anew with a restart, with the new seed', () => {
+    const duel = createDuel({ room, seed: 7, world, input: reusing() });
+    for (let tick = 0; tick < 50; tick++) duel.tick();
+
+    duel.restart(8);
+    expect(duel.recording()).toMatchObject({ ticks: 0, commands: [] });
+    for (let tick = 0; tick < 30; tick++) duel.tick();
+
+    const file = duel.recording();
+    expect(file.setup.seed).toBe(8);
+    expect(file.ticks).toBe(30);
+    expect(replay(file, world).differsAt).toBeNull();
   });
 });

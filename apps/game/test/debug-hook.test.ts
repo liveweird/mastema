@@ -224,3 +224,24 @@ describe('what the hook says of the picture', () => {
     expect(hook.casting()).toBeNull();
   });
 });
+
+describe('recording and replay', () => {
+  it('runs the fight of a file again and leaves the one on screen alone', async () => {
+    const { hook } = pretendGame(true);
+    await hook.play([walkWest]);
+    await hook.run(90);
+    const file = hook.recording();
+    const hash = hook.hash();
+    await hook.run(100);
+    const now = hook.hash();
+
+    const result = await hook.replay(file);
+
+    expect(result.ticks).toBe(90);
+    expect(hash).not.toBe(now);
+    expect(hook.hash()).toBe(now);
+    expect(hook.tick).toBe(100);
+    // The first ran without Jolt, in a world of the same boxes: too short a fight to tell them apart.
+    expect(result).toEqual({ ticks: 90, hash, differsAt: null });
+  });
+});

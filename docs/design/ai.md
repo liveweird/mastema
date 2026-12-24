@@ -21,11 +21,11 @@ Three tests hold this. *Blindfold*: what it neither sees nor hears changes nothi
 
 | Stage | What it does |
 |---|---|
-| Unaware | Stands at its post. |
+| Unaware | Stands at its post. One that `roams` walks about and looks for an enemy. |
 | Suspicious | Turns to the place it noticed. After 1 s it walks there. |
 | Alerted | Fights: it scores its options. |
 | Searching | Goes to the last place it noticed, and there turns to look about. |
-| Gave up | Walks back to its post. |
+| Gave up | Walks back to its post, or roams on. |
 
 The stage too is one reaction old. With several enemies it attends to one: the highest stage first, then the freshest contact, then the nearest.
 
@@ -35,14 +35,14 @@ It scores nine options. The score is what speaks for the option, from 0 to 1, ti
 
 | Option | What it does | What speaks for it |
 |---|---|---|
-| `approach` | Comes to the distance it keeps. | The enemy is far away, or out of sight. |
-| `circle` | Goes round at that distance. | It stands at about that distance. |
-| `retreat` | Backs away. | It can walk out of reach of a blow. It is resting. The enemy is too near. It fears for its life. |
+| `approach` | Comes to the distance it keeps. | The enemy is far away, or out of sight. Not while that would lead into a blow. |
+| `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. |
+| `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
 | `attack` | Its quickest skill. | An opening, or a long wait. |
 | `heavyAttack` | Its hardest other skill. | The same, but it risks a long recovery less gladly. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
-| `block` | Raises its guard. | A blow is coming, and it can pay for the block or still parry. |
+| `block` | Raises its guard. | A blow is coming, and it can pay for the block, or it means to parry and still can. |
 | `dodge` | Dodges. | A blow is coming, more so if it would break the guard. |
 
 A skill is named by what it is for, so a new enemy needs data only. An attack that starts too far away begins by stepping in.
@@ -53,16 +53,17 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 - *While a blow is coming at it*: never.
 - *Into a raised guard*: nearly never. That changes when he has hidden for some 3 s, or when a feint has just drawn the guard out, for then he cannot parry.
 - *When his back is turned*, or his guard faces another way: very good.
+- *When he staggers*, the harder blow is the better one, if it still lands in time.
 - *Otherwise* it grows with the time since its last attack. So it does not circle for ever.
 
 **What failure teaches.** An attack that a guard stops, or that meets nothing, counts as a failure, and a parry counts for three. One that breaks the guard changes nothing. One that gets past it, from the side or from behind, is a hit. The more failures, the more it feints and the less it risks a long recovery. A hit wipes them out, a feint takes one off, and so do 3 s.
 
-**Rest.** It rests from when it has too little energy for its quickest skill and a dodge until it has three quarters of it again. While it rests it attacks only into openings.
+**Rest.** It rests from when it has too little energy for its quickest skill and a dodge until it has three quarters of it again. While it rests it attacks only into openings, and a stagger is always one.
 
 ## When it decides
 
 - Every `decideEvery`, offset by its id, so that not all brains think on the same tick.
-- At once when a blow first shows, when its own action ends and when a planned answer is over.
+- At once when a blow first shows, when the enemy begins to stagger, when its own action ends and when a planned answer is over.
 
 It asks for a skill once for each choice. If that is refused, because the enemy is no longer there, it waits for the next.
 
@@ -70,13 +71,13 @@ It asks for a skill once for each choice. If that is refused, because the enemy 
 
 It learns of a windup one reaction late. As it knows the skill, it then knows to the tick when the blow lands, and plans its answer for a tick. A windup that it first sees part-way, say because he steps out from behind a pillar, it takes to have just begun. So it answers that one too late.
 
-- **Block**: as soon as it can.
-- **Parry**: 2 ticks before the blow. It does this for `parryShare` of its blocks, and whenever a block would break its guard. If it cannot parry then either, because its guard has only just come down or it is winding up an attack, it leaves the guard down.
+- **Block**: as soon as it can. A guard raised by a new press parries for its first 12 ticks, and a block is planned so that these are over when the blow lands. If it learns of the blow too late for that, a block is out of the question. A guard that comes up within 45 ticks of the last, or out of a windup, opens no such window and can come up at any time.
+- **Parry**: 2 ticks before the blow. When a blow first shows it draws, by `parryShare`, whether it means to parry it. Only then does it, also when a block would break its guard: a tired one parries no more than a fresh one. A parry that it means to make is worth as much to it as a block, and more than a dodge, unless its guard would break should the parry fail. If it means to and cannot, because its guard has only just come down or it is winding up an attack, it blocks if it still can. After a parry it keeps the guard up until it has seen what came of it, one reaction later.
 - **Dodge**: also 2 ticks before the blow, to the side or back, wherever there is room.
 
 Each is off by up to `timingError`, so some parries and dodges come too late. For a share of the blows, `lapses`, it does nothing. If the enemy drops the attack, it drops the answer.
 
-A windup of its own that is not committed can still be dropped for an answer. Raising the guard then is a feint, so that guard only blocks.
+A windup of its own that is not committed can still be dropped for an answer. Raising the guard then is a feint, so that guard only blocks. If the feint would end after the blow, it does not try.
 
 ## Finding its way
 
@@ -90,15 +91,37 @@ There is no pathfinding. It goes straight. If a wall is less than 1.2 m ahead, i
 | `reaction` | How late it learns of everything. |
 | `decideEvery` | How often it scores. |
 | `randomness` | How far below the best it may choose. |
-| `parryShare` | How many blocks it times as a parry. |
+| `parryShare` | The share of the blows that it means to parry. |
 | `timingError` | How far off a planned answer may be. |
 | `lapses` | The share of blows it does not answer. |
 | `courage` | The share of health below which it starts to back away. |
 | `keepDistance` | How far away it likes to stand. |
+| `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
 
-The goblin keeps 2.9 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
+The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 
 The numbers in the code (`options.ts`) say what a brain makes of a situation, and are the same for all. What makes one fighter differ from another belongs in its personality.
+
+## The bot
+
+The bot measures how hard a fight is. It is this same brain in the place of the player, with `content/personalities/average-player.json`, and it knows only what the Warrior's senses show it.
+
+Its numbers describe a person of average skill who understands the game: he reacts after 0.28 s, misses one answer in ten and means to parry one blow in four. He sees a Stab too late to block it, so he parries it when he means to, and else dodges it, steps back or takes it. **It is frozen.** The goblin is tuned to the bot and never the bot to the goblin, and a test pins the file's hash.
+
+- `make difficulty` lets it fight 2,000 duels with fixed seeds. It has to win 80 % to 90 % of them. `reports/difficulty.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. A nightly workflow runs it too.
+- `make check` runs 100 of them as a net for breakage.
+
+A change of the brain changes the bot as well as the goblin, so measure after each. The bot is one kind of player. For the others, such as one who only repeats one skill, play or script them.
+
+The goblin and the costs of the skills were tuned together, with three aims in this order: one who only Cleaves loses most fights and no other single trick wins more than the bot, each of the goblin's verbs shows in a third of the fights or more, and few fights are very short or very long. What came of it:
+
+- **A block is cheap for it and a Cleave is dear for him.** A blocked Cleave costs the goblin 10 of its 70 energy and him 20 of his 100, and he recovers for 0.55 s. So it blocks and still has the energy to strike back at once: after seven blocks in ten the next blow that lands is its own. With a block at 30 it had nothing left to strike back with, and one who only Cleaved won 78 % of his fights. Now he wins about 7 %.
+- It means to parry two blows in ten (`parryShare`), a little less than the bot, and misses one in twenty (`lapses`). It does not need to parry to live: of the blows that meet its guard it blocks more than it parries.
+- A Stab and a Lunge cost it little, so that it can strike after it has blocked.
+- It chooses twice as often as the bot (`decideEvery`), so it uses openings.
+- It would rather attack than circle, so that a player who waits behind his guard gets no rest.
+
+`apps/game/test/difficulty-smoke.test.ts` holds the first of these for one who only Cleaves.
 
 ## Seeing what it thinks
 

@@ -75,6 +75,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Answer** | The guard or the dodge that a brain plans for a threat, to the tick. |
 | **Lapse** | A threat that a brain does not answer. |
 | **Opening** | A time in which an enemy cannot strike back: its recovery or a stagger. |
+| **Bot** | The brain in the place of the player, with the numbers of an average person. It measures how hard a fight is. |
+| **Roam** | To walk about and look for an enemy that one does not know of. |
+| **Recording** | A fight as a file: what it was made from, its commands and its checkpoints. |
+| **Checkpoint** | A tick of a recording and the hash of the simulation after it. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
 | **Skill** | Something a character does to hurt an enemy, such as Cleave. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |

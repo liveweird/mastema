@@ -54,9 +54,13 @@ export interface Lore {
   readonly investigateAfter: number;
   /** For how long after its guard came down nobody can parry again. */
   readonly rearm: number;
+  /** For how long a guard parries, if a new press has raised it. */
+  readonly window: number;
   /** How long a parry, or a broken guard, staggers. */
   readonly longStagger: number;
   readonly feintEnergy: number;
+  /** For how long after a feint its guard is not yet up. */
+  readonly feintRecovery: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -82,6 +86,8 @@ export interface Own extends Kind {
   /** Whether it is free and no guard holds it: what it asks for begins at once. */
   ready: boolean;
   guardUp: boolean;
+  /** The first tick after the parry window of the guard that is up; 0 when it opened none. */
+  parriesUntil: number;
   /** The first tick on which a guard raised by a new press would open a parry window. */
   armedAt: number;
   /** Whether its last attack has struck the enemy it attends to. */
@@ -148,11 +154,13 @@ function loreOf({ combat, senses }: SimRules): Lore {
   return {
     investigateAfter: secondsToTicks(senses.investigateAfter),
     rearm: secondsToTicks(combat.parry.rearm),
+    window: secondsToTicks(combat.parry.window),
     longStagger: Math.min(
       secondsToTicks(combat.parry.stagger),
       secondsToTicks(combat.guard.breakStagger),
     ),
     feintEnergy: combat.feint.energy,
+    feintRecovery: secondsToTicks(combat.feint.recovery),
   };
 }
 
@@ -189,6 +197,7 @@ export function createView(
       recoversAt: 0,
       ready: true,
       guardUp: false,
+      parriesUntil: 0,
       armedAt: 0,
       struck: false,
       readyAt: [],
@@ -230,6 +239,7 @@ export function lookAtSelf(
   const mayLower = guard.since + secondsToTicks(combat.guard.atLeast);
   own.ready = !busy && !(guard.up && tick < mayLower);
   own.guardUp = guard.up;
+  own.parriesUntil = guard.parriesUntil;
   // One that is still up has yet to come down.
   own.armedAt = guard.up ? Math.max(tick, mayLower) + view.lore.rearm : guard.armedAt;
   own.struck = view.foe !== null && fighter.struck.includes(view.foe.id);

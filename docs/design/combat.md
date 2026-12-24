@@ -43,7 +43,7 @@ A raised guard stays up for at least 12 ticks, whatever the button does. A skill
 
 With the guard up a character walks at 0.6 of its walking speed, cannot run, turns as usual, and regains energy at half speed.
 
-**Block.** A hit that meets the guard takes no health and does not stagger. It takes energy: the skill's guard cost times the defender's factor (a goblin's is 1.5). It is heard like any blow, and the one who blocked knows who struck.
+**Block.** A hit that meets the guard takes no health and does not stagger. It takes energy: the skill's guard cost times the defender's factor (a goblin's is 0.5). It is heard like any blow, and the one who blocked knows who struck.
 
 **Broken guard.** A block that empties the energy, or that finds it empty, breaks the guard: a stagger of 72 ticks, as after a parry. That blow still takes no health. A block that costs nothing breaks nothing.
 

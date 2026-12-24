@@ -8,6 +8,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, '.claude/**', 'spikes/**', 'e2e/**'],
     // Properties run many cases, and a busy machine must not fail one that is only slow.
     testTimeout: 60_000,
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       // Files that no test imports count too.

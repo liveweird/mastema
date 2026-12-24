@@ -107,7 +107,7 @@ describe('what a character is read to be doing', () => {
       skill: 'cleave',
       windup: 27,
       active: 6,
-      recovery: 24,
+      recovery: 33,
       part: 0.5,
     });
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();

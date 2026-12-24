@@ -7,6 +7,9 @@ spikes/
 .claude/
 coverage/
 test-results/
+reports/
+# Written by `make fights-update`, one line for each tick.
+e2e/fights/
 dist/
 # Written by `make assets`, which has to give the same bytes every time.
 assets/

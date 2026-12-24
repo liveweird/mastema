@@ -8,7 +8,7 @@
     "attack": 1,
     "heavyAttack": 1,
     "interrupt": 1,
-    "feint": 1,
+    "feint": 0.7,
     "block": 1,
     "dodge": 1
   },
@@ -19,5 +19,6 @@
   "timingError": 0.06,
   "lapses": 0.1,
   "courage": 0.4,
-  "keepDistance": 1.6
+  "keepDistance": 2.6,
+  "roams": true
 }
