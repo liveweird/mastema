@@ -64,7 +64,12 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
 | **Guard** | What a character raises to take a hit on energy instead of health. |
 | **Parry** | A hit that meets a guard just raised: it costs nothing and staggers the attacker. |
-| **Dodge** | A quick step during which no hit lands. |
+| **Parry window** | The first ticks of a fresh guard, in which a hit is parried. |
+| **Block** | A hit that meets a guard: it takes energy instead of health. |
+| **Broken guard** | A block that empties the energy. It staggers the one who blocked. |
+| **Dodge** | A quick step, in the first part of which no hit lands. |
+| **Leap** | How far a skill throws its attacker forward while it can hit. |
+| **Buffer** | How long a skill or a dodge asked for too early waits to start. |
 | **Feint** | Dropping an attack before commitment. |
 | **Stagger** | A time in which a character can do nothing. |
 | **Area** | The cone or circle on the floor in which a skill hits. |
@@ -78,5 +83,6 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |
 | **Call** | The sound of a goblin skill at its windup. Each skill has its own. |
+| **Spark** | The star drawn where a blow meets a guard. |
 | **Asset** | A model or a texture under `assets/`, built by `make assets`. See [look](design/look.md). |
 | **Piece** | A model of part of a room, such as a wall or a sarcophagus, with the boxes that belong to it. |

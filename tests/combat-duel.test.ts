@@ -1,6 +1,7 @@
 // The fight with the skills and characters of content/. It is here, and not under packages/sim,
 // because a package may not read content/.
 import {
+  actionOf,
   attackOf,
   type Command,
   createSim,
@@ -89,5 +90,62 @@ describe('the practice room', () => {
     expect(events.filter(({ kind }) => kind === 'ended')).toEqual([
       { kind: 'ended', winner: 'greenskins' },
     ]);
+  });
+});
+
+describe('the dummy, met with each verb', () => {
+  /** The practice room on the last tick before the dummy's first stab can hit, at tick 144. */
+  function struck(): Sim {
+    const sim = practice();
+    until(sim, 143);
+    expect(attackOf(sim, DUMMY)).toMatchObject({ skill: 'goblin-stab', phase: 'windup' });
+    return sim;
+  }
+
+  it('is staggered for 72 by a guard raised 6 ticks before the blow', () => {
+    const sim = practice();
+    until(sim, 137);
+
+    until(sim, 138, { kind: 'guard', character: WARRIOR, up: true });
+    const events = until(sim, 144);
+
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'parried', character: WARRIOR }));
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: 'staggered', character: DUMMY, ticks: 72 }),
+    );
+    expect(describeCombat(sim, WARRIOR)).toMatchObject({ health: 100, energy: 100 });
+  });
+
+  it('takes 18 energy from a Warrior whose guard was raised early', () => {
+    const sim = practice();
+    until(sim, 100);
+
+    until(sim, 150, { kind: 'guard', character: WARRIOR, up: true });
+
+    expect(describeCombat(sim, WARRIOR)).toMatchObject({ health: 100, energy: 82 });
+  });
+
+  it('misses one who dodges on the tick of the blow', () => {
+    const sim = struck();
+
+    until(sim, 170, { kind: 'dodge', character: WARRIOR });
+
+    expect(describeCombat(sim, WARRIOR)).toMatchObject({ health: 100 });
+  });
+
+  it('can be hit by the slowest skill after a parry: the parry pays', () => {
+    const sim = practice();
+    until(sim, 137);
+    until(sim, 138, { kind: 'guard', character: WARRIOR, up: true });
+    until(sim, 144, { kind: 'guard', character: WARRIOR, up: false });
+    // The reaction of the bot, 17 ticks, and then a Smash.
+    until(sim, 160);
+
+    until(sim, 161, { kind: 'use', character: WARRIOR, skill: 'overhead-smash' });
+    until(sim, 214);
+    expect(actionOf(sim, DUMMY).kind).toBe('stagger');
+    until(sim, 215);
+
+    expect(describeCombat(sim, DUMMY).health).toBe(15);
   });
 });

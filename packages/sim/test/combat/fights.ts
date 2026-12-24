@@ -1,12 +1,22 @@
 // Random fights: a Warrior against one or two goblins about a pillar, every one of them walking,
-// turning, using its skills and raising its guard as the orders say.
+// turning, using its skills, guarding, parrying, dodging and asking before it can, as the orders say.
 import * as fc from 'fast-check';
 
-import { type CharacterSpawn, type Command, createSim, type Sim } from '../../src';
+import { type CharacterSpawn, type Command, createSim, describeCombat, type Sim } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, RUNS, seeds } from '../fixtures';
 import { ARENA, distanceTo, inTheWay } from '../walks';
-import { GOBLIN, GOBLIN_SKILLS, placed, RULES, WARRIOR, WARRIOR_SKILLS } from './fixtures';
+import {
+  dodge,
+  GOBLIN,
+  GOBLIN_SKILLS,
+  guard,
+  placed,
+  RULES,
+  use,
+  WARRIOR,
+  WARRIOR_SKILLS,
+} from './fixtures';
 
 export const world = new FakeWorld(ARENA.boxes);
 
@@ -14,8 +24,10 @@ const stand = fc.record({ x: between(-1.4, 1.8), z: between(-1.4, 1.4), facing: 
 
 const fighter = fc.record({
   stand,
-  health: between(1, 100),
-  energy: between(1, 250),
+  // Often one blow from death, so that two sometimes fall on one tick.
+  health: fc.oneof(between(1, 100), between(1, 12)),
+  // The costs of blocks among them, so that a guard is often emptied exactly.
+  energy: fc.oneof(between(1, 250), fc.constantFrom(18, 27, 30, 45, 55, 60)),
 });
 
 interface Setup {
@@ -23,6 +35,29 @@ interface Setup {
   readonly health: number;
   readonly energy: number;
 }
+
+/** A goblin half the time stands anywhere, and else close about the Warrior, on any side. */
+const sides = fc
+  .tuple(
+    fighter,
+    fighter,
+    fighter,
+    fc.array(fc.option(fc.record({ round: between(0, 360), far: between(0.75, 1.9) })), {
+      minLength: 2,
+      maxLength: 2,
+    }),
+  )
+  .map(([warrior, first, second, close]) => [
+    warrior,
+    ...[first, second].map((goblin, index) => {
+      const near = close[index];
+      if (!near) return goblin;
+      const way = (near.round * Math.PI) / 180;
+      const x = warrior.stand.x + near.far * Math.cos(way);
+      const z = warrior.stand.z + near.far * Math.sin(way);
+      return { ...goblin, stand: { ...goblin.stand, x, z } };
+    }),
+  ]);
 
 /** Whether all stand clear of the boxes and of each other. */
 function clear(setups: readonly Setup[]): boolean {
@@ -48,9 +83,15 @@ export interface Order {
   readonly point: { readonly x: number; readonly z: number };
   /**
    * `cross` makes it, its enemy and any other goblin start skills that would hit on the same tick,
-   * or `late` ticks after one another.
+   * or `late` ticks after one another. `meet` makes the enemy, or every goblin, strike, and it
+   * answer `before` ticks ahead of the blow. `queue` makes it strike and answer `late` ticks later, while it is busy.
+   * `wake` makes it answer on the first tick after its next stagger.
    */
-  readonly act: 'none' | 'use' | 'cross' | 'unknown' | 'guard' | 'lower' | 'dodge';
+  readonly act:
+    'none' | 'use' | 'cross' | 'unknown' | 'guard' | 'lower' | 'dodge' | 'meet' | 'queue' | 'wake';
+  readonly answer: 'guard' | 'tap' | 'dodge' | 'use';
+  /** How long before the blow it answers; after it, when less than 0. */
+  readonly before: number;
   readonly skill: number;
   readonly late: number;
   /** How long until the next order. */
@@ -75,9 +116,6 @@ const order: fc.Arbitrary<Order> = fc.record({
     'none',
     'use',
     'use',
-    'use',
-    'use',
-    'cross',
     'cross',
     'cross',
     'cross',
@@ -86,22 +124,43 @@ const order: fc.Arbitrary<Order> = fc.record({
     'guard',
     'lower',
     'dodge',
+    'meet',
+    'meet',
+    'meet',
+    'meet',
+    'meet',
+    'queue',
+    'queue',
+    'wake',
+    'wake',
+  ),
+  answer: fc.constantFrom<Order['answer']>('guard', 'guard', 'tap', 'dodge', 'dodge', 'use'),
+  // Most within a parry window.
+  before: fc.oneof(
+    fc.integer({ min: 0, max: 11 }),
+    fc.integer({ min: -3, max: 15 }),
+    fc.integer({ min: -3, max: 45 }),
   ),
   skill: fc.nat(5),
   late: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 40 })),
-  ticks: fc.integer({ min: 1, max: 50 }),
+  ticks: fc.integer({ min: 1, max: 60 }),
 });
 
 export const fights = fc.record({
   seed: seeds,
-  sides: fc.tuple(fighter, fighter, fighter).filter((all) => clear(all)),
+  sides: sides.filter((all) => clear(all)),
   two: fc.boolean(),
+  /**
+   * A fight opens with one of the two sides met, so that two goblins often strike the Warrior as
+   * one, and a bash often meets a fresh guard.
+   */
+  opening: order,
   orders: fc.array(order, { minLength: 10, maxLength: 60 }),
 });
 
 export type Fight = typeof fights extends fc.Arbitrary<infer T> ? T : never;
 
-export const FIGHT_RUNS = { ...RUNS, numRuns: 200 };
+export const FIGHT_RUNS = { ...RUNS, numRuns: 500 };
 
 export function start({ seed, sides, two }: Fight): Sim {
   const characters: CharacterSpawn[] = sides.slice(0, two ? 2 : 3).map((each, index) => {
@@ -114,8 +173,13 @@ export function start({ seed, sides, two }: Fight): Sim {
 }
 
 /** The commands of each tick, as the orders give them from where everyone stands. */
-export function commander(sim: Sim, { orders }: Fight): () => Command[] | null {
+export function commander(sim: Sim, fight: Fight): () => Command[] | null {
+  const who = fight.opening.who % 2;
+  const opening: Order = { ...fight.opening, who, act: 'meet', aim: 'enemy' };
+  const orders = [opening, ...fight.orders];
   const later = new Map<number, Command[]>();
+  /** What each does on the first tick after a stagger. */
+  const waking = new Map<number, Command>();
   const skills = (id: number) => (id === 0 ? WARRIOR_SKILLS : GOBLIN_SKILLS);
   const skillOf = (id: number, choice: number) => {
     const all = skills(id);
@@ -124,8 +188,23 @@ export function commander(sim: Sim, { orders }: Fight): () => Command[] | null {
     return skill;
   };
   let next = 0;
-  let wait = 0;
+  // Nobody has been noticed on the first tick, so no target skill could open the fight on it.
+  let wait = 1;
   let ticks = 0;
+  const queue = (late: number, ...commands: Command[]) => {
+    const queued = later.get(ticks + late) ?? [];
+    queued.push(...commands);
+    later.set(ticks + late, queued);
+  };
+  /** The answer of a character, `late` ticks from now. A tap lets go on the next tick. */
+  const answer = (id: number, { answer: how, skill }: Order, late: number) => {
+    if (how === 'dodge') queue(late, dodge(id));
+    else if (how === 'use') queue(late, use(id, skillOf(id, skill)));
+    else {
+      queue(late, guard(id));
+      if (how === 'tap') queue(late + 1, guard(id, false));
+    }
+  };
   const give = (): Command[] => {
     const commands: Command[] = [];
     const given = wait === 0 ? orders[next] : undefined;
@@ -156,14 +235,31 @@ export function commander(sim: Sim, { orders }: Fight): () => Command[] | null {
         }[given.aim];
         if (at) commands.push({ kind: 'aim', character: id, x: at.x, z: at.z });
         const mine = skillOf(id, given.skill);
-        if (given.act === 'use') commands.push({ kind: 'use', character: id, skill: mine.id });
+        const theirs = skillOf(enemy.id, Math.floor(given.skill / 2));
+        if (given.act === 'use') commands.push(use(id, mine));
         if (given.act === 'unknown') commands.push({ kind: 'use', character: id, skill: 'bite' });
         if (given.act === 'guard' || given.act === 'lower') {
-          commands.push({ kind: 'guard', character: id, up: given.act === 'guard' });
+          commands.push(guard(id, given.act === 'guard'));
         }
-        if (given.act === 'dodge') commands.push({ kind: 'dodge', character: id });
+        if (given.act === 'dodge') commands.push(dodge(id));
+        if (given.act === 'meet') {
+          commands.push(guard(id, false));
+          // Both goblins strike the Warrior together.
+          for (const { id: from } of id === 0 ? enemies : [enemy]) {
+            const { x: toX, z: toZ } = self.position;
+            commands.push(use(from, theirs), { kind: 'aim', character: from, x: toX, z: toZ });
+          }
+          answer(id, given, Math.max(1, Math.round(theirs.windup * 60) - given.before));
+        }
+        if (given.act === 'queue') {
+          commands.push(use(id, mine));
+          answer(id, given, given.late + 1);
+        }
+        if (given.act === 'wake') {
+          waking.set(id, given.answer === 'dodge' ? dodge(id) : guard(id));
+          if (given.answer !== 'dodge') commands.push(guard(id, false));
+        }
         if (given.act === 'cross') {
-          const theirs = skillOf(enemy.id, Math.floor(given.skill / 2));
           const longest = Math.max(mine.windup, theirs.windup);
           // Any other goblin does as the goblin of the two does.
           const goblins = sim.characters.slice(1).map((goblin) => goblin.id);
@@ -176,10 +272,7 @@ export function commander(sim: Sim, { orders }: Fight): () => Command[] | null {
             ]),
           ] as [number, typeof mine, number][];
           for (const [who, skill, late] of both) {
-            const when = ticks + Math.round((longest - skill.windup) * 60) + late;
-            const queued = later.get(when) ?? [];
-            queued.push({ kind: 'use', character: who, skill: skill.id });
-            later.set(when, queued);
+            queue(Math.round((longest - skill.windup) * 60) + late, use(who, skill));
           }
           // Each turns to the one it strikes at.
           const [warrior, foe] = [sim.characters[0], id === 0 ? enemy : self];
@@ -194,13 +287,20 @@ export function commander(sim: Sim, { orders }: Fight): () => Command[] | null {
         }
       }
     }
+    for (const [id, command] of waking) {
+      const { action, until } = describeCombat(sim, id);
+      if (action === 'stagger' && until === sim.tick + 1) {
+        commands.push(command);
+        waking.delete(id);
+      }
+    }
     commands.push(...(later.get(ticks) ?? []));
     ticks += 1;
     wait = Math.max(0, wait - 1);
     return commands;
   };
   // The fight runs for as long as there are orders, and then long enough for the last to finish.
-  let after = 100;
+  let after = 130;
   return () => {
     if (next >= orders.length && wait === 0) after -= 1;
     return after > 0 ? give() : null;

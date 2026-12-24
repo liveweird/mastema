@@ -51,6 +51,25 @@ describe('who is who', () => {
   });
 });
 
+describe('the blades', () => {
+  const blade = (character: typeof goblin, glows = false) =>
+    part(partsOf(character, glows), 'weapon');
+  const light = ([r, g, b]: Part['colour']): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+  // The player reads its windup to parry, so it has to be seen.
+  it('gives the goblin one that is wider and lighter than the Warrior’s', () => {
+    expect(blade(goblin).size.x / goblin.radius).toBeGreaterThan(
+      (blade(warrior).size.x / warrior.radius) * 1.8,
+    );
+    expect(blade(goblin).size.x).toBeGreaterThan(blade(warrior).size.x);
+    expect(light(blade(goblin).colour)).toBeGreaterThan(light(blade(warrior).colour));
+  });
+
+  it('gives it no glow of its own, so that it shows nothing in the dark', () => {
+    expect(blade(goblin).glow).toBe(0);
+  });
+});
+
 describe('the turn of a shape', () => {
   it.each([
     [0, 1, 0],

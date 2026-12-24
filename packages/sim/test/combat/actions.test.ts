@@ -319,7 +319,7 @@ describe('a refusal', () => {
     ]);
   });
 
-  it('is not given to one who is busy: what it asks for is dropped', () => {
+  it('is not given to one who is busy for longer than a request waits', () => {
     const sim = duel(3);
     run(sim, 2, use(0, CLEAVE));
 
@@ -499,12 +499,12 @@ describe('an attack and movement', () => {
     expect((place(sim).x ?? 0) - slowed).toBeCloseTo(3 / 60, 12);
   });
 
-  it('is loud for the whole windup, and then as loud as its walking', () => {
+  it('is loud until its blow is over, and then as loud as its walking', () => {
     const sim = duel(9);
 
     for (let elapsed = 0; elapsed < 57; elapsed += 1) {
       step(sim, elapsed === 0 ? [use(0, CLEAVE)] : []);
-      expect(noise(sim), `tick ${String(elapsed)}`).toBe(elapsed < 27 ? 20 : 0);
+      expect(noise(sim), `tick ${String(elapsed)}`).toBe(elapsed < 33 ? 20 : 0);
     }
   });
 });

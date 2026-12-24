@@ -7,7 +7,7 @@ export type Pace = 'sneak' | 'walk' | 'run';
 
 /**
  * What a character wants. `move`, `aim` and `guard` hold until another of their kind replaces them.
- * `use` and `dodge` ask once. `character` is its id.
+ * `use` and `dodge` ask once, and wait a little while the character is busy. `character` is its id.
  */
 export type Command =
   | {

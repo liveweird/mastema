@@ -9,6 +9,9 @@ import { createBars, createFoeBar, type FoeBar } from './bars';
 import { createEndScreen } from './end-screen';
 import { createHudReader, keyOf } from './state';
 
+/** The names of the slots that are no skills. */
+const NAMES: Readonly<Record<string, string>> = { guard: 'Guard', dodge: 'Dodge' };
+
 /** How far above its head an enemy's bar hangs, in metres. */
 const ABOVE_THE_HEAD = 0.35;
 
@@ -45,7 +48,7 @@ export function createHud(options: HudOptions): (part: number) => void {
   const labels = read().slots.map(({ skill }) => ({
     skill,
     key: keyOf(bindings, skill),
-    name: entry(SKILLS, skill).name,
+    name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
   const bars = createBars(find('#vitals'), labels);
   const endScreen = createEndScreen(find('#end'), restart);

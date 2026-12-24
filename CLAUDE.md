@@ -42,6 +42,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - A package's tests may not read `content/`. A test of the rules with the real content goes in `tests/`.
+- Who is listed first decides nothing. Play a rule that two characters share with the list both ways round, as `packages/sim/test/combat/order.test.ts` does.
+- A check that runs on every tick of many random fights compares first and calls `expect` only on a difference: `expect` is slow.
 - `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
 - Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
 - `fc.assert` returns a promise: `await` it.
@@ -65,6 +67,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.
 - The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf`, and passes an `out` object where there is one.
+- What only the player may know, such as the parry window or the ticks without harm, goes by `Posed.own`. An enemy's figure never shows it.
+- The flash swaps `meshInstance.material` and puts it back. Change a material's properties, never assign another.
+- A blade that must be read lies nearly level: its top catches the light, and a face turned to the camera is often dark.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.

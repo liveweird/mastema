@@ -20,8 +20,14 @@ import { END_DELAY, overFor } from '../restart';
 /** How long a refused skill flashes, in ticks. */
 export const FLASH_TICKS = 30;
 
+/** The two slots after the skills. They are no skills of the character, but ways to defend. */
+export const DEFENCES = ['guard', 'dodge'] as const;
+
 export interface SlotView {
+  /** The id of a skill, or one of `DEFENCES`. */
   readonly skill: string;
+  /** The energy it takes, where the row shows it; `null` elsewhere. */
+  readonly cost: number | null;
   /** Why it would be refused if asked for now, or `null`. */
   refusal: Refusal | null;
   /** Ticks of cooldown left. */
@@ -65,25 +71,36 @@ export function stateText(refusal: Refusal | null, cooldown: number): string {
 
 const MOUSE: Readonly<Record<string, string>> = { Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB' };
 
-/** What is printed on the key that asks for a skill; empty when none does. */
-export function keyOf(bindings: Bindings, skill: string): string {
-  const found = Object.entries(bindings).find(
-    ([, action]) => action.act === 'use' && action.skill === skill,
-  );
+/** Whether a binding asks for what a slot shows. */
+const asksFor = (action: Bindings[string], id: string): boolean =>
+  action.act === 'use' ? action.skill === id : action.act === id;
+
+/** What is printed on the key of a slot; empty when no key asks for it. */
+export function keyOf(bindings: Bindings, id: string): string {
+  const found = Object.entries(bindings).find(([, action]) => asksFor(action, id));
   if (!found) return '';
   const [code] = found;
   return MOUSE[code] ?? code.replace('Key', '');
 }
 
-function skillsOf(sim: Sim, player: number): SlotView[] {
-  return (sim.characters[player]?.skills ?? []).map(({ id }) => ({
-    skill: id,
+function slotsOf(sim: Sim, player: number): SlotView[] {
+  const who = sim.characters[player];
+  const slot = (skill: string, cost: number | null = null): SlotView => ({
+    skill,
+    cost,
     refusal: null,
     cooldown: 0,
     inUse: false,
     refused: false,
     unusable: false,
-  }));
+  });
+  if (!who) return [];
+  const [guard, dodge] = DEFENCES;
+  return [
+    ...who.skills.map(({ id }) => slot(id)),
+    slot(guard),
+    slot(dodge, who.stats.dodge.energy),
+  ];
 }
 
 /**
@@ -97,7 +114,7 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
     healthShare: 0,
     energy: 0,
     energyShare: 0,
-    slots: skillsOf(duel.sim, player),
+    slots: slotsOf(duel.sim, player),
     foes: characters
       .filter(({ stats }) => stats.side !== characters[player]?.stats.side)
       .map(({ id }) => ({ id, shown: false, share: 1 })),
@@ -109,8 +126,9 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
     ticked: (sim) => {
       for (let i = 0; i < sim.events.length; i++) {
         const event = sim.events[i];
-        if (event?.kind === 'refused' && event.character === player && event.skill !== null) {
-          refusedAt.set(event.skill, sim.tick);
+        if (event?.kind === 'refused' && event.character === player) {
+          // Only a dodge is refused without the name of a skill.
+          refusedAt.set(event.skill ?? 'dodge', sim.tick);
         }
       }
     },
@@ -122,6 +140,17 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
   const vitals: Vitals = { health: 0, energy: 0, elapsed: 0, left: 0 };
   const action: Action = { kind: 'free', phase: null, skill: null };
 
+  /** Why the slot would get nothing if asked now. A raised guard is never refused. */
+  const refusalFor = (sim: Sim, id: string): Refusal | null => {
+    if (id === 'guard') return null;
+    return refusalOf(sim, player, id === 'dodge' ? null : id);
+  };
+
+  const inUse = (id: string): boolean => {
+    if (id === 'guard' || id === 'dodge') return action.kind === id;
+    return action.kind === 'attack' && action.skill === id;
+  };
+
   const readSlots = (sim: Sim): void => {
     actionOf(sim, player, action);
     for (let i = 0; i < view.slots.length; i++) {
@@ -129,10 +158,10 @@ export function createHudReader(duel: Duel, player: number): () => HudView {
       if (!slot) continue;
       const dead = sim.characters[player]?.dead === true;
       // The dead are refused nothing and do nothing, so there is no reason to give.
-      slot.refusal = dead ? null : refusalOf(sim, player, slot.skill);
+      slot.refusal = dead ? null : refusalFor(sim, slot.skill);
       slot.unusable = dead || slot.refusal !== null;
       slot.cooldown = cooldownOf(sim, player, slot.skill);
-      slot.inUse = action.kind === 'attack' && action.skill === slot.skill;
+      slot.inUse = inUse(slot.skill);
       const at = refusedAt.get(slot.skill);
       slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
     }

@@ -2,16 +2,17 @@
 // leans, for what it is doing and how far it has got. No engine here, so that tests run it in Node.
 // Nothing here knows of commitment: it does not show on a body (docs/design/combat.md).
 import type { Character } from '@mastema/contracts';
+import type { Action } from '@mastema/sim';
 
 /** What a character is doing, as far as its stance goes. Times are in ticks. */
 export interface Posed {
-  kind: 'free' | 'attack' | 'feint' | 'stagger' | 'dead';
+  kind: Action['kind'];
   /** The skill of an attack. */
   skill: string | null;
-  /** Since its attack, feint or stagger began, and how long that still lasts. */
+  /** Since its attack, feint, stagger, guard or dodge began, and how long that still lasts. */
   elapsed: number;
   left: number;
-  /** The length of each part of an attack. */
+  /** The length of each part of an attack. A dodge moves for `active` and then recovers. */
   windup: number;
   active: number;
   recovery: number;
@@ -19,6 +20,15 @@ export interface Posed {
   fallen: number;
   /** How far the frame is into the next tick, from 0 to 1; 1 is the last tick itself. */
   part: number;
+  /** Whether it is the player's own figure: some things show on no other. */
+  own: boolean;
+  /** Whether a hit on its guard would be parried. */
+  parrying: boolean;
+  /** Whether no hit lands on it, as it dodges. */
+  invulnerable: boolean;
+  /** The way a dodge goes, as the body sees it: +x is its left, +z is ahead. */
+  alongX: number;
+  alongZ: number;
 }
 
 /**
@@ -40,10 +50,16 @@ export interface Stance {
   shieldYaw: number;
   /** The whole body, tipped about its feet: forward above 0. */
   lean: number;
+  /** The same, sideways: towards its left above 0. */
+  roll: number;
   /** The whole body, lowered. Below 0 it is lifted. */
   sink: number;
   /** How brightly the weapon gleams, from 0 to 1. */
   gleam: number;
+  /** How brightly the shield glints: the parry window, from 0 to 1. */
+  glint: number;
+  /** How pale the whole figure is: no hit lands on it, from 0 to 1. */
+  ghost: number;
 }
 
 /**
@@ -189,14 +205,18 @@ const THRUST: Motion = {
   }),
 };
 
-/** Down on the haunches, then flung forward. */
+/**
+ * Down on the haunches, then flung forward. Drawn back, the blade lies nearly level, so that it
+ * catches the light from above: raised high it showed its dark side. Its pitch makes up for the
+ * lean, which tips it too.
+ */
 const LEAP: Motion = {
   wound: key({
-    turn: -40,
-    reach: 0.6,
-    lift: 0.3,
-    pitch: -45,
-    yaw: -30,
+    turn: -48,
+    reach: 0.5,
+    lift: 0.36,
+    pitch: 9,
+    yaw: 0,
     shieldTurn: -30,
     shieldReach: 0.5,
     shieldLift: -0.05,
@@ -254,6 +274,55 @@ const LYING: Key = key({
   lean: -90,
 });
 
+/** The shield out in front and tipped back, so that the camera above sees its face. */
+const GUARD: Key = key({
+  turn: -14,
+  pitch: -55,
+  yaw: -10,
+  shieldTurn: -53,
+  shieldReach: 0.2,
+  shieldLift: 0.14,
+  shieldPitch: -55,
+  shieldYaw: 0,
+  lean: 7,
+  sink: 0.05,
+});
+
+/** The guard of a fresh raise: the shield thrust further out, and the weapon ready to answer. */
+const PARRY: Key = key({
+  turn: -30,
+  reach: 0.3,
+  lift: 0.12,
+  pitch: -22,
+  yaw: -48,
+  shieldTurn: -53,
+  shieldReach: 0.8,
+  shieldLift: 0.2,
+  shieldPitch: -62,
+  shieldYaw: 0,
+  lean: 12,
+  sink: 0.05,
+});
+
+/** Gathered in while he dodges: weapon and shield close to the body. */
+const DUCKED: Key = key({
+  turn: -25,
+  reach: -0.1,
+  lift: -0.08,
+  pitch: 10,
+  yaw: -35,
+  shieldTurn: -20,
+  shieldLift: -0.04,
+});
+
+/** The guard is up after these many ticks: most of the way on the first. */
+const GUARD_SET = 3;
+/** A dodge goes down over these many ticks. */
+const DUCKING = 4;
+/** How far a dodge tips the body, in degrees, and lowers it, in heights. */
+const DODGE_TILT = 36;
+const DODGE_SINK = 0.22;
+
 /** How long a body takes to fall, in ticks. */
 export const FALL_TICKS = 24;
 /** A stagger and a feint set in over these many ticks, and a stagger wears off over the last. */
@@ -276,8 +345,11 @@ export const createStance = (): Stance => ({
   shieldPitch: 0,
   shieldYaw: 0,
   lean: 0,
+  roll: 0,
   sink: 0,
   gleam: 0,
+  glint: 0,
+  ghost: 0,
 });
 
 /** The length of a blade, in metres. */
@@ -363,9 +435,32 @@ function attackStance(character: Character, doing: Posed, out: Stance): void {
   out.gleam = clamp(1 - after / AFTERGLOW);
 }
 
+function guardStance(character: Character, doing: Posed, out: Stance): void {
+  const share = settle(clamp((doing.elapsed + doing.part) / GUARD_SET));
+  // Only the player is shown his window: an enemy's parry is not announced.
+  const parry = doing.own && doing.parrying;
+  between(character, REST, parry ? PARRY : GUARD, share, out);
+  out.glint = parry ? 1 : 0;
+}
+
+/** Low and tipped the way he goes, and up again over the recovery. */
+function dodgeStance(character: Character, doing: Posed, out: Stance): void {
+  const at = doing.elapsed + doing.part;
+  const down = settle(clamp(at / DUCKING));
+  const share = down * (1 - smooth(clamp((at - doing.active) / doing.recovery)));
+  between(character, REST, DUCKED, share, out);
+  out.lean = doing.alongZ * DODGE_TILT * share;
+  out.roll = doing.alongX * DODGE_TILT * share;
+  out.sink = character.height * DODGE_SINK * share;
+  out.ghost = doing.own && doing.invulnerable ? 1 : 0;
+}
+
 /** The stance of a character for what it is doing, written into `out`. */
 export function stanceOf(character: Character, doing: Posed, out: Stance): Stance {
   out.gleam = 0;
+  out.glint = 0;
+  out.ghost = 0;
+  out.roll = 0;
   const at = Math.max(0, doing.elapsed - 1 + doing.part);
   switch (doing.kind) {
     case 'free':
@@ -373,6 +468,12 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       break;
     case 'attack':
       attackStance(character, doing, out);
+      break;
+    case 'guard':
+      guardStance(character, doing, out);
+      break;
+    case 'dodge':
+      dodgeStance(character, doing, out);
       break;
     case 'feint': {
       const share = clamp((at + 1) / ONSET) * clamp((doing.left + 1 - doing.part) / ONSET);

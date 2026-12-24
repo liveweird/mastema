@@ -50,7 +50,7 @@ A command states what one character wants.
 | `use` | A skill. | Asks once. |
 | `dodge` | | Asks once. |
 
-Only the newest `use` or `dodge` of a tick is kept, and it is taken or dropped on that tick. Slice 5 lets it wait.
+Only the newest `use` or `dodge` is kept. While the character is busy it waits, for up to 12 ticks: see [combat](combat.md).
 
 ## Events
 
@@ -58,14 +58,14 @@ The picture, the sound and the tests read `sim.events` after every tick. The nex
 
 ## Turning and walking
 
-All characters turn first. Then they move one after another, in the order of their ids.
+All characters turn first. Then they move one after another: those that dodge, then those that walk, then those that leap, each in the order of their ids. So where a dodge and a leap would take the same room, the dodge has it, whoever is listed first. A dodge and a leap go by the same sweep and slide as a step, but end at a body that they go straight at.
 
 - **Turning.** A character turns towards its aim by no more than its turning speed allows. It turns before it moves.
 - **Pace.** It moves at the speed of its pace. It runs only when the way it moves is within the run angle, 45 degrees, of where it faces. Otherwise it walks.
 - **Sweeping.** The body is swept along the move by the world query, which answers with exact arithmetic (`sweep.ts`, [ADR 0004](../adr/0004-physics-engine.md)). It is swept grown by 1 cm. So it stays 1 cm clear of every box, square to the surface, at whatever angle it comes.
 - **Sliding.** What it meets takes away the part of the move that goes into it. The rest goes along the surface. There are at most 3 sweeps in a tick.
 - **Never back.** A slide that would turn back on the move ends it. So a body rests in a corner and does not shake.
-- **Others.** Another living character stops a body just as a box does, 1 cm short. A body slides round it. Nobody is pushed. Where two move into the same space, the lower id gets it.
+- **Others.** Another living character stops a body just as a box does, 1 cm short. A step slides round it. A dodge or a leap ends there if, where the two touch, it goes within 45 degrees of straight at the other; more to the side it slides past. Nobody is pushed. Where two that move in the same way want the same space, the lower id gets it.
 - **The dead** do not move and are not in anyone's way.
 
 ## Noise

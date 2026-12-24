@@ -55,7 +55,10 @@ export function sees(sim: Sim, observer: SimCharacter, other: SimCharacter): boo
 
 const doing: Action = { kind: 'free', phase: null, skill: null };
 
-/** Writes what `other` can be seen to be doing: the skill it uses, a feint or a stagger. */
+/**
+ * Writes what `other` can be seen to be doing: the skill it uses, its guard, a dodge, a feint or a
+ * stagger. Neither commitment, a parry window nor the time in which no hit lands shows.
+ */
 export function writeDoing(sim: RunningSim, other: number, into: Doing): void {
   const { kind, phase, skill } = actionOf(sim, other, doing);
   if (kind === 'attack' && skill !== null) into.action = skill;

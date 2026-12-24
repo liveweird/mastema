@@ -1,5 +1,5 @@
-// Attacks, stagger, energy and who is left. `step` calls these in the order in which they are
-// listed. docs/design/combat.md has the rules.
+// Attacks, guard, dodge, stagger, energy and who is left. `step` calls these in the order in which
+// they are listed. docs/design/combat.md has the rules.
 import { ofCharacter, type SimCharacter } from '../characters';
 import type { RunningSim, Sim } from '../sim';
 import { createFighter, type Fighter } from './actions';
@@ -16,7 +16,9 @@ export {
   stepActions,
 } from './actions';
 export { type Area, areaOf } from './areas';
+export { type Dodge, dodgeOf } from './dodge';
 export { stepEnergy } from './energy';
+export { type Guard, guardOf } from './guard';
 export { resolveHits, stepOutcome } from './hits';
 export { cooldownOf, type Vitals, vitalsOf } from './vitals';
 
@@ -30,6 +32,8 @@ export function describeCombat(sim: Sim, character: number): Readonly<Fighter> {
   return {
     ...fighter,
     area: fighter.area && { ...fighter.area },
+    guard: { ...fighter.guard },
+    dodge: { ...fighter.dodge },
     struck: [...fighter.struck],
     readyAt: [...fighter.readyAt],
   };

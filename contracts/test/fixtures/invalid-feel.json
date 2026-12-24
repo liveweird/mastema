@@ -9,6 +9,26 @@
     "colour": [1, 0.92, 0.8],
     "glow": 0.8
   },
+  "sparks": {
+    "parried": {
+      "colour": [1, 0.74, 0.16],
+      "glow": 3,
+      "size": 0.75,
+      "life": 0.25
+    },
+    "blocked": {
+      "colour": [0.75, 0.34, 0.06],
+      "glow": 1.2,
+      "size": 0.42,
+      "life": 0.15
+    },
+    "guardBroken": {
+      "colour": [1, 0.3, 0.1],
+      "glow": 3,
+      "size": 0.75,
+      "life": 0.4
+    }
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,

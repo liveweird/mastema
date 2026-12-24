@@ -110,7 +110,7 @@ describe('the table', () => {
   });
 
   it.each(['hit', 'blocked', 'parried', 'guardBroken', 'died'] as const)(
-    'answers %s with its pause, its trauma, a flash of the struck one and a sound',
+    'answers %s with its pause, its trauma, a sound, and a flash of one who was hurt',
     (kind) => {
       const { duel, feel, holds, pretend, offset, names } = rig('practice');
       // On every second tick the shake stands at a jolt, as far out as the trauma sends it.
@@ -126,7 +126,8 @@ describe('the table', () => {
         NUMBERS.shake.maxOffset * numbers.trauma ** 2,
         9,
       );
-      expect(feel.flashing(GOBLIN)).toBe(true);
+      // White means hurt: a guard that held gives a spark instead.
+      expect(feel.flashing(GOBLIN)).toBe(kind !== 'blocked' && kind !== 'parried');
       expect(feel.flashing(WARRIOR)).toBe(false);
       const sound = { hit: 'hit', blocked: 'block', parried: 'parry' } as const;
       expect(names()).toEqual([

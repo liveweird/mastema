@@ -1,5 +1,6 @@
 // What a character is doing: an attack through its windup, active phase and recovery, what a feint
-// leaves behind, and stagger. docs/design/combat.md says the same in words.
+// leaves behind, a dodge and a stagger, and when what it asks for begins. docs/design/combat.md says
+// the same in words.
 import type { Skill } from '@mastema/contracts';
 
 import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
@@ -8,7 +9,19 @@ import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import type { Point } from '../world-query';
 import { type Area, areaOf, emptyArea } from './areas';
+import { expire, forget } from './buffer';
+import { beginDodge, createDodge, type DodgeState } from './dodge';
 import { spend } from './energy';
+import {
+  createGuard,
+  type GuardState,
+  keepPress,
+  locked,
+  lowerGuard,
+  pressed,
+  spendPress,
+  stepGuard,
+} from './guard';
 
 export type AttackPhase = Exclude<Phase, 'none'>;
 
@@ -21,17 +34,20 @@ export interface Fighter {
   energy: number;
   /** The tick on which it last spent energy. */
   spentAt: number;
-  /** What it is doing. The dead are `free`: `dead` is on the character. */
-  action: 'free' | 'attack' | 'feint' | 'stagger';
+  /**
+   * What it is busy with. One who only guards is `free`, and so are the dead: `dead` is on the
+   * character.
+   */
+  action: 'free' | 'attack' | 'feint' | 'stagger' | 'dodge';
   /** The tick on which the action began. */
   since: number;
   /** The first tick on which the action is over. */
   until: number;
   /** For an attack: the tick on which it is committed. */
   commitsAt: number;
-  /** For an attack: the first tick on which it can hit. */
+  /** For an attack: the first tick on which it can hit. For a dodge: the first on which it moves. */
   activeAt: number;
-  /** For an attack: the first tick of its recovery. */
+  /** For an attack or a dodge: the first tick of its recovery. */
   recoversAt: number;
   committed: boolean;
   /** The skill of an attack, or of the one a feint dropped, as its place among the skills; or -1. */
@@ -44,8 +60,8 @@ export interface Fighter {
   readonly struck: number[];
   /** For each skill, by its place, the tick from which it can be used again. */
   readonly readyAt: number[];
-  /** Whether it wanted its guard up on the last tick: it is raising it that feints. */
-  guard: boolean;
+  readonly guard: GuardState;
+  readonly dodge: DodgeState;
 }
 
 export function createFighter({ stats, skills }: SimCharacter): Fighter {
@@ -65,7 +81,8 @@ export function createFighter({ stats, skills }: SimCharacter): Fighter {
     area: null,
     struck: [],
     readyAt: skills.map(() => 0),
-    guard: false,
+    guard: createGuard(),
+    dodge: createDodge(),
   };
 }
 
@@ -76,7 +93,7 @@ export function skillAt({ skills }: SimCharacter, place: number): Skill {
   return skill;
 }
 
-/** Which part of its attack a fighter is in on this tick. */
+/** Which part of its attack or dodge a fighter is in on this tick. */
 export function phaseOf(fighter: Fighter, tick: number): AttackPhase {
   if (tick < fighter.activeAt) return 'windup';
   return tick < fighter.recoversAt ? 'active' : 'recovery';
@@ -144,22 +161,30 @@ function hindrance(
   return null;
 }
 
+/** Why a dodge cannot be started, or `null`. */
+function dodgeHindrance({ stats }: SimCharacter, fighter: Fighter): Refusal | null {
+  return fighter.energy < stats.dodge.energy ? 'energy' : null;
+}
+
 /**
- * Why a character would be refused a skill asked for on the next tick, or `null`. For the skill row
- * of the picture: it is what `step` itself asks. It does not say whether the character is free.
+ * Why a character would be refused a skill, or with `null` a dodge, asked for on the next tick, or
+ * `null`. For the skill row of the picture: it is what `step` itself asks. It does not say whether
+ * the character is free.
  */
-export function refusalOf(sim: Sim, character: number, skill: string): Refusal | null {
+export function refusalOf(sim: Sim, character: number, skill: string | null): Refusal | null {
   const running = sim as RunningSim;
   const who = ofCharacter(running.characters, character);
+  if (skill === null) return dodgeHindrance(who, ofCharacter(running.combat, character));
   // A simulation with characters has rules.
   const rules = running.rules as SimRules;
   return hindrance(running, who, rules, placeAmongSkills(who, skill), running.tick + 1);
 }
 
+/** Tells that a skill, or with `null` a dodge, was not done. */
 function refuse(
   sim: RunningSim,
   character: RunningCharacter,
-  skill: string,
+  skill: string | null,
   reason: Refusal,
 ): void {
   sim.events.push({
@@ -199,6 +224,7 @@ function use(sim: RunningSim, character: RunningCharacter, rules: SimRules, id: 
   const skill = skillAt(character, place);
   const { tick } = sim;
   const windup = secondsToTicks(skill.windup);
+  lowerGuard(fighter.guard, tick, rules);
   fighter.action = 'attack';
   fighter.since = tick;
   fighter.commitsAt = tick + Math.round(rules.combat.commitmentShare * windup);
@@ -228,6 +254,7 @@ function feint(
 ): void {
   const skill = skillAt(character, fighter.skill);
   const { energy, recovery } = rules.combat.feint;
+  spendPress(fighter.guard);
   if (fighter.energy < energy) {
     refuse(sim, character, skill.id, 'energy');
     return;
@@ -247,12 +274,36 @@ function feint(
 }
 
 /**
- * Staggers a character for `ticks` ticks after this one, and drops what it was doing. A new stagger
- * moves the end later and never adds to it. Nor does a blow free anyone sooner from a recovery.
+ * Dodges, or says why not. It drops a windup and a guard, and what it costs is all that is paid. One
+ * who cannot pay goes on as it was.
+ */
+function dodge(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  fighter: Fighter,
+): void {
+  const reason = dodgeHindrance(character, fighter);
+  if (reason) {
+    refuse(sim, character, null, reason);
+    return;
+  }
+  spend(fighter, character.stats.dodge.energy, sim.tick);
+  lowerGuard(fighter.guard, sim.tick, rules);
+  release(fighter);
+  beginDodge(character, fighter, sim.tick);
+  sim.events.push({ kind: 'dodged', character: character.id, at: placeOf(character) });
+}
+
+/**
+ * Staggers a character for `ticks` ticks after this one, and drops what it was doing and its guard.
+ * A new stagger moves the end later and never adds to it. Nor does a blow free anyone sooner from a
+ * recovery or a dodge.
  */
 export function stagger(
   sim: RunningSim,
   character: RunningCharacter,
+  rules: SimRules,
   ticks: number,
   by: number,
 ): void {
@@ -262,10 +313,13 @@ export function stagger(
   const recovering =
     fighter.action === 'stagger' ||
     fighter.action === 'feint' ||
+    fighter.action === 'dodge' ||
     (fighter.action === 'attack' && tick >= fighter.recoversAt);
   const until = tick + 1 + ticks;
   if (fighter.action !== 'stagger') fighter.since = tick;
   const end = recovering ? Math.max(fighter.until, until) : until;
+  // The blows of this tick met the guard as it was: it is down from the next.
+  lowerGuard(fighter.guard, tick + 1, rules);
   release(fighter);
   fighter.action = 'stagger';
   fighter.until = end;
@@ -278,6 +332,45 @@ export function stagger(
   });
 }
 
+/** Whether it is in an attack that can still be dropped. */
+const windingUp = ({ action, committed }: Fighter): boolean => action === 'attack' && !committed;
+
+/**
+ * What the commands of this tick, and those still waiting, make of a living character: a dodge, a
+ * feint, a skill and its guard, in this order. A dodge goes before the guard can feint, for it drops
+ * a windup at its own price. Only a windup that was running before this tick can be feinted. And a
+ * skill goes before the guard is raised.
+ */
+function act(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  fighter: Fighter,
+): void {
+  const { intent } = character;
+  const { guard } = fighter;
+  const { tick } = sim;
+  const press = pressed(guard, intent.guard);
+  expire(intent, tick, rules);
+  if (
+    intent.request === 'dodge' &&
+    !locked(guard, tick, rules) &&
+    (fighter.action === 'free' || windingUp(fighter))
+  ) {
+    dodge(sim, character, rules, fighter);
+    forget(intent);
+  }
+  if (press) {
+    if (windingUp(fighter)) feint(sim, character, rules, fighter);
+    else keepPress(guard, tick, rules);
+  }
+  if (intent.request === 'use' && fighter.action === 'free' && !locked(guard, tick, rules)) {
+    use(sim, character, rules, intent.skill);
+    forget(intent);
+  }
+  stepGuard(guard, fighter.action === 'free', tick, rules);
+}
+
 /** Actions and timers, after the commands and before movement. */
 export function stepActions(sim: RunningSim): void {
   const { rules, tick } = sim;
@@ -285,24 +378,12 @@ export function stepActions(sim: RunningSim): void {
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);
-    const { intent } = character;
     if (fighter.action !== 'free' && tick >= fighter.until) release(fighter);
     if (fighter.action === 'attack' && !fighter.committed && tick >= fighter.commitsAt) {
       commit(sim, character, fighter);
     }
-    // Slice 5 raises the guard here. Until then, raising it only drops an attack.
-    const raised = intent.guard && !fighter.guard;
-    fighter.guard = intent.guard;
-    if (raised && fighter.action === 'attack' && !fighter.committed) {
-      feint(sim, character, rules, fighter);
-    }
-    // What cannot start now is dropped. Slice 5 lets it wait, and starts a dodge here too.
-    if (intent.request === 'use' && fighter.action === 'free') {
-      use(sim, character, rules, intent.skill);
-    }
-    intent.request = 'none';
-    intent.skill = '';
-    if (fighter.action === 'attack' && tick < fighter.activeAt) {
+    act(sim, character, rules, fighter);
+    if (fighter.action === 'attack' && tick < fighter.recoversAt) {
       character.noise = Math.max(character.noise, rules.senses.noise.fighting);
     }
   }
@@ -310,8 +391,8 @@ export function stepActions(sim: RunningSim): void {
 
 /** What a character is doing, as far as another could see. */
 export interface Action {
-  kind: Fighter['action'] | 'dead';
-  /** The part of an attack; `null` for anything else. */
+  kind: Fighter['action'] | 'guard' | 'dead';
+  /** The part of an attack or of a dodge, whose movement is its active part; `null` otherwise. */
   phase: AttackPhase | null;
   /** The skill of an attack or of a feint. */
   skill: string | null;
@@ -326,8 +407,10 @@ export function actionOf(
   const running = sim as RunningSim;
   const who = ofCharacter(running.characters, character);
   const fighter = ofCharacter(running.combat, character);
-  out.kind = who.dead ? 'dead' : fighter.action;
-  out.phase = fighter.action === 'attack' ? phaseOf(fighter, running.tick) : null;
+  const guarding = fighter.action === 'free' && fighter.guard.up;
+  out.kind = who.dead ? 'dead' : guarding ? 'guard' : fighter.action;
+  const phased = fighter.action === 'attack' || fighter.action === 'dodge';
+  out.phase = phased ? phaseOf(fighter, running.tick) : null;
   out.skill = fighter.skill < 0 ? null : skillAt(who, fighter.skill).id;
   return out;
 }

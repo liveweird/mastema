@@ -27,6 +27,11 @@ const FREE: Posed = {
   recovery: 0,
   fallen: 0,
   part: 1,
+  own: true,
+  parrying: false,
+  invulnerable: false,
+  alongX: 0,
+  alongZ: 0,
 };
 
 const ticks = (id: string) => {
@@ -257,6 +262,129 @@ describe('death', () => {
 
     expect(warrior.radius + blade.z).toBeLessThan(0.2);
     expect(warrior.radius + lying.shieldZ).toBeLessThan(0.2);
+  });
+});
+
+describe('a raised guard', () => {
+  const guarding = (changes: Partial<Posed> = {}): Posed => ({
+    ...FREE,
+    kind: 'guard',
+    elapsed: 20,
+    ...changes,
+  });
+  const rest = (character: typeof warrior) => stanceOf(character, FREE, createStance());
+
+  it.each([warrior, goblin])('brings the shield of $id up in front of him', (character) => {
+    const up = stanceOf(character, guarding(), createStance());
+
+    expect(Math.abs(up.shieldX)).toBeLessThan(0.05);
+    // Clear of the body, and higher than it hangs.
+    expect(up.shieldZ).toBeGreaterThan(character.radius * 1.6);
+    expect(up.shieldY - rest(character).shieldY).toBeGreaterThan(character.height * 0.1);
+    // It faces ahead, tipped back so that the camera above sees its face.
+    expect(up.shieldYaw).toBe(0);
+    expect(up.shieldPitch).toBeLessThan(-20);
+  });
+
+  it('is up almost at once, with no jump from standing', () => {
+    const at = (elapsed: number, part: number): Stance =>
+      stanceOf(warrior, guarding({ elapsed, part }), createStance());
+    const full = at(20, 1);
+
+    expect(apart('cleave', at(0, 0), rest(warrior))).toBeLessThan(1e-9);
+    expect(apart('cleave', at(0, 1), full)).toBeLessThan(apart('cleave', rest(warrior), full) / 2);
+    expect(apart('cleave', at(2, 1), full)).toBeLessThan(1e-9);
+  });
+
+  it('shows the parry window of the player: the shield further out, with a glint', () => {
+    const block = stanceOf(warrior, guarding(), createStance());
+    const parry = stanceOf(warrior, guarding({ elapsed: 5, parrying: true }), createStance());
+
+    expect(parry.shieldZ).toBeGreaterThan(block.shieldZ + 0.1);
+    expect(parry.glint).toBe(1);
+    expect(block.glint).toBe(0);
+  });
+
+  it('does not announce the parry of an enemy: it looks like any block', () => {
+    const block = stanceOf(goblin, guarding({ own: false, elapsed: 5 }), createStance());
+    const parry = stanceOf(
+      goblin,
+      guarding({ own: false, elapsed: 5, parrying: true }),
+      createStance(),
+    );
+
+    expect(parry).toEqual(block);
+  });
+
+  it('looks like no part of an attack, and no stagger', () => {
+    const up = stanceOf(warrior, guarding(), createStance());
+    const staggered = stanceOf(
+      warrior,
+      { ...FREE, kind: 'stagger', elapsed: 12, left: 20 },
+      createStance(),
+    );
+
+    for (const id of ['cleave', 'shield-bash', 'overhead-smash']) {
+      for (const at of Object.values(keyStances(id))) {
+        expect(apart(id, at, up)).toBeGreaterThan(0.35);
+      }
+    }
+    expect(apart('cleave', staggered, up)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('a dodge', () => {
+  const dodging = (changes: Partial<Posed>): Posed => ({
+    ...FREE,
+    kind: 'dodge',
+    active: 18,
+    recovery: 9,
+    elapsed: 8,
+    alongZ: 1,
+    ...changes,
+  });
+  const dodge = (changes: Partial<Posed> = {}): Stance =>
+    stanceOf(warrior, dodging(changes), createStance());
+
+  it('leans and moves low the way it goes', () => {
+    expect(dodge().lean).toBeGreaterThan(25);
+    expect(dodge().roll).toBeCloseTo(0, 9);
+    expect(dodge({ alongZ: -1 }).lean).toBeLessThan(-25);
+    // +x is his left.
+    expect(dodge({ alongX: 1, alongZ: 0 }).roll).toBeGreaterThan(25);
+    expect(dodge({ alongX: -1, alongZ: 0 }).roll).toBeLessThan(-25);
+    expect(dodge({ alongX: 1, alongZ: 0 }).lean).toBeCloseTo(0, 9);
+    for (const each of [dodge(), dodge({ alongZ: -1 }), dodge({ alongX: 1, alongZ: 0 })]) {
+      expect(each.sink).toBeGreaterThan(warrior.height * 0.15);
+    }
+  });
+
+  it('gets up again over its recovery, with no jump at any time', () => {
+    const at = (elapsed: number, part: number): Stance => dodge({ elapsed, part });
+    const tilt = (a: Stance, b: Stance): number =>
+      Math.max(Math.abs(a.lean - b.lean), Math.abs(a.roll - b.roll));
+    let before = at(0, 0);
+    let largest = 0;
+    for (let elapsed = 0; elapsed < 27; elapsed++) {
+      for (let frame = 1; frame <= 20; frame++) {
+        const now = at(elapsed, frame / 20);
+        largest = Math.max(largest, tilt(before, now));
+        before = now;
+      }
+    }
+
+    expect(at(0, 0).lean).toBe(0);
+    expect(largest).toBeLessThan(2);
+    expect(at(22, 1).lean).toBeGreaterThan(5);
+    expect(at(22, 1).lean).toBeLessThan(dodge().lean - 5);
+    expect(at(26, 1).lean).toBeCloseTo(0, 9);
+  });
+
+  it('pales the player while no hit lands, and never an enemy', () => {
+    expect(dodge({ invulnerable: true }).ghost).toBe(1);
+    expect(dodge().ghost).toBe(0);
+    expect(dodge({ invulnerable: true, own: false }).ghost).toBe(0);
+    expect(stanceOf(warrior, FREE, createStance()).ghost).toBe(0);
   });
 });
 

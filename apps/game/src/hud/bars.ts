@@ -69,6 +69,9 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
   const reason = onChange((code: string) => {
     state.textContent = code;
   });
+  const costs = flag('data-cost');
+  let price = 0;
+  let priceText = '';
   return (view) => {
     unusable(view.unusable);
     inUse(view.inUse);
@@ -82,7 +85,14 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
       }
     } else {
       tenths = 0;
-      reason(stateText(view.refusal, 0));
+      // With nothing against it, a slot that costs says what.
+      const cost = view.refusal === null && view.cost !== null;
+      costs(cost);
+      if (cost && view.cost !== price) {
+        price = view.cost;
+        priceText = `${String(price)} energy`;
+      }
+      reason(cost ? priceText : stateText(view.refusal, 0));
     }
   };
 }
