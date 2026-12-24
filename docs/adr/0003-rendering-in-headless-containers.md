@@ -25,7 +25,7 @@ The smoke test prints one line with the adapter and both times. The first frame 
 | Time per frame | 38 to 85 ms | 152 ms |
 | Time per frame of `?room=catacomb` | 364 to 679 ms | not measured yet |
 
-The CI figures are from one run. The Mac figures are the range of six runs on 2026-12-23, some while the machine was busy with other work. The catacomb, with 8 lights that cast shadows, was measured in two runs on 2026-12-24, both beside other work; `e2e/catacomb.spec.ts` prints its time. `make e2e` passed three times in a row, taking 8 to 10 s each.
+The CI figures are from one run. The Mac figures are the range of six runs on 2026-12-23, some while the machine was busy with other work. The catacomb, with 8 lights that cast shadows, was measured in two runs on 2026-12-24, both beside other work; `e2e/catacomb.spec.ts` prints its time. Soft shadows came later the same day: one busy run took 1149 ms a frame with them and one 749 ms without, and a run on a quieter machine 273 ms with them ([ADR 0007](0007-the-picture-budget.md)). `make e2e` passed three times in a row, taking 8 to 10 s each.
 
 The first and the 21st frame of one run gave byte-identical screenshots. On the Mac, five runs of the finished torch-lit room gave the same pixels as the reference picture.
 

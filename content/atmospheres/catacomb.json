@@ -14,11 +14,12 @@
     "resolution": 0.5
   },
   "vignette": 0.45,
-  "saturation": 0.4,
+  "saturation": 0.26,
   "contrast": 1,
   "shadows": {
     "lights": 8,
     "atlas": 4096,
-    "swapMargin": 1.5
+    "swapMargin": 1.5,
+    "flameRadius": 0.09
   }
 }

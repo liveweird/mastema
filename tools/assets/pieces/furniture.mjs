@@ -1,6 +1,6 @@
 // What stands on the floor of a catacomb: sarcophagi, the brazier and the bier.
 
-import { skeleton } from './bones.mjs';
+import { limb, skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
 import { block } from './masonry.mjs';
 import { ALL_FACES, ellipsoid, lathe, stone, tube } from './shapes.mjs';
@@ -190,38 +190,41 @@ function brazier(mesh) {
 }
 
 /**
- * A small basket of iron bars on a stone, full of coals. It is low and narrow, for its box is what
- * shades the floor under a flame.
+ * A square grate of iron bars on a hearthstone, full of coals. Its box is what shades the floor under
+ * the flame. So it is as square as its box, and low, and that shade falls on the hearthstone.
  */
 function fireBasket(mesh) {
   const next = random(157);
-  const ring = (radius, y, thick) => {
-    lathe(mesh, 'iron', [
-      [radius - thick, y - thick],
-      [radius + thick, y - thick],
-      [radius + thick, y + thick],
-      [radius - thick, y + thick],
-      [radius - thick, y - thick],
-    ], 18);
+  slab(mesh, next, [-0.29, -0.03, -0.29], [0.29, 0.07, 0.29], { bevel: 0.03, chip: 0.05, material: 'worn' });
+  const [half, low, high] = [0.18, 0.13, 0.36];
+  const bar = (min, max) => {
+    stone(mesh, 'iron', { min, max, bevel: 0.004, cells: [1, 1, 1] });
   };
-  const bars = 11;
-  for (let i = 0; i < bars; i++) {
-    const angle = (i / bars) * 2 * Math.PI;
-    const at = (radius, y) => [radius * Math.cos(angle), y, radius * Math.sin(angle)];
-    tube(mesh, 'iron', [at(0.08, 0.17), at(0.17, 0.2), at(0.215, 0.36), at(0.24, 0.55)], 0.012, 5);
+  for (const x of [-half, half]) {
+    for (const z of [-half, half]) {
+      const lean = (next() - 0.5) * 0.02;
+      tube(mesh, 'iron', [[x, 0.05, z], [x, 0.2, z], [x + lean, high + 0.03, z + lean]], [0.017, 0.015, 0.012], 5);
+    }
   }
-  ring(0.175, 0.21, 0.012);
-  ring(0.215, 0.36, 0.013);
-  ring(0.235, 0.5, 0.017);
-  lathe(mesh, 'iron', [[0, 0.165], [0.165, 0.17], [0.165, 0.195], [0, 0.195]], 14);
-  slab(mesh, next, [-0.14, -0.03, -0.14], [0.14, 0.18, 0.14], { bevel: 0.025, chip: 0.05 });
-  for (let i = 0; i < 34; i++) {
-    const y = 0.22 + next() * 0.27;
-    const out = Math.sqrt(next()) * (0.11 + (y - 0.22) * 0.24);
-    const angle = next() * 2 * Math.PI;
-    const size = 0.055 + next() * 0.05;
+  for (const y of [low, 0.24, high - 0.02]) {
+    for (const side of [-half, half]) {
+      bar([-half, y - 0.011, side - 0.008], [half, y + 0.011, side + 0.008]);
+      bar([side - 0.008, y - 0.011, -half], [side + 0.008, y + 0.011, half]);
+    }
+  }
+  for (let i = 1; i < 6; i++) {
+    const at = -half + (i / 6) * 2 * half + (next() - 0.5) * 0.012;
+    for (const side of [-half, half]) {
+      tube(mesh, 'iron', [[at, low, side], [at, 0.24, side], [at, high - 0.02, side]], 0.007, 4);
+      tube(mesh, 'iron', [[side, low, at], [side, 0.24, at], [side, high - 0.02, at]], 0.007, 4);
+    }
+  }
+  bar([-half, low - 0.012, -half], [half, low, half]);
+  for (let i = 0; i < 46; i++) {
+    const size = 0.05 + next() * 0.045;
+    const within = () => (next() * 2 - 1) * (half - size * 0.7);
     const radii = [size * (0.6 + next() * 0.4), size * (0.4 + next() * 0.3), size * 0.65];
-    ellipsoid(mesh, 'coal', [out * Math.cos(angle), y, out * Math.sin(angle)], radii, 5, 3);
+    ellipsoid(mesh, 'coal', [within(), 0.16 + next() * 0.17, within()], radii, 5, 3);
   }
 }
 
@@ -262,8 +265,8 @@ function bier(mesh) {
 }
 
 /**
- * Charred logs laid crosswise, a few planks on them, and the one who burns there. It is low, for its
- * boxes are what shades the floor under the flames.
+ * Charred logs laid crosswise, a few planks on them, and what is left of the one who burns there. Its
+ * boxes are what shades the floor under the flames, so it is low, and narrower the higher it gets.
  */
 function pyreBed(mesh) {
   const next = random(163);
@@ -272,15 +275,19 @@ function pyreBed(mesh) {
     tube(mesh, 'coal', [from, middle, to], [thick, thick * 1.05, thick * 0.9], 9);
   };
   for (const x of [-0.38, 0, 0.37]) log([x, 0.1, -1.02 - next() * 0.06], [x, 0.1, 1.08], 0.1);
-  for (const z of [-0.85, -0.42, 0.03, 0.44, 0.88]) {
+  for (const z of [-0.74, -0.38, 0.0, 0.36, 0.7]) {
     const lean = (next() - 0.5) * 0.12;
-    log([-0.49, 0.27, z - lean], [0.48, 0.27, z + lean], 0.075);
+    log([-0.36, 0.26, z - lean], [0.36, 0.26, z + lean], 0.075);
   }
   for (let i = 0; i < 4; i++) {
-    const x = -0.36 + i * 0.185;
-    timber(mesh, next, [x, 0.345, -0.98 + next() * 0.12], [x + 0.165, 0.38, 0.94 + next() * 0.1]);
+    const x = -0.35 + i * 0.178;
+    timber(mesh, next, [x, 0.335, -0.86 + next() * 0.12], [x + 0.158, 0.37, 0.7 + next() * 0.1]);
   }
-  skeleton(mesh, next, 0.38);
+  skeleton(mesh, next, 0.37, true);
+  for (const side of [-1, 1]) {
+    limb(mesh, [side * 0.1, 0.41, 0.02], [side * 0.15, 0.4, 0.4], 0.02);
+    limb(mesh, [side * 0.2, 0.41, -0.54], [side * 0.27, 0.4, -0.24], 0.016);
+  }
 }
 
 export const FURNITURE = [

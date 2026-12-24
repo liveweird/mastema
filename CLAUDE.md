@@ -104,6 +104,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A browser test that compares pixels around a faded piece turns off fog, bloom and occlusion.
 - Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
 - At most 8 lights cast at once (`render/shadow-budget.ts`). One that has lost its shadow shines through walls, so keep to 8 lit casters within sight.
+- Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the mark of a coal the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them.
+- What burns is drawn with an alpha above 1, so that the grading leaves its colour. Nothing else may write such an alpha.
 - A new effect gets a row with its cost in ADR 0007.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.

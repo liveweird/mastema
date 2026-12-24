@@ -1,7 +1,9 @@
 {
   "id": "bone",
-  "kind": "plain",
-  "colour": [0.46, 0.41, 0.31],
-  "gloss": 0.25,
+  "kind": "textured",
+  "textures": "textures/blocks",
+  "metres": 0.6,
+  "tint": [1, 0.95, 0.8],
+  "normal": 0.5,
   "metalness": 0
 }

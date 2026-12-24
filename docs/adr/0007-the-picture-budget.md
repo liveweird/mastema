@@ -65,6 +65,30 @@ As for ADR 0001: 3 s to warm up, then 10 s, counting the frames that the GPU fin
 
 The limit is met in all four runs at the rate of the screen, and the aim in two of them. The same setup ran 10 to 30 % apart from run to run, so measure again on a quiet machine before spending what is left.
 
+**Soft shadows** came after these tables. They were measured the same day in `?room=catacomb&bench=1&seed=1&width=2560&height=1440`, with a processor load of 5 to 10:
+
+| | Runs | Median | 99th percentile | Longest | Frames the GPU finished in a second |
+|---|---|---|---|---|---|
+| Everything on, at 120 Hz | 2 | 8.3, 8.3 | 10.3, 10.3 | 11.1, 11.4 | 120, 120 |
+| `off=soft`, at 120 Hz | 2 | 8.3, 8.3 | 10.4, 10.3 | 13.1, 11.2 | 120, 120 |
+| Everything on, limit off | 4 | 4, 4.3, 5.8, 6.1 | 7.2, 6.8, 9.6, 11.6 | 10.8 to 15.1 | 232, 223, 169, 153 |
+| `off=soft`, limit off | 4 | 5.7, 4.3, 5.2, 5.4 | 8.3, 5.7, 6.5, 6.8 | 10 to 16.8 | 172, 233, 192, 184 |
+
+At the rate of the screen they cost nothing that can be seen, and the aim is met. With the limit off the runs of one setup differ by more than the two setups do, so the cost is not known better than "about 1 ms or less". On SwiftShader they are dear: 1149 ms a frame against 749 at 640x360, one run each on a busy machine. A later run on a quieter one took 273 ms with them.
+
+All eight runs had the colour of fire (below) in them. They were made before the search for what is in the way also asked in the middle, nine places instead of eight; that was not measured by itself.
+
+**The colour of fire** (`off=fire-colour`) is one more step in the last pass, and it needs an alpha in the picture. So where the grading takes colour away, as in the catacomb, the picture is `RGBA16F` and not `RG11B10F`: 8 bytes a pixel and not 4. By sum, not measured: at 2560x1440 with 4 samples that is 118 MB and not 59, and 29 MB and not 15 for the copy without samples. The smaller pictures of the bloom double too. Same room and size, limit off, soft shadows on, a load of about 4:
+
+| | Runs | Median | 99th percentile | Longest | Frames the GPU finished in a second |
+|---|---|---|---|---|---|
+| Everything on | 3 | 3.9, 5, 5 | 6.8, 7.7, 7.1 | 11.8 to 14.3 | 249, 200, 194 |
+| `off=fire-colour` | 3 | 4.3, 4.7, 4.7 | 7.2, 7.7, 7.5 | 10.3 to 15.9 | 221, 201, 208 |
+
+The time cannot be told from the noise. The price is memory, which a small graphics card may feel.
+
+**Characters that cast shadows** came last. With everything on, them too, the same bench at the rate of the screen (120 Hz), a load of about 5, two runs: median 8.3 and 8.3 ms, 99th percentile 10.4 and 10.5 ms, longest 10.9 and 11 ms, 120 frames finished a second in both. The limit and the aim are met. What their shadows cost by themselves was not measured.
+
 **When a shadow changes hands**, the engine compiles no shader and makes no texture: counted over a walk past eleven torches.
 
 ## The tone curve

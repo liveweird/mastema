@@ -82,7 +82,8 @@ function smoothNormals(positions, indices) {
  * - `faces` lists the faces to build; leave out what nobody can see.
  * - `uv(face)` gives `{ u, v, su, sv }`: the texture place of the face's top left corner, and how
  *   many texture metres one metre of the face takes.
- * - `turn` turns the finished solid about its middle, in degrees.
+ * - `top` names another material for the upper face, where weather and feet have worn the stone.
+ * - `turn` turns the finished solid about its middle, in degrees. It cannot be had with `top`.
  */
 export function stone(mesh, material, options) {
   const { min, max, bevel = 0.02, rough = 0, chip = 0, seed = 1 } = options;
@@ -157,7 +158,8 @@ export function stone(mesh, material, options) {
         indices.push(k, k + 1, k + row + 1, k, k + row + 1, k + row);
       }
     }
-    mesh.add(material, positions, smoothNormals(positions, indices), uvs, indices);
+    const surface = name === '+y' ? (options.top ?? material) : material;
+    mesh.add(surface, positions, smoothNormals(positions, indices), uvs, indices);
   }
   if (options.turn) turnLast(mesh, material, options.faces ?? ALL_FACES, grid, middle, options.turn);
 }

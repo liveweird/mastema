@@ -86,12 +86,14 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 	// Its last licks thin out into the air.
 	let tip: f32 = 1.0 - smoothstep(0.55, 1.1, up);
 
-	// The rim is a deeper colour than the light, and the middle a paler one.
-	let colour: vec3f = input.light.rgb;
-	let rim: vec3f = pow(colour, vec3f(1.25));
-	let heart: vec3f = pow(colour, vec3f(0.8));
-	let fire: vec3f = (rim * body * body * 0.7 + heart * core * core * 1.35) * (0.35 + 1.2 * wild);
-	output.color = shown(fire * foot * tip * input.shape.w);
+	// Fire is hottest inside: from a deep and dim rim over the colour of the light to a small heart
+	// that is paler. Only the heart may be bright, or the curve of the screen turns it all white.
+	let colour: vec3f = input.light.rgb * vec3f(1.0, 1.1, 0.8);
+	let rim: vec3f = pow(colour, vec3f(1.8));
+	let heart: vec3f = pow(colour, vec3f(0.5));
+	let hot: f32 = core * core * core;
+	let fire: vec3f = (rim * body * 0.5 + colour * core * 0.8 + heart * hot * 2.2) * (0.35 + 1.2 * wild);
+	output.color = shownAsFire(fire * foot * tip * input.shape.w);
 	return output;
 }
 `;

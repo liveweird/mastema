@@ -53,17 +53,19 @@ Brightness of three spots on our own stone floor in `?room=bay`, from 0 to 255, 
 
 | Light level | `catacomb` |
 |---|---|
-| 0 | 4 |
-| 0.16 | 13 |
-| 0.5 | 32 |
+| 0 | 3 |
+| 0.16 | 12 |
+| 0.5 | 29 |
 
 The level does not count how squarely light falls on the floor, and the picture does. So a floor far from a low torch looks darker than its level says.
 
 **Three families of colour.** Fire is warm, moonlight is cold, and stone is neither. In `catacomb` three numbers hold them apart:
 
-- `saturation` is low, for a torch turns all stone orange. What gives off its own strong colour, such as a rune, still shows it.
+- `saturation` is low, for a torch turns all stone orange. What gives off its own strong colour, such as a rune, still shows it. Fire gets back most of what this takes from it: what burns is drawn with an alpha above 1 (`render/fire-mark.ts`), and `FIRE_COLOUR` in `render/frame.ts` looks for that. The hotter a flame is, the less it gets back, so its heart is pale and its edge deep. `off=fire-colour` shows fire without it. A bright blade stays pale.
 - The fog's `tint` is a deep blue. It takes the orange out of the haze around a fire, which else lay over the whole room and the dark beyond the walls, and leaves the moonbeams their colour. `localLight` is higher to make up for it.
 - `ambient` leans to blue, so that a dim place is cold and not brown. It must stay almost nothing.
+
+Stones differ by the `tint` of their material: walls lean to blue, piers to grey-yellow, the floor to green. Keep the steps small, for the `saturation` leaves little of them.
 
 Judge a change in `?room=catacomb` with fire, a moonbeam and a dim wall in one picture.
 
@@ -103,6 +105,7 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
 - A box drawn as stone casts its own. A box with the stone `none` has a hidden copy, its **shadow proxy** (`scene/shadow-proxies.ts`), in a layer that the lights see and the camera does not. Every light must have `LIT_LAYERS`, and one that is carried `CARRIED_LAYERS`: the same without the shadows of those who carry a light.
 - A proxy casts by its back faces. The stone that is drawn lies up to 5 cm behind the front of its box, and the front faces would speckle it with shadow.
 - With back faces alone, light runs through a box to the joints on its far side. So a box that its model fills has a core, 15 cm inside it, that casts by its front faces. Say so with `filled` in `content/pieces/`. `tests/pieces-fit.test.ts` holds that nothing to be seen lies in a core, for it would be black beside a torch: a round barrel does not fill its square box, nor does a sarcophagus with its lid askew. On a box without a core, or near an edge, a hairline of light can remain.
+- **Edges are soft** where an atmosphere has a `flameRadius`, the radius in metres of the flame that throws the shadow. An edge is sharp near what throws it and wide far from it. `render/soft-shadows.ts` puts this in place of the engine's widest filter, and the game does not start if the engine's shader is another. `plain` and `calibration` have a radius of 0 and keep the engine's own filter. Only the picture is soft: the light level still counts a light as a point, so the middle of an edge is where the level changes. `off=soft` shows the difference.
 - **At most 8 lights cast at once** (`render/shadow-budget.ts`), for each costs six drawings of the room. The player's own torch comes first, then the nearest. Another takes a shadow over only when it is `swapMargin` nearer: the old shadow fades out in 18 ticks, then the new one comes in. A light that is lit in the middle of a fight has its shadow at once, and the one that it displaces loses its own at once.
 - **A light without its shadow shines through walls.** The picture then shows light where the level is 0. So keep to 8 lit lights that cast within sight of each other.
 - **The shadow texture is divided once,** when the room starts, by how many of its lights can cast: 2 by 2 for up to four, 3 by 3 for more. Left alone, the engine divides it anew when that number changes, and every shadow turns sharper or softer at once.
@@ -137,8 +140,9 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
   - Two boxes of a piece overlap by 5 cm or more, or are at least 5 cm apart. So a bar of the gate ends 5 cm inside the stone above it, and each step of the arch covers a bar's box wholly or stands clear of it.
 - That does not show that a box is full. A solid box over bars or thin parts passes, because something is drawn near each of its sides. Where an opening matters, name points in it under `openings` in the same test.
 - The walls, the niche and the gate share their courses and the stones across their seams, so any of them may stand beside any other. A wall's stones are cut from single blocks of the `blocks` texture: `masonry.mjs` records where they are, so changing that texture means measuring it again.
-- Large smooth stones, such as a lid, take the material `dressed`: the same stone with a flatter normal map. A low light makes the full one look like fur.
-- A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the two boxes of `fire-basket`.
+- Smooth or worn stone takes a material with a flatter normal map, for a low light makes the full one look like fur: `dressed` for lids and slabs, `pier` for piers, `worn` for the broken tops of ruins. A stone's `top` in `shapes.mjs` gives its upper face a material of its own.
+- A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the upper box of `fire-basket`. Its lower box is a slab that reaches into the floor.
+- A square shadow under a fire looks wrong however soft it is. So the basket stands on a wide hearthstone, which its shadow mostly falls on, and `cinders-a` and `cinders-b` lie around the fires. They are only drawn.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.

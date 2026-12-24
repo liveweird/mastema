@@ -91,5 +91,9 @@ export interface Atmosphere {
      * How much nearer than another a light has to be to take its shadow over, in metres.
      */
     swapMargin: number;
+    /**
+     * How large every flame is taken to be where it throws a shadow: its radius, in metres. The larger, the softer an edge far from what throws it. At 0 every edge is sharp.
+     */
+    flameRadius: number;
   };
 }

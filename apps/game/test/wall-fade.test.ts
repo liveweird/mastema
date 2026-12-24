@@ -19,6 +19,8 @@ import { boxesOf } from '../src/world/pieces';
 import { withoutBrains } from './rooms';
 
 const NUMBERS = entry(FEEL, 'standard').view.wallFade;
+/** How much of a piece is gone once it has faded. */
+const LOST = 1 - NUMBERS.opacity;
 /** The middle of the body of a Warrior who stands at the middle of the room. */
 const HIM = { x: 0, y: 0.9, z: 0, radius: 0.4 };
 const { eye: EYE } = cameraAround({ x: 0, y: 0, z: 0 });
@@ -103,10 +105,10 @@ describe('a piece that hides him', () => {
       return last();
     };
 
-    expect(run(1, [HIM])).toBeCloseTo(1 - 0.85 / 12, 9);
-    expect(run(11, [HIM])).toBeCloseTo(0.15, 9);
-    expect(run(20, [HIM])).toBeCloseTo(0.15, 9);
-    expect(run(6, [])).toBeCloseTo(0.575, 9);
+    expect(run(1, [HIM])).toBeCloseTo(1 - LOST / 12, 9);
+    expect(run(11, [HIM])).toBeCloseTo(NUMBERS.opacity, 9);
+    expect(run(20, [HIM])).toBeCloseTo(NUMBERS.opacity, 9);
+    expect(run(6, [])).toBeCloseTo(1 - LOST / 2, 9);
     expect(run(6, [])).toBe(1);
   });
 
@@ -131,13 +133,13 @@ describe('a piece that hides him', () => {
     for (let tick = 0; tick < 12; tick++) fade.step(EYE, [HIM], 1);
 
     fade.draw(1);
-    expect(last()).toBeCloseTo(0.15, 9);
+    expect(last()).toBeCloseTo(NUMBERS.opacity, 9);
     on = false;
     fade.draw(1);
     expect(last()).toBe(1);
     on = true;
     fade.draw(1);
-    expect(last()).toBeCloseTo(0.15, 9);
+    expect(last()).toBeCloseTo(NUMBERS.opacity, 9);
   });
 
   it('draws everything with its faded twin, with all its dots, until it is warm', () => {
@@ -153,7 +155,7 @@ describe('a piece that hides him', () => {
 
     fade.step(EYE, [HIM], 1);
     fade.draw(1);
-    expect(before.last()).toBeCloseTo(1 - 0.85 / 12, 9);
+    expect(before.last()).toBeCloseTo(1 - LOST / 12, 9);
 
     warmed();
     fade.draw(1);
@@ -203,7 +205,7 @@ describe('a piece that hides him', () => {
     fade.draw(0.5);
     fade.draw(0.5);
 
-    expect(drawn).toEqual([expect.closeTo(1 - 0.85 / 24, 9) as number]);
+    expect(drawn).toEqual([expect.closeTo(1 - LOST / 24, 9) as number]);
     expect(other.drawn).toEqual([]);
 
     fade.reset();
@@ -262,7 +264,7 @@ describe('who the walls fade for', () => {
     expect(run(turn('away'))).toBe(1);
     expect(view.live(GOBLIN)).toBe(false);
 
-    expect(run(turn('it'))).toBeCloseTo(0.15, 9);
+    expect(run(turn('it'))).toBeCloseTo(NUMBERS.opacity, 9);
     expect(view.live(GOBLIN)).toBe(true);
 
     expect(run(turn('away'))).toBe(1);
@@ -280,7 +282,7 @@ describe('who the walls fade for', () => {
     expect(view.live(GOBLIN)).toBe(false);
     expect(view.share(GOBLIN, 1)).toBeGreaterThan(0);
     // On that very tick the wall is one step of twelve on its way back.
-    expect(last()).toBeCloseTo(1 - (0.85 * 11) / 12, 9);
+    expect(last()).toBeCloseTo(1 - (LOST * 11) / 12, 9);
   });
 
   it('is whole again in a new fight', () => {

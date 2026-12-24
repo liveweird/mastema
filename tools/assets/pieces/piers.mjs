@@ -11,6 +11,7 @@ function course(mesh, next, half, from, to, split, faces = ['+x', '-x', '+y', '+
   for (let i = 0; i + 1 < sides.length; i++) {
     for (let j = 0; j + 1 < sides.length; j++) {
       block(mesh, [sides[i], from, sides[j]], [sides[i + 1], to, sides[j + 1]], next, {
+        material: 'pier',
         cells: [1, 1, 1],
         chip: 0.035,
         faces,
@@ -43,6 +44,7 @@ function drums(mesh, next, { courses = SHAFT.courses, broken = false } = {}) {
       const max = [half, from + (i + 1) * height - 0.007, high];
       if (i % 2) [min[0], min[2], max[0], max[2]] = [low, -half, high, half];
       block(mesh, min, max, next, {
+        material: 'pier',
         bevel: 0.035,
         chip: 0.035,
         cells: i % 2 ? [1, 1, 2] : [2, 1, 1],
@@ -73,7 +75,7 @@ function rib(mesh, next, [dx, dz], reach) {
     // The last stone is broken: its inner corner stops short of its outer one.
     const short = i === count - 1 ? from + (to - from) * (0.35 + next() * 0.3) : to;
     const outline = [...arc(0.43, from, to).reverse(), ...arc(0.27, from, short)];
-    extrude(part, 'blocks', outline, -0.105, 0.105, { u: 0.2 + next(), v: 0.55 });
+    extrude(part, 'pier', outline, -0.105, 0.105, { u: 0.2 + next(), v: 0.55 });
   }
   place(mesh, part, { y: (Math.atan2(-dz, dx) * 180) / Math.PI }, [0, 0, 0]);
 }
@@ -102,7 +104,7 @@ const pier = (seed, ribs) => (mesh) => {
   base(mesh, next);
   drums(mesh, next);
   capital(mesh, next);
-  block(mesh, [-0.24, 3.59, -0.24], [0.24, 3.76, 0.24], next, { chip: 0.07, cells: [1, 1, 1] });
+  block(mesh, [-0.24, 3.59, -0.24], [0.24, 3.76, 0.24], next, { material: 'pier', chip: 0.07, cells: [1, 1, 1] });
   CORNERS.forEach((corner, i) => rib(mesh, next, corner, ribs[i]));
 };
 
@@ -130,7 +132,7 @@ function springer(mesh, next, turn, reach) {
       at(1.7 + proud, short),
       at(2.05 - proud, to - gap),
     ];
-    extrude(part, 'blocks', outline, -0.19 + next() * 0.02, 0.19 - next() * 0.02, {
+    extrude(part, 'pier', outline, -0.19 + next() * 0.02, 0.19 - next() * 0.02, {
       u: 0.32 + next() * 0.3,
       v: 0.75,
     });
@@ -165,6 +167,7 @@ function fallen(mesh) {
   ];
   for (const { x, half, turn, z } of lengths) {
     block(mesh, [x[0], 0, z - half], [x[1], 2 * half, z + half], next, {
+      material: 'pier',
       bevel: 0.04,
       chip: 0.09,
       rough: 0.025,

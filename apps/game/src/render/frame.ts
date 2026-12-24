@@ -5,6 +5,8 @@ import * as pc from 'playcanvas';
 
 import type { Switch } from '../debug/picture';
 import { BEAM_SHOWS } from './beam';
+import { COAL_MARK } from './fire-mark';
+import { setFlameRadius, SOFT_SHADOWS } from './soft-shadows';
 
 const TONE_MAPPINGS: Readonly<Record<Atmosphere['toneMapping'], number>> = {
   linear: pc.TONEMAP_LINEAR,
@@ -79,7 +81,7 @@ export function atlasSplit(casters: number, most: number): number {
 
 /** Sets up what every light of the scene shares. Call it before the first light is made. */
 export function setUpLighting(
-  { scene }: pc.AppBase,
+  { scene, graphicsDevice }: pc.AppBase,
   { ambient, exposure, shadows }: Atmosphere,
   { atlas, casters, off }: ShadowSetUp,
 ): void {
@@ -87,7 +89,9 @@ export function setUpLighting(
   scene.exposure = exposure;
   scene.clusteredLightingEnabled = true;
   scene.lighting.shadowsEnabled = !off.includes('shadows');
-  scene.lighting.shadowType = pc.SHADOW_PCF3_32F;
+  const soft = shadows.flameRadius > 0 && !off.includes('soft');
+  if (soft) setFlameRadius(graphicsDevice, shadows.flameRadius);
+  scene.lighting.shadowType = soft ? SOFT_SHADOWS : pc.SHADOW_PCF3_32F;
   scene.lighting.shadowAtlasResolution = atlas ?? shadows.atlas;
   scene.lighting.atlasSplit = [atlasSplit(casters, shadows.lights)];
 }
@@ -123,6 +127,21 @@ fn applyDither(color: vec3f, uv: vec2f) -> vec3f {
 `;
 
 /**
+ * Fire keeps its colour where the grading takes most of it from the stone. It is known by its alpha
+ * (fire-mark.ts). The hotter it is, the paler it may turn. Coals keep more than flames: their red
+ * would turn pink.
+ */
+const FIRE_COLOUR = `
+fn applyFireColour(color: vec4f, uv: vec2f) -> vec4f {
+	let fire: f32 = saturate(color.a - 1.0);
+	let coal: f32 = step(${(COAL_MARK / 2).toFixed(1)}, color.a);
+	let light: f32 = dot(color.rgb, vec3f(0.2126, 0.7152, 0.0722));
+	let kept: f32 = 1.0 + fire * mix(2.0, 0.42, smoothstep(0.3, 1.8, light)) + 0.8 * coal;
+	return vec4f(vec3f(light) + (color.rgb - vec3f(light)) * kept, 1.0);
+}
+`;
+
+/**
  * Makes the frame that the camera draws. Returns the door through which the numbers of the
  * atmosphere, as they are then, are set anew, without the effects then switched off.
  */
@@ -149,8 +168,20 @@ export function createFrame(
     slot: pc.COMPOSESLOT_OUTPUT,
     wgsl: DITHER,
   });
+  const fire = new pc.CameraFrameEffect(device, 'fireColour', {
+    slot: pc.COMPOSESLOT_SCENE,
+    wgsl: FIRE_COLOUR,
+  });
+  // The engine's own formats have no alpha to mark fire in.
+  const formats = frame.rendering.renderFormats;
   const set = (left: readonly Switch[]): void => {
     applyAtmosphere(frame, atmosphere, left);
+    // Only a grading that takes colour away has anything to give back.
+    const pale =
+      frame.grading.enabled && atmosphere.saturation < 1 && !left.includes('fire-colour');
+    frame.rendering.renderFormats = pale ? [pc.PIXELFORMAT_RGBA16F] : formats;
+    if (!pale) frame.removeEffect(fire);
+    else if (!frame.getEffect('fireColour')) frame.addEffect(fire);
     if (left.includes('dither')) frame.removeEffect(dither);
     else if (!frame.getEffect('dither')) frame.addEffect(dither);
     frame.update();

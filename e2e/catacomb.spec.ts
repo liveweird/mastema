@@ -25,3 +25,22 @@ test('draws the catacomb as before', async ({ page }) => {
   // Recorded in docs/adr/0003, from this line in the logs of each machine.
   console.log(`catacomb, per frame: ${msPerFrame.toFixed(0)} ms`);
 });
+
+// What each of these shots shows is held by apps/game/test/shots.test.ts. Here it is drawn.
+// `off=soft` saves a third of each frame on SwiftShader. The picture above has the soft shadows.
+for (const [picture, shot] of [
+  // The Warrior hears the goblin and does not see it: a ring where it is, and no figure.
+  ['catacomb-hidden.png', 'catacomb-heard'],
+  // He stands behind a pier, which has faded.
+  ['catacomb-faded.png', 'catacomb-behind-wall'],
+] as const) {
+  test(`draws ${shot} as before`, async ({ page }) => {
+    const game = await openGame(page, `shot=${shot}&width=640&height=360&atlas=2048&off=soft`);
+    await game.evaluate((hook) => hook.frame(hook.tick));
+
+    await expect(page.locator('canvas')).toHaveScreenshot(picture, {
+      threshold: 0.02,
+      maxDiffPixels: 10,
+    });
+  });
+}

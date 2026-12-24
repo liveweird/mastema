@@ -16,5 +16,5 @@
   "saturation": 1,
   "contrast": 1,
   "sky": "blue",
-  "shadows": { "lights": 8, "atlas": 2048.5, "swapMargin": 1.5 }
+  "shadows": { "lights": 8, "atlas": 2048.5, "swapMargin": 1.5, "flameRadius": 0 }
 }

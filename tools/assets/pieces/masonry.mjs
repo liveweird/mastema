@@ -106,6 +106,7 @@ function seamStone(mesh, course, end, length, depth, faces) {
     seed: course,
     open: [end < 0 ? '-x' : '+x'],
     faces: ['+z', '-z', end < 0 ? '-x' : '+x', ...faces],
+    top: 'worn',
     uv,
   });
 }
@@ -117,11 +118,13 @@ function rubbleCore(mesh, next, min, max, faces) {
     const top = max[1] - next() * 0.045;
     block(mesh, [min[0], min[1], cuts[i] + 0.004], [max[0], top, cuts[i + 1] - 0.004], next, {
       faces,
-      cells: [2, 1, 1],
-      rough: 0.02,
-      chip: 0.07,
+      cells: [2, 1, 2],
+      rough: 0.035,
+      chip: 0.08,
       bevel: 0.03,
       even: true,
+      // Light falls along the top of a low wall, and the full relief would draw it as streaks.
+      top: 'worn',
     });
   }
 }
@@ -204,14 +207,18 @@ export function wallCourses(mesh, next, { split, missing = [], proud = 0.02 } = 
   });
 }
 
-/** The mortar behind the joints: the wall itself, a little inside its stones. */
-export function mortar(mesh, min, max) {
+/**
+ * The mortar behind the joints: the wall itself, a little inside its stones. `top` is the material of
+ * its upper face where that shows, or else its stretched texture would be drawn as streaks.
+ */
+export function mortar(mesh, min, max, top) {
   stone(mesh, 'blocks', {
     min,
     max,
     bevel: 0.002,
     cells: [1, 1, 1],
-    uv: () => ({ u: 0.03, v: 0.43, su: 0.5, sv: 0.3 }),
+    top,
+    uv: (face) => ({ u: 0.03, v: 0.43, su: 0.5, sv: top && face === '+y' ? 0.5 : 0.3 }),
   });
 }
 

@@ -1,0 +1,9 @@
+{
+  "id": "pier",
+  "kind": "textured",
+  "textures": "textures/blocks",
+  "metres": 2,
+  "tint": [1, 0.98, 0.92],
+  "normal": 0.4,
+  "metalness": 0
+}
