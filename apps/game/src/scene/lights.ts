@@ -14,6 +14,7 @@ import {
   flameStretch,
   shareOfPlain,
 } from '../render/lights';
+import type { Hands } from '../render/characters/torch';
 import { glowMaterial } from '../render/glow';
 import { plainMaterial } from '../render/materials';
 import { createShadowBudget } from '../render/shadow-budget';
@@ -21,7 +22,7 @@ import { createSpeckView, type SpeckView } from '../render/speck-view';
 import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/specks';
 import { capGeometry } from './cap';
 import { leanOf, type LightLook, type LightPiece, lookOf, type Stuff } from './light-looks';
-import { LIT_LAYERS } from './shadow-proxies';
+import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
 
 type Materials = Readonly<Record<Stuff, pc.StandardMaterial>>;
 
@@ -168,10 +169,14 @@ interface DrawnAt {
   readonly look: LightLook;
   /** The specks of a shaft. */
   readonly dust: number;
-  /** Brings it up to the light, which is drawn at `at`, `seconds` into the fight. */
+  /**
+   * Brings it up to the light, which shines from `at`, `seconds` into the fight. `hand` is where a
+   * hand holds what is drawn of it.
+   */
   readonly follow: (
     now: SimLight,
     at: Place,
+    hand: Place | null,
     seconds: number,
     shadow: number,
     views: Views,
@@ -197,7 +202,7 @@ function addLight(
   const place = new pc.Entity();
   place.addComponent('light', {
     type: engineType(light),
-    layers: LIT_LAYERS,
+    layers: light.carriedBy === null ? LIT_LAYERS : CARRIED_LAYERS,
     shadowBias: 0.2,
     normalOffsetBias: 0.05,
   });
@@ -247,16 +252,18 @@ function addLight(
   return {
     look,
     dust,
-    follow: (now, at, seconds, shadow, views) => {
-      copyLight(now, at, drawn, shadow);
+    follow: (now, light, hand, seconds, shadow, views) => {
+      copyLight(now, light, drawn, shadow);
+      const at = hand ?? light;
       const share = shareOfPlain(now);
       const lit = now.brightness > 0;
       glow(share, lit);
       if (look.pivot !== null) {
-        const lean = leanOf(at.y);
+        const lean = hand ? 0 : leanOf(at.y);
         // Turned about the rag, which stays below the flame: to the side, and up by as much.
         body.setLocalEulerAngles(0, 0, lean);
-        body.setLocalPosition(lean > 0 ? look.pivot : 0, lean > 0 ? look.pivot : 0, 0);
+        const aside = lean > 0 ? look.pivot : 0;
+        body.setPosition(at.x + aside, at.y + aside, at.z);
       }
       if (!lit) return;
       const flames = views.flames;
@@ -277,6 +284,8 @@ export interface LightOptions {
   readonly shadows: Atmosphere['shadows'];
   /** Asked every frame, for the debug panel switches effects while the game runs. */
   readonly isOn: (name: Switch) => boolean;
+  /** Where the characters hold their torches. */
+  readonly hands: Hands;
 }
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
@@ -291,7 +300,7 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn }: LightOptions,
+  { shadows, isOn, hands }: LightOptions,
 ): (part: number) => void {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
@@ -344,7 +353,8 @@ export function buildLights(
       const light = lights[index];
       if (!light) continue;
       duel.lightBetween(index, part, at);
-      all[index]?.follow(light, at, seconds, budget.strengthOf(index), views);
+      const hand = light.carriedBy === null ? null : hands.of(light.carriedBy);
+      all[index]?.follow(light, at, hand, seconds, budget.strengthOf(index), views);
     }
     flames.end();
     specks.end();

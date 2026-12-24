@@ -6,13 +6,16 @@ import * as pc from 'playcanvas';
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
+import { shapesEntity } from './attach';
+import { castShadows } from './casting';
 import { createShown, shownOf } from './clips';
 import type { Figure } from './figures';
 import { createGaits } from './gait';
 import { addEyes, type Glowing } from './glow';
 import type { Fight } from './index';
-import { PALETTE_SIZE, paintPalette } from './palette';
 import { clipsOf, createRig } from './rig';
+import { createDirt, createPaints, type Dirt, type Paints, wornMaterial } from './surfaces';
+import { liftable, liftBy } from './lift';
 
 /** Served by the game itself. */
 const FILES: Record<Look['model'], URL> = {
@@ -34,16 +37,8 @@ interface Gltf {
 interface Model {
   readonly containers: ReadonlyMap<Look['model'], pc.ContainerResource>;
   readonly tracks: ReadonlyMap<string, pc.AnimTrack>;
-}
-
-function paletteTexture(device: pc.GraphicsDevice, { id, palette }: Look): pc.Texture {
-  return new pc.Texture(device, {
-    ...PALETTE_SIZE,
-    name: `palette of ${id}`,
-    format: pc.PIXELFORMAT_SRGBA8,
-    mipmaps: false,
-    levels: [paintPalette(palette)],
-  });
+  readonly paints: Paints;
+  readonly dirt: Dirt;
 }
 
 type File = Look['model'];
@@ -83,7 +78,11 @@ async function build(
   // The body and the clips come from the look's own model alone.
   const own = file === look.model;
   const clips = clipsOf(look);
-  const held = [look.weapon, look.shield].filter((item) => item?.model === file);
+  const held = [look.weapon, look.shield].filter(
+    (item) => item?.model === file && item.shapes.length === 0,
+  );
+  const drawn = (node: Gltf['nodes'][number]): boolean =>
+    own && node.skin !== undefined ? !look.without.includes(node.name ?? '') : shown.has(node.name);
   const shown = new Set([...(own ? look.gear : []), ...held.map((item) => item?.node)]);
   // The engine's hooks for a glTF file. Its types name only `crossOrigin`.
   const hooks = {
@@ -92,7 +91,7 @@ async function build(
       preprocess: (gltf: Gltf) => {
         gltf.animations = gltf.animations.filter(({ name }) => own && clips.has(name));
         for (const node of gltf.nodes) {
-          if (!(own && node.skin !== undefined) && !shown.has(node.name)) delete node.mesh;
+          if (!drawn(node)) delete node.mesh;
         }
       },
     },
@@ -118,9 +117,10 @@ async function build(
 }
 
 /** Loads what a look names, from its own model and from those that its hands take something from. */
-async function loadModel(app: pc.AppBase, look: Look, bytes: Bytes): Promise<Model> {
+async function loadModel(app: pc.AppBase, look: Look, bytes: Bytes, dirt: Dirt): Promise<Model> {
+  const paints = createPaints(app.graphicsDevice, look.id, look.palette);
   const palette = new pc.Asset(`palette of ${look.id}`, 'texture');
-  palette.resource = paletteTexture(app.graphicsDevice, look);
+  palette.resource = paints.colour;
   const files = new Set([look.model, look.weapon.model, look.shield?.model ?? look.model]);
   const containers = new Map(
     await Promise.all(
@@ -132,7 +132,12 @@ async function loadModel(app: pc.AppBase, look: Look, bytes: Bytes): Promise<Mod
   const tracks = containers
     .get(look.model)
     ?.animations.map((each) => each.resource as pc.AnimTrack);
-  return { containers, tracks: new Map(tracks?.map((track) => [track.name, track])) };
+  return {
+    containers,
+    tracks: new Map(tracks?.map((track) => [track.name, track])),
+    paints,
+    dirt,
+  };
 }
 
 /** Loads each look that the room needs. */
@@ -143,9 +148,10 @@ async function loadModels(
   try {
     await startDecoder();
     const bytes = createFetcher();
+    const dirt = createDirt(app.graphicsDevice);
     return new Map(
       await Promise.all(
-        Array.from(looks, async (look) => [look, await loadModel(app, look, bytes)] as const),
+        Array.from(looks, async (look) => [look, await loadModel(app, look, bytes, dirt)] as const),
       ),
     );
   } catch (cause) {
@@ -153,11 +159,14 @@ async function loadModels(
   }
 }
 
-/**
- * Adds a figure to the scene. It casts no shadow: the simulation does not count bodies as blocking
- * light, so a shadow would make the floor look darker than it counts as.
- */
-function addFigure({ app, glow }: Fight, look: Look, model: Model, id: number, own: boolean) {
+/** Adds a figure to the scene. */
+function addFigure(
+  { app, duel, glow, casts, hands }: Fight,
+  look: Look,
+  model: Model,
+  id: number,
+  own: boolean,
+) {
   const root = new pc.Entity(look.id);
   root.tags.add(figureTag(id));
   // The size is on a holder: a model brings a scale of its own.
@@ -173,20 +182,37 @@ function addFigure({ app, glow }: Fight, look: Look, model: Model, id: number, o
   holder.addChild(body);
   app.root.addChild(root);
 
+  for (const { bone, shapes } of look.attached) {
+    const on = body.findByName(bone);
+    if (!on) throw new Error(`The model of '${look.id}' has no bone '${bone}'`);
+    on.addChild(shapesEntity(app.graphicsDevice, `shapes on ${bone}`, shapes, look.palette));
+  }
+
+  /** What each part gives off in a room of exposure 1. */
+  const glows: { readonly material: pc.StandardMaterial; readonly glow: number }[] = [];
+  // The exposure of a room is for its lights: who glows is as faint in every room.
+  const retune = (): void => {
+    const { exposure } = app.scene;
+    for (const { material, glow } of glows) {
+      material.emissiveIntensity = glow / exposure;
+      material.update();
+      const part = glowing.find((each) => each.material === material);
+      if (part) part.glow = glow / exposure;
+    }
+  };
   const materials: pc.StandardMaterial[] = [];
   const glowing: Glowing[] = [];
+  const lifted: pc.StandardMaterial[] = [];
   const paint = (name: keyof typeof GLOW, meshes: readonly pc.MeshInstance[], bright: number) => {
-    const material = meshes[0]?.material?.clone() as pc.StandardMaterial | undefined;
-    if (!material) throw new Error(`The model of '${look.id}' has no ${name}`);
-    material.diffuse = new pc.Color(bright, bright, bright);
-    material.gloss = 0.4;
+    if (meshes.length === 0) throw new Error(`The model of '${look.id}' has no ${name}`);
+    const material = wornMaterial(model.paints, model.dirt, bright);
     const colour = new pc.Color(1, 1, 1);
-    material.emissiveMap = material.diffuseMap;
     material.emissive = colour.clone();
-    material.emissiveIntensity = own ? GLOW[name] : glow * bright;
     if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
-    material.update();
+    glows.push({ material, glow: own ? GLOW[name] : glow * bright });
+    liftable(app.graphicsDevice, material);
     materials.push(material);
+    lifted.push(material);
     for (const mesh of meshes) mesh.material = material;
   };
   const meshesOf = (entity: pc.GraphNode | null): pc.MeshInstance[] =>
@@ -212,6 +238,9 @@ function addFigure({ app, glow }: Fight, look: Look, model: Model, id: number, o
     if (!item) continue;
     const node = item.model === look.model ? body.findByName(item.node) : borrow(item);
     node?.setLocalScale(item.size, item.size, item.size);
+    if (item.shapes.length > 0) {
+      node?.addChild(shapesEntity(app.graphicsDevice, name, item.shapes, look.palette));
+    }
     const meshes = meshesOf(node);
     paint(name, meshes, item.brightness);
     held.push(...meshes);
@@ -221,6 +250,10 @@ function addFigure({ app, glow }: Fight, look: Look, model: Model, id: number, o
     meshesOf(body).filter((mesh) => !held.includes(mesh)),
     1,
   );
+  const carries = duel.sim.lights.some(({ carriedBy }) => carriedBy === id);
+  if (casts) castShadows(meshesOf(body), carries);
+  const holdTorch = carries ? hands.give(id, body, look.torch) : undefined;
+  retune();
   const rig = createRig(body, look, model.tracks);
   const head = body.findByName('head');
   const eyes =
@@ -233,7 +266,10 @@ function addFigure({ app, glow }: Fight, look: Look, model: Model, id: number, o
         )
       : null;
   if (eyes) materials.push(eyes.material);
-  return { root, rig, materials, glowing, eyes };
+  const lift = (level: number): void => {
+    liftBy(lifted, level);
+  };
+  return { root, rig, holdTorch, materials, glowing, eyes, lift, retune };
 }
 
 /** Loads the models and builds a figure for each character of the fight. */

@@ -46,8 +46,8 @@ function hold({ body, weapon, shield }: Held, stats: Character, stance: Stance):
 }
 
 /**
- * Adds a figure to the scene. It casts no shadow: the simulation does not count bodies as blocking
- * light, so a shadow would make the floor look darker than it counts as.
+ * Adds a figure to the scene. Unlike a model it casts no shadow, so a picture with the shapes shows
+ * the floor as bright as the simulation counts it.
  */
 function addFigure({ app, view, glow }: Fight, character: SimCharacter): Figure {
   const own = character.id === view.player;

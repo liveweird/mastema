@@ -1,6 +1,6 @@
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf, type Pose } from '../src/duel';
@@ -25,7 +25,7 @@ class Root extends pc.GraphNode {
 }
 
 /** The fight of a room with a figure of nothing for each of the two. */
-function rig(name: 'duel' | 'practice') {
+function rig(name: 'duel' | 'practice', more: Partial<Figure> = {}) {
   const room = entry(ROOMS, name);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
@@ -35,6 +35,7 @@ function rig(name: 'duel' | 'practice') {
     glowing: [],
     eyes: null,
     hold: () => undefined,
+    ...more,
   }));
   const app = new pc.EventHandler();
   const characters = followFigures(app, duel, view, figures);
@@ -75,6 +76,51 @@ describe('the figures', () => {
     expect(characters.drawn(GOBLIN)).toBeCloseTo(1 / 3, 9);
     expect(characters.placeOf(GOBLIN)).toEqual({ ...duel.sim.characters[GOBLIN]?.position });
     expect(characters.drawn(WARRIOR)).toBe(1);
+  });
+});
+
+describe('the torch of a figure', () => {
+  /** Whether the figures hold theirs, in the order of the calls. */
+  const torches = (name: 'duel' | 'practice') => {
+    const held: boolean[] = [];
+    const holdTorch = (is: boolean) => held.push(is);
+    return { ...rig(name, { holdTorch }), held };
+  };
+
+  it('is in the hand of one who is seen, and not of one who is not', () => {
+    const { characters, rendered, held } = torches('duel');
+    characters.draw(1);
+    // The unseen one is handed to the engine at the place of the player.
+    expect(held).toEqual([true, false]);
+
+    rendered();
+    held.length = 0;
+    characters.draw(1);
+    expect(held).toEqual([true, false]);
+  });
+
+  it('leaves the hand of one who is seen no more, though the figure still fades', () => {
+    const { duel, view, characters, rendered, held } = torches('practice');
+    rendered();
+    for (let i = 0; i < 30; i++) duel.tick();
+    characters.draw(1);
+    expect(held).toEqual([true, true]);
+
+    held.length = 0;
+    vi.spyOn(view, 'live').mockImplementation((id) => id === WARRIOR);
+    characters.draw(1);
+    expect(characters.drawn(GOBLIN)).toBe(1);
+    expect(held).toEqual([true, false]);
+  });
+
+  it('leaves the hand of the dead', () => {
+    const { duel, characters, held } = torches('practice');
+    const warrior = duel.sim.characters[WARRIOR];
+    if (!warrior) throw new Error('There is no Warrior');
+    Object.assign(warrior, { dead: true });
+    duel.tick();
+    characters.draw(1);
+    expect(held[WARRIOR]).toBe(false);
   });
 });
 

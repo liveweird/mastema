@@ -47,14 +47,14 @@ test('shows the knight by his own faint glow in the dark', async ({ page }) => {
   await game.evaluate((hook) => hook.frame(1));
 
   const picture = await page.locator('canvas').screenshot();
-  const [helmet = 0, cape = 0, floor = 255] = await brightness(page, picture, [
-    { x: 0.498, y: 0.415 },
-    { x: 0.51, y: 0.475 },
+  const [helmet = 0, mantle = 0, floor = 255] = await brightness(page, picture, [
+    { x: 0.5, y: 0.4 },
+    { x: 0.494, y: 0.461 },
     { x: 0.56, y: 0.475 },
   ]);
   expect(floor).toBeLessThan(5);
   expect(helmet).toBeGreaterThan(floor + 12);
-  expect(cape).toBeGreaterThan(floor + 3);
+  expect(mantle).toBeGreaterThan(floor + 3);
 });
 
 test('draws shapes when the URL asks for them, and loads no model', async ({ page }) => {

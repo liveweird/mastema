@@ -16,6 +16,9 @@ const WALKING: ReadonlySet<string> = new Set(['root', 'hips', ...LEGS]);
  */
 const SWAY = 0.05;
 
+/** How upright the hips of a falling body are when it begins to lie, and when it does. */
+const LYING = { from: 0.85, whole: 0.5 };
+
 /** How far a sneaking body bends its knees and its back, in degrees. */
 const CROUCH = { knees: 42, back: 26 };
 
@@ -114,15 +117,24 @@ export function createRig(
   const spine = bone('spine');
   const breast = bone('chest');
   const head = bone('head');
+  const nod = (degrees: number) => new pc.Quat().setFromAxisAngle(pc.Vec3.RIGHT, degrees);
   const legsOf = SIDES.map((side) => ({
     upper: bone(`upperleg.${side}`),
     lower: bone(`lowerleg.${side}`),
     foot: bone(`foot.${side}`),
     toes: bone(`toes.${side}`),
   }));
-  head.setLocalScale(look.head, look.head, look.head);
+  const build = look.bones.map(({ bone: name, scale: size, length, lean }) => {
+    if (WALKING.has(name) && lean !== 0) throw new Error(`'${name}' walks, so it cannot lean`);
+    const node = bone(name);
+    node.setLocalScale(size, size, size);
+    return { node, offset: node.getLocalPosition().clone().mulScalar(length), length, lean };
+  });
+  const moved = build.filter(({ length }) => length !== 1);
+  const bowed = build
+    .filter(({ lean }) => lean !== 0)
+    .map(({ node, lean }) => ({ node, lean: nod(lean) }));
 
-  const nod = (degrees: number) => new pc.Quat().setFromAxisAngle(pc.Vec3.RIGHT, degrees);
   const thigh = nod(-CROUCH.knees);
   const shin = nod(2 * CROUCH.knees);
   const bow = nod(CROUCH.back);
@@ -136,6 +148,9 @@ export function createRig(
   const upright = new pc.Quat();
   const turned = new pc.Quat();
   const scale = new pc.Vec3();
+  const up = new pc.Vec3();
+  const reach = new pc.Vec3();
+  const side = new pc.Vec3();
 
   const readPelvis = (): void => {
     pelvis.copy(root.getLocalRotation()).mul(hips.getLocalRotation());
@@ -176,8 +191,24 @@ export function createRig(
     return lowest;
   };
 
+  /** Bends the back of a body as it is built, before the legs walk, so that they leave it so. */
+  const bend = (): void => {
+    for (let i = 0; i < bowed.length; i++) {
+      const joint = bowed[i];
+      if (!joint) continue;
+      joint.node.setLocalRotation(turned.copy(joint.node.getLocalRotation()).mul(joint.lean));
+    }
+  };
+
+  /** Gives the limbs the length that they are built with. */
+  const stretch = (): void => {
+    for (let i = 0; i < moved.length; i++) {
+      const limb = moved[i];
+      if (limb) limb.node.setLocalPosition(limb.offset);
+    }
+  };
+
   const crouch = (): void => {
-    const floor = footing();
     for (let i = 0; i < legsOf.length; i++) {
       const side = legsOf[i];
       if (!side) continue;
@@ -185,15 +216,40 @@ export function createRig(
       side.lower.setLocalRotation(turned.copy(side.lower.getLocalRotation()).mul(shin));
       side.foot.setLocalRotation(turned.copy(side.foot.getLocalRotation()).mul(thigh));
     }
-    // Bent knees lift the feet, so the hips come down until he stands as before.
-    const { x, y, z } = hips.getLocalPosition();
-    const size = model.getWorldTransform().getScale(scale).y;
-    hips.setLocalPosition(x, y - (footing() - floor) / size, z);
     // He bows the way his chest faces, whichever way his hips are turned.
     readPelvis();
     back.copy(bow).mul(pelvis).mul(spine.getLocalRotation());
     setBack(back);
     head.setLocalRotation(turned.copy(lookUp).mul(head.getLocalRotation()));
+  };
+
+  /** Moves the hips up or down until the lower foot is this high: longer legs lift them. */
+  const standAt = (floor: number): void => {
+    const { x, y, z } = hips.getLocalPosition();
+    const size = model.getWorldTransform().getScale(scale).y;
+    hips.setLocalPosition(x, y - (footing() - floor) / size, z);
+  };
+
+  /** Lays a body that has fallen on its back, with its feet still at this height. */
+  const lieDown = (floor: number): void => {
+    hips.getRotation().transformVector(pc.Vec3.UP, up);
+    const lying = pc.math.clamp((LYING.from - up.y) / (LYING.from - LYING.whole), 0, 1);
+    if (lying === 0) return;
+    const { x, y, z } = hips.getLocalPosition();
+    const rests = look.rests / look.scale - root.getLocalPosition().y;
+    hips.setLocalPosition(x, pc.math.lerp(y, rests, lying), z);
+    for (let i = 0; i < legsOf.length; i++) {
+      const leg = legsOf[i];
+      if (!leg) continue;
+      const from = leg.upper.getPosition();
+      const drop = floor - from.y;
+      reach.sub2(leg.toes.getPosition(), from);
+      const long = reach.length();
+      const rise = Math.asin(pc.math.clamp(drop / long, -1, 1)) - Math.asin(reach.y / long);
+      side.cross(reach, pc.Vec3.UP).normalize();
+      turned.setFromAxisAngle(side, rise * pc.math.RAD_TO_DEG);
+      leg.upper.setRotation(turned.mul(leg.upper.getRotation()));
+    }
   };
 
   /** Keeps the body where the simulation has it. */
@@ -207,13 +263,18 @@ export function createRig(
   return {
     pose: ({ clip, time, legsWalk }, { stride, time: strideTime, twist }, sneaking) => {
       whole.get(clip)?.poseAt(time);
+      bend();
       if (stride) {
         const below = legsWalk ? legs.get(stride.clip) : undefined;
         if (below) walkBelow(below, strideTime);
         if (below || clip === stride.clip) twistLegs(twist);
       }
       stayInPlace();
+      const floor = footing();
+      stretch();
       if (sneaking) crouch();
+      standAt(floor);
+      if (clip === look.clips.death.clip) lieDown(footing());
     },
   };
 }

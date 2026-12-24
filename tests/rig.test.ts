@@ -91,9 +91,10 @@ function everything(id: string): Posed[] {
   ];
 }
 
-const yawOf = (node: pc.GraphNode): number => {
-  const ahead = node.getRotation().transformVector(new pc.Vec3(0, 0, 1));
-  return Math.atan2(ahead.x, ahead.z) * pc.math.RAD_TO_DEG;
+/** How far one bone is wrung against the one it hangs on, in degrees. A bent back is not wrung. */
+const wrung = (from: pc.GraphNode, to: pc.GraphNode): number => {
+  const { y, w } = from.getRotation().clone().invert().mul(to.getRotation());
+  return turn(0, 2 * Math.atan2(y, w) * pc.math.RAD_TO_DEG);
 };
 const between = (a: pc.Quat, b: pc.Quat): number =>
   2 *
@@ -177,11 +178,18 @@ describe.each(Object.values(LOOKS))('the skeleton of $id', (look: Look) => {
     }
   });
 
+  it('refuses a leaning leg, for the legs walk', async () => {
+    const { entity, tracks } = await buildBones(look.model);
+    const bones = [{ bone: 'upperleg.l', scale: 1, length: 1, lean: 5 }];
+
+    expect(() => createRig(entity, { ...look, bones }, tracks)).toThrow('cannot lean');
+  });
+
   it('turns no joint of the back far, so that it is not wrung', () => {
     for (const gait of gaits) {
       hold(GUARD, gait);
-      const [hips, spine, chest] = ['hips', 'spine', 'chest'].map((name) => yawOf(bone(name)));
-      const joints = [turn(hips ?? 0, spine ?? 0), turn(spine ?? 0, chest ?? 0)];
+      const [hips, spine, chest] = [bone('hips'), bone('spine'), bone('chest')];
+      const joints = [wrung(hips, spine), wrung(spine, chest)];
       for (const joint of joints) {
         expect(Math.abs(joint), JSON.stringify([gait, joints])).toBeLessThan(45);
       }
@@ -234,6 +242,17 @@ describe.each(Object.values(LOOKS))('the skeleton of $id', (look: Look) => {
     expect(bone('head').getPosition().y).toBeLessThan(tall.y - 0.1);
     expect(between(facing, bone('head').getRotation())).toBeLessThan(5);
     expect(lowest()).toBeCloseTo(floor, 6);
+  });
+
+  // Legs longer than those of the file held it up.
+  it('lies on the floor when it has fallen, with its feet there too', () => {
+    hold(FREE);
+    const feet = () => ['toes.l', 'toes.r'].map((name) => bone(name).getPosition().y * look.scale);
+    const floor = Math.min(...feet());
+    hold({ ...FREE, kind: 'dead', fallen: 70 });
+
+    expect(bone('hips').getPosition().y * look.scale).toBeCloseTo(look.rests, 6);
+    for (const foot of feet()) expect(Math.abs(foot - floor)).toBeLessThan(0.06);
   });
 
   it('holds the same pose again, whatever it did before', () => {

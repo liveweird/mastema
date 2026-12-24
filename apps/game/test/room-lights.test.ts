@@ -1,13 +1,14 @@
 // The lights of a whole room as the engine gets them.
 import type { Room } from '@mastema/contracts';
 import { FakeWorld } from '@mastema/sim/testing';
-import type * as pc from 'playcanvas';
+import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { ATMOSPHERES, entry, PIECES, ROOMS } from '../src/content';
 import type { Switch } from '../src/debug/picture';
 import { createDuel } from '../src/duel';
 import { NUMBERS } from '../src/render/cards';
+import { Hands } from '../src/render/characters/torch';
 import { FADE_TICKS } from '../src/render/shadow-budget';
 import { buildLights } from '../src/scene/lights';
 import { boxesOf } from '../src/world/pieces';
@@ -39,8 +40,10 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
   const app = headlessApp();
   const boxes = boxesOf(room, PIECES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
+  const hands = new Hands();
   const follow = buildLights(app, room, boxes, duel, {
     shadows,
+    hands,
     isOn: (name) => !off.includes(name),
   });
   follow(1);
@@ -51,6 +54,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
       .map(({ castShadows, shadowIntensity }) => (castShadows ? shadowIntensity : 0));
   return {
     app,
+    hands,
     duel,
     follow,
     strengths,
@@ -151,5 +155,40 @@ describe('the lights of a room', () => {
     };
 
     expect(lastCard(false)).toEqual(lastCard(true));
+  });
+
+  it('shine from their place, while a hand holds the torch and its flame', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const { app, duel, hands, follow } = draw([own], ['specks']);
+    const light = app.root.findComponent('light')?.entity;
+    const stick = light?.children[0];
+    /** Where the first tongue burns, over the floor and sideways. */
+    const flame = (): number[] => {
+      const instance = (app.root.findByName('flames') as pc.Entity).render?.meshInstances[0];
+      const numbers = instance?.instancingData?.vertexBuffer?.lock();
+      if (!(numbers instanceof Float32Array)) throw new Error('There are no flames');
+      return [...numbers.slice(0, 3)];
+    };
+    const at = duel.sim.lights[0]?.position ?? { x: NaN, y: NaN, z: NaN };
+    follow(1);
+    const free = flame();
+    expect(stick?.getPosition().x).toBeCloseTo(at.x, 5);
+
+    // A hand half a metre further on.
+    const body = new pc.Entity();
+    body.addChild(new pc.Entity('hand'));
+    body.setLocalPosition(at.x + 0.5, at.y - 0.4, at.z);
+    const hold = hands.give(0, body, { bone: 'hand', at: { x: 0, y: 0, z: 0 }, above: 0.4 });
+    hold(true);
+    follow(1);
+    expect(flame()[0]).toBeCloseTo((free[0] ?? NaN) + 0.5, 5);
+    expect(flame()[1]).toBeCloseTo(free[1] ?? NaN, 5);
+    expect(stick?.getPosition().x).toBeCloseTo(at.x + 0.5, 5);
+    expect(light?.getPosition().x).toBeCloseTo(at.x, 5);
+
+    hold(false);
+    follow(1);
+    expect(flame()).toEqual(free);
+    expect(stick?.getPosition().x).toBeCloseTo(at.x, 5);
   });
 });

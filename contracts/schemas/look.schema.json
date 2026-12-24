@@ -8,11 +8,15 @@
     "id",
     "model",
     "scale",
-    "head",
+    "bones",
+    "rests",
+    "without",
+    "attached",
     "eyes",
     "gear",
     "weapon",
     "shield",
+    "torch",
     "palette",
     "clips",
     "strikes"
@@ -32,11 +36,34 @@
       "minimum": 0.1,
       "maximum": 5
     },
-    "head": {
-      "description": "The size of its head, as a share of what the file has.",
+    "bones": {
+      "description": "The bones that differ from those of the file, so that one skeleton with its clips serves bodies of any build. A bone is named once.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/bone"
+      }
+    },
+    "rests": {
+      "description": "How high its hips are above the floor when it lies dead, in metres, so that its back is on the floor.",
       "type": "number",
-      "minimum": 0.1,
-      "maximum": 3
+      "minimum": 0,
+      "maximum": 1
+    },
+    "without": {
+      "description": "The parts of the body in the file that are left out.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "attached": {
+      "description": "Simple shapes that hang on the bones: ears, a hump, rags. A bone is named once.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/attached"
+      }
     },
     "eyes": {
       "description": "Two eyes that glint in the dark, or null for one whose eyes do not. Lengths are in units of the file, from the bone of the head, which faces along z.",
@@ -71,6 +98,17 @@
       "oneOf": [
         {
           "$ref": "#/definitions/held"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "torch": {
+      "description": "Where it holds the torch that it carries, or null for one who never does. The light itself is where the simulation has it.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/grip"
         },
         {
           "type": "null"
@@ -341,7 +379,7 @@
           "maximum": 10
         },
         "metres": {
-          "description": "How far one round carries the body before the model is scaled, in metres, so that a foot on the floor does not slide.",
+          "description": "How far one round carries the body as it is built, before the model is scaled, in metres, so that a foot on the floor does not slide.",
           "type": "number",
           "minimum": 0.1,
           "maximum": 20
@@ -383,7 +421,7 @@
       "description": "Something a hand holds. Its model may be another than that of the character.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["model", "node", "size", "brightness"],
+      "required": ["model", "node", "size", "brightness", "shapes"],
       "properties": {
         "model": {
           "$ref": "#/definitions/model"
@@ -404,6 +442,13 @@
           "type": "number",
           "minimum": 0,
           "maximum": 5
+        },
+        "shapes": {
+          "description": "What is drawn in place of the mesh of the node, about its origin and in units of the file; none to draw that mesh.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/shape"
+          }
         }
       }
     },
@@ -453,10 +498,10 @@
       "description": "One field of the palette. Its colour runs from the top to the bottom.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["what", "column", "row", "top", "bottom"],
+      "required": ["what", "column", "row", "top", "bottom", "metal", "rough"],
       "properties": {
         "what": {
-          "description": "What it colours, for the reader.",
+          "description": "What it colours, for the reader and for the shapes that take their colour from it.",
           "type": "string",
           "minLength": 1
         },
@@ -493,6 +538,18 @@
             "minimum": 0,
             "maximum": 1
           }
+        },
+        "metal": {
+          "description": "How much it shines as metal does: 0 for cloth, leather and skin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rough": {
+          "description": "How rough it is: 0 is a mirror, 1 is dull.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -500,6 +557,218 @@
       "description": "A model, by its file name in assets/characters.",
       "type": "string",
       "enum": ["knight", "rogue-hooded"]
+    },
+    "bone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bone", "scale", "length", "lean"],
+      "properties": {
+        "bone": {
+          "description": "The bone, as the file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scale": {
+          "description": "The size of the bone and of all that hangs on it, as a share of what it would be.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5
+        },
+        "length": {
+          "description": "How far it is from the bone it hangs on, as a share of what the file has. That makes the limb between them longer and no thicker. 1 for the root and the hips, which the clips move.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5
+        },
+        "lean": {
+          "description": "How far it bows ahead of where a clip has it, about its own side, in degrees. 0 for the root, the hips and the legs, which a walk moves.",
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      }
+    },
+    "attached": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bone", "shapes"],
+      "properties": {
+        "bone": {
+          "description": "The bone that they move with, as the file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "shapes": {
+          "description": "Lengths are in units of the file, from the bone, along its own axes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/shape"
+          }
+        }
+      }
+    },
+    "shape": {
+      "description": "A closed skin drawn over rings, one above the other, each an ellipse with so many corners. A flat one is a blade, an ear or a rag.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "at", "turn", "mirrored", "sides", "sharp", "rings"],
+      "properties": {
+        "what": {
+          "description": "The field of the palette that colours it, by its name. It runs from the last ring to the first.",
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "description": "Where the height 0 of its rings is.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/point"
+            }
+          ]
+        },
+        "turn": {
+          "description": "How it is turned there: about x, then y, then z.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/turn"
+            }
+          ]
+        },
+        "mirrored": {
+          "description": "Whether there is a second one on the other side, with x the other way.",
+          "type": "boolean"
+        },
+        "sides": {
+          "description": "How many corners a ring has. With 4 they lie on its two axes, which gives a blade its ridge.",
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 24
+        },
+        "sharp": {
+          "description": "Whether each face is flat, or all are shaded as one round skin.",
+          "type": "boolean"
+        },
+        "rings": {
+          "description": "From the lowest to the highest, two or more.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ring"
+          }
+        }
+      }
+    },
+    "ring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["up", "x", "z", "wide", "deep"],
+      "properties": {
+        "up": {
+          "description": "How high it is.",
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "x": {
+          "description": "Its middle along x.",
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "z": {
+          "description": "Its middle along z.",
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "wide": {
+          "description": "How wide it is along x; 0 with a depth of 0 is a point.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "deep": {
+          "description": "How deep it is along z.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "grip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bone", "at", "above"],
+      "properties": {
+        "bone": {
+          "description": "The bone that it moves with, as the file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "description": "The hand that is closed round it, from the bone.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/point"
+            }
+          ]
+        },
+        "above": {
+          "description": "How far the flame is above that hand, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": {
+          "description": "Along x, in units of the file.",
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "y": {
+          "description": "Along y, in units of the file.",
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5
+        },
+        "z": {
+          "description": "Along z, in units of the file.",
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": {
+          "description": "About x, in degrees.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "y": {
+          "description": "About y, in degrees.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "z": {
+          "description": "About z, in degrees.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
     }
   }
 }

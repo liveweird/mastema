@@ -209,8 +209,8 @@ async function canvasOf(page: Page, game: JSHandle<DebugHook>): Promise<Buffer> 
 
 test('shows a number of the atmosphere changed in the panel at once', async ({ page }) => {
   const game = await openPanel(page);
-  // The floor in front of the two, lit by the torch.
-  const [spot] = await spotsOf(game, [{ x: 0, y: 0, z: -1.5 }]);
+  // The floor behind the two, lit by the torch. Their own glow stays as it is.
+  const [spot] = await spotsOf(game, [{ x: -0.5, y: 0, z: -2.5 }]);
   if (!spot) throw new Error('It has a place on the screen');
   const [before = 0] = await brightness(page, await canvasOf(page, game), [spot]);
   expect(before).toBeGreaterThan(30);
@@ -222,6 +222,25 @@ test('shows a number of the atmosphere changed in the panel at once', async ({ p
 
   const [after = 0] = await brightness(page, await canvasOf(page, game), [spot]);
   expect(after).toBeLessThan(before / 3);
+});
+
+test('leaves the glow of a figure as it was when the exposure changes', async ({ page }) => {
+  // He stands in the dark, so his own glow is all there is to see.
+  const game = await openPanel(page, 'room=duel&width=640&height=360&paused=1&seed=1');
+  const at = await warriorAt(game);
+  if (!at) throw new Error('He is not there');
+  const chest = await spotsOf(game, [{ ...at, y: 1.2 }]);
+  const [before = 0] = await brightness(page, await canvasOf(page, game), chest);
+  expect(before).toBeGreaterThan(10);
+
+  await open(page, 'atmospheres (at once)', 'plain');
+  const exposure = field(page, 'exposure');
+  await exposure.fill('0.2');
+  await exposure.press('Enter');
+
+  const [after = 0] = await brightness(page, await canvasOf(page, game), chest);
+  expect(after).toBeGreaterThan(before * 0.7);
+  expect(after).toBeLessThan(before * 1.3);
 });
 
 test('switches an effect of the picture off and on again while the game runs', async ({ page }) => {
