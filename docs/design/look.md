@@ -51,11 +51,27 @@ A box with the stone `none` is solid and is not drawn. `stone` says only how a b
 
 ## In PlayCanvas
 
-- Call `pc.meshoptInitialize` with the decoder of the `meshoptimizer` package before loading any model.
+- Call `pc.meshoptInitialize` with the decoder of the `meshoptimizer` package before loading any model. Import the decoder only when a model is needed: it starts WebAssembly at once.
 - Load `colour` with `srgb: true`, the other textures without it, all with repeat.
 - `metres` in a material is how far its textures span. `flags` spans 2 m by choice, to make the stones a little larger: Poly Haven gives its size as 1.8 m.
 - To scale UVs in metres, set every map's tiling to `1 / metres` and its offset to `(0, 1 - 1 / metres)`. The engine counts v from the other end, and without the offset the texture slides off the stones.
 - `arm`: `aoMap` reads `r`; `glossMap` reads `g` with `glossInvert`.
+
+## Characters
+
+`content/looks/` says how each character is drawn with a model: which one, its size, the size of its head, the gear that shows, its colours and its clips. `apps/game/src/render/characters/` does the rest. Add `figures=shapes` to the address for the plain shapes. ADR 0005 tells why both exist.
+
+- **The tick sets the pose.** No clip plays. `clips.ts` turns what a character does into a clip and a time in it, with a hard cut from one clip to the next. The same tick is always the same picture.
+- **A strike** has four times in its clip: `drawn`, where the windup holds; `contact`, on the first tick that can hit; `through`, on the last; and `end`, at the end of the recovery. The weapon leaves `drawn` three ticks before contact.
+- **The simulation alone moves a body.** Clips travel by themselves, on the `root` bone and the `hips`. `rig.ts` keeps both over the simulation's place; the hips may sway 5 cm.
+- **A new blow shows as a new blow:** the clip of a stagger starts again with each.
+- **Feet follow the ground covered** (`gait.ts`). A stride says how many metres one round of its clip goes, before scaling, and which way. What lies between two ways, the legs turn in the hips. The spine and the chest share the turn back, so that the shield stays in front. While he guards or winds up, the legs walk and the rest keeps its pose. Sneaking bends the knees and the back.
+- **Hands** may hold something from another model, for all have the same bones: the goblin's shield is the knight's. It takes the colours of the look that holds it.
+- **Colours.** The texture inside a file is not used. It is a palette of 8 by 4 fields, and a look gives each used field a colour at its top and its bottom. A field left out would be white, and a test fails.
+- **What a figure gives away.** Only the player's own glows, gleams, glints and pales (`glow.ts`). That changes its materials and never swaps them, for the flash of a hit does. An enemy gives off nothing.
+- `tests/characters.test.ts` reads the real files and holds each look to them: clips, times, gear, colours, strides, and that a blow is inside its skill's area at contact.
+
+**A new character:** write its look, then run `make test`. For a new weapon, measure its tip in `tests/characters.test.ts`.
 
 ## Adding an asset
 

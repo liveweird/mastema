@@ -77,6 +77,10 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
 - What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
+- The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
+- A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
+- Only the player's own figure glows, gleams, glints or pales.
+- Import `meshoptimizer` only when a room has something to load with it: it starts WebAssembly at once.
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 

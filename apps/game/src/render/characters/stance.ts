@@ -29,6 +29,10 @@ export interface Posed {
   /** The way a dodge goes, as the body sees it: +x is its left, +z is ahead. */
   alongX: number;
   alongZ: number;
+  /** The tick that the fight is at. */
+  tick: number;
+  /** Since a blow last met the guard it holds, or `null` if none has. */
+  jarred: number | null;
 }
 
 /**
@@ -236,7 +240,7 @@ const LEAP: Motion = {
   }),
 };
 
-/** By the id of the skill. Slice 10 gives each look its clips instead. */
+/** By the id of the skill. A model takes its clips from content/looks instead. */
 export const MOTIONS: Readonly<Record<string, Motion>> = {
   cleave: SWEEP,
   'shield-bash': BASH,
@@ -316,7 +320,7 @@ const DUCKED: Key = key({
 });
 
 /** The guard is up after these many ticks: most of the way on the first. */
-const GUARD_SET = 3;
+export const GUARD_SET = 3;
 /** A dodge goes down over these many ticks. */
 const DUCKING = 4;
 /** How far a dodge tips the body, in degrees, and lowers it, in heights. */
@@ -370,10 +374,10 @@ export function bladeMiddle(
   return out;
 }
 
-const clamp = (value: number): number => Math.min(1, Math.max(0, value));
-const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
+export const clamp = (value: number): number => Math.min(1, Math.max(0, value));
+export const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
 /** Quick away and slow to arrive: a weapon raised and then held. */
-const settle = (share: number): number => 1 - (1 - share) * (1 - share);
+export const settle = (share: number): number => 1 - (1 - share) * (1 - share);
 const smooth = (share: number): number => share * share * (3 - 2 * share);
 
 /** The stance `share` of the way from one key to another, written into `out`. */
@@ -468,6 +472,8 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       break;
     case 'attack':
       attackStance(character, doing, out);
+      // An enemy's blade never gleams: it would show in the dark.
+      if (!doing.own) out.gleam = 0;
       break;
     case 'guard':
       guardStance(character, doing, out);

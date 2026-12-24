@@ -120,4 +120,57 @@ describe('what a character is read to be doing', () => {
 
     expect(read(WARRIOR, 1)).toBe(read(DUMMY, 1));
   });
+
+  it('tells how long ago a blow met the guard, and forgets it with the guard', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    const blocked = (): boolean => duel.sim.events.some((event) => event.kind === 'blocked');
+    // He faces the dummy, which strikes from time to time. An old guard blocks and does not parry.
+    run(duel, 1, guard(true));
+    for (let tick = 0; tick < 600 && !blocked(); tick++) duel.tick();
+    expect(blocked()).toBe(true);
+
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'guard', jarred: 0, tick: duel.sim.tick });
+    run(duel, 5);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'guard', jarred: 5 });
+    run(duel, 2, guard(false));
+    run(duel, 2, guard(true));
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'guard', jarred: null });
+  });
+
+  it('begins a stagger afresh with each blow, and counts it to its end', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel);
+    const blow = (ticks: number) => {
+      const [character] = duel.sim.characters;
+      if (!character) throw new Error('There is no Warrior');
+      return {
+        kind: 'staggered',
+        character: WARRIOR,
+        by: DUMMY,
+        ticks,
+        at: character.position,
+      } as const;
+    };
+    // He walks up to the dummy, whose blows stagger him. A second blow is put in by hand.
+    run(duel, 14, walk(-1, 0));
+    run(duel, 1, walk(0, 0));
+    const struck = () => duel.sim.events.some(({ kind }) => kind === 'staggered');
+    for (let tick = 0; tick < 600 && !struck(); tick++) duel.tick();
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'stagger', elapsed: 0 });
+    const { left } = read(WARRIOR, 1);
+    run(duel, 3);
+    expect(read(WARRIOR, 1)).toMatchObject({ elapsed: 3, left: left - 3 });
+
+    const again = createPosedReader({
+      ...duel,
+      get sim() {
+        return duel.sim;
+      },
+      listen: (listener) => {
+        listener.ticked?.({ ...duel.sim, events: [blow(left)] });
+      },
+    });
+    expect(again(WARRIOR, 1)).toMatchObject({ kind: 'stagger', elapsed: 0, left: left - 3 });
+  });
 });

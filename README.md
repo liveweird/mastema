@@ -48,7 +48,7 @@ The first run downloads a large image and installs the dependencies.
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. Below are your health and energy, and the three skills, the guard and the dodge, with their keys and why one cannot be used.
 
-The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them.
+The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 
 Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, the tick and the time of a frame show in the top left corner.
 

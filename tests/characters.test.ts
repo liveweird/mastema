@@ -1,0 +1,216 @@
+// The looks of the characters against the models that they name. A clip time is a number in
+// content/looks: these tests hold that it shows what it is there for.
+import type { Look, Part, Stride } from '../contracts/src/index.ts';
+import { areaOf, TICKS_PER_SECOND, type SimCharacter } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import * as pc from 'playcanvas';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { entry, LOOKS, ROOMS, SKILLS } from '../apps/game/src/content';
+import { createDuel } from '../apps/game/src/duel';
+import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
+import { createRig, type Rig } from '../apps/game/src/render/characters/rig';
+import type { Posed } from '../apps/game/src/render/characters/stance';
+import { buildBones, readSkeleton, type Skeleton, type Vector } from './skeleton';
+
+const looks = Object.values(LOOKS);
+
+/** The points that a blow is judged by, in the units of the file, from the node that is held. */
+const TIPS: Record<string, Vector> = {
+  '1H_Sword': [0, 1.41, 0],
+  Knife: [0, 0.98, 0],
+};
+
+const FREE: Posed = {
+  kind: 'free',
+  skill: null,
+  elapsed: 0,
+  left: 0,
+  windup: 0,
+  active: 0,
+  recovery: 0,
+  fallen: 0,
+  part: 1,
+  own: true,
+  parrying: false,
+  invulnerable: false,
+  alongX: 0,
+  alongZ: 0,
+  tick: 0,
+  jarred: null,
+};
+
+const partsOf = ({ clips }: Look): Part[] => {
+  const { guard, parry, jarred, flinch, reel, feint, death, dodge } = clips;
+  return [guard, parry, jarred, flinch, reel, feint, death, ...Object.values(dodge)];
+};
+const stridesOf = ({ clips: { sneak, walk, run, left, right } }: Look): Stride[] => [
+  sneak,
+  walk,
+  run,
+  left,
+  right,
+];
+
+const PRACTICE = entry(ROOMS, 'practice');
+const fighters = createDuel({
+  room: PRACTICE,
+  seed: 1,
+  world: new FakeWorld(PRACTICE.boxes),
+}).sim.characters;
+
+describe.each(looks)('the look of $id', (look) => {
+  let model: Skeleton;
+  /** The models that the weapon and the shield are from. */
+  let heldFrom: Skeleton[];
+  let bones: pc.Entity;
+  let rig: Rig;
+  beforeAll(async () => {
+    model = await readSkeleton(look.model);
+    heldFrom = await Promise.all(
+      [look.weapon, look.shield].map((item) => readSkeleton(item?.model ?? look.model)),
+    );
+    const { entity, tracks } = await buildBones(look.model);
+    bones = entity;
+    rig = createRig(entity, look, tracks);
+  });
+
+  it('names clips that the model has, and times within them', () => {
+    for (const { clip, from, to } of partsOf(look)) {
+      expect(to, clip).toBeGreaterThan(from);
+      expect(to, clip).toBeLessThanOrEqual(model.seconds(clip) + 1e-3);
+    }
+    for (const { clip, drawn, contact, through, end } of look.strikes) {
+      expect([drawn, contact, through, end], clip).toEqual(
+        [drawn, contact, through, end].sort((a, b) => a - b),
+      );
+      expect(end, clip).toBeLessThanOrEqual(model.seconds(clip) + 1e-3);
+    }
+    for (const { clip, seconds } of [look.clips.idle, ...stridesOf(look)]) {
+      expect(seconds, clip).toBeCloseTo(model.seconds(clip), 3);
+    }
+  });
+
+  it('names gear that the model has', () => {
+    for (const name of look.gear) expect(model.nodeOf(name).getMesh(), name).not.toBeNull();
+    for (const [i, item] of [look.weapon, look.shield].entries()) {
+      if (!item) continue;
+      const node = heldFrom[i]?.nodeOf(item.node);
+      expect(node?.getMesh(), item.node).toBeTruthy();
+      // One that another model lends goes to the same hand.
+      expect(node?.getParentNode()?.getName()).toBe(i === 0 ? 'handslot.r' : 'handslot.l');
+    }
+  });
+
+  // A guard has to be read from the figure, from above and at the distance of the camera.
+  it('brings a shield in front of the body of whoever can guard', () => {
+    const body = fighters.find(({ stats }) => stats.id === look.id);
+    expect(body?.stats.guard.arc).toBeGreaterThan(0);
+    expect(look.shield).not.toBeNull();
+
+    const stands = { stride: null, time: 0, twist: 0 };
+    const reach = (kind: 'free' | 'guard'): number => {
+      const posed: Posed = { ...FREE, kind, elapsed: 60, own: false };
+      rig.pose(shownOf(look, posed, stands, createShown()), stands, false);
+      return (bones.findByName('handslot.l')?.getPosition().z ?? 0) * look.scale;
+    };
+    expect(reach('guard')).toBeGreaterThan(reach('free') + 0.1);
+  });
+
+  // A field that is left out would be white.
+  it('gives a colour to every field of the palette that is seen, and to no other', () => {
+    const used = model.fields(
+      (node) => node.getSkin() !== null || look.gear.includes(node.getName()),
+    );
+    for (const [i, item] of [look.weapon, look.shield].entries()) {
+      const fields = heldFrom[i]?.fields((node) => node.getName() === item?.node);
+      for (const field of fields ?? []) used.add(field);
+    }
+
+    expect(
+      look.palette.map(({ column, row }) => `${String(column)},${String(row)}`).sort(),
+    ).toEqual([...used].sort());
+  });
+
+  // The game leaves such curves out, for the look sets the size of the head.
+  it('uses no clip that changes the size of a bone', () => {
+    const clips = [...partsOf(look), ...stridesOf(look), ...look.strikes, look.clips.idle];
+    for (const { clip } of clips) expect(model.resizes(clip), clip).toBeLessThan(0.01);
+  });
+
+  it('knows how far and which way each stride goes', () => {
+    for (const { clip, seconds, metres, towards } of stridesOf(look)) {
+      const samples = 400;
+      const tick = seconds / samples;
+      const steps = ['toes.l', 'toes.r'].flatMap((toes) =>
+        Array.from({ length: samples }, (_, i) => {
+          const [from, to] = [model.at(clip, i * tick, toes), model.at(clip, (i + 1) * tick, toes)];
+          return { height: from[1], x: to[0] - from[0], z: to[2] - from[2] };
+        }),
+      );
+      // A foot stands while it is as low as it gets. The body goes the other way from it.
+      const floor = Math.min(...steps.map(({ height }) => height));
+      const standing = steps.filter(({ height }) => height < floor + 0.01);
+      const mean = (axis: 'x' | 'z') =>
+        -standing.reduce((sum, each) => sum + each[axis], 0) / standing.length;
+      const [x, z] = [mean('x') * samples, mean('z') * samples];
+      const went = Math.hypot(x, z);
+      expect(Math.abs(went - metres) / went, `${clip} goes ${String(went)}`).toBeLessThan(0.1);
+      const angle = (Math.atan2(x, z) * 180) / Math.PI;
+      expect(Math.abs(angle - towards), `${clip} goes to ${String(angle)}`).toBeLessThan(6);
+    }
+  });
+
+  describe.each(look.strikes)('$skill', (strike) => {
+    const skill = entry(SKILLS, strike.skill);
+    const [windup = 0, active = 0, recovery = 0] = [skill.windup, skill.active, skill.recovery].map(
+      (seconds) => Math.round(seconds * TICKS_PER_SECOND),
+    );
+    /** Where the blow is after so many ticks, in metres from the feet, with the body facing +z. */
+    const blowAt = (elapsed: number): Vector => {
+      const doing = { windup, active, recovery, elapsed, left: 0, part: 1, skill: strike.skill };
+      const stands = { stride: null, time: 0, twist: 0 };
+      rig.pose(
+        shownOf(look, { ...FREE, ...doing, kind: 'attack' }, stands, createShown()),
+        stands,
+        false,
+      );
+      const shield = strike.skill === 'shield-bash' ? look.shield : null;
+      const held = shield ?? look.weapon;
+      const tip = shield ? ([0, 0, 0] as Vector) : TIPS[held.node];
+      const node = bones.findByName(held.node);
+      if (!tip || !node) throw new Error(`Nobody measured '${held.node}'`);
+      const at = new pc.Vec3(...tip).mulScalar(held.size);
+      const { x, y, z } = node.getWorldTransform().transformPoint(at).mulScalar(look.scale);
+      return [x, y, z];
+    };
+
+    it('is where it can hit, on the first tick on which it can', () => {
+      const body = fighters.find(({ stats }) => stats.id === look.id);
+      if (!body) throw new Error(`${look.id} is not in the practice room`);
+      const ahead: SimCharacter = {
+        ...body,
+        position: { x: 0, y: 0, z: 0 },
+        facing: { x: 0, z: 1 },
+        intent: { ...body.intent, aiming: false },
+      };
+      const area = areaOf(ahead, skill);
+      const [x, , z] = blowAt(windup);
+
+      expect(Math.hypot(x - area.x, z - area.z)).toBeLessThan(area.radius);
+      const angle = Math.abs((Math.atan2(x - area.x, z - area.z) * 180) / Math.PI);
+      if (area.kind === 'cone') expect(angle).toBeLessThan(area.arc / 2);
+    });
+
+    it('is quick when it strikes, and slower before and after', () => {
+      const speeds = Array.from({ length: windup + active + recovery - 1 }, (_, i) => {
+        const [a, b] = [blowAt(i), blowAt(i + 1)];
+        return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      });
+      const fastest = speeds.indexOf(Math.max(...speeds)) + 1;
+
+      expect(fastest).toBeGreaterThan(windup - 3);
+      expect(fastest).toBeLessThan(windup + active);
+    });
+  });
+});

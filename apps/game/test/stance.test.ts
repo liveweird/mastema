@@ -32,6 +32,8 @@ const FREE: Posed = {
   invulnerable: false,
   alongX: 0,
   alongZ: 0,
+  tick: 100,
+  jarred: null,
 };
 
 const ticks = (id: string) => {
@@ -392,6 +394,36 @@ it('writes into what it is given, so that a frame allocates nothing', () => {
   const out = createStance();
 
   expect(stanceOf(warrior, FREE, out)).toBe(out);
+});
+
+// Every figure that is seen may give off a little. Nothing of what it does may show in that.
+describe('what an enemy gives away', () => {
+  const secrets = { parrying: true, invulnerable: true } as const;
+  const doing = [
+    { kind: 'free' },
+    { kind: 'guard', elapsed: 2 },
+    { kind: 'dodge', elapsed: 4, active: 18, recovery: 9, alongZ: 1 },
+    { kind: 'feint', elapsed: 2, left: 8 },
+    { kind: 'stagger', elapsed: 2, left: 8 },
+    ...SKILL_IDS.flatMap((skill) => {
+      const { windup, active, recovery } = ticks(skill);
+      return Array.from({ length: windup + active + recovery }, (_, elapsed) => {
+        return { kind: 'attack', skill, windup, active, recovery, elapsed } as const;
+      });
+    }),
+  ] as const;
+
+  it('is no gleam, no glint and no pale look, whatever it does', () => {
+    for (const each of doing) {
+      const wielding = 'skill' in each ? wielder(each.skill) : goblin;
+      const { gleam, glint, ghost } = stanceOf(
+        wielding,
+        { ...FREE, ...each, ...secrets, own: false },
+        createStance(),
+      );
+      expect([gleam, glint, ghost], JSON.stringify(each)).toEqual([0, 0, 0]);
+    }
+  });
 });
 
 describe('the glow of a weapon', () => {

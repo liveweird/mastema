@@ -69,6 +69,8 @@ const STANDING = {
   invulnerable: false,
   alongX: 0,
   alongZ: 0,
+  tick: 0,
+  jarred: null,
 } as const;
 
 /** A body with a face, a crest that points ahead, a weapon on the right and a shield on the left. */

@@ -138,9 +138,9 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 - The player's own is clear anywhere: bone while it can be taken back, then hot iron with teeth once committed.
 - An enemy's is dried blood, and as strong as the light level half way along its cone, or in the middle of its circle. In the dark there is nothing. It does not change at commitment.
 
-**Bodies.** Each skill has a windup, a blow and a recovery that look unlike each other (`render/characters/stance.ts`), and so do a feint, a stagger and death. A stance does not show commitment either. The player's weapon gleams while it can hit; an enemy's never does, or it would show in the dark.
+**Bodies.** Each skill has a windup, a blow and a recovery that look unlike each other (`content/looks/` for models, `render/characters/stance.ts` for shapes), and so do a feint, a stagger and death. Neither shows commitment. The player's weapon gleams while it can hit; an enemy's never does, or it would show in the dark.
 
-**Guard.** The shield comes forward and tips back, so that it shows from above. In the player's parry window it is pushed further out and glints pale gold. An enemy's guard looks the same in the window and after it: its parry is not announced.
+**Guard.** The shield comes up in front of the body, the Warrior's and the goblin's alike; the shapes tip it back, so that it shows from above. In the player's parry window it is thrust further out and glints pale gold. An enemy's guard looks the same in the window and after it: its parry is not announced.
 
 **Dodge.** The body leans and ducks the way it goes, and rises in the recovery. While no hit can land, the player's own figure turns pale and cold; an enemy's does not.
 

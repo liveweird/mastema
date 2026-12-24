@@ -6,7 +6,7 @@ import { type Action, actionOf, type Sim, type SimCharacter } from '@mastema/sim
 import type { SoundName } from '../audio/sounds';
 
 /** A move in a tick shorter than this, in metres, is standing still. */
-const STILL = 1e-4;
+export const STILL = 1e-4;
 
 const STEPS = {
   sneak: { sound: 'stepSneak', noise: 'sneaking' },

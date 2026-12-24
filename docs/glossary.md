@@ -98,3 +98,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Atmosphere** | What makes the picture of a room beyond its lights, as content: fog, bloom, tone, shadows. |
 | **Occlusion** | The darkening of corners and crevices in the picture. |
 | **Shadow atlas** | The one texture that holds the shadows of every light. |
+| **Look** | How a character is drawn with a model: which model, its size, gear, colours and clips, as content. See [look](design/look.md). |
+| **Clip** | One recorded motion inside a model, such as a swing. The game sets its time from the tick and never plays it. |
+| **Contact time** | The time in a clip at which the blow lands. It falls on the first tick that can hit. |
+| **Stride** | A clip of walking, with how far and which way one round of it goes. |
+| **Palette** | The colours of a model: a field of one shaded colour for each of its materials. |
