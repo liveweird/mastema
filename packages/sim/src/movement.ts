@@ -8,10 +8,8 @@ import { steer, type Steering } from './combat/steering';
 import type { Pace } from './commands';
 import type { RunningSim, SimRules } from './sim';
 import { TICKS_PER_SECOND } from './time';
-import type { SweepHit } from './world-query';
+import { CLEARANCE, type SweepHit } from './world-query';
 
-/** How far a body holds itself from what it meets, in metres, square to the surface. */
-const CLEARANCE = 0.01;
 /** The most sweeps of one move. Each after the first slides along what the one before met. */
 const SWEEPS = 3;
 /** How deep a move must go towards another body to be stopped by it: rounding goes no deeper. */

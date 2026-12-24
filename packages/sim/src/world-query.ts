@@ -34,6 +34,11 @@ export interface SweepHit {
  */
 export const STEP = 0.3;
 
+/**
+ * How far a body holds itself from what it meets as it moves, in metres, square to the surface.
+ */
+export const CLEARANCE = 0.01;
+
 /** What the simulation asks of the world around it. */
 export interface IWorldQuery {
   /** Whether nothing solid stands between the two points. */
@@ -47,4 +52,30 @@ export interface IWorldQuery {
    * starts inside a box gets a fraction of 0 and the shortest level way out, whatever its move.
    */
   sweep(body: Body, from: Point, to: Point, hit: SweepHit): boolean;
+}
+
+/** A place on the floor that a way leads through. */
+export interface Waypoint {
+  x: number;
+  z: number;
+}
+
+/** The most waypoints that one question gives. */
+export const WAYPOINTS = 16;
+
+/** What the simulation asks of the ways through its world. */
+export interface PathQuery {
+  /**
+   * Writes the way for a body of this radius from `from` to `to` into `out`, from its start, and
+   * returns how many waypoints it wrote: at most `WAYPOINTS`, and 0 when there is no way. Points
+   * that `out` already holds are written over. The body stands on the floor, at y = 0: the y of
+   * `from` and `to` counts for nothing.
+   *
+   * The waypoints follow `from` and end at `to`. Where the body cannot stand at `from` or `to`, the
+   * way starts or ends at a free cell of the grid near it instead. A longer way gives its first
+   * `WAYPOINTS`: ask again from the last. So 0 only ever says that there is no way: a body that is
+   * already at the end of one gets 1 waypoint, where it is. A radius that the query was not built
+   * for is an error.
+   */
+  route(radius: number, from: Point, to: Point, out: Waypoint[]): number;
 }

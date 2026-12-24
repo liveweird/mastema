@@ -29,6 +29,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Body** | A character as the world sees it: an upright cylinder with a radius and a height. |
 | **Sweep** | The world query that moves a body level along a straight line, and says how far it got and which way the surface it met faces. |
 | **Step** | 0.3 m, the height a body walks over. Nothing lower stops a sweep. |
+| **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
+| **Route** | The way the path grid gives round walls, as waypoints. |
+| **Waypoint** | A place on the floor that a route leads through. |
 | **Light source** | Anything that gives light: a torch, a brazier, a pyre, a shaft, glowing fungus, a rune. |
 | **Pyre** | A thing that burns where it lies, as a light source. |
 | **Shaft** | Daylight through a hole in the vault, as a light cone. |

@@ -81,7 +81,20 @@ A windup of its own that is not committed can still be dropped for an answer. Ra
 
 ## Finding its way
 
-There is no pathfinding. It goes straight. If a wall is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. That is enough for pillars that stand alone, and not for a maze.
+It goes straight. If a wall is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. That is enough for pillars that stand alone, and not for a maze.
+
+### Ways round walls
+
+No brain asks for these yet. `packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).
+
+- **The grid.** The floor in cells of 0.25 m, one grid for each body radius, built from the boxes of the setup. A cell is free when no box in the body's way comes nearer to its middle than the radius and 5 cm. The grid is no state of a run and is not hashed.
+- **The straight way first.** Where a sweep with 5 cm to spare is clear, the goal is the only waypoint.
+- **The ends.** A place meets the nearest free cell that it can be swept to straight. A place where the body cannot stand meets the nearest free cell of all, pockets left out.
+- **Pockets.** A pocket is a group of free cells that no step leaves, though the body can be swept from it into a larger group. Where the two cells have no way between them, one of the places takes a cell that has, and failing that both take a cell of the largest group, the open floor.
+- **The search.** A* over the cells. A step costs 10, one across 14, and none cuts a corner. The cell that promises the shortest whole way goes first. Ties go by the cost so far, then by the cell number.
+- **Pulled straight.** A waypoint is dropped where the sweep between its neighbours is clear.
+- **Both ways alike.** A way is worked out from the same end whichever way it is asked, so the way back is the same way.
+- **No way** is 0 waypoints: the goal is walled off. A body that is already at the end of a way gets one waypoint, where it is. A way of more than 16 gives its first 16.
 
 ## A personality
 
