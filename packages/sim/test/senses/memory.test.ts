@@ -31,7 +31,7 @@ it('takes the reaction of the personality, and none where it has none', () => {
 });
 
 // Thousands of ticks each: quick alone, and several times slower beside the rest of `make check`.
-it('gives what was noticed `reaction` ticks ago', { timeout: 60_000 }, async () => {
+it('gives what was noticed `reaction` ticks ago', async () => {
   const met = { ticks: 0, changed: 0 };
   await fc.assert(
     fc.property(

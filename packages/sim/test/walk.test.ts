@@ -59,7 +59,7 @@ function length(x: number, z: number): number {
 }
 
 // Thousands of ticks each: quick alone, and several times slower beside the rest of `make check`.
-describe('over random walks', { timeout: 60_000 }, () => {
+describe('over random walks', () => {
   const met: Meetings = noMeetings();
 
   afterAll(() => {

@@ -10,6 +10,7 @@ describe('readOptions', () => {
       hud: true,
       seed: 1,
       room: 'duel',
+      calibration: false,
     });
   });
 
@@ -21,6 +22,7 @@ describe('readOptions', () => {
       hud: false,
       seed: 42,
       room: 'torch-room',
+      calibration: false,
     });
   });
 
@@ -54,6 +56,11 @@ describe('readOptions', () => {
     expect(readOptions('?paused=1&hud=1').hud).toBe(true);
     expect(readOptions('?paused=1&hud=0').hud).toBe(false);
     expect(readOptions('?hud=0').hud).toBe(true);
+  });
+
+  it('draws for measuring only when calibration is 1', () => {
+    expect(readOptions('?calibration=1').calibration).toBe(true);
+    expect(readOptions('?calibration=0').calibration).toBe(false);
   });
 
   it('stays running unless paused is 1', () => {

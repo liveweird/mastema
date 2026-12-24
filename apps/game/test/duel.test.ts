@@ -201,6 +201,61 @@ describe('drawing between ticks', () => {
   });
 });
 
+describe('a carried light', () => {
+  const carrying = {
+    ...room,
+    lights: room.lights.map((light, index) =>
+      index === 0 ? { ...light, mount: 'hand' as const, carriedBy: WARRIOR } : light,
+    ),
+  };
+  const place = () => ({ x: 0, y: 0, z: 0 });
+
+  it('is drawn between two ticks, as its carrier is', () => {
+    const duel = createDuel({ room: carrying, seed: 1, world });
+    duel.play([walkWest]);
+    duel.tick();
+    duel.tick();
+
+    for (const part of [0, 0.25, 0.5, 1]) {
+      const { x, z } = duel.poseBetween(WARRIOR, part, pose());
+      const light = duel.lightBetween(0, part, place());
+      const now = duel.poseBetween(WARRIOR, 1, pose());
+      const lightNow = duel.sim.lights[0]?.position;
+      expect(light.x - x).toBeCloseTo((lightNow?.x ?? 0) - now.x, 9);
+      expect(light.z - z).toBeCloseTo((lightNow?.z ?? 0) - now.z, 9);
+    }
+    expect(duel.lightBetween(0, 0, place()).x).toBeGreaterThan(
+      duel.lightBetween(0, 1, place()).x + 0.04,
+    );
+  });
+
+  it('is after the tick where the simulation has it, to the bit', () => {
+    const duel = createDuel({ room: carrying, seed: 1, world });
+    duel.play([walkWest]);
+    for (let tick = 0; tick < 7; tick++) duel.tick();
+
+    expect(duel.lightBetween(0, 1, place())).toEqual(duel.sim.lights[0]?.position);
+  });
+
+  it('goes back to its carrier with a restart', () => {
+    const duel = createDuel({ room: carrying, seed: 1, world });
+    const start = duel.lightBetween(0, 1, place());
+    duel.play([walkWest]);
+    for (let tick = 0; tick < 30; tick++) duel.tick();
+
+    duel.restart();
+
+    expect(duel.lightBetween(0, 0, place())).toEqual(start);
+  });
+
+  it('leaves the others where they stand', () => {
+    const duel = createDuel({ room: carrying, seed: 1, world });
+    duel.tick();
+
+    expect(duel.lightBetween(1, 0.5, place())).toEqual(room.lights[1]?.position);
+  });
+});
+
 describe('a restart', () => {
   it('builds the same fight again on the same world, and tells the input and the listeners', () => {
     const input = pretendInput();

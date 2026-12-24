@@ -7,6 +7,7 @@ import {
   createSim,
   type IWorldQuery,
   type LightPlacement,
+  type Point,
   type Sim,
   step,
 } from '@mastema/sim';
@@ -76,11 +77,15 @@ export interface DuelListener {
   restarted?(sim: Sim): void;
 }
 
-/** Where a character stands and which way it faces. */
-export interface Pose {
+/** A point that can be written to. */
+export interface Place {
   x: number;
   y: number;
   z: number;
+}
+
+/** Where a character stands and which way it faces. */
+export interface Pose extends Place {
   facingX: number;
   facingZ: number;
 }
@@ -114,6 +119,11 @@ export interface Duel {
    * the last tick, at 0, to where it is now, at 1. Returns `out`.
    */
   poseBetween(id: number, part: number, out: Pose): Pose;
+  /**
+   * The same for a light: a carried one moves as its carrier does, any other stays. `index` is its
+   * place among the lights of the simulation. Writes into `out` and returns it.
+   */
+  lightBetween(index: number, part: number, out: Place): Place;
 }
 
 export interface DuelOptions {
@@ -124,7 +134,23 @@ export interface DuelOptions {
   readonly input?: CommandSource | undefined;
 }
 
-function record(sim: Sim, poses: Pose[]): void {
+/** Where everything was before the last tick. The simulation moves things in place. */
+interface Before {
+  /** By id. */
+  readonly poses: Pose[];
+  /** In the order of the lights. */
+  readonly lights: Place[];
+}
+
+function record(sim: Sim, { poses, lights }: Before): void {
+  for (let index = 0; index < sim.lights.length; index++) {
+    const at = sim.lights[index]?.position;
+    if (!at) continue;
+    const place = (lights[index] ??= { x: 0, y: 0, z: 0 });
+    place.x = at.x;
+    place.y = at.y;
+    place.z = at.z;
+  }
   for (const { id, position, facing } of sim.characters) {
     const pose = (poses[id] ??= { x: 0, y: 0, z: 0, facingX: 0, facingZ: 0 });
     pose.x = position.x;
@@ -135,11 +161,18 @@ function record(sim: Sim, poses: Pose[]): void {
   }
 }
 
+/** Writes the point `part` of the way between two. At 1 it is `to`, bit for bit. */
+function between(from: Point, to: Point, part: number, out: Place): void {
+  const rest = 1 - part;
+  out.x = from.x * rest + to.x * part;
+  out.y = from.y * rest + to.y * part;
+  out.z = from.z * rest + to.z * part;
+}
+
 export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
   let runningSeed = seed;
   let sim = createFight(room, runningSeed, world);
-  // The simulation changes its characters in place, so where they were is kept here.
-  const before: Pose[] = [];
+  const before: Before = { poses: [], lights: [] };
   record(sim, before);
   const listeners: DuelListener[] = [];
   const played: Command[] = [];
@@ -202,21 +235,25 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
       listeners.push(listener);
     },
     poseBetween: (id, part, out) => {
-      const from = before[id];
+      const from = before.poses[id];
       const to = sim.characters[id];
       if (!from || !to) throw new Error(`There is no character ${String(id)}`);
       const { position, facing } = to;
-      // Written so that 1 gives where it is now, bit for bit.
+      between(from, position, part, out);
       const rest = 1 - part;
-      out.x = from.x * rest + position.x * part;
-      out.y = from.y * rest + position.y * part;
-      out.z = from.z * rest + position.z * part;
       // Nothing turns half a circle in one tick, so the two never cancel out.
       const x = from.facingX * rest + facing.x * part;
       const z = from.facingZ * rest + facing.z * part;
       const length = Math.hypot(x, z);
       out.facingX = x / length;
       out.facingZ = z / length;
+      return out;
+    },
+    lightBetween: (index, part, out) => {
+      const from = before.lights[index];
+      const to = sim.lights[index];
+      if (!from || !to) throw new Error(`There is no light ${String(index)}`);
+      between(from, to.position, part, out);
       return out;
     },
   };
