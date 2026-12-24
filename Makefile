@@ -19,11 +19,15 @@ build: ## Build the game into apps/game/dist
 check: ## Run every check, in parallel, in the container
 	$(RUN) npm run check
 
+.PHONY: check-no-browser
+check-no-browser: ## Run every check but the browser tests
+	$(RUN) npx run-p --aggregate-output --continue-on-error 'check:!(e2e)'
+
 test: ## Run the unit tests
 	$(RUN) npm test
 
-e2e: ## Build the game and run the browser tests
-	$(RUN) npm run check:e2e
+e2e: ## Build the game and run the browser tests, or some: make e2e ARGS=e2e/duel.spec.ts
+	$(RUN) npm run check:e2e -- $(ARGS)
 
 # One picture at a time, so that no other is redrawn by accident.
 .PHONY: e2e-update
