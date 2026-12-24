@@ -76,7 +76,6 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
-- A character without a look of its own borrows one in `render/characters/stand-ins.ts`.
 - What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.
 - The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf`, and passes an `out` object where there is one.

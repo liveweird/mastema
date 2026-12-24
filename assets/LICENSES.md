@@ -6,6 +6,7 @@ Written by `make assets`. Do not edit it.
 
 | File | Source | Author | Version or commit | Licence | SHA-256 |
 |---|---|---|---|---|---|
+| characters/barbarian.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | 4536a54a231e6b6ab6d27e2e7ba65f2ef5d27590d71f6470fae7f008eb6906fd |
 | characters/knight.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | 9794d71ff8bf2a90d218d8c1dfabf38b0ec8cbed736158a66d5887a6bc168712 |
 | characters/rogue-hooded.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | d0939ffd0daed6408bc77098be38bab9c13ed868f18d97fd91a2fdd68814ecda |
 | pieces/bier.glb | tools/assets/pieces | Mastema | this repository | MIT | 0124371370ca05802ac3ee8c1a8ad71d79e1bee7745dafaef5c84e42f568e371 |
@@ -90,4 +91,5 @@ Written by `make assets`. Do not edit it.
 | kaykit-dungeon | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt | CC0-1.0 | c5f17abf619731f57f6bbff450f6484214605c13aa96bb75bbcfc70930941ff7 |
 | kaykit-adventurers | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb | CC0-1.0 | 60428e3abc09ba83e595d256e3af8c5c976b46cdae599f0802fc82b4a3445168 |
 | kaykit-adventurers | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Rogue_Hooded.glb | CC0-1.0 | 93e6e25213009952276d9cf34f5d96a243767334c66f280db0433ddfabb91545 |
+| kaykit-adventurers | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Barbarian.glb | CC0-1.0 | cefc311a0e10c7858b6141f5ada7e33268727564fb8ac1347aab97d000669cc6 |
 | kaykit-adventurers | https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt | CC0-1.0 | ae322141814056dda0deea7540d74c41d87aee1da319977cd1bd84ee5a923629 |

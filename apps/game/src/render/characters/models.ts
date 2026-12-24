@@ -4,6 +4,7 @@ import type { Held, Look } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
 import { startDecoder } from '../../assets';
+import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
 import { shapesEntity } from './attach';
 import { castShadows } from './casting';
@@ -12,7 +13,6 @@ import type { Figure } from './figures';
 import { createGaits } from './gait';
 import { addEyes, type Glowing } from './glow';
 import type { Fight } from './index';
-import { lookOf } from './look-of';
 import { clipsOf, createRig } from './rig';
 import { createDirt, createPaints, type Dirt, type Paints, wornMaterial } from './surfaces';
 import { liftable, liftBy } from './lift';
@@ -21,6 +21,7 @@ import { liftable, liftBy } from './lift';
 const FILES: Record<Look['model'], URL> = {
   knight: new URL('../../../../../assets/characters/knight.glb', import.meta.url),
   'rogue-hooded': new URL('../../../../../assets/characters/rogue-hooded.glb', import.meta.url),
+  barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
 };
 
 /** How much of its colours each part of the player's own figure gives off. */
@@ -276,12 +277,7 @@ function addFigure(
 export async function buildModels(fight: Fight): Promise<Figure[]> {
   const { app, duel, view } = fight;
   // Those of one kind share one look, and so its model.
-  const byId = new Map<string, Look>();
-  const looks = duel.sim.characters.map(({ stats }) => {
-    const look = byId.get(stats.id) ?? lookOf(stats);
-    byId.set(stats.id, look);
-    return look;
-  });
+  const looks = duel.sim.characters.map(({ stats }) => entry(LOOKS, stats.id));
   if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
   const gaitOf = createGaits(duel, looks, view.live);

@@ -4,7 +4,6 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { STAND_INS } from '../../apps/game/src/render/characters/stand-ins';
 import type {
   Ammunition,
   Character,
@@ -53,23 +52,12 @@ function lightProblems(
   return problems;
 }
 
-/**
- * Where the looks and the characters do not go together: each has the other, with all its skills.
- * A character in `standIns` borrows the look that it names and has none of its own.
- */
-function lookProblems(files: Content, standIns: Readonly<Record<string, string>>): string[] {
+/** Where the looks and the characters do not go together: each has the other, with all its skills. */
+function lookProblems(files: Content): string[] {
   const looks = (files['looks'] ?? {}) as Record<string, Look>;
   const characters = (files['characters'] ?? {}) as Record<string, Character>;
   const problems: string[] = [];
-  for (const [name, lender] of Object.entries(standIns)) {
-    const where = `characters/${name}.json`;
-    if (!Object.hasOwn(characters, name))
-      problems.push(`${where}: borrows a look but is not there`);
-    if (!Object.hasOwn(looks, lender)) problems.push(`${where}: no look '${lender}' to borrow`);
-    if (Object.hasOwn(looks, name)) problems.push(`looks/${name}.json: its character borrows one`);
-  }
   for (const [name, { skills }] of Object.entries(characters)) {
-    if (Object.hasOwn(standIns, name)) continue;
     const strikes = Object.hasOwn(looks, name) ? looks[name]?.strikes : undefined;
     if (!strikes) {
       problems.push(`characters/${name}.json: has no look`);
@@ -178,7 +166,7 @@ describe('the names in content', () => {
   it('all stand for something, and every file is named after its id', async () => {
     const files = await readContent();
 
-    expect([...referenceProblems(files), ...lookProblems(files, STAND_INS)]).toEqual([]);
+    expect([...referenceProblems(files), ...lookProblems(files)]).toEqual([]);
   });
 
   it('would be caught standing for nothing', () => {
@@ -229,19 +217,6 @@ describe('the names in content', () => {
     ]);
   });
 
-  it('would be caught borrowing a look that does not serve', () => {
-    const broken: Content = {
-      characters: { rat: { id: 'rat', skills: [] } },
-      looks: { rat: { id: 'rat', strikes: [] } },
-    };
-
-    expect(lookProblems(broken, { rat: 'dog', cat: 'rat' })).toEqual([
-      "characters/rat.json: no look 'dog' to borrow",
-      'looks/rat.json: its character borrows one',
-      'characters/cat.json: borrows a look but is not there',
-    ]);
-  });
-
   it('would be caught without a look, and with one that does not fit', () => {
     const broken: Content = {
       characters: {
@@ -254,7 +229,7 @@ describe('the names in content', () => {
       },
     };
 
-    expect(lookProblems(broken, {})).toEqual([
+    expect(lookProblems(broken)).toEqual([
       'characters/cat.json: has no look',
       "looks/rat.json: has no clip for 'claw'",
       "looks/rat.json: 'sting' is not its skill",

@@ -1,0 +1,62 @@
+{
+  "id": "line-up",
+  "room": "torch-room",
+  "timeOut": 90,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": -3.2,
+        "y": 0,
+        "z": 2.9
+      },
+      "facing": 350
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -2.0,
+        "y": 0,
+        "z": 1.7
+      },
+      "facing": 55
+    },
+    {
+      "character": "goblin-archer",
+      "control": "brain",
+      "personality": "goblin-archer",
+      "position": {
+        "x": -0.8,
+        "y": 0,
+        "z": 0.5
+      },
+      "facing": 55
+    },
+    {
+      "character": "orc-warrior",
+      "control": "brain",
+      "personality": "orc-warrior",
+      "position": {
+        "x": 1.7,
+        "y": 0,
+        "z": -2.0
+      },
+      "facing": 55
+    },
+    {
+      "character": "orc-brute",
+      "control": "brain",
+      "personality": "orc-brute",
+      "position": {
+        "x": 3.6,
+        "y": 0,
+        "z": -3.9
+      },
+      "facing": 55
+    }
+  ]
+}

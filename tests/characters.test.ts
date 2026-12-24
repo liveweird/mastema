@@ -6,10 +6,10 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { entry, LOOKS, ROOMS, SKILLS } from '../apps/game/src/content';
+import { CHARACTERS, entry, LOOKS, ROOMS, SKILLS } from '../apps/game/src/content';
 import { createDuel } from '../apps/game/src/duel';
 import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
-import { createRig, type Rig } from '../apps/game/src/render/characters/rig';
+import { clipsOf, createRig, type Rig } from '../apps/game/src/render/characters/rig';
 import type { Posed } from '../apps/game/src/render/characters/stance';
 import { buildBones, readSkeleton, type Skeleton, type Vector } from './skeleton';
 
@@ -49,7 +49,9 @@ const FREE: Posed = {
 
 const partsOf = ({ clips }: Look): Part[] => {
   const { guard, parry, jarred, flinch, reel, feint, death, dodge } = clips;
-  return [guard, parry, jarred, flinch, reel, feint, death, ...Object.values(dodge)];
+  const { interact, pickUp, throw: thrown } = clips;
+  const acts = [interact, pickUp, thrown];
+  return [guard, parry, jarred, flinch, reel, feint, death, ...acts, ...Object.values(dodge)];
 };
 const stridesOf = ({ clips: { sneak, walk, run, left, right } }: Look): Stride[] => [
   sneak,
@@ -128,6 +130,11 @@ describe.each(looks)('the look of $id', (look) => {
     }
   });
 
+  it('has the 41 bones, and every clip that it names', () => {
+    expect(model.bones).toBe(41);
+    for (const clip of clipsOf(look)) expect(model.seconds(clip), clip).toBeGreaterThan(0);
+  });
+
   it('names gear that the model has', () => {
     for (const name of look.gear) expect(model.nodeOf(name).getMesh(), name).not.toBeNull();
     for (const [i, item] of [look.weapon, look.shield].entries()) {
@@ -140,11 +147,7 @@ describe.each(looks)('the look of $id', (look) => {
   });
 
   // A guard has to be read from the figure, from above and at the distance of the camera.
-  it('brings a shield in front of the body of whoever can guard', () => {
-    const body = fighters.find(({ stats }) => stats.id === look.id);
-    expect(body?.stats.guard.arc).toBeGreaterThan(0);
-    expect(look.shield).not.toBeNull();
-
+  it('brings its left hand in front of the body when it guards, with a shield or without', () => {
     const stands = { stride: null, time: 0, twist: 0 };
     const reach = (kind: 'free' | 'guard'): number => {
       const posed: Posed = { ...FREE, kind, elapsed: 60, own: false };
@@ -224,19 +227,17 @@ describe.each(looks)('the look of $id', (look) => {
   });
 
   it('holds a shield exactly when its character has one', () => {
-    const body = fighters.find(({ stats }) => stats.id === look.id);
-
-    expect(look.shield !== null).toBe(body?.stats.shield);
+    expect(look.shield !== null).toBe(entry(CHARACTERS, look.id).shield);
   });
 
   // The simulation counts its body to this height. Ears may stand higher, as a crest would.
   it('is as tall as its body when it stands', () => {
-    const body = fighters.find(({ stats }) => stats.id === look.id);
+    const body = entry(CHARACTERS, look.id);
     const stands = { stride: null, time: 0, twist: 0 };
     rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
     const top = topOf(bones, look, model) * look.scale;
 
-    expect(Math.abs(top - (body?.stats.height ?? 0)), `${String(top)} m`).toBeLessThan(0.05);
+    expect(Math.abs(top - body.height), `${String(top)} m`).toBeLessThan(0.05);
   });
 
   describe.each(look.strikes)('$skill', (strike) => {
@@ -253,7 +254,7 @@ describe.each(looks)('the look of $id', (look) => {
         stands,
         false,
       );
-      const shield = strike.skill === 'shield-bash' ? look.shield : null;
+      const shield = skill.needsShield ? look.shield : null;
       const held = shield ?? look.weapon;
       const tip = shield ? ([0, 0, 0] as Vector) : tipOf(held);
       const node = bones.findByName(held.node);
@@ -263,9 +264,12 @@ describe.each(looks)('the look of $id', (look) => {
       return [x, y, z];
     };
 
-    it('is where it can hit, on the first tick on which it can', () => {
-      const body = fighters.find(({ stats }) => stats.id === look.id);
-      if (!body) throw new Error(`${look.id} is not in the practice room`);
+    // A blow of the hand has a place where it hits. A shot, a call and what is done to oneself do not.
+    const reaches = skill.aim.kind !== 'line' && skill.aim.kind !== 'self';
+
+    it.skipIf(!reaches)('is where it can hit, on the first tick on which it can', () => {
+      const body = fighters[0];
+      if (!body) throw new Error('The practice room is empty');
       const ahead: SimCharacter = {
         ...body,
         position: { x: 0, y: 0, z: 0 },
@@ -280,7 +284,7 @@ describe.each(looks)('the look of $id', (look) => {
       if (area.kind === 'cone') expect(angle).toBeLessThan(area.arc / 2);
     });
 
-    it('is quick when it strikes, and slower before and after', () => {
+    it.skipIf(!reaches)('is quick when it strikes, and slower before and after', () => {
       const speeds = Array.from({ length: windup + active + recovery - 1 }, (_, i) => {
         const [a, b] = [blowAt(i), blowAt(i + 1)];
         return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

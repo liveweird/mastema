@@ -137,6 +137,21 @@
       "from": 0.03,
       "to": 0.2
     },
+    "interact": {
+      "clip": "Interact",
+      "from": 0.1,
+      "to": 1
+    },
+    "pickUp": {
+      "clip": "PickUp",
+      "from": 0.1,
+      "to": 1
+    },
+    "throw": {
+      "clip": "Throw",
+      "from": 0.1,
+      "to": 1
+    },
     "dodge": {
       "ahead": {
         "clip": "Dodge_Forward",

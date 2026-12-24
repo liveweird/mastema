@@ -141,7 +141,10 @@
         "reel",
         "feint",
         "death",
-        "dodge"
+        "dodge",
+        "interact",
+        "pickUp",
+        "throw"
       ],
       "properties": {
         "idle": {
@@ -242,6 +245,30 @@
         },
         "death": {
           "description": "Falling. The end is held.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "interact": {
+          "description": "Putting out or lighting a fire.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "pickUp": {
+          "description": "Taking something up from the floor.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "throw": {
+          "description": "Throwing what it holds.",
           "allOf": [
             {
               "$ref": "#/definitions/part"
@@ -556,7 +583,7 @@
     "model": {
       "description": "A model, by its file name in assets/characters.",
       "type": "string",
-      "enum": ["knight", "rogue-hooded"]
+      "enum": ["knight", "rogue-hooded", "barbarian"]
     },
     "bone": {
       "type": "object",

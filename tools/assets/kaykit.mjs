@@ -20,6 +20,7 @@ export const PROPS = [
 export const CHARACTERS = [
   { key: 'knight', id: 'knight' },
   { key: 'rogue-hooded', id: 'rogue-hooded' },
+  { key: 'barbarian', id: 'barbarian' },
 ];
 
 /** The atlas inside a prop, and the prop without it: its material is then content, `props`. */
