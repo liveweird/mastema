@@ -22,10 +22,12 @@ const SOURCE: LightSource = {
   brightness: 1,
   reach: 7,
   flicker: { amount: 0, perSecond: 0 },
-  canBePutOut: true,
   castsShadows: false,
   shape: { kind: 'point' },
   drawnAs: 'flame',
+  putOut: null,
+  kindle: null,
+  burns: null,
 };
 const TORCH = entry(LIGHT_SOURCES, 'torch').colour;
 

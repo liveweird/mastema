@@ -22,7 +22,11 @@ import {
 } from './fixtures';
 
 /** A goblin that neither sees nor hears. */
-const NUMB = { ...GOBLIN, hearing: 0, sight: { cone: 0, lit: 0, dark: 0, around: 0 } };
+const NUMB = {
+  ...GOBLIN,
+  hearing: 0,
+  sight: { cone: 0, lit: 0, dark: 0, around: 0, flame: 0, readsLate: 0 },
+};
 
 const knows = (sim: Sim, observer: number, other: number) =>
   describeSenses(sim, observer).others[other];

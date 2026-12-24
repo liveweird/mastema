@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS, entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
 import { createFight, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
+import { runBatch, withBot } from './difficulty/batch';
 import { KINDS, ONE_GOBLIN, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
 
 /** Nearer than this, the middles of two who start a fight may not be, in metres. */
@@ -33,7 +34,12 @@ function start(fight: Fight): void {
 }
 
 it('has fights', () => {
-  expect(Object.keys(FIGHTS).sort()).toEqual(['three-skirmishers', 'two-skirmishers']);
+  expect(Object.keys(FIGHTS).sort()).toEqual([
+    'orc-brute',
+    'orc-warrior',
+    'three-skirmishers',
+    'two-skirmishers',
+  ]);
 });
 
 describe.each(Object.values(FIGHTS))('the fight $id', (fight) => {
@@ -96,6 +102,23 @@ describe('a fight that is wrong', () => {
     expect(() => {
       start(moved(-2, 3));
     }).toThrow('has no room to start');
+  });
+});
+
+// Their own rules are not written yet. Until then an orc fights as anyone does.
+describe.each(['orc-warrior', 'orc-brute'])('the fight %s, by the rules of today', (id) => {
+  const fight = entry(FIGHTS, id);
+
+  it('is fought to its end, the orc striking and never roaring', async () => {
+    const timeOut = secondsToTicks(fight.timeOut);
+
+    const records = await runBatch(withBot(roomOf(fight)), { from: 1, to: 10 }, { timeOut });
+
+    expect(records.filter(({ timedOut }) => timedOut)).toEqual([]);
+    const skills = records.flatMap(({ deeds }) => Object.entries(deeds[1]?.skills ?? {}));
+    expect(skills.reduce((sum, [, { hits }]) => sum + hits, 0)).toBeGreaterThan(0);
+    const roars = skills.filter(([skill, { uses }]) => skill === 'orc-roar' && uses > 0);
+    expect(roars).toEqual([]);
   });
 });
 

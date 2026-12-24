@@ -164,14 +164,20 @@ function metBy(view: View, { doing }: Mind): 'body' | 'guard' | 'broken' {
   return action === 'stagger' ? 'broken' : 'guard';
 }
 
+/** Its blow at a place among its skills. */
+function blowAt({ own }: View, place: number): Move | undefined {
+  for (const move of own.moves) if (move.place === place) return move;
+  return undefined;
+}
+
 /**
  * For how long a stagger that it has seen will last. One that its own blow made on a body lasts as
  * long as the skill says; one that a guard made, its own or the enemy's, is a long one.
  */
 function staggerOf(view: View, mind: Mind): number {
-  const { own, lore, seenAt } = view;
+  const { lore, seenAt } = view;
   const onBody = mind.struckAt === seenAt && metBy(view, mind) === 'body';
-  return (onBody ? own.moves[mind.used]?.stagger : undefined) ?? lore.longStagger;
+  return (onBody ? blowAt(view, mind.used)?.stagger : undefined) ?? lore.longStagger;
 }
 
 export function foil(mind: Mind, times: number, tick: number): void {

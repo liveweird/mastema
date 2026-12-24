@@ -47,7 +47,9 @@ const character = (game: JSHandle<DebugHook>, id: number) =>
 const deeds = (game: JSHandle<DebugHook>, id: number) =>
   game.evaluate((hook, id) => {
     return hook.events().flatMap((event) => {
-      if (event.kind === 'ended' || event.kind === 'noticed' || event.character !== id) return [];
+      // A fight's end, a noticing and an arrow that struck stone happen to no character.
+      if (event.kind === 'ended' || event.kind === 'noticed' || event.kind === 'struck') return [];
+      if (event.character !== id) return [];
       return ['skill' in event ? `${event.kind} ${String(event.skill)}` : event.kind];
     });
   }, id);

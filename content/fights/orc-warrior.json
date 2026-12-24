@@ -1,0 +1,29 @@
+{
+  "id": "orc-warrior",
+  "room": "duel",
+  "timeOut": 90,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    },
+    {
+      "character": "orc-warrior",
+      "control": "brain",
+      "personality": "orc-warrior",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": -3.5
+      },
+      "facing": 270
+    }
+  ]
+}

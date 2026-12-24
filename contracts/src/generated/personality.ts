@@ -57,6 +57,30 @@ export interface UtilityPersonality {
      * The weight of dodging. No unit.
      */
     dodge: number;
+    /**
+     * The weight of running away from a fight that goes badly. No unit.
+     */
+    flee: number;
+    /**
+     * The weight of calling its allies. No unit.
+     */
+    call: number;
+    /**
+     * The weight of putting out a light. No unit.
+     */
+    snuff: number;
+    /**
+     * The weight of dressing its own wounds. No unit.
+     */
+    treat: number;
+    /**
+     * The weight of a skill that strengthens its user for a time. No unit.
+     */
+    buff: number;
+    /**
+     * The weight of going to pick up arrows for its quiver. No unit.
+     */
+    fetch: number;
   };
   /**
    * How long ago what it acts on happened, in seconds.
@@ -83,7 +107,7 @@ export interface UtilityPersonality {
    */
   lapses: number;
   /**
-   * The share of its health under which retreat gains weight. No unit.
+   * How much fear it bears before it flees: the higher, the braver. No unit. Until the orcs are tuned (slice 16 of M3) it is also the share of its health under which retreat gains weight, where a higher one means sooner.
    */
   courage: number;
   /**
@@ -94,6 +118,18 @@ export interface UtilityPersonality {
    * Whether it goes to look for enemies while it knows of none, instead of staying at its post.
    */
   roams: boolean;
+  /**
+   * For how long after it has seen an ally begin an attack on its foe it begins none of its own, in seconds.
+   */
+  waitsTurn: number;
+  /**
+   * How much shorter it waits its turn for each further ally near the fight, in seconds.
+   */
+  emboldened: number;
+  /**
+   * The share of the times that it goes for its foe's back, when an ally engages that foe. No unit: 0 never does.
+   */
+  flanks: number;
 }
 /**
  * A brain that only repeats its attacks, and never moves or turns.

@@ -3,7 +3,7 @@ import type { Skill } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { actionOf, type Command, type IWorldQuery, type Sim, step } from '../../src';
+import { actionOf, attackOf, type Command, type IWorldQuery, type Sim, step } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between as range, RUNS } from '../fixtures';
 import { block } from '../walks';
@@ -244,6 +244,22 @@ describe('a hit', () => {
       [1, 29],
       [2, 29],
     ]);
+  });
+
+  it.each([
+    ['at oneself', { kind: 'self' as const }],
+    ['along a line', { kind: 'line' as const, length: 16 }],
+  ])('of a skill aimed %s lands on nobody, for that aim has no rule yet', (_name, aimed) => {
+    const skill: Skill = { ...STAB, id: 'aimless', aim: aimed };
+    // As near as two bodies get.
+    const sim = duel(0.71, { skills: [skill] });
+
+    const events = run(sim, 1, use(0, skill));
+    expect(attackOf(sim, 0)?.area).toMatchObject({ radius: 0, arc: 0 });
+    events.push(...run(sim, 60));
+
+    expect(ofKind(events, 'committed')).toHaveLength(1);
+    expect(ofKind(events, 'hit')).toEqual([]);
   });
 
   it('is loud for both, on its tick', () => {

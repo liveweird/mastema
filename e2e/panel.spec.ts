@@ -24,7 +24,7 @@ async function openPanel(page: Page, query = PRACTICE): Promise<JSHandle<DebugHo
 }
 
 /** Opens folders of the panel, one inside the other, by the mouse. */
-async function open(page: Page, ...folders: string[]): Promise<void> {
+async function open(page: Page, ...folders: (string | RegExp)[]): Promise<void> {
   // Not exact: a title carries its arrow in its name. Only the folders that are open show theirs.
   for (const name of folders) await page.getByRole('button', { name }).click();
 }
@@ -167,7 +167,8 @@ test('says why a restart is refused, and keeps the fight and its seed', async ({
   const end = page.getByRole('dialog');
   await expect(end).toBeVisible();
   const url = page.url();
-  await open(page, 'characters (next restart)', 'warrior');
+  // Not the orc warrior's folder.
+  await open(page, 'characters (next restart)', /(?<!orc-)warrior/);
   const radius = field(page, 'radius');
   // Wider than the two stand apart.
   await radius.fill('2');

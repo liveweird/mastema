@@ -1,0 +1,33 @@
+{
+  "id": "goblin-archer",
+  "brain": "utility",
+  "weights": {
+    "approach": 0.6,
+    "circle": 0.8,
+    "retreat": 1.4,
+    "attack": 1.2,
+    "heavyAttack": 0,
+    "interrupt": 0,
+    "feint": 0.3,
+    "block": 0.4,
+    "dodge": 1,
+    "flee": 1.2,
+    "call": 1.2,
+    "snuff": 0.4,
+    "treat": 0,
+    "buff": 0,
+    "fetch": 1
+  },
+  "reaction": 0.2,
+  "decideEvery": 0.15,
+  "randomness": 0.15,
+  "parryShare": 0,
+  "timingError": 0.06,
+  "lapses": 0.1,
+  "courage": 0.3,
+  "keepDistance": 9,
+  "roams": false,
+  "waitsTurn": 0.6,
+  "emboldened": 0,
+  "flanks": 0
+}

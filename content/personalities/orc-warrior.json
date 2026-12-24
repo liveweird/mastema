@@ -1,0 +1,33 @@
+{
+  "id": "orc-warrior",
+  "brain": "utility",
+  "weights": {
+    "approach": 0.8,
+    "circle": 0.5,
+    "retreat": 0.6,
+    "attack": 1,
+    "heavyAttack": 0.8,
+    "interrupt": 1.2,
+    "feint": 0.5,
+    "block": 1.5,
+    "dodge": 0.2,
+    "flee": 0.2,
+    "call": 0.5,
+    "snuff": 0,
+    "treat": 0,
+    "buff": 0,
+    "fetch": 0
+  },
+  "reaction": 0.3,
+  "decideEvery": 0.15,
+  "randomness": 0.1,
+  "parryShare": 0.35,
+  "timingError": 0.05,
+  "lapses": 0.05,
+  "courage": 0.85,
+  "keepDistance": 2.6,
+  "roams": false,
+  "waitsTurn": 0.6,
+  "emboldened": 0,
+  "flanks": 0.2
+}

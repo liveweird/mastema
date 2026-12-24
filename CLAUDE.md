@@ -44,6 +44,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
 - Ways round walls come from `createPaths` (`packages/sim/src/paths`, ADR 0008), behind `PathQuery`. A level keeps a passage at least twice the radius and 0.35 m wide, or a route may miss it.
+- A skill aimed along a line or at oneself is no blow: a brain leaves it out of its `Move`s, so the index of a `Move` is not the skill's place among the character's skills.
 - A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - Only `packages/sim/src/brain/index.ts` sees the simulation. The other files there get a `View`. A new way of reading the simulation in it needs a line in `DOOR_READS` in `tests/architecture.test.ts`.
@@ -75,6 +76,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
+- A character without a look of its own borrows one in `render/characters/stand-ins.ts`.
 - What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.
 - The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf`, and passes an `out` object where there is one.

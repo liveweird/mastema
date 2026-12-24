@@ -1,0 +1,16 @@
+{
+  "id": "broken-group",
+  "near": -1,
+  "call": { "reach": 25, "heeded": 10 },
+  "keeps": { "foe": 0.5, "role": 1 },
+  "fear": {
+    "lostHealth": 0.6,
+    "alone": 2,
+    "fallen": 0.25,
+    "fallenWithin": 10,
+    "wound": 0.1,
+    "ally": 0.15
+  },
+  "flight": { "seconds": 4, "cornered": 3 },
+  "morale": 1
+}

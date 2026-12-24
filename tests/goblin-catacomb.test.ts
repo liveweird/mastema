@@ -7,14 +7,14 @@ import { expect, it } from 'vitest';
 
 import {
   CHARACTERS,
-  COMBAT_RULES,
+  CONTENT,
   entry,
   PERSONALITIES,
   PIECES,
   ROOMS,
-  SENSES_RULES,
   SKILLS,
 } from '../apps/game/src/content';
+import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 
 const room = entry(ROOMS, 'catacomb');
@@ -30,7 +30,7 @@ function duel(from: Point) {
     seed: 1,
     world,
     lights: [],
-    rules: { combat: entry(COMBAT_RULES, 'rules'), senses: entry(SENSES_RULES, 'rules') },
+    rules: rulesOf(CONTENT),
     characters: room.spawns.map(({ character, control, personality }, index) => ({
       character: entry(CHARACTERS, character),
       skills: entry(CHARACTERS, character).skills.map((id) => entry(SKILLS, id)),

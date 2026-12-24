@@ -1,0 +1,21 @@
+{
+  "id": "poison",
+  "name": "Poison",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": {
+    "health": 1,
+    "every": 1
+  },
+  "lasts": 6,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true
+}

@@ -18,5 +18,13 @@
   "cooldown": 0,
   "walkShare": 0.3,
   "leap": 0,
-  "mana": 5
+  "mana": 5,
+  "harm": "slash",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
 }

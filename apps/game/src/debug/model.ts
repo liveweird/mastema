@@ -27,12 +27,15 @@ export type ContentKind = keyof typeof CONTENT;
 export type When = 'now' | 'restart' | 'reload';
 
 const WHEN: Readonly<Record<ContentKind, When>> = {
+  ammunition: 'restart',
   atmospheres: 'now',
   cameras: 'now',
   characters: 'restart',
   combat: 'restart',
+  effects: 'restart',
   feel: 'now',
   fights: 'reload',
+  groups: 'restart',
   'light-sources': 'restart',
   looks: 'reload',
   materials: 'reload',

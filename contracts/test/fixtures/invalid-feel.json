@@ -33,9 +33,15 @@
     "fadeIn": 0.15,
     "fadeOut": -1,
     "lastSeen": 3,
-    "ring": { "lasts": 0.5 },
+    "ring": {
+      "lasts": 0.5
+    },
     "glow": 0.03,
-    "wallFade": { "duration": 0.2, "opacity": 0.15, "margin": 0.6 }
+    "wallFade": {
+      "duration": 0.2,
+      "opacity": 0.15,
+      "margin": 0.6
+    }
   },
   "sound": {
     "volume": 0.6,
@@ -110,6 +116,71 @@
       "pause": 0.25,
       "trauma": 1,
       "flash": 0.1
+    },
+    "afflicted": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "relieved": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "hurt": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "interrupted": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "loosed": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "struck": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "took": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "called": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "fled": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "rallied": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "kindled": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "quenched": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "dropped": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
     }
   }
 }

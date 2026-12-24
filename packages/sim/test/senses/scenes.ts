@@ -28,6 +28,12 @@ export function utility(seconds: number): Personality {
       feint: 1,
       block: 1,
       dodge: 1,
+      flee: 0,
+      call: 0,
+      snuff: 0,
+      treat: 0,
+      buff: 0,
+      fetch: 0,
     },
     reaction: seconds,
     decideEvery: 0.2,
@@ -38,6 +44,9 @@ export function utility(seconds: number): Personality {
     courage: 0.4,
     keepDistance: 1.6,
     roams: false,
+    waitsTurn: 0,
+    emboldened: 0,
+    flanks: 0,
   };
 }
 

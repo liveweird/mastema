@@ -13,15 +13,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   CHARACTERS,
-  COMBAT_RULES,
+  CONTENT,
   entry,
   LIGHT_SOURCES,
   PERSONALITIES,
   PIECES,
   ROOMS,
-  SENSES_RULES,
   SKILLS,
 } from '../apps/game/src/content';
+import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { createWorld, type World } from '../apps/game/src/world/world';
 
@@ -39,7 +39,7 @@ function duel(world: IWorldQuery): Sim {
       position,
       lit,
     })),
-    rules: { combat: entry(COMBAT_RULES, 'rules'), senses: entry(SENSES_RULES, 'rules') },
+    rules: rulesOf(CONTENT),
     characters: room.spawns.map(({ character, control, personality, position, facing }) => ({
       character: entry(CHARACTERS, character),
       skills: entry(CHARACTERS, character).skills.map((id) => entry(SKILLS, id)),

@@ -8,5 +8,13 @@
   "energy": { "perSecond": 20, "delay": 1 },
   "buffer": 0.2,
   "runAngle": 45,
-  "targetRadius": 3
+  "targetRadius": 3,
+  "staggered": { "damage": 1 },
+  "hand": { "reach": 1.5, "arc": 120, "pickUp": 0.6 },
+  "torch": {
+    "lies": 0.3,
+    "letGoStagger": 0.5,
+    "putOut": { "seconds": 0.6, "noise": 4 },
+    "throw": { "range": 10, "seconds": 0.7, "noise": 8 }
+  }
 }

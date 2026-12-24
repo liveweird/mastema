@@ -1,0 +1,25 @@
+{
+  "id": "goblin-arrow",
+  "name": "Goblin arrow",
+  "speed": 22,
+  "range": 18,
+  "scatter": 2.5,
+  "damage": 12,
+  "harm": "pierce",
+  "guardCost": 8,
+  "stagger": 0.15,
+  "survives": {
+    "body": 0.5,
+    "stone": 0.25
+  },
+  "gives": [
+    {
+      "effect": "poison",
+      "on": "hit"
+    },
+    {
+      "effect": "leg-wound",
+      "on": "critical"
+    }
+  ]
+}

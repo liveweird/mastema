@@ -1,0 +1,32 @@
+{
+  "id": "hold-ground",
+  "name": "Hold Ground",
+  "aim": {
+    "kind": "self"
+  },
+  "timing": "instant",
+  "windup": 0.2,
+  "active": 0.05,
+  "recovery": 0.2,
+  "energy": 20,
+  "damage": 0,
+  "guardCost": 0,
+  "stagger": 0,
+  "interrupts": false,
+  "cooldown": 12,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "none",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": [
+    {
+      "effect": "hold-ground",
+      "on": "use"
+    }
+  ]
+}

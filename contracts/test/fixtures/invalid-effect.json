@@ -1,0 +1,18 @@
+{
+  "id": "broken-effect",
+  "name": "Broken effect",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 0,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": null,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true,
+  "colour": "red"
+}

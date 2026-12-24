@@ -1,5 +1,12 @@
 // A running simulation, and the one order in which a tick happens.
-import type { CombatRules, LightSource, SensesRules } from '@mastema/contracts';
+import type {
+  Ammunition,
+  CombatRules,
+  Effect,
+  GroupRules,
+  LightSource,
+  SensesRules,
+} from '@mastema/contracts';
 
 import { type Brain, createBrains, createViews, stepBrains, type View } from './brain';
 import { carryLights } from './carried';
@@ -53,10 +60,16 @@ export interface LightPlacement {
   readonly carriedBy?: number | null;
 }
 
-/** The numbers that are the same for every character, as content/combat and content/senses give. */
+/**
+ * What is the same for every character, as content/ gives it: the rules of combat, of the senses and
+ * of groups, and the effects and ammunition by id. No rule reads the last three yet.
+ */
 export interface SimRules {
   readonly combat: CombatRules;
   readonly senses: SensesRules;
+  readonly effects: Readonly<Record<string, Effect>>;
+  readonly ammunition: Readonly<Record<string, Ammunition>>;
+  readonly groups: GroupRules;
 }
 
 /** What a new simulation is made from. One with characters needs rules. */

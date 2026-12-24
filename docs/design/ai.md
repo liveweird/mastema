@@ -107,9 +107,11 @@ No brain asks for these yet. `packages/sim/src/paths` answers `PathQuery.route` 
 | `parryShare` | The share of the blows that it means to parry. |
 | `timingError` | How far off a planned answer may be. |
 | `lapses` | The share of blows it does not answer. |
-| `courage` | The share of health below which it starts to back away. |
+| `courage` | Today the share of health below which it starts to back away. It is to mean how much fear it bears before it flees, the higher the braver: see slice 16 of [M3](../milestones/m3.md). |
 | `keepDistance` | How far away it likes to stand. |
 | `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
+
+The keys of fighting in a group are in content and nothing reads them yet: the weights of `flee`, `call`, `snuff`, `treat`, `buff` and `fetch`, and `waitsTurn`, `emboldened` and `flanks`. The schema says what each is to mean. So far a skill aimed along a line or at oneself is no option to a brain.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 
@@ -117,7 +119,7 @@ The numbers in the code (`options.ts`) say what a brain makes of a situation, an
 
 ## The bot
 
-The bot measures how hard a fight is. It is this same brain in the place of the player, with `content/personalities/average-player.json`, and it knows only what the Warrior's senses show it.
+The bot measures how hard a fight is. It is this same brain in the place of the player, with `content/personalities/average-player.json`, and it knows only what the Warrior's senses show it. Its file is frozen and a test pins it. M3 added the keys of fighting in a group to it, once, and changed no number that it had.
 
 Its numbers describe a person of average skill who understands the game: he reacts after 0.28 s, misses one answer in ten and means to parry one blow in four. He sees a Stab too late to block it, so he parries it when he means to, and else dodges it, steps back or takes it. **It is frozen.** The goblin is tuned to the bot and never the bot to the goblin, and a test pins the file's hash.
 

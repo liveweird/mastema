@@ -13,5 +13,13 @@
   "interrupts": false,
   "cooldown": 0,
   "walkShare": 0,
-  "leap": 2
+  "leap": 2,
+  "harm": "pierce",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": [{ "effect": "bleeding", "on": "critical" }]
 }

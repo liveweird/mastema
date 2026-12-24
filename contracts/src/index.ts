@@ -1,10 +1,13 @@
+export type { Ammunition } from './generated/ammunition';
 export type { Atmosphere } from './generated/atmosphere';
 export type { Camera } from './generated/camera';
 export type { Character } from './generated/character';
 export type { CombatRules } from './generated/combat-rules';
+export type { Effect, HarmOverTime } from './generated/effect';
 export type { Feel } from './generated/feel';
 export type { Fight } from './generated/fight';
-export type { ConeShape, LightSource, PointShape } from './generated/light-source';
+export type { GroupRules } from './generated/group-rules';
+export type { ConeShape, Fire, Handling, LightSource, PointShape } from './generated/light-source';
 export type {
   AtlasMaterial,
   Material,
@@ -16,4 +19,12 @@ export type { DummyPersonality, Personality, UtilityPersonality } from './genera
 export type { Piece, PieceBox } from './generated/piece';
 export type { Room, RoomBox, RoomLight, RoomPiece, Spawn } from './generated/room';
 export type { SensesRules } from './generated/senses-rules';
-export type { CircleAim, SectorAim, Skill } from './generated/skill';
+export type {
+  Channel,
+  CircleAim,
+  Gift,
+  LineAim,
+  SectorAim,
+  SelfAim,
+  Skill,
+} from './generated/skill';

@@ -16,6 +16,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | feinted | | `feint` |
 | refused | | `refused`, for the player only |
 | committed, staggered, noticed, ended | | none |
+| afflicted, relieved, hurt, interrupted, loosed, struck, took, called, fled, rallied, kindled, quenched, dropped | | none yet: no rule sends them |
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 

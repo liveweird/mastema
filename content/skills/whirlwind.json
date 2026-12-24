@@ -1,0 +1,37 @@
+{
+  "id": "whirlwind",
+  "name": "Whirlwind",
+  "aim": {
+    "kind": "circle",
+    "radius": 2.1,
+    "range": 0
+  },
+  "timing": "channelled",
+  "windup": 0.5,
+  "active": 1.6,
+  "recovery": 0.6,
+  "energy": 15,
+  "damage": 12,
+  "guardCost": 12,
+  "stagger": 0.15,
+  "interrupts": false,
+  "cooldown": 8,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "slash",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": {
+    "every": 0.4,
+    "energy": 8
+  },
+  "gives": [
+    {
+      "effect": "bleeding",
+      "on": "critical"
+    }
+  ]
+}

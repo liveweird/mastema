@@ -249,6 +249,14 @@ export const MOTIONS: Readonly<Record<string, Motion>> = {
   'overhead-smash': CHOP,
   'goblin-stab': THRUST,
   'goblin-lunge': LEAP,
+  // The orcs' blows and Whirlwind borrow a motion above, and Backhand is too quick for a swing.
+  // What harms nobody has none: it thrusts.
+  'orc-hew': SWEEP,
+  'orc-shield-punch': BASH,
+  'brute-slam': CHOP,
+  'brute-sweep': SWEEP,
+  'brute-backhand': THRUST,
+  whirlwind: SWEEP,
 };
 
 /** Reeling: thrown back, the weapon dropped low and wide. */

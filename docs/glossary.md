@@ -87,7 +87,20 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Recording** | A fight as a file: what it was made from, its commands and its checkpoints. |
 | **Checkpoint** | A tick of a recording and the hash of the simulation after it. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
-| **Skill** | Something a character does to hurt an enemy, such as Cleave. |
+| **Skill** | Something a character does, such as Cleave, a shout or a bandaging. |
+| **Channelled** | Said of a skill that goes on working after its windup until its time is up or it is broken off. |
+| **Reckless** | Said of a skill that harms everyone in its area, allies too. |
+| **Call to allies** | A skill that brings allies who hear it, such as a shout or a roar. |
+| **Effect** | Something that lies on a character for a time, such as a bleeding or a head wound, as content. |
+| **Wound** | An effect of an injured leg, arm or head. It stays until it is treated. |
+| **Treat** | To take effects off a character, as a bandage does. |
+| **Kind of harm** | Slash, pierce or blunt. |
+| **Resistance** | The number that a character scales the damage of one kind of harm by. |
+| **Critical hit** | A hit that its target could not have guarded: from behind, or on one who is staggered. |
+| **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
+| **Supplies** | The arrows and bandages that a character carries, as counts. |
+| **Ammunition** | What is loosed and flies, such as an arrow, as content. |
+| **Stand-in** | A look that a character borrows until it has its own. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
 | **Guard** | What a character raises to take a hit on energy instead of health. |

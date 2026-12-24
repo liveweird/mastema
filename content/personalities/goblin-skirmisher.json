@@ -10,7 +10,13 @@
     "interrupt": 1,
     "feint": 1,
     "block": 1,
-    "dodge": 0.6
+    "dodge": 0.6,
+    "flee": 1,
+    "call": 1,
+    "snuff": 0.8,
+    "treat": 0,
+    "buff": 0,
+    "fetch": 0
   },
   "reaction": 0.2,
   "decideEvery": 0.1,
@@ -20,5 +26,8 @@
   "lapses": 0.05,
   "courage": 0.4,
   "keepDistance": 2.8,
-  "roams": false
+  "roams": false,
+  "waitsTurn": 0.9,
+  "emboldened": 0.3,
+  "flanks": 0.7
 }

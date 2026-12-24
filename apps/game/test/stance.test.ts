@@ -80,7 +80,10 @@ function apart(id: string, a: Stance, b: Stance): number {
   );
 }
 
-const SKILL_IDS = Object.keys(SKILLS);
+// One that harms nobody itself, such as a shout or a shot, has no motion of its own yet.
+const SKILL_IDS = Object.values(SKILLS)
+  .filter(({ damage }) => damage > 0)
+  .map(({ id }) => id);
 
 describe('standing free', () => {
   // The reference picture of the duel room shows this stance.

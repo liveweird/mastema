@@ -12,6 +12,7 @@ import {
   type Setup,
   type Sim,
   simOf,
+  type SimRules,
   step,
 } from '@mastema/sim';
 
@@ -21,7 +22,15 @@ import { boxesOf } from './world/pieces';
 /** The tables of content that a fight is made of. */
 export type FightContent = Pick<
   typeof CONTENT,
-  'characters' | 'combat' | 'light-sources' | 'personalities' | 'senses' | 'skills'
+  | 'ammunition'
+  | 'characters'
+  | 'combat'
+  | 'effects'
+  | 'groups'
+  | 'light-sources'
+  | 'personalities'
+  | 'senses'
+  | 'skills'
 >;
 
 /** The room of a fight, with those who take part in it in place of the room's own spawns. */
@@ -51,13 +60,24 @@ function spawnsOf({ spawns }: Room, content: FightContent): CharacterSpawn[] {
   }));
 }
 
+/** The rules of a run that are the same for every character, from these tables. */
+export function rulesOf(content: FightContent): SimRules {
+  return {
+    combat: entry(content.combat, 'rules'),
+    senses: entry(content.senses, 'rules'),
+    effects: content.effects,
+    ammunition: content.ammunition,
+    groups: entry(content.groups, 'rules'),
+  };
+}
+
 /** What a fight in the room is made from: all that a recording needs to run it again. */
 export function setupOf(room: Room, seed: number, content: FightContent = CONTENT): Setup {
   return {
     seed,
     boxes: boxesOf(room, PIECES),
     lights: lightsOf(room, content),
-    rules: { combat: entry(content.combat, 'rules'), senses: entry(content.senses, 'rules') },
+    rules: rulesOf(content),
     characters: spawnsOf(room, content),
   };
 }

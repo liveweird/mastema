@@ -247,7 +247,20 @@
         "refused",
         "noticed",
         "died",
-        "ended"
+        "ended",
+        "afflicted",
+        "relieved",
+        "hurt",
+        "interrupted",
+        "loosed",
+        "struck",
+        "took",
+        "called",
+        "fled",
+        "rallied",
+        "kindled",
+        "quenched",
+        "dropped"
       ],
       "properties": {
         "skillStarted": {
@@ -348,6 +361,110 @@
         },
         "ended": {
           "description": "When the fight ends, because one side has nobody left alive.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "afflicted": {
+          "description": "When an effect begins on a character, or begins anew.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "relieved": {
+          "description": "When an effect ends.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "hurt": {
+          "description": "When harm over time takes health.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "interrupted": {
+          "description": "When a channelled skill is broken off.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "loosed": {
+          "description": "When an arrow leaves the bow.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "struck": {
+          "description": "When an arrow strikes stone.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "took": {
+          "description": "When a character picks a thing up.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "called": {
+          "description": "When a character calls its allies.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "fled": {
+          "description": "When a character takes flight.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "rallied": {
+          "description": "When a character that fled turns to fight again.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "kindled": {
+          "description": "When a light is lit.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "quenched": {
+          "description": "When a light is put out.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "dropped": {
+          "description": "When a torch leaves a hand.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

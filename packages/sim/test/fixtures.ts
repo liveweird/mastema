@@ -14,10 +14,12 @@ export function source(overrides: Partial<LightSource> = {}): LightSource {
     brightness: 1,
     reach: 10,
     flicker: { amount: 0, perSecond: 0 },
-    canBePutOut: true,
     castsShadows: true,
     shape: { kind: 'point' },
     drawnAs: 'flame',
+    putOut: { seconds: 0.8, noise: 4 },
+    kindle: { seconds: 1, noise: 4 },
+    burns: null,
     ...overrides,
   };
 }
@@ -79,6 +81,14 @@ export const RULES: SimRules = {
     buffer: 0.2,
     runAngle: 45,
     targetRadius: 3,
+    staggered: { damage: 1 },
+    hand: { reach: 1.5, arc: 120, pickUp: 0.6 },
+    torch: {
+      lies: 0.3,
+      letGoStagger: 0.5,
+      putOut: { seconds: 0.6, noise: 4 },
+      throw: { range: 10, seconds: 0.7, noise: 8 },
+    },
   },
   senses: {
     id: 'rules',
@@ -87,7 +97,38 @@ export const RULES: SimRules = {
     searchAfter: 1.5,
     searchFor: 8,
     investigateAfter: 1,
+    readsFullFrom: 0.5,
   },
+  // No rule reads these yet: a test of one that does brings its own.
+  effects: {},
+  ammunition: {},
+  groups: {
+    id: 'rules',
+    near: 8,
+    call: { reach: 25, heeded: 10 },
+    keeps: { foe: 0.5, role: 1 },
+    fear: { lostHealth: 0.6, alone: 0.3, fallen: 0.25, fallenWithin: 10, wound: 0.1, ally: 0.15 },
+    flight: { seconds: 4, cornered: 3 },
+    clearOfAllies: 0.6,
+  },
+};
+
+/** What the characters here are alike in, beyond what a test is about. */
+const HARDY = {
+  poise: { factor: 1, least: 0 },
+  resists: { slash: 1, pierce: 1, blunt: 1 },
+};
+
+/** What a skill that only strikes says of everything else. */
+export const PLAIN = {
+  harm: 'slash' as const,
+  needsShield: false,
+  reckless: false,
+  call: false,
+  treats: false,
+  ammunition: null,
+  channel: null,
+  gives: [],
 };
 
 export const WARRIOR: Character = {
@@ -100,12 +141,15 @@ export const WARRIOR: Character = {
   energy: 100,
   speed: { sneak: 1.5, walk: 3, run: 5 },
   turnSpeed: 540,
-  sight: { cone: 120, lit: 14, dark: 6, around: 2 },
+  sight: { cone: 120, lit: 14, dark: 6, around: 2, flame: 24, readsLate: 0.15 },
   hearing: 1,
   guard: { arc: 150, costFactor: 1 },
   dodge: { energy: 25, distance: 3, duration: 0.3, invulnerable: 0.25, recovery: 0.15 },
   carry: { forward: 0.25, left: 0.25, height: 1.5 },
   skills: ['cleave'],
+  shield: true,
+  ...HARDY,
+  supplies: { arrows: 0, bandages: 3 },
 };
 
 export const GOBLIN: Character = {
@@ -118,12 +162,15 @@ export const GOBLIN: Character = {
   energy: 70,
   speed: { sneak: 1.8, walk: 3.4, run: 5.6 },
   turnSpeed: 720,
-  sight: { cone: 110, lit: 14, dark: 6, around: 2 },
+  sight: { cone: 110, lit: 14, dark: 6, around: 2, flame: 24, readsLate: 0.05 },
   hearing: 1.3,
   guard: { arc: 120, costFactor: 1.5 },
   dodge: { energy: 25, distance: 2.5, duration: 0.3, invulnerable: 0.25, recovery: 0.15 },
   carry: { forward: 0.2, left: 0.2, height: 1 },
   skills: ['cleave'],
+  shield: true,
+  ...HARDY,
+  supplies: { arrows: 0, bandages: 0 },
 };
 
 export const CLEAVE: Skill = {
@@ -142,6 +189,7 @@ export const CLEAVE: Skill = {
   cooldown: 0,
   walkShare: 0.3,
   leap: 0,
+  ...PLAIN,
 };
 
 /** A character to put into a new simulation, at a point on the floor. */

@@ -1,0 +1,21 @@
+{
+  "id": "scorched",
+  "name": "Scorched",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": {
+    "health": 5,
+    "every": 0.5
+  },
+  "lasts": 0.5,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true
+}

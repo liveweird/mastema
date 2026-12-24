@@ -11,6 +11,8 @@ import type { Point } from './world-query';
  *
  * A blow ends in one of `hit`, `blocked`, `parried` and `guardBroken`, or in none when it passes
  * through a dodge. `dodged` says that a dodge began.
+ *
+ * The kinds from `afflicted` on belong to rules that are not yet written: nothing sends them.
  */
 export type SimEvent =
   | {
@@ -70,6 +72,80 @@ export type SimEvent =
       readonly character: number;
       readonly other: number;
       readonly stage: Stage;
+    }
+  /**
+   * An effect began on it, or began anew. `by` is `null` where nobody gave it, as with a fire.
+   * `effect` is its id.
+   */
+  | {
+      readonly kind: 'afflicted';
+      readonly character: number;
+      readonly by: number | null;
+      readonly effect: string;
+      readonly at: Point;
+    }
+  /** An effect ended. */
+  | {
+      readonly kind: 'relieved';
+      readonly character: number;
+      readonly effect: string;
+      readonly at: Point;
+    }
+  /** Harm over time took health. */
+  | {
+      readonly kind: 'hurt';
+      readonly character: number;
+      readonly effect: string;
+      readonly damage: number;
+      readonly at: Point;
+    }
+  /** A channelled skill was broken off. `by` is `null` when its user broke it off itself. */
+  | {
+      readonly kind: 'interrupted';
+      readonly character: number;
+      readonly by: number | null;
+      readonly skill: string;
+      readonly at: Point;
+    }
+  /** An arrow left the bow. `arrow` is its place among the arrows of the run. */
+  | {
+      readonly kind: 'loosed';
+      readonly character: number;
+      readonly skill: string;
+      readonly arrow: number;
+      readonly at: Point;
+    }
+  /**
+   * An arrow struck stone at `at`. One that meets a body or a guard is told by the kinds of a blow.
+   * `by` loosed it, and `broke` says that it cannot be used again.
+   */
+  | {
+      readonly kind: 'struck';
+      readonly by: number;
+      readonly arrow: number;
+      readonly broke: boolean;
+      readonly at: Point;
+    }
+  /** It picked a thing up from the floor. */
+  | {
+      readonly kind: 'took';
+      readonly character: number;
+      readonly item: 'arrow' | 'torch';
+      readonly at: Point;
+    }
+  /** It called its allies. */
+  | { readonly kind: 'called'; readonly character: number; readonly at: Point }
+  /** It took flight, or turned to fight again. */
+  | { readonly kind: 'fled' | 'rallied'; readonly character: number; readonly at: Point }
+  /**
+   * It lit or put out a light, or a torch left its hand. `light` is the light's place among the
+   * lights of the run.
+   */
+  | {
+      readonly kind: 'kindled' | 'quenched' | 'dropped';
+      readonly character: number;
+      readonly light: number;
+      readonly at: Point;
     }
   /**
    * The fight is over: no two sides both have someone alive. `winner` is the side that is left, or

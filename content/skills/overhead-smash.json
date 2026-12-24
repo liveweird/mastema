@@ -13,5 +13,13 @@
   "interrupts": false,
   "cooldown": 0,
   "walkShare": 0,
-  "leap": 0
+  "leap": 0,
+  "harm": "blunt",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": [{ "effect": "head-wound", "on": "hit" }]
 }

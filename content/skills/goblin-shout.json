@@ -1,0 +1,27 @@
+{
+  "id": "goblin-shout",
+  "name": "Shout",
+  "aim": {
+    "kind": "self"
+  },
+  "timing": "instant",
+  "windup": 0.15,
+  "active": 0.05,
+  "recovery": 0.3,
+  "energy": 0,
+  "damage": 0,
+  "guardCost": 0,
+  "stagger": 0,
+  "interrupts": false,
+  "cooldown": 10,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "none",
+  "needsShield": false,
+  "reckless": false,
+  "call": true,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
+}

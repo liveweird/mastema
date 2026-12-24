@@ -13,5 +13,13 @@
   "interrupts": true,
   "cooldown": 4,
   "walkShare": 0,
-  "leap": 0
+  "leap": 0,
+  "harm": "blunt",
+  "needsShield": true,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
 }

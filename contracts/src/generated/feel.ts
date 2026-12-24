@@ -211,6 +211,58 @@ export interface Feel {
      * When the fight ends, because one side has nobody left alive.
      */
     ended: Answer;
+    /**
+     * When an effect begins on a character, or begins anew.
+     */
+    afflicted: Answer;
+    /**
+     * When an effect ends.
+     */
+    relieved: Answer;
+    /**
+     * When harm over time takes health.
+     */
+    hurt: Answer;
+    /**
+     * When a channelled skill is broken off.
+     */
+    interrupted: Answer;
+    /**
+     * When an arrow leaves the bow.
+     */
+    loosed: Answer;
+    /**
+     * When an arrow strikes stone.
+     */
+    struck: Answer;
+    /**
+     * When a character picks a thing up.
+     */
+    took: Answer;
+    /**
+     * When a character calls its allies.
+     */
+    called: Answer;
+    /**
+     * When a character takes flight.
+     */
+    fled: Answer;
+    /**
+     * When a character that fled turns to fight again.
+     */
+    rallied: Answer;
+    /**
+     * When a light is lit.
+     */
+    kindled: Answer;
+    /**
+     * When a light is put out.
+     */
+    quenched: Answer;
+    /**
+     * When a torch leaves a hand.
+     */
+    dropped: Answer;
   };
 }
 /**

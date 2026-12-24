@@ -1,0 +1,33 @@
+{
+  "id": "orc-brute",
+  "brain": "utility",
+  "weights": {
+    "approach": 1.2,
+    "circle": 0.3,
+    "retreat": 0.2,
+    "attack": 1,
+    "heavyAttack": 1.4,
+    "interrupt": 0,
+    "feint": 0,
+    "block": 0.5,
+    "dodge": 0,
+    "flee": 0,
+    "call": 0.3,
+    "snuff": 0,
+    "treat": 0,
+    "buff": 0,
+    "fetch": 0
+  },
+  "reaction": 0.35,
+  "decideEvery": 0.2,
+  "randomness": 0.1,
+  "parryShare": 0,
+  "timingError": 0.08,
+  "lapses": 0.25,
+  "courage": 0.95,
+  "keepDistance": 3,
+  "roams": false,
+  "waitsTurn": 0,
+  "emboldened": 0,
+  "flanks": 0
+}

@@ -1,0 +1,55 @@
+{
+  "id": "orc-brute",
+  "side": "greenskins",
+  "radius": 0.55,
+  "height": 2.1,
+  "eyeHeight": 1.85,
+  "health": 160,
+  "energy": 100,
+  "speed": {
+    "sneak": 1,
+    "walk": 2.2,
+    "run": 3.6
+  },
+  "turnSpeed": 300,
+  "sight": {
+    "cone": 90,
+    "lit": 10,
+    "dark": 3,
+    "around": 2,
+    "flame": 20,
+    "readsLate": 0.1
+  },
+  "hearing": 0.8,
+  "guard": {
+    "arc": 100,
+    "costFactor": 1.2
+  },
+  "dodge": {
+    "energy": 30,
+    "distance": 1.5,
+    "duration": 0.3,
+    "invulnerable": 0.25,
+    "recovery": 0.15
+  },
+  "carry": {
+    "forward": 0.35,
+    "left": 0.35,
+    "height": 1.7
+  },
+  "skills": ["brute-slam", "brute-sweep", "brute-backhand", "orc-roar"],
+  "shield": false,
+  "poise": {
+    "factor": 0.4,
+    "least": 0.3
+  },
+  "resists": {
+    "slash": 0.9,
+    "pierce": 1,
+    "blunt": 0.8
+  },
+  "supplies": {
+    "arrows": 0,
+    "bandages": 0
+  }
+}
