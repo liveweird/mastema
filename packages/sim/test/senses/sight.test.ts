@@ -192,7 +192,7 @@ describe('sight', () => {
         between(0, 1),
         between(0, 1),
         (dark, more, a, b) => {
-          const sight = { cone: 110, around: 2, dark, lit: dark + more };
+          const sight = { ...GOBLIN.sight, cone: 110, around: 2, dark, lit: dark + more };
 
           expect(sightRange(sight, 0)).toBe(dark);
           expect(sightRange(sight, 1)).toBeCloseTo(dark + more, 12);

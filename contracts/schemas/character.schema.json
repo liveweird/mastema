@@ -19,7 +19,11 @@
     "guard",
     "dodge",
     "carry",
-    "skills"
+    "skills",
+    "shield",
+    "poise",
+    "resists",
+    "supplies"
   ],
   "properties": {
     "id": {
@@ -98,7 +102,7 @@
       "description": "What it can see.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["cone", "lit", "dark", "around"],
+      "required": ["cone", "lit", "dark", "around", "flame", "readsLate"],
       "properties": {
         "cone": {
           "description": "The whole angle of the sight cone, in degrees, centred on the facing.",
@@ -123,6 +127,18 @@
           "type": "number",
           "minimum": 0,
           "maximum": 50
+        },
+        "flame": {
+          "description": "How far away a lit light that it does not expect is noticed, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "readsLate": {
+          "description": "How much later it reads what it sees at light level 0, in seconds. Less in more light.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
         }
       }
     },
@@ -224,6 +240,76 @@
         "minLength": 1
       },
       "uniqueItems": true
+    },
+    "shield": {
+      "description": "Whether it has a shield, which some skills need.",
+      "type": "boolean"
+    },
+    "poise": {
+      "description": "How well it stands up to the stagger of a blow. It changes neither the stagger of a parry nor that of a broken guard.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["factor", "least"],
+      "properties": {
+        "factor": {
+          "description": "Multiplies the stagger of a blow. No unit: 1 is the skill's own, 0 is none.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "least": {
+          "description": "The shortest stagger of a blow that shows, in seconds, before the factor. A shorter one is ignored.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "resists": {
+      "description": "Multiplies the damage of a blow for each kind of harm. Harm from an effect is not scaled.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slash", "pierce", "blunt"],
+      "properties": {
+        "slash": {
+          "description": "For a cut. No unit: 1 takes it whole.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "pierce": {
+          "description": "For a thrust or an arrow. No unit: 1 takes it whole.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "blunt": {
+          "description": "For a crushing blow. No unit: 1 takes it whole.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "supplies": {
+      "description": "What it carries into a fight and can run out of.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arrows", "bandages"],
+      "properties": {
+        "arrows": {
+          "description": "The arrows in its quiver at the start, as a count.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "bandages": {
+          "description": "The bandages it has at the start, as a count.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
     }
   }
 }

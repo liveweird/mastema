@@ -36,6 +36,12 @@ export const GOBLINS: UtilityPersonality = {
     feint: 1,
     block: 1,
     dodge: 1,
+    flee: 0,
+    call: 0,
+    snuff: 0,
+    treat: 0,
+    buff: 0,
+    fetch: 0,
   },
   reaction: 0.2,
   decideEvery: 0.2,
@@ -46,6 +52,9 @@ export const GOBLINS: UtilityPersonality = {
   courage: 0.4,
   keepDistance: 2.9,
   roams: false,
+  waitsTurn: 0,
+  emboldened: 0,
+  flanks: 0,
 };
 
 export const personalityOf = ({

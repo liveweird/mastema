@@ -18,7 +18,7 @@ Nobody is added or removed during a run. The dead stay where they fell and are f
 
 Each character gets its own copy of its numbers, so that wounds and effects can change them later. `createSim` refuses a character that would start within 1 cm of a box or of another character, a light carried by nobody who is there, and a light cone with no direction.
 
-`rules` are the numbers of `content/combat` and `content/senses`. A simulation with characters needs them.
+`rules` are what is the same for every character: the numbers of `content/combat`, `content/senses` and `content/groups`, and the effects and ammunition of `content/` by id. A simulation with characters needs them. No rule reads the groups, the effects or the ammunition yet.
 
 ## The order within a tick
 

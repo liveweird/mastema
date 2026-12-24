@@ -39,6 +39,20 @@ export const SOUND_OF: {
   noticed: () => null,
   died: () => 'death',
   ended: () => null,
+  // No rule sends these yet. Each gets its sound with its rule.
+  afflicted: () => null,
+  relieved: () => null,
+  hurt: () => null,
+  interrupted: () => null,
+  loosed: () => null,
+  struck: () => null,
+  took: () => null,
+  called: () => null,
+  fled: () => null,
+  rallied: () => null,
+  kindled: () => null,
+  quenched: () => null,
+  dropped: () => null,
 };
 
 export interface FeelOptions {

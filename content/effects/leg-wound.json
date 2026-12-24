@@ -1,0 +1,18 @@
+{
+  "id": "leg-wound",
+  "name": "Leg wound",
+  "multiplies": {
+    "speed": 0.7,
+    "dodgeDistance": 0.7,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": null,
+  "stacks": 1,
+  "wound": true,
+  "bandage": true,
+  "canDodge": true
+}

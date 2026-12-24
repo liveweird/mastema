@@ -161,7 +161,7 @@ const REJECTED: [string, string[]][] = [
     'skills',
     [
       ': must NOT have additional properties {"additionalProperty":"mana"}',
-      '/timing: must be equal to one of the allowed values {"allowedValues":["instant","delayed"]}',
+      '/timing: must be equal to one of the allowed values {"allowedValues":["instant","delayed","channelled"]}',
       '/windup: must be >= 0.05 {"comparison":">=","limit":0.05}',
     ],
   ],
@@ -190,6 +190,33 @@ const REJECTED: [string, string[]][] = [
       '/searchFor: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
+  [
+    'effects',
+    [
+      ': must NOT have additional properties {"additionalProperty":"colour"}',
+      `: must have required property 'stacks' {"missingProperty":"stacks"}`,
+      '/multiplies/windup: must be >= 0.1 {"comparison":">=","limit":0.1}',
+    ],
+  ],
+  [
+    'ammunition',
+    [
+      ': must NOT have additional properties {"additionalProperty":"feathers"}',
+      '/speed: must be >= 1 {"comparison":">=","limit":1}',
+      '/harm: must be equal to one of the allowed values {"allowedValues":["slash","pierce","blunt"]}',
+      `/survives: must have required property 'stone' {"missingProperty":"stone"}`,
+      '/survives/body: must be <= 1 {"comparison":"<=","limit":1}',
+    ],
+  ],
+  [
+    'groups',
+    [
+      ': must NOT have additional properties {"additionalProperty":"morale"}',
+      `: must have required property 'clearOfAllies' {"missingProperty":"clearOfAllies"}`,
+      '/near: must be >= 0 {"comparison":">=","limit":0}',
+      '/fear/alone: must be <= 1 {"comparison":"<=","limit":1}',
+    ],
+  ],
   // A personality is one of two shapes, so the validator complains about both.
   [
     'personalities',
@@ -205,6 +232,9 @@ const REJECTED: [string, string[]][] = [
         'courage',
         'keepDistance',
         'roams',
+        'waitsTurn',
+        'emboldened',
+        'flanks',
       ].map((key) => `: must have required property '${key}' {"missingProperty":"${key}"}`),
       ': must NOT have additional properties {"additionalProperty":"everySeconds"}',
       '/brain: must be equal to one of the allowed values {"allowedValues":["utility"]}',

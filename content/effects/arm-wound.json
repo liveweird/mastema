@@ -1,0 +1,18 @@
+{
+  "id": "arm-wound",
+  "name": "Arm wound",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1.25,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": null,
+  "stacks": 1,
+  "wound": true,
+  "bandage": true,
+  "canDodge": true
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Skill",
-  "description": "Something a character does to hurt an enemy, such as Cleave.",
+  "description": "Something a character does, such as Cleave, a shout or a bandaging.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,15 @@
     "interrupts",
     "cooldown",
     "walkShare",
-    "leap"
+    "leap",
+    "harm",
+    "needsShield",
+    "reckless",
+    "call",
+    "treats",
+    "ammunition",
+    "channel",
+    "gives"
   ],
   "properties": {
     "id": {
@@ -40,13 +48,19 @@
         },
         {
           "$ref": "#/definitions/circle"
+        },
+        {
+          "$ref": "#/definitions/line"
+        },
+        {
+          "$ref": "#/definitions/self"
         }
       ]
     },
     "timing": {
-      "description": "instant: the area follows the facing until commitment. delayed: the area lies fixed on the floor from the first tick.",
+      "description": "instant: the area follows the facing until commitment. delayed: the area lies fixed on the floor from the first tick. channelled: after the windup it goes on working for its active time, again and again, until it is broken off.",
       "type": "string",
-      "enum": ["instant", "delayed"]
+      "enum": ["instant", "delayed", "channelled"]
     },
     "windup": {
       "description": "How long before it can hit, in seconds.",
@@ -55,7 +69,7 @@
       "maximum": 5
     },
     "active": {
-      "description": "How long it can hit, in seconds.",
+      "description": "How long it can hit, or for a channelled skill how long it works, in seconds.",
       "type": "number",
       "minimum": 0.05,
       "maximum": 5
@@ -73,7 +87,7 @@
       "maximum": 1000
     },
     "damage": {
-      "description": "The health a hit takes. No unit.",
+      "description": "The health a hit takes, before the resistance of the one hit. No unit.",
       "type": "number",
       "minimum": 0,
       "maximum": 1000
@@ -111,6 +125,42 @@
       "type": "number",
       "minimum": 0,
       "maximum": 10
+    },
+    "harm": {
+      "description": "The kind of harm of its damage, which the resistances of a character scale. none: the skill harms nobody itself, as a shout, or a shot whose arrow does.",
+      "type": "string",
+      "enum": ["slash", "pierce", "blunt", "none"]
+    },
+    "needsShield": {
+      "description": "Whether only a character with a shield can use it.",
+      "type": "boolean"
+    },
+    "reckless": {
+      "description": "Whether it harms everyone in its area, friend or foe. Any other skill harms only foes.",
+      "type": "boolean"
+    },
+    "call": {
+      "description": "Whether it is a call to allies. Its noise carries as far as the rules of groups say.",
+      "type": "boolean"
+    },
+    "treats": {
+      "description": "Whether it dresses the wounds of its user: it spends one bandage and takes away every effect that a bandage treats.",
+      "type": "boolean"
+    },
+    "ammunition": {
+      "description": "The id of the ammunition that it looses, one from the quiver at each use; null when it looses none.",
+      "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
+    },
+    "channel": {
+      "description": "What a channelled skill does while it works; null for every other.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/channel" }]
+    },
+    "gives": {
+      "description": "The effects that it gives.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/gift"
+      }
     }
   },
   "definitions": {
@@ -163,6 +213,80 @@
           "type": "number",
           "minimum": 0,
           "maximum": 20
+        }
+      }
+    },
+    "line": {
+      "title": "LineAim",
+      "description": "A straight line from the character the way it faces, as a shot goes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "length"],
+      "properties": {
+        "kind": {
+          "description": "A straight line.",
+          "type": "string",
+          "enum": ["line"]
+        },
+        "length": {
+          "description": "How far along the line it is aimed at the most, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 50
+        }
+      }
+    },
+    "self": {
+      "title": "SelfAim",
+      "description": "The character itself.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "description": "Its own user.",
+          "type": "string",
+          "enum": ["self"]
+        }
+      }
+    },
+    "channel": {
+      "title": "Channel",
+      "description": "The work of a channelled skill, which lasts for its active time.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["every", "energy"],
+      "properties": {
+        "every": {
+          "description": "How long after the windup it first works, and from then on how long between two times, in seconds. A time that falls on the very end of the active time still counts.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 5
+        },
+        "energy": {
+          "description": "The energy that each time costs, beyond that of the skill. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    },
+    "gift": {
+      "title": "Gift",
+      "description": "One effect that a skill gives, and to whom.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effect", "on"],
+      "properties": {
+        "effect": {
+          "description": "The id of the effect.",
+          "type": "string",
+          "minLength": 1
+        },
+        "on": {
+          "description": "hit: to whom it hits. critical: to whom it hits critically. use: to its own user, when its windup ends.",
+          "type": "string",
+          "enum": ["hit", "critical", "use"]
         }
       }
     }

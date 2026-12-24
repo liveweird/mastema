@@ -1,7 +1,7 @@
 // What a brain is handed: its own body, what its senses showed one reaction ago, and what every
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
-import type { Skill, UtilityPersonality } from '@mastema/contracts';
+import type { UtilityPersonality } from '@mastema/contracts';
 
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
@@ -120,15 +120,14 @@ export interface View {
   readonly towards: { x: number; z: number };
 }
 
-function reachOf({ aim }: Skill): number {
-  return aim.kind === 'circle' ? aim.range + aim.radius : aim.reach;
-}
-
 function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
   return {
     radius: stats.radius,
     guardHalf: stats.guard.arc / 2,
-    moves: skills.map((skill, place) => {
+    // Its blows. A skill aimed along a line or at oneself has no rule yet, so it is none.
+    moves: skills.flatMap((skill, place) => {
+      const { aim } = skill;
+      if (aim.kind === 'line' || aim.kind === 'self') return [];
       const windup = secondsToTicks(skill.windup);
       return {
         id: skill.id,
@@ -137,7 +136,7 @@ function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
         commit: Math.round(combat.commitmentShare * windup),
         active: secondsToTicks(skill.active),
         recovery: secondsToTicks(skill.recovery),
-        reach: reachOf(skill),
+        reach: aim.kind === 'circle' ? aim.range + aim.radius : aim.reach,
         leap: skill.leap,
         creep: (skill.walkShare * stats.speed.walk) / TICKS_PER_SECOND,
         energy: skill.energy,

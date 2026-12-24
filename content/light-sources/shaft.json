@@ -4,8 +4,10 @@
   "brightness": 0.8,
   "reach": 16,
   "flicker": { "amount": 0, "perSecond": 0 },
-  "canBePutOut": false,
   "castsShadows": true,
   "shape": { "kind": "cone", "inner": 7, "outer": 11 },
-  "drawnAs": "shaft"
+  "drawnAs": "shaft",
+  "putOut": null,
+  "kindle": null,
+  "burns": null
 }

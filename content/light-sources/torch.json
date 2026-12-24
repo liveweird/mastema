@@ -4,8 +4,10 @@
   "brightness": 1,
   "reach": 10,
   "flicker": { "amount": 0.23, "perSecond": 1.75 },
-  "canBePutOut": true,
   "castsShadows": true,
   "shape": { "kind": "point" },
-  "drawnAs": "flame"
+  "drawnAs": "flame",
+  "putOut": { "seconds": 0.8, "noise": 4 },
+  "kindle": { "seconds": 1, "noise": 4 },
+  "burns": null
 }

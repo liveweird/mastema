@@ -1,0 +1,34 @@
+{
+  "id": "brute-slam",
+  "name": "Slam",
+  "aim": {
+    "kind": "circle",
+    "radius": 2,
+    "range": 2.6
+  },
+  "timing": "delayed",
+  "windup": 1.2,
+  "active": 0.05,
+  "recovery": 0.7,
+  "energy": 35,
+  "damage": 50,
+  "guardCost": 70,
+  "stagger": 0.8,
+  "interrupts": false,
+  "cooldown": 6,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "blunt",
+  "needsShield": false,
+  "reckless": true,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": [
+    {
+      "effect": "head-wound",
+      "on": "hit"
+    }
+  ]
+}

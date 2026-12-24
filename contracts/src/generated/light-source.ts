@@ -37,10 +37,6 @@ export interface LightSource {
     perSecond: number;
   };
   /**
-   * Whether the light can be put out.
-   */
-  canBePutOut: boolean;
-  /**
    * Whether the picture draws shadows from this light.
    */
   castsShadows: boolean;
@@ -52,6 +48,18 @@ export interface LightSource {
    * What the picture draws at the light. The rules do not read it.
    */
   drawnAs: 'flame' | 'shaft' | 'fungus' | 'rune';
+  /**
+   * Putting it out by hand where it stands; null for a light that cannot be put out.
+   */
+  putOut: null | Handling;
+  /**
+   * Lighting it by hand, with a lit torch; null for a light that nobody can light.
+   */
+  kindle: null | Handling;
+  /**
+   * What its fire does to whoever stands in it; null for a light that burns nobody.
+   */
+  burns: null | Fire;
 }
 /**
  * Light on every side.
@@ -78,4 +86,30 @@ export interface ConeShape {
    * From this angle from the axis there is no light, in degrees.
    */
   outer: number;
+}
+/**
+ * What it takes to work a light by hand.
+ */
+export interface Handling {
+  /**
+   * How long it takes, in seconds.
+   */
+  seconds: number;
+  /**
+   * How far it is heard by a listener of normal hearing, in metres.
+   */
+  noise: number;
+}
+/**
+ * A fire that hurts.
+ */
+export interface Fire {
+  /**
+   * How near to it, seen from above, a character burns, in metres.
+   */
+  radius: number;
+  /**
+   * The id of the effect that it gives to whoever stands that near.
+   */
+  effect: string;
 }

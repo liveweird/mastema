@@ -14,7 +14,16 @@ import { FakeWorld } from '@mastema/sim/testing';
 import type { Room, RoomBox, RoomPiece, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { CAMERAS, CHARACTERS, CONTENT, entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
+import {
+  CAMERAS,
+  CHARACTERS,
+  CONTENT,
+  entry,
+  LIGHT_SOURCES,
+  PIECES,
+  ROOMS,
+  SKILLS,
+} from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 
 const root = resolve(import.meta.dirname, '../../../content');
@@ -321,6 +330,44 @@ describe.each(Object.values(CHARACTERS))('the character $id', (character) => {
     expect(walk).toBeGreaterThan(sneak);
     expect(run).toBeGreaterThan(walk);
   });
+});
+
+describe.each(Object.values(CHARACTERS))('what the character $id can do', (character) => {
+  const skills = character.skills.map((id) => entry(SKILLS, id));
+
+  it('has a shield for every skill that needs one', () => {
+    const needs = skills.filter(({ needsShield }) => needsShield).map(({ id }) => id);
+
+    expect(character.shield ? [] : needs).toEqual([]);
+  });
+
+  it('carries arrows exactly when it shoots, and a bandage when it can dress a wound', () => {
+    const shoots = skills.some(({ ammunition }) => ammunition !== null);
+    const treats = skills.some((skill) => skill.treats);
+
+    expect(character.supplies.arrows > 0).toBe(shoots);
+    expect(treats && character.supplies.bandages === 0).toBe(false);
+  });
+});
+
+it('give a channel to every channelled skill, and to no other', () => {
+  for (const { id, timing, channel, active } of Object.values(SKILLS)) {
+    expect(channel !== null, id).toBe(timing === 'channelled');
+    expect(channel?.every ?? 0, `${id} works while it is active`).toBeLessThanOrEqual(active);
+  }
+});
+
+it('name a kind of harm exactly where there is damage, and arrows exactly for a line', () => {
+  for (const { id, harm, damage, aim, ammunition } of Object.values(SKILLS)) {
+    expect(harm === 'none', id).toBe(damage === 0);
+    expect(ammunition !== null, id).toBe(aim.kind === 'line');
+  }
+});
+
+it('light none that cannot be put out', () => {
+  for (const { id, putOut, kindle } of Object.values(LIGHT_SOURCES)) {
+    expect(kindle !== null && putOut === null, id).toBe(false);
+  }
 });
 
 /** The level that one light of a room adds at a point, at its brightest, in the given world. */

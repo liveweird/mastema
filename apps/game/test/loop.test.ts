@@ -15,10 +15,12 @@ const FLAME: LightSource = {
   brightness: 1,
   reach: 10,
   flicker: { amount: 0.2, perSecond: 2 },
-  canBePutOut: true,
   castsShadows: true,
   shape: { kind: 'point' },
   drawnAs: 'flame',
+  putOut: null,
+  kindle: null,
+  burns: null,
 };
 
 const newSim = () =>

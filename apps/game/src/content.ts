@@ -1,14 +1,28 @@
 // The one typed door to content/. No engine here.
+import goblinArrow from '@mastema/content/ammunition/goblin-arrow.json';
 import calibration from '@mastema/content/atmospheres/calibration.json';
 import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
+import goblinArcher from '@mastema/content/characters/goblin-archer.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
+import orcBrute from '@mastema/content/characters/orc-brute.json';
+import orcWarrior from '@mastema/content/characters/orc-warrior.json';
 import warrior from '@mastema/content/characters/warrior.json';
 import combatRules from '@mastema/content/combat/rules.json';
+import armWound from '@mastema/content/effects/arm-wound.json';
+import bleeding from '@mastema/content/effects/bleeding.json';
+import headWound from '@mastema/content/effects/head-wound.json';
+import holdGroundEffect from '@mastema/content/effects/hold-ground.json';
+import legWound from '@mastema/content/effects/leg-wound.json';
+import poison from '@mastema/content/effects/poison.json';
+import scorched from '@mastema/content/effects/scorched.json';
 import feelStandard from '@mastema/content/feel/standard.json';
+import orcBruteFight from '@mastema/content/fights/orc-brute.json';
+import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
 import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
 import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
+import groupRules from '@mastema/content/groups/rules.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
 import pyre from '@mastema/content/light-sources/pyre.json';
@@ -29,7 +43,10 @@ import worn from '@mastema/content/materials/worn.json';
 import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
 import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
+import archerPersonality from '@mastema/content/personalities/goblin-archer.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
+import brutePersonality from '@mastema/content/personalities/orc-brute.json';
+import orcPersonality from '@mastema/content/personalities/orc-warrior.json';
 import trainingDummy from '@mastema/content/personalities/training-dummy.json';
 import bier from '@mastema/content/pieces/bier.json';
 import bones from '@mastema/content/pieces/bones.json';
@@ -86,18 +103,32 @@ import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
 import sensesRules from '@mastema/content/senses/rules.json';
+import bandage from '@mastema/content/skills/bandage.json';
+import bruteBackhand from '@mastema/content/skills/brute-backhand.json';
+import bruteSlam from '@mastema/content/skills/brute-slam.json';
+import bruteSweep from '@mastema/content/skills/brute-sweep.json';
 import cleave from '@mastema/content/skills/cleave.json';
 import goblinLunge from '@mastema/content/skills/goblin-lunge.json';
+import goblinShot from '@mastema/content/skills/goblin-shot.json';
+import goblinShout from '@mastema/content/skills/goblin-shout.json';
 import goblinStab from '@mastema/content/skills/goblin-stab.json';
+import holdGround from '@mastema/content/skills/hold-ground.json';
+import orcHew from '@mastema/content/skills/orc-hew.json';
+import orcRoar from '@mastema/content/skills/orc-roar.json';
+import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
+import whirlwind from '@mastema/content/skills/whirlwind.json';
 import type {
+  Ammunition,
   Atmosphere,
   Camera,
   Character,
   CombatRules,
+  Effect,
   Feel,
   Fight,
+  GroupRules,
   LightSource,
   Material,
   Look,
@@ -124,16 +155,38 @@ export function entry<T>(table: Table<T>, id: string): T {
 
 // `make check` validates every file in content/ against its schema, so a cast is enough where the
 // compiler reads a plain string for a name. Elsewhere `satisfies` lets it check the shape itself.
+export const AMMUNITION = byId([goblinArrow as Ammunition]);
 export const ATMOSPHERES = byId([
   calibration as Atmosphere,
   catacomb as Atmosphere,
   plain as Atmosphere,
 ]);
 export const CAMERAS = byId([standardCamera satisfies Camera]);
-export const CHARACTERS = byId([warrior as Character, goblinSkirmisher as Character]);
+export const CHARACTERS = byId([
+  warrior as Character,
+  goblinSkirmisher as Character,
+  goblinArcher as Character,
+  orcWarrior as Character,
+  orcBrute as Character,
+]);
 export const COMBAT_RULES = byId([combatRules satisfies CombatRules]);
+export const EFFECTS = byId([
+  bleeding,
+  poison,
+  legWound,
+  armWound,
+  headWound,
+  holdGroundEffect,
+  scorched,
+] satisfies Effect[]);
 export const FEEL = byId([feelStandard as Feel]);
-export const FIGHTS = byId([twoSkirmishers as Fight, threeSkirmishers as Fight]);
+export const FIGHTS = byId([
+  twoSkirmishers as Fight,
+  threeSkirmishers as Fight,
+  orcWarriorFight as Fight,
+  orcBruteFight as Fight,
+]);
+export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
   brazier as LightSource,
@@ -161,6 +214,9 @@ const asLook = (look: unknown): Look => look as Look;
 export const LOOKS = byId([asLook(warriorLook), asLook(goblinLook)]);
 export const PERSONALITIES = byId([
   goblinPersonality as Personality,
+  archerPersonality as Personality,
+  orcPersonality as Personality,
+  brutePersonality as Personality,
   averagePlayer as Personality,
   trainingDummy as Personality,
 ]);
@@ -229,16 +285,30 @@ export const SKILLS = byId([
   overheadSmash as Skill,
   goblinStab as Skill,
   goblinLunge as Skill,
+  goblinShot as Skill,
+  goblinShout as Skill,
+  orcHew as Skill,
+  orcShieldPunch as Skill,
+  orcRoar as Skill,
+  bruteSlam as Skill,
+  bruteSweep as Skill,
+  bruteBackhand as Skill,
+  whirlwind as Skill,
+  holdGround as Skill,
+  bandage as Skill,
 ]);
 
 /** Every table, under the name of its folder in content/. */
 export const CONTENT = {
+  ammunition: AMMUNITION,
   atmospheres: ATMOSPHERES,
   cameras: CAMERAS,
   characters: CHARACTERS,
   combat: COMBAT_RULES,
+  effects: EFFECTS,
   feel: FEEL,
   fights: FIGHTS,
+  groups: GROUP_RULES,
   'light-sources': LIGHT_SOURCES,
   looks: LOOKS,
   materials: MATERIALS,

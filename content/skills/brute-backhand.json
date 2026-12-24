@@ -1,0 +1,29 @@
+{
+  "id": "brute-backhand",
+  "name": "Backhand",
+  "aim": {
+    "kind": "cone",
+    "reach": 1.6,
+    "arc": 90
+  },
+  "timing": "instant",
+  "windup": 0.4,
+  "active": 0.05,
+  "recovery": 0.45,
+  "energy": 12,
+  "damage": 12,
+  "guardCost": 15,
+  "stagger": 0.3,
+  "interrupts": false,
+  "cooldown": 2,
+  "walkShare": 0.3,
+  "leap": 0,
+  "harm": "blunt",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
+}

@@ -1,12 +1,15 @@
 // The schema of each content table, for the bounds and the help of the debug panel. Only the panel's
 // own chunk imports it, so the game does not carry them.
 import schemaOf from '@mastema/contracts/schema-of.json';
+import ammunition from '@mastema/contracts/schemas/ammunition.schema.json';
 import atmosphere from '@mastema/contracts/schemas/atmosphere.schema.json';
 import camera from '@mastema/contracts/schemas/camera.schema.json';
 import character from '@mastema/contracts/schemas/character.schema.json';
 import combatRules from '@mastema/contracts/schemas/combat-rules.schema.json';
+import effect from '@mastema/contracts/schemas/effect.schema.json';
 import feel from '@mastema/contracts/schemas/feel.schema.json';
 import fight from '@mastema/contracts/schemas/fight.schema.json';
+import groupRules from '@mastema/contracts/schemas/group-rules.schema.json';
 import lightSource from '@mastema/contracts/schemas/light-source.schema.json';
 import look from '@mastema/contracts/schemas/look.schema.json';
 import material from '@mastema/contracts/schemas/material.schema.json';
@@ -19,12 +22,15 @@ import skill from '@mastema/contracts/schemas/skill.schema.json';
 import type { Schema } from './model';
 
 const BY_NAME: Readonly<Record<string, Schema>> = {
+  ammunition,
   atmosphere,
   camera,
   character,
   'combat-rules': combatRules,
+  effect,
   feel,
   fight,
+  'group-rules': groupRules,
   'light-source': lightSource,
   look,
   material,

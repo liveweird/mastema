@@ -30,7 +30,8 @@ const towards = { x: 0, z: 0 };
 /**
  * The area of a skill as the character stands, faces and aims now, written into `out`. A cone starts
  * at the character and lies along its facing. A circle lies at the point aimed at, pulled in to the
- * skill's range; one who has not aimed strikes straight ahead, as far as the range.
+ * skill's range; one who has not aimed strikes straight ahead, as far as the range. A skill aimed
+ * along a line or at oneself has a cone of no size, which hits nobody.
  */
 export function areaOf(character: SimCharacter, skill: Skill, out: Area = emptyArea()): Area {
   const { position, facing, intent } = character;
@@ -42,8 +43,9 @@ export function areaOf(character: SimCharacter, skill: Skill, out: Area = emptyA
     out.kind = 'cone';
     out.dirX = facing.x;
     out.dirZ = facing.z;
-    out.radius = aim.reach;
-    out.arc = aim.arc;
+    const sweeps = aim.kind === 'cone' || aim.kind === 'target';
+    out.radius = sweeps ? aim.reach : 0;
+    out.arc = sweeps ? aim.arc : 0;
     return out;
   }
   out.kind = 'circle';

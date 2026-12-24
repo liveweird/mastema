@@ -4,8 +4,10 @@
   "brightness": 0.3,
   "reach": 3,
   "flicker": { "amount": 0.4, "perSecond": 0.3 },
-  "canBePutOut": false,
   "castsShadows": false,
   "shape": { "kind": "point" },
-  "drawnAs": "rune"
+  "drawnAs": "rune",
+  "putOut": null,
+  "kindle": null,
+  "burns": null
 }

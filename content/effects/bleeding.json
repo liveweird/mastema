@@ -1,0 +1,21 @@
+{
+  "id": "bleeding",
+  "name": "Bleeding",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": {
+    "health": 1,
+    "every": 1
+  },
+  "lasts": 20,
+  "stacks": 3,
+  "wound": false,
+  "bandage": true,
+  "canDodge": true
+}

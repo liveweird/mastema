@@ -49,4 +49,8 @@ export interface SensesRules {
    * How long a suspicious observer looks before it goes to see, in seconds.
    */
   investigateAfter: number;
+  /**
+   * The light level from which nothing is read late, from 0 (dark) to 1 (fully lit). Below it a character reads late by up to its readsLate, at light level 0.
+   */
+  readsFullFrom: number;
 }

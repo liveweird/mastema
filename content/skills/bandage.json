@@ -1,0 +1,30 @@
+{
+  "id": "bandage",
+  "name": "Bandage",
+  "aim": {
+    "kind": "self"
+  },
+  "timing": "channelled",
+  "windup": 0.3,
+  "active": 2.5,
+  "recovery": 0.2,
+  "energy": 0,
+  "damage": 0,
+  "guardCost": 0,
+  "stagger": 0,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "none",
+  "needsShield": false,
+  "reckless": false,
+  "call": false,
+  "treats": true,
+  "ammunition": null,
+  "channel": {
+    "every": 2.5,
+    "energy": 0
+  },
+  "gives": []
+}

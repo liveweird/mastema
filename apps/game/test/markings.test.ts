@@ -25,6 +25,7 @@ import { yawDegrees } from '../src/render/characters/layout';
 
 const shapeOf = (id: string): Shape => {
   const { aim } = entry(SKILLS, id);
+  if (aim.kind === 'line' || aim.kind === 'self') throw new Error(`${id} has no area`);
   return aim.kind === 'circle'
     ? { radius: aim.radius, arc: 360 }
     : { radius: aim.reach, arc: aim.arc };

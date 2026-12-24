@@ -4,7 +4,17 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { Character, LightSource, Look, Room, RoomLight } from '../src';
+import { STAND_INS } from '../../apps/game/src/render/characters/stand-ins';
+import type {
+  Ammunition,
+  Character,
+  Fight,
+  LightSource,
+  Look,
+  Room,
+  RoomLight,
+  Skill,
+} from '../src';
 
 const content = resolve(import.meta.dirname, '../../content');
 
@@ -43,12 +53,23 @@ function lightProblems(
   return problems;
 }
 
-/** Where the looks and the characters do not go together: each has the other, with all its skills. */
-function lookProblems(files: Content): string[] {
+/**
+ * Where the looks and the characters do not go together: each has the other, with all its skills.
+ * A character in `standIns` borrows the look that it names and has none of its own.
+ */
+function lookProblems(files: Content, standIns: Readonly<Record<string, string>>): string[] {
   const looks = (files['looks'] ?? {}) as Record<string, Look>;
   const characters = (files['characters'] ?? {}) as Record<string, Character>;
   const problems: string[] = [];
+  for (const [name, lender] of Object.entries(standIns)) {
+    const where = `characters/${name}.json`;
+    if (!Object.hasOwn(characters, name))
+      problems.push(`${where}: borrows a look but is not there`);
+    if (!Object.hasOwn(looks, lender)) problems.push(`${where}: no look '${lender}' to borrow`);
+    if (Object.hasOwn(looks, name)) problems.push(`looks/${name}.json: its character borrows one`);
+  }
   for (const [name, { skills }] of Object.entries(characters)) {
+    if (Object.hasOwn(standIns, name)) continue;
     const strikes = Object.hasOwn(looks, name) ? looks[name]?.strikes : undefined;
     if (!strikes) {
       problems.push(`characters/${name}.json: has no look`);
@@ -94,8 +115,26 @@ function referenceProblems(files: Content): string[] {
       known('skills', skill, `characters/${name}.json`);
     }
   }
+  for (const [name, value] of Object.entries(files['skills'] ?? {})) {
+    const { gives, ammunition } = value as Skill;
+    for (const { effect } of gives) known('effects', effect, `skills/${name}.json`);
+    if (ammunition !== null) known('ammunition', ammunition, `skills/${name}.json`);
+  }
+  for (const [name, value] of Object.entries(files['ammunition'] ?? {})) {
+    const { gives } = value as Ammunition;
+    for (const { effect } of gives) known('effects', effect, `ammunition/${name}.json`);
+  }
+  for (const [name, value] of Object.entries(files['fights'] ?? {})) {
+    const { room, spawns } = value as Fight;
+    known('rooms', room, `fights/${name}.json`);
+    for (const { character, personality } of spawns) {
+      known('characters', character, `fights/${name}.json`);
+      known('personalities', personality, `fights/${name}.json`);
+    }
+  }
   const sources = (files['light-sources'] ?? {}) as Record<string, LightSource>;
-  for (const [name, { shape }] of Object.entries(sources)) {
+  for (const [name, { shape, burns }] of Object.entries(sources)) {
+    if (burns) known('effects', burns.effect, `light-sources/${name}.json`);
     if (shape.kind === 'cone' && !(shape.inner < shape.outer)) {
       problems.push(`light-sources/${name}.json: its inner angle is not under its outer`);
     }
@@ -139,7 +178,7 @@ describe('the names in content', () => {
   it('all stand for something, and every file is named after its id', async () => {
     const files = await readContent();
 
-    expect([...referenceProblems(files), ...lookProblems(files)]).toEqual([]);
+    expect([...referenceProblems(files), ...lookProblems(files, STAND_INS)]).toEqual([]);
   });
 
   it('would be caught standing for nothing', () => {
@@ -167,6 +206,42 @@ describe('the names in content', () => {
     ]);
   });
 
+  it('would be caught naming no effect, ammunition, room or fighter', () => {
+    const broken: Content = {
+      skills: { shot: { id: 'shot', gives: [{ effect: 'itch' }], ammunition: 'pebble' } },
+      ammunition: { dart: { id: 'dart', gives: [{ effect: 'sleep' }] } },
+      'light-sources': {
+        pit: { id: 'pit', shape: { kind: 'point' }, burns: { effect: 'singed' } },
+      },
+      fights: {
+        brawl: { id: 'brawl', room: 'yard', spawns: [{ character: 'cat', personality: 'shy' }] },
+      },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      "skills/shot.json: names 'itch', which effects/ does not have",
+      "skills/shot.json: names 'pebble', which ammunition/ does not have",
+      "ammunition/dart.json: names 'sleep', which effects/ does not have",
+      "fights/brawl.json: names 'yard', which rooms/ does not have",
+      "fights/brawl.json: names 'cat', which characters/ does not have",
+      "fights/brawl.json: names 'shy', which personalities/ does not have",
+      "light-sources/pit.json: names 'singed', which effects/ does not have",
+    ]);
+  });
+
+  it('would be caught borrowing a look that does not serve', () => {
+    const broken: Content = {
+      characters: { rat: { id: 'rat', skills: [] } },
+      looks: { rat: { id: 'rat', strikes: [] } },
+    };
+
+    expect(lookProblems(broken, { rat: 'dog', cat: 'rat' })).toEqual([
+      "characters/rat.json: no look 'dog' to borrow",
+      'looks/rat.json: its character borrows one',
+      'characters/cat.json: borrows a look but is not there',
+    ]);
+  });
+
   it('would be caught without a look, and with one that does not fit', () => {
     const broken: Content = {
       characters: {
@@ -179,7 +254,7 @@ describe('the names in content', () => {
       },
     };
 
-    expect(lookProblems(broken)).toEqual([
+    expect(lookProblems(broken, {})).toEqual([
       'characters/cat.json: has no look',
       "looks/rat.json: has no clip for 'claw'",
       "looks/rat.json: 'sting' is not its skill",

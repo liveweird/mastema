@@ -22,7 +22,11 @@ const SITUATIONS = {
 type Situation = keyof typeof SITUATIONS;
 
 /** A Warrior who notices nothing, so that every event is the goblin's. */
-const OBLIVIOUS = { ...WARRIOR, hearing: 0, sight: { cone: 0, lit: 0, dark: 0, around: 0 } };
+const OBLIVIOUS = {
+  ...WARRIOR,
+  hearing: 0,
+  sight: { cone: 0, lit: 0, dark: 0, around: 0, flame: 0, readsLate: 0 },
+};
 
 const watcher = () =>
   sceneOf({

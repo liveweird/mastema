@@ -14,7 +14,10 @@
     "energy",
     "buffer",
     "runAngle",
-    "targetRadius"
+    "targetRadius",
+    "staggered",
+    "hand",
+    "torch"
   ],
   "properties": {
     "id": {
@@ -163,6 +166,112 @@
       "type": "number",
       "minimum": 0,
       "maximum": 20
+    },
+    "staggered": {
+      "description": "A hit on a character who is staggered. As one from the rear, it is critical.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["damage"],
+      "properties": {
+        "damage": {
+          "description": "Multiplies the damage of a hit on the staggered. No unit.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "hand": {
+      "description": "What a character can do with a free hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reach", "arc", "pickUp"],
+      "properties": {
+        "reach": {
+          "description": "How far from the middle of its body it reaches, seen from above, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5
+        },
+        "arc": {
+          "description": "The whole angle in front in which it reaches, in degrees.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 360
+        },
+        "pickUp": {
+          "description": "How long it takes to pick a thing up from the floor, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 10
+        }
+      }
+    },
+    "torch": {
+      "description": "A torch out of the hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lies", "letGoStagger", "putOut", "throw"],
+      "properties": {
+        "lies": {
+          "description": "How high above the floor the flame of one that lies burns, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "letGoStagger": {
+          "description": "A stagger of this long or longer makes the carrier let it fall, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "putOut": {
+          "description": "Putting out one that lies on the floor.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "noise"],
+          "properties": {
+            "seconds": {
+              "description": "How long it takes, in seconds.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 10
+            },
+            "noise": {
+              "description": "How far it is heard by a listener of normal hearing, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "throw": {
+          "description": "Throwing it at a point aimed at.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["range", "seconds", "noise"],
+          "properties": {
+            "range": {
+              "description": "The farthest it goes, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "seconds": {
+              "description": "How long it is in the air, in seconds.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 5
+            },
+            "noise": {
+              "description": "How far the noise of its landing is heard by a listener of normal hearing, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        }
+      }
     }
   }
 }

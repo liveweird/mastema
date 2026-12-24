@@ -1,7 +1,7 @@
 // Generated from schemas/skill.schema.json by `make contracts`. Do not edit.
 
 /**
- * Something a character does to hurt an enemy, such as Cleave.
+ * Something a character does, such as Cleave, a shout or a bandaging.
  */
 export interface Skill {
   /**
@@ -15,17 +15,17 @@ export interface Skill {
   /**
    * Where it lands.
    */
-  aim: SectorAim | CircleAim;
+  aim: SectorAim | CircleAim | LineAim | SelfAim;
   /**
-   * instant: the area follows the facing until commitment. delayed: the area lies fixed on the floor from the first tick.
+   * instant: the area follows the facing until commitment. delayed: the area lies fixed on the floor from the first tick. channelled: after the windup it goes on working for its active time, again and again, until it is broken off.
    */
-  timing: 'instant' | 'delayed';
+  timing: 'instant' | 'delayed' | 'channelled';
   /**
    * How long before it can hit, in seconds.
    */
   windup: number;
   /**
-   * How long it can hit, in seconds.
+   * How long it can hit, or for a channelled skill how long it works, in seconds.
    */
   active: number;
   /**
@@ -37,7 +37,7 @@ export interface Skill {
    */
   energy: number;
   /**
-   * The health a hit takes. No unit.
+   * The health a hit takes, before the resistance of the one hit. No unit.
    */
   damage: number;
   /**
@@ -64,6 +64,38 @@ export interface Skill {
    * How far the character leaps forward in the active phase, in metres.
    */
   leap: number;
+  /**
+   * The kind of harm of its damage, which the resistances of a character scale. none: the skill harms nobody itself, as a shout, or a shot whose arrow does.
+   */
+  harm: 'slash' | 'pierce' | 'blunt' | 'none';
+  /**
+   * Whether only a character with a shield can use it.
+   */
+  needsShield: boolean;
+  /**
+   * Whether it harms everyone in its area, friend or foe. Any other skill harms only foes.
+   */
+  reckless: boolean;
+  /**
+   * Whether it is a call to allies. Its noise carries as far as the rules of groups say.
+   */
+  call: boolean;
+  /**
+   * Whether it dresses the wounds of its user: it spends one bandage and takes away every effect that a bandage treats.
+   */
+  treats: boolean;
+  /**
+   * The id of the ammunition that it looses, one from the quiver at each use; null when it looses none.
+   */
+  ammunition: null | string;
+  /**
+   * What a channelled skill does while it works; null for every other.
+   */
+  channel: null | Channel;
+  /**
+   * The effects that it gives.
+   */
+  gives: Gift[];
 }
 /**
  * A part of a circle in front of the character, centred on its facing.
@@ -98,4 +130,52 @@ export interface CircleAim {
    * The farthest the centre of the area can be from the centre of the attacker, in metres.
    */
   range: number;
+}
+/**
+ * A straight line from the character the way it faces, as a shot goes.
+ */
+export interface LineAim {
+  /**
+   * A straight line.
+   */
+  kind: 'line';
+  /**
+   * How far along the line it is aimed at the most, in metres.
+   */
+  length: number;
+}
+/**
+ * The character itself.
+ */
+export interface SelfAim {
+  /**
+   * Its own user.
+   */
+  kind: 'self';
+}
+/**
+ * The work of a channelled skill, which lasts for its active time.
+ */
+export interface Channel {
+  /**
+   * How long after the windup it first works, and from then on how long between two times, in seconds. A time that falls on the very end of the active time still counts.
+   */
+  every: number;
+  /**
+   * The energy that each time costs, beyond that of the skill. No unit.
+   */
+  energy: number;
+}
+/**
+ * One effect that a skill gives, and to whom.
+ */
+export interface Gift {
+  /**
+   * The id of the effect.
+   */
+  effect: string;
+  /**
+   * hit: to whom it hits. critical: to whom it hits critically. use: to its own user, when its windup ends.
+   */
+  on: 'hit' | 'critical' | 'use';
 }

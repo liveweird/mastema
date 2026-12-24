@@ -12,7 +12,7 @@ import {
   type SimEventKind,
   step,
 } from '../../src';
-import { CLEAVE, GOBLIN, open, RULES, WARRIOR } from '../fixtures';
+import { CLEAVE, GOBLIN, open, PLAIN, RULES, WARRIOR } from '../fixtures';
 
 export { CLEAVE, GOBLIN, RULES, WARRIOR };
 
@@ -32,6 +32,7 @@ export const BASH: Skill = {
   cooldown: 4,
   walkShare: 0,
   leap: 0,
+  ...PLAIN,
 };
 
 export const SMASH: Skill = {
@@ -50,6 +51,7 @@ export const SMASH: Skill = {
   cooldown: 0,
   walkShare: 0,
   leap: 0,
+  ...PLAIN,
 };
 
 export const STAB: Skill = {
@@ -68,6 +70,7 @@ export const STAB: Skill = {
   cooldown: 0,
   walkShare: 0.4,
   leap: 0,
+  ...PLAIN,
 };
 
 export const LUNGE: Skill = {
@@ -86,6 +89,7 @@ export const LUNGE: Skill = {
   cooldown: 0,
   walkShare: 0,
   leap: 2,
+  ...PLAIN,
 };
 
 export const WARRIOR_SKILLS = [CLEAVE, BASH, SMASH];

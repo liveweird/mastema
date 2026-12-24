@@ -10,10 +10,12 @@
     "brightness",
     "reach",
     "flicker",
-    "canBePutOut",
     "castsShadows",
     "shape",
-    "drawnAs"
+    "drawnAs",
+    "putOut",
+    "kindle",
+    "burns"
   ],
   "properties": {
     "id": {
@@ -60,10 +62,6 @@
         }
       }
     },
-    "canBePutOut": {
-      "description": "Whether the light can be put out.",
-      "type": "boolean"
-    },
     "castsShadows": {
       "description": "Whether the picture draws shadows from this light.",
       "type": "boolean"
@@ -76,6 +74,18 @@
       "description": "What the picture draws at the light. The rules do not read it.",
       "type": "string",
       "enum": ["flame", "shaft", "fungus", "rune"]
+    },
+    "putOut": {
+      "description": "Putting it out by hand where it stands; null for a light that cannot be put out.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/handling" }]
+    },
+    "kindle": {
+      "description": "Lighting it by hand, with a lit torch; null for a light that nobody can light.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/handling" }]
+    },
+    "burns": {
+      "description": "What its fire does to whoever stands in it; null for a light that burns nobody.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/fire" }]
     }
   },
   "definitions": {
@@ -116,6 +126,47 @@
           "type": "number",
           "minimum": 1,
           "maximum": 89
+        }
+      }
+    },
+    "handling": {
+      "title": "Handling",
+      "description": "What it takes to work a light by hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "noise"],
+      "properties": {
+        "seconds": {
+          "description": "How long it takes, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 10
+        },
+        "noise": {
+          "description": "How far it is heard by a listener of normal hearing, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "fire": {
+      "title": "Fire",
+      "description": "A fire that hurts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["radius", "effect"],
+      "properties": {
+        "radius": {
+          "description": "How near to it, seen from above, a character burns, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10
+        },
+        "effect": {
+          "description": "The id of the effect that it gives to whoever stands that near.",
+          "type": "string",
+          "minLength": 1
         }
       }
     }

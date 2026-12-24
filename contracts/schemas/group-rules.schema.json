@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GroupRules",
+  "description": "The numbers of fighting in a group that are the same for every character.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "near", "call", "keeps", "fear", "flight", "clearOfAllies"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "near": {
+      "description": "How near an ally or a foe must be to count as at the fight, in metres.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "call": {
+      "description": "A call to allies.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reach", "heeded"],
+      "properties": {
+        "reach": {
+          "description": "How far it is heard by a listener of normal hearing, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "heeded": {
+          "description": "For how long one who heard it goes by it, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        }
+      }
+    },
+    "keeps": {
+      "description": "How long a brain holds to what it has chosen, so that it does not waver.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["foe", "role"],
+      "properties": {
+        "foe": {
+          "description": "How long it keeps the foe it fights, unless that foe falls or is lost, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "role": {
+          "description": "How long it keeps its role in the group, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "fear": {
+      "description": "What fear is made of. A character takes flight when its fear passes its courage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lostHealth", "alone", "fallen", "fallenWithin", "wound", "ally"],
+      "properties": {
+        "lostHealth": {
+          "description": "Added for all of its health lost, and in proportion for a part. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "alone": {
+          "description": "Added while no ally is near. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fallen": {
+          "description": "Added for each ally that it saw fall a short time ago. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fallenWithin": {
+          "description": "For how long the fall of an ally is held in mind, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "wound": {
+          "description": "Added for each wound it has. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ally": {
+          "description": "Taken away for each ally near. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "flight": {
+      "description": "Running away.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "cornered"],
+      "properties": {
+        "seconds": {
+          "description": "How long one flight lasts, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "cornered": {
+          "description": "One who cannot get away and has a foe this near fights on, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      }
+    },
+    "clearOfAllies": {
+      "description": "An archer does not loose while an ally it knows of stands this near to the line of its shot, in metres.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5
+    }
+  }
+}

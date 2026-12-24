@@ -16,7 +16,9 @@
     "cone": 120,
     "lit": 14,
     "dark": 6,
-    "around": 2
+    "around": 2,
+    "flame": 24,
+    "readsLate": 0.15
   },
   "guard": {
     "arc": 150,
@@ -31,5 +33,9 @@
   },
   "carry": { "forward": 0.25, "left": 0.25, "height": -1 },
   "skills": ["cleave", "cleave"],
-  "mana": 5
+  "mana": 5,
+  "shield": true,
+  "poise": { "factor": 1, "least": 0 },
+  "resists": { "slash": 1, "pierce": 1, "blunt": 1 },
+  "supplies": { "arrows": 0, "bandages": 3 }
 }

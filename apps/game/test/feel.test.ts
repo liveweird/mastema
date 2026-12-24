@@ -101,6 +101,19 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     noticed: { kind: 'noticed', character: GOBLIN, other: WARRIOR, stage: 'alerted' },
     died: { kind: 'died', ...who, by: WARRIOR },
     ended: { kind: 'ended', winner: 'adventurers' },
+    afflicted: { kind: 'afflicted', ...who, by: WARRIOR, effect: 'bleeding' },
+    relieved: { kind: 'relieved', ...who, effect: 'bleeding' },
+    hurt: { kind: 'hurt', ...who, effect: 'bleeding', damage: 1 },
+    interrupted: { kind: 'interrupted', ...who, by: WARRIOR, skill: 'bandage' },
+    loosed: { kind: 'loosed', ...who, skill: 'goblin-shot', arrow: 0 },
+    struck: { kind: 'struck', by: GOBLIN, arrow: 0, broke: false, at: who.at },
+    took: { kind: 'took', ...who, item: 'arrow' },
+    called: { kind: 'called', ...who },
+    fled: { kind: 'fled', ...who },
+    rallied: { kind: 'rallied', ...who },
+    kindled: { kind: 'kindled', ...who, light: 0 },
+    quenched: { kind: 'quenched', ...who, light: 0 },
+    dropped: { kind: 'dropped', ...who, light: 0 },
   };
 }
 
@@ -167,15 +180,31 @@ describe('the table', () => {
   });
 
   // Commitment does not show: a sound for it would give it away (docs/design/combat.md).
-  it.each(['committed', 'staggered', 'noticed', 'ended'] as const)(
-    'makes no sound of %s',
-    (kind) => {
-      const { duel, pretend, names } = rig('practice');
-      pretend([eventsOf(duel.sim)[kind]]);
+  it.each([
+    'committed',
+    'staggered',
+    'noticed',
+    'ended',
+    // No rule sends the rest yet.
+    'afflicted',
+    'relieved',
+    'hurt',
+    'interrupted',
+    'loosed',
+    'struck',
+    'took',
+    'called',
+    'fled',
+    'rallied',
+    'kindled',
+    'quenched',
+    'dropped',
+  ] as const)('makes no sound of %s', (kind) => {
+    const { duel, pretend, names } = rig('practice');
+    pretend([eventsOf(duel.sim)[kind]]);
 
-      expect(names()).toEqual([]);
-    },
-  );
+    expect(names()).toEqual([]);
+  });
 
   it('tells only the player of a refusal', () => {
     const { duel, pretend, names } = rig('practice');
@@ -188,18 +217,15 @@ describe('the table', () => {
     expect(names()).toEqual(['refused']);
   });
 
-  it('gives each goblin skill a call of its own, and the Warrior the sound of making ready', () => {
-    const calls = Object.values(CHARACTERS)
-      .filter(({ side }) => side === 'greenskins')
-      .flatMap(({ skills }) => skills)
-      .map((skill) =>
-        SOUND_OF.skillStarted({
-          kind: 'skillStarted',
-          character: 1,
-          skill,
-          at: { x: 0, y: 0, z: 0 },
-        }),
-      );
+  it('gives each skill of the skirmisher a call of its own, the Warrior the sound of making ready', () => {
+    const calls = entry(CHARACTERS, 'goblin-skirmisher').skills.map((skill) =>
+      SOUND_OF.skillStarted({
+        kind: 'skillStarted',
+        character: 1,
+        skill,
+        at: { x: 0, y: 0, z: 0 },
+      }),
+    );
 
     expect(calls).toEqual(['callStab', 'callLunge']);
     for (const skill of entry(CHARACTERS, 'warrior').skills) {

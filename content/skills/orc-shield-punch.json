@@ -1,0 +1,29 @@
+{
+  "id": "orc-shield-punch",
+  "name": "Shield Punch",
+  "aim": {
+    "kind": "target",
+    "reach": 1.7,
+    "arc": 60
+  },
+  "timing": "instant",
+  "windup": 0.35,
+  "active": 0.05,
+  "recovery": 0.45,
+  "energy": 18,
+  "damage": 10,
+  "guardCost": 15,
+  "stagger": 0.5,
+  "interrupts": true,
+  "cooldown": 5,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "blunt",
+  "needsShield": true,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
+}

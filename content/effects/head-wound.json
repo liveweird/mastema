@@ -1,0 +1,18 @@
+{
+  "id": "head-wound",
+  "name": "Head wound",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 0.6,
+    "sightRange": 0.7,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": null,
+  "stacks": 1,
+  "wound": true,
+  "bandage": true,
+  "canDodge": true
+}

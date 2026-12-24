@@ -1,0 +1,14 @@
+{
+  "id": "broken-arrow",
+  "name": "Broken arrow",
+  "speed": 0,
+  "range": 18,
+  "scatter": 2.5,
+  "damage": 12,
+  "harm": "fire",
+  "guardCost": 8,
+  "stagger": 0.15,
+  "survives": { "body": 2 },
+  "gives": [],
+  "feathers": 3
+}

@@ -40,11 +40,17 @@ interface Paint {
   readonly teeth: pc.StandardMaterial;
 }
 
-const shapeOf = ({ aim }: Skill): Shape =>
-  aim.kind === 'circle' ? { radius: aim.radius, arc: 360 } : { radius: aim.reach, arc: aim.arc };
+/** The shape of its area, or `null` for a skill aimed along a line or at oneself, which has none. */
+function shapeOf({ aim }: Skill): Shape | null {
+  if (aim.kind === 'line' || aim.kind === 'self') return null;
+  return aim.kind === 'circle'
+    ? { radius: aim.radius, arc: 360 }
+    : { radius: aim.reach, arc: aim.arc };
+}
 
-function addGroup(app: pc.AppBase, skill: Skill, materials: Paint): Group {
+function addGroup(app: pc.AppBase, skill: Skill, materials: Paint): Group | null {
   const shape = shapeOf(skill);
+  if (!shape) return null;
   const root = new pc.Entity(skill.id);
   const add = (
     geometry: FlatGeometry,
@@ -100,7 +106,7 @@ function show(group: Group, materials: Paint, look: MarkingLook): void {
 /** What one character's markings are made of. */
 interface Marked {
   /** By the place of the skill. */
-  readonly groups: Group[];
+  readonly groups: (Group | null)[];
   readonly materials: Paint;
 }
 
@@ -118,8 +124,8 @@ function reshape(app: pc.AppBase, { skills }: SimCharacter, { groups, materials 
     const skill = skills[place];
     const group = groups[place];
     if (!skill || !group) continue;
-    const { radius, arc } = shapeOf(skill);
-    if (radius === group.shape.radius && arc === group.shape.arc) continue;
+    const shape = shapeOf(skill);
+    if (shape?.radius === group.shape.radius && shape.arc === group.shape.arc) continue;
     group.root.destroy();
     groups[place] = addGroup(app, skill, materials);
   }

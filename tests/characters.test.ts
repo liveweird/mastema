@@ -223,6 +223,12 @@ describe.each(looks)('the look of $id', (look) => {
     }
   });
 
+  it('holds a shield exactly when its character has one', () => {
+    const body = fighters.find(({ stats }) => stats.id === look.id);
+
+    expect(look.shield !== null).toBe(body?.stats.shield);
+  });
+
   // The simulation counts its body to this height. Ears may stand higher, as a crest would.
   it('is as tall as its body when it stands', () => {
     const body = fighters.find(({ stats }) => stats.id === look.id);

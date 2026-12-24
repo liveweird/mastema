@@ -73,6 +73,14 @@ export interface Character {
      * How near a body is seen on any side, in metres.
      */
     around: number;
+    /**
+     * How far away a lit light that it does not expect is noticed, in metres.
+     */
+    flame: number;
+    /**
+     * How much later it reads what it sees at light level 0, in seconds. Less in more light.
+     */
+    readsLate: number;
   };
   /**
    * Multiplies the reach of every noise for this listener. No unit: 1 is normal.
@@ -137,4 +145,51 @@ export interface Character {
    * The skills it has, by id.
    */
   skills: string[];
+  /**
+   * Whether it has a shield, which some skills need.
+   */
+  shield: boolean;
+  /**
+   * How well it stands up to the stagger of a blow. It changes neither the stagger of a parry nor that of a broken guard.
+   */
+  poise: {
+    /**
+     * Multiplies the stagger of a blow. No unit: 1 is the skill's own, 0 is none.
+     */
+    factor: number;
+    /**
+     * The shortest stagger of a blow that shows, in seconds, before the factor. A shorter one is ignored.
+     */
+    least: number;
+  };
+  /**
+   * Multiplies the damage of a blow for each kind of harm. Harm from an effect is not scaled.
+   */
+  resists: {
+    /**
+     * For a cut. No unit: 1 takes it whole.
+     */
+    slash: number;
+    /**
+     * For a thrust or an arrow. No unit: 1 takes it whole.
+     */
+    pierce: number;
+    /**
+     * For a crushing blow. No unit: 1 takes it whole.
+     */
+    blunt: number;
+  };
+  /**
+   * What it carries into a fight and can run out of.
+   */
+  supplies: {
+    /**
+     * The arrows in its quiver at the start, as a count.
+     */
+    arrows: number;
+    /**
+     * The bandages it has at the start, as a count.
+     */
+    bandages: number;
+  };
 }

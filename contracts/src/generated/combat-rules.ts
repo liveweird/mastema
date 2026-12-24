@@ -101,4 +101,73 @@ export interface CombatRules {
    * How near the point aimed at an enemy must be to be the target, in metres.
    */
   targetRadius: number;
+  /**
+   * A hit on a character who is staggered. As one from the rear, it is critical.
+   */
+  staggered: {
+    /**
+     * Multiplies the damage of a hit on the staggered. No unit.
+     */
+    damage: number;
+  };
+  /**
+   * What a character can do with a free hand.
+   */
+  hand: {
+    /**
+     * How far from the middle of its body it reaches, seen from above, in metres.
+     */
+    reach: number;
+    /**
+     * The whole angle in front in which it reaches, in degrees.
+     */
+    arc: number;
+    /**
+     * How long it takes to pick a thing up from the floor, in seconds.
+     */
+    pickUp: number;
+  };
+  /**
+   * A torch out of the hand.
+   */
+  torch: {
+    /**
+     * How high above the floor the flame of one that lies burns, in metres.
+     */
+    lies: number;
+    /**
+     * A stagger of this long or longer makes the carrier let it fall, in seconds.
+     */
+    letGoStagger: number;
+    /**
+     * Putting out one that lies on the floor.
+     */
+    putOut: {
+      /**
+       * How long it takes, in seconds.
+       */
+      seconds: number;
+      /**
+       * How far it is heard by a listener of normal hearing, in metres.
+       */
+      noise: number;
+    };
+    /**
+     * Throwing it at a point aimed at.
+     */
+    throw: {
+      /**
+       * The farthest it goes, in metres.
+       */
+      range: number;
+      /**
+       * How long it is in the air, in seconds.
+       */
+      seconds: number;
+      /**
+       * How far the noise of its landing is heard by a listener of normal hearing, in metres.
+       */
+      noise: number;
+    };
+  };
 }

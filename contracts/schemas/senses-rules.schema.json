@@ -4,7 +4,15 @@
   "description": "The numbers of sight, hearing and awareness that are the same for every character.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "noise", "alertAfter", "searchAfter", "searchFor", "investigateAfter"],
+  "required": [
+    "id",
+    "noise",
+    "alertAfter",
+    "searchAfter",
+    "searchFor",
+    "investigateAfter",
+    "readsFullFrom"
+  ],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -72,6 +80,12 @@
       "type": "number",
       "minimum": 0,
       "maximum": 10
+    },
+    "readsFullFrom": {
+      "description": "The light level from which nothing is read late, from 0 (dark) to 1 (fully lit). Below it a character reads late by up to its readsLate, at light level 0.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
     }
   }
 }

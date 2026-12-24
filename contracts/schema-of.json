@@ -1,10 +1,13 @@
 {
+  "ammunition": "ammunition",
   "atmospheres": "atmosphere",
   "cameras": "camera",
   "characters": "character",
   "combat": "combat-rules",
+  "effects": "effect",
   "feel": "feel",
   "fights": "fight",
+  "groups": "group-rules",
   "light-sources": "light-source",
   "looks": "look",
   "materials": "material",

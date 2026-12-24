@@ -1,0 +1,25 @@
+{
+  "id": "rules",
+  "near": 8,
+  "call": {
+    "reach": 25,
+    "heeded": 10
+  },
+  "keeps": {
+    "foe": 0.5,
+    "role": 1
+  },
+  "fear": {
+    "lostHealth": 0.6,
+    "alone": 0.3,
+    "fallen": 0.25,
+    "fallenWithin": 10,
+    "wound": 0.1,
+    "ally": 0.15
+  },
+  "flight": {
+    "seconds": 4,
+    "cornered": 3
+  },
+  "clearOfAllies": 0.6
+}

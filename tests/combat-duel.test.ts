@@ -15,14 +15,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CHARACTERS,
-  COMBAT_RULES,
+  CONTENT,
   entry,
   PERSONALITIES,
   PIECES,
   ROOMS,
-  SENSES_RULES,
   SKILLS,
 } from '../apps/game/src/content';
+import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 
 const room = entry(ROOMS, 'practice');
@@ -34,7 +34,7 @@ function practice(): Sim {
     seed: 1,
     world: new FakeWorld(boxesOf(room, PIECES)),
     lights: [],
-    rules: { combat: entry(COMBAT_RULES, 'rules'), senses: entry(SENSES_RULES, 'rules') },
+    rules: rulesOf(CONTENT),
     characters: room.spawns.map(({ character, control, personality, position, facing }) => ({
       character: entry(CHARACTERS, character),
       skills: entry(CHARACTERS, character).skills.map((id) => entry(SKILLS, id)),
