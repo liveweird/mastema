@@ -63,6 +63,13 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - What runs every frame allocates nothing.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 
+## Feel
+- What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.
+- Hit pause is held by the loop (`feel/hit-pause.ts`), never by the simulation, and `frame` and `run` ignore it.
+- A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none.
+- `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
+- A struck figure gets another material for a moment and then its own back. So a cue changes the properties of a figure's material and never swaps it.
+
 ## Physics
 - `createWorld` in `apps/game/src/world/world.ts` answers the simulation's questions about the world (ADR 0004). Jolt says what blocks a line of sight. The simulation's own `sweep.ts` moves characters: do not give that to Jolt, which froze them against walls.
 - Files that `apps/game/scripts/physics-probe.mjs` loads run in plain Node: they import no PlayCanvas, and name the `.ts` of a file whose values they import.

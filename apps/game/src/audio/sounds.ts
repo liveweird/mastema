@@ -1,0 +1,208 @@
+// The shape of every sound: layers of noise and tones, filtered and shaped. They are meant to be
+// heavy, dry and close: steel, wood, leather, breath and stone. Loudness by distance and by side
+// is not here. No Web Audio here either: audio/synth.ts builds these.
+
+/** A frequency at the start of a layer and at its end, in hertz. It glides from one to the other. */
+type Glide = readonly [number, number];
+
+export interface Layer {
+  /** `noise` is white noise. The others are tones, and have a pitch. */
+  readonly wave: 'noise' | 'sine' | 'triangle' | 'sawtooth';
+  /** When it starts, in seconds from the start of the sound. */
+  readonly at: number;
+  /** From its start to its loudest, in seconds. */
+  readonly attack: number;
+  /** From its start to silence, in seconds. */
+  readonly length: number;
+  /** Its loudest. A narrow filter takes much away, so a filtered layer may need far more than 1. */
+  readonly gain: number;
+  readonly pitch?: Glide;
+  readonly filter?: {
+    readonly type: 'lowpass' | 'highpass' | 'bandpass';
+    readonly sweep: Glide;
+    /** As the browser takes it: a width for a bandpass, a peak in decibels for the others. */
+    readonly q: number;
+  };
+  /** Takes off the hiss above this frequency, in hertz. */
+  readonly ceiling?: number;
+  /** A flutter of the loudness, `rate` times a second, `depth` deep from 0 to 1. */
+  readonly flutter?: { readonly rate: number; readonly depth: number };
+}
+
+export interface Shape {
+  /** When too many sounds play, those with the least are dropped first. */
+  readonly priority: 0 | 1 | 2;
+  readonly layers: readonly Layer[];
+}
+
+type Filter = NonNullable<Layer['filter']>;
+const band = (from: number, to: number, q: number): Filter => ({
+  type: 'bandpass',
+  sweep: [from, to],
+  q,
+});
+const low = (from: number, to: number): Filter => ({ type: 'lowpass', sweep: [from, to], q: 0 });
+const high = (from: number): Filter => ({ type: 'highpass', sweep: [from, from], q: 0 });
+
+const noise = (
+  at: number,
+  attack: number,
+  length: number,
+  gain: number,
+  filter: Filter,
+): Layer => ({ wave: 'noise', at, attack, length, gain, filter });
+
+const tone = (
+  wave: Exclude<Layer['wave'], 'noise'>,
+  pitch: Glide,
+  at: number,
+  attack: number,
+  length: number,
+  gain: number,
+  filter?: Filter,
+): Layer => ({ wave, pitch, at, attack, length, gain, ...(filter && { filter }) });
+
+/** The layer without the hiss above `ceiling` hertz. */
+const dull = (ceiling: number, layer: Layer): Layer => ({ ...layer, ceiling });
+
+const flutter = (layer: Layer, rate: number, depth: number): Layer => ({
+  ...layer,
+  flutter: { rate, depth },
+});
+
+export const SOUNDS = {
+  // Leather creaks and a breath is drawn.
+  windup: {
+    priority: 1,
+    layers: [
+      dull(900, flutter(noise(0, 0.05, 0.22, 3.2, band(260, 420, 9)), 38, 0.9)),
+      dull(1400, noise(0.04, 0.1, 0.24, 0.3, low(900, 500))),
+    ],
+  },
+  // Two short, sharp yaps.
+  callStab: {
+    priority: 2,
+    layers: [
+      tone('sawtooth', [470, 310], 0, 0.008, 0.08, 1, band(1350, 1150, 4)),
+      dull(5000, noise(0, 0.004, 0.05, 0.6, band(3100, 2300, 1.5))),
+      tone('sawtooth', [540, 330], 0.11, 0.008, 0.1, 1, band(1500, 1250, 4)),
+      tone('sawtooth', [540, 330], 0.11, 0.008, 0.1, 0.7, band(2700, 2400, 6)),
+    ],
+  },
+  // A long growl that rises into a snarl.
+  callLunge: {
+    priority: 2,
+    layers: [
+      flutter(tone('sawtooth', [85, 225], 0, 0.28, 0.66, 1, band(380, 950, 2.5)), 27, 0.7),
+      dull(1600, flutter(noise(0, 0.34, 0.64, 0.6, band(450, 1200, 2)), 31, 0.5)),
+      tone('sawtooth', [82, 218], 0, 0.3, 0.62, 0.22, low(600, 900)),
+    ],
+  },
+  // Air parted by a blade.
+  swing: {
+    priority: 1,
+    layers: [dull(2600, noise(0, 0.08, 0.2, 0.9, band(380, 1700, 1.6)))],
+  },
+  // A dry, heavy thud.
+  hit: {
+    priority: 2,
+    layers: [
+      tone('sine', [165, 45], 0, 0.002, 0.2, 0.75),
+      dull(900, noise(0, 0.002, 0.13, 0.75, low(800, 150))),
+      dull(3000, noise(0, 0.001, 0.02, 0.35, band(1900, 1400, 1))),
+    ],
+  },
+  // A shield takes it: wood, and a knock on the iron boss that rings on.
+  block: {
+    priority: 2,
+    layers: [
+      dull(1800, noise(0, 0.001, 0.2, 3, band(440, 400, 7))),
+      tone('sine', [235, 175], 0, 0.002, 0.12, 0.25),
+      dull(3500, noise(0, 0.001, 0.07, 1.1, band(1500, 1400, 3))),
+      tone('triangle', [645, 625], 0, 0.002, 0.36, 0.26),
+      tone('sine', [1710, 1690], 0, 0.002, 0.3, 0.1),
+    ],
+  },
+  // Blade on blade: a clash, a scrape and a ring.
+  parry: {
+    priority: 2,
+    layers: [
+      dull(9000, noise(0, 0.001, 0.035, 0.45, high(3500))),
+      dull(8000, noise(0, 0.01, 0.17, 0.45, band(4200, 6000, 5))),
+      tone('sine', [1870, 1860], 0, 0.001, 1.1, 0.22),
+      tone('sine', [2795, 2780], 0, 0.001, 0.9, 0.17),
+      tone('sine', [4120, 4095], 0, 0.001, 0.6, 0.12),
+      tone('sine', [5430, 5400], 0, 0.001, 0.35, 0.08),
+    ],
+  },
+  // Splintering, a low blow and the long rattle of what is left.
+  guardBreak: {
+    priority: 2,
+    layers: [
+      dull(4500, noise(0, 0.001, 0.1, 1, band(1800, 1200, 0.8))),
+      dull(3500, noise(0.1, 0.001, 0.12, 0.85, band(1500, 900, 0.8))),
+      tone('sine', [115, 34], 0.02, 0.005, 0.85, 0.5),
+      dull(2200, flutter(noise(0.06, 0.25, 1.04, 2.2, band(850, 350, 3)), 19, 1)),
+      tone('triangle', [430, 250], 0.22, 0.002, 0.3, 0.16),
+    ],
+  },
+  // Cloth and leather rushing past.
+  dodge: {
+    priority: 1,
+    layers: [
+      dull(2000, noise(0, 0.06, 0.28, 0.45, low(1800, 400))),
+      dull(2200, noise(0.17, 0.005, 0.08, 0.5, band(900, 700, 1.2))),
+    ],
+  },
+  // A blow caught short.
+  feint: {
+    priority: 1,
+    layers: [dull(2500, noise(0, 0.01, 0.13, 1.1, band(1500, 600, 3)))],
+  },
+  // A dull knock: not now.
+  refused: {
+    priority: 1,
+    layers: [
+      tone('sine', [145, 90], 0, 0.004, 0.09, 0.25),
+      dull(700, noise(0, 0.004, 0.05, 0.25, low(500, 300))),
+    ],
+  },
+  stepSneak: {
+    priority: 0,
+    layers: [dull(900, noise(0, 0.006, 0.06, 0.22, low(600, 300)))],
+  },
+  stepWalk: {
+    priority: 0,
+    layers: [
+      tone('sine', [95, 55], 0, 0.004, 0.08, 0.18),
+      dull(1400, noise(0, 0.004, 0.07, 0.28, low(900, 350))),
+    ],
+  },
+  stepRun: {
+    priority: 0,
+    layers: [
+      tone('sine', [115, 50], 0, 0.003, 0.1, 0.3),
+      dull(2000, noise(0, 0.003, 0.09, 0.45, low(1400, 400))),
+      dull(4000, noise(0, 0.002, 0.03, 0.12, band(2800, 2800, 1))),
+    ],
+  },
+  // Armour rattles, a body meets the stone and the last breath goes out.
+  death: {
+    priority: 2,
+    layers: [
+      dull(2600, flutter(noise(0, 0.004, 0.45, 0.8, band(1600, 900, 1.2)), 17, 1)),
+      tone('sine', [95, 30], 0.26, 0.004, 0.42, 0.65),
+      dull(700, noise(0.26, 0.004, 0.35, 0.6, low(600, 150))),
+      dull(900, noise(0.3, 0.15, 0.8, 0.8, band(520, 230, 2))),
+    ],
+  },
+} as const satisfies Record<string, Shape>;
+
+export type SoundName = keyof typeof SOUNDS;
+
+export const SOUND_NAMES = Object.keys(SOUNDS) as readonly SoundName[];
+
+/** How long a sound lasts, in seconds. */
+export function lengthOf({ layers }: Shape): number {
+  return Math.max(...layers.map(({ at, length }) => at + length));
+}

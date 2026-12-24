@@ -4,7 +4,7 @@
   "description": "How the game answers each thing that happens, for the player to feel it. The simulation knows none of this.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "shake", "events"],
+  "required": ["id", "shake", "flash", "sound", "events"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -15,7 +15,7 @@
       "description": "The camera shake.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["maxOffset", "fade"],
+      "required": ["maxOffset", "fade", "perSecond"],
       "properties": {
         "maxOffset": {
           "description": "The farthest the camera moves, at full trauma, in metres.",
@@ -28,6 +28,103 @@
           "type": "number",
           "minimum": 0.05,
           "maximum": 5
+        },
+        "perSecond": {
+          "description": "How many times a second the shake changes its direction.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    },
+    "flash": {
+      "description": "How a flash looks. How long one lasts is said for each kind of event.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colour", "glow"],
+      "properties": {
+        "colour": {
+          "description": "Red, green and blue, each from 0 to 1.",
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "glow": {
+          "description": "How strongly the figure gives off that colour. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      }
+    },
+    "sound": {
+      "description": "How sounds are placed and played. The shape of each sound is code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["volume", "fullWithin", "panWidth", "panMost", "voices", "vary", "stride"],
+      "properties": {
+        "volume": {
+          "description": "The loudness of everything, from 0 (silent) to 1. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fullWithin": {
+          "description": "Up to this distance a sound is at its loudest, in metres. Beyond it, it is as loud as this distance divided by its own.",
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 50
+        },
+        "panWidth": {
+          "description": "How far to the side of the listener, across the screen, a sound leans as far as it can, in metres.",
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 100
+        },
+        "panMost": {
+          "description": "How far a sound leans to one side at the most, from 0 (not at all) to 1 (one ear only).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "voices": {
+          "description": "The most sounds that play at once.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "vary": {
+          "description": "The largest share by which the pitch and the loudness of a sound differ from one play to the next.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.3
+        },
+        "stride": {
+          "description": "How far a character goes from one footfall to the next, in metres, for each pace.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sneak", "walk", "run"],
+          "properties": {
+            "sneak": {
+              "description": "The stride when sneaking, in metres.",
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 5
+            },
+            "walk": {
+              "description": "The stride when walking, in metres.",
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 5
+            },
+            "run": {
+              "description": "The stride when running, in metres.",
+              "type": "number",
+              "minimum": 0.2,
+              "maximum": 5
+            }
+          }
         }
       }
     },

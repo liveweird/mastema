@@ -2,7 +2,25 @@
   "id": "broken-feel",
   "shake": {
     "maxOffset": 0.25,
-    "fade": 0.5
+    "fade": 0.5,
+    "perSecond": 30
+  },
+  "flash": {
+    "colour": [1, 0.92, 0.8],
+    "glow": 0.8
+  },
+  "sound": {
+    "volume": 0.6,
+    "fullWithin": 3,
+    "panWidth": 8,
+    "panMost": 0.8,
+    "voices": 16,
+    "vary": 0.06,
+    "stride": {
+      "sneak": 0.6,
+      "walk": 0.9,
+      "run": 1.5
+    }
   },
   "events": {
     "skillStarted": {

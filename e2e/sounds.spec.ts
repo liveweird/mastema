@@ -1,0 +1,115 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+import { expect, type Page } from '@playwright/test';
+import { build } from 'vite';
+
+import { SOUND_NAMES, type SoundName } from '../apps/game/src/audio/sounds';
+import { measure, type Measures, wavOf } from './sound-measures';
+import { test } from './test';
+
+// Nobody can listen here. So every sound is rendered offline, as the game builds it, and judged by
+// numbers. The files are left in test-results/sounds/ for a person to hear.
+
+const RATE = 48_000;
+/** These have to be told apart with the eyes shut. */
+const TOLD_APART: readonly SoundName[] = [
+  'hit',
+  'block',
+  'parry',
+  'guardBreak',
+  'callStab',
+  'callLunge',
+];
+/** As far apart as two numbers have to be to count as different, one as a share of the other. */
+const CLEARLY = 1.3;
+
+/** Opens an empty page that can render the sounds. */
+async function openRenderer(page: Page): Promise<void> {
+  const built = await build({
+    configFile: false,
+    logLevel: 'silent',
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: resolve(import.meta.dirname, 'sounds-page.ts'),
+        formats: ['iife'],
+        name: 'rendering',
+      },
+    },
+  });
+  const bundle = [built].flat()[0];
+  // Only a watched build would give anything else.
+  if (!bundle || !('output' in bundle)) {
+    throw new Error('The page of sounds was not built');
+  }
+  await page.addScriptTag({ content: bundle.output[0].code });
+}
+
+const render = (page: Page, name: SoundName): Promise<number[]> =>
+  page.evaluate(
+    (sound) =>
+      (
+        window as unknown as { rendering: { renderSound: (of: string) => Promise<number[]> } }
+      ).rendering.renderSound(sound),
+    name,
+  );
+
+const differ = (a: number, b: number): boolean => Math.max(a, b) / Math.min(a, b) >= CLEARLY;
+
+test('renders every sound, none silent, clipped or too long, and the signals told apart', async ({
+  page,
+}) => {
+  await openRenderer(page);
+  const folder = resolve(import.meta.dirname, '../test-results/sounds');
+  await mkdir(folder, { recursive: true });
+
+  const measured = new Map<SoundName, Measures>();
+  for (const name of SOUND_NAMES) {
+    const samples = await render(page, name);
+    await writeFile(resolve(folder, `${name}.wav`), wavOf(samples, RATE));
+    measured.set(name, measure(samples, RATE));
+  }
+
+  console.table(
+    Object.fromEntries(
+      [...measured].map(([name, { peak, length, centroid, loudestAt, half, most, bursts }]) => [
+        name,
+        {
+          peak: peak.toFixed(2),
+          'length s': length.toFixed(2),
+          'centroid Hz': Math.round(centroid),
+          'loudest at s': loudestAt.toFixed(3),
+          'half by s': half.toFixed(3),
+          '90 % by s': most.toFixed(3),
+          bursts,
+        },
+      ]),
+    ),
+  );
+
+  for (const [name, { peak, length }] of measured) {
+    expect(peak, name).toBeGreaterThan(0.02);
+    expect(peak, name).toBeLessThan(0.99);
+    expect(length, name).toBeGreaterThan(0.02);
+    expect(length, name).toBeLessThanOrEqual(1.2);
+  }
+
+  const alike: string[] = [];
+  for (const [index, first] of TOLD_APART.entries()) {
+    for (const second of TOLD_APART.slice(index + 1)) {
+      const a = measured.get(first);
+      const b = measured.get(second);
+      if (!a || !b) throw new Error('A sound was not measured');
+      const ways = [
+        differ(a.length, b.length) && 'length',
+        differ(a.centroid, b.centroid) && 'brightness',
+        (differ(a.half, b.half) || differ(a.most, b.most) || a.bursts !== b.bursts) && 'envelope',
+      ].filter(Boolean);
+      console.log(`${first} and ${second} differ in ${ways.join(', ')}`);
+      if (ways.length < 2) alike.push(`${first} and ${second}`);
+    }
+  }
+  expect(alike).toEqual([]);
+});

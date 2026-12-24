@@ -71,6 +71,8 @@ export interface DebugHook {
   readonly hash: () => number;
   /** Everything that happened in this fight so far. */
   readonly events: () => readonly TickEvent[];
+  /** The names of the sounds that the player has heard in this fight, in order. */
+  readonly sounds: () => readonly string[];
   /** The light level at a point, in metres, as the simulation computes it now. */
   readonly lightLevelAt: (x: number, y: number, z: number) => number;
 }
@@ -90,6 +92,8 @@ export interface DebugParts {
   readonly draw: () => void;
   readonly renderFrame: () => Promise<void>;
   readonly framesDrawn: () => number;
+  /** Left out, the fight is silent. */
+  readonly sounds?: () => readonly string[];
 }
 
 function stateOf(sim: Sim): GameState {
@@ -164,6 +168,7 @@ export function createDebugHook(parts: DebugParts): DebugHook {
     state: () => stateOf(duel.sim),
     hash: () => hashSim(duel.sim),
     events: () => [...events],
+    sounds: () => [...(parts.sounds?.() ?? [])],
     lightLevelAt: (x, y, z) => lightLevelAt(duel.sim, { x, y, z }),
   };
 }

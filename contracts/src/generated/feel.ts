@@ -20,6 +20,72 @@ export interface Feel {
      * How long full trauma takes to fade away, in seconds.
      */
     fade: number;
+    /**
+     * How many times a second the shake changes its direction.
+     */
+    perSecond: number;
+  };
+  /**
+   * How a flash looks. How long one lasts is said for each kind of event.
+   */
+  flash: {
+    /**
+     * Red, green and blue, each from 0 to 1.
+     *
+     * @minItems 3
+     * @maxItems 3
+     */
+    colour: [number, number, number];
+    /**
+     * How strongly the figure gives off that colour. No unit.
+     */
+    glow: number;
+  };
+  /**
+   * How sounds are placed and played. The shape of each sound is code.
+   */
+  sound: {
+    /**
+     * The loudness of everything, from 0 (silent) to 1. No unit.
+     */
+    volume: number;
+    /**
+     * Up to this distance a sound is at its loudest, in metres. Beyond it, it is as loud as this distance divided by its own.
+     */
+    fullWithin: number;
+    /**
+     * How far to the side of the listener, across the screen, a sound leans as far as it can, in metres.
+     */
+    panWidth: number;
+    /**
+     * How far a sound leans to one side at the most, from 0 (not at all) to 1 (one ear only).
+     */
+    panMost: number;
+    /**
+     * The most sounds that play at once.
+     */
+    voices: number;
+    /**
+     * The largest share by which the pitch and the loudness of a sound differ from one play to the next.
+     */
+    vary: number;
+    /**
+     * How far a character goes from one footfall to the next, in metres, for each pace.
+     */
+    stride: {
+      /**
+       * The stride when sneaking, in metres.
+       */
+      sneak: number;
+      /**
+       * The stride when walking, in metres.
+       */
+      walk: number;
+      /**
+       * The stride when running, in metres.
+       */
+      run: number;
+    };
   };
   /**
    * What each kind of event does.

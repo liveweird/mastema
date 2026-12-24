@@ -1,0 +1,54 @@
+// Puts the feel of a fight together in the browser: the pause for the loop, the flashes and the
+// shake for the picture, and the sound.
+import type * as pc from 'playcanvas';
+
+import { createSoundEngine, listenForSound } from '../audio/engine';
+import { entry, FEEL, SENSES_RULES } from '../content';
+import type { Duel } from '../duel';
+import type { Listening } from '../input/input';
+import { createFeel } from './index';
+import { createHitPause, type HitPause } from './hit-pause';
+import { createFlashView, shakeCamera } from './view';
+
+export interface AttachedFeel {
+  /** For the loop to hold by. */
+  readonly pause: HitPause;
+  /** Call once the figures and the camera are where they belong for this frame. */
+  readonly draw: (part: number) => void;
+  readonly sounds: () => readonly string[];
+}
+
+export interface AttachOptions {
+  readonly app: pc.AppBase;
+  readonly camera: pc.Entity;
+  readonly duel: Duel;
+  /** The id of the player's character. */
+  readonly listener: number | undefined;
+  /** The window: it gives the first key or click. */
+  readonly keys: Listening;
+}
+
+export function attachFeel({ app, camera, duel, listener, keys }: AttachOptions): AttachedFeel {
+  const numbers = entry(FEEL, 'standard');
+  const pause = createHitPause();
+  const player = createSoundEngine({ open: () => new AudioContext(), numbers: numbers.sound });
+  listenForSound(keys, player);
+  const feel = createFeel({
+    duel,
+    listener,
+    feel: numbers,
+    noise: entry(SENSES_RULES, 'rules').noise,
+    pause,
+    player,
+  });
+  const flash = createFlashView(app, numbers.flash);
+  const offset = { x: 0, z: 0 };
+  return {
+    pause,
+    sounds: feel.sounds,
+    draw: (part) => {
+      for (let id = 0; id < duel.sim.characters.length; id++) flash(id, feel.flashing(id));
+      shakeCamera(camera, feel.shake(part, offset));
+    },
+  };
+}

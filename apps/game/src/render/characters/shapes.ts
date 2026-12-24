@@ -4,6 +4,7 @@ import type { SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { Duel, Pose } from '../../duel';
+import { figureTag } from '../../feel/view';
 import { plainMaterial } from '../materials';
 import { type Part, partsOf, yawDegrees } from './layout';
 
@@ -24,6 +25,7 @@ function materialOf({ colour, glow }: Part): pc.StandardMaterial {
  */
 function addFigure(app: pc.AppBase, character: SimCharacter): pc.Entity {
   const figure = new pc.Entity(character.stats.id);
+  figure.tags.add(figureTag(character.id));
   // The one the player controls glows faintly, for he may start in the dark.
   for (const part of partsOf(character.stats, character.control === 'player')) {
     const entity = new pc.Entity(part.name);
