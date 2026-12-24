@@ -56,8 +56,12 @@ function showReadout(app: pc.AppBase, duel: Duel): void {
   if (!element) throw new Error('The page is missing its readout');
   element.hidden = false;
   const readout = createReadout(element);
-  app.on('update', (seconds: number) => {
-    readout(seconds, duel.sim.tick);
+  // By the clock: the time that the engine gives stops at a tenth of a second.
+  let last = performance.now();
+  app.on('update', () => {
+    const now = performance.now();
+    readout((now - last) / 1000, duel.sim.tick);
+    last = now;
   });
 }
 

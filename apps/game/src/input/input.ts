@@ -35,6 +35,12 @@ export interface Input extends CommandSource {
   point(u: number, v: number): void;
 }
 
+/**
+ * A cursor this near to the player's feet, in metres, points nowhere: a hair's movement there would
+ * spin him round. He keeps the way he was last pointed.
+ */
+const AT_HIS_FEET = 0.2;
+
 export interface InputOptions {
   /** The id of the player's character. */
   readonly character: number;
@@ -80,6 +86,8 @@ export function createInput({ character, bindings, aimAt }: InputOptions): Input
   const guard: Mutable<CommandOf<'guard'>> = { kind: 'guard', character, up: false };
   let aimed = false;
   const floor = { x: 0, z: 0 };
+  /** From the player to where he was last pointed, no longer than `AT_HIS_FEET`. */
+  const ahead = { x: 0, z: 0 };
   const commands: Command[] = [];
 
   const readKeys = (): void => {
@@ -117,6 +125,17 @@ export function createInput({ character, bindings, aimAt }: InputOptions): Input
 
   const giveAim = (at: Point): void => {
     if (!pointed || !aimAt(at, spot, floor)) return;
+    const x = floor.x - at.x;
+    const z = floor.z - at.z;
+    const far = Math.hypot(x, z);
+    if (far >= AT_HIS_FEET) {
+      ahead.x = (x / far) * AT_HIS_FEET;
+      ahead.z = (z / far) * AT_HIS_FEET;
+    } else {
+      if (ahead.x === 0 && ahead.z === 0) return;
+      floor.x = at.x + ahead.x;
+      floor.z = at.z + ahead.z;
+    }
     if (aimed && floor.x === aim.x && floor.z === aim.z) return;
     aimed = true;
     aim.x = floor.x;
@@ -176,6 +195,7 @@ export function createInput({ character, bindings, aimAt }: InputOptions): Input
     },
     reset: () => {
       // The keys that are still held stay held, and are given to the new fight.
+      for (const key of all) key.tapped = false;
       asked.length = 0;
       sneaking = false;
       move.x = 0;
@@ -183,6 +203,8 @@ export function createInput({ character, bindings, aimAt }: InputOptions): Input
       move.pace = 'walk';
       guard.up = false;
       aimed = false;
+      ahead.x = 0;
+      ahead.z = 0;
     },
   };
 }

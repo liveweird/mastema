@@ -255,6 +255,10 @@ describe('the commands of a tick', () => {
     input.point(0.5, 0.5);
     expect(given(input, sim)).toHaveLength(2);
     input.press('KeyQ');
+    input.press('KeyD');
+    input.release('KeyD');
+    input.press('Mouse2');
+    input.release('Mouse2');
 
     input.reset();
 
@@ -262,6 +266,36 @@ describe('the commands of a tick', () => {
       move(...UP),
       { kind: 'aim', character: 0, x: 7.5, z: 0.5 },
     ]);
+  });
+
+  it('keep the way he was pointed while the cursor is at his feet', () => {
+    const input = newInput();
+    const sim = newSim();
+    const at = sim.characters[0]?.position ?? { x: 0, z: 0 };
+    // Never pointed anywhere yet: he keeps the way he faces.
+    input.point(0, 1e-9);
+    expect(given(input, sim)).toEqual([]);
+
+    input.point(0.6, 0.8);
+    expect(given(input, sim)).toHaveLength(1);
+    // As near as rounding brings it, on any side.
+    for (const [u, v] of [
+      [1e-15, 0],
+      [-1e-15, -1e-15],
+      [0, 0],
+      [0.1, -0.1],
+    ] as const) {
+      input.point(u, v);
+      for (const command of given(input, sim)) {
+        if (command.kind !== 'aim') throw new Error('Not an aim');
+        expect((command.z - at.z) / (command.x - at.x)).toBeCloseTo(0.8 / 0.6, 9);
+        expect(command.x).toBeGreaterThan(at.x);
+      }
+    }
+
+    // A new fight starts with the way he faces there.
+    input.reset();
+    expect(given(input, newSim())).toEqual([]);
   });
 
   it('leave the run as it was: asking for them changes nothing', () => {
