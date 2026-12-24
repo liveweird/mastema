@@ -30,18 +30,27 @@ function scatter(n: number, salt: number): number {
   return (((t ^ (t >>> 14)) >>> 0) / 0xffff_ffff) * 2 - 1;
 }
 
-/** The direction of the `n`th jolt, on the screen: a vector of length 1. */
-function jolt(n: number): { right: number; up: number } {
+/** A direction on the screen. */
+interface Jolt {
+  right: number;
+  up: number;
+}
+
+/** Writes the direction of the `n`th jolt into `out`: a vector of length 1. */
+function jolt(n: number, out: Jolt): void {
   const right = scatter(n, 0x5eed);
   const up = scatter(n, 0xca5e);
   const length = Math.sqrt(right * right + up * up);
-  return length > 0 ? { right: right / length, up: up / length } : { right: 1, up: 0 };
+  out.right = length > 0 ? right / length : 1;
+  out.up = length > 0 ? up / length : 0;
 }
 
 export function createShake({ maxOffset, fade, perSecond }: Feel['shake']): Shake {
   /** The trauma on tick `since`. */
   let level = 0;
   let since = 0;
+  const from: Jolt = { right: 1, up: 0 };
+  const to: Jolt = { right: 1, up: 0 };
   const trauma = (time: number): number =>
     Math.max(0, level - Math.max(0, time - since) / (fade * TICKS_PER_SECOND));
   return {
@@ -57,8 +66,8 @@ export function createShake({ maxOffset, fade, perSecond }: Feel['shake']): Shak
       if (now === 0) return out;
       // It goes in a straight line from one jolt to the next.
       const step = (time * perSecond) / TICKS_PER_SECOND;
-      const from = jolt(Math.floor(step));
-      const to = jolt(Math.floor(step) + 1);
+      jolt(Math.floor(step), from);
+      jolt(Math.floor(step) + 1, to);
       const part = step - Math.floor(step);
       const far = maxOffset * now * now;
       const right = (from.right * (1 - part) + to.right * part) * far;

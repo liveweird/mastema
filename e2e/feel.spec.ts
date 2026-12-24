@@ -45,6 +45,55 @@ test('sounds a fight from the call to the blow, with the audio open', async ({ p
   await expect(page.locator('body')).toHaveAttribute('data-voices', String(sounds.length));
 });
 
+/**
+ * How far the second picture is moved from the first, in pixels: the one small move that best explains
+ * the difference between the two, by the slopes of the first (the method of Lucas and Kanade). Only
+ * the upper part is looked at, where nothing stands but the walls. Each point is taken as a share of
+ * the mean, so that a flicker of the light counts for little.
+ */
+async function moved(page: Page, from: Buffer, to: Buffer): Promise<number> {
+  return page.evaluate(
+    async (pictures) => {
+      const [before, after] = await Promise.all(
+        pictures.map(async (png) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${png}`;
+          await image.decode();
+          const copy = document.createElement('canvas');
+          copy.width = image.width;
+          copy.height = Math.round(image.height * 0.35);
+          const context = copy.getContext('2d');
+          if (!context) throw new Error('2D canvas is not available');
+          context.drawImage(image, 0, 0);
+          const { data, width, height } = context.getImageData(0, 0, copy.width, copy.height);
+          const reds = Array.from({ length: width * height }, (_, i) => data[i * 4] ?? 0);
+          const mean = reds.reduce((sum, red) => sum + red, 0) / reds.length;
+          return { width, height, light: reds.map((red) => red / mean) };
+        }),
+      );
+      if (!before || !after) throw new Error('Two pictures are needed');
+      const { width, height, light } = before;
+      let [xx, xy, yy, xt, yt] = [0, 0, 0, 0, 0];
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const i = y * width + x;
+          const slopeX = ((light[i + 1] ?? 0) - (light[i - 1] ?? 0)) / 2;
+          const slopeY = ((light[i + width] ?? 0) - (light[i - width] ?? 0)) / 2;
+          const change = (after.light[i] ?? 0) - (light[i] ?? 0);
+          xx += slopeX * slopeX;
+          xy += slopeX * slopeY;
+          yy += slopeY * slopeY;
+          xt += slopeX * change;
+          yt += slopeY * change;
+        }
+      }
+      const area = xx * yy - xy * xy;
+      return Math.hypot((yy * xt - xy * yt) / area, (xx * yt - xy * xt) / area);
+    },
+    [from, to].map((picture) => picture.toString('base64')),
+  );
+}
+
 test('draws a struck figure alight and shaken, the same way from run to run', async ({ page }) => {
   const query = 'room=practice&width=640&height=360&paused=1&seed=1';
   // The body of the dummy as the camera sees it.
@@ -72,14 +121,35 @@ test('draws a struck figure alight and shaken, the same way from run to run', as
   expect(struck).toBeGreaterThan(later + 80);
 });
 
+test('shakes the camera for half a second after a blow', async ({ page }) => {
+  const game = await openGame(page, 'room=practice&width=640&height=360&paused=1&seed=1');
+  await cleaveTo(game, 27);
+  const pictureOf = async (tick: number): Promise<Buffer> => {
+    await game.evaluate((hook, to) => hook.frame(to), tick);
+    return page.locator('canvas').screenshot();
+  };
+
+  // The blow lands on tick 28. Nobody walks, so only the shake moves the walls.
+  const shaken = [];
+  for (let tick = 28; tick <= 34; tick += 2) shaken.push(await pictureOf(tick));
+  const still = await pictureOf(60);
+  const calm = await moved(page, still, await pictureOf(64));
+  const moves = [];
+  for (const picture of shaken) moves.push(await moved(page, still, picture));
+
+  expect(calm).toBeLessThan(0.05);
+  expect(Math.max(...moves)).toBeGreaterThan(0.4);
+});
+
 // Frame by frame by a clock of the test's own, so that nothing hangs on the speed of the machine.
 test('holds still at a blow while it runs by itself, and then goes on', async ({ page }) => {
   await page.clock.install({ time: 0 });
   await page.goto('/?room=practice&width=160&height=90');
   await page.waitForFunction(() => window.__mastema !== undefined);
   await startAudio(page);
-  // Until now the clock ran with the real one. From here on only the test moves it.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  // Until now the clock ran with the real one. From here on only the test moves it. A minute ahead,
+  // for it cannot go back, however slow the machine is; the game takes that for one slow frame.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
   const tick = (): Promise<number> => page.evaluate(() => window.__mastema?.tick ?? 0);
   const paused = await tick();
   const nextBlow = (): Promise<number | undefined> =>

@@ -1,14 +1,12 @@
 // The sounds that no event tells of: footfalls, and the swing of a blow. They are read from what
 // the characters did in the last tick. No engine here.
 import type { Feel, SensesRules } from '@mastema/contracts';
-import { type Action, actionOf, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
+import { type Action, actionOf, type Sim, type SimCharacter } from '@mastema/sim';
 
 import type { SoundName } from '../audio/sounds';
 
 /** A move in a tick shorter than this, in metres, is standing still. */
 const STILL = 1e-4;
-/** A speed this much above the walking speed, as a share, is a run. */
-const RUNNING = 1.05;
 
 const STEPS = {
   sneak: { sound: 'stepSneak', noise: 'sneaking' },
@@ -40,9 +38,19 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
   /** One who sets off takes his first step after half a stride. */
   const rest = stride.walk / 2;
 
+  /**
+   * The pace that the simulation counted: by its noise, for one who slides along a wall is slower
+   * than he sounds. Louder than a run is fighting, and nobody runs while he fights.
+   */
+  const paceOf = ({ noise: made, intent }: SimCharacter): keyof typeof STEPS => {
+    if (made === noise.running) return 'run';
+    return made === noise.sneaking || intent.pace === 'sneak' ? 'sneak' : 'walk';
+  };
+
   return {
     read: (sim, emit) => {
-      for (const { id, position, stats, intent, dead } of sim.characters) {
+      for (const character of sim.characters) {
+        const { id, position, dead } = character;
         const trace = traces[id];
         if (!trace || dead) continue;
         const dx = position.x - trace.x;
@@ -52,9 +60,7 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
         const moved = Math.sqrt(dx * dx + dz * dz);
         if (moved < STILL) trace.gone = rest;
         else {
-          let pace: keyof typeof STEPS = 'walk';
-          if (intent.pace === 'sneak') pace = 'sneak';
-          else if (moved * TICKS_PER_SECOND > stats.speed.walk * RUNNING) pace = 'run';
+          const pace = paceOf(character);
           trace.gone += moved;
           if (trace.gone >= stride[pace]) {
             trace.gone %= stride[pace];

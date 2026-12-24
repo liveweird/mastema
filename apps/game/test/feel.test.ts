@@ -284,6 +284,24 @@ describe('footsteps', () => {
     expect(names().length).toBeLessThanOrEqual(Math.ceil(strides + 0.5));
   });
 
+  it('are those of a run along a wall, which slows him and hushes nothing', () => {
+    const { duel, run, played, names } = rig();
+    const [warrior] = duel.sim.characters;
+    if (!warrior) throw new Error('No Warrior');
+    // Slantwise at the far wall, the way he faces.
+    const aim: Command = { kind: 'aim', character: WARRIOR, x: -600, z: -800 };
+    run(120, [aim, { ...walk(WARRIOR, 'run'), x: -0.6, z: -0.8 } as Command]);
+    played.length = 0;
+    const from = { ...warrior.position };
+
+    run(60);
+
+    expect(warrior.position.z).toBeCloseTo(from.z, 9);
+    expect(from.x - warrior.position.x).toBeCloseTo(3, 6);
+    expect(warrior.noise).toBe(NOISE.running);
+    expect(new Set(names())).toEqual(new Set(['stepRun']));
+  });
+
   it('are those of a run when he runs', () => {
     const { run, names } = rig();
 
