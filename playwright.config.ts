@@ -9,6 +9,8 @@ export default defineConfig({
   updateSnapshots: 'none',
   forbidOnly: true,
   workers: 1,
+  // One worker still runs them one by one. CI shares them out over machines by test, not by file.
+  fullyParallel: true,
   retries: 0,
   timeout: 60_000,
   reporter: 'list',

@@ -6,10 +6,11 @@ A dark fantasy dungeon crawler for the browser, built with PlayCanvas and TypeSc
 Never install anything on the machine. Node, npm, `tsc`, ESLint and every other tool run in the `dev` container. You need only Docker, Make and Git LFS. The host Make is 3.81, so keep the `Makefile` simple.
 
 ## Make targets
-- `make check`: every check, in parallel. Run it before each commit. CI runs the same target.
+- `make check`: every check, in parallel. Run it before each commit. CI runs the same checks, shared out over four machines.
+- `make check-no-browser`: all but the browser tests.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
-- `make e2e`: the browser tests.
+- `make e2e`: the browser tests, or some of them with `ARGS=e2e/duel.spec.ts`.
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
