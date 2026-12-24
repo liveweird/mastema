@@ -25,6 +25,7 @@ import {
   decisionOf,
   fc,
   LIT,
+  mindOf,
   only,
   ordersOf,
   personalityOf,
@@ -40,6 +41,11 @@ interface Member extends Placed {
 
 /** A goblin that is held where it is put, so that a scene keeps its shape. */
 const ROOTED: Character = { ...GOBLIN, speed: { sneak: 0, walk: 0, run: 0 } };
+
+/** A Cleave slow enough for a second one to show before the guard must be up. */
+const SLOW: Skill = { ...CLEAVE, windup: 0.9 };
+/** How late the goblin learns of things, in ticks. */
+const REACTION = 12;
 
 /** A place so many degrees round from +x, facing the middle. */
 function at(degrees: number, distance: number): { x: number; z: number; facing: number } {
@@ -244,6 +250,110 @@ describe('a brain among more than two', () => {
       },
     );
     expect.assertions(3);
+  });
+
+  it.each([0, 3, 6, 10].flatMap((late) => [0, 1].map((parries) => [late, parries] as const)))(
+    'a second blow from behind, begun %i ticks later, is dodged too (means to parry: %i)',
+    (late, parryShare) => {
+      const personality = personalityOf({
+        weights: only('block', 'dodge'),
+        randomness: 0,
+        lapses: 0,
+        timingError: 0,
+        parryShare,
+      });
+      const cast = [
+        thinker(personality, { stats: { ...ROOTED, energy: 500 } }),
+        { stats: WARRIOR, skills: [SLOW], ...at(0, 1.8) },
+        { stats: WARRIOR, skills: [SLOW], ...at(180, 1.8) },
+      ];
+      const { sim } = gather(cast);
+      let dodges = 0;
+      const events = eventsOf(sim, 160, (tick) => {
+        if (dodges === 0 && tick > 1 && decisionOf(sim, 0).option === 'dodge') dodges = sim.tick;
+        return [
+          ...(tick === 60 ? strike(1, SLOW) : []),
+          ...(tick === 60 + late ? strike(2, SLOW) : []),
+        ];
+      });
+
+      // Not before it has seen the second blow, one reaction after it began, and at once then.
+      expect(dodges).toBeGreaterThanOrEqual(60 + late + REACTION);
+      expect(dodges).toBeLessThanOrEqual(60 + late + REACTION + 3);
+      expect(events.filter(({ kind }) => kind === 'hit')).toEqual([]);
+    },
+  );
+
+  it('blocks one of two blows when it cannot dodge', () => {
+    const cast = [
+      thinker(personalityOf({ weights: only('block', 'dodge'), lapses: 0, parryShare: 0 }), {
+        stats: { ...ROOTED, energy: 500, dodge: { ...GOBLIN.dodge, energy: 600 } },
+      }),
+      { stats: WARRIOR, ...at(0, 1.8) },
+      { stats: WARRIOR, ...at(180, 1.8) },
+    ];
+    const { sim } = gather(cast);
+    const events = eventsOf(sim, 100, (tick) =>
+      tick === 60 ? [...strike(1, CLEAVE), ...strike(2, CLEAVE)] : [],
+    );
+
+    const met = events.filter(({ kind }) => kind === 'blocked' || kind === 'hit');
+    expect(met.map(({ kind }) => kind).sort()).toEqual(['blocked', 'hit']);
+  });
+
+  it('does not strike while the blow of another than it fights is coming', () => {
+    const cast = [
+      thinker(personalityOf({ weights: only('attack'), lapses: 0 }), { stats: ROOTED }),
+      { stats: WARRIOR, ...at(0, 1.5) },
+      { stats: WARRIOR, ...at(90, 1.9) },
+    ];
+    const { sim } = gather(cast);
+    // The Smash is under way when the goblin becomes alerted and makes its first choice.
+    let first: ReturnType<typeof decisionOf> | undefined;
+    runFor(
+      sim,
+      60,
+      (tick) => (tick === 30 ? strike(2, SMASH) : []),
+      () => {
+        if (!first && decisionOf(sim, 0).option !== 'none') first = decisionOf(sim, 0);
+      },
+    );
+
+    expect(viewOf(sim, 0).foe?.id).toBe(1);
+    expect(first?.scores.attack).toEqual({ score: 0, why: 'a blow is coming' });
+  });
+
+  it('dodges away from the one who strikes, not from the one it fights', () => {
+    const cast = [
+      thinker(personalityOf({ weights: only('dodge'), lapses: 0, timingError: 0 }), {
+        stats: ROOTED,
+      }),
+      { stats: WARRIOR, ...at(0, 1.5) },
+      { stats: WARRIOR, ...at(180, 1.9) },
+    ];
+    const { sim } = gather(cast);
+    runFor(sim, 100, (tick) => (tick === 60 ? strike(2, CLEAVE) : []));
+
+    expect(sim.characters[0]?.position.x).toBeGreaterThan(1);
+  });
+
+  it('leaves a foe that has fallen at once, though it chose him a moment ago', () => {
+    const cast = [
+      thinker(personalityOf({ weights: only('attack') }), { stats: ROOTED }),
+      { stats: { ...WARRIOR, health: 1 }, ...at(0, 1.5) },
+      { stats: WARRIOR, ...at(40, 1.8) },
+    ];
+    const { sim } = gather(cast);
+    let fell = 0;
+    for (let tick = 1; tick <= 200 && (fell === 0 || sim.tick < fell + REACTION + 2); tick += 1) {
+      // It is always within the half second for which it keeps a choice.
+      mindOf(sim, 0).foeSince = sim.tick;
+      step(sim, []);
+      if (sim.characters[1]?.dead && fell === 0) fell = sim.tick;
+    }
+
+    expect(fell).toBeGreaterThan(0);
+    expect(viewOf(sim, 0).foe?.id).toBe(2);
   });
 
   it('with two foes near it backs to where both are in its guard arc, when there is room', () => {

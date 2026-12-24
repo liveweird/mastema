@@ -89,8 +89,9 @@ export function caughtBy(view: View, move: Move): number {
 
 /**
  * How much of `length` metres along a unit vector its body can go before it meets a body that it
- * knows of, from 0 to 1. The one it fights is not in its way. When a body is nearer than `most`,
- * the way out of that body is written into `hit`.
+ * knows of, from 0 to 1. The one it fights is not in its way, nor is one who stands on the place
+ * that it walks to, `goal` as seen from its body. When a body is nearer than `most`, the way out of
+ * that body is written into `hit`.
  */
 export function pastBodies(
   { own, others, foe }: View,
@@ -99,6 +100,7 @@ export function pastBodies(
   length: number,
   most: number,
   hit: SweepHit,
+  goal: Readonly<{ x: number; z: number }> | null,
 ): number {
   let free = most;
   let met = false;
@@ -109,6 +111,10 @@ export function pastBodies(
     const along = dx * x + dz * z;
     if (along <= 0) continue;
     const room = own.radius + other.radius;
+    // To walk round him would be to circle the place for as long as he stands there.
+    if (goal && (dx - goal.x) * (dx - goal.x) + (dz - goal.z) * (dz - goal.z) < room * room) {
+      continue;
+    }
     const inside = room * room - (dx * dx + dz * dz - along * along);
     if (inside <= 0) continue;
     const at = Math.max(0, along - Math.sqrt(inside));

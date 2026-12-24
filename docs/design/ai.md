@@ -33,9 +33,9 @@ The stage too is one reaction old.
 
 A brain knows everyone it has noticed, friend and foe: of an ally it neither sees nor hears it knows nothing. Allies are not yet used for roles, calls or turns. The order of the list decides nothing: ties go by where two stand.
 
-- **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for 0.5 s while it sees or hears him. One who falls is noticed no more, and so is left.
+- **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for 0.5 s while it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
 - **What it answers.** The blow that would land first, from any enemy, whomever it fights. It keeps what each is seen to do, so it knows each blow from its start. Its guard turns to that blow. It does not strike while another's blow is coming.
-- **Two blows at once.** If a second lands within 0.2 s of the first (the least a guard stays up) from outside the guard's arc, a block is out of the question, and a dodge or a step back is left.
+- **Two blows at once.** If a second lands within 0.2 s of the first (the least a guard stays up) from outside the guard's arc, it chooses again, though it had planned to block. A block is then out of the question if it can dodge. If it cannot, a block of one of the two is better than none, and worth less than of one alone.
 - **A blow that catches several** of those it sees is worth as much as that many chances at what it is worth for one: `1 - (1 - value)ⁿ`.
 - **Where it backs to.** With two or more enemies within `keepDistance` and 1.5 m more, it goes away from their middle and faces it, so that they come into its guard's arc. With one on each side it goes across. `others.ts` answers who is near, who is in an area and who is in the way.
 
@@ -91,7 +91,7 @@ A windup of its own that is not committed can still be dropped for an answer. Ra
 
 ## Finding its way
 
-It goes straight. If a wall, or a body that it sees or hears, is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. The enemy it fights is not in its way. Bodies still block: it goes round only those it knows of, and three can close a ring. That is enough for pillars that stand alone, and not for a maze.
+It goes straight. If a wall, or a body that it sees or hears, is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. The enemy it fights is not in its way, nor is a body that stands on the place it walks to. Bodies still block: it goes round only those it knows of, and three can close a ring. That is enough for pillars that stand alone, and not for a maze.
 
 ### Ways round walls
 

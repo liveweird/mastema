@@ -286,17 +286,22 @@ const canAnswer = ({ own }: View): boolean =>
   own.action === 'free' || (own.action === 'attack' && !own.committed);
 
 function block(view: View, mind: Mind, threat: Move | null): void {
-  const { own, lore, tick } = view;
+  const { own, lore, tick, blow, personality } = view;
   const inTime = threat !== null && tick <= blocksUntil(view, threat);
   if (!threat) say(0, 'no blow is coming');
   else if (!canAnswer(view)) say(0, 'it is busy');
   else if (own.action === 'attack' && own.energy < lore.feintEnergy) say(0, 'it lacks the energy');
-  else if (view.blow.pinched) say(0, 'blows come from two sides');
-  else if (inTime && canPay(view, threat)) say(0.75, 'it can block the blow');
+  // Two that it cannot both block it rather dodges. If it cannot, one blocked is better than none.
+  else if (blow.pinched && own.energy >= own.dodgeEnergy && personality.weights.dodge > 0) {
+    say(0, 'blows come from two sides');
+  } else if (inTime && canPay(view, threat)) {
+    if (blow.pinched) say(0.5, 'it can block one of the two');
+    else say(0.75, 'it can block the blow');
+  }
   // A parry costs nothing and is always in time, but it is hard: one that does not mean to does not.
   // One that does thinks as well of it as of a block, unless its guard would break should it fail.
   else if (mind.parries && canParry(view, threat))
-    say(canPay(view, threat) ? 0.75 : 0.5, 'only a parry would help');
+    say(canPay(view, threat) && !blow.pinched ? 0.75 : 0.5, 'only a parry would help');
   else if (!canPay(view, threat)) say(0, 'the blow would break its guard');
   else if (own.action === 'attack') say(0, 'its guard would come too late');
   else say(0, 'its guard would still parry');

@@ -102,6 +102,8 @@ export interface Mind {
   readonly answer: Answer;
   /** The id of the enemy whose blow that answers. */
   against: number;
+  /** Whether on the last tick a second blow followed that its guard could not cover. */
+  pinched: boolean;
   /** The tick on which it drops the attack it feints with; 0 when it feints with none. */
   feintAt: number;
   /** The tick on which it last began a feint; 0 before the first. */
@@ -159,6 +161,7 @@ export function createMind(characters = 0): Mind {
     asked: false,
     answer: { kind: 'none', at: 0, until: 0 },
     against: -1,
+    pinched: false,
     feintAt: 0,
     feintedAt: 0,
     busy: false,
@@ -331,6 +334,7 @@ export function stopFighting(mind: Mind): void {
   mind.option = 'none';
   mind.why = '';
   mind.answer.kind = 'none';
+  mind.pinched = false;
   mind.feintAt = 0;
   mind.resting = false;
   for (const option of OPTIONS) {

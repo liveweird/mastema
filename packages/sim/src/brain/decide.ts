@@ -181,7 +181,7 @@ function choose(view: View, mind: Mind, rng: Rng): void {
  * Draws, once for each blow, whether it lets that one pass and whether it means to parry it. Returns
  * whether the blow that lands first is one it has not weighed yet.
  */
-function weigh(view: View, mind: Mind, rng: Rng, threatened: boolean): boolean {
+export function weigh(view: View, mind: Mind, rng: Rng, threatened: boolean): boolean {
   const { foe, since } = view.blow;
   const mark = threatened && foe ? mind.marks[foe.id] : undefined;
   if (!foe || !mark) {
@@ -204,6 +204,15 @@ function weigh(view: View, mind: Mind, rng: Rng, threatened: boolean): boolean {
   return fresh;
 }
 
+/** Whether a second blow has now shown that the guard it has planned cannot cover. */
+function closesIn({ blow }: View, mind: Mind): boolean {
+  const pinched = !mind.lapsed && blow.pinched;
+  const shows = pinched && !mind.pinched;
+  mind.pinched = pinched;
+  const { kind } = mind.answer;
+  return shows && (kind === 'block' || kind === 'parry');
+}
+
 /** Whether something has happened that calls for a new choice now. */
 function hasToChoose(view: View, mind: Mind, id: number, rng: Rng): boolean {
   const { own, tick, personality } = view;
@@ -212,12 +221,13 @@ function hasToChoose(view: View, mind: Mind, id: number, rng: Rng): boolean {
   mind.busy = busy;
   const threat = threatOf(view, mind);
   const fresh = weigh(view, mind, rng, threat !== null);
+  const closes = closesIn(view, mind);
   const staggers = mind.doing === 'stagger';
   const opens = staggers && !mind.pounced;
   mind.pounced = staggers;
   // Only a windup that is not committed can still be dropped.
-  if (busy) return fresh && own.action === 'attack' && !own.committed;
-  if (fresh || opens || mind.option === 'none') return true;
+  if (busy) return (fresh || closes) && own.action === 'attack' && !own.committed;
+  if (fresh || closes || opens || mind.option === 'none') return true;
   // How far away the enemy is it only knows late: an attack that is dropped ends the answer, no less.
   if (mind.answer.kind !== 'none') return tick >= mind.answer.until || !answeredMove(view, mind);
   if (freed) return true;
@@ -245,7 +255,8 @@ function backAway(view: View, mind: Mind, out: Orders): void {
       aimAt(out, own.position.x + x, own.position.z + z);
     }
   }
-  steer(view, mind, -x, -z, own.radius * 3, out.move);
+  // A way to go, with no place at its end.
+  steer(view, mind, -x, -z, own.radius * 3, out.move, false);
 }
 
 function goRound(view: View, mind: Mind, out: Orders): void {
@@ -257,7 +268,7 @@ function goRound(view: View, mind: Mind, out: Orders): void {
   const z = towards.x * mind.side + towards.z * pull;
   const length = Math.sqrt(x * x + z * z);
   // Round the other way, if a wall is in this one.
-  if (!steer(view, mind, x / length, z / length, 0.8, out.move)) mind.side = -mind.side;
+  if (!steer(view, mind, x / length, z / length, 0.8, out.move, false)) mind.side = -mind.side;
 }
 
 /** Writes the way of a dodge: the first that has room for all of it, or the one with the most. */
