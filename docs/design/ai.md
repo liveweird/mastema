@@ -11,7 +11,7 @@ A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 - its own body, as it is now: place, health, energy, what it is doing;
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
 - the skills and the size of each kind of enemy, which every fighter knows before the fight;
-- the world query, for walls. It holds no characters.
+- the world query, for walls, and the ways round them. Neither holds characters.
 
 It acts through the same five commands as the player, and pays the same prices.
 
@@ -33,7 +33,7 @@ The stage too is one reaction old.
 
 A brain knows everyone it has noticed, friend and foe: of an ally it neither sees nor hears it knows nothing. Allies are not yet used for roles, calls or turns. The order of the list decides nothing: ties go by where two stand.
 
-- **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for 0.5 s while it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
+- **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for a while (`keeps.foe` in `content/groups/rules.json`), as long as it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
 - **What it answers.** The blow that would land first, from any enemy, whomever it fights. It keeps what each is seen to do, so it knows each blow from its start. Its guard turns to that blow. It does not strike while another's blow is coming.
 - **Two blows at once.** If a second lands within 0.2 s of the first (the least a guard stays up) from outside the guard's arc, it chooses again, though it had planned to block. A block is then out of the question if it can dodge. If it cannot, a block of one of the two is better than none, and worth less than of one alone.
 - **A blow that catches several** of those it sees is worth as much as that many chances at what it is worth for one: `1 - (1 - value)ⁿ`.
@@ -91,11 +91,21 @@ A windup of its own that is not committed can still be dropped for an answer. Ra
 
 ## Finding its way
 
-It goes straight. If a wall, or a body that it sees or hears, is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. The enemy it fights is not in its way, nor is a body that stands on the place it walks to. Bodies still block: it goes round only those it knows of, and three can close a ring. That is enough for pillars that stand alone, and not for a maze.
+It goes straight, or for the next waypoint of its way round the walls. If a wall, or a body that it sees or hears, is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. The enemy it fights is not in its way, nor is a body that stands on the place it walks to. Bodies still block: it goes round only those it knows of, and three can close a ring.
 
 ### Ways round walls
 
-No brain asks for these yet. `packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).
+A brain asks for a way when it walks to a place where it believes something is: a noise, the place where it searches, its post, and the enemy that it comes to. Never to where the simulation knows him to be. `path.ts` holds the rules of the asking:
+
+- **When.** Only on its turn, the tick on which it scores (`decideEvery`). Only if a wall stops the straight way, or it does not see the place and that is more than 3 m off.
+- **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m, when a wall has come between it and its waypoint, and at the end of a way that was cut short. That there is no way it takes for an answer until the place has moved.
+- **Walking it.** A waypoint is passed within 5 cm, or left out once the one after it is straight ahead, or once it has to walk round a body that stands on it. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
+- **What it keeps.** The waypoints are plain numbers in its `Mind`, so the hash counts them.
+- **Without a way** it goes straight and steers, as it does where the paths were not built for its radius or the simulation was given no boxes.
+
+Roaming has no place that it makes for, and backing away and circling have none either: they only steer.
+
+`packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).
 
 - **The grid.** The floor in cells of 0.25 m, one grid for each body radius, built from the boxes of the setup. A cell is free when no box in the body's way comes nearer to its middle than the radius and 5 cm. The grid is no state of a run and is not hashed.
 - **The straight way first.** Where a sweep with 5 cm to spare is clear, the goal is the only waypoint.
@@ -160,4 +170,4 @@ The goblin and the costs of the skills were tuned together, with three aims in t
 
 ## Seeing what it thinks
 
-`describeBrain(sim, id)` gives plain data: the stage as it knows it, the option chosen, when and why, every score with its reason, the planned answer, its failures, and whether it rests or lets a blow pass by a lapse. The overlay of the debug panel (`Backquote`) draws the scores as bars with the choice and its reason. In the browser console it is all in `__mastema.state()`.
+`describeBrain(sim, id)` gives plain data: the stage as it knows it, the option chosen, when and why, every score with its reason, the planned answer, its failures, whether it rests or lets a blow pass by a lapse, and the waypoints that it has yet to pass. The overlay of the debug panel (`Backquote`) draws the scores as bars with the choice and its reason. In the browser console it is all in `__mastema.state()`.

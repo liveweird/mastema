@@ -9,7 +9,7 @@ import type { Fighter } from '../combat/actions';
 import type { RunningAwareness } from '../senses/awareness';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
-import type { IWorldQuery, Point } from '../world-query';
+import type { IWorldQuery, PathQuery, Point } from '../world-query';
 
 export type { Awareness } from '../senses/awareness';
 
@@ -86,10 +86,14 @@ export interface Lore {
   readonly feintRecovery: number;
   /** One guard's time: the least that a raised guard stays up. */
   readonly hold: number;
+  /** For how long it keeps to the enemy it has chosen, in ticks. */
+  readonly keepsFoe: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
 export interface Own extends Kind {
+  /** Its own id, which says on which ticks it takes its turn. */
+  readonly id: number;
   readonly height: number;
   readonly position: Point;
   readonly facing: { readonly x: number; readonly z: number };
@@ -134,6 +138,8 @@ export interface View {
   readonly lore: Lore;
   /** What stands in the way. It holds no characters. */
   world: IWorldQuery;
+  /** The ways through it, or `null` where nothing is known of them. */
+  paths: PathQuery | null;
   readonly own: Own;
   /** Where it was put, and goes back to. */
   readonly post: Point;
@@ -180,7 +186,7 @@ function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
   };
 }
 
-function loreOf({ combat, senses }: SimRules): Lore {
+function loreOf({ combat, groups, senses }: SimRules): Lore {
   return {
     investigateAfter: secondsToTicks(senses.investigateAfter),
     rearm: secondsToTicks(combat.parry.rearm),
@@ -192,6 +198,7 @@ function loreOf({ combat, senses }: SimRules): Lore {
     feintEnergy: combat.feint.energy,
     feintRecovery: secondsToTicks(combat.feint.recovery),
     hold: secondsToTicks(combat.guard.atLeast),
+    keepsFoe: secondsToTicks(groups.keeps.foe),
   };
 }
 
@@ -204,6 +211,7 @@ export function createView(
   world: IWorldQuery,
   /** Makes an empty record, for `recall` to fill in. */
   record: () => RunningAwareness,
+  paths: PathQuery | null = null,
 ): View {
   const { stats, position, facing } = self;
   return {
@@ -212,8 +220,10 @@ export function createView(
     personality,
     lore: loreOf(rules),
     world,
+    paths,
     own: {
       ...kindOf(self, rules),
+      id: self.id,
       height: stats.height,
       position,
       facing,

@@ -1,6 +1,7 @@
 // What a brain keeps from one tick to the next: what it has worked out about its enemy, what it has
 // chosen and why, and the answer it has planned. Plain data, for the hash walks it.
 import { cosDegrees } from '../angles';
+import { createRoute, type Route } from './path';
 import type { Awareness, Blow, Move, Other, View } from './view';
 import { wayTo } from './view';
 
@@ -117,6 +118,8 @@ export interface Mind {
   veer: number;
   /** The way it goes while it roams, a unit vector; 0, 0 when it has not set out. */
   readonly way: { x: number; z: number };
+  /** The way round walls that it goes by to the place it makes for. */
+  readonly route: Route;
 }
 
 /** A mind for one of a run of `characters`. */
@@ -168,6 +171,7 @@ export function createMind(characters = 0): Mind {
     side: 1,
     veer: 0,
     way: { x: 0, z: 0 },
+    route: createRoute(),
   };
 }
 

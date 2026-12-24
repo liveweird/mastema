@@ -1,0 +1,144 @@
+// The way a brain follows to a place that it cannot, or may not be able to, go straight to: when it
+// asks for one, what it keeps of it and which of its waypoints it makes for. docs/design/ai.md says
+// the same in words.
+import { secondsToTicks } from '../time';
+import { CLEARANCE, type SweepHit, type Waypoint, WAYPOINTS } from '../world-query';
+import { isTaken } from './others';
+import { AHEAD } from './steer';
+import type { View } from './view';
+
+/** The least time between two questions of one brain, in ticks. */
+export const ASK_EVERY = 30;
+/** How far a goal has to move before its way is asked again, in metres. */
+const MOVED = 1;
+/** A goal that it does not see is asked for from further off than this, in metres. */
+const FAR = 3;
+/**
+ * How near a waypoint counts as passed, in metres. Over half of what one runs in a tick, so that
+ * nobody steps to and fro over it, and no more than a way keeps from a corner.
+ */
+const REACHED = 0.05;
+
+/** The way a brain keeps. Plain data, for the hash walks it. */
+export interface Route {
+  /** The waypoints, made once and written over. Only the first `count` are of the way. */
+  readonly points: Waypoint[];
+  count: number;
+  /** The place in `points` of the waypoint it makes for; `count` once it has passed them all. */
+  next: number;
+  /** Where the goal was when it last asked. */
+  readonly goal: Waypoint;
+  /** Whether it has the answer for that goal: a way, or that there is none. */
+  asked: boolean;
+  /** The tick on which it last asked, and on which it last went by the way. */
+  askedAt: number;
+  usedAt: number;
+}
+
+export function createRoute(): Route {
+  return {
+    points: Array.from({ length: WAYPOINTS }, () => ({ x: 0, z: 0 })),
+    count: 0,
+    next: 0,
+    goal: { x: 0, z: 0 },
+    asked: false,
+    askedAt: -ASK_EVERY,
+    usedAt: 0,
+  };
+}
+
+/** Whether this is a tick on which it scores its options anew, if nothing has made it do so before. */
+export function isTurn({ tick, own, personality }: View): boolean {
+  return (tick + own.id) % secondsToTicks(personality.decideEvery) === 0;
+}
+
+// Scratch, made once so that a tick allocates nothing.
+const to = { x: 0, y: 0, z: 0 };
+const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+const body = { radius: 0, height: 0 };
+
+/** Whether no wall stops its body on the straight line to the place. */
+function clear({ own, world }: View, { x, z }: Waypoint): boolean {
+  body.radius = own.radius + CLEARANCE;
+  body.height = own.height;
+  to.x = x;
+  to.y = own.position.y;
+  to.z = z;
+  return !world.sweep(body, own.position, to, hit);
+}
+
+function apart(from: Waypoint, { x, z }: Waypoint): number {
+  return Math.sqrt((from.x - x) * (from.x - x) + (from.z - z) * (from.z - z));
+}
+
+/** Drops the way. When it last asked still counts. */
+function forget(route: Route): void {
+  route.count = 0;
+  route.next = 0;
+  route.asked = false;
+}
+
+/** Whether what it holds will no longer do for this goal. */
+function stale(view: View, route: Route, goal: Waypoint): boolean {
+  if (!route.asked || apart(goal, route.goal) > MOVED) return true;
+  const point = route.points[route.next];
+  // Past the last: a way that was cut short goes on from here.
+  if (!point || route.next >= route.count) return route.count === WAYPOINTS;
+  // It has come off the way, round a body or by what it did meanwhile.
+  return !clear(view, point);
+}
+
+/**
+ * Whether the way is the straight way to the goal. That it goes without the waypoint, which is where
+ * the goal was when it asked.
+ */
+function isStraight({ count, goal }: Route, { x, z }: Waypoint): boolean {
+  return count === 1 && x === goal.x && z === goal.z;
+}
+
+/** What it does about its way on its turn: it drops it, shortens it or asks for one. */
+function look(view: View, route: Route, goal: Waypoint, seen: boolean): void {
+  const { paths, own, tick } = view;
+  if (!paths?.holds(own.radius)) return;
+  if ((seen || apart(own.position, goal) <= FAR) && clear(view, goal)) {
+    forget(route);
+    return;
+  }
+  // One waypoint that it need not pass, for the one after it is straight ahead.
+  const after = route.points[route.next + 1];
+  if (after && route.next + 1 < route.count && clear(view, after)) route.next += 1;
+  if (tick - route.askedAt < ASK_EVERY || !stale(view, route, goal)) return;
+  to.x = goal.x;
+  to.y = own.position.y;
+  to.z = goal.z;
+  route.count = paths.route(own.radius, own.position, to, route.points);
+  route.next = 0;
+  route.goal.x = goal.x;
+  route.goal.z = goal.z;
+  route.asked = true;
+  route.askedAt = tick;
+}
+
+/**
+ * The waypoint to make for on the way to `goal`, the place where it believes something is, or `null`
+ * to go straight there. `seen` says whether it sees that place now.
+ */
+export function waypointTo(
+  view: View,
+  route: Route,
+  goal: Waypoint,
+  seen: boolean,
+): Waypoint | null {
+  // A way that it has not gone by for a while starts from where it no longer is.
+  if (view.tick - route.usedAt > ASK_EVERY) forget(route);
+  route.usedAt = view.tick;
+  if (isTurn(view)) look(view, route, goal, seen);
+  for (; route.next < route.count; route.next += 1) {
+    const point = route.points[route.next];
+    // One that a body stands on it leaves out as soon as it has to walk round that body.
+    if (point && apart(view.own.position, point) > REACHED && !isTaken(view, point, AHEAD)) {
+      return isStraight(route, point) ? null : point;
+    }
+  }
+  return null;
+}

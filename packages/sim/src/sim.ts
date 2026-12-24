@@ -36,9 +36,10 @@ import {
   type SimLight,
 } from './light';
 import { hasRoom, stepMovement } from './movement';
+import { createPaths } from './paths';
 import { createRng, SEED_RANGE } from './rng';
 import { createSenses, type Senses, stepSenses } from './senses';
-import type { IWorldQuery, Point } from './world-query';
+import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
 
 /**
  * The seed of the characters' root differs from that of the lights' root by this. It is half the
@@ -76,6 +77,8 @@ export interface SimRules {
 export type SimOptions = {
   readonly seed: number;
   readonly world: IWorldQuery;
+  /** What is solid in `world`, for the paths. Left out, brains only steer round what is just ahead. */
+  readonly boxes?: readonly Box[];
   readonly lights: readonly LightPlacement[];
 } & (
   | { readonly characters?: never; readonly rules?: SimRules }
@@ -119,6 +122,8 @@ export interface RunningSim extends Sim {
    * from the rest, so it is not part of the state and the hash leaves it out.
    */
   readonly views: readonly (View | null)[];
+  /** The ways through the world. Worked out from the setup, so the hash leaves it out too. */
+  readonly paths: PathQuery | null;
 }
 
 /**
@@ -128,11 +133,13 @@ export interface RunningSim extends Sim {
  * cone that has no direction or a carrier.
  */
 export function createSim(options: SimOptions): Sim {
-  const { seed, world } = options;
+  const { seed, world, boxes } = options;
   const rules = options.rules && copyOf(options.rules);
   const characters = (options.characters ?? []).map(createCharacter);
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(seed);
+  const bodies = characters.map(({ stats }) => stats);
+  const paths = boxes ? createPaths(world, boxes, bodies) : null;
   const sim: RunningSim = {
     tick: 0,
     world,
@@ -159,7 +166,8 @@ export function createSim(options: SimOptions): Sim {
     combat: createCombat(characters),
     senses: createSenses(characters),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
-    views: createViews(characters, world, rules),
+    views: createViews(characters, world, rules, paths),
+    paths,
   };
   for (const character of sim.characters) {
     // One that starts in a box could never leave it.

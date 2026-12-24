@@ -63,8 +63,9 @@ const MOST_TICKS = 3600 * TICKS_PER_SECOND;
 const CHECK_EVERY = 60;
 
 /** The simulation of a setup, at tick 0. `world` has to be that of its boxes. */
-export function simOf({ seed, lights, rules, characters }: Setup, world: IWorldQuery): Sim {
-  return createSim({ seed, world, lights, rules, characters });
+export function simOf(setup: Setup, world: IWorldQuery): Sim {
+  const { seed, boxes, lights, rules, characters } = setup;
+  return createSim({ seed, world, boxes, lights, rules, characters });
 }
 
 export interface Recorder {
