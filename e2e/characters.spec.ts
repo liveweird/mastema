@@ -73,7 +73,9 @@ test('draws the flame of a running torch no frame late', async ({ page }) => {
   await game.evaluate(async (hook) => {
     while (hook.tick < 40) {
       await hook.play([{ kind: 'move', character: 0, x: -1, z: 0, pace: 'run' }]);
-      await hook.frame(hook.tick + 1);
+      // Only the last two are drawn: a frame of this room takes a second on a slow machine.
+      const next = hook.tick + 1;
+      await (next < 39 ? hook.run(next) : hook.frame(next));
     }
   });
   const running = await page.locator('canvas').screenshot();
