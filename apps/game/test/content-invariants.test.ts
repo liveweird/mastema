@@ -160,6 +160,7 @@ function levelsOver(room: Room, points: readonly Point[]): number[][] {
   for (const seed of [1, 2, 3, 4, 5]) {
     const sim = createSim({
       seed,
+      world,
       lights: room.lights.map(({ source, position, lit }) => ({
         source: entry(LIGHT_SOURCES, source),
         position,

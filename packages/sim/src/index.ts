@@ -1,5 +1,19 @@
+export { describeBrain } from './brain';
+export type { CharacterSpawn, Intent, SimCharacter } from './characters';
+export { describeCombat } from './combat';
+export type { Command, Pace } from './commands';
+export type { SimEvent, SimEventKind } from './events';
+export { hashSim, RULES_VERSION } from './hash';
 export { lightLevelAt, type SimLight } from './light';
-export { createSim, type LightPlacement, type Sim, step } from './sim';
+export { describeSenses, hasNoticed, type Stage } from './senses';
+export {
+  createSim,
+  type LightPlacement,
+  type Sim,
+  type SimOptions,
+  type SimRules,
+  step,
+} from './sim';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';
 export { createSweep } from './sweep';
 export {

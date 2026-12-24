@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+
+import { type Command, createSim, hashSim, type Sim, step } from '../src';
+import { flickering, GOBLIN, open, RULES, spawn, WARRIOR } from './fixtures';
+
+function simOf(seed = 1, ...commands: Command[]): Sim {
+  const sim = createSim({
+    seed,
+    world: open,
+    lights: [{ source: flickering, position: { x: 0, y: 2, z: 0 } }],
+    rules: RULES,
+    characters: [spawn(WARRIOR, 0, 0), spawn(GOBLIN, 3, 0)],
+  });
+  step(sim, commands);
+  return sim;
+}
+
+interface Inside {
+  characters: { position: { x: number; z: number }; stats: { health: number } }[];
+  lights: { flicker: { rng: { next: () => number }; progress: number } }[];
+  combat: Record<string, unknown>[];
+  senses: { noticed: boolean[] }[];
+  brains: { rng: { next: () => number } }[];
+}
+
+/** Reaches into the state, which only `step` may change in the game. */
+const inside = (sim: Sim) => sim as unknown as Inside;
+
+describe('the hash', () => {
+  it('is a whole number of 32 bits', () => {
+    const hash = hashSim(simOf());
+
+    expect(Number.isInteger(hash)).toBe(true);
+    expect(hash).toBeGreaterThanOrEqual(0);
+    expect(hash).toBeLessThanOrEqual(0xffff_ffff);
+  });
+
+  it('is the same for the same state, and reading it changes nothing', () => {
+    const sim = simOf();
+
+    expect(hashSim(sim)).toBe(hashSim(sim));
+    expect(hashSim(sim)).toBe(hashSim(simOf()));
+  });
+
+  it('differs for another seed, another tick and another command', () => {
+    const later = simOf();
+    step(later);
+    const hashes = [
+      simOf(),
+      simOf(2),
+      later,
+      simOf(1, { kind: 'move', character: 0, x: 1, z: 0, pace: 'walk' }),
+      simOf(1, { kind: 'move', character: 0, x: 1, z: 0, pace: 'sneak' }),
+      simOf(1, { kind: 'use', character: 0, skill: 'cleave' }),
+      simOf(1, { kind: 'use', character: 0, skill: 'bite' }),
+    ].map(hashSim);
+
+    expect(new Set(hashes).size).toBe(hashes.length);
+  });
+
+  it.each<[string, (state: Inside) => void]>([
+    [
+      'a place, by a millionth of a micrometre',
+      ({ characters: [first] }) => {
+        if (first) first.position.x += 1e-12;
+      },
+    ],
+    [
+      'a number of a character',
+      ({ characters: [first] }) => {
+        if (first) first.stats.health -= 1;
+      },
+    ],
+    [
+      'a flame',
+      ({ lights: [light] }) => {
+        if (light) light.flicker.progress += 0.001;
+      },
+    ],
+    ['the generator of a flame', ({ lights }) => void lights[0]?.flicker.rng.next()],
+    ['the generator of a brain', ({ brains }) => void brains[1]?.rng.next()],
+    ['what the senses keep', ({ senses }) => void senses[0]?.noticed.fill(false)],
+    [
+      'what the combat keeps',
+      ({ combat: [first] }) => {
+        if (first) first['windup'] = 3;
+      },
+    ],
+  ])('sees a change of %s', (_what, change) => {
+    const sim = simOf();
+    const before = hashSim(sim);
+
+    change(inside(sim));
+
+    expect(hashSim(sim)).not.toBe(before);
+  });
+
+  it('tells values of different kinds apart', () => {
+    const sim = simOf();
+    const [first] = inside(sim).combat;
+    const values = [0, 1, NaN, '', '0', true, false, null, [], [0], {}, { a: 0 }, { b: 0 }];
+    const hashes = values.map((value) => {
+      if (first) first['kept'] = value;
+      return hashSim(sim);
+    });
+
+    expect(new Set(hashes).size).toBe(values.length);
+
+    // A key that holds nothing reads as one that holds null.
+    if (first) first['kept'] = undefined;
+    expect(hashSim(sim)).toBe(hashes[values.indexOf(null)]);
+  });
+
+  it('does not tell -0 from 0, which a file of commands cannot hold', () => {
+    const sim = simOf();
+    const [first] = inside(sim).characters;
+    if (first) first.position.z = 0;
+    const before = hashSim(sim);
+    if (first) first.position.z = -0;
+
+    expect(hashSim(sim)).toBe(before);
+  });
+
+  it.each<[string, unknown]>([
+    ['a Map', new Map([[1, 2]])],
+    ['a Set', new Set([1])],
+    ['a function', () => 1],
+  ])('refuses %s in the state, rather than pass over it', (_what, value) => {
+    const sim = simOf();
+    const [first] = inside(sim).combat;
+    if (first) first['kept'] = value;
+
+    expect(() => hashSim(sim)).toThrow('cannot hash');
+  });
+});

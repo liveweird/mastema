@@ -1,5 +1,24 @@
-import type { LightSource } from '@mastema/contracts';
+// A running simulation, and the one order in which a tick happens.
+import type { CombatRules, LightSource, SensesRules } from '@mastema/contracts';
 
+import { type Brain, createBrains, stepBrains } from './brain';
+import {
+  type CharacterSpawn,
+  copyOf,
+  createCharacter,
+  type RunningCharacter,
+  type SimCharacter,
+} from './characters';
+import {
+  createCombat,
+  type Fighter,
+  resolveHits,
+  stepActions,
+  stepEnergy,
+  stepOutcome,
+} from './combat';
+import { applyCommand, type Command } from './commands';
+import type { SimEvent } from './events';
 import {
   advanceFlicker,
   createFlicker,
@@ -7,8 +26,17 @@ import {
   flickeredBrightness,
   type SimLight,
 } from './light';
-import { createRng } from './rng';
-import type { Point } from './world-query';
+import { hasRoom, stepMovement } from './movement';
+import { createRng, SEED_RANGE } from './rng';
+import { createSenses, type Senses, stepSenses } from './senses';
+import type { IWorldQuery, Point } from './world-query';
+
+/**
+ * The seed of the characters' root differs from that of the lights' root by this. It is half the
+ * generator's cycle away, so the two never draw the same numbers, and a new character never changes
+ * a flame.
+ */
+const CHARACTER_ROOT = 0x8000_0000;
 
 /** A light to put into a new simulation. */
 export interface LightPlacement {
@@ -19,12 +47,33 @@ export interface LightPlacement {
   readonly lit?: boolean;
 }
 
+/** The numbers that are the same for every character, as content/combat and content/senses give. */
+export interface SimRules {
+  readonly combat: CombatRules;
+  readonly senses: SensesRules;
+}
+
+/** What a new simulation is made from. One with characters needs rules. */
+export type SimOptions = {
+  readonly seed: number;
+  readonly world: IWorldQuery;
+  readonly lights: readonly LightPlacement[];
+} & (
+  | { readonly characters?: never; readonly rules?: SimRules }
+  | { readonly characters: readonly CharacterSpawn[]; readonly rules: SimRules }
+);
+
 /** A running simulation. Only `step` changes it. */
 export interface Sim {
   /** Whole ticks since the start, 60 a second. */
   readonly tick: number;
+  readonly world: IWorldQuery;
   /** In the order they were given. */
   readonly lights: readonly SimLight[];
+  /** In the order they were given: a character's id is its place here. */
+  readonly characters: readonly SimCharacter[];
+  /** What happened in the last tick. The same list is filled again by the next. */
+  readonly events: readonly SimEvent[];
 }
 
 interface RunningLight extends SimLight {
@@ -32,36 +81,82 @@ interface RunningLight extends SimLight {
   readonly flicker: Flicker;
 }
 
-interface RunningSim extends Sim {
+/** A simulation as its own parts see it. */
+export interface RunningSim extends Sim {
   tick: number;
+  readonly rules: SimRules | undefined;
   readonly lights: readonly RunningLight[];
+  readonly characters: readonly RunningCharacter[];
+  readonly events: SimEvent[];
+  /** The commands that the brains give in a tick. */
+  readonly orders: Command[];
+  // What combat, senses and brains keep, each by character id.
+  readonly combat: Fighter[];
+  readonly senses: Senses[];
+  readonly brains: Brain[];
 }
 
-/** The same seed and lights give the same run, tick for tick. */
-export function createSim(options: {
-  readonly seed: number;
-  readonly lights: readonly LightPlacement[];
-}): Sim {
+/**
+ * The same seed, setup and commands give the same run, tick for tick. The setup is copied, so that
+ * a number changed afterwards waits for the next run. It throws when a character
+ * would start within 1 cm of a box or of another character.
+ */
+export function createSim(options: SimOptions): Sim {
+  const { seed, world, rules } = options;
+  const characters = (options.characters ?? []).map(createCharacter);
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
-  const seeds = createRng(options.seed);
+  const seeds = createRng(seed);
   const sim: RunningSim = {
     tick: 0,
+    world,
+    rules: rules && copyOf(rules),
     lights: options.lights.map(({ source, position: { x, y, z }, lit = true }) => {
-      const flicker = createFlicker(seeds.next() * 2 ** 32);
+      const flicker = createFlicker(seeds.next() * SEED_RANGE);
       const brightness = lit ? flickeredBrightness(source, flicker) : 0;
-      return { source, position: { x, y, z }, lit, brightness, flicker };
+      return { source: copyOf(source), position: { x, y, z }, lit, brightness, flicker };
     }),
+    characters,
+    events: [],
+    orders: [],
+    combat: createCombat(characters),
+    senses: createSenses(characters),
+    brains: createBrains(characters, seed ^ CHARACTER_ROOT),
   };
+  for (const character of sim.characters) {
+    // One that starts in a box could never leave it.
+    if (!hasRoom(sim, character)) {
+      throw new Error(`Character ${String(character.id)} has no room to start where it was put`);
+    }
+  }
   return sim;
 }
 
-/** Advances the simulation by one tick. It runs 60 times a second, so it changes lights in place. */
-export function step(sim: Sim): void {
+const NO_COMMANDS: readonly Command[] = [];
+
+/**
+ * Advances the simulation by one tick, with the commands given for it. It runs 60 times a second, so
+ * it changes the state in place.
+ */
+export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void {
   // Every Sim comes from createSim.
   const running = sim as RunningSim;
   running.tick += 1;
+  // What happened and what was heard belong to one tick.
+  running.events.length = 0;
+  for (const character of running.characters) character.noise = 0;
   for (const light of running.lights) {
     advanceFlicker(light.flicker, light.source.flicker.perSecond);
     light.brightness = light.lit ? flickeredBrightness(light.source, light.flicker) : 0;
   }
+  running.orders.length = 0;
+  stepBrains(running, running.orders);
+  // The caller's commands come last, so that they overrule a brain's.
+  for (const command of running.orders) applyCommand(running, command);
+  for (const command of commands) applyCommand(running, command);
+  stepActions(running);
+  stepMovement(running);
+  resolveHits(running);
+  stepSenses(running);
+  stepEnergy(running);
+  stepOutcome(running);
 }

@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createSim, type LightPlacement, lightLevelAt, type Point, type Sim, step } from '../src';
 import { FakeWorld } from '../src/testing/fake-world';
-import { between, flickering, placements, points, RUNS, seeds, source } from './fixtures';
+import { between, flickering, open, placements, points, RUNS, seeds, source } from './fixtures';
 
-const open = new FakeWorld([]);
 const origin = { x: 0, y: 0, z: 0 };
 
 function at(x: number, y = 0, z = 0): Point {
@@ -13,7 +12,7 @@ function at(x: number, y = 0, z = 0): Point {
 }
 
 function simOf(lights: LightPlacement[], seed = 1, ticks = 0): Sim {
-  const sim = createSim({ seed, lights });
+  const sim = createSim({ seed, world: open, lights });
   for (let tick = 0; tick < ticks; tick += 1) step(sim);
   return sim;
 }

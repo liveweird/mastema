@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createSim, type LightPlacement, step, TICKS_PER_SECOND } from '../src';
-import { between, flickering, RUNS, seeds, source } from './fixtures';
+import { between, flickering, open, RUNS, seeds, source } from './fixtures';
 
 const origin = { x: 0, y: 0, z: 0 };
 const torch: LightPlacement = { source: flickering, position: origin };
@@ -11,7 +11,7 @@ const two: LightPlacement[] = [torch, { source: flickering, position: { x: 4, y:
 
 /** The brightness of every light after each tick. */
 function trace(seed: number, lights: LightPlacement[], ticks = 600): number[][] {
-  const sim = createSim({ seed, lights });
+  const sim = createSim({ seed, world: open, lights });
   return Array.from({ length: ticks }, () => {
     step(sim);
     return sim.lights.map((light) => light.brightness);
@@ -24,7 +24,7 @@ function traceOfOne(seed: number, light: LightSource, ticks = 600): number[] {
 
 describe('the simulation', () => {
   it('counts whole ticks', () => {
-    const sim = createSim({ seed: 1, lights: [] });
+    const sim = createSim({ seed: 1, world: open, lights: [] });
     expect(sim.tick).toBe(0);
 
     step(sim);
@@ -82,7 +82,7 @@ describe('the simulation', () => {
 
   it('keeps its own copy of where a light is', () => {
     const position = { x: 1, y: 2, z: 3 };
-    const sim = createSim({ seed: 1, lights: [{ source: flickering, position }] });
+    const sim = createSim({ seed: 1, world: open, lights: [{ source: flickering, position }] });
 
     position.x = 9;
 
@@ -90,7 +90,7 @@ describe('the simulation', () => {
   });
 
   it('gives no brightness to a light that is out', () => {
-    const sim = createSim({ seed: 1, lights: [{ ...torch, lit: false }, torch] });
+    const sim = createSim({ seed: 1, world: open, lights: [{ ...torch, lit: false }, torch] });
     const [out, lit] = sim.lights;
 
     for (let tick = 0; tick < 100; tick += 1) {

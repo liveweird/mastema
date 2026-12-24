@@ -27,6 +27,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(room.boxes)]);
   const sim = createSim({
     seed: options.seed,
+    world,
     lights: room.lights.map(({ source, position, lit }) => ({
       source: entry(LIGHT_SOURCES, source),
       position,
