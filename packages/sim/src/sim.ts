@@ -1,7 +1,7 @@
 // A running simulation, and the one order in which a tick happens.
 import type { CombatRules, LightSource, SensesRules } from '@mastema/contracts';
 
-import { type Brain, createBrains, stepBrains } from './brain';
+import { type Brain, createBrains, createViews, stepBrains, type View } from './brain';
 import { carryLights } from './carried';
 import {
   type CharacterSpawn,
@@ -101,6 +101,11 @@ export interface RunningSim extends Sim {
   readonly combat: Fighter[];
   readonly senses: Senses[];
   readonly brains: Brain[];
+  /**
+   * What each brain is handed, by character id; `null` for a dummy. It is written anew on every tick
+   * from the rest, so it is not part of the state and the hash leaves it out.
+   */
+  readonly views: readonly (View | null)[];
 }
 
 /**
@@ -110,14 +115,15 @@ export interface RunningSim extends Sim {
  * cone that has no direction or a carrier.
  */
 export function createSim(options: SimOptions): Sim {
-  const { seed, world, rules } = options;
+  const { seed, world } = options;
+  const rules = options.rules && copyOf(options.rules);
   const characters = (options.characters ?? []).map(createCharacter);
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(seed);
   const sim: RunningSim = {
     tick: 0,
     world,
-    rules: rules && copyOf(rules),
+    rules,
     lights: options.lights.map((placement) => {
       const { source, position, lit = true, towards = null, carriedBy = null } = placement;
       if (carriedBy !== null && source.shape.kind === 'cone') {
@@ -140,6 +146,7 @@ export function createSim(options: SimOptions): Sim {
     combat: createCombat(characters),
     senses: createSenses(characters),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
+    views: createViews(characters, world, rules),
   };
   for (const character of sim.characters) {
     // One that starts in a box could never leave it.

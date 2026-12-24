@@ -41,6 +41,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
 - A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
+- Only `packages/sim/src/brain/index.ts` sees the simulation. The other files there get a `View`. A new way of reading the simulation in it needs a line in `DOOR_READS` in `tests/architecture.test.ts`.
+- `sim.views` is rewritten every tick and is not hashed. What a brain must remember goes in its `Mind`. Every option gives a reason with its score (`docs/design/ai.md`).
+- A game test that moves the characters itself uses `withoutBrains` from `apps/game/test/rooms.ts`, or the goblin joins in.
 - A package's tests may not read `content/`. A test of the rules with the real content goes in `tests/`.
 - Who is listed first decides nothing. Play a rule that two characters share with the list both ways round, as `packages/sim/test/combat/order.test.ts` does.
 - A check that runs on every tick of many random fights compares first and calls `expect` only on a difference: `expect` is slow.

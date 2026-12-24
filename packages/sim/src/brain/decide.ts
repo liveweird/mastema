@@ -1,0 +1,328 @@
+// The brain: from what it is handed to what it orders. By the stage of its awareness it stands, goes
+// and looks, searches or walks back; alerted, it scores its options and carries the choice out.
+// docs/design/ai.md says the same in words.
+import { cosDegrees, sinDegrees } from '../angles';
+import type { Rng } from '../rng';
+import { secondsToTicks } from '../time';
+import { foesMove, foil, type Mind, type Option, OPTIONS, takeIn, threatOf } from './mind';
+import { canParry, canPay, LATE, moveFor, noteRest, rangeOf, scoreOptions } from './options';
+import { clearance, steer, type Way } from './steer';
+import type { View } from './view';
+
+/** What a brain wants on this tick. `index.ts` turns it into commands. */
+export interface Orders {
+  /** The way to walk, a unit vector, or 0, 0 to stand. */
+  readonly move: Way;
+  pace: 'walk' | 'run';
+  /** Whether it aims anew, and at which point. */
+  aims: boolean;
+  readonly aim: Way;
+  guard: boolean;
+  /** The id of a skill to use, or none. */
+  use: string;
+  dodge: boolean;
+}
+
+export function createOrders(): Orders {
+  return {
+    move: { x: 0, z: 0 },
+    pace: 'walk',
+    aims: false,
+    aim: { x: 0, z: 0 },
+    guard: false,
+    use: '',
+    dodge: false,
+  };
+}
+
+/** Where it stops short of a place it goes to, in metres. */
+const THERE = 0.1;
+/** How long it looks one way while it searches, in ticks, and how far it then turns, in degrees. */
+const LOOK_FOR = 45;
+const LOOK_ROUND = 100;
+/** The ways to dodge, as turns from straight back towards the side it circles to, in degrees. */
+const DODGES = [50, 0, -50, 90, -90].map((angle) => ({
+  cos: cosDegrees(angle),
+  sin: sinDegrees(angle),
+}));
+/** How much of a distance off the one it keeps it makes good while it circles. */
+const PULL = 0.8;
+/** How often it turns round as it circles, as a share of its decisions. */
+const TURN_ROUND = 0.12;
+/** It creeps on in a windup until it is this near, as a share of the reach. */
+const CLOSE_IN = 0.6;
+
+function aimAt(out: Orders, x: number, z: number): void {
+  out.aims = true;
+  out.aim.x = x;
+  out.aim.z = z;
+}
+
+/** Walks to a place, round what is in the way. Returns whether it is there. */
+export function goTo(view: View, mind: Mind, x: number, z: number, out: Orders): boolean {
+  const { position } = view.own;
+  const dx = x - position.x;
+  const dz = z - position.z;
+  const far = Math.sqrt(dx * dx + dz * dz);
+  if (far <= THERE) return true;
+  steer(view, mind, dx / far, dz / far, far, out.move);
+  return false;
+}
+
+/** Turns from side to side where it stands. */
+function lookAbout({ tick, own }: View, { side, stageSince }: Mind, out: Orders): void {
+  const angle = Math.floor((tick - stageSince) / LOOK_FOR) * LOOK_ROUND * side;
+  aimAt(out, own.position.x + cosDegrees(angle), own.position.z + sinDegrees(angle));
+}
+
+/** Adds up to the timing error either way, each as likely. */
+function offBy({ personality }: View, rng: Rng): number {
+  const error = secondsToTicks(personality.timingError);
+  return error === 0 ? 0 : Math.floor(rng.next() * (2 * error + 1)) - error;
+}
+
+/** Plans the answer to the blow that is coming, to the tick. */
+function plan(view: View, mind: Mind, rng: Rng, option: 'block' | 'dodge'): void {
+  const { answer } = mind;
+  const { tick, own, personality } = view;
+  const theirs = foesMove(view, mind);
+  if (!theirs) return;
+  const strikes = mind.since + theirs.windup;
+  answer.until = strikes + theirs.active;
+  const late = strikes - LATE + offBy(view, rng);
+  // Its own attack can only be dropped until it is committed.
+  const latest = own.action === 'attack' ? own.commitsAt - 1 : Infinity;
+  if (option === 'dodge') {
+    answer.kind = 'dodge';
+    answer.at = Math.max(tick, Math.min(late, latest));
+    return;
+  }
+  // Only a fresh guard parries, and only a brain that is free can wait for the last moment.
+  const wants = rng.next() < personality.parryShare || !canPay(view, theirs);
+  const waits = wants && canParry(view, mind, theirs);
+  answer.kind = waits ? 'parry' : 'block';
+  // A block goes up as soon as it can. It cannot be too early, so its error only makes it late.
+  const soon = tick + secondsToTicks(personality.timingError) + offBy(view, rng);
+  answer.at = Math.max(tick, waits ? Math.max(late, own.armedAt) : Math.min(soon, latest));
+}
+
+/** Picks one of the options whose score is within the randomness of the best. */
+function pick({ scores }: Mind, randomness: number, rng: Rng): Option {
+  let best = 0;
+  for (const option of OPTIONS) best = Math.max(best, scores[option].score);
+  const least = best * (1 - randomness);
+  const open = (option: Option): boolean => best > 0 && scores[option].score >= least;
+  let count = 0;
+  for (const option of OPTIONS) if (open(option)) count += 1;
+  let left = count > 1 ? Math.floor(rng.next() * count) : 0;
+  for (const option of OPTIONS) {
+    if (!open(option)) continue;
+    if (left === 0) return option;
+    left -= 1;
+  }
+  return 'circle';
+}
+
+function choose(view: View, mind: Mind, rng: Rng): void {
+  scoreOptions(view, mind);
+  const option = pick(mind, view.personality.randomness, rng);
+  mind.option = option;
+  mind.asked = false;
+  // What becomes of a feint that is cut short is no feint, and nor is the next attack.
+  if (option !== 'feint') mind.feintAt = 0;
+  mind.chosenAt = view.tick;
+  mind.why = mind.scores[option].why;
+  mind.answer.kind = 'none';
+  if (option === 'block' || option === 'dodge') plan(view, mind, rng, option);
+  if (option === 'circle' && rng.next() < TURN_ROUND) mind.side = -mind.side;
+}
+
+/** Whether something has happened that calls for a new choice now. */
+function hasToChoose(view: View, mind: Mind, id: number, rng: Rng): boolean {
+  const { own, tick, personality } = view;
+  const busy = own.action !== 'free';
+  const freed = mind.busy && !busy;
+  mind.busy = busy;
+  const threat = threatOf(view, mind);
+  const fresh = threat !== null && mind.weighed !== mind.since;
+  if (fresh) {
+    mind.weighed = mind.since;
+    mind.lapsed = rng.next() < personality.lapses;
+  } else if (!threat) {
+    mind.lapsed = false;
+  }
+  // Only a windup that is not committed can still be dropped.
+  if (busy) return fresh && own.action === 'attack' && !own.committed;
+  if (fresh || mind.option === 'none') return true;
+  // How far away the enemy is it only knows late: an attack that is dropped ends the answer, no less.
+  if (mind.answer.kind !== 'none') return tick >= mind.answer.until || !foesMove(view, mind);
+  if (freed) return true;
+  return (tick + id) % secondsToTicks(personality.decideEvery) === 0;
+}
+
+function walkIn(view: View, mind: Mind, stopAt: number, out: Orders): void {
+  if (view.distance <= stopAt) return;
+  steer(view, mind, view.towards.x, view.towards.z, view.distance, out.move);
+}
+
+function backAway(view: View, mind: Mind, out: Orders): void {
+  const { towards, own } = view;
+  steer(view, mind, -towards.x, -towards.z, own.radius * 3, out.move);
+}
+
+function goRound(view: View, mind: Mind, out: Orders): void {
+  const { towards, distance, personality } = view;
+  const pull = Math.min(1, Math.max(-1, (distance - personality.keepDistance) * PULL));
+  const x = -towards.z * mind.side + towards.x * pull;
+  const z = towards.x * mind.side + towards.z * pull;
+  const length = Math.sqrt(x * x + z * z);
+  // Round the other way, if a wall is in this one.
+  if (!steer(view, mind, x / length, z / length, 0.8, out.move)) mind.side = -mind.side;
+}
+
+/** Writes the way of a dodge: the first that has room for all of it, or the one with the most. */
+function dodgeWay(view: View, { side }: Mind, out: Way): void {
+  const { towards, own } = view;
+  let most = -1;
+  for (const { cos, sin } of DODGES) {
+    const x = -(towards.x * cos - towards.z * sin * side);
+    const z = -(towards.x * sin * side + towards.z * cos);
+    const free = clearance(view, x, z, own.dodgeDistance);
+    if (free <= most) continue;
+    most = free;
+    out.x = x;
+    out.z = z;
+    if (free >= 1) return;
+  }
+}
+
+/** Whether a dodge that it asks for now begins now. */
+const canStart = ({ own }: View): boolean => (own.action === 'attack' ? !own.committed : own.ready);
+
+function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): void {
+  const { own, tick, distance } = view;
+  const move = moveFor(view, option);
+  if (!move) return;
+  if (own.action === 'attack') {
+    if (mind.feintAt > 0 && tick >= mind.feintAt) {
+      // A press during a windup that is not committed drops the attack.
+      out.guard = !own.committed;
+      mind.feintAt = 0;
+    }
+    walkIn(view, mind, move.reach * CLOSE_IN, out);
+    return;
+  }
+  if (own.action !== 'free') {
+    backAway(view, mind, out);
+    return;
+  }
+  if (distance > rangeOf(view, move)) {
+    out.pace = 'run';
+    walkIn(view, mind, 0, out);
+    return;
+  }
+  // What it cannot pay for it never starts: its energy may have gone since it chose.
+  if (!own.ready || own.energy < move.energy) return;
+  // It is free, so what it asked for was refused: the enemy is not where it thinks.
+  if (mind.asked) return;
+  mind.asked = true;
+  out.use = move.id;
+  mind.used = move.place;
+  if (option === 'feint') {
+    mind.feintAt = tick + move.commit - 1 - Math.floor(rng.next() * 3);
+    if (mind.feintAt <= tick) mind.feintAt = tick + 1;
+    mind.feintedAt = tick;
+    foil(mind, -1, tick);
+  } else {
+    mind.feintAt = 0;
+    mind.attackedAt = tick;
+    mind.swung = false;
+  }
+}
+
+/** Carries out what it has chosen, on this tick. */
+function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
+  const { tick, known, distance, personality } = view;
+  const { answer, option } = mind;
+  aimAt(out, known.place.x, known.place.z);
+  switch (option) {
+    case 'none':
+      break;
+    case 'approach':
+      // A long way is run. The simulation lets it run only the way it looks.
+      if (distance > personality.keepDistance + 1) out.pace = 'run';
+      walkIn(view, mind, known.seen ? personality.keepDistance : THERE, out);
+      break;
+    case 'circle':
+      goRound(view, mind, out);
+      break;
+    case 'retreat':
+      backAway(view, mind, out);
+      break;
+    case 'attack':
+    case 'heavyAttack':
+    case 'interrupt':
+    case 'feint':
+      strike(view, mind, rng, option, out);
+      break;
+    case 'block':
+      out.guard = answer.kind !== 'none' && tick >= answer.at;
+      // To parry it stays within reach: the blow has to land.
+      if (answer.kind === 'block') backAway(view, mind, out);
+      break;
+    case 'dodge':
+      // Asked for behind a guard that has to stay up, it would wait and then go another way.
+      if (answer.kind === 'dodge' && tick >= answer.at && canStart(view)) {
+        out.dodge = true;
+        dodgeWay(view, mind, out.move);
+        answer.kind = 'none';
+      }
+      break;
+  }
+}
+
+function fight(view: View, mind: Mind, rng: Rng, id: number, out: Orders): void {
+  noteRest(view, mind);
+  if (hasToChoose(view, mind, id, rng)) choose(view, mind, rng);
+  carryOut(view, mind, rng, out);
+}
+
+function reset(out: Orders): void {
+  out.move.x = 0;
+  out.move.z = 0;
+  out.pace = 'walk';
+  out.aims = false;
+  out.guard = false;
+  out.use = '';
+  out.dodge = false;
+}
+
+/** One tick of the brain of character `id`. It writes what it wants into `out`. */
+export function decide(view: View, mind: Mind, rng: Rng, id: number, out: Orders): void {
+  reset(out);
+  const { known, tick, lore, post, own } = view;
+  if (!view.foe) return;
+  takeIn(view, mind);
+  switch (mind.stage) {
+    case 'unaware':
+      break;
+    case 'suspicious':
+      aimAt(out, known.place.x, known.place.z);
+      if (tick - mind.stageSince >= lore.investigateAfter) {
+        goTo(view, mind, known.place.x, known.place.z, out);
+      }
+      break;
+    case 'searching':
+      if (goTo(view, mind, known.place.x, known.place.z, out)) lookAbout(view, mind, out);
+      else aimAt(out, known.place.x, known.place.z);
+      break;
+    case 'gaveUp':
+      if (!goTo(view, mind, post.x, post.z, out)) {
+        aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
+      }
+      break;
+    case 'alerted':
+      fight(view, mind, rng, id, out);
+      break;
+  }
+}

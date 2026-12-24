@@ -235,7 +235,11 @@ describe('the folders of the later slices', () => {
 
     expect(describeSenses(sim, 1)).toMatchObject({ reaction: 0, post: { x: 3, y: 0, z: 0 } });
     expect(describeCombat(sim, 0)).toMatchObject({ health: 100, energy: 100, action: 'free' });
-    expect(describeBrain(sim, 0)).toEqual({ random: expect.any(Number) as number });
+    // A dummy decides nothing.
+    expect(describeBrain(sim, 0)).toEqual({
+      random: expect.any(Number) as number,
+      decision: null,
+    });
     // Each draws from a generator of its own.
     expect(describeBrain(sim, 0)).not.toEqual(describeBrain(sim, 1));
   });
