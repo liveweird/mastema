@@ -8,7 +8,6 @@ import {
   describeBrain,
   describeCombat,
   describeSenses,
-  hasNoticed,
   lightLevelAt,
   RULES_VERSION,
   type Sim,
@@ -229,22 +228,11 @@ describe('the events', () => {
 });
 
 describe('the folders of the later slices', () => {
-  it('let everyone notice everyone else, until the senses are built', () => {
-    const sim = two();
-    expect(hasNoticed(sim, 0, 1)).toBe(false);
-
-    step(sim);
-
-    expect(hasNoticed(sim, 0, 1)).toBe(true);
-    expect(hasNoticed(sim, 1, 0)).toBe(true);
-    expect(hasNoticed(sim, 0, 0)).toBe(false);
-  });
-
   it('each describe what they keep about a character', () => {
     const sim = two();
     step(sim);
 
-    expect(describeSenses(sim, 0)).toEqual({ noticed: [1] });
+    expect(describeSenses(sim, 1)).toMatchObject({ reaction: 0, post: { x: 3, y: 0, z: 0 } });
     expect(describeCombat(sim, 0)).toEqual({});
     expect(describeBrain(sim, 0)).toEqual({ random: expect.any(Number) as number });
     // Each draws from a generator of its own.
