@@ -19,6 +19,8 @@ const SOURCE: LightSource = {
   flicker: { amount: 0, perSecond: 0 },
   canBePutOut: true,
   castsShadows: false,
+  shape: { kind: 'point' },
+  drawnAs: 'flame',
 };
 
 const simLight = (brightness: number, source = SOURCE): SimLight => ({
@@ -26,6 +28,8 @@ const simLight = (brightness: number, source = SOURCE): SimLight => ({
   position: { x: 0, y: 0, z: 0 },
   lit: brightness > 0,
   brightness,
+  carriedBy: null,
+  cone: null,
 });
 
 /** How PlayCanvas turns an intensity into the light it gives (`scene/light.js`). */

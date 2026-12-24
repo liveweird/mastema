@@ -153,6 +153,7 @@ const REJECTED: [string, string[]][] = [
     [
       ': must NOT have additional properties {"additionalProperty":"warmth"}',
       '/brightness: must be >= 0 {"comparison":">=","limit":0}',
+      '/drawnAs: must be equal to one of the allowed values {"allowedValues":["flame","shaft","fungus","rune"]}',
     ],
   ],
   [
@@ -162,6 +163,7 @@ const REJECTED: [string, string[]][] = [
       `: must have required property 'hearing' {"missingProperty":"hearing"}`,
       '/radius: must be >= 0.1 {"comparison":">=","limit":0.1}',
       '/skills: must NOT have duplicate items (items ## 1 and 0 are identical) {"i":0,"j":1}',
+      '/carry/height: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
   [
@@ -215,6 +217,10 @@ const REJECTED: [string, string[]][] = [
       ': must NOT have additional properties {"additionalProperty":"roof"}',
       '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall"]}',
       '/spawns/1/facing: must be <= 360 {"comparison":"<=","limit":360}',
+      '/lights/0/mount: must be equal to one of the allowed values {"allowedValues":["stand","wall","hand","none"]}',
+      '/lights/1/carriedBy: must be >= 0 {"comparison":">=","limit":0}',
+      '/lights/1/carriedBy: must be null {"type":"null"}',
+      '/lights/1/carriedBy: must match exactly one schema in oneOf {"passingSchemas":null}',
     ],
   ],
   [

@@ -58,6 +58,25 @@ describe('a fight from a room', () => {
     expect(sim.characters[WARRIOR]?.facing.x).toBeCloseTo(-1, 9);
   });
 
+  it('hands the direction of a cone and the carrier of a light to the simulation', () => {
+    const [torch] = room.lights;
+    if (!torch) throw new Error('The duel room has no light');
+    const kinds = entry(ROOMS, 'light-kinds');
+    const carried = { ...torch, mount: 'hand' as const, carriedBy: GOBLIN };
+
+    const cones = createFight(kinds, 1, new FakeWorld(kinds.boxes)).lights.filter(
+      ({ cone }) => cone !== null,
+    );
+    const sim = createFight({ ...room, lights: [carried] }, 1, world);
+
+    expect(cones.map(({ source }) => source.id)).toEqual(['shaft']);
+    // The goblin starts at (−4, 0, −3.5) facing −z, so its left is −x.
+    expect(sim.lights[0]?.carriedBy).toBe(GOBLIN);
+    expect(sim.lights[0]?.position.x).toBeCloseTo(-4.2, 9);
+    expect(sim.lights[0]?.position.y).toBe(1);
+    expect(sim.lights[0]?.position.z).toBeCloseTo(-3.7, 9);
+  });
+
   it('knows which of them the player controls', () => {
     expect(playerOf(room)).toBe(WARRIOR);
     expect(playerOf(entry(ROOMS, 'torch-room'))).toBeUndefined();

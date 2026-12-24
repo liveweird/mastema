@@ -17,7 +17,10 @@ function simOf(seed = 1, ...commands: Command[]): Sim {
 
 interface Inside {
   characters: { position: { x: number; z: number }; stats: { health: number } }[];
-  lights: { flicker: { rng: { next: () => number }; progress: number } }[];
+  lights: {
+    position: { x: number };
+    flicker: { rng: { next: () => number }; progress: number };
+  }[];
   combat: Record<string, unknown>[];
   senses: { now: ({ tick: number } | null)[] }[];
   brains: { rng: { next: () => number } }[];
@@ -75,6 +78,12 @@ describe('the hash', () => {
       'a flame',
       ({ lights: [light] }) => {
         if (light) light.flicker.progress += 0.001;
+      },
+    ],
+    [
+      'where a light is, which a carried one changes',
+      ({ lights: [light] }) => {
+        if (light) light.position.x += 1e-12;
       },
     ],
     ['the generator of a flame', ({ lights }) => void lights[0]?.flicker.rng.next()],

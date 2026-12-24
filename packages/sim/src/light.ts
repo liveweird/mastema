@@ -1,7 +1,8 @@
-// The light model: how a flame wavers, and how much light reaches a point.
+// The light model: how a flame wavers, what a cone lets through, and how much light reaches a point.
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
+import { cosDegrees } from './angles';
 import { createRng, type Rng } from './rng';
 import type { Sim } from './sim';
 import { TICKS_PER_SECOND } from './time';
@@ -14,6 +15,61 @@ export interface SimLight {
   readonly lit: boolean;
   /** The light level at the source now, after flicker; 0 while the light is out. */
   readonly brightness: number;
+  /** The id of the character that carries it, and moves it; `null` for a light that stays. */
+  readonly carriedBy: number | null;
+  /** `null` for a light that gives light on every side. */
+  readonly cone: Cone | null;
+}
+
+/** Where a light with a cone points, and how wide: cosines of its two angles from the axis. */
+export interface Cone {
+  /** A unit vector from the light along the middle of the cone. */
+  readonly axis: Point;
+  readonly cosInner: number;
+  readonly cosOuter: number;
+}
+
+/**
+ * The cone of a light at `position` that points at `towards`, or `null` for a source that has none.
+ * It throws for a cone with no direction, or whose inner angle is not under its outer.
+ */
+export function createCone(
+  source: LightSource,
+  position: Point,
+  towards: Point | null,
+): Cone | null {
+  const { shape } = source;
+  if (shape.kind !== 'cone') return null;
+  const x = (towards?.x ?? position.x) - position.x;
+  const y = (towards?.y ?? position.y) - position.y;
+  const z = (towards?.z ?? position.z) - position.z;
+  const length = Math.sqrt(x * x + y * y + z * z);
+  if (!(length > 0)) throw new Error(`The cone of '${source.id}' has nowhere to point`);
+  const cosInner = cosDegrees(shape.inner);
+  const cosOuter = cosDegrees(shape.outer);
+  if (!(cosInner > cosOuter)) {
+    throw new Error(`The cone of '${source.id}' needs an inner angle under its outer`);
+  }
+  return { axis: { x: x / length, y: y / length, z: z / length }, cosInner, cosOuter };
+}
+
+/**
+ * The share of its light that a cone gives towards `dx`, `dy`, `dz`, `distance` metres away: the
+ * form of the engine's curve for a spot light, smoothstep from the outer angle to the inner.
+ */
+function coneShare(
+  { axis, cosInner, cosOuter }: Cone,
+  dx: number,
+  dy: number,
+  dz: number,
+  distance: number,
+): number {
+  const along = axis.x * dx + axis.y * dy + axis.z * dz;
+  // The light itself counts as within, so nothing below divides by a distance of 0.
+  if (along >= cosInner * distance) return 1;
+  if (along <= cosOuter * distance) return 0;
+  const t = (along / distance - cosOuter) / (cosInner - cosOuter);
+  return t * t * (3 - 2 * t);
 }
 
 /** No swing is smaller than this share of the flicker amount, so every cycle can be seen. */
@@ -65,20 +121,24 @@ export function flickeredBrightness(source: LightSource, flicker: Flicker): numb
 
 /**
  * The light level at a point, from 0 (dark) to 1 (fully lit). Each light in reach and in line of
- * sight adds `brightness × (1 − (d/reach)²)²`, where `d` is its distance from the point. A test may
- * ask it of another world than the simulation's own.
+ * sight adds `brightness × (1 − (d/reach)²)²`, where `d` is its distance from the point; a cone
+ * only the share that points that way. A test may ask it of another world than the simulation's own.
+ * It allocates nothing.
  */
 export function lightLevelAt(sim: Sim, point: Point, world: IWorldQuery = sim.world): number {
   let level = 0;
-  for (const { source, position, brightness } of sim.lights) {
+  for (const { source, position, brightness, cone } of sim.lights) {
     const dx = point.x - position.x;
     const dy = point.y - position.y;
     const dz = point.z - position.z;
-    const share = (dx * dx + dy * dy + dz * dz) / (source.reach * source.reach);
-    // The ray is the costly part, so it comes last.
-    if (brightness > 0 && share < 1 && world.lineOfSight(position, point)) {
+    const squared = dx * dx + dy * dy + dz * dz;
+    const share = squared / (source.reach * source.reach);
+    if (brightness > 0 && share < 1 && level < 1) {
       const near = 1 - share;
-      level += brightness * near * near;
+      let added = brightness * near * near;
+      if (cone !== null) added *= coneShare(cone, dx, dy, dz, Math.sqrt(squared));
+      // The ray is the costly part, so it comes last, and only for a light that would add something.
+      if (added > 0 && world.lineOfSight(position, point)) level += added;
     }
   }
   return Math.min(level, 1);

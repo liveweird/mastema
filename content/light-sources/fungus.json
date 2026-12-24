@@ -1,0 +1,11 @@
+{
+  "id": "fungus",
+  "colour": [0.2, 0.9, 0.7],
+  "brightness": 0.22,
+  "reach": 2.5,
+  "flicker": { "amount": 0.06, "perSecond": 0.2 },
+  "canBePutOut": false,
+  "castsShadows": false,
+  "shape": { "kind": "point" },
+  "drawnAs": "fungus"
+}

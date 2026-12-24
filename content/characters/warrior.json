@@ -12,5 +12,6 @@
   "hearing": 1,
   "guard": { "arc": 150, "costFactor": 1 },
   "dodge": { "energy": 25, "distance": 3, "duration": 0.3, "invulnerable": 0.25, "recovery": 0.15 },
+  "carry": { "forward": 0.25, "left": 0.25, "height": 1.5 },
   "skills": ["cleave", "shield-bash", "overhead-smash"]
 }

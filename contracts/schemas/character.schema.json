@@ -18,6 +18,7 @@
     "hearing",
     "guard",
     "dodge",
+    "carry",
     "skills"
   ],
   "properties": {
@@ -186,6 +187,32 @@
           "type": "number",
           "minimum": 0,
           "maximum": 2
+        }
+      }
+    },
+    "carry": {
+      "description": "Where it holds a light, from its feet and by the way it faces. On the floor it is nearer to its middle than the radius of its body, so that the light is never inside a wall.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forward", "left", "height"],
+      "properties": {
+        "forward": {
+          "description": "In front, in metres; behind when less than 0.",
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "left": {
+          "description": "To its left, in metres; to its right when less than 0.",
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "height": {
+          "description": "Above its feet, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
         }
       }
     },

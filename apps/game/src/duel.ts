@@ -22,10 +22,12 @@ import {
 } from './content';
 
 function lightsOf({ lights }: Room): LightPlacement[] {
-  return lights.map(({ source, position, lit }) => ({
+  return lights.map(({ source, position, lit, towards, carriedBy }) => ({
     source: entry(LIGHT_SOURCES, source),
     position,
     lit,
+    towards,
+    carriedBy,
   }));
 }
 

@@ -73,7 +73,7 @@ export interface RoomLight {
    */
   source: string;
   /**
-   * Where the flame is, in metres.
+   * Where the flame is, in metres. A carried light is at its carrier instead, and this counts for nothing.
    */
   position: {
     /**
@@ -94,9 +94,34 @@ export interface RoomLight {
    */
   lit: boolean;
   /**
-   * What holds it up in the picture.
+   * What holds it up in the picture: a stand on the floor, an arm from a wall, the hand of a character, or nothing.
    */
-  mount: 'stand' | 'wall';
+  mount: 'stand' | 'wall' | 'hand' | 'none';
+  /**
+   * For a light with a cone, a point that the axis of the cone goes through; for any other, null.
+   */
+  towards: Towards | null;
+  /**
+   * The spawn that carries it, as its place in `spawns` from 0, or null. It is carried exactly when its mount is the hand.
+   */
+  carriedBy: number | null;
+}
+/**
+ * A point that a cone of light points at, in metres.
+ */
+export interface Towards {
+  /**
+   * Along x, in metres.
+   */
+  x: number;
+  /**
+   * Along y, in metres.
+   */
+  y: number;
+  /**
+   * Along z, in metres.
+   */
+  z: number;
 }
 /**
  * Where a character starts.

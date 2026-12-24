@@ -17,6 +17,8 @@ const FLAME: LightSource = {
   flicker: { amount: 0.2, perSecond: 2 },
   canBePutOut: true,
   castsShadows: true,
+  shape: { kind: 'point' },
+  drawnAs: 'flame',
 };
 
 const newSim = () =>

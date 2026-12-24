@@ -6,5 +6,7 @@
   "flicker": { "amount": 0.23, "perSecond": 1.75 },
   "canBePutOut": true,
   "castsShadows": true,
+  "shape": { "kind": "point" },
+  "drawnAs": "smoke",
   "warmth": 1
 }

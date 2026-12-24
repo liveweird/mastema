@@ -1,0 +1,11 @@
+{
+  "id": "pyre",
+  "colour": [1, 0.42, 0.12],
+  "brightness": 1.1,
+  "reach": 9,
+  "flicker": { "amount": 0.3, "perSecond": 2.4 },
+  "canBePutOut": false,
+  "castsShadows": true,
+  "shape": { "kind": "point" },
+  "drawnAs": "flame"
+}

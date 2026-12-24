@@ -44,4 +44,38 @@ export interface LightSource {
    * Whether the picture draws shadows from this light.
    */
   castsShadows: boolean;
+  /**
+   * Where the light goes: on every side, or into a cone.
+   */
+  shape: PointShape | ConeShape;
+  /**
+   * What the picture draws at the light. The rules do not read it.
+   */
+  drawnAs: 'flame' | 'shaft' | 'fungus' | 'rune';
+}
+/**
+ * Light on every side.
+ */
+export interface PointShape {
+  /**
+   * Which shape this is.
+   */
+  kind: 'point';
+}
+/**
+ * Light into a cone, as a spot light gives it: all of it within the inner angle of the axis, none beyond the outer. The inner angle is under the outer.
+ */
+export interface ConeShape {
+  /**
+   * Which shape this is.
+   */
+  kind: 'cone';
+  /**
+   * Up to this angle from the axis the light is whole, in degrees.
+   */
+  inner: number;
+  /**
+   * From this angle from the axis there is no light, in degrees.
+   */
+  outer: number;
 }
