@@ -1,7 +1,7 @@
-import type { Room, RoomBox } from '@mastema/contracts';
+import type { Feel, Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
-import { ATMOSPHERES, entry, FEEL, PIECES, ROOMS } from './content';
+import { ATMOSPHERES, CAMERAS, entry, FEEL, PIECES, ROOMS } from './content';
 import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { attachBench } from './debug/bench';
@@ -9,7 +9,7 @@ import { createBenchPage } from './debug/bench-page';
 import { createSwitches } from './debug/picture';
 import { createReadout } from './debug/readout';
 import { scripted } from './debug/shots';
-import { createDuel, type Duel, playerOf, type Pose } from './duel';
+import { createDuel, type Duel, playerOf } from './duel';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
@@ -18,13 +18,8 @@ import { KEYS } from './input/keys';
 import { createUpdate, stepTo } from './loop';
 import type { Options } from './options';
 import { plainSurfaces } from './render/calibration';
-import {
-  CAMERA_FOV,
-  cameraAround,
-  cameraPlace,
-  type CameraView,
-  placeCamera,
-} from './render/camera';
+import { CAMERA_FOV, cameraPlace, type CameraView, placeCamera } from './render/camera';
+import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
 import { buildCharacters } from './render/characters';
 import { createGpu } from './render/device';
 import { createFrame, setUpLighting } from './render/frame';
@@ -32,6 +27,7 @@ import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
+import { attachWallFade, createWallFade, type Fadeable } from './render/wall-fade';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
@@ -47,52 +43,73 @@ async function createPhysics(boxes: readonly RoomBox[]): Promise<World> {
   }
 }
 
-/**
- * The keys and the mouse, for a room that has a player to take them. A shot and the benchmark walk
- * him by script, which nothing may disturb.
- */
-function createPlayerInput(
+/** What a room with a player has for him. */
+interface Player {
+  readonly id: number;
+  /** The camera that follows him. */
+  readonly rig: CameraRig;
+  /** The keys and the mouse. A shot and the benchmark walk him by script, which nothing may disturb. */
+  readonly input: Input | undefined;
+}
+
+function createPlayer(
   canvas: HTMLCanvasElement,
   room: Room,
   { width, height, shot, bench }: Options,
   restart: (kind: Restart) => void,
-): Input | undefined {
-  const character = playerOf(room);
-  if (character === undefined || shot || bench) return undefined;
-  const aimAt = createAim(width / height);
-  const input = createInput({ character, bindings: KEYS, aimAt, restart });
+): Player | undefined {
+  const id = playerOf(room);
+  const spawn = id === undefined ? undefined : room.spawns[id];
+  if (id === undefined || !spawn) return undefined;
+  const rig = createCameraRig(entry(CAMERAS, 'standard'), spawn.position);
+  if (shot || bench) return { id, rig, input: undefined };
+  const aimAt = createAim(width / height, rig.now);
+  const input = createInput({ character: id, bindings: KEYS, aimAt, restart });
   listen(input, { keys: window, canvas, picture: { width, height } });
-  return input;
+  return { id, rig, input };
 }
 
 /**
- * Moves the camera with the player, if there is one. `follow` runs every frame and allocates
- * nothing. `view` is where the camera stands now.
+ * Puts the camera where it belongs, `part` of the way through the last tick. It runs every frame and
+ * allocates nothing. `view` is where the camera stands now. Without a player it stands still.
  */
-function followPlayer(
+function createCameraDraw(
   camera: pc.Entity,
   room: Room,
-  duel: Duel,
+  player: Player | undefined,
 ): { readonly view: CameraView; readonly follow: (part: number) => void } {
-  const player = playerOf(room);
   const view = cameraPlace(room);
   placeCamera(camera, view);
-  // Placed anew each frame, for the shake moves the camera off its place.
-  if (player === undefined) {
-    return {
-      view,
-      follow: () => {
-        placeCamera(camera, view);
-      },
-    };
-  }
-  const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
   return {
     view,
+    // Placed anew each frame, for the shake moves the camera off its place.
     follow: (part) => {
-      placeCamera(camera, cameraAround(duel.poseBetween(player, part, pose), view));
+      player?.rig.between(part, view);
+      placeCamera(camera, view);
     },
   };
+}
+
+/**
+ * Fades what hides the player or whom he sees, while `isOn` says so. Not when the picture is for
+ * measuring: a faded thing is drawn with a twin of its material, which keeps the grain.
+ */
+function createRoomFade(
+  app: pc.AppBase,
+  { calibration }: Options,
+  walls: readonly Fadeable[],
+  numbers: Feel['view'],
+  duel: Duel,
+  view: PlayerView,
+  player: Player | undefined,
+  isOn: () => boolean,
+): (part: number) => void {
+  if (!player || calibration) return () => undefined;
+  const fade = createWallFade(walls, numbers.wallFade, isOn);
+  attachWallFade(fade, { duel, view, rig: player.rig, player: player.id });
+  // Or the first wall to fade would stall the game, as the first enemy to come into sight would.
+  app.once('postrender', fade.warm());
+  return fade.draw;
 }
 
 /** Restarts that write a new seed into the URL, without a reload. */
@@ -179,17 +196,19 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // Both are needed before the first tick and the first frame.
   const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(boxesOf(room, PIECES))]);
   // The keys can ask only once the duel is there.
-  const input = createPlayerInput(canvas, room, options, (kind) => {
+  const player = createPlayer(canvas, room, options, (kind) => {
     restart(kind);
   });
-  const duel = createDuel({ room, seed: options.seed, world, input });
+  const duel = createDuel({ room, seed: options.seed, world, input: player?.input });
   /** Why the last restart that was asked for could not be made. */
   let refusal: string | null = null;
   const restart = restartsOf(duel, (reason) => {
     refusal = reason;
   });
   // Before all that asks it: it has to hear of a tick first.
-  const limited = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+  const limited = createPlayerView(duel, player?.id, entry(FEEL, 'standard').view);
+  // After the view, and before what fades by where the camera stands.
+  if (player) followWithRig(player.rig, duel, player.id, player.input?.cursor ?? (() => null));
 
   const setup = new pc.AppOptions();
   setup.graphicsDevice = gpu.device;
@@ -211,7 +230,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   fadeAsSimulated(gpu.device);
   setUpLighting(app, atmosphere, options.atlas);
 
-  const followLights = await buildRoom(app, room, duel);
+  const { followLights, walls } = await buildRoom(app, room, duel);
+  const fadeWalls = createRoomFade(
+    app,
+    options,
+    walls,
+    entry(FEEL, 'standard').view,
+    duel,
+    limited,
+    player,
+    () => switches.isOn('fade'),
+  );
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
   const characters = await buildCharacters({ app, duel, view: limited, glow }, options.figures);
@@ -224,7 +253,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     nearClip: 1,
     farClip: 60,
   });
-  const { view, follow: followCamera } = followPlayer(camera, room, duel);
+  const { view, follow: followCamera } = createCameraDraw(camera, room, player);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({ app, camera, duel, view: limited, keys: window });
@@ -234,11 +263,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const switches = createSwitches(options.off, (off) => {
     setUpLighting(app, atmosphere, options.atlas);
     setFrame(off);
-    // Paused, nothing else would show it.
-    if (options.paused) {
-      draw(1);
-      app.renderNextFrame = true;
-    }
+    redraw();
   });
   const sight = buildSight(app, duel, limited, characters, switches);
 
@@ -259,19 +284,16 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     aspect: options.width / options.height,
     restart: (kind) => {
       restart(kind, true);
-      // Paused, nothing else would show the new fight.
-      if (options.paused) {
-        draw(1);
-        app.renderNextFrame = true;
-      }
+      redraw();
       return refusal;
     },
     retune: (kind) => {
       if (kind === 'feel') feel.retune();
       else if (kind === 'atmospheres') switches.apply();
+      else redraw();
     },
     switches,
-    releaseKeys: () => input?.releaseAll(),
+    releaseKeys: () => player?.input?.releaseAll(),
     closes: (code) => KEYS[code]?.act === 'panel',
     canSave: import.meta.env.DEV,
   });
@@ -282,10 +304,18 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     characters.draw(part);
     followAttacks(part);
     sight.draw(part);
+    fadeWalls(part);
     followCamera(part);
     feel.draw(part);
     followHud(part);
     drawDebugTools(part);
+  };
+
+  /** Shows what has changed, for while the game is paused nothing else would. */
+  const redraw = (): void => {
+    if (!options.paused) return;
+    draw(1);
+    app.renderNextFrame = true;
   };
 
   // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run

@@ -12,7 +12,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style) or `?room=catacomb` (the finished room of M2)
+- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone) or `?room=catacomb` (the finished room of M2)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
@@ -69,8 +69,8 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
 
-- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel` or of an atmosphere applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, cameras, looks) applies once it is saved.
-- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette and grading. It is not content, so Save leaves it out.
+- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel`, of an atmosphere or of a camera applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, looks, and a camera's field of view) applies once it is saved. While the mouse is over the panel, the game takes the cursor to be where it was last, so the camera stays put.
+- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone and the fading of walls. It is not content, so Save leaves it out.
 - **Restart** gives the same seed or a new one, at any time.
 - **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
 - **The overlay** draws the sight cone of the goblin at its present range, a ring for each noise as far as each listener hears it, the place it last noticed, the stage of each awareness, the phases of each action with commitment marked, and the score of each option of the brain with the choice and its reason.

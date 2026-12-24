@@ -1,0 +1,41 @@
+{
+  "id": "fade",
+  "atmosphere": "plain",
+  "boxes": [
+    {
+      "stone": "floor",
+      "centre": { "x": -1.5, "y": -0.15, "z": 0 },
+      "size": { "x": 14, "y": 0.3, "z": 10 }
+    }
+  ],
+  "pieces": [
+    { "piece": "pier-a", "position": { "x": 0, "y": 0, "z": 0 }, "turn": 0 },
+    { "piece": "pier-b", "position": { "x": -4, "y": 0, "z": 0 }, "turn": 0 }
+  ],
+  "lights": [
+    {
+      "source": "torch",
+      "position": { "x": -3, "y": 2.2, "z": 1.4 },
+      "lit": true,
+      "mount": "stand",
+      "towards": null,
+      "carriedBy": null
+    }
+  ],
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": { "x": -0.9, "y": 0, "z": -1.2 },
+      "facing": 0
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "training-dummy",
+      "position": { "x": -4.9, "y": 0, "z": -1.2 },
+      "facing": 90
+    }
+  ]
+}

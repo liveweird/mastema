@@ -87,7 +87,7 @@ The same build, setup and commands give the same run, tick for tick.
 
 - **Time.** Each frame runs the ticks that are due, at most 5. The part of a tick left over says where to draw each character: between where it was before the last tick and where it is now. Paused, it is drawn where it is now.
 - **Commands.** `move`, `aim` and `guard` are given only when they change. A key pressed and released between two ticks still counts for one tick. When the window loses focus every key is released, so he stands and lowers his guard.
-- **Screen and floor.** WASD is relative to the screen. The cursor's point is where the ray through it meets the floor, seen by a camera that is centred on where the player stands after the last tick.
+- **Screen and floor.** WASD is relative to the screen. The cursor's point is where the ray through it meets the floor, seen by the camera as it stands after the last tick. The camera follows the player and looks ahead ([The camera](look.md#the-camera)), so the point moves with it, and the aim is given again while it does.
 - **Events.** `sim.events` is filled again each tick, so listeners read it after every tick, not once a frame.
 - **The picture never changes the simulation.** What it draws between ticks it keeps to itself.
 - **Reading every frame.** `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf` say what the picture draws. The first three write into an object that is handed in, so that a frame allocates little.

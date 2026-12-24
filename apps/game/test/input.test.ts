@@ -1,4 +1,4 @@
-import { type Command, hashSim, type Sim, step } from '@mastema/sim';
+import { type Command, hashSim, type Sim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -13,15 +13,17 @@ const room = entry(ROOMS, 'duel');
 const world = new FakeWorld(boxesOf(room, PIECES));
 const newSim = (): Sim => createFight(room, 1, world);
 
-/** A pretend aim: the spot itself, offset by where the player stands. */
+/** A pretend aim: the spot itself, offset by where the camera stands, which the test moves. */
+const camera = { x: 7, z: 0 };
+
 function newInput(bindings: Bindings = KEYS, restart?: (kind: 'same' | 'new') => void) {
   return createInput({
     character: 0,
     bindings,
     restart,
-    aimAt: (at, spot, out) => {
-      out.x = at.x + spot.u;
-      out.z = at.z + spot.v;
+    aimAt: (spot, out) => {
+      out.x = camera.x + spot.u;
+      out.z = camera.z + spot.v;
       return true;
     },
   });
@@ -254,11 +256,21 @@ describe('the commands of a tick', () => {
     expect(given(input, sim)).toEqual([{ kind: 'aim', character: 0, x: 7.25, z: 0.75 }]);
     expect(given(input, sim)).toEqual([]);
 
-    // The camera follows the player, so the same spot is another point of the floor.
-    step(sim, [{ kind: 'move', character: 0, x: -1, z: 0, pace: 'walk' }]);
+    // The camera moves, so the same spot is another point of the floor.
+    camera.x = 6.95;
     expect(given(input, sim)).toEqual([
       { kind: 'aim', character: 0, x: expect.closeTo(7.2, 9) as number, z: 0.75 },
     ]);
+    camera.x = 7;
+  });
+
+  it('say where the cursor is once it has been seen, and not before', () => {
+    const input = newInput();
+    expect(input.cursor()).toBeNull();
+
+    input.point(0.25, 0.75);
+
+    expect(input.cursor()).toEqual({ u: 0.25, v: 0.75 });
   });
 
   it('release everything when told to, and give what undoes it', () => {
@@ -551,6 +563,21 @@ describe('listening to the window', () => {
     const { keys, send } = wired();
 
     expect(send(keys, 'contextmenu').defaultPrevented).toBe(true);
+  });
+
+  // The camera looks ahead by the cursor: it must not swing about as numbers are tuned.
+  it('keeps the cursor where it was while the mouse is over the debug panel', () => {
+    const { input, keys, send } = wired();
+    send(keys, 'mousemove', { clientX: 260, clientY: 645 });
+    const before = { ...input.cursor() };
+
+    const event = Object.assign(new Event('mousemove'), { clientX: 900, clientY: 300 });
+    Object.defineProperty(event, 'target', {
+      value: { closest: (selector: string) => (selector === '.lil-gui' ? {} : null) },
+    });
+    keys.dispatchEvent(event);
+
+    expect(input.cursor()).toEqual(before);
   });
 
   it('gives the spot of the picture under the cursor, past the bars beside it', () => {

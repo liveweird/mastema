@@ -206,18 +206,26 @@ describe('when a number applies', () => {
     expect(sections.find(({ kind }) => kind === 'atmospheres')?.when).toBe('now');
   });
 
+  it('is at once for a camera', () => {
+    const { content, sections, felt } = model();
+
+    numberAt(fileOf(sections, 'cameras/standard.json').fields, 'eye', 'y').write(20);
+
+    expect(entry(content.cameras, 'standard').eye.y).toBe(20);
+    expect(felt).toEqual(['cameras']);
+  });
+
   it('is after a save and a reload for the look of a room', () => {
     const { content, sections, felt } = model();
-    const eye = numberAt(fileOf(sections, 'cameras/standard.json').fields, 'eye', 'y');
-    const before = entry(content.cameras, 'standard').eye.y;
+    const normal = numberAt(fileOf(sections, 'materials/dressed.json').fields, 'normal');
+    const before = structuredClone(entry(content.materials, 'dressed'));
 
-    eye.write(20);
+    normal.write(1);
 
-    expect(eye.read()).toBe(20);
-    expect(entry(content.cameras, 'standard').eye.y).toBe(before);
+    expect(normal.read()).toBe(1);
+    expect(entry(content.materials, 'dressed')).toEqual(before);
     expect(felt).toEqual([]);
     expect(sections.filter(({ when }) => when === 'reload').map(({ kind }) => kind)).toEqual([
-      'cameras',
       'looks',
       'materials',
       'pieces',

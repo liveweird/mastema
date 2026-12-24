@@ -43,7 +43,7 @@ describe('the point under the cursor', () => {
           const at = { x, y: 0, z };
           const out = { x: 0, z: 0 };
 
-          expect(createAim(aspect)(at, spot, out)).toBe(true);
+          expect(createAim(aspect, cameraAround(at))(spot, out)).toBe(true);
 
           const seen = engineSpot(at, new pc.Vec3(out.x, 0, out.z), aspect);
           expect(seen.u).toBeCloseTo(spot.u, 4);

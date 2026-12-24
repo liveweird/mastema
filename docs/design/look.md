@@ -5,20 +5,42 @@ What makes the picture is content. The code that reads it holds only what is tru
 | Folder of `content/` | What | Read by |
 |---|---|---|
 | `atmospheres/` | Ambient light, exposure, tone, bloom, occlusion, fog, vignette, colours, shadows. A room names one. | `render/frame.ts` |
-| `cameras/` | The angle of the camera, and its fixed place in a room without a player. | `render/camera.ts` |
+| `cameras/` | The angle of the camera, how it follows, and its fixed place in a room without a player. | `render/camera.ts`, `render/camera-rig.ts` |
 | `pieces/` | A model, whether it may fade, and its boxes. | `scene/pieces.ts` for the model, `world/pieces.ts` for the boxes |
 | `materials/` | What a surface is made of. The models name them. | `render/materials.ts`; `tools/assets/` for the span of `blocks` |
 
 - `plain` is the picture of the first two milestones: the reference pictures `torch-room.png` and `duel.png` are drawn with it. `calibration` lays nothing over the light, for measuring. `catacomb` is the look that M2 works towards: `bay.png` is drawn with it.
-- `lookAhead` and `halfLife` of the camera, `view.wallFade` in `content/feel`, and `lights` and `swapMargin` of an atmosphere have no reader yet, nor has `fades` of a piece: later slices of [M2](../milestones/m2.md) bring them.
+- `lights` and `swapMargin` of an atmosphere have no reader yet: a later slice of [M2](../milestones/m2.md) brings it.
 - `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. `atlas=1024` sets the side of the shadow texture.
 
 ## Looking at it
 
-- **The panel** (`Backquote`) applies a number of an atmosphere at once, through the door that `render/frame.ts` gives, and its folder "Picture" switches the effects of `debug/picture.ts`. The numbers of a camera still wait for a save and a reload: its field of view and the way up the screen are fixed when the game loads.
+- **The panel** (`Backquote`) applies a number of an atmosphere or a camera at once, and its folder "Picture" switches the effects of `debug/picture.ts`. Only the field of view, and the place of a camera in a room without a player, wait for a save and a reload.
 - **A shot** (`shot=<name>`) is data in `debug/shots.ts`: a room, a seed, what the Warrior is told and the tick whose picture is held. A tick's picture is always the same, so a shot can be compared before and after a change. To add one, add it there; `apps/game/test/shots.test.ts` plays it.
 - **The gallery** (`make gallery`) draws every shot at 1280x720 on SwiftShader into `reports/gallery/`, with the numbers of each in `stats.json`. It judges nothing and is no part of `make check`.
 - **The benchmark** (`bench=1`) measures as [ADR 0001](../adr/0001-playcanvas-in-the-browser.md) did (`debug/measure.ts`). The budget is for Chrome on the Mac; on SwiftShader the figure says little.
+
+## The camera
+
+It stands on one side of the room, 23 m from what it looks at and 42 degrees above the floor, and never turns. A room without a player keeps the fixed place of the content.
+
+- **It follows the player's character** (`render/camera-rig.ts`). Once a tick it goes a share of the way to where it should be, so that half of the way takes `halfLife`. A frame draws it between two ticks, as the characters are drawn. So it trails a runner by about 0.7 m.
+- **It looks ahead** by up to `lookAhead` towards the cursor's place on the screen: not at all with the cursor in the middle, all the way with it at an edge. It never goes by the point of the floor under the cursor. Moving the camera moves that point, which would move the camera again.
+- **The aim goes through the camera as it is** after the last tick, so the character turns to what is under the cursor while the camera moves. Only that aim reaches the simulation, as a command, so a recorded fight replays without a camera.
+- The shake is added when a frame is drawn. The aim knows nothing of it.
+
+## What hides somebody
+
+A wall that hides the player's character, or an enemy he sees, fades (`render/wall-fade.ts`). `view.wallFade` in `content/feel` says how much is left of it, how long that takes and how near counts.
+
+- **What hides:** a box on the camera's side of him, which the line from the camera to the middle of his body passes within `margin`. On the camera's side means, seen from above: it reaches past his middle towards the camera along x or along z, and along neither stands further off than his body reaches. So a box beside or behind him does not count, even one he leans against.
+- **What fades:** a piece with `fades` in `content/pieces/`, and a box of the room drawn as `stone` `wall`. A whole piece or box goes at once, so a long wall fades from end to end.
+- **Who:** who is seen is asked of the [limited view](senses.md#what-the-player-is-shown). A wall that faded for an enemy he does not see would show where that one is. None fades for the dead.
+- **No light comes through.** Only the drawing is dithered. The shadow proxy stays, and a box of stone casts its whole shadow.
+- **The first frame** draws every wall with its dithered twin, at a share that leaves no dot out. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
+- `off=fade` keeps everything whole, and so does `calibration=1`: the twins keep the grain of the stone.
+
+`?room=fade` shows it: the Warrior behind one pier, a goblin that he has not seen behind another. `e2e/camera.spec.ts` holds the picture to these rules.
 
 ## Dark and light
 

@@ -3,12 +3,13 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { scripted, type Shot, SHOTS } from '../src/debug/shots';
-import { createDuel, playerOf, type Pose } from '../src/duel';
+import { createDuel, playerOf } from '../src/duel';
 import { spotOf } from '../src/input/aim';
 import { stepTo } from '../src/loop';
-import { CAMERA_FOV, cameraAround, cameraPlace } from '../src/render/camera';
+import { CAMERA_FOV, cameraPlace } from '../src/render/camera';
+import { createCameraRig, followWithRig } from '../src/render/camera-rig';
 import { type Figure, followFigures } from '../src/render/characters/figures';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
@@ -20,6 +21,11 @@ function play(shot: Shot) {
   const duel = createDuel({ room, seed: shot.seed, world });
   // What the hook's `shown()` is made of, with a figure of nothing for each character.
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+  // A shot has no cursor, so the camera only follows him. Without a player it stands still.
+  const player = playerOf(room);
+  const spawn = player === undefined ? undefined : room.spawns[player];
+  const rig = spawn && createCameraRig(entry(CAMERAS, 'standard'), spawn.position);
+  if (rig && player !== undefined) followWithRig(rig, duel, player, () => null);
   const app = new pc.EventHandler();
   const characters = followFigures(app, duel, view, duel.sim.characters.map(emptyFigure));
   const refused: SimEvent[] = [];
@@ -30,7 +36,7 @@ function play(shot: Shot) {
   // The first frame draws everyone once; what counts is what the next has.
   app.fire('postrender');
   characters.draw(1);
-  return { duel, refused, characters };
+  return { duel, refused, characters, camera: rig?.now ?? cameraPlace(room) };
 }
 
 /** It is in no scene, so it keeps for itself whether it is on. */
@@ -90,17 +96,11 @@ describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
   });
 
   it('names places that its picture shows', () => {
-    const room = entry(ROOMS, shot.room);
-    const player = playerOf(room);
-    const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
-    const view =
-      player === undefined
-        ? cameraPlace(room)
-        : cameraAround(play(shot).duel.poseBetween(player, 1, pose));
+    const { camera } = play(shot);
 
     for (const place of shot.places) {
       const spot = { u: -1, v: -1 };
-      expect(spotOf(view, CAMERA_FOV, 16 / 9, place, spot), place.name).toBe(true);
+      expect(spotOf(camera, CAMERA_FOV, 16 / 9, place, spot), place.name).toBe(true);
       expect(Math.min(spot.u, spot.v), place.name).toBeGreaterThan(0);
       expect(Math.max(spot.u, spot.v), place.name).toBeLessThan(1);
     }

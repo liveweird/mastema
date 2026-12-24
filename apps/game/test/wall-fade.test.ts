@@ -1,0 +1,338 @@
+import type { Room } from '@mastema/contracts';
+import type { Box, Command, Point } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import { CAMERAS, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { createDuel } from '../src/duel';
+import { cameraAround, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
+import { createCameraRig } from '../src/render/camera-rig';
+import { createPlayerView } from '../src/render/view';
+import {
+  attachWallFade,
+  createWallFade,
+  type Fadeable,
+  hides,
+  type Someone,
+} from '../src/render/wall-fade';
+import { boxesOf } from '../src/world/pieces';
+import { withoutBrains } from './rooms';
+
+const NUMBERS = entry(FEEL, 'standard').view.wallFade;
+/** The middle of the body of a Warrior who stands at the middle of the room. */
+const HIM = { x: 0, y: 0.9, z: 0, radius: 0.4 };
+const { eye: EYE } = cameraAround({ x: 0, y: 0, z: 0 });
+
+/** A pier of 1 by 1 by 3 m on the floor. */
+const pier = (x: number, z: number): Box => ({
+  centre: { x, y: 1.5, z },
+  size: { x: 1, y: 3, z: 1 },
+});
+
+/** So far down the screen, which is towards the camera, and so far to the right of it. */
+const at = (down: number, right: number): Box =>
+  pier(-SCREEN_UP.x * down + SCREEN_RIGHT.x * right, -SCREEN_UP.z * down + SCREEN_RIGHT.z * right);
+
+const hidden = (box: Box): boolean => hides(box, EYE, HIM, NUMBERS.margin);
+
+describe('what hides somebody', () => {
+  it('a piece between the eye and the Warrior fades, one beside him does not, and one behind him does not', () => {
+    expect(hidden(at(1.5, 0))).toBe(true);
+
+    expect(hidden(at(0, 1.6))).toBe(false);
+    expect(hidden(at(0, -1.6))).toBe(false);
+    expect(hidden(at(-1.5, 0))).toBe(false);
+    // Even one that he leans against.
+    expect(hidden(at(-1, 0))).toBe(false);
+  });
+
+  // Its edge stops short of the middle of his body, and it still covers a part of him.
+  it('is a pier before him that covers one side of his body', () => {
+    expect(hidden(pier(-0.7, 1.2))).toBe(true);
+    expect(hidden(pier(1.2, -0.7))).toBe(true);
+  });
+
+  it('is no wall behind him, however long', () => {
+    // As the far walls of a room: their ends reach towards the camera, far to the side.
+    // As near as a body comes to a wall.
+    const north: Box = { centre: { x: 0, y: 2, z: -0.91 }, size: { x: 30, y: 4, z: 1 } };
+    const west: Box = { centre: { x: -0.91, y: 2, z: 0 }, size: { x: 1, y: 4, z: 30 } };
+
+    expect(hidden(north)).toBe(false);
+    expect(hidden(west)).toBe(false);
+  });
+
+  it('is a low wall close before him, and not one that the camera looks well over', () => {
+    const parapet = (z: number): Box => ({
+      centre: { x: 0, y: 0.5, z },
+      size: { x: 20, y: 1, z: 0.4 },
+    });
+
+    expect(hidden(parapet(0.8))).toBe(true);
+    expect(hidden(parapet(3))).toBe(false);
+  });
+
+  it('is what the line to him passes within the margin of', () => {
+    // A thin post: so far to the side of the line, seen from above.
+    const post = (away: number): Box => ({
+      ...at(3, away + 0.01),
+      size: { x: 0.02, y: 9, z: 0.02 },
+    });
+    // The box is grown along x and z, which is across the line by this much.
+    const across = Math.abs(SCREEN_RIGHT.x) + Math.abs(SCREEN_RIGHT.z);
+
+    expect(hidden(post(NUMBERS.margin * across - 0.05))).toBe(true);
+    expect(hidden(post(NUMBERS.margin * across + 0.05))).toBe(false);
+  });
+});
+
+/** A thing that notes what it is drawn at. */
+function thing(...boxes: Box[]) {
+  const drawn: number[] = [];
+  const fadeable: Fadeable = { boxes, setOpacity: (share) => void drawn.push(share) };
+  return { fadeable, drawn, last: () => drawn.at(-1) ?? 1 };
+}
+
+describe('a piece that hides him', () => {
+  it('goes to what is left of it over the time of the content, and comes back as fast', () => {
+    const { fadeable, last } = thing(at(1.5, 0));
+    const fade = createWallFade([fadeable], NUMBERS);
+    const run = (ticks: number, people: readonly Someone[]): number => {
+      for (let tick = 0; tick < ticks; tick++) fade.step(EYE, people, people.length);
+      fade.draw(1);
+      return last();
+    };
+
+    expect(run(1, [HIM])).toBeCloseTo(1 - 0.85 / 12, 9);
+    expect(run(11, [HIM])).toBeCloseTo(0.15, 9);
+    expect(run(20, [HIM])).toBeCloseTo(0.15, 9);
+    expect(run(6, [])).toBeCloseTo(0.575, 9);
+    expect(run(6, [])).toBe(1);
+  });
+
+  it('fades for any of its boxes and any of the people, up to the count', () => {
+    const { fadeable, last } = thing(at(-3, 0), at(1.5, 0));
+    const away = { ...HIM, x: -30 };
+    const fade = createWallFade([fadeable], NUMBERS);
+
+    fade.step(EYE, [HIM], 0);
+    fade.draw(1);
+    expect(last()).toBe(1);
+
+    fade.step(EYE, [away, HIM], 2);
+    fade.draw(1);
+    expect(last()).toBeLessThan(1);
+  });
+
+  it('is drawn whole while the fading is switched off, and faded again afterwards', () => {
+    const { fadeable, last } = thing(at(1.5, 0));
+    let on = true;
+    const fade = createWallFade([fadeable], NUMBERS, () => on);
+    for (let tick = 0; tick < 12; tick++) fade.step(EYE, [HIM], 1);
+
+    fade.draw(1);
+    expect(last()).toBeCloseTo(0.15, 9);
+    on = false;
+    fade.draw(1);
+    expect(last()).toBe(1);
+    on = true;
+    fade.draw(1);
+    expect(last()).toBeCloseTo(0.15, 9);
+  });
+
+  it('draws everything with its faded twin, with all its dots, until it is warm', () => {
+    const before = thing(at(1.5, 0));
+    const clear = thing(at(-3, 0));
+    const fade = createWallFade([before.fadeable, clear.fadeable], NUMBERS);
+
+    const warmed = fade.warm();
+    fade.draw(1);
+    // Less than all of it, so that the twin is drawn, and so near that no dot is left out.
+    expect(clear.last()).toBeLessThan(1);
+    expect(clear.last()).toBeGreaterThan(63.5 / 64);
+
+    fade.step(EYE, [HIM], 1);
+    fade.draw(1);
+    expect(before.last()).toBeCloseTo(1 - 0.85 / 12, 9);
+
+    warmed();
+    fade.draw(1);
+    expect(clear.last()).toBe(1);
+  });
+
+  it('takes changed numbers of the feel at once', () => {
+    const numbers = { ...NUMBERS };
+    const post = thing(at(1.5, 0));
+    const fade = createWallFade([post.fadeable], numbers);
+    const run = (ticks: number): number => {
+      for (let tick = 0; tick < ticks; tick++) fade.step(EYE, [HIM], 1);
+      fade.draw(1);
+      return post.last();
+    };
+    run(12);
+
+    numbers.opacity = 0.5;
+    expect(run(0)).toBeCloseTo(0.5, 9);
+
+    // Twice as long: it stays as faded as it was, and comes back at half the speed.
+    numbers.duration = 0.4;
+    expect(run(1)).toBeCloseTo(0.5, 9);
+    for (let tick = 0; tick < 12; tick++) fade.step(EYE, [], 0);
+    fade.draw(1);
+    expect(post.last()).toBeCloseTo(0.75, 9);
+
+    // A margin that reaches what stood clear of the line.
+    const beside = thing(at(3, 1.6));
+    const other = createWallFade([beside.fadeable], numbers);
+    other.step(EYE, [HIM], 1);
+    other.draw(1);
+    expect(beside.last()).toBe(1);
+    numbers.margin = 3;
+    other.step(EYE, [HIM], 1);
+    other.draw(1);
+    expect(beside.last()).toBeLessThan(1);
+  });
+
+  it('is drawn between two ticks, told only of what changes, and whole again after a reset', () => {
+    const { fadeable, drawn, last } = thing(at(1.5, 0));
+    const other = thing(at(-3, 0));
+    const fade = createWallFade([fadeable, other.fadeable], NUMBERS);
+
+    fade.draw(1);
+    fade.step(EYE, [HIM], 1);
+    fade.draw(0.5);
+    fade.draw(0.5);
+
+    expect(drawn).toEqual([expect.closeTo(1 - 0.85 / 24, 9) as number]);
+    expect(other.drawn).toEqual([]);
+
+    fade.reset();
+    fade.draw(1);
+    expect(last()).toBe(1);
+  });
+});
+
+const WARRIOR = 0;
+const GOBLIN = 1;
+
+/** The goblin behind a pillar as the camera sees it, and the Warrior 4 m west of the goblin. */
+const ROOM: Room = withoutBrains({
+  ...entry(ROOMS, 'duel'),
+  boxes: [
+    { stone: 'floor', centre: { x: 0, y: -0.15, z: 0 }, size: { x: 20, y: 0.3, z: 20 } },
+    { stone: 'wall', centre: { x: 0, y: 1.45, z: 0 }, size: { x: 1, y: 3.1, z: 1 } },
+  ],
+  lights: [],
+  spawns: entry(ROOMS, 'duel').spawns.map((spawn, id) => ({
+    ...spawn,
+    position: id === WARRIOR ? { x: -5, y: 0, z: -1.3 } : { x: -1, y: 0, z: -1.3 },
+    facing: 0,
+  })),
+});
+
+/** The pillar of `ROOM`, which fades, in a fight as the game wires it. */
+function watched() {
+  const duel = createDuel({ room: ROOM, seed: 1, world: new FakeWorld(boxesOf(ROOM, PIECES)) });
+  const view = createPlayerView(duel, WARRIOR, entry(FEEL, 'standard').view);
+  const rig = createCameraRig(entry(CAMERAS, 'standard'), { x: -5, y: 0, z: -1.3 });
+  const { fadeable, last } = thing(boxesOf(ROOM, PIECES)[1] as Box);
+  const fade = createWallFade([fadeable], NUMBERS);
+  attachWallFade(fade, { duel, view, rig, player: WARRIOR });
+  const run = (...commands: Command[]): number => {
+    duel.play(commands);
+    for (let tick = 0; tick < 40; tick++) duel.tick();
+    fade.draw(1);
+    return last();
+  };
+  return { duel, view, run, last, fade };
+}
+
+/** Turns the Warrior to the goblin, or away from it. */
+const turn = (to: 'it' | 'away'): Command => ({
+  kind: 'aim',
+  character: WARRIOR,
+  x: to === 'it' ? 9 : -90,
+  z: -1.3,
+});
+
+describe('who the walls fade for', () => {
+  it('nothing fades for an enemy who is not seen', () => {
+    const { view, run } = watched();
+
+    expect(run(turn('away'))).toBe(1);
+    expect(view.live(GOBLIN)).toBe(false);
+
+    expect(run(turn('it'))).toBeCloseTo(0.15, 9);
+    expect(view.live(GOBLIN)).toBe(true);
+
+    expect(run(turn('away'))).toBe(1);
+  });
+
+  // The figure of one he has just lost still fades out, where he saw it last.
+  it('nothing fades for an enemy who is not seen, though the figure still fades out', () => {
+    const { duel, view, run, last, fade } = watched();
+    run(turn('it'));
+
+    duel.play([turn('away')]);
+    for (let tick = 0; tick < 40 && view.live(GOBLIN); tick++) duel.tick();
+    fade.draw(1);
+
+    expect(view.live(GOBLIN)).toBe(false);
+    expect(view.share(GOBLIN, 1)).toBeGreaterThan(0);
+    // On that very tick the wall is one step of twelve on its way back.
+    expect(last()).toBeCloseTo(1 - (0.85 * 11) / 12, 9);
+  });
+
+  it('is whole again in a new fight', () => {
+    const { duel, run, last, fade } = watched();
+    run(turn('it'));
+
+    duel.restart();
+    fade.draw(1);
+
+    expect(last()).toBe(1);
+  });
+
+  /** A fight of one tick in which the two lie or stand as said, and all are shown. */
+  function fadedFor(dead: readonly boolean[], places: readonly Point[]): number {
+    const sim = {
+      characters: places.map((position, id) => ({
+        id,
+        position,
+        dead: dead[id] === true,
+        stats: { height: 1.8, radius: 0.4 },
+      })),
+    };
+    let ticked = (): void => undefined;
+    const { fadeable, last } = thing(at(1.5, 0));
+    const fade = createWallFade([fadeable], NUMBERS);
+    attachWallFade(fade, {
+      duel: {
+        listen: (listener) => {
+          ticked = () => listener.ticked?.(sim as never);
+        },
+      },
+      view: {
+        live: () => true,
+        poseOf: (id, _part, out) => Object.assign(out, places[id], { facingX: 1, facingZ: 0 }),
+      },
+      rig: { now: cameraAround({ x: 0, y: 0, z: 0 }) },
+      player: WARRIOR,
+    });
+    ticked();
+    fade.draw(1);
+    return last();
+  }
+
+  const clear = { x: -20, y: 0, z: 0 };
+  const behindIt = { x: 0, y: 0, z: 0 };
+
+  it('not for the dead, who are shown whether he sees them or not', () => {
+    expect(fadedFor([false, false], [clear, behindIt])).toBeLessThan(1);
+    expect(fadedFor([false, true], [clear, behindIt])).toBe(1);
+  });
+
+  it('for the player, dead or alive, on whom the camera stays', () => {
+    expect(fadedFor([true, false], [behindIt, clear])).toBeLessThan(1);
+  });
+});

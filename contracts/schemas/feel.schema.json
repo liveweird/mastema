@@ -133,10 +133,10 @@
           "maximum": 1
         },
         "wallFade": {
-          "description": "How a piece fades when it hides somebody.",
+          "description": "How a piece fades when it hides the Warrior, or an enemy he sees, from the camera.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["duration", "opacity"],
+          "required": ["duration", "opacity", "margin"],
           "properties": {
             "duration": {
               "description": "How long it takes, in seconds.",
@@ -149,6 +149,12 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+            },
+            "margin": {
+              "description": "How near a box of the piece the line from the camera may pass before the piece counts as hiding, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
             }
           }
         }

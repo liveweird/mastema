@@ -35,7 +35,7 @@
     "lastSeen": 3,
     "ring": { "every": 0.4, "lasts": 0.5 },
     "glow": 0.2,
-    "wallFade": { "duration": 0.2, "opacity": 0.15 }
+    "wallFade": { "duration": 0.2, "opacity": 0.15, "margin": 0.6 }
   },
   "sound": {
     "volume": 0.6,

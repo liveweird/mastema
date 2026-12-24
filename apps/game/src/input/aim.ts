@@ -2,7 +2,7 @@
 // point of the world is seen. Plain geometry, so that tests run it in Node.
 import type { Point } from '@mastema/sim';
 
-import { CAMERA_FOV, cameraAround, type CameraView } from '../render/camera';
+import { CAMERA_FOV, type CameraView } from '../render/camera';
 
 /** A point of the picture, as shares of its width and height from its top left corner. */
 export interface Spot {
@@ -10,8 +10,8 @@ export interface Spot {
   v: number;
 }
 
-/** A point of the floor, written into `out`, for a player who stands at `at`. */
-export type AimAt = (at: Point, spot: Spot, out: { x: number; z: number }) => boolean;
+/** The point of the floor that is seen at a spot of the picture, written into `out`. */
+export type AimAt = (spot: Spot, out: { x: number; z: number }) => boolean;
 
 /**
  * Which spot of the picture is at `x`, `y` of a canvas element of this size. The element shows the
@@ -104,8 +104,7 @@ export function spotOf(
   return true;
 }
 
-/** The aim through the camera that follows the player, on a picture of this shape. */
-export function createAim(aspect: number): AimAt {
-  const view = cameraAround({ x: 0, y: 0, z: 0 });
-  return (at, spot, out) => floorUnder(cameraAround(at, view), CAMERA_FOV, aspect, spot, out);
+/** The aim through a camera that moves, on a picture of this shape. `view` is where it stands. */
+export function createAim(aspect: number, view: CameraView): AimAt {
+  return (spot, out) => floorUnder(view, CAMERA_FOV, aspect, spot, out);
 }

@@ -19,13 +19,24 @@ export interface ViewTimes {
   readonly ringLasts: number;
 }
 
-export function viewTimes({ fadeIn, fadeOut, lastSeen, ring }: Feel['view']): ViewTimes {
+/** Each time is read from `numbers` when it is asked for: the debug panel changes them. */
+export function viewTimes(numbers: Feel['view']): ViewTimes {
   return {
-    fadeIn: Math.max(1, secondsToTicks(fadeIn)),
-    fadeOut: Math.max(1, secondsToTicks(fadeOut)),
-    lastSeen: secondsToTicks(lastSeen),
-    ringEvery: secondsToTicks(ring.every),
-    ringLasts: secondsToTicks(ring.lasts),
+    get fadeIn() {
+      return Math.max(1, secondsToTicks(numbers.fadeIn));
+    },
+    get fadeOut() {
+      return Math.max(1, secondsToTicks(numbers.fadeOut));
+    },
+    get lastSeen() {
+      return secondsToTicks(numbers.lastSeen);
+    },
+    get ringEvery() {
+      return secondsToTicks(numbers.ring.every);
+    },
+    get ringLasts() {
+      return secondsToTicks(numbers.ring.lasts);
+    },
   };
 }
 
@@ -92,10 +103,10 @@ interface Kept {
 }
 
 export function createLimitedView(times: ViewTimes, characters: number): LimitedView {
-  const { fadeIn, fadeOut, lastSeen, ringEvery, ringLasts } = times;
   // Whole steps, so that a fade ends on its tick and not a rounding error later.
-  const whole = fadeIn * fadeOut;
-  const ringSlots = Math.floor(ringLasts / ringEvery) + 1;
+  let whole = times.fadeIn * times.fadeOut;
+  // Once: rings are drawn with so many marks. A longer ring set later is cut short by the next.
+  const ringSlots = Math.floor(times.ringLasts / times.ringEvery) + 1;
   const start = (): Kept[] =>
     Array.from({ length: characters }, () => ({
       tick: 0,
@@ -119,11 +130,22 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
     return kept;
   };
 
+  /** Counts in the steps of changed times, so that each body keeps as much of itself as it has. */
+  const recount = (): void => {
+    const next = times.fadeIn * times.fadeOut;
+    if (next === whole) return;
+    for (const kept of all) {
+      kept.now = Math.round((kept.now * next) / whole);
+      kept.before = Math.round((kept.before * next) / whole);
+    }
+    whole = next;
+  };
+
   const openRing = (kept: Kept, tick: number): void => {
     const ring = kept.rings[kept.nextRing];
     if (!ring) return;
     kept.nextRing = (kept.nextRing + 1) % ringSlots;
-    kept.ringDue = tick + ringEvery;
+    kept.ringDue = tick + times.ringEvery;
     ring.born = tick;
     ring.x = kept.place.x;
     ring.y = kept.place.y;
@@ -153,11 +175,14 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
   return {
     ringSlots,
     notice: (id, tick, known, shown) => {
+      recount();
       const kept = of(id);
       kept.tick = tick;
       kept.live = shown || known.seen;
       kept.before = kept.now;
-      kept.now = kept.live ? Math.min(whole, kept.now + fadeOut) : Math.max(0, kept.now - fadeIn);
+      kept.now = kept.live
+        ? Math.min(whole, kept.now + times.fadeOut)
+        : Math.max(0, kept.now - times.fadeIn);
       if (known.seen) {
         kept.known = true;
         kept.sight.x = known.place.x;
@@ -172,7 +197,8 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
       kept.place.y = known.place.y;
       kept.place.z = known.place.z;
       // One who is shown needs no mark. Of one long silent, or forgotten, nothing is left.
-      if (shown || known.sense === 'none' || tick - known.tick >= lastSeen) kept.known = false;
+      if (shown || known.sense === 'none' || tick - known.tick >= times.lastSeen)
+        kept.known = false;
       if (known.heard && !known.seen && tick >= kept.ringDue) openRing(kept, tick);
     },
     clear: () => {
@@ -193,12 +219,12 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
       const kept = of(id);
       const ring = kept.rings[slot];
       if (!ring || ring.born < 0) return false;
-      return mark(kept, ring, ring.born, ringLasts, part, out);
+      return mark(kept, ring, ring.born, times.ringLasts, part, out);
     },
     remembered: (id, part, out) => {
       const kept = of(id);
       if (!kept.known || kept.noticed) return false;
-      return mark(kept, kept.place, kept.contact, lastSeen, part, out);
+      return mark(kept, kept.place, kept.contact, times.lastSeen, part, out);
     },
   };
 }

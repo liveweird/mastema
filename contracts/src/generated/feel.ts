@@ -92,7 +92,7 @@ export interface Feel {
      */
     glow: number;
     /**
-     * How a piece fades when it hides somebody.
+     * How a piece fades when it hides the Warrior, or an enemy he sees, from the camera.
      */
     wallFade: {
       /**
@@ -103,6 +103,10 @@ export interface Feel {
        * What is left of it, from 0 (nothing) to 1 (all).
        */
       opacity: number;
+      /**
+       * How near a box of the piece the line from the camera may pass before the piece counts as hiding, in metres.
+       */
+      margin: number;
     };
   };
   /**

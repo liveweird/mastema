@@ -120,6 +120,38 @@ describe('the times of the view', () => {
   });
 });
 
+describe('the numbers of the view while the game runs', () => {
+  it('take hold at once, and a body keeps as much of itself as it had', () => {
+    const numbers = structuredClone(entry(FEEL, 'standard').view);
+    const times = viewTimes(numbers);
+    const view = createLimitedView(times, 2);
+    const known = createKnown();
+    let tick = 0;
+    /** One more tick of seeing it, or not, and how much is drawn after it. */
+    const see = (seen: boolean): number => {
+      tick += 1;
+      known.seen = seen;
+      if (seen) {
+        known.tick = tick;
+        known.sense = 'sight';
+      }
+      view.notice(1, tick, known, false);
+      return view.share(1, 1);
+    };
+    for (let i = 0; i < 3; i++) see(true);
+    expect(view.share(1, 1)).toBeCloseTo(3 / 9, 9);
+
+    numbers.fadeIn = 0.3;
+
+    // 18 ticks to all of it now.
+    expect(see(true)).toBeCloseTo(3 / 9 + 1 / 18, 9);
+
+    numbers.lastSeen = 0.5;
+    numbers.ring.lasts = 1;
+    expect(times).toMatchObject({ fadeIn: 18, lastSeen: 30, ringLasts: 60 });
+  });
+});
+
 describe('how much of a body is drawn', () => {
   it('is nothing until it is seen, and all of it once it has come in', () => {
     const { moments } = follow([at('nothing', 5), at('heard', 5), at('seen', 12)]);

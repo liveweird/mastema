@@ -292,8 +292,8 @@ test('shows a feel number changed in the panel at once', async ({ page }) => {
   await glow.fill('0');
   await glow.press('Enter');
 
-  // The mouse over the panel has turned him. The Cleave lands on the 29th tick, and the flash
-  // lasts 6.
+  // The mouse over the panel is no cursor to the game, so nothing but this turns him. The Cleave
+  // lands on the 29th tick, and the flash lasts 6.
   const hits = await game.evaluate(async (hook, id) => {
     await hook.play([
       { kind: 'aim', character: id, x: -1, z: 0 },

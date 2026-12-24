@@ -75,6 +75,7 @@ import wallRuin from '@mastema/content/pieces/wall-ruin.json';
 import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
 import duel from '@mastema/content/rooms/duel.json';
+import fade from '@mastema/content/rooms/fade.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
@@ -203,6 +204,7 @@ export const ROOMS = byId([
   catacombRoom as Room,
   duel as Room,
   practice as Room,
+  fade as Room,
   torchRoom as Room,
   lightKinds as Room,
 ]);

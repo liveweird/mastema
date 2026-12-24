@@ -3,9 +3,9 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import type { Assets } from '../src/assets';
-import { entry, MATERIALS, ROOMS } from '../src/content';
+import { entry, MATERIALS, PIECES, ROOMS } from '../src/content';
 import { loadSurface } from '../src/render/materials';
-import { fadeParts, type Part, placeAt } from '../src/scene/pieces';
+import { fadeable, fadeParts, type Part, placeAt } from '../src/scene/pieces';
 import { boxesOf } from '../src/world/pieces';
 
 describe('the place of a drawn piece', () => {
@@ -63,6 +63,28 @@ describe('a piece that fades', () => {
     // A new material makes the engine look for shaders, so it comes only with a change.
     expect(given).toEqual([surface.dithered, surface.whole]);
     expect(shares).toEqual([1, 0.6, 0.15, 0.15, 0.7, 1, 1]);
+  });
+});
+
+describe('what of a room may fade', () => {
+  it('is the pieces that content says so of, each with its boxes where it stands', () => {
+    const at = (piece: string, x: number): RoomPiece => ({
+      piece,
+      position: { x, y: 0, z: 0 },
+      turn: 0,
+    });
+    const room = entry(ROOMS, 'torch-room');
+    const drawn = [at('pier-a', 3), at('sarcophagus-a', 6)].map((standing) => ({
+      standing,
+      setOpacity: () => undefined,
+    }));
+
+    const [pier, ...others] = fadeable(room, drawn);
+
+    expect(others).toEqual([]);
+    expect(pier?.setOpacity).toBe(drawn[0]?.setOpacity);
+    expect(pier?.boxes).toHaveLength(entry(PIECES, 'pier-a').boxes.length);
+    expect(pier?.boxes[0]?.centre.x).toBe(3);
   });
 });
 
