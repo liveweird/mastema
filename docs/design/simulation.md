@@ -16,9 +16,9 @@ The rules of the game are in `packages/sim`. It knows nothing of the screen. The
 
 Nobody is added or removed during a run. The dead stay where they fell and are flagged.
 
-Each character gets its own copy of its numbers, so that wounds and effects can change them later. `createSim` refuses a character that would start within 1 cm of a box or of another character, a light carried by nobody who is there, and a light cone with no direction.
+Each character gets two copies of its numbers: `base`, which never changes, and `stats`, which its [effects](combat.md#effects) change. `createSim` refuses a character that would start within 1 cm of a box or of another character, a light carried by nobody who is there, and a light cone with no direction.
 
-`rules` are what is the same for every character: the numbers of `content/combat`, `content/senses` and `content/groups`, and the effects and ammunition of `content/` by id. A simulation with characters needs them. No rule reads the groups, the effects or the ammunition yet.
+`rules` are what is the same for every character: the numbers of `content/combat`, `content/senses` and `content/groups`, and the effects and ammunition of `content/` by id. A simulation with characters needs them, and `createSim` refuses a skill that gives an effect which they do not hold. No rule reads the groups or the ammunition yet.
 
 `boxes` are what is solid in `world`. From them `createSim` builds the path grids, one for each radius among the characters, by which brains find their way round walls ([the brain](ai.md#ways-round-walls)). Without boxes they only steer. The grids come from the setup alone, so they are no state of the run.
 
@@ -31,14 +31,16 @@ Each character gets its own copy of its numbers, so that wounds and effects can 
 5. Actions and timers.
 6. Movement.
 7. All hits of the tick are collected and then resolved together.
-8. Carried lights move to their carriers.
-9. Senses.
-10. Energy.
-11. Outcome.
+8. Effects work: harm over time is taken, and what has had its time ends.
+9. The dead are counted.
+10. Carried lights move to their carriers.
+11. Senses.
+12. Energy.
+13. Outcome.
 
 So a guard raised or a dodge started on the tick of a hit still counts.
 
-Steps 3, 5, 7 and 9 to 11 are in `brain/`, `combat/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7, 10 and 11, [light](light.md) those of step 8, and [senses](senses.md) those of step 9. [The brain](ai.md) has step 3. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
+Steps 3, 5, 7 to 9 and 11 to 13 are in `brain/`, `combat/`, `effects/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7 to 9, 12 and 13, [light](light.md) those of step 10, and [senses](senses.md) those of step 11. [The brain](ai.md) has step 3. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
 
 ## Commands
 
@@ -78,9 +80,9 @@ A character's noise is how far the loudest thing it did this tick carries. Walki
 
 The same build, setup and commands give the same run, tick for tick.
 
-- **Chance.** The seed gives each light a generator of its own. A second root, half the generator's cycle away, gives each character one. So a new character never changes a flame.
+- **Chance.** The seed gives each light a generator of its own. A second root, half the generator's cycle away, gives each character one. So a new character never changes a flame. The rules have a generator of their own, `sim.chance`, a quarter of the cycle away from both, so that no flame and no brain changes what a rule draws. No rule draws from it yet.
 - **Arithmetic only.** Code in `packages/*/src` adds, subtracts, multiplies, divides and takes `Math.sqrt`. The other functions of `Math`, and `**`, may give different last bits in different engines. Lint refuses them. `angles.ts` gives sines and cosines.
-- **The hash.** `hashSim` turns the state into one number of 32 bits: the tick, the lights, the characters and what combat, senses and brains keep. It reads every key, so new state is counted without being named. It throws on what it cannot read, such as a `Map`. The world, the paths, the rules and the events are left out. It does not tell -0 from 0, for a command written to a file loses the sign.
+- **The hash.** `hashSim` turns the state into one number of 32 bits: the tick, the lights, the characters, what combat, senses and brains keep, the effects and the generator for rules. It reads every key, so new state is counted without being named. It throws on what it cannot read, such as a `Map`. The world, the paths, the rules and the events are left out. It does not tell -0 from 0, for a command written to a file loses the sign.
 - **The rules version.** `RULES_VERSION` goes up with every change that makes the same setup and commands run differently. A recording of another version is not replayed. Changing `content/` does not raise it: a recording holds its own numbers.
 - **A recording** (`replay.ts`) is plain data: the version of its own format (`RECORDING_FORMAT`), the version of the rules, the id of the room for whoever reads it, all that the fight was made from, its length, the commands of each tick that had any, and a checkpoint each second and at the end: a tick and its hash. The boxes stand for the world, so whoever replays it builds the world from them. `replay` runs it again and names the first checkpoint that comes out otherwise. Before that, `checkRecording` refuses a file of another format or of other rules, one longer than an hour, and one whose ticks are out of order or whose last checkpoint is not on its last tick. Without this a broken file would pass for a perfect one.
 - **The kept fights** are in `e2e/fights/`: two or three duels, of the bot (see [ai](ai.md)) and of a scripted player who does what the bot never does, with their commands written down as a player's. They are the shortest that together show everything: each side wins once, both use every verb and every skill, a guard breaks, someone is hit from behind and someone searches. Tests replay them in Node and in the browser. When one no longer reaches its checkpoints, the rules have changed: raise `RULES_VERSION` and run `make fights-update`, which refuses while the version is still the old one. It cannot run a fight of another format, so never change the format and the rules in one step.

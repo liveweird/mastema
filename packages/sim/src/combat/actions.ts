@@ -3,11 +3,11 @@
 // the same in words.
 import type { Skill } from '@mastema/contracts';
 
-import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
+import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
+import { give } from '../effects';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import type { Point } from '../world-query';
 import { type Area, areaOf, emptyArea } from './areas';
 import { expire, forget } from './buffer';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
@@ -26,11 +26,13 @@ import {
 export type AttackPhase = Exclude<Phase, 'none'>;
 
 /** Why a skill, or a feint, was not done. */
-export type Refusal = 'unknown' | 'cooldown' | 'energy' | 'target';
+export type Refusal = 'unknown' | 'cooldown' | 'energy' | 'target' | 'held';
 
 /** What one character's fighting has got to. Plain data, for the hash walks it. */
 export interface Fighter {
   health: number;
+  /** The id of the one that took the last of its health; -1 while it has some. */
+  felledBy: number;
   energy: number;
   /** The tick on which it last spent energy. */
   spentAt: number;
@@ -67,6 +69,7 @@ export interface Fighter {
 export function createFighter({ stats, skills }: SimCharacter): Fighter {
   return {
     health: stats.health,
+    felledBy: -1,
     energy: stats.energy,
     spentAt: 0,
     action: 'free',
@@ -97,11 +100,6 @@ export function skillAt({ skills }: SimCharacter, place: number): Skill {
 export function phaseOf(fighter: Fighter, tick: number): AttackPhase {
   if (tick < fighter.activeAt) return 'windup';
   return tick < fighter.recoversAt ? 'active' : 'recovery';
-}
-
-/** Where a character is now, as an event keeps it. */
-export function placeOf({ position: { x, y, z } }: SimCharacter): Point {
-  return { x, y, z };
 }
 
 /** Ends whatever the fighter is doing and leaves it free. */
@@ -162,7 +160,8 @@ function hindrance(
 }
 
 /** Why a dodge cannot be started, or `null`. */
-function dodgeHindrance({ stats }: SimCharacter, fighter: Fighter): Refusal | null {
+function dodgeHindrance({ stats, canDodge }: SimCharacter, fighter: Fighter): Refusal | null {
+  if (!canDodge) return 'held';
   return fighter.energy < stats.dodge.energy ? 'energy' : null;
 }
 
@@ -223,7 +222,7 @@ function use(sim: RunningSim, character: RunningCharacter, rules: SimRules, id: 
   const fighter = ofCharacter(sim.combat, character.id);
   const skill = skillAt(character, place);
   const { tick } = sim;
-  const windup = secondsToTicks(skill.windup);
+  const windup = secondsToTicks(skill.windup * character.windupFactor);
   lowerGuard(fighter.guard, tick, rules);
   fighter.action = 'attack';
   fighter.since = tick;
@@ -332,6 +331,19 @@ export function stagger(
   });
 }
 
+/** Gives its user what a skill gives on use, on the tick on which its windup ends. */
+function giveOnUse(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  fighter: Fighter,
+): void {
+  if (fighter.action !== 'attack' || sim.tick !== fighter.activeAt) return;
+  for (const { effect, on } of skillAt(character, fighter.skill).gives) {
+    if (on === 'use') give(sim, rules, character, effect, character.id);
+  }
+}
+
 /** Whether it is in an attack that can still be dropped. */
 const windingUp = ({ action, committed }: Fighter): boolean => action === 'attack' && !committed;
 
@@ -382,6 +394,7 @@ export function stepActions(sim: RunningSim): void {
     if (fighter.action === 'attack' && !fighter.committed && tick >= fighter.commitsAt) {
       commit(sim, character, fighter);
     }
+    giveOnUse(sim, character, rules, fighter);
     act(sim, character, rules, fighter);
     if (fighter.action === 'attack' && tick < fighter.recoversAt) {
       character.noise = Math.max(character.noise, rules.senses.noise.fighting);

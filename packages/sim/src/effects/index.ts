@@ -1,0 +1,160 @@
+// What lies on the characters: wounds, bleeding, poison and the like, as data of content/effects.
+// An effect is given by a skill, works once a tick after the hits, and changes its character's
+// numbers for as long as it lies there. docs/design/combat.md says the same in words.
+import {
+  contested,
+  ofCharacter,
+  placeOf,
+  type RunningCharacter,
+  type SimCharacter,
+} from '../characters';
+import { damage } from '../combat/damage';
+import type { RunningSim, Sim, SimRules } from '../sim';
+import { secondsToTicks } from '../time';
+import { effectOf, workOutStats } from './stats';
+
+/** One effect that lies on a character. Plain data, for the hash walks it. */
+export interface Active {
+  readonly effect: string;
+  /** How many of it are stacked. */
+  count: number;
+  /** The id of the one that gave it last. */
+  by: number;
+  /** The first tick at whose end it is gone; `null` until it is treated. */
+  until: number | null;
+  /** The tick on which it next takes health; `null` for one that takes none. */
+  harmsAt: number | null;
+}
+
+/** A list for each character, which holds one entry an effect, in the order of their ids. */
+export function createEffects(characters: readonly unknown[]): Active[][] {
+  return characters.map(() => []);
+}
+
+/**
+ * Gives a character an effect, or gives it anew. Then its time starts again, and its stack grows up
+ * to its most, but the beat of its harm runs on: or one given every tick would never harm.
+ */
+export function give(
+  sim: RunningSim,
+  rules: SimRules,
+  character: RunningCharacter,
+  id: string,
+  by: number,
+): void {
+  const effect = effectOf(rules.effects, id);
+  const active = ofCharacter(sim.effects, character.id);
+  const until = effect.lasts === null ? null : sim.tick + secondsToTicks(effect.lasts);
+  let place = 0;
+  while (place < active.length && (active[place] as Active).effect < id) place += 1;
+  const found = active[place];
+  if (found?.effect === id) {
+    found.count = Math.min(effect.stacks, found.count + 1);
+    found.until = until;
+    found.by = by;
+  } else {
+    const harmsAt = effect.harm && sim.tick + secondsToTicks(effect.harm.every);
+    active.splice(place, 0, { effect: id, count: 1, by, until, harmsAt });
+    workOutStats(character, active, rules.effects);
+  }
+  sim.events.push({
+    kind: 'afflicted',
+    character: character.id,
+    by,
+    effect: id,
+    at: placeOf(character),
+  });
+}
+
+/** Takes what harm is due and ends what has had its time, for one character. */
+function work(sim: RunningSim, rules: SimRules, character: RunningCharacter, harms: boolean): void {
+  const active = ofCharacter(sim.effects, character.id);
+  const fighter = ofCharacter(sim.combat, character.id);
+  let kept = 0;
+  for (const one of active) {
+    const { harm } = effectOf(rules.effects, one.effect);
+    if (harm && one.harmsAt !== null && sim.tick >= one.harmsAt) {
+      one.harmsAt += secondsToTicks(harm.every);
+      const taken = harms ? damage(fighter, harm.health * one.count, one.by) : 0;
+      if (taken > 0) {
+        sim.events.push({
+          kind: 'hurt',
+          character: character.id,
+          effect: one.effect,
+          damage: taken,
+          at: placeOf(character),
+        });
+      }
+    }
+    if (one.until !== null && sim.tick >= one.until) {
+      sim.events.push({
+        kind: 'relieved',
+        character: character.id,
+        effect: one.effect,
+        at: placeOf(character),
+      });
+    } else {
+      active[kept] = one;
+      kept += 1;
+    }
+  }
+  if (kept === active.length) return;
+  active.length = kept;
+  workOutStats(character, active, rules.effects);
+}
+
+const fallen = ({ dead }: SimCharacter): boolean => dead;
+
+/**
+ * Effects work, once a tick, after the hits and before the dead are counted. Once the fight is over
+ * they take no more health, so that who has won stands; their time still runs.
+ */
+export function stepEffects(sim: RunningSim): void {
+  const { rules, characters } = sim;
+  if (!rules) return;
+  // Over: someone has fallen on an earlier tick, and nobody is left to fight.
+  const harms = contested(characters) || !characters.some(fallen);
+  for (const character of characters) {
+    if (!character.dead) work(sim, rules, character, harms);
+  }
+}
+
+/** Takes everything off one who has died, without a word. */
+export function endEffects(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
+  const active = ofCharacter(sim.effects, character.id);
+  if (active.length === 0) return;
+  active.length = 0;
+  workOutStats(character, active, rules.effects);
+}
+
+/** One effect on a character, as the picture reads it. */
+export interface ActiveEffect {
+  /** Its id in content/effects. */
+  effect: string;
+  count: number;
+  /** For how many ticks more it lasts; `null` until it is treated. */
+  left: number | null;
+}
+
+/**
+ * What lies on a character after the last tick, written into `out`, which keeps its entries, so that
+ * one who asks on every frame allocates nothing.
+ */
+export function effectsOf(sim: Sim, character: number, out: ActiveEffect[] = []): ActiveEffect[] {
+  const running = sim as RunningSim;
+  const active = ofCharacter(running.effects, character);
+  for (let place = 0; place < active.length; place += 1) {
+    const { effect, count, until } = active[place] as Active;
+    const entry = (out[place] ??= { effect: '', count: 0, left: null });
+    entry.effect = effect;
+    entry.count = count;
+    entry.left = until === null ? null : until - running.tick;
+  }
+  out.length = active.length;
+  return out;
+}
+
+/** All that is kept of the effects on a character, for the debug hook. A copy. */
+export function describeEffects(sim: Sim, character: number): Readonly<Active>[] {
+  return ofCharacter((sim as RunningSim).effects, character).map((one) => ({ ...one }));
+}

@@ -340,9 +340,10 @@ describe('two hits on one tick', () => {
     const events = run(sim, 25, use(0, STABBING), use(1, STAB));
 
     expect(sim.characters.map(({ dead }) => dead)).toEqual([true, true]);
+    // The dead are counted by their ids, whoever struck first.
     expect(ofKind(events, 'died').map(({ character, by }) => [character, by])).toEqual([
-      [1, 0],
       [0, 1],
+      [1, 0],
     ]);
     expect(ofKind(events, 'ended')).toEqual([{ kind: 'ended', winner: null, tick: 26 }]);
   });
@@ -361,7 +362,8 @@ describe('two hits on one tick', () => {
       [0, 12],
       [2, 8],
     ]);
-    expect(ofKind(events, 'died')).toEqual([expect.objectContaining({ character: 1, by: 0 })]);
+    // The blows are dealt by where the attackers stand, so the one at +x takes the last health.
+    expect(ofKind(events, 'died')).toEqual([expect.objectContaining({ character: 1, by: 2 })]);
     expect(ofKind(events, 'staggered')).toEqual([]);
     expect(health(sim, 1)).toBe(0);
   });

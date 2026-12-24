@@ -94,6 +94,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Effect** | Something that lies on a character for a time, such as a bleeding or a head wound, as content. |
 | **Wound** | An effect of an injured leg, arm or head. It stays until it is treated. |
 | **Treat** | To take effects off a character, as a bandage does. |
+| **Harm over time** | The health that an effect takes at intervals. No resistance scales it. |
+| **Stack** | How many of one effect lie on a character at once. Only its harm counts them. |
+| **Base** | A character's numbers as content states them. Its numbers now are worked out from them and its effects. |
 | **Kind of harm** | Slash, pierce or blunt. |
 | **Resistance** | The number that a character scales the damage of one kind of harm by. |
 | **Critical hit** | A hit that its target could not have guarded: from behind, or on one who is staggered. |
@@ -117,7 +120,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Target** | The enemy that a skill with the target aim turns to by itself. |
 | **Interrupt** | A hit that stops even a committed attack. |
 | **Rear** | The arc behind a character: a hit from it does more damage, and no guard covers it. |
-| **Refusal** | A skill asked for and not started: the character lacks it, or the energy or a target for it, or it is on cooldown. |
+| **Refusal** | A skill asked for and not started: the character lacks it, or the energy or a target for it, or it is on cooldown. An effect can also refuse a dodge. |
 | **Stance** | How a character drawn with shapes holds its weapon, shield and body in the picture. |
 | **HUD** | What lies over the picture as text and bars: health, energy, skills and the end screen. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |

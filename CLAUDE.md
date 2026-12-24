@@ -43,6 +43,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently, then run `make fights-update`.
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
+- Health falls only through `damage()` (`combat/damage.ts`). Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - Ways round walls come from `createPaths` (`packages/sim/src/paths`, ADR 0008), behind `PathQuery`. A level keeps a passage at least twice the radius and 0.35 m wide, or a route may miss it.
 - A skill aimed along a line or at oneself is no blow: a brain leaves it out of its `Move`s, so the index of a `Move` is not the skill's place among the character's skills.
 - A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.

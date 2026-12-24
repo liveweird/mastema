@@ -11,7 +11,7 @@
   },
   "harm": {
     "health": 1,
-    "every": 1
+    "every": 2
   },
   "lasts": 20,
   "stacks": 3,

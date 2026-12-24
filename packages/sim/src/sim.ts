@@ -18,6 +18,7 @@ import {
   type SimCharacter,
 } from './characters';
 import {
+  countDead,
   createCombat,
   type Fighter,
   resolveHits,
@@ -26,6 +27,8 @@ import {
   stepOutcome,
 } from './combat';
 import { applyCommand, type Command } from './commands';
+import { type Active, createEffects, stepEffects } from './effects';
+import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
 import {
   advanceFlicker,
@@ -37,7 +40,7 @@ import {
 } from './light';
 import { hasRoom, stepMovement } from './movement';
 import { createPaths } from './paths';
-import { createRng, SEED_RANGE } from './rng';
+import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, type Senses, stepSenses } from './senses';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
 
@@ -47,6 +50,8 @@ import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
  * a flame.
  */
 const CHARACTER_ROOT = 0x8000_0000;
+/** The generator for rules has a root of its own too, a quarter of the cycle from both. */
+const CHANCE_ROOT = 0x4000_0000;
 
 /** A light to put into a new simulation. */
 export interface LightPlacement {
@@ -63,7 +68,7 @@ export interface LightPlacement {
 
 /**
  * What is the same for every character, as content/ gives it: the rules of combat, of the senses and
- * of groups, and the effects and ammunition by id. No rule reads the last three yet.
+ * of groups, and the effects and ammunition by id. No rule reads the groups or the ammunition yet.
  */
 export interface SimRules {
   readonly combat: CombatRules;
@@ -117,6 +122,10 @@ export interface RunningSim extends Sim {
   readonly combat: Fighter[];
   readonly senses: Senses[];
   readonly brains: Brain[];
+  /** What lies on each, by character id. */
+  readonly effects: Active[][];
+  /** The chance of the rules, which no flame and no brain draws from. Nothing draws yet. */
+  readonly chance: Rng;
   /**
    * What each brain is handed, by character id; `null` for a dummy. It is written anew on every tick
    * from the rest, so it is not part of the state and the hash leaves it out.
@@ -129,8 +138,8 @@ export interface RunningSim extends Sim {
 /**
  * The same seed, setup and commands give the same run, tick for tick. The setup is copied, so that
  * a number changed afterwards waits for the next run. It throws when a character
- * would start within 1 cm of a box or of another character, for a carrier that is not there and for a
- * cone that has no direction or a carrier.
+ * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
+ * cone that has no direction or a carrier and for a skill that gives an effect that there is not.
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world, boxes } = options;
@@ -166,10 +175,16 @@ export function createSim(options: SimOptions): Sim {
     combat: createCombat(characters),
     senses: createSenses(characters),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
+    effects: createEffects(characters),
+    chance: createRng(seed + CHANCE_ROOT),
     views: createViews(characters, world, rules, paths),
     paths,
   };
   for (const character of sim.characters) {
+    for (const { gives } of character.skills) {
+      // Asked now, so that a run never stops on the tick of a blow.
+      for (const { effect } of gives) effectOf(rules?.effects ?? {}, effect);
+    }
     // One that starts in a box could never leave it.
     if (!hasRoom(sim, character)) {
       throw new Error(`Character ${String(character.id)} has no room to start where it was put`);
@@ -204,7 +219,9 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   stepActions(running);
   stepMovement(running);
   resolveHits(running);
-  // After the hits, so that the light of one who fell on this tick is down before anyone looks.
+  stepEffects(running);
+  countDead(running);
+  // After the dead are counted, so that the light of one who fell on this tick is down before anyone looks.
   carryLights(running);
   stepSenses(running);
   stepEnergy(running);
