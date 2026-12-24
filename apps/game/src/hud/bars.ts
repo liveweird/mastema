@@ -1,0 +1,140 @@
+// The player's bars and skill row, and a bar over each hurt enemy. They only show what
+// `state.ts` read. The DOM is written only when a value changes.
+import type { HudView, SlotView } from './state';
+import { stateText } from './state';
+
+/** Runs `write` when the value is not the one of the call before. */
+export function onChange<T>(write: (value: T) => void): (value: T) => void {
+  let last: T | undefined;
+  return (value) => {
+    if (value === last) return;
+    last = value;
+    write(value);
+  };
+}
+
+const add = <K extends keyof HTMLElementTagNameMap>(
+  to: Element,
+  tag: K,
+  className = '',
+): HTMLElementTagNameMap[K] => {
+  const element = to.ownerDocument.createElement(tag);
+  if (className) element.className = className;
+  to.append(element);
+  return element;
+};
+
+/** A bar that empties towards its start, and the number on it. */
+function bar(to: Element, name: string): (share: number, amount: number) => void {
+  const element = add(to, 'div', `bar ${name}`);
+  element.setAttribute('role', 'meter');
+  element.setAttribute('aria-label', name);
+  const fill = add(element, 'i');
+  const number = add(element, 'span');
+  const width = onChange((share: number) => {
+    fill.style.width = `${String(share * 100)}%`;
+  });
+  const text = onChange((amount: number) => {
+    number.textContent = String(amount);
+    element.setAttribute('aria-valuenow', String(amount));
+  });
+  return (share, amount) => {
+    // In thousandths: finer would not show.
+    width(Math.round(share * 1000) / 1000);
+    text(amount);
+  };
+}
+
+/** A skill of the row: its key, its name, and why it cannot be used. */
+export interface Label {
+  readonly skill: string;
+  readonly key: string;
+  readonly name: string;
+}
+
+function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => void {
+  const element = add(to, 'li', 'skill');
+  element.dataset.skill = skill;
+  add(element, 'kbd').textContent = key;
+  add(element, 'b').textContent = name;
+  const state = add(element, 'small');
+  const flag = (flagName: string) =>
+    onChange((on: boolean) => {
+      element.toggleAttribute(flagName, on);
+    });
+  const unusable = flag('data-unusable');
+  const inUse = flag('data-in-use');
+  const refused = flag('data-refused');
+  let tenths = 0;
+  const reason = onChange((code: string) => {
+    state.textContent = code;
+  });
+  return (view) => {
+    unusable(view.unusable);
+    inUse(view.inUse);
+    refused(view.refused);
+    if (view.refusal === 'cooldown') {
+      // The text is made again only when what it says changes.
+      const now = Math.ceil(view.cooldown / 6);
+      if (now !== tenths) {
+        tenths = now;
+        reason(stateText('cooldown', view.cooldown));
+      }
+    } else {
+      tenths = 0;
+      reason(stateText(view.refusal, 0));
+    }
+  };
+}
+
+/** The player's two bars and the row of skills, built into `panel`. */
+export function createBars(panel: Element, labels: readonly Label[]): (view: HudView) => void {
+  const health = bar(panel, 'health');
+  const energy = bar(panel, 'energy');
+  const row = add(panel, 'ol', 'skills');
+  const slots = labels.map((label) => slot(row, label));
+  return (view) => {
+    // Up for health, so that the living never show 0; down for energy, so that 29 is not 30.
+    health(view.healthShare, Math.ceil(view.health));
+    energy(view.energyShare, Math.floor(view.energy));
+    for (let i = 0; i < slots.length; i++) {
+      const each = view.slots[i];
+      if (each) slots[i]?.(each);
+    }
+  };
+}
+
+/** A bar over one enemy. `place` puts it at a spot of the picture, as shares of its size. */
+export interface FoeBar {
+  show(shown: boolean, share: number): void;
+  place(u: number, v: number): void;
+}
+
+export function createFoeBar(to: Element, id: number): FoeBar {
+  const element = add(to, 'div', 'bar health foe');
+  element.dataset.foe = String(id);
+  element.hidden = true;
+  const fill = add(element, 'i');
+  const hidden = onChange((value: boolean) => {
+    element.hidden = value;
+  });
+  const width = onChange((share: number) => {
+    fill.style.width = `${String(share * 100)}%`;
+  });
+  const left = onChange((u: number) => {
+    element.style.left = `${String(u / 10)}%`;
+  });
+  const top = onChange((v: number) => {
+    element.style.top = `${String(v / 10)}%`;
+  });
+  return {
+    show: (shown, share) => {
+      hidden(!shown);
+      width(Math.round(share * 1000) / 1000);
+    },
+    place: (u, v) => {
+      left(Math.round(u * 1000));
+      top(Math.round(v * 1000));
+    },
+  };
+}

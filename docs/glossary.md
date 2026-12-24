@@ -68,10 +68,13 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Feint** | Dropping an attack before commitment. |
 | **Stagger** | A time in which a character can do nothing. |
 | **Area** | The cone or circle on the floor in which a skill hits. |
+| **Marking** | The picture of an area on the floor, while its attack can still hit. |
 | **Target** | The enemy that a skill with the target aim turns to by itself. |
 | **Interrupt** | A hit that stops even a committed attack. |
 | **Rear** | The arc behind a character: a hit from it does more damage, and no guard covers it. |
 | **Refusal** | A skill asked for and not started, for lack of energy, cooldown or a target. |
+| **Stance** | How a character drawn with shapes holds its weapon, shield and body in the picture. |
+| **HUD** | What lies over the picture as text and bars: health, energy, skills and the end screen. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |
 | **Call** | The sound of a goblin skill at its windup. Each skill has its own. |

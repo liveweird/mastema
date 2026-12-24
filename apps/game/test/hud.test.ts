@@ -1,0 +1,231 @@
+import type { Command } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import { entry, ROOMS } from '../src/content';
+import { createDuel, type Duel } from '../src/duel';
+import { KEYS } from '../src/input/keys';
+import { createHudReader, FLASH_TICKS, keyOf, stateText } from '../src/hud/state';
+import { END_DELAY } from '../src/restart';
+
+const room = entry(ROOMS, 'practice');
+const world = new FakeWorld(room.boxes);
+const WARRIOR = 0;
+const DUMMY = 1;
+
+const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
+/** At the dummy, so that the Bash finds its target. */
+const atTheDummy: Command = { kind: 'aim', character: WARRIOR, x: -1, z: 0 };
+
+function newHud() {
+  const duel = createDuel({ room, seed: 1, world });
+  const read = createHudReader(duel, WARRIOR);
+  // Nobody has noticed anybody before the first tick, so a target skill finds no target.
+  duel.tick();
+  return { duel, read };
+}
+
+function run(duel: Duel, ticks: number, ...commands: Command[]): void {
+  duel.play(commands);
+  for (let tick = 0; tick < ticks; tick++) duel.tick();
+}
+
+const slot = (view: ReturnType<ReturnType<typeof createHudReader>>, skill: string) => {
+  const found = view.slots.find((each) => each.skill === skill);
+  if (!found) throw new Error(`There is no slot for ${skill}`);
+  return found;
+};
+
+describe('the bars', () => {
+  it('start full, and give the player’s health and energy', () => {
+    const { read } = newHud();
+
+    expect(read()).toMatchObject({
+      health: 100,
+      healthShare: 1,
+      energy: 100,
+      energyShare: 1,
+    });
+  });
+
+  it('fall with what is taken', () => {
+    const { duel, read } = newHud();
+
+    run(duel, 45, use('cleave'));
+
+    expect(read().energyShare).toBeLessThan(1);
+    expect(read().energyShare).toBeCloseTo(read().energy / 100, 9);
+  });
+
+  it('give a bar to the enemy only once it is hurt, and none to the dead', () => {
+    const { duel, read } = newHud();
+    expect(read().foes).toEqual([{ id: DUMMY, shown: false, share: 1 }]);
+
+    run(duel, 45, atTheDummy, use('cleave'));
+    expect(read().foes).toEqual([
+      { id: DUMMY, shown: true, share: expect.closeTo(2 / 3, 9) as number },
+    ]);
+
+    for (let i = 0; i < 4 && !duel.ending; i++) run(duel, 80, use('cleave'));
+    expect(duel.sim.characters[DUMMY]?.dead).toBe(true);
+    expect(read().foes[0]?.shown).toBe(false);
+  });
+
+  it('give no bar to a hurt enemy that he neither sees nor hears, or it would show in the dark', () => {
+    const { duel, read } = newHud();
+    run(duel, 60, atTheDummy, use('cleave'));
+    expect(read().foes[0]?.shown).toBe(true);
+
+    // He backs off, for within 2 m he sees all round, then turns his back on it.
+    run(duel, 25, { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'walk' });
+    run(duel, 30, { kind: 'aim', character: WARRIOR, x: 600, z: 0 });
+
+    expect(duel.sim.tick).toBeLessThan(120);
+    expect(read().foes[0]?.shown).toBe(false);
+
+    run(duel, 30, atTheDummy);
+    expect(read().foes[0]?.shown).toBe(true);
+  });
+});
+
+describe('the skill row', () => {
+  it('has a slot for each of the character’s skills, in order', () => {
+    const { read } = newHud();
+
+    expect(read().slots.map(({ skill }) => skill)).toEqual([
+      'cleave',
+      'shield-bash',
+      'overhead-smash',
+    ]);
+  });
+
+  it('marks the skill in use', () => {
+    const { duel, read } = newHud();
+
+    run(duel, 5, use('cleave'));
+
+    expect(read().slots.map(({ inUse }) => inUse)).toEqual([true, false, false]);
+    run(duel, 100);
+    expect(read().slots.map(({ inUse }) => inUse)).toEqual([false, false, false]);
+  });
+
+  it('says why a skill would be refused: cooldown, energy or target', () => {
+    const { duel, read } = newHud();
+    expect(slot(read(), 'shield-bash')).toMatchObject({ refusal: null, cooldown: 0 });
+
+    // Aimed far from the dummy: nothing to bash.
+    run(duel, 2, { kind: 'aim', character: WARRIOR, x: 1, z: 4 });
+    expect(slot(read(), 'shield-bash')).toMatchObject({ refusal: 'target', unusable: true });
+
+    run(duel, 60, atTheDummy, use('shield-bash'));
+    expect(slot(read(), 'shield-bash')).toMatchObject({ refusal: 'cooldown' });
+    expect(slot(read(), 'shield-bash').cooldown).toBeGreaterThan(150);
+  });
+
+  it('refuses the Smash for want of energy, and flashes when it is asked for', () => {
+    const { duel, read } = newHud();
+    // One Smash after another, each as soon as he is free, outruns the refill.
+    for (let i = 0; i < 4; i++) run(duel, 100, use('overhead-smash'));
+    expect(slot(read(), 'overhead-smash')).toMatchObject({ refusal: 'energy', refused: false });
+
+    run(duel, 1, use('overhead-smash'));
+
+    expect(slot(read(), 'overhead-smash')).toMatchObject({ refusal: 'energy', refused: true });
+  });
+
+  it('flashes a refused skill for a moment', () => {
+    const { duel, read } = newHud();
+    run(duel, 60, atTheDummy, use('shield-bash'));
+    expect(slot(read(), 'shield-bash').refused).toBe(false);
+
+    run(duel, 1, use('shield-bash'));
+    expect(slot(read(), 'shield-bash').refused).toBe(true);
+    run(duel, FLASH_TICKS - 1);
+    expect(slot(read(), 'shield-bash').refused).toBe(true);
+    run(duel, 1);
+    expect(slot(read(), 'shield-bash').refused).toBe(false);
+  });
+
+  it('forgets a refusal at a restart', () => {
+    const { duel, read } = newHud();
+    run(duel, 60, atTheDummy, use('shield-bash'));
+    run(duel, 1, use('shield-bash'));
+
+    duel.restart();
+
+    expect(slot(read(), 'shield-bash')).toMatchObject({ refused: false, cooldown: 0 });
+  });
+
+  it('lets the dead use nothing, and gives no reason', () => {
+    const { duel, read } = newHud();
+    while (!duel.ending && duel.sim.tick < 2000) duel.tick();
+
+    expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual([
+      [true, null],
+      [true, null],
+      [true, null],
+    ]);
+  });
+
+  it('writes a short reason', () => {
+    expect(stateText(null, 0)).toBe('');
+    expect(stateText('cooldown', 144)).toBe('2.4 s');
+    expect(stateText('cooldown', 1)).toBe('0.1 s');
+    expect(stateText('energy', 0)).toBe('no energy');
+    expect(stateText('target', 0)).toBe('no target');
+  });
+
+  it('names the key of each skill, from the bindings', () => {
+    expect(keyOf(KEYS, 'cleave')).toBe('LMB');
+    expect(keyOf(KEYS, 'shield-bash')).toBe('Q');
+    expect(keyOf(KEYS, 'overhead-smash')).toBe('E');
+    expect(keyOf(KEYS, 'whirlwind')).toBe('');
+  });
+});
+
+describe('the end screen', () => {
+  const fightOn = (duel: Duel): void => {
+    while (!duel.ending && duel.sim.tick < 2000) duel.tick();
+  };
+
+  it('waits a moment, so that the fall can be seen, and then tells who won', () => {
+    const { duel, read } = newHud();
+    fightOn(duel);
+
+    expect(read().outcome).toBeNull();
+    run(duel, END_DELAY - 1);
+    expect(read().outcome).toBeNull();
+    run(duel, 1);
+    expect(read().outcome).toBe('defeat');
+    expect(read().seed).toBe(1);
+  });
+
+  it('tells of a victory', () => {
+    const { duel, read } = newHud();
+    for (let i = 0; i < 6 && !duel.ending; i++) run(duel, 60, atTheDummy, use('cleave'));
+    run(duel, END_DELAY);
+
+    expect(read().outcome).toBe('victory');
+  });
+
+  it('goes with the restart', () => {
+    const { duel, read } = newHud();
+    fightOn(duel);
+    run(duel, END_DELAY);
+
+    duel.restart(5);
+
+    expect(read()).toMatchObject({ outcome: null, seed: 5, health: 100 });
+  });
+});
+
+it('fills the same objects again on every frame', () => {
+  const { duel, read } = newHud();
+  const first = read();
+  const { slots, foes } = first;
+  run(duel, 10, use('cleave'));
+
+  expect(read()).toBe(first);
+  expect(read().slots).toBe(slots);
+  expect(read().foes).toBe(foes);
+});

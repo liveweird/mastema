@@ -1,0 +1,86 @@
+// The HUD over the canvas: DOM, which follows the fight and decides nothing.
+import { SKILLS, entry } from '../content';
+import type { Duel, Pose } from '../duel';
+import { spotOf, type Spot } from '../input/aim';
+import type { Bindings } from '../input/input';
+import { CAMERA_FOV, type CameraView } from '../render/camera';
+import type { Restart } from '../restart';
+import { createBars, createFoeBar, type FoeBar } from './bars';
+import { createEndScreen } from './end-screen';
+import { createHudReader, keyOf } from './state';
+
+/** How far above its head an enemy's bar hangs, in metres. */
+const ABOVE_THE_HEAD = 0.35;
+
+export interface HudOptions {
+  readonly duel: Duel;
+  /** The id of the player's character. */
+  readonly player: number;
+  readonly bindings: Bindings;
+  /** The shape of the picture: its width by its height. */
+  readonly aspect: number;
+  /** The camera's view, which follows the player. */
+  readonly view: CameraView;
+  readonly restart: (kind: Restart) => void;
+}
+
+function find(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`The page is missing ${selector}`);
+  return found;
+}
+
+/**
+ * Shows the HUD. Returns a function that brings it up to the fight, `part` of the way through its
+ * last tick. It runs every frame.
+ */
+export function createHud(options: HudOptions): (part: number) => void {
+  const { duel, player, bindings, aspect, view, restart } = options;
+  const hud = find('#hud');
+  // The HUD covers the picture, not the bars beside it.
+  hud.style.setProperty('--aspect', String(aspect));
+  hud.hidden = false;
+
+  const read = createHudReader(duel, player);
+  const labels = read().slots.map(({ skill }) => ({
+    skill,
+    key: keyOf(bindings, skill),
+    name: entry(SKILLS, skill).name,
+  }));
+  const bars = createBars(find('#vitals'), labels);
+  const endScreen = createEndScreen(find('#end'), restart);
+  const foes = find('#foes');
+  const foeBars = new Map<number, FoeBar>(
+    read().foes.map(({ id }) => [id, createFoeBar(foes, id)]),
+  );
+
+  const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
+  const above = { x: 0, y: 0, z: 0 };
+  const spot: Spot = { u: 0, v: 0 };
+
+  const draw = (part: number): void => {
+    const now = read();
+    bars(now);
+    endScreen(now);
+    for (let i = 0; i < now.foes.length; i++) {
+      const foe = now.foes[i];
+      const bar = foe && foeBars.get(foe.id);
+      const character = foe && duel.sim.characters[foe.id];
+      if (!foe || !bar || !character) continue;
+      duel.poseBetween(foe.id, part, pose);
+      above.x = pose.x;
+      above.y = pose.y + character.stats.height + ABOVE_THE_HEAD;
+      above.z = pose.z;
+      const seen = spotOf(view, CAMERA_FOV, aspect, above, spot);
+      bar.show(seen && foe.shown, foe.share);
+      if (seen) bar.place(spot.u, spot.v);
+    }
+  };
+  // A restart shows at once, also while paused.
+  duel.listen({
+    restarted: () => {
+      draw(1);
+    },
+  });
+  return draw;
+}

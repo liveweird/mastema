@@ -1,6 +1,6 @@
 // One fight in a room: the simulation, the commands it is given and who hears what happens.
 // No engine here, so that tests run it in Node.
-import type { Room } from '@mastema/contracts';
+import type { Character, Room } from '@mastema/contracts';
 import {
   type CharacterSpawn,
   type Command,
@@ -85,9 +85,23 @@ export interface Pose {
   facingZ: number;
 }
 
+/** How and when a fight ended. */
+export interface Ending {
+  /** The tick on which it did. */
+  readonly at: number;
+  /** The side that is left; `null` when the last of both fell at once. */
+  readonly winner: Character['side'] | null;
+}
+
 export interface Duel {
   /** The fight that runs now. A restart puts a new one here. */
   readonly sim: Sim;
+  /** The seed of that fight. */
+  readonly seed: number;
+  /** `null` while the fight goes on. */
+  readonly ending: Ending | null;
+  /** The tick on which a character died, or `null` while it lives. */
+  diedAt(id: number): number | null;
   /** Takes the commands for one tick, steps, and tells the listeners. */
   tick(): void;
   /** Commands for the next tick, on top of those of the input. They have the last word. */
@@ -131,6 +145,17 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
   const played: Command[] = [];
   const both: Command[] = [];
   const none: readonly Command[] = [];
+  // The simulation says these once, in the events of one tick. The picture asks on every frame.
+  let ending: Ending | null = null;
+  const deaths = new Map<number, number>();
+
+  const remember = (): void => {
+    for (let i = 0; i < sim.events.length; i++) {
+      const event = sim.events[i];
+      if (event?.kind === 'died') deaths.set(event.character, sim.tick);
+      else if (event?.kind === 'ended') ending = { at: sim.tick, winner: event.winner };
+    }
+  };
 
   /** The commands of this tick: the input's, then those played to the duel. */
   const commandsOfTick = (): readonly Command[] => {
@@ -146,10 +171,18 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
     get sim() {
       return sim;
     },
+    get seed() {
+      return runningSeed;
+    },
+    get ending() {
+      return ending;
+    },
+    diedAt: (id) => deaths.get(id) ?? null,
     tick: () => {
       const commands = commandsOfTick();
       record(sim, before);
       step(sim, commands);
+      remember();
       for (const listener of listeners) listener.ticked?.(sim);
     },
     play: (commands) => {
@@ -160,6 +193,8 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
       sim = createFight(room, runningSeed, world);
       record(sim, before);
       played.length = 0;
+      ending = null;
+      deaths.clear();
       input?.reset();
       for (const listener of listeners) listener.restarted?.(sim);
     },

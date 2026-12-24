@@ -1,0 +1,169 @@
+// What the bars, the skill row and the end screen say: read from the fight, nothing decided here.
+// No DOM, so that tests run it in Node.
+import {
+  type Action,
+  actionOf,
+  cooldownOf,
+  hasNoticed,
+  type Refusal,
+  refusalOf,
+  type Sim,
+  TICKS_PER_SECOND,
+  type Vitals,
+  vitalsOf,
+} from '@mastema/sim';
+
+import type { Duel } from '../duel';
+import type { Bindings } from '../input/input';
+import { END_DELAY, overFor } from '../restart';
+
+/** How long a refused skill flashes, in ticks. */
+export const FLASH_TICKS = 30;
+
+export interface SlotView {
+  readonly skill: string;
+  /** Why it would be refused if asked for now, or `null`. */
+  refusal: Refusal | null;
+  /** Ticks of cooldown left. */
+  cooldown: number;
+  /** Whether it is the skill of the running attack. */
+  inUse: boolean;
+  /** Whether it has just been asked for and refused. */
+  refused: boolean;
+  /** Whether asking now would get nothing: it would be refused, or the player is dead. */
+  unusable: boolean;
+}
+
+export interface FoeView {
+  readonly id: number;
+  /** Once it is hurt, while it lives and the player's character sees or hears it. */
+  shown: boolean;
+  /** Its health as a share of its most. */
+  share: number;
+}
+
+export interface HudView {
+  health: number;
+  healthShare: number;
+  energy: number;
+  energyShare: number;
+  readonly slots: readonly SlotView[];
+  readonly foes: readonly FoeView[];
+  outcome: 'victory' | 'defeat' | null;
+  seed: number;
+}
+
+/** The short reason under a skill that cannot be used. */
+export function stateText(refusal: Refusal | null, cooldown: number): string {
+  if (refusal === 'cooldown') {
+    // Up, so that it never says 0.0 while it is still refused.
+    return `${(Math.ceil((cooldown * 10) / TICKS_PER_SECOND) / 10).toFixed(1)} s`;
+  }
+  if (refusal === 'energy') return 'no energy';
+  return refusal === 'target' ? 'no target' : '';
+}
+
+const MOUSE: Readonly<Record<string, string>> = { Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB' };
+
+/** What is printed on the key that asks for a skill; empty when none does. */
+export function keyOf(bindings: Bindings, skill: string): string {
+  const found = Object.entries(bindings).find(
+    ([, action]) => action.act === 'use' && action.skill === skill,
+  );
+  if (!found) return '';
+  const [code] = found;
+  return MOUSE[code] ?? code.replace('Key', '');
+}
+
+function skillsOf(sim: Sim, player: number): SlotView[] {
+  return (sim.characters[player]?.skills ?? []).map(({ id }) => ({
+    skill: id,
+    refusal: null,
+    cooldown: 0,
+    inUse: false,
+    refused: false,
+    unusable: false,
+  }));
+}
+
+/**
+ * Returns a function that reads the fight for the player. It gives the same object, filled again,
+ * on every call. It listens to the duel, so make it before the first tick.
+ */
+export function createHudReader(duel: Duel, player: number): () => HudView {
+  const { characters } = duel.sim;
+  const view: HudView = {
+    health: 0,
+    healthShare: 0,
+    energy: 0,
+    energyShare: 0,
+    slots: skillsOf(duel.sim, player),
+    foes: characters
+      .filter(({ stats }) => stats.side !== characters[player]?.stats.side)
+      .map(({ id }) => ({ id, shown: false, share: 1 })),
+    outcome: null,
+    seed: duel.seed,
+  };
+  const refusedAt = new Map<string, number>();
+  duel.listen({
+    ticked: (sim) => {
+      for (let i = 0; i < sim.events.length; i++) {
+        const event = sim.events[i];
+        if (event?.kind === 'refused' && event.character === player && event.skill !== null) {
+          refusedAt.set(event.skill, sim.tick);
+        }
+      }
+    },
+    restarted: () => {
+      refusedAt.clear();
+    },
+  });
+
+  const vitals: Vitals = { health: 0, energy: 0, elapsed: 0, left: 0 };
+  const action: Action = { kind: 'free', phase: null, skill: null };
+
+  const readSlots = (sim: Sim): void => {
+    actionOf(sim, player, action);
+    for (let i = 0; i < view.slots.length; i++) {
+      const slot = view.slots[i];
+      if (!slot) continue;
+      const dead = sim.characters[player]?.dead === true;
+      // The dead are refused nothing and do nothing, so there is no reason to give.
+      slot.refusal = dead ? null : refusalOf(sim, player, slot.skill);
+      slot.unusable = dead || slot.refusal !== null;
+      slot.cooldown = cooldownOf(sim, player, slot.skill);
+      slot.inUse = action.kind === 'attack' && action.skill === slot.skill;
+      const at = refusedAt.get(slot.skill);
+      slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
+    }
+  };
+
+  const readFoes = (sim: Sim): void => {
+    for (let i = 0; i < view.foes.length; i++) {
+      const foe = view.foes[i];
+      const character = foe && sim.characters[foe.id];
+      if (!foe || !character) continue;
+      foe.share = vitalsOf(sim, foe.id, vitals).health / character.stats.health;
+      foe.shown = !character.dead && foe.share < 1 && hasNoticed(sim, player, foe.id);
+    }
+  };
+
+  return () => {
+    const { sim, ending } = duel;
+    const who = sim.characters[player];
+    if (!who) return view;
+    vitalsOf(sim, player, vitals);
+    view.health = vitals.health;
+    view.healthShare = vitals.health / who.stats.health;
+    view.energy = vitals.energy;
+    view.energyShare = vitals.energy / who.stats.energy;
+    readSlots(sim);
+    readFoes(sim);
+    view.outcome = null;
+    if (ending && overFor(duel) >= END_DELAY) {
+      view.outcome = ending.winner === who.stats.side ? 'victory' : 'defeat';
+    }
+    view.seed = duel.seed;
+    return view;
+  };
+}

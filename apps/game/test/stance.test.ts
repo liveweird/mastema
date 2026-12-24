@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+
+import { CHARACTERS, entry, SKILLS } from '../src/content';
+import { partsOf } from '../src/render/characters/layout';
+import {
+  bladeMiddle,
+  createStance,
+  FALL_TICKS,
+  MOTIONS,
+  type Posed,
+  type Stance,
+  glowOf,
+  stanceOf,
+} from '../src/render/characters/stance';
+
+const warrior = entry(CHARACTERS, 'warrior');
+const goblin = entry(CHARACTERS, 'goblin-skirmisher');
+
+/** A character that stands free. */
+const FREE: Posed = {
+  kind: 'free',
+  skill: null,
+  elapsed: 0,
+  left: 0,
+  windup: 0,
+  active: 0,
+  recovery: 0,
+  fallen: 0,
+  part: 1,
+};
+
+const ticks = (id: string) => {
+  const skill = entry(SKILLS, id);
+  const [windup = 0, active = 0, recovery = 0] = [skill.windup, skill.active, skill.recovery].map(
+    (seconds) => Math.round(seconds * 60),
+  );
+  return { windup, active, recovery };
+};
+
+const wielder = (id: string) => (id.startsWith('goblin') ? goblin : warrior);
+
+const attack = (skill: string, elapsed: number, part = 1): Posed => ({
+  ...FREE,
+  kind: 'attack',
+  skill,
+  ...ticks(skill),
+  elapsed,
+  left: 0,
+  part,
+});
+
+const stance = (id: string, doing: Posed): Stance => stanceOf(wielder(id), doing, createStance());
+
+/** The end of the windup, the last tick that can hit, and the middle of the recovery. */
+function keyStances(id: string) {
+  const { windup, active, recovery } = ticks(id);
+  return {
+    wound: stance(id, attack(id, windup - 1)),
+    struck: stance(id, attack(id, windup + active - 1)),
+    recovering: stance(id, attack(id, windup + active + Math.round(recovery * 0.8))),
+  };
+}
+
+/** How different two stances look: the metres the blade and shield have moved, and the lean. */
+function apart(id: string, a: Stance, b: Stance): number {
+  const one = bladeMiddle(wielder(id), a, { x: 0, y: 0, z: 0 });
+  const two = bladeMiddle(wielder(id), b, { x: 0, y: 0, z: 0 });
+  return (
+    Math.hypot(one.x - two.x, one.y - two.y, one.z - two.z) +
+    Math.hypot(a.shieldX - b.shieldX, a.shieldY - b.shieldY, a.shieldZ - b.shieldZ) +
+    Math.abs(a.lean - b.lean) / 45
+  );
+}
+
+const SKILL_IDS = Object.keys(SKILLS);
+
+describe('standing free', () => {
+  // The reference picture of the duel room shows this stance.
+  it('holds the weapon and the shield where they always were', () => {
+    const rest = stanceOf(warrior, FREE, createStance());
+
+    expect([rest.handX, rest.handY, rest.handZ]).toEqual([
+      expect.closeTo(-0.52, 9),
+      expect.closeTo(0.81, 9),
+      expect.closeTo(0.16, 9),
+    ]);
+    expect([rest.pitch, rest.yaw]).toEqual([-30, -25]);
+    expect([rest.shieldX, rest.shieldY, rest.shieldZ]).toEqual([
+      expect.closeTo(0.54, 9),
+      expect.closeTo(0.936, 9),
+      expect.closeTo(0.4, 9),
+    ]);
+    expect([rest.shieldPitch, rest.shieldYaw, rest.lean, rest.sink, rest.gleam]).toEqual([
+      0, 20, 0, 0, 0,
+    ]);
+  });
+
+  it('is what the shapes are built as', () => {
+    const rest = stanceOf(goblin, FREE, createStance());
+    const parts = partsOf(goblin, false);
+    const weapon = parts.find(({ name }) => name === 'weapon');
+    const shield = parts.find(({ name }) => name === 'shield');
+
+    expect(weapon?.at).toEqual(bladeMiddle(goblin, rest, { x: 0, y: 0, z: 0 }));
+    expect(weapon?.turn).toEqual({ pitch: rest.pitch, yaw: rest.yaw });
+    expect(shield?.at).toEqual({ x: rest.shieldX, y: rest.shieldY, z: rest.shieldZ });
+  });
+});
+
+describe.each(SKILL_IDS)('the stances of %s', (id) => {
+  const { wound, struck, recovering } = keyStances(id);
+  const rest = stance(id, FREE);
+
+  it('have a motion of their own', () => {
+    expect(Object.keys(MOTIONS)).toContain(id);
+  });
+
+  it('tell windup, blow and recovery apart at a glance', () => {
+    expect(apart(id, rest, wound)).toBeGreaterThan(0.45);
+    expect(apart(id, wound, struck)).toBeGreaterThan(0.8);
+    expect(apart(id, struck, recovering)).toBeGreaterThan(0.3);
+  });
+
+  it('lean back to strike and forward into the blow', () => {
+    expect(wound.lean).toBeLessThan(0);
+    expect(struck.lean).toBeGreaterThan(5);
+  });
+
+  it('flow into each other with no jump, at any time between ticks, and back to standing', () => {
+    const { windup, active, recovery } = ticks(id);
+    const total = windup + active + recovery;
+    const at = (tick: number, part: number): Stance => stance(id, attack(id, tick, part));
+    let before = at(0, 1);
+    let largest = 0;
+    // Twenty frames to a tick: as fast as a blow is, no frame of it moves far.
+    for (let elapsed = 1; elapsed < total; elapsed++) {
+      for (let frame = 1; frame <= 20; frame++) {
+        const now = at(elapsed, frame / 20);
+        largest = Math.max(largest, apart(id, before, now));
+        before = now;
+      }
+    }
+
+    expect(largest).toBeLessThan(0.15);
+    expect(apart(id, at(total - 1, 1), rest)).toBeLessThan(0.12);
+    expect(apart(id, at(0, 1), rest)).toBeLessThan(1e-9);
+  });
+
+  it('gleam while they can hit, and not in the windup', () => {
+    const { windup, active, recovery } = ticks(id);
+
+    expect(stance(id, attack(id, windup - 1)).gleam).toBe(0);
+    expect(stance(id, attack(id, windup)).gleam).toBe(1);
+    expect(stance(id, attack(id, windup + active - 1)).gleam).toBe(1);
+    expect(stance(id, attack(id, windup + active + recovery - 1)).gleam).toBe(0);
+  });
+});
+
+describe('each motion', () => {
+  const middle = (id: string, at: Stance) => bladeMiddle(wielder(id), at, { x: 0, y: 0, z: 0 });
+
+  it('swings a Cleave from his right round to his left', () => {
+    const { wound, struck } = keyStances('cleave');
+    const { windup, active } = ticks('cleave');
+    const halfway = stance('cleave', attack('cleave', windup + Math.floor(active / 2) - 2));
+
+    // His right is −x.
+    expect(middle('cleave', wound).x).toBeLessThan(-warrior.radius * 2);
+    expect(middle('cleave', struck).x).toBeGreaterThan(warrior.radius);
+    // Round the front, not through him.
+    expect(middle('cleave', halfway).z).toBeGreaterThan(warrior.radius);
+  });
+
+  it('raises an Overhead Smash above his head and brings it down to the floor ahead', () => {
+    const { wound, struck } = keyStances('overhead-smash');
+
+    expect(middle('overhead-smash', wound).y).toBeGreaterThan(warrior.height);
+    expect(middle('overhead-smash', struck).y).toBeLessThan(warrior.height * 0.4);
+    expect(middle('overhead-smash', struck).z).toBeGreaterThan(1);
+  });
+
+  it('drives the shield out ahead for a Bash', () => {
+    const { wound, struck } = keyStances('shield-bash');
+
+    expect(struck.shieldZ).toBeGreaterThan(wound.shieldZ + 0.7);
+    expect(Math.abs(struck.shieldX)).toBeLessThan(0.2);
+  });
+
+  it.each(['goblin-stab', 'goblin-lunge'])('thrusts a %s straight ahead', (id) => {
+    const { wound, struck } = keyStances(id);
+
+    expect(middle(id, struck).z).toBeGreaterThan(middle(id, wound).z + 0.5);
+    expect(Math.abs(struck.yaw)).toBeLessThan(10);
+  });
+
+  it('crouches before a lunge', () => {
+    expect(keyStances('goblin-lunge').wound.sink).toBeGreaterThan(0.1);
+  });
+});
+
+describe('stagger', () => {
+  const staggered = (elapsed: number, left: number): Stance =>
+    stanceOf(warrior, { ...FREE, kind: 'stagger', elapsed, left }, createStance());
+
+  it('throws him back with the weapon down, and lets him up at its end', () => {
+    const rest = stanceOf(warrior, FREE, createStance());
+    const reeling = staggered(12, 20);
+
+    expect(reeling.lean).toBeLessThan(-15);
+    expect(reeling.pitch).toBeGreaterThan(20);
+    expect(Math.abs(staggered(30, 1).lean)).toBeLessThan(Math.abs(reeling.lean) / 3);
+    expect(apart('cleave', rest, reeling)).toBeGreaterThan(0.5);
+  });
+
+  it('looks like no part of an attack', () => {
+    for (const id of ['cleave', 'shield-bash', 'overhead-smash']) {
+      for (const at of Object.values(keyStances(id))) {
+        expect(apart(id, at, staggered(12, 20))).toBeGreaterThan(0.4);
+      }
+    }
+  });
+});
+
+describe('a feint', () => {
+  it('jerks the weapon back in close', () => {
+    const feinting = stanceOf(
+      warrior,
+      { ...FREE, kind: 'feint', elapsed: 4, left: 5 },
+      createStance(),
+    );
+
+    expect(apart('cleave', stanceOf(warrior, FREE, createStance()), feinting)).toBeGreaterThan(0.3);
+    expect(feinting.pitch).toBeLessThan(-50);
+  });
+});
+
+describe('death', () => {
+  const dead = (fallen: number, part = 1): Stance =>
+    stanceOf(warrior, { ...FREE, kind: 'dead', fallen, part }, createStance());
+
+  it('lays him on his back, and there he stays', () => {
+    // It starts from reeling, not yet down.
+    expect(dead(0).lean).toBeGreaterThan(-35);
+    expect(dead(FALL_TICKS / 2).lean).toBeLessThan(-20);
+    expect(dead(FALL_TICKS / 2).lean).toBeGreaterThan(-70);
+    expect(dead(FALL_TICKS).lean).toBe(-90);
+    expect(dead(FALL_TICKS * 100)).toEqual(dead(FALL_TICKS));
+    // Lifted by his radius, so that he lies on the floor and not half in it.
+    expect(dead(FALL_TICKS).sink).toBeCloseTo(-warrior.radius, 9);
+    expect(dead(FALL_TICKS).gleam).toBe(0);
+  });
+
+  it('leaves the weapon and the shield lying on the floor', () => {
+    const lying = dead(FALL_TICKS);
+    // On his back, what was behind him is under him: the height is radius + z.
+    const blade = bladeMiddle(warrior, lying, { x: 0, y: 0, z: 0 });
+
+    expect(warrior.radius + blade.z).toBeLessThan(0.2);
+    expect(warrior.radius + lying.shieldZ).toBeLessThan(0.2);
+  });
+});
+
+it('writes into what it is given, so that a frame allocates nothing', () => {
+  const out = createStance();
+
+  expect(stanceOf(warrior, FREE, out)).toBe(out);
+});
+
+describe('the glow of a weapon', () => {
+  it('grows with the gleam for one that glows, and is nothing for one that does not', () => {
+    expect(glowOf(0.2, 0)).toBe(0.2);
+    expect(glowOf(0.2, 1)).toBeGreaterThan(1);
+    // An enemy's, which must not show in the dark.
+    expect(glowOf(0, 1)).toBe(0);
+  });
+});

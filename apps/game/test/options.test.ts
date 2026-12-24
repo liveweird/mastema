@@ -7,6 +7,7 @@ describe('readOptions', () => {
       width: 2560,
       height: 1440,
       paused: false,
+      hud: true,
       seed: 1,
       room: 'duel',
     });
@@ -17,6 +18,7 @@ describe('readOptions', () => {
       width: 640,
       height: 360,
       paused: true,
+      hud: false,
       seed: 42,
       room: 'torch-room',
     });
@@ -44,6 +46,14 @@ describe('readOptions', () => {
 
   it.each(['', 'cellar', 'Duel', 'constructor', '__proto__'])('ignores a room of "%s"', (room) => {
     expect(readOptions(`?room=${room}`).room).toBe('duel');
+  });
+
+  // Reference pictures are taken paused, so the HUD stays out of them unless asked for.
+  it('hides the HUD while paused, unless hud is 1', () => {
+    expect(readOptions('?paused=1').hud).toBe(false);
+    expect(readOptions('?paused=1&hud=1').hud).toBe(true);
+    expect(readOptions('?paused=1&hud=0').hud).toBe(false);
+    expect(readOptions('?hud=0').hud).toBe(true);
   });
 
   it('stays running unless paused is 1', () => {

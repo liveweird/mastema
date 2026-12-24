@@ -4,6 +4,7 @@
 import type { Command, Pace, Point } from '@mastema/sim';
 
 import type { CommandSource } from '../duel';
+import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
 import { type AimAt, type Spot, spotInPicture } from './aim';
 
@@ -20,7 +21,9 @@ export type Action =
   /** Ask for a dodge, at each press. */
   | { readonly act: 'dodge' }
   /** Ask for a skill, at each press. */
-  | { readonly act: 'use'; readonly skill: string };
+  | { readonly act: 'use'; readonly skill: string }
+  /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
+  | { readonly act: 'restart'; readonly seed: Restart };
 
 /** The actions by the code of the key. */
 export type Bindings = Readonly<Record<string, Action>>;
@@ -46,6 +49,8 @@ export interface InputOptions {
   readonly character: number;
   readonly bindings: Bindings;
   readonly aimAt: AimAt;
+  /** Told when a key that asks to fight again is pressed. */
+  readonly restart?: ((kind: Restart) => void) | undefined;
 }
 
 interface Key {
@@ -58,7 +63,7 @@ interface Key {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type CommandOf<K extends Command['kind']> = Extract<Command, { kind: K }>;
 
-export function createInput({ character, bindings, aimAt }: InputOptions): Input {
+export function createInput({ character, bindings, aimAt, restart }: InputOptions): Input {
   const keys = new Map(
     Object.entries(bindings).map(([code, action]) => [
       code,
@@ -163,6 +168,7 @@ export function createInput({ character, bindings, aimAt }: InputOptions): Input
       if (action.act === 'sneak') sneaking = !sneaking;
       else if (action.act === 'dodge') asked.push({ kind: 'dodge', character });
       else if (action.act === 'use') asked.push({ kind: 'use', character, skill: action.skill });
+      else if (action.act === 'restart') restart?.(action.seed);
       return true;
     },
     release: (code) => {
@@ -268,7 +274,8 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
   on(keys, 'mouseup', (event) => {
     input.release(`Mouse${String(event.button)}`);
   });
-  on(canvas, 'contextmenu', (event) => {
+  // On the window: the end screen lies over the canvas, and Windows opens the menu on release.
+  on(keys, 'contextmenu', (event) => {
     event.preventDefault();
   });
   on(keys, 'mousemove', ({ clientX, clientY }) => {

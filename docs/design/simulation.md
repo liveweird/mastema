@@ -83,13 +83,15 @@ The same build, setup and commands give the same run, tick for tick.
 
 ## How the game drives it
 
-`apps/game/src/duel.ts` owns one fight. It builds the simulation from a room, and for each tick it takes the commands of the keys and the mouse, steps, and tells its listeners. A restart builds a new simulation on the same world.
+`apps/game/src/duel.ts` owns one fight. It builds the simulation from a room, and for each tick it takes the commands of the keys and the mouse, steps, and tells its listeners. It keeps what an event says only once and the picture asks on every frame: who died when, and how the fight ended. A restart builds a new simulation on the same world, with the same seed or a new one, which the game writes into the URL.
 
 - **Time.** Each frame runs the ticks that are due, at most 5. The part of a tick left over says where to draw each character: between where it was before the last tick and where it is now. Paused, it is drawn where it is now.
 - **Commands.** `move`, `aim` and `guard` are given only when they change. A key pressed and released between two ticks still counts for one tick. When the window loses focus every key is released, so he stands and lowers his guard.
 - **Screen and floor.** WASD is relative to the screen. The cursor's point is where the ray through it meets the floor, seen by a camera that is centred on where the player stands after the last tick.
 - **Events.** `sim.events` is filled again each tick, so listeners read it after every tick, not once a frame.
 - **The picture never changes the simulation.** What it draws between ticks it keeps to itself.
+- **Reading every frame.** `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf` say what the picture draws. The first three write into an object that is handed in, so that a frame allocates little.
+- **The HUD** is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold only the canvas.
 
 The debug hook gives `frame(tick)` and `run(tick)`, `play(commands)`, `state()`, `hash()`, `events()` and `lightLevelAt`. See `apps/game/src/debug-hook.ts`.
 

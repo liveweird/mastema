@@ -18,6 +18,7 @@ export {
 export { type Area, areaOf } from './areas';
 export { stepEnergy } from './energy';
 export { resolveHits, stepOutcome } from './hits';
+export { cooldownOf, type Vitals, vitalsOf } from './vitals';
 
 export function createCombat(characters: readonly SimCharacter[]): Fighter[] {
   return characters.map(createFighter);
