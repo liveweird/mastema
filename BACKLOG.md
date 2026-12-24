@@ -38,6 +38,7 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Occasional small shafts** that let in some light.
 - [new] **Glowing dungeon elements**, such as fungus.
 - [new] **Magical runes and inscriptions** that give off light.
+- [new] **Enemies that carry torches.**
 
 ## Senses (0.1)
 
@@ -47,6 +48,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Range of hearing.** How far a character can hear, limited by terrain and obstacles.
 - [new] **No reaction without noticing.** Enemies do not react to a character they neither see nor hear.
 - [new] **Different senses per enemy type.** Each has its own sight and hearing.
+- [new] **A shout that tells where the foe is,** not only where the caller stands.
 
 ## World and enemies (0.1)
 
@@ -55,12 +57,14 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Cathedral catacombs**, the first location.
 - [new] **Levels with real height.** Full 3D spaces that use all three dimensions.
 - [new] **Greenskins: goblins and orcs**, the first enemies.
+- [new] **A sculpted orc,** if the reshaped Barbarian of M3 reads as a green barbarian.
 
 ## Look and feel (0.1)
 
 - [new] **Slightly isometric camera**, as in Diablo and Diablo 2.
 - [new] **Distinct, slightly simplified art style.** Attractive rather than photorealistic; enemies and surroundings are easy to tell apart.
 - [new] **Very good physics** and a realistic feel.
+- [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 
 ## Engineering
 
@@ -69,6 +73,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
+- [new] **A grid for the sweep in large rooms** (ADR 0004 expects the need in M4).
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 
 ## Later: fire and light
