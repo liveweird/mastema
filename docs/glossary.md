@@ -61,4 +61,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Dodge** | A quick step during which no hit lands. |
 | **Feint** | Dropping an attack before commitment. |
 | **Stagger** | A time in which a character can do nothing. |
+| **Area** | The cone or circle on the floor in which a skill hits. |
+| **Target** | The enemy that a skill with the target aim turns to by itself. |
+| **Interrupt** | A hit that stops even a committed attack. |
+| **Rear** | The arc behind a character: a hit from it does more damage, and no guard covers it. |
+| **Refusal** | A skill asked for and not started, for lack of energy, cooldown or a target. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake and flashes. |

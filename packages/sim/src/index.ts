@@ -1,6 +1,18 @@
 export { describeBrain } from './brain';
 export type { CharacterSpawn, Intent, SimCharacter } from './characters';
-export { describeCombat } from './combat';
+export {
+  type Action,
+  actionOf,
+  type Area,
+  areaOf,
+  type Attack,
+  attackOf,
+  type AttackPhase,
+  describeCombat,
+  type Fighter,
+  type Refusal,
+  refusalOf,
+} from './combat';
 export type { Command, Pace } from './commands';
 export type { SimEvent, SimEventKind } from './events';
 export { hashSim, RULES_VERSION } from './hash';

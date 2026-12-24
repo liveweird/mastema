@@ -1,7 +1,9 @@
 // How a character turns and walks. It moves along a straight line, slides along what it meets and
-// stops at the others. Nobody is pushed. docs/design/simulation.md says the same in words.
+// stops at the others. Nobody is pushed. What combat allows of this, it says through `steer`.
+// docs/design/simulation.md says the same in words.
 import { cosDegrees, sinDegrees, unitOf } from './angles';
 import type { RunningCharacter } from './characters';
+import { steer, type Steering } from './combat/steering';
 import type { Pace } from './commands';
 import type { RunningSim, SimRules } from './sim';
 import { TICKS_PER_SECOND } from './time';
@@ -25,6 +27,7 @@ const body = { radius: 0, height: 0 };
 const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const towards = { x: 0, z: 0 };
+const steering: Steering = { turns: false, x: 0, z: 0, walkShare: null };
 
 /**
  * The shape that is swept for a character: its body grown by the clearance. What this shape only
@@ -125,10 +128,10 @@ function slide(sim: RunningSim, character: RunningCharacter, dx: number, dz: num
   }
 }
 
-/** Turns the character towards its aim, by no more than its turning speed allows. */
-function turn({ intent, facing, position, stats }: RunningCharacter): void {
-  if (!intent.aiming) return;
-  if (!unitOf(intent.aim.x - position.x, intent.aim.z - position.z, towards)) return;
+/** Turns the character towards where it is steered, by no more than its turning speed allows. */
+function turn({ facing, position, stats }: RunningCharacter, { turns, x, z }: Steering): void {
+  if (!turns) return;
+  if (!unitOf(x - position.x, z - position.z, towards)) return;
   const degrees = Math.min(stats.turnSpeed / TICKS_PER_SECOND, 180);
   const cos = cosDegrees(degrees);
   if (facing.x * towards.x + facing.z * towards.z >= cos) {
@@ -149,13 +152,24 @@ function paceOf({ intent, facing }: RunningCharacter, { combat }: SimRules): Pac
   return along >= cosDegrees(combat.runAngle) - ROUNDING ? 'run' : 'walk';
 }
 
-/** Moves the character at its pace, and gives it the noise of what it did. */
-function walk(sim: RunningSim, character: RunningCharacter, rules: SimRules): void {
+/**
+ * Moves the character at its pace, and gives it the noise of what it did. Held to a share of its
+ * walking speed, it does not run, and goes no faster than the share nor than its pace.
+ */
+function walk(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  { walkShare }: Steering,
+): void {
   const { intent, position, stats } = character;
   let reachOfNoise = rules.senses.noise.standing;
-  if (intent.move.x !== 0 || intent.move.z !== 0) {
-    const pace = paceOf(character, rules);
-    const length = stats.speed[pace] / TICKS_PER_SECOND;
+  if ((intent.move.x !== 0 || intent.move.z !== 0) && walkShare !== 0) {
+    const held = intent.pace === 'sneak' ? 'sneak' : 'walk';
+    const pace = walkShare === null ? paceOf(character, rules) : held;
+    const most = walkShare === null ? Infinity : walkShare * stats.speed.walk;
+    const speed = Math.min(stats.speed[pace], most);
+    const length = speed / TICKS_PER_SECOND;
     const { x, z } = position;
     slide(sim, character, intent.move.x * length, intent.move.z * length);
     // One who is held where it stands makes no noise of walking.
@@ -173,7 +187,8 @@ export function stepMovement(sim: RunningSim): void {
   if (!rules) return;
   for (const character of sim.characters) {
     if (character.dead) continue;
-    turn(character);
-    walk(sim, character, rules);
+    steer(sim, character, steering);
+    turn(character, steering);
+    walk(sim, character, rules, steering);
   }
 }

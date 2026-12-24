@@ -164,15 +164,16 @@ describe('a command', () => {
     expect(intent(sim)).toMatchObject({ move: { x: 0, z: 1 }, pace: 'run' });
   });
 
-  it('for a skill or a dodge waits, one at a time, with the tick it came', () => {
+  it('for a skill or a dodge asks once: it is taken on the tick it comes', () => {
     const sim = two();
     expect(intent(sim)?.request).toBe('none');
 
     step(sim, [{ kind: 'use', character: 0, skill: 'cleave' }]);
-    expect(intent(sim)).toMatchObject({ request: 'use', skill: 'cleave', requestedAt: 1 });
+    expect(intent(sim)).toMatchObject({ request: 'none', skill: '', requestedAt: 1 });
+    expect(describeCombat(sim, 0)).toMatchObject({ action: 'attack', since: 1 });
 
     step(sim, [{ kind: 'dodge', character: 0 }]);
-    expect(intent(sim)).toMatchObject({ request: 'dodge', skill: '', requestedAt: 2 });
+    expect(intent(sim)).toMatchObject({ request: 'none', skill: '', requestedAt: 2 });
   });
 
   it.each([Number.NaN, Number.POSITIVE_INFINITY])('with %s in it moves and aims nobody', (bad) => {
@@ -211,7 +212,7 @@ describe('a command', () => {
 describe('the events', () => {
   it('are emptied at each tick', () => {
     const sim = two();
-    (sim.events as SimEvent[]).push({ kind: 'ended' });
+    (sim.events as SimEvent[]).push({ kind: 'ended', winner: null });
 
     step(sim);
 
@@ -233,7 +234,7 @@ describe('the folders of the later slices', () => {
     step(sim);
 
     expect(describeSenses(sim, 1)).toMatchObject({ reaction: 0, post: { x: 3, y: 0, z: 0 } });
-    expect(describeCombat(sim, 0)).toEqual({});
+    expect(describeCombat(sim, 0)).toMatchObject({ health: 100, energy: 100, action: 'free' });
     expect(describeBrain(sim, 0)).toEqual({ random: expect.any(Number) as number });
     // Each draws from a generator of its own.
     expect(describeBrain(sim, 0)).not.toEqual(describeBrain(sim, 1));
