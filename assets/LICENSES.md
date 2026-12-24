@@ -6,8 +6,8 @@ Written by `make assets`. Do not edit it.
 
 | File | Source | Author | Version or commit | Licence | SHA-256 |
 |---|---|---|---|---|---|
-| characters/knight.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | 3a47079fbdcecdd7d0dc3b5923599ec37734542afd4c47a77e14405d32981b29 |
-| characters/rogue-hooded.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | d193858a368d65daa78f3e16c75fc05ca03aaf15329fbb50177b088c7e9e62e1 |
+| characters/knight.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | 9794d71ff8bf2a90d218d8c1dfabf38b0ec8cbed736158a66d5887a6bc168712 |
+| characters/rogue-hooded.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | d0939ffd0daed6408bc77098be38bab9c13ed868f18d97fd91a2fdd68814ecda |
 | pieces/bier.glb | tools/assets/pieces | Mastema | this repository | MIT | 0124371370ca05802ac3ee8c1a8ad71d79e1bee7745dafaef5c84e42f568e371 |
 | pieces/bones.glb | tools/assets/pieces | Mastema | this repository | MIT | c21ce09930d00739a0a2b1ff6017eedb02ae2d39c3e6e58a0f5e0911bcc01870 |
 | pieces/brazier.glb | tools/assets/pieces | Mastema | this repository | MIT | 4f3beb2fff68e74cd82d2bd658176f8d48c5166a0d392dd38885bc7e4c971533 |

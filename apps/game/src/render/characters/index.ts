@@ -7,6 +7,7 @@ import type { PlayerView } from '../view';
 import { type CharacterView, followFigures } from './figures';
 import { buildModels } from './models';
 import { buildShapes } from './shapes';
+import type { Hands } from './torch';
 
 export type { CharacterView } from './figures';
 
@@ -18,6 +19,10 @@ export interface Fight {
   readonly view: PlayerView;
   /** How much a figure that is not the player's gives off (`view.glow` in content/feel). */
   readonly glow: number;
+  /** Whether they cast shadows. The plain shapes never do. */
+  readonly casts: boolean;
+  /** Where their torches are to be drawn. */
+  readonly hands: Hands;
 }
 
 /** Builds a figure for each character of the fight. */

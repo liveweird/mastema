@@ -21,6 +21,7 @@ import { plainSurfaces } from './render/calibration';
 import { CAMERA_FOV, cameraPlace, type CameraView, placeCamera } from './render/camera';
 import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
 import { buildCharacters } from './render/characters';
+import { Hands } from './render/characters/torch';
 import { createGpu } from './render/device';
 import { createFrame, setUpLighting } from './render/frame';
 import { fadeAsSimulated } from './render/lights';
@@ -243,14 +244,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // Set anew when the panel switches an effect or changes a number of the atmosphere.
   const switches = createSwitches(off, (left) => {
     setLighting(left);
+    characters.retune();
     setFrame(left);
     redraw();
   });
 
   const { shadows } = atmosphere;
+  const hands = new Hands();
   const { followLights, walls } = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
+    hands,
   });
   const fadeWalls = createRoomFade(
     app,
@@ -264,7 +268,10 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   );
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
-  const characters = await buildCharacters({ app, duel, view: limited, glow }, options.figures);
+  const characters = await buildCharacters(
+    { app, duel, view: limited, glow, casts: !options.calibration, hands },
+    options.figures,
+  );
   const followAttacks = buildMarkings(app, duel, limited);
 
   const camera = new pc.Entity();
@@ -315,8 +322,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
   const draw = (part: number): void => {
-    followLights(part);
     characters.draw(part);
+    // After the hands that hold a torch, or its flame would trail behind.
+    followLights(part);
     followAttacks(part);
     sight.draw(part);
     fadeWalls(part);
@@ -382,6 +390,18 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     reports: {
       casting: () => castingBoxes(app),
       shown: sight.shown,
+      torches: () =>
+        duel.sim.lights.flatMap(({ carriedBy, position }) => {
+          if (carriedBy === null) return [];
+          const hand = hands.of(carriedBy);
+          return [
+            {
+              carriedBy,
+              light: { ...position },
+              hand: hand && { x: hand.x, y: hand.y, z: hand.z },
+            },
+          ];
+        }),
       ...(bench && { bench }),
     },
   });

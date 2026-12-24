@@ -2,22 +2,74 @@
   "id": "broken-look",
   "model": "dragon",
   "scale": 0.58,
-  "head": 0,
+  "bones": [
+    {
+      "bone": "head",
+      "scale": 0,
+      "length": 1,
+      "lean": 0
+    }
+  ],
+  "rests": -1,
+  "without": [],
+  "attached": [
+    {
+      "bone": "head",
+      "shapes": [
+        {
+          "what": "skin",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "mirrored": true,
+          "sides": 2,
+          "sharp": false,
+          "rings": [
+            {
+              "up": 0,
+              "x": 0,
+              "z": 0,
+              "wide": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "gear": ["Rogue_Cape"],
   "weapon": {
     "model": "rogue-hooded",
     "node": "Knife",
     "size": 1.5,
-    "brightness": 1.6
+    "brightness": 1.6,
+    "shapes": []
   },
   "shield": null,
+  "torch": {
+    "bone": "hand.l",
+    "at": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "above": -1
+  },
   "palette": [
     {
       "what": "skin",
       "column": 0,
       "row": 0,
       "top": [0.1, 0.2],
-      "bottom": [0.2, 0.26, 0.12]
+      "bottom": [0.2, 0.26, 0.12],
+      "metal": 0,
+      "rough": 2
     }
   ],
   "clips": {

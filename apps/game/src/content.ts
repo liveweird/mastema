@@ -145,8 +145,10 @@ export const MATERIALS = byId([
   props as Material,
   wood as Material,
 ]);
+/** A look may leave a list empty. The compiler takes that for a list of nothing, and refuses a cast. */
+const asLook = (look: unknown): Look => look as Look;
 /** By the id of the character. */
-export const LOOKS = byId([warriorLook as Look, goblinLook as Look]);
+export const LOOKS = byId([asLook(warriorLook), asLook(goblinLook)]);
 export const PERSONALITIES = byId([
   goblinPersonality as Personality,
   averagePlayer as Personality,

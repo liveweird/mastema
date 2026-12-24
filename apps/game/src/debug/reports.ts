@@ -1,5 +1,5 @@
 // What the browser tests ask of the picture through the debug hook, beyond the simulation.
-import type { Box } from '@mastema/sim';
+import type { Box, Point } from '@mastema/sim';
 
 /** How much of a character is really drawn, and the mark it leaves. */
 export interface ShownCharacter {
@@ -27,12 +27,23 @@ export interface Bench {
   readonly valid: boolean;
 }
 
+/** A torch that a character carries, in metres. */
+export interface CarriedTorch {
+  readonly carriedBy: number;
+  /** Where its light shines from. */
+  readonly light: Point;
+  /** Where the hand of the figure has it, or `null` when no hand that is drawn holds it. */
+  readonly hand: Point | null;
+}
+
 /** Each answer is `null` while there is nothing yet to tell. */
 export interface PictureReports {
   /** The characters, by id. */
   readonly shown: () => readonly ShownCharacter[] | null;
   /** The bounds of everything that casts a shadow. */
   readonly casting: () => readonly Box[] | null;
+  /** The torches that are carried, in the order of the lights. */
+  readonly torches: () => readonly CarriedTorch[] | null;
   /** The last finished measurement. */
   readonly bench: () => Bench | null;
 }
@@ -40,5 +51,6 @@ export interface PictureReports {
 export const NOTHING_YET: PictureReports = {
   shown: () => null,
   casting: () => null,
+  torches: () => null,
   bench: () => null,
 };

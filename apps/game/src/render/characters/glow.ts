@@ -17,7 +17,7 @@ export interface Glowing {
   readonly material: pc.StandardMaterial;
   /** What it gives off at rest. */
   readonly colour: pc.Color;
-  readonly glow: number;
+  glow: number;
   /** How much more it takes to look pale: a model glows through its own dark colours. */
   readonly dark: number;
 }

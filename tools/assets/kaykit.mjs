@@ -1,5 +1,8 @@
 // KayKit's models: the props with their atlas taken out, the characters as they are.
 
+import { PropertyType } from '@gltf-transform/core';
+import { prune } from '@gltf-transform/functions';
+
 import { compressedGlb } from './gltf.mjs';
 
 /** Every prop taken from the dungeon pack. What of each is solid is content: content/pieces/. */
@@ -30,6 +33,80 @@ export async function prop(io, bytes) {
   return { atlas, glb: await compressedGlb(io, document) };
 }
 
+/**
+ * Gives a mesh a second set of UVs, for a texture that repeats all over a character. The set in the
+ * file only picks a colour. Each face is seen along the axis that it faces most, in units of the
+ * file, so a point shared by faces that lie along different axes becomes one point for each.
+ */
+function wrap(document, primitive) {
+  const positions = primitive.getAttribute('POSITION');
+  const corners = primitive.getIndices().getArray();
+  const [found, points, uvs, indices] = [new Map(), [], [], []];
+  for (let i = 0; i < corners.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((j) => positions.getElement(corners[i + j], []));
+    const [u, v] = [b, c].map((to) => to.map((x, axis) => x - a[axis]));
+    const facing = [0, 1, 2].map((x) =>
+      Math.abs(u[(x + 1) % 3] * v[(x + 2) % 3] - u[(x + 2) % 3] * v[(x + 1) % 3]),
+    );
+    const axis = facing.indexOf(Math.max(...facing));
+    [a, b, c].forEach((at, j) => {
+      const key = `${corners[i + j]} ${axis}`;
+      if (!found.has(key)) {
+        found.set(key, points.length);
+        points.push(corners[i + j]);
+        uvs.push(at[axis === 0 ? 2 : 0], at[axis === 1 ? 2 : 1]);
+      }
+      indices.push(found.get(key));
+    });
+  }
+  for (const name of primitive.listSemantics()) {
+    const from = primitive.getAttribute(name);
+    const values = new (from.getArray().constructor)(points.length * from.getElementSize());
+    const to = from.clone().setArray(values);
+    points.forEach((point, i) => to.setElement(i, from.getElement(point, [])));
+    primitive.setAttribute(name, to);
+  }
+  primitive.setAttribute('TEXCOORD_1', accessor(document, 'VEC2', new Float32Array(uvs)));
+  primitive.setIndices(accessor(document, 'SCALAR', new Uint16Array(indices)));
+}
+
+const accessor = (document, type, values) =>
+  document
+    .createAccessor()
+    .setType(type)
+    .setArray(values)
+    .setBuffer(document.getRoot().listBuffers()[0]);
+
+/** The row of the palette that no file uses, for the legs. */
+const FREE_ROW = 3;
+
+/**
+ * Gives the plates of the legs a field of their own, in the same column. In the file they share that
+ * of the helmet, and a pale helmet that shows from above would come with pale boots.
+ */
+function ownLegs(document) {
+  for (const node of document.getRoot().listNodes()) {
+    if (!/^Knight_Leg/.test(node.getName())) continue;
+    for (const primitive of node.getMesh().listPrimitives()) {
+      const uvs = primitive.getAttribute('TEXCOORD_0');
+      for (let i = 0; i < uvs.getCount(); i++) {
+        const [u, v] = uvs.getElement(i, []);
+        if (Math.floor(u * 8) === 3 && Math.floor(v * 4) === 0) {
+          uvs.setElement(i, [u, v + FREE_ROW / 4]);
+        }
+      }
+    }
+  }
+}
+
+/** A character with everything that its file has, and UVs for the dirt that the game lays on it. */
 export async function character(io, bytes) {
-  return compressedGlb(io, await io.readBinary(new Uint8Array(bytes)));
+  const document = await io.readBinary(new Uint8Array(bytes));
+  // Two nodes may show one mesh.
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) wrap(document, primitive);
+  }
+  ownLegs(document);
+  await document.transform(prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true }));
+  return compressedGlb(io, document);
 }

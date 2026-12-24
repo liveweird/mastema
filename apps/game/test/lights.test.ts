@@ -169,6 +169,14 @@ describe('copyLight', () => {
     expect(scatter('fungus')).toBe(0);
     expect(scatter('rune')).toBe(0);
   });
+
+  it('lights less of the fog with a torch that somebody carries, which would hide him', () => {
+    const to = drawn();
+    copyLight({ ...simLight(1), carriedBy: 0 }, ORIGIN, to);
+
+    expect(to.light.volumetricScattering).toBeGreaterThan(0);
+    expect(to.light.volumetricScattering).toBeLessThan(0.5);
+  });
 });
 
 describe('the kind of engine light', () => {

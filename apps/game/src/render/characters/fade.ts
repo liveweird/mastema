@@ -2,9 +2,10 @@
 // turning into glass, so nothing has to be sorted, and what is left is lit as before.
 import * as pc from 'playcanvas';
 
-/** Lets a material be drawn in part. */
+/** Lets a material be drawn in part. The shadow of what has it loses as much. */
 export function ditherable(material: pc.StandardMaterial): pc.StandardMaterial {
   material.opacityDither = pc.DITHER_BAYER8;
+  material.opacityShadowDither = pc.DITHER_BAYER8;
   material.update();
   return material;
 }

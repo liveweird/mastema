@@ -1,6 +1,6 @@
 // The looks of the characters against the models that they name. A clip time is a number in
 // content/looks: these tests hold that it shows what it is there for.
-import type { Look, Part, Stride } from '../contracts/src/index.ts';
+import type { Held, Look, Part, Shape, Stride } from '../contracts/src/index.ts';
 import { areaOf, TICKS_PER_SECOND, type SimCharacter } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
@@ -15,11 +15,17 @@ import { buildBones, readSkeleton, type Skeleton, type Vector } from './skeleton
 
 const looks = Object.values(LOOKS);
 
-/** The points that a blow is judged by, in the units of the file, from the node that is held. */
-const TIPS: Record<string, Vector> = {
-  '1H_Sword': [0, 1.41, 0],
-  Knife: [0, 0.98, 0],
-};
+/** The point that a blow is judged by, in the units of the file, from the node that is held. */
+function tipOf({ node, shapes }: Held): Vector {
+  // Its bounds say how far the mesh of a node reaches. A shape says so itself.
+  if (shapes.length === 0) throw new Error(`Nobody measured '${node}'`);
+  const tips = shapes.flatMap(({ at, turn, rings }) =>
+    turn.x === 0 && turn.z === 0
+      ? rings.map(({ up, x, z }): Vector => [at.x + x, at.y + up, at.z + z])
+      : [],
+  );
+  return tips.reduce((highest, tip) => (tip[1] > highest[1] ? tip : highest));
+}
 
 const FREE: Posed = {
   kind: 'free',
@@ -52,6 +58,36 @@ const stridesOf = ({ clips: { sneak, walk, run, left, right } }: Look): Stride[]
   left,
   right,
 ];
+
+const shapesOf = ({ attached, weapon, shield }: Look): Shape[] => [
+  ...attached.flatMap(({ shapes }) => shapes),
+  ...weapon.shapes,
+  ...(shield?.shapes ?? []),
+];
+
+/** The highest point of the head or of what it wears, in units of the file, without what is mirrored. */
+function topOf(bones: pc.Entity, look: Look, model: Skeleton): number {
+  const head = bones.findByName('head');
+  const tops = look.attached.flatMap(({ bone, shapes }) =>
+    shapes.flatMap(({ at, turn, mirrored, rings }) => {
+      if (mirrored) return [];
+      const turned = new pc.Quat().setFromEulerAngles(turn.x, turn.y, turn.z);
+      return rings.map(({ up, x, z }) => {
+        const point = turned.transformVector(new pc.Vec3(x, up, z));
+        point.add(new pc.Vec3(at.x, at.y, at.z));
+        return bones.findByName(bone)?.getWorldTransform().transformPoint(point).y ?? 0;
+      });
+    }),
+  );
+  for (const name of look.gear) {
+    const node = bones.findByName(name);
+    if (!node || node.parent !== head) continue;
+    for (const point of model.points(name)) {
+      tops.push(node.getWorldTransform().transformPoint(new pc.Vec3(...point)).y);
+    }
+  }
+  return Math.max(...tops);
+}
 
 const PRACTICE = entry(ROOMS, 'practice');
 const fighters = createDuel({
@@ -120,13 +156,21 @@ describe.each(looks)('the look of $id', (look) => {
 
   // A field that is left out would be white.
   it('gives a colour to every field of the palette that is seen, and to no other', () => {
-    const used = model.fields(
-      (node) => node.getSkin() !== null || look.gear.includes(node.getName()),
+    const used = model.fields((node) =>
+      node.getSkin() === null
+        ? look.gear.includes(node.getName())
+        : !look.without.includes(node.getName()),
     );
     for (const [i, item] of [look.weapon, look.shield].entries()) {
-      const fields = heldFrom[i]?.fields((node) => node.getName() === item?.node);
+      if (!item || item.shapes.length > 0) continue;
+      const fields = heldFrom[i]?.fields((node) => node.getName() === item.node);
       for (const field of fields ?? []) used.add(field);
     }
+    const painted = new Set(shapesOf(look).map(({ what }) => what));
+    for (const { what, column, row } of look.palette) {
+      if (painted.has(what)) used.add(`${String(column)},${String(row)}`);
+    }
+    expect(look.palette.map(({ what }) => what)).toEqual(expect.arrayContaining([...painted]));
 
     expect(
       look.palette.map(({ column, row }) => `${String(column)},${String(row)}`).sort(),
@@ -139,14 +183,23 @@ describe.each(looks)('the look of $id', (look) => {
     for (const { clip } of clips) expect(model.resizes(clip), clip).toBeLessThan(0.01);
   });
 
+  // Longer legs go further in a step, so it is the reshaped body that walks here.
   it('knows how far and which way each stride goes', () => {
-    for (const { clip, seconds, metres, towards } of stridesOf(look)) {
+    for (const stride of stridesOf(look)) {
+      const { clip, seconds, metres, towards } = stride;
       const samples = 400;
-      const tick = seconds / samples;
-      const steps = ['toes.l', 'toes.r'].flatMap((toes) =>
-        Array.from({ length: samples }, (_, i) => {
-          const [from, to] = [model.at(clip, i * tick, toes), model.at(clip, (i + 1) * tick, toes)];
-          return { height: from[1], x: to[0] - from[0], z: to[2] - from[2] };
+      const places = Array.from({ length: samples + 1 }, (_, i) => {
+        const gait = { stride, time: (i / samples) * seconds, twist: 0 };
+        rig.pose(shownOf(look, FREE, gait, createShown()), gait, false);
+        return ['toes.l', 'toes.r'].map((toes) => {
+          const { x, y, z } = bones.findByName(toes)?.getPosition() ?? pc.Vec3.ZERO;
+          return { x, y, z };
+        });
+      });
+      const steps = places.slice(1).flatMap((feet, i) =>
+        feet.flatMap((to, foot) => {
+          const from = places[i]?.[foot];
+          return from ? [{ height: from.y, x: to.x - from.x, z: to.z - from.z }] : [];
         }),
       );
       // A foot stands while it is as low as it gets. The body goes the other way from it.
@@ -156,10 +209,28 @@ describe.each(looks)('the look of $id', (look) => {
         -standing.reduce((sum, each) => sum + each[axis], 0) / standing.length;
       const [x, z] = [mean('x') * samples, mean('z') * samples];
       const went = Math.hypot(x, z);
-      expect(Math.abs(went - metres) / went, `${clip} goes ${String(went)}`).toBeLessThan(0.1);
+      expect.soft(Math.abs(went - metres) / went, `${clip} goes ${String(went)}`).toBeLessThan(0.1);
       const angle = (Math.atan2(x, z) * 180) / Math.PI;
       expect(Math.abs(angle - towards), `${clip} goes to ${String(angle)}`).toBeLessThan(6);
     }
+  });
+
+  it('has rings that go up, or a shape would be seen from inside', () => {
+    for (const { what, rings } of shapesOf(look)) {
+      const heights = rings.map(({ up }) => up);
+      expect(heights.length, what).toBeGreaterThan(1);
+      expect(heights, what).toEqual(heights.toSorted((a, b) => a - b));
+    }
+  });
+
+  // The simulation counts its body to this height. Ears may stand higher, as a crest would.
+  it('is as tall as its body when it stands', () => {
+    const body = fighters.find(({ stats }) => stats.id === look.id);
+    const stands = { stride: null, time: 0, twist: 0 };
+    rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
+    const top = topOf(bones, look, model) * look.scale;
+
+    expect(Math.abs(top - (body?.stats.height ?? 0)), `${String(top)} m`).toBeLessThan(0.05);
   });
 
   describe.each(look.strikes)('$skill', (strike) => {
@@ -178,9 +249,9 @@ describe.each(looks)('the look of $id', (look) => {
       );
       const shield = strike.skill === 'shield-bash' ? look.shield : null;
       const held = shield ?? look.weapon;
-      const tip = shield ? ([0, 0, 0] as Vector) : TIPS[held.node];
+      const tip = shield ? ([0, 0, 0] as Vector) : tipOf(held);
       const node = bones.findByName(held.node);
-      if (!tip || !node) throw new Error(`Nobody measured '${held.node}'`);
+      if (!node) throw new Error(`There is no '${held.node}'`);
       const at = new pc.Vec3(...tip).mulScalar(held.size);
       const { x, y, z } = node.getWorldTransform().transformPoint(at).mulScalar(look.scale);
       return [x, y, z];

@@ -7,9 +7,14 @@ import type { SolidBox } from '../world/pieces';
 
 /** Clear of the engine's own layers. */
 const PROXIES = 100;
+/** What casts the shadows of the characters, and of those among them who carry a light. */
+export const FIGURES = 101;
+export const CARRIERS = 102;
 
-/** The layers that a light shines on. The camera sees all but the one of the proxies. */
-export const LIT_LAYERS = [pc.LAYERID_WORLD, PROXIES];
+/** The layers that a light shines on. The camera sees only the first: the others cast shadows. */
+export const LIT_LAYERS = [pc.LAYERID_WORLD, PROXIES, FIGURES, CARRIERS];
+/** Those of a light that is carried: its carrier would black out half of the room. */
+export const CARRIED_LAYERS = LIT_LAYERS.filter((layer) => layer !== CARRIERS);
 
 /**
  * How deep the core of a box lies, in metres: deeper than the joints between its stones. What
@@ -59,11 +64,17 @@ export function proxyGeometry(
 }
 
 /**
- * Adds a proxy for each box that is not drawn as stone, for those cast their own shadows. Call it
- * before the first light is made.
+ * Adds a proxy for each box that is not drawn as stone, for those cast their own shadows, and the
+ * layers of all that only casts. Call it before the first light is made.
  */
 export function addShadowProxies(app: pc.AppBase, boxes: readonly SolidBox[]): void {
-  app.scene.layers.push(new pc.Layer({ id: PROXIES, name: 'Shadow proxies' }));
+  for (const [id, name] of [
+    [PROXIES, 'Shadow proxies'],
+    [FIGURES, 'Shadows of characters'],
+    [CARRIERS, 'Shadows of those who carry a light'],
+  ] as const) {
+    app.scene.layers.push(new pc.Layer({ id, name }));
+  }
   const material = new pc.StandardMaterial();
   material.cull = pc.CULLFACE_FRONT;
   material.update();
@@ -85,10 +96,11 @@ export function addShadowProxies(app: pc.AppBase, boxes: readonly SolidBox[]): v
   }
 }
 
-/** The bounds of everything that the lights of the scene take shadows from now. */
+/** The bounds of everything in the room that its lights take shadows from now, without characters. */
 export function castingBoxes({ root, scene }: pc.AppBase): Box[] {
   const layers = new Set(root.findComponents('light').flatMap((light) => light.layers));
   return [...layers]
+    .filter((id) => id !== FIGURES && id !== CARRIERS)
     .flatMap((id) => scene.layers.getLayerById(id)?.shadowCasters ?? [])
     .filter(({ castShadows, visible }) => castShadows && visible)
     .map(({ aabb: { center, halfExtents } }) => ({

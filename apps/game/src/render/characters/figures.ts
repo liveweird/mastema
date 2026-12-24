@@ -21,6 +21,12 @@ export interface Figure {
   readonly glowing: readonly Glowing[];
   /** Eyes that glint in the dark. */
   readonly eyes: Eyes | null;
+  /** Lifts it off the floor behind it by the light level where it stands. Shapes need none. */
+  readonly lift?: (level: number) => void;
+  /** Keeps the torch in its hand, or leaves it at its light. */
+  readonly holdTorch?: ((held: boolean) => void) | undefined;
+  /** Follows the exposure of the room, when that has changed. */
+  readonly retune?: () => void;
   /** Holds itself as its character does, `part` of the way through the last tick. */
   readonly hold: (doing: Posed, stance: Stance, part: number) => void;
 }
@@ -29,6 +35,8 @@ export interface Figure {
 export interface CharacterView {
   /** Brings the figures up to the fight, `part` of the way through its last tick. */
   readonly draw: (part: number) => void;
+  /** Call it when the exposure of the room has changed. */
+  readonly retune: () => void;
   /** How much of a figure is drawn, from 0 to 1, as the engine has it. */
   readonly drawn: (id: number) => number;
   /** Where a figure is drawn, as the engine has it, or `null` for one of which nothing is. */
@@ -54,11 +62,15 @@ export function followFigures(
     if (id !== view.player) materials.forEach(ditherable);
   });
 
-  const drawEyes = (eyes: Eyes, height: number, dead: boolean): void => {
+  /** Lights a figure as the simulation counts the light on it. */
+  const drawLight = ({ eyes, lift }: Figure, height: number, dead: boolean): void => {
+    if (!eyes && !lift) return;
     middle.x = pose.x;
     middle.y = pose.y + height / 2;
     middle.z = pose.z;
-    glint(eyes, dead ? 0 : eyeGlint(lightLevelAt(duel.sim, middle)));
+    const level = lightLevelAt(duel.sim, middle);
+    lift?.(level);
+    if (eyes) glint(eyes, dead ? 0 : eyeGlint(level));
   };
 
   // The engine builds what it needs to draw a figure when it first does, which takes a few frames'
@@ -78,7 +90,10 @@ export function followFigures(
         if (!figure || !stats) continue;
         const share = view.share(id, part);
         figure.root.enabled = share > 0 || warm;
-        if (!figure.root.enabled) continue;
+        if (!figure.root.enabled) {
+          figure.holdTorch?.(false);
+          continue;
+        }
         if (id !== view.player) {
           for (let i = 0; i < figure.materials.length; i++) {
             const material = figure.materials[i];
@@ -93,9 +108,14 @@ export function followFigures(
         const doing = read(id, at);
         stanceOf(stats, doing, stance);
         figure.hold(doing, stance, at);
+        // The light of one who is seen no more goes on without the hand.
+        figure.holdTorch?.(share > 0 && view.live(id) && doing.kind !== 'dead');
         light(figure.glowing, stance);
-        if (figure.eyes) drawEyes(figure.eyes, stats.height, doing.kind === 'dead');
+        drawLight(figure, stats.height, doing.kind === 'dead');
       }
+    },
+    retune: () => {
+      for (const figure of figures) figure.retune?.();
     },
     drawn: (id) => {
       const figure = figures[id];

@@ -19,9 +19,21 @@ export interface Look {
    */
   scale: number;
   /**
-   * The size of its head, as a share of what the file has.
+   * The bones that differ from those of the file, so that one skeleton with its clips serves bodies of any build. A bone is named once.
    */
-  head: number;
+  bones: Bone[];
+  /**
+   * How high its hips are above the floor when it lies dead, in metres, so that its back is on the floor.
+   */
+  rests: number;
+  /**
+   * The parts of the body in the file that are left out.
+   */
+  without: string[];
+  /**
+   * Simple shapes that hang on the bones: ears, a hump, rags. A bone is named once.
+   */
+  attached: Attached[];
   /**
    * Two eyes that glint in the dark, or null for one whose eyes do not. Lengths are in units of the file, from the bone of the head, which faces along z.
    */
@@ -38,6 +50,10 @@ export interface Look {
    * What the left hand holds, or null.
    */
   shield: Held | null;
+  /**
+   * Where it holds the torch that it carries, or null for one who never does. The light itself is where the simulation has it.
+   */
+  torch: Grip | null;
   /**
    * The colours of the model. They take the place of the texture in the file, which is 8 fields wide and 4 high.
    *
@@ -129,6 +145,117 @@ export interface Look {
    */
   strikes: [Strike, ...Strike[]];
 }
+export interface Bone {
+  /**
+   * The bone, as the file names it.
+   */
+  bone: string;
+  /**
+   * The size of the bone and of all that hangs on it, as a share of what it would be.
+   */
+  scale: number;
+  /**
+   * How far it is from the bone it hangs on, as a share of what the file has. That makes the limb between them longer and no thicker. 1 for the root and the hips, which the clips move.
+   */
+  length: number;
+  /**
+   * How far it bows ahead of where a clip has it, about its own side, in degrees. 0 for the root, the hips and the legs, which a walk moves.
+   */
+  lean: number;
+}
+export interface Attached {
+  /**
+   * The bone that they move with, as the file names it.
+   */
+  bone: string;
+  /**
+   * Lengths are in units of the file, from the bone, along its own axes.
+   */
+  shapes: Shape[];
+}
+/**
+ * A closed skin drawn over rings, one above the other, each an ellipse with so many corners. A flat one is a blade, an ear or a rag.
+ */
+export interface Shape {
+  /**
+   * The field of the palette that colours it, by its name. It runs from the last ring to the first.
+   */
+  what: string;
+  /**
+   * Where the height 0 of its rings is.
+   */
+  at: Point;
+  /**
+   * How it is turned there: about x, then y, then z.
+   */
+  turn: Turn;
+  /**
+   * Whether there is a second one on the other side, with x the other way.
+   */
+  mirrored: boolean;
+  /**
+   * How many corners a ring has. With 4 they lie on its two axes, which gives a blade its ridge.
+   */
+  sides: number;
+  /**
+   * Whether each face is flat, or all are shaded as one round skin.
+   */
+  sharp: boolean;
+  /**
+   * From the lowest to the highest, two or more.
+   */
+  rings: Ring[];
+}
+export interface Point {
+  /**
+   * Along x, in units of the file.
+   */
+  x: number;
+  /**
+   * Along y, in units of the file.
+   */
+  y: number;
+  /**
+   * Along z, in units of the file.
+   */
+  z: number;
+}
+export interface Turn {
+  /**
+   * About x, in degrees.
+   */
+  x: number;
+  /**
+   * About y, in degrees.
+   */
+  y: number;
+  /**
+   * About z, in degrees.
+   */
+  z: number;
+}
+export interface Ring {
+  /**
+   * How high it is.
+   */
+  up: number;
+  /**
+   * Its middle along x.
+   */
+  x: number;
+  /**
+   * Its middle along z.
+   */
+  z: number;
+  /**
+   * How wide it is along x; 0 with a depth of 0 is a point.
+   */
+  wide: number;
+  /**
+   * How deep it is along z.
+   */
+  deep: number;
+}
 export interface Eyes {
   /**
    * From the middle of one to the middle of the other.
@@ -171,13 +298,31 @@ export interface Held {
    * How bright its colours are, as a share of those in the palette.
    */
   brightness: number;
+  /**
+   * What is drawn in place of the mesh of the node, about its origin and in units of the file; none to draw that mesh.
+   */
+  shapes: Shape[];
+}
+export interface Grip {
+  /**
+   * The bone that it moves with, as the file names it.
+   */
+  bone: string;
+  /**
+   * The hand that is closed round it, from the bone.
+   */
+  at: Point;
+  /**
+   * How far the flame is above that hand, in metres.
+   */
+  above: number;
 }
 /**
  * One field of the palette. Its colour runs from the top to the bottom.
  */
 export interface Field {
   /**
-   * What it colours, for the reader.
+   * What it colours, for the reader and for the shapes that take their colour from it.
    */
   what: string;
   /**
@@ -202,6 +347,14 @@ export interface Field {
    * @maxItems 3
    */
   bottom: [number, number, number];
+  /**
+   * How much it shines as metal does: 0 for cloth, leather and skin.
+   */
+  metal: number;
+  /**
+   * How rough it is: 0 is a mirror, 1 is dull.
+   */
+  rough: number;
 }
 /**
  * A clip that goes round and round.
@@ -229,7 +382,7 @@ export interface Stride {
    */
   seconds: number;
   /**
-   * How far one round carries the body before the model is scaled, in metres, so that a foot on the floor does not slide.
+   * How far one round carries the body as it is built, before the model is scaled, in metres, so that a foot on the floor does not slide.
    */
   metres: number;
   /**

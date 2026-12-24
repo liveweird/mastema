@@ -21,6 +21,12 @@ const SCATTER: Readonly<Record<LightSource['drawnAs'], number>> = {
   rune: 0,
 };
 
+/**
+ * What a carried torch scatters of that. Its cloud hangs right before whoever carries it, and would
+ * wash him out.
+ */
+const SCATTER_CARRIED = 0.2;
+
 /** Undoes the curve of an sRGB screen, as PlayCanvas does for a light's colour (`core/math/color.js`). */
 function linear(value: number): number {
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -152,7 +158,7 @@ export function copyLight(
   { place, light }: DrawnLight,
   shadow = 1,
 ): void {
-  const { source, brightness, cone } = from;
+  const { source, brightness, cone, carriedBy } = from;
   place.setLocalPosition(at.x, at.y, at.z);
   colour.r = source.colour[0];
   colour.g = source.colour[1];
@@ -163,7 +169,7 @@ export function copyLight(
   // The engine draws the shadow of every light with this flag, even of one that is out.
   light.castShadows = source.castsShadows && shadow > 0;
   light.shadowIntensity = shadow;
-  light.volumetricScattering = SCATTER[source.drawnAs];
+  light.volumetricScattering = SCATTER[source.drawnAs] * (carriedBy === null ? 1 : SCATTER_CARRIED);
   if (cone !== null && source.shape.kind === 'cone') {
     axis.set(cone.axis.x, cone.axis.y, cone.axis.z);
     place.setLocalRotation(turn.setFromDirections(DOWN, axis));

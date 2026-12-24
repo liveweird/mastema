@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { PALETTE_SIZE, paintPalette } from '../src/render/characters/palette';
+import {
+  fieldAt,
+  paintGlow,
+  PALETTE_SIZE,
+  paintPalette,
+  paintSurfaces,
+} from '../src/render/characters/palette';
 
 const { width, height } = PALETTE_SIZE;
 const plate = {
@@ -9,6 +15,8 @@ const plate = {
   row: 1,
   top: [1, 0.5, 0] as [number, number, number],
   bottom: [0, 0.5, 1] as [number, number, number],
+  metal: 0.6,
+  rough: 0.25,
 };
 
 describe('the palette of a model', () => {
@@ -34,5 +42,54 @@ describe('the palette of a model', () => {
     ] as const) {
       expect(at(u / 8, v / 4)).toEqual([255, 255, 255, 255]);
     }
+  });
+});
+
+describe('the glow of a model', () => {
+  const dull: typeof plate = { ...plate, top: [0.2, 0.1, 0.1], bottom: [0.1, 0.05, 0.05] };
+  const pale: typeof plate = { ...plate, top: [0.9, 0.9, 1], bottom: [0.8, 0.8, 0.9] };
+  const at = (field: typeof plate): number[] => {
+    const [u, v] = fieldAt(field, 0);
+    const start = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
+    return [...paintGlow([field]).subarray(start, start + 3)];
+  };
+
+  it('is that of a dull colour, and no brighter for a pale one', () => {
+    expect(at(dull)).toEqual([...paintPalette([dull]).subarray(...pixelsOf(dull))]);
+    expect(Math.max(...at(pale))).toBeLessThan(100);
+    expect(Math.min(...at(pale))).toBeGreaterThan(75);
+  });
+});
+
+/** Where the bytes of the top of a field are. */
+function pixelsOf(field: typeof plate): [number, number] {
+  const [u, v] = fieldAt(field, 0);
+  const start = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
+  return [start, start + 3];
+}
+
+describe('the surfaces of a model', () => {
+  const pixels = paintSurfaces([plate]);
+  const at = (u: number, v: number): number[] => {
+    const start = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
+    return [...pixels.subarray(start, start + 4)];
+  };
+
+  it('are as smooth and as metal as the field says, all over it', () => {
+    for (const down of [0, 0.5, 1]) {
+      expect(at(...fieldAt(plate, down)).slice(1, 3)).toEqual([191, 153]);
+    }
+  });
+});
+
+describe('the place of a field', () => {
+  it('has the colour of its top, and further down that of its bottom', () => {
+    const pixels = paintPalette([plate]);
+    const red = (down: number): number => {
+      const [u, v] = fieldAt(plate, down);
+      return pixels[(Math.floor(v * height) * width + Math.floor(u * width)) * 4] ?? 0;
+    };
+    expect(red(0)).toBeGreaterThan(230);
+    expect(red(1)).toBeLessThan(25);
   });
 });

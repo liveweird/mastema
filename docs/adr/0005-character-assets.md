@@ -64,3 +64,14 @@ If the user finds this too cute, the next step is another set of models. Colours
 
 - Each file carries all 76 clips and a texture that nobody uses. Cutting them out in `make assets` would shorten the download.
 - A new skill needs a clip and its four times in the look of whoever has it. A test says so.
+
+## Slice 9 of M2: the same models, built anew
+
+The proportions are mended after all, by data: the same two files and the same 76 clips.
+
+- A look scales, stretches and leans single bones, leaves parts of the file out, and hangs simple shapes on the bones. The goblin has a skull, ears, a nose and a jagged blade of its own, and no hood.
+- The Warrior has longer arms and legs and a smaller head. His fast run is `Running_B`, as his walk is: with longer legs, `Running_A` covers over 7 m in a round.
+- The files gained a second set of texture coordinates in `make assets`, for the dirt. The palette still gives the colours.
+- The shadows of the characters cost no more than the measurements scatter: 6.2 ms a frame with them and 6.1 ms without in the catacomb, 2.8 ms either way in the practice room (Chrome, 2560x1440, no frame limit, six runs of 3 s each, other work on the machine). In the catacomb only the Warrior cast one.
+- Feet: at a walk and a run the standing foot keeps its place on the floor to within a tenth of the way covered. Sneaking slides by about a third, for the knees bend and the strides do not grow shorter with it.
+- What stays wrong: the hands and trunks are still broad, and the faces are plain up close. The walk is a slow run, for one round of the walking clips covers about 1.2 m, and at 3 m/s the legs would whirl.

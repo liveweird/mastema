@@ -10,7 +10,7 @@ export type {
   PlainMaterial,
   TexturedMaterial,
 } from './generated/material';
-export type { Field, Held, Look, Part, Stride, Strike } from './generated/look';
+export type { Field, Grip, Held, Look, Part, Ring, Shape, Stride, Strike } from './generated/look';
 export type { DummyPersonality, Personality, UtilityPersonality } from './generated/personality';
 export type { Piece, PieceBox } from './generated/piece';
 export type { Room, RoomBox, RoomLight, RoomPiece, Spawn } from './generated/room';

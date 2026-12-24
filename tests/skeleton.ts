@@ -154,6 +154,16 @@ export async function readSkeleton(model: string) {
         .flatMap((channel) => Array.from(channel.getSampler()?.getOutput()?.getArray() ?? []));
       return Math.max(0, ...sizes.map((size) => Math.abs(size - 1)));
     },
+    /** Every point of the mesh of a node, in its own space. */
+    points(name: string): Vector[] {
+      return (nodeOf(name).getMesh()?.listPrimitives() ?? []).flatMap((primitive) => {
+        const points = primitive.getAttribute('POSITION');
+        return Array.from(
+          { length: points?.getCount() ?? 0 },
+          (_, i): Vector => points?.getElement<Vector>(i, [0, 0, 0]) ?? [0, 0, 0],
+        );
+      });
+    },
     /** The fields of the palette that the meshes shown use, as `column,row`. */
     fields(shown: (node: Node) => boolean): Set<string> {
       const used = new Set<string>();

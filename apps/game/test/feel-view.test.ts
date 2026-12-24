@@ -30,6 +30,17 @@ describe('the flash', () => {
     expect([material.emissive.r, material.emissive.g, material.emissive.b]).toEqual([0, 1, 0]);
     expect(material.emissiveIntensity).toBe(7);
   });
+
+  it('takes the shadow of a figure with it as far as the figure is gone', () => {
+    const mesh = { material: null as pc.Material | null };
+    const figure = { findComponents: () => [{ meshInstances: [mesh] }] };
+    const app = { root: { findByTag: () => [figure] } } as unknown as pc.AppBase;
+    createFlashView(app, entry(FEEL, 'standard').flash)(0, true, 0.25);
+
+    const material = mesh.material as unknown as pc.StandardMaterial;
+    expect(material.alphaDither).toBe(0.25);
+    expect(material.opacityShadowDither).toBe(pc.DITHER_BAYER8);
+  });
 });
 
 describe('the sparks', () => {
