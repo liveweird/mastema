@@ -3,17 +3,28 @@ import type * as pc from 'playcanvas';
 
 import type { Duel } from '../../duel';
 import type { Options } from '../../options';
+import type { PlayerView } from '../view';
+import { type CharacterView, followFigures } from './figures';
 import { buildModels } from './models';
 import { buildShapes } from './shapes';
 
-/** Brings the figures up to the fight, `part` of the way through its last tick. */
-export type CharacterView = (part: number) => void;
+export type { CharacterView } from './figures';
+
+/** What the figures are built for. */
+export interface Fight {
+  readonly app: pc.AppBase;
+  readonly duel: Duel;
+  /** What of each character shows. */
+  readonly view: PlayerView;
+  /** How much a figure that is not the player's gives off (`view.glow` in content/feel). */
+  readonly glow: number;
+}
 
 /** Builds a figure for each character of the fight. */
-export function buildCharacters(
-  app: pc.AppBase,
-  duel: Duel,
+export async function buildCharacters(
+  fight: Fight,
   figures: Options['figures'],
-): CharacterView | Promise<CharacterView> {
-  return figures === 'models' ? buildModels(app, duel) : buildShapes(app, duel);
+): Promise<CharacterView> {
+  const built = figures === 'models' ? await buildModels(fight) : buildShapes(fight);
+  return followFigures(fight.app, fight.duel, fight.view, built);
 }

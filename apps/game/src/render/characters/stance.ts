@@ -22,6 +22,8 @@ export interface Posed {
   part: number;
   /** Whether it is the player's own figure: some things show on no other. */
   own: boolean;
+  /** Whether it goes low: free or with its guard up, at the pace of a sneak. */
+  sneaking: boolean;
   /** Whether a hit on its guard would be parried. */
   parrying: boolean;
   /** Whether no hit lands on it, as it dodges. */

@@ -1,12 +1,15 @@
 // The markings on the floor, drawn from `attackOf().area`: the very shape that the hit test reads.
-// The player's own is clear. An enemy's is faint, and as bright as the light where it lies.
+// The player's own is clear. An enemy's is faint, as bright as the light where it lies, and shows as
+// much as the enemy does.
 import type { Skill } from '@mastema/contracts';
-import { type Attack, attackOf, type SimCharacter } from '@mastema/sim';
+import type { SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { Duel } from '../../duel';
 import { yawDegrees } from '../characters/layout';
 import { meshOf, unlitMaterial } from '../flat';
+import type { PlayerView } from '../view';
+import { createAttackReader } from './attacks';
 import {
   fillGeometry,
   type FlatGeometry,
@@ -94,20 +97,16 @@ function show(group: Group, materials: Paint, look: MarkingLook): void {
   tint(materials.teeth, look.colour, look.teeth);
 }
 
-/** What one character's markings are made of, and what it was last asked to show. */
+/** What one character's markings are made of. */
 interface Marked {
-  readonly own: boolean;
   /** By the place of the skill. */
   readonly groups: Group[];
   readonly materials: Paint;
-  /** Room for `attackOf` to write into. */
-  attack?: Attack;
 }
 
-function addMarked(app: pc.AppBase, { control, skills }: SimCharacter): Marked {
+function addMarked(app: pc.AppBase, { skills }: SimCharacter): Marked {
   const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
   return {
-    own: control === 'player',
     groups: skills.map((skill) => addGroup(app, skill, materials)),
     materials,
   };
@@ -131,7 +130,11 @@ function reshape(app: pc.AppBase, { skills }: SimCharacter, { groups, materials 
  * the last tick, `part` of the way into the next. It runs every frame and allocates nothing that it
  * can avoid.
  */
-export function buildMarkings(app: pc.AppBase, duel: Duel): (part: number) => void {
+export function buildMarkings(
+  app: pc.AppBase,
+  duel: Duel,
+  view: PlayerView,
+): (part: number) => void {
   const marked = duel.sim.characters.map((character) => addMarked(app, character));
   const look = createLook();
   duel.listen({
@@ -143,16 +146,17 @@ export function buildMarkings(app: pc.AppBase, duel: Duel): (part: number) => vo
       }
     },
   });
+  const attackBy = createAttackReader(duel, view.live);
 
   /** Draws the marking of one character, if it attacks. Returns the place of its group, or -1. */
   const draw = (id: number, one: Marked, part: number): number => {
     const { sim } = duel;
-    const attack = attackOf(sim, id, one.attack);
+    const attack = attackBy(id);
     if (!attack) return -1;
-    one.attack = attack;
     const { area } = attack;
-    lookOf(sim, attack, one.own, part, look);
-    // In the dark, or once nothing more can be hit, there is nothing.
+    const at = view.live(id) ? part : 1;
+    lookOf(sim, attack, id === view.player, view.share(id, part), at, look);
+    // In the dark, out of sight, or once nothing more can be hit, there is nothing.
     if (look.rim <= 0 && look.fill <= 0) return -1;
     const skills = sim.characters[id]?.skills ?? [];
     for (let place = 0; place < skills.length; place++) {

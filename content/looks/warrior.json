@@ -3,6 +3,7 @@
   "model": "knight",
   "scale": 1.02,
   "head": 0.6,
+  "eyes": null,
   "gear": ["Knight_Helmet", "Knight_Cape"],
   "weapon": {
     "model": "knight",

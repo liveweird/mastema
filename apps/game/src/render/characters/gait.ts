@@ -69,11 +69,13 @@ interface Trace {
 
 /**
  * Follows every character of the fight. Returns a function that says how the legs of one go, `part`
- * of the way through the last tick. It gives the same object, filled again, on every call.
+ * of the way through the last tick. It gives the same object, filled again, on every call. The legs
+ * of one that is not `live` stay as they were.
  */
 export function createGaits(
   duel: Duel,
   looks: readonly Look[],
+  live: (id: number) => boolean,
 ): (id: number, part: number) => Gait {
   const ways = looks.map(waysOf);
   const start = (): Trace[] =>
@@ -98,6 +100,7 @@ export function createGaits(
     const dz = position.z - trace.z;
     trace.x = position.x;
     trace.z = position.z;
+    if (!live(id)) return;
     const moved = Math.hypot(dx, dz);
     if (moved < STILL) {
       trace.way = null;

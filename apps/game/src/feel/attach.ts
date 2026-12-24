@@ -6,6 +6,7 @@ import { createSoundEngine, listenForSound } from '../audio/engine';
 import { entry, FEEL, SENSES_RULES } from '../content';
 import type { Duel } from '../duel';
 import type { Listening } from '../input/input';
+import type { PlayerView } from '../render/view';
 import { createFeel } from './index';
 import { createHitPause, type HitPause } from './hit-pause';
 import { createSparkView } from './spark-view';
@@ -26,27 +27,28 @@ export interface AttachOptions {
   readonly app: pc.AppBase;
   readonly camera: pc.Entity;
   readonly duel: Duel;
-  /** The id of the player's character. */
-  readonly listener: number | undefined;
+  /** What of each character shows. The player's own is the one who listens. */
+  readonly view: PlayerView;
   /** The window: it gives the first key or click. */
   readonly keys: Listening;
 }
 
-export function attachFeel({ app, camera, duel, listener, keys }: AttachOptions): AttachedFeel {
+export function attachFeel({ app, camera, duel, view, keys }: AttachOptions): AttachedFeel {
   const numbers = entry(FEEL, 'standard');
   const pause = createHitPause();
   const player = createSoundEngine({ open: () => new AudioContext(), numbers: numbers.sound });
   listenForSound(keys, player);
   const feel = createFeel({
     duel,
-    listener,
+    listener: view.player,
     feel: numbers,
     noise: entry(SENSES_RULES, 'rules').noise,
     pause,
     player,
   });
   const flash = createFlashView(app, numbers.flash);
-  const sparks = createSparkView(app, camera, numbers.sparks, createSparks(duel, numbers.sparks));
+  const struck = createSparks(duel, numbers.sparks, view.share);
+  const sparks = createSparkView(app, camera, numbers.sparks, struck);
   const offset = { x: 0, z: 0 };
   return {
     pause,
@@ -57,7 +59,9 @@ export function attachFeel({ app, camera, duel, listener, keys }: AttachOptions)
       sparks.retune();
     },
     draw: (part) => {
-      for (let id = 0; id < duel.sim.characters.length; id++) flash(id, feel.flashing(id));
+      for (let id = 0; id < duel.sim.characters.length; id++) {
+        flash(id, feel.flashing(id), view.share(id, part));
+      }
       shakeCamera(camera, feel.shake(part, offset));
       sparks(part);
     },

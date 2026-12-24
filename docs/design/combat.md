@@ -131,22 +131,22 @@ A skill or a dodge is refused, and said to be, for one of these reasons.
 
 ## What the player sees
 
-The picture follows these rules and adds none (`apps/game/src/render`, `apps/game/src/hud`).
+The picture follows these rules and adds none (`apps/game/src/render`, `apps/game/src/hud`). Of an enemy he is shown only what his character [notices](senses.md#what-the-player-is-shown): its body, marking, bar and sparks come and go together.
 
 **Markings.** While an attack can still hit, its area lies on the floor, the very shape that the hit test reads. It fills from the attacker, or from the middle of a circle, as the windup runs, flashes while it can hit, and is gone in the recovery.
 
 - The player's own is clear anywhere: bone while it can be taken back, then hot iron with teeth once committed.
-- An enemy's is dried blood, and as strong as the light level half way along its cone, or in the middle of its circle. In the dark there is nothing. It does not change at commitment.
+- An enemy's is dried blood, and as strong as the light level half way along its cone, or in the middle of its circle. In the dark there is nothing, nor for an enemy he does not see. It does not change at commitment.
 
-**Bodies.** Each skill has a windup, a blow and a recovery that look unlike each other (`content/looks/` for models, `render/characters/stance.ts` for shapes), and so do a feint, a stagger and death. Neither shows commitment. The player's weapon gleams while it can hit; an enemy's never does, or it would show in the dark.
+**Bodies.** Each skill has a windup, a blow and a recovery that look unlike each other (`content/looks/` for models, `render/characters/stance.ts` for shapes), and so do a feint, a stagger and death. Neither shows commitment. The player's weapon gleams while it can hit; an enemy's never does, or it would tell when to parry.
 
 **Guard.** The shield comes up in front of the body, the Warrior's and the goblin's alike; the shapes tip it back, so that it shows from above. In the player's parry window it is thrust further out and glints pale gold. An enemy's guard looks the same in the window and after it: its parry is not announced.
 
 **Dodge.** The body leans and ducks the way it goes, and rises in the recovery. While no hit can land, the player's own figure turns pale and cold; an enemy's does not.
 
-**Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them.
+**Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them. A spark shows as much as the one who guards.
 
-**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees or hears it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Once the fight is over, the end screen says who won and offers the same seed again or a new one.
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Once the fight is over, the end screen says who won and offers the same seed again or a new one.
 
 ## Noise
 

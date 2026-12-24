@@ -79,7 +79,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
 - The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
 - A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
-- Only the player's own figure glows, gleams, glints or pales.
+- Only the player's own figure gleams, glints or pales. Every other has one faint glow (`view.glow`), the same on all its parts and at all times.
+- What shows of an enemy goes by the player's view (`render/view/`): ask it for `share`, `live` and `poseOf`, never `duel.poseBetween`. Create it before every other listener of the duel.
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
 - No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`.

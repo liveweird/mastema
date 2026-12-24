@@ -217,7 +217,7 @@ describe('what the hook says of the picture', () => {
   });
 
   it('is what the picture answers once it does', () => {
-    const shown = [{ id: 1, share: 0.5, mark: 'heard' }] as const;
+    const shown = [{ id: 1, share: 0.5, mark: 'heard', at: null }] as const;
     const hook = createDebugHook({ ...parts, reports: { shown: () => shown } });
 
     expect(hook.shown()).toEqual(shown);

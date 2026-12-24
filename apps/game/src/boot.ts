@@ -1,7 +1,7 @@
 import type { Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
-import { ATMOSPHERES, entry, PIECES, ROOMS } from './content';
+import { ATMOSPHERES, entry, FEEL, PIECES, ROOMS } from './content';
 import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { createReadout } from './debug/readout';
@@ -26,6 +26,8 @@ import { createGpu } from './render/device';
 import { createFrame, setUpLighting } from './render/frame';
 import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
+import { createPlayerView, type PlayerView } from './render/view';
+import { buildSight } from './render/view/sight';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
@@ -107,15 +109,16 @@ function restartsOf(
 
 /** The bars, the skill row and the end screen, in a room with a player and when they are wanted. */
 function createPlayerHud(
-  room: Room,
   { hud, width, height }: Options,
   duel: Duel,
   view: CameraView,
+  limited: PlayerView,
   restarts: Pick<HudOptions, 'restart' | 'refusal'>,
 ): (part: number) => void {
-  const player = playerOf(room);
+  const { player } = limited;
   if (!hud || player === undefined) return () => undefined;
-  return createHud({ duel, player, bindings: KEYS, aspect: width / height, view, ...restarts });
+  const aspect = width / height;
+  return createHud({ duel, player, bindings: KEYS, aspect, view, limited, ...restarts });
 }
 
 /** Shows the tick and the frame time while the game runs by itself. */
@@ -178,6 +181,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const restart = restartsOf(duel, (reason) => {
     refusal = reason;
   });
+  // Before all that asks it: it has to hear of a tick first.
+  const limited = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
 
   const setup = new pc.AppOptions();
   setup.graphicsDevice = gpu.device;
@@ -201,8 +206,10 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   const followLights = await buildRoom(app, room, duel);
   if (options.calibration) plainSurfaces(app.root);
-  const followCharacters = await buildCharacters(app, duel, options.figures);
-  const followAttacks = buildMarkings(app, duel);
+  const { glow } = entry(FEEL, 'standard').view;
+  const characters = await buildCharacters({ app, duel, view: limited, glow }, options.figures);
+  const followAttacks = buildMarkings(app, duel, limited);
+  const sight = buildSight(app, duel, limited, characters, options.off);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -214,7 +221,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const { view, follow: followCamera } = followPlayer(camera, room, duel);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
-  const feel = attachFeel({ app, camera, duel, listener: playerOf(room), keys: window });
+  const feel = attachFeel({ app, camera, duel, view: limited, keys: window });
 
   createFrame(app, camera.camera, atmosphere, options.off);
 
@@ -224,7 +231,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn += 1;
   });
 
-  const followHud = createPlayerHud(room, options, duel, view, {
+  const followHud = createPlayerHud(options, duel, view, limited, {
     restart,
     refusal: () => refusal,
   });
@@ -251,8 +258,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
   const draw = (part: number): void => {
     followLights(part);
-    followCharacters(part);
+    characters.draw(part);
     followAttacks(part);
+    sight.draw(part);
     followCamera(part);
     feel.draw(part);
     followHud(part);
@@ -300,6 +308,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     framesDrawn: () => framesDrawn,
     sounds: feel.sounds,
     camera: { view, aspect: options.width / options.height },
-    reports: { casting: () => castingBoxes(app) },
+    reports: { casting: () => castingBoxes(app), shown: sight.shown },
   });
 }

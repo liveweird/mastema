@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, type Duel } from '../src/duel';
+import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
 
 const room = entry(ROOMS, 'practice');
@@ -12,6 +12,7 @@ const world = new FakeWorld(boxesOf(room, PIECES));
 const WARRIOR = 0;
 const DUMMY = 1;
 
+const always = (): boolean => true;
 const newDuel = (): Duel => createDuel({ room, seed: 1, world });
 
 function run(duel: Duel, ticks: number, ...commands: Command[]): void {
@@ -38,7 +39,7 @@ const facing = (sim: Sim) => {
 describe('what a character is read to be doing', () => {
   it('is standing free at first, the player’s own and the enemy’s not', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
 
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', own: true });
     expect(read(DUMMY, 1)).toMatchObject({ kind: 'free', own: false });
@@ -46,7 +47,7 @@ describe('what a character is read to be doing', () => {
 
   it('tells how long the guard has been up, and whether it would parry', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     run(duel, 3, guard(true));
 
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'guard', elapsed: 2, parrying: true });
@@ -58,7 +59,7 @@ describe('what a character is read to be doing', () => {
 
   it('gives a dodge its lengths, and the time in which no hit lands', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     run(duel, 1, dodge);
 
     expect(read(WARRIOR, 1)).toMatchObject({
@@ -76,7 +77,7 @@ describe('what a character is read to be doing', () => {
 
   it('says that he dodges backwards when he stands', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     run(duel, 1, dodge);
 
     const posed = read(WARRIOR, 1);
@@ -86,7 +87,7 @@ describe('what a character is read to be doing', () => {
 
   it('says which side he dodges to, as his own body sees it', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     // He faces −x, so +z of the room is on his left.
     expect(facing(duel.sim).x).toBeCloseTo(-1, 6);
     run(duel, 1, walk(0, 1), dodge);
@@ -98,7 +99,7 @@ describe('what a character is read to be doing', () => {
 
   it('keeps the lengths of an attack, and the tick of a death', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     run(duel, 5, { kind: 'use', character: WARRIOR, skill: 'cleave' });
 
     expect(read(WARRIOR, 0.5)).toMatchObject({
@@ -116,14 +117,52 @@ describe('what a character is read to be doing', () => {
 
   it('fills the same object again, so that a frame allocates nothing', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
 
-    expect(read(WARRIOR, 1)).toBe(read(DUMMY, 1));
+    const posed = read(WARRIOR, 1);
+    run(duel, 5, dodge);
+
+    expect(read(WARRIOR, 0.5)).toBe(posed);
+    expect(read(DUMMY, 1)).not.toBe(posed);
+  });
+
+  it('says when he goes low: at the pace of a sneak, and not in a fight', () => {
+    const duel = newDuel();
+    const read = createPosedReader(duel, always);
+    run(duel, 1, { ...walk(0, 1), pace: 'sneak' } as Command);
+    expect(read(WARRIOR, 1).sneaking).toBe(true);
+    run(duel, 1, guard(true));
+    expect(read(WARRIOR, 1).sneaking).toBe(true);
+    run(duel, 20, guard(false));
+    run(duel, 1, { kind: 'use', character: WARRIOR, skill: 'cleave' });
+    expect(read(WARRIOR, 1).sneaking).toBe(false);
+  });
+
+  // What the dummy starts while nobody looks must not show on the body that fades.
+  it('keeps what it read last of one who is not to be seen', () => {
+    const duel = newDuel();
+    let seen = true;
+    const read = createPosedReader(duel, (id) => id === WARRIOR || seen);
+    run(duel, 119);
+    const { kind, tick } = read(DUMMY, 1);
+    expect(kind).toBe('free');
+    seen = false;
+    run(duel, 5);
+
+    expect(read(DUMMY, 1)).toMatchObject({ kind, tick });
+    expect(read(WARRIOR, 1).tick).toBe(duel.sim.tick);
+    seen = true;
+    run(duel, 1);
+    expect(read(DUMMY, 1)).toMatchObject({ kind: 'attack', tick: duel.sim.tick });
+
+    seen = false;
+    duel.restart();
+    expect(read(DUMMY, 1)).toMatchObject({ kind: 'free', tick: 0 });
   });
 
   it('tells how long ago a blow met the guard, and forgets it with the guard', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     const blocked = (): boolean => duel.sim.events.some((event) => event.kind === 'blocked');
     // He faces the dummy, which strikes from time to time. An old guard blocks and does not parry.
     run(duel, 1, guard(true));
@@ -140,7 +179,7 @@ describe('what a character is read to be doing', () => {
 
   it('begins a stagger afresh with each blow, and counts it to its end', () => {
     const duel = newDuel();
-    const read = createPosedReader(duel);
+    const read = createPosedReader(duel, always);
     const blow = (ticks: number) => {
       const [character] = duel.sim.characters;
       if (!character) throw new Error('There is no Warrior');
@@ -162,15 +201,18 @@ describe('what a character is read to be doing', () => {
     run(duel, 3);
     expect(read(WARRIOR, 1)).toMatchObject({ elapsed: 3, left: left - 3 });
 
-    const again = createPosedReader({
+    let told: DuelListener = {};
+    const later = {
       ...duel,
       get sim() {
         return duel.sim;
       },
-      listen: (listener) => {
-        listener.ticked?.({ ...duel.sim, events: [blow(left)] });
+      listen: (listener: DuelListener) => {
+        told = listener;
       },
-    });
+    };
+    const again = createPosedReader(later, always);
+    told.ticked?.({ ...duel.sim, events: [blow(left)] });
     expect(again(WARRIOR, 1)).toMatchObject({ kind: 'stagger', elapsed: 0, left: left - 3 });
   });
 });

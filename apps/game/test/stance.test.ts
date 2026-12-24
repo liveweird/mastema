@@ -28,6 +28,7 @@ const FREE: Posed = {
   fallen: 0,
   part: 1,
   own: true,
+  sneaking: false,
   parrying: false,
   invulnerable: false,
   alongX: 0,
@@ -104,7 +105,7 @@ describe('standing free', () => {
 
   it('is what the shapes are built as', () => {
     const rest = stanceOf(goblin, FREE, createStance());
-    const parts = partsOf(goblin, false);
+    const parts = partsOf(goblin, 0);
     const weapon = parts.find(({ name }) => name === 'weapon');
     const shield = parts.find(({ name }) => name === 'shield');
 

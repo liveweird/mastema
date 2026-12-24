@@ -1,4 +1,4 @@
-// Flat shapes that give their own colour: the markings on the floor and the sparks of a guard.
+// Flat shapes that give their own colour: what lies on the floor, and the sparks of a guard.
 import * as pc from 'playcanvas';
 
 import type { FlatGeometry } from './markings/geometry';
@@ -21,6 +21,13 @@ export function unlitMaterial(): pc.StandardMaterial {
   material.cull = pc.CULLFACE_NONE;
   material.update();
   return material;
+}
+
+/** Lets a flat shape show this strongly, from 0 to 1, if it does not. */
+export function setStrength(material: pc.StandardMaterial, strength: number): void {
+  if (material.opacity === strength) return;
+  material.opacity = strength;
+  material.update();
 }
 
 export function meshOf(

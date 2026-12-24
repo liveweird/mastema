@@ -4,6 +4,7 @@ import type { Duel, Pose } from '../duel';
 import { spotOf, type Spot } from '../input/aim';
 import type { Bindings } from '../input/input';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
+import type { PlayerView } from '../render/view';
 import type { Restart } from '../restart';
 import { createBars, createFoeBar, type FoeBar } from './bars';
 import { createEndScreen } from './end-screen';
@@ -24,6 +25,8 @@ export interface HudOptions {
   readonly aspect: number;
   /** The camera's view, which follows the player. */
   readonly view: CameraView;
+  /** What of each character shows. */
+  readonly limited: PlayerView;
   readonly restart: (kind: Restart) => void;
   /** Why the last restart could not be made, or `null`. */
   readonly refusal: () => string | null;
@@ -40,13 +43,13 @@ function find(selector: string): HTMLElement {
  * last tick. It runs every frame.
  */
 export function createHud(options: HudOptions): (part: number) => void {
-  const { duel, player, bindings, aspect, view, restart, refusal } = options;
+  const { duel, player, bindings, aspect, view, limited, restart, refusal } = options;
   const hud = find('#hud');
   // The HUD covers the picture, not the bars beside it.
   hud.style.setProperty('--aspect', String(aspect));
   hud.hidden = false;
 
-  const read = createHudReader(duel, player);
+  const read = createHudReader(duel, player, limited);
   const labels = read().slots.map(({ skill }) => ({
     skill,
     key: keyOf(bindings, skill),
@@ -64,7 +67,7 @@ export function createHud(options: HudOptions): (part: number) => void {
   const spot: Spot = { u: 0, v: 0 };
 
   const draw = (part: number): void => {
-    const now = read();
+    const now = read(part);
     bars(now);
     endScreen(now);
     for (let i = 0; i < now.foes.length; i++) {
@@ -72,12 +75,12 @@ export function createHud(options: HudOptions): (part: number) => void {
       const bar = foe && foeBars.get(foe.id);
       const character = foe && duel.sim.characters[foe.id];
       if (!foe || !bar || !character) continue;
-      duel.poseBetween(foe.id, part, pose);
+      limited.poseOf(foe.id, part, pose);
       above.x = pose.x;
       above.y = pose.y + character.stats.height + ABOVE_THE_HEAD;
       above.z = pose.z;
       const seen = spotOf(view, CAMERA_FOV, aspect, above, spot);
-      bar.show(seen && foe.shown, foe.share);
+      bar.show(seen && foe.shown, foe.share, foe.strength);
       if (seen) bar.place(spot.u, spot.v);
     }
   };

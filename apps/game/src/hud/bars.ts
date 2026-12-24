@@ -116,7 +116,8 @@ export function createBars(panel: Element, labels: readonly Label[]): (view: Hud
 
 /** A bar over one enemy. `place` puts it at a spot of the picture, as shares of its size. */
 export interface FoeBar {
-  show(shown: boolean, share: number): void;
+  /** `share` is what is left of its health, `strength` how much of the bar shows. */
+  show(shown: boolean, share: number, strength: number): void;
   place(u: number, v: number): void;
 }
 
@@ -131,6 +132,9 @@ export function createFoeBar(to: Element, id: number): FoeBar {
   const width = onChange((share: number) => {
     fill.style.width = `${String(share * 100)}%`;
   });
+  const opacity = onChange((hundredths: number) => {
+    element.style.opacity = String(hundredths / 100);
+  });
   const left = onChange((u: number) => {
     element.style.left = `${String(u / 10)}%`;
   });
@@ -138,9 +142,10 @@ export function createFoeBar(to: Element, id: number): FoeBar {
     element.style.top = `${String(v / 10)}%`;
   });
   return {
-    show: (shown, share) => {
+    show: (shown, share, strength) => {
       hidden(!shown);
       width(Math.round(share * 1000) / 1000);
+      opacity(Math.round(strength * 100));
     },
     place: (u, v) => {
       left(Math.round(u * 1000));

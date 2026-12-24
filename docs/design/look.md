@@ -10,7 +10,7 @@ What makes the picture is content. The code that reads it holds only what is tru
 | `materials/` | What a surface is made of. The models name them. | `render/materials.ts`; `tools/assets/` for the span of `blocks` |
 
 - `plain` is the picture of the first two milestones: the reference pictures `torch-room.png` and `duel.png` are drawn with it. `calibration` lays nothing over the light, for measuring. `catacomb` is the look that M2 works towards: `bay.png` is drawn with it.
-- `lookAhead` and `halfLife` of the camera, `view` in `content/feel`, and `lights` and `swapMargin` of an atmosphere have no reader yet, nor has `fades` of a piece: later slices of [M2](../milestones/m2.md) bring them.
+- `lookAhead` and `halfLife` of the camera, `view.wallFade` in `content/feel`, and `lights` and `swapMargin` of an atmosphere have no reader yet, nor has `fades` of a piece: later slices of [M2](../milestones/m2.md) bring them.
 - `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. `atlas=1024` sets the side of the shadow texture.
 
 ## Dark and light
@@ -100,7 +100,9 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
 - **Feet follow the ground covered** (`gait.ts`). A stride says how many metres one round of its clip goes, before scaling, and which way. What lies between two ways, the legs turn in the hips. The spine and the chest share the turn back, so that the shield stays in front. While he guards or winds up, the legs walk and the rest keeps its pose. Sneaking bends the knees and the back.
 - **Hands** may hold something from another model, for all have the same bones: the goblin's shield is the knight's. It takes the colours of the look that holds it.
 - **Colours.** The texture inside a file is not used. It is a palette of 8 by 4 fields, and a look gives each used field a colour at its top and its bottom. A field left out would be white, and a test fails.
-- **What a figure gives away.** Only the player's own glows, gleams, glints and pales (`glow.ts`). That changes its materials and never swaps them, for the flash of a hit does. An enemy gives off nothing.
+- **What a figure gives away.** Only the player's own gleams, glints and pales (`glow.ts`). Every other figure has one faint glow, the same on all its parts and at all times (`view.glow` in `content/feel`), so that its pose can be read against a torch or in the dark. It lights nothing and tells nothing of commitment, a parry or a feint. Cues change a figure's materials and never swap them, for the flash of a hit does.
+- **Eyes.** `eyes` of a look says where they lie on the head. They glint where the light level is under 0.3, and more the darker it is.
+- **Fading** is dithered (`fade.ts`): dots are left out instead of blending, so nothing has to be sorted. How much of a figure shows is the business of the [limited view](senses.md#what-the-player-is-shown).
 - `tests/characters.test.ts` reads the real files and holds each look to them: clips, times, gear, colours, strides, and that a blow is inside its skill's area at contact.
 
 **A new character:** write its look, then run `make test`. For a new weapon, measure its tip in `tests/characters.test.ts`.

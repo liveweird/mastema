@@ -220,6 +220,7 @@ const REJECTED: [string, string[]][] = [
     'looks',
     [
       ': must NOT have additional properties {"additionalProperty":"wings"}',
+      `: must have required property 'eyes' {"missingProperty":"eyes"}`,
       '/model: must be equal to one of the allowed values {"allowedValues":["knight","rogue-hooded"]}',
       '/head: must be >= 0.1 {"comparison":">=","limit":0.1}',
       '/palette/0/top: must NOT have fewer than 3 items {"limit":3}',

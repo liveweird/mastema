@@ -159,6 +159,21 @@ export function hasNoticed(sim: Sim, observer: number, other: number): boolean {
 }
 
 /**
+ * What `observer` knows of `other` now, for the picture. It is the record itself and not a copy: the
+ * next tick writes over it. A brain may not ask this, but only `recall`.
+ */
+export function awareness(sim: Sim, observer: number, other: number): Awareness {
+  return kept(ofCharacter((sim as RunningSim).senses, observer).now, observer, other);
+}
+
+/** The record of one other in a list of them. */
+function kept(records: Records | undefined, observer: number, other: number): RunningAwareness {
+  const known = records?.[other];
+  if (!known) throw new Error(`Character ${String(observer)} keeps nothing of ${String(other)}`);
+  return known;
+}
+
+/**
  * What `observer` knew of `other` its reaction ago: all that a brain may read. It is a copy, written
  * into `out`. The ring writes over its own record on the next tick, so a brain that kept that would
  * see the present.
@@ -172,9 +187,7 @@ export function recall(
   const { reaction, ring } = ofCharacter((sim as RunningSim).senses, observer);
   // Before there is that much past, slot 0 still holds what it started with.
   const tick = Math.max(0, sim.tick - reaction);
-  const known = ring[tick % ring.length]?.[other];
-  if (!known) throw new Error(`Character ${String(observer)} keeps nothing of ${String(other)}`);
-  copyAwareness(known, out);
+  copyAwareness(kept(ring[tick % ring.length], observer, other), out);
   return out;
 }
 

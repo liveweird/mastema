@@ -3,6 +3,7 @@
   "model": "rogue-hooded",
   "scale": 0.58,
   "head": 0.95,
+  "eyes": { "apart": 0.4, "up": 0.36, "ahead": 0.43, "size": 0.1, "colour": [1, 0.72, 0.12] },
   "gear": ["Rogue_Cape"],
   "weapon": {
     "model": "rogue-hooded",

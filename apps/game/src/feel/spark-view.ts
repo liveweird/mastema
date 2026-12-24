@@ -3,7 +3,7 @@
 import type { Feel } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
-import { meshOf, unlitMaterial } from '../render/flat';
+import { meshOf, setStrength, unlitMaterial } from '../render/flat';
 import { starGeometry } from './spark-geometry';
 import { SPARK_KINDS, SPARK_SLOTS, type SparkKind, type SparkShown, type Sparks } from './sparks';
 
@@ -82,10 +82,7 @@ export function createSparkView(
       entity.setRotation(camera.getRotation());
       entity.rotateLocal(0, 0, shown.turn);
       entity.setLocalScale(shown.size, shown.size, shown.size);
-      if (Math.abs(material.opacity - shown.alpha) > 0.004) {
-        material.opacity = shown.alpha;
-        material.update();
-      }
+      setStrength(material, shown.alpha);
     }
   };
   return Object.assign(draw, {

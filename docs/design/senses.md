@@ -50,6 +50,21 @@ A stage says how one character stands towards one other. What it then does (turn
 
 A brain does not read the present. It reads what its senses showed one reaction ago: 12 ticks for the goblin. That covers the stage and the memory as well as what is seen, so nothing that happens can change what a brain does any sooner. The senses keep a copy of each of those ticks.
 
+## What the player is shown
+
+The player sees what the Warrior sees now, without a reaction: `awareness` gives the picture the present record. The picture asks the senses and has no rule of its own. The code is in `apps/game/src/render/view/`, the times in `view` of `content/feel/`.
+
+- **One share for each character**, from 0 (nothing) to 1 (all). It grows while he sees the other and shrinks while he does not. Body, weapon, shadow, marking, bar and sparks all go by it. At 0 nothing is drawn.
+- **A body that fades out stays where he last saw it**, in the pose he last saw. Where it went is not his to know.
+- **Heard and not seen**: a faint ring opens on the floor at the place of the noise, again and again while he hears it.
+- **Neither seen nor heard, but seen before**: a dim broken ring stays where he last noticed it, for `lastSeen`. One he only ever heard leaves none.
+- **Sound** goes by the same senses, so an enemy he does not notice is silent ([feel](feel.md)).
+- **The dead are always drawn**, for they are not noticed by anyone. Light is never hidden.
+- **Two faint lines on the floor** beside him are the edges of his sight cone. `off=cone` in the address takes them away.
+- **With his death the limited view ends.** From that very tick everyone is shown as they are, those he did not see fading in, and there are no rings, marks or lines. So the blow that killed him is seen to land, and who struck it stands over him.
+
+All of it is counted in ticks, so the same tick gives the same picture whatever was drawn before. In a room without a player everyone is drawn.
+
 ## In the duel room
 
 At the start nobody notices anybody. The goblin faces away, and a pillar hides it from the Warrior. Outside the goblin's cone:
