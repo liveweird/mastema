@@ -1,0 +1,129 @@
+// Fights written down and run again on Jolt, which is the world of the game.
+import {
+  commandsOf,
+  hashSim,
+  type Recording,
+  RECORDING_FORMAT,
+  RULES_VERSION,
+  simOf,
+  step,
+} from '@mastema/sim';
+import { describe, expect, it } from 'vitest';
+
+import { entry, PIECES, ROOMS } from '../src/content';
+import { createFight, playerOf, setupOf } from '../src/duel';
+import { replayFile } from '../src/replay-file';
+import { boxesOf } from '../src/world/pieces';
+import { createWorld } from '../src/world/world';
+import { TIME_OUT, withBot } from './difficulty/batch';
+import { demandNewVersion, keptFights } from './difficulty/kept';
+
+const room = entry(ROOMS, 'duel');
+
+it('a bot fight replays from its recorded commands', async () => {
+  const player = playerOf(room) ?? NaN;
+  const world = await createWorld(boxesOf(room, PIECES));
+  const bot = createFight(withBot(room), 3, world);
+  // The same fight twice, from the commands that the bot gives in the first.
+  const setup = setupOf(room, 3);
+  const [played, again] = [simOf(setup, world), simOf(setup, world)];
+  const places = (sim: typeof bot) => sim.characters.map(({ position }) => ({ ...position }));
+
+  let over = false;
+  while (!over && bot.tick < TIME_OUT) {
+    step(bot);
+    const given = commandsOf(bot, player);
+    step(played, given);
+    step(again, JSON.parse(JSON.stringify(given)) as typeof given);
+
+    expect(hashSim(again)).toBe(hashSim(played));
+    // The hash also covers who controls whom, so against the bot's own fight the events and the
+    // places have to do.
+    expect(played.events).toEqual(bot.events);
+    expect(places(played)).toEqual(places(bot));
+    over = bot.events.some(({ kind }) => kind === 'ended');
+  }
+  expect(over).toBe(true);
+  world.destroy();
+});
+
+const kept = keptFights();
+const duels = kept.filter(({ file }) => file.room === 'duel');
+const [first] = duels;
+
+it('two or three duels of a player are kept', () => {
+  expect(duels.length).toBeGreaterThanOrEqual(2);
+  expect(duels.length).toBeLessThanOrEqual(3);
+  for (const { file } of duels) {
+    expect(file.setup.characters.map(({ control }) => control)).toEqual(['player', 'brain']);
+  }
+});
+
+it('one fight of two brains is kept, with a torch in a hand', () => {
+  const others = kept.filter((one) => !duels.includes(one));
+
+  expect(others.map(({ file }) => file.room)).toEqual(['catacomb']);
+  const { characters = [], lights = [] } = others[0]?.file.setup ?? {};
+  expect(characters.map(({ control }) => control)).toEqual(['brain', 'brain']);
+  expect(lights.some(({ carriedBy }) => carriedBy === 0)).toBe(true);
+});
+
+describe.each(kept)('the kept fight $name', ({ file }) => {
+  it('is of this format and of these rules', () => {
+    expect(file.format, 'Run `make fights-update`').toBe(RECORDING_FORMAT);
+    expect(file.rulesVersion, 'Run `make fights-update`').toBe(RULES_VERSION);
+  });
+
+  it('reaches each of its checkpoints', async () => {
+    const { ticks, hash, differsAt } = await replayFile(file);
+
+    expect(
+      differsAt,
+      'The rules have changed: raise RULES_VERSION and run `make fights-update`',
+    ).toBeNull();
+    expect(ticks).toBe(file.ticks);
+    expect(hash).toBe(file.checkpoints.at(-1)?.hash);
+    expect(file.checkpoints.length).toBeGreaterThanOrEqual(Math.floor(file.ticks / 60));
+  });
+});
+
+it.each(duels)('$name names the first checkpoint after a command that is missing', async (duel) => {
+  const [, ...commands] = duel.file.commands;
+
+  const { differsAt } = await replayFile({ ...duel.file, commands });
+
+  expect(differsAt).toBe(60);
+});
+
+it('refuses a file of another version before it builds a world from it', async () => {
+  // It has no setup, so to build one would throw something else.
+  const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
+
+  await expect(replayFile(other)).rejects.toThrow(/version 2 of the rules/);
+});
+
+describe('recording the fights again', () => {
+  const file = first?.file;
+  if (!file) throw new Error('There is no kept fight');
+  // As if the rules had changed: the same fight no longer comes to the same.
+  const [check, ...checkpoints] = file.checkpoints;
+  const changed = {
+    ...file,
+    checkpoints: [{ tick: check?.tick ?? 0, hash: (check?.hash ?? 0) + 1 }, ...checkpoints],
+  };
+
+  it('is refused while the rules have changed and their version has not', async () => {
+    await expect(demandNewVersion([{ name: 'a.json', file: changed }])).rejects.toThrow(
+      /a\.json runs differently from tick 60 on.*raise RULES_VERSION/,
+    );
+  });
+
+  it('goes on when nothing has changed, when the version was raised, and for the first fight', async () => {
+    await expect(demandNewVersion(kept)).resolves.toBeUndefined();
+    const older = { ...changed, rulesVersion: RULES_VERSION - 1 };
+    await expect(demandNewVersion([{ name: 'a.json', file: older }])).resolves.toBeUndefined();
+    const unreadable = { ...changed, format: RECORDING_FORMAT - 1 };
+    await expect(demandNewVersion([{ name: 'a.json', file: unreadable }])).resolves.toBeUndefined();
+    await expect(demandNewVersion([])).resolves.toBeUndefined();
+  });
+});

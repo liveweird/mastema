@@ -11,6 +11,7 @@ import { RULES } from '../fixtures';
 import { hide, poke, type Record, rush, spar, spars, startsOf, watch } from './fights';
 import {
   decisionOf,
+  distanceOf,
   givenTo,
   meeting,
   mindOf,
@@ -97,15 +98,15 @@ it('fights the same fight whoever is listed first', () => {
     const { sim, goblin, warrior } = meeting({ personality, goblinFirst });
     (sim as RunningSim).brains[goblin]?.rng.restore(77);
     const path: string[] = [];
-    runFor(
-      sim,
-      900,
-      () => rush(sim, warrior, goblin),
-      () => {
-        const { action, health } = (sim as RunningSim).combat[goblin] ?? {};
-        path.push(JSON.stringify([sim.characters[goblin]?.position, action, health]));
-      },
-    );
+    // Where two that touch want the same place, the lower id gets it. So he stops short of that.
+    const player = () =>
+      rush(sim, warrior, goblin).map((order) =>
+        order.kind === 'move' && distanceOf(sim) < 1.5 ? { ...order, x: 0, z: 0 } : order,
+      );
+    runFor(sim, 900, player, () => {
+      const { action, health } = (sim as RunningSim).combat[goblin] ?? {};
+      path.push(JSON.stringify([sim.characters[goblin]?.position, action, health]));
+    });
     return path;
   };
 
@@ -436,8 +437,9 @@ describe('a feint', () => {
 
 describe('a guard that is bound to break', () => {
   /** A goblin that can only block, with so much energy, before a Cleave that costs it 30. */
-  function cornered(energy: number, armed: boolean) {
+  function cornered(energy: number, armed: boolean, parryShare = 0.2) {
     const personality = personalityOf({
+      parryShare,
       lapses: 0,
       timingError: 0,
       keepDistance: 1.8,
@@ -470,9 +472,10 @@ describe('a guard that is bound to break', () => {
 
     expect(raised).toBe(false);
     expect(kinds).toContain('hit');
-    // It is raised by one who can pay, or who can parry.
+    // It is raised by one who can pay, or who means to parry and can.
     expect(cornered(31, false).raised).toBe(true);
-    expect(cornered(20, true).kinds).toContain('parried');
+    expect(cornered(20, true, 0).raised).toBe(false);
+    expect(cornered(20, true, 1).kinds).toContain('parried');
   });
 
   it('is scored 0, also when dropping its own attack would take the energy', () => {
@@ -487,7 +490,14 @@ describe('a guard that is bound to break', () => {
     const view = viewOf(sim, goblin);
     const mind = mindOf(sim, goblin);
     const blockWith = (own: Partial<typeof view.own>) => {
-      Object.assign(view.own, { action: 'free', committed: false, energy: 70, armedAt: 0 }, own);
+      const free = {
+        action: 'free',
+        committed: false,
+        commitsAt: Infinity,
+        energy: 70,
+        armedAt: 0,
+      };
+      Object.assign(view.own, free, own);
       scoreOptions(view, mind);
       return mind.scores.block;
     };

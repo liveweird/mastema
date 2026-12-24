@@ -4,15 +4,19 @@ import type { Character, Room } from '@mastema/contracts';
 import {
   type CharacterSpawn,
   type Command,
-  createSim,
+  createRecorder,
   type IWorldQuery,
   type LightPlacement,
   type Point,
+  type Recording,
+  type Setup,
   type Sim,
+  simOf,
   step,
 } from '@mastema/sim';
 
-import { CONTENT, entry } from './content';
+import { CONTENT, entry, PIECES } from './content';
+import { boxesOf } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
 export type FightContent = Pick<
@@ -42,6 +46,17 @@ function spawnsOf({ spawns }: Room, content: FightContent): CharacterSpawn[] {
   }));
 }
 
+/** What a fight in the room is made from: all that a recording needs to run it again. */
+export function setupOf(room: Room, seed: number, content: FightContent = CONTENT): Setup {
+  return {
+    seed,
+    boxes: boxesOf(room, PIECES),
+    lights: lightsOf(room, content),
+    rules: { combat: entry(content.combat, 'rules'), senses: entry(content.senses, 'rules') },
+    characters: spawnsOf(room, content),
+  };
+}
+
 /**
  * The simulation of a fight in the room, at tick 0, made of the game's content unless other tables
  * are given. It throws for content that makes no fight, as when two would start inside each other.
@@ -52,13 +67,7 @@ export function createFight(
   world: IWorldQuery,
   content: FightContent = CONTENT,
 ): Sim {
-  return createSim({
-    seed,
-    world,
-    lights: lightsOf(room, content),
-    rules: { combat: entry(content.combat, 'rules'), senses: entry(content.senses, 'rules') },
-    characters: spawnsOf(room, content),
-  });
+  return simOf(setupOf(room, seed, content), world);
 }
 
 /** The id of the character that the player controls, if the room has one. */
@@ -123,6 +132,8 @@ export interface Duel {
    */
   restart(seed?: number): string | null;
   listen(listener: DuelListener): void;
+  /** The fight that runs now, from its first tick to its last so far, for a file. */
+  recording(): Recording;
   /**
    * Writes into `out` where a character is to be drawn: `part` of the way from where it was before
    * the last tick, at 0, to where it is now, at 1. Returns `out`.
@@ -151,7 +162,7 @@ interface Before {
   readonly lights: Place[];
 }
 
-function record(sim: Sim, { poses, lights }: Before): void {
+function keepPlaces(sim: Sim, { poses, lights }: Before): void {
   for (let index = 0; index < sim.lights.length; index++) {
     const at = sim.lights[index]?.position;
     if (!at) continue;
@@ -180,9 +191,11 @@ function between(from: Point, to: Point, part: number, out: Place): void {
 
 export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
   let runningSeed = seed;
-  let sim = createFight(room, runningSeed, world);
+  let setup = setupOf(room, runningSeed);
+  let sim = simOf(setup, world);
+  let recorder = createRecorder(room.id, setup);
   const before: Before = { poses: [], lights: [] };
-  record(sim, before);
+  keepPlaces(sim, before);
   const listeners: DuelListener[] = [];
   const played: Command[] = [];
   const both: Command[] = [];
@@ -222,8 +235,9 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
     diedAt: (id) => deaths.get(id) ?? null,
     tick: () => {
       const commands = commandsOfTick();
-      record(sim, before);
+      keepPlaces(sim, before);
       step(sim, commands);
+      recorder.note(sim, commands);
       remember();
       for (const listener of listeners) listener.ticked?.(sim);
     },
@@ -231,15 +245,19 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
       played.push(...commands);
     },
     restart: (next = runningSeed) => {
+      let made: Setup;
       let fight: Sim;
       try {
-        fight = createFight(room, next, world);
+        made = setupOf(room, next);
+        fight = simOf(made, world);
       } catch (error) {
         return error instanceof Error ? error.message : String(error);
       }
       runningSeed = next;
+      setup = made;
       sim = fight;
-      record(sim, before);
+      recorder = createRecorder(room.id, setup);
+      keepPlaces(sim, before);
       played.length = 0;
       ending = null;
       deaths.clear();
@@ -250,6 +268,7 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
     listen: (listener) => {
       listeners.push(listener);
     },
+    recording: () => recorder.file(sim),
     poseBetween: (id, part, out) => {
       const from = before.poses[id];
       const to = sim.characters[id];

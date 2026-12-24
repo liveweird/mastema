@@ -11,6 +11,7 @@ import {
   type Option,
   OPTIONS,
   threatOf,
+  wouldReach,
 } from './mind';
 import { clearance } from './steer';
 import type { Move, View } from './view';
@@ -74,10 +75,16 @@ function landsAt(view: View, move: Move): number {
 // What a consideration found: written by the functions below, read by `scoreOptions`.
 let value = 0;
 let why = '';
+/** Whether it is an opening: a moment for which one who rests attacks all the same. */
+let opening = false;
 
-function say(newValue: number, newWhy: string): void {
+/** The least value that makes any moment an opening. */
+const GOOD_ENOUGH = 0.9;
+
+function say(newValue: number, newWhy: string, opens = newValue >= GOOD_ENOUGH): void {
   value = clamp(newValue);
   why = newWhy;
+  opening = opens;
 }
 
 /** The moment, against an enemy whose attack is running. Returns false when it says nothing. */
@@ -89,7 +96,7 @@ function momentAgainst(view: View, mind: Mind, move: Move, theirs: Move): boolea
   if (lands < mind.since + theirs.commit) say(0.9, 'its blow comes before theirs is committed');
   else if (move.interrupts && lands < strikes) say(0.95, 'it can stop their blow');
   else if (tick < ends && threatOf(view, mind)) say(0, 'a blow is coming');
-  else if (tick < ends && rangeOf(view, move) < dangerOf(view, theirs, view.seenAt)) {
+  else if (wouldReach(view, mind, rangeOf(view, move))) {
     say(0.05, 'it would step into a blow');
   } else if (lands < ends + theirs.recovery + nextBlowOf(view)) say(1, 'the enemy recovers');
   else return false;
@@ -100,6 +107,16 @@ function momentAgainst(view: View, mind: Mind, move: Move, theirs: Move): boolea
 function guardWorn({ seenAt }: View, { since }: Mind): number {
   const share = clamp((seenAt - since) / GUARD_WEARS_AFTER);
   return share * share;
+}
+
+/** The worth of its weakest skill against an enemy that staggers. That of its hardest is 1. */
+const WEAK_BLOW = 0.7;
+
+/** How well a skill uses an opening that is long enough for it: the harder the blow, the better. */
+function worthOf({ own }: View, move: Move): number {
+  let hardest = 0;
+  for (const { damage } of own.moves) hardest = Math.max(hardest, damage);
+  return hardest === 0 ? 1 : WEAK_BLOW + (1 - WEAK_BLOW) * (move.damage / hardest);
 }
 
 /** How good a moment it is for a skill, whatever the distance. */
@@ -114,7 +131,7 @@ function moment(view: View, mind: Mind, move: Move): void {
     // It can still be blocked, but no longer parried.
     say(0.75, 'its feint has drawn out the guard');
   } else if (mind.doing === 'stagger' && landsAt(view, move) < mind.staggerEnds) {
-    say(1, 'the enemy staggers');
+    say(worthOf(view, move), 'the enemy staggers', true);
   } else if (known.action === 'guard') {
     if (guardCovers(view)) say(0.05 + 0.6 * guardWorn(view, mind), 'the enemy holds its guard');
     else say(0.95, 'its guard faces another way');
@@ -146,7 +163,7 @@ function attack(view: View, mind: Mind, move: Move | null): void {
   let share = clamp(1 - (view.distance - rangeOf(view, move)) / STEP_IN);
   // It likes to keep enough for a dodge.
   if (view.own.energy - move.energy < view.own.dodgeEnergy) share *= SPENT;
-  if (mind.resting && value < 0.9) share *= 0.2;
+  if (mind.resting && !opening) share *= 0.2;
   say(value * share, share < 0.3 ? 'too far or too tired' : why);
 }
 
@@ -174,6 +191,7 @@ function approach(view: View, mind: Mind): void {
   const beyond = distance - personality.keepDistance;
   if (!known.seen) say(0.9, 'it has lost sight of the enemy');
   else if (beyond <= 0.3) say(0, 'it is near enough');
+  else if (wouldReach(view, mind, personality.keepDistance)) say(0.05, 'it would step into a blow');
   else if (mind.resting) say(0.1, 'it is resting');
   else say(0.35 + 0.35 * beyond, 'the enemy is too far away');
 }
@@ -186,6 +204,8 @@ function circle({ distance, known, personality }: View): void {
 
 /** Whether it can walk out of reach of a blow before it lands. */
 function canWalkOut(view: View, mind: Mind, theirs: Move): boolean {
+  // An attack of its own, or a stagger, holds it where it is.
+  if (view.own.action !== 'free') return false;
   const strikes = mind.since + theirs.windup;
   return dangerOf(view, theirs, strikes) - view.distance < view.own.walk * (strikes - view.tick);
 }
@@ -223,19 +243,36 @@ export function canParry({ own }: View, mind: Mind, theirs: Move): boolean {
   return own.action === 'free' && own.armedAt <= mind.since + theirs.windup - LATE;
 }
 
+/**
+ * The last tick on which it can raise its guard and still block a blow, or -1 when there is none. The
+ * guard of a new press parries at first, and that has to be over when the blow lands. One raised out
+ * of a windup, or too soon after the last, does not parry at all.
+ */
+export function blocksUntil({ own, lore }: View, mind: Mind, theirs: Move): number {
+  const strikes = mind.since + theirs.windup;
+  if (own.action === 'attack') return Math.min(own.commitsAt - 1, strikes - lore.feintRecovery);
+  if (own.guardUp) return own.parriesUntil <= strikes ? strikes : -1;
+  return Math.max(strikes - lore.window, Math.min(strikes, own.armedAt - 1));
+}
+
 /** Whether a dodge or a guard could still begin. */
 const canAnswer = ({ own }: View): boolean =>
   own.action === 'free' || (own.action === 'attack' && !own.committed);
 
 function block(view: View, mind: Mind, threat: Move | null): void {
-  const { own, lore } = view;
+  const { own, lore, tick } = view;
+  const inTime = threat !== null && tick <= blocksUntil(view, mind, threat);
   if (!threat) say(0, 'no blow is coming');
   else if (!canAnswer(view)) say(0, 'it is busy');
   else if (own.action === 'attack' && own.energy < lore.feintEnergy) say(0, 'it lacks the energy');
-  else if (canPay(view, threat)) say(0.75, 'it can block the blow');
-  // A parry costs nothing. It is all that is left to one who can no longer pay for a block.
-  else if (canParry(view, mind, threat)) say(0.5, 'only a parry would help');
-  else say(0, 'the blow would break its guard');
+  else if (inTime && canPay(view, threat)) say(0.75, 'it can block the blow');
+  // A parry costs nothing and is always in time, but it is hard: one that does not mean to does not.
+  // One that does thinks as well of it as of a block, unless its guard would break should it fail.
+  else if (mind.parries && canParry(view, mind, threat))
+    say(canPay(view, threat) ? 0.75 : 0.5, 'only a parry would help');
+  else if (!canPay(view, threat)) say(0, 'the blow would break its guard');
+  else if (own.action === 'attack') say(0, 'its guard would come too late');
+  else say(0, 'its guard would still parry');
 }
 
 function dodge(view: View, threat: Move | null): void {

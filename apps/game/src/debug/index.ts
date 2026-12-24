@@ -54,6 +54,7 @@ export function openDebugTools(options: DebugToolsOptions): DebugTools {
     switches,
     restart,
     save: canSave ? () => saveChanged(sections, tryDraft) : undefined,
+    recording: () => duel.recording(),
     closes,
     close: toggle,
     releaseKeys,

@@ -1,0 +1,116 @@
+// A net for breakage, not the target: that is `make difficulty`, with 2,000 fights.
+import { type Command, replay, type Sim } from '@mastema/sim';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { entry, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
+import { createWorld, type World } from '../src/world/world';
+import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
+import { reportOn } from './difficulty/report';
+
+const FIGHTS = 100;
+const room = entry(ROOMS, 'duel');
+
+describe('100 fights of the bot', () => {
+  let records: readonly FightRecord[];
+  let world: World;
+  beforeAll(async () => {
+    records = await runBatch(withBot(room), FIGHTS);
+    world = await createWorld(boxesOf(room, PIECES));
+  });
+  afterAll(() => {
+    world.destroy();
+  });
+  const report = () => reportOn('duel', 'adventurers', records);
+
+  it('end, but for 3 at most, and he wins 65 % to 97 % of them', () => {
+    const { fights, rate, timedOut } = report();
+
+    expect(fights).toBe(FIGHTS);
+    expect(timedOut).toBeLessThanOrEqual(3);
+    expect(rate).toBeGreaterThanOrEqual(65);
+    expect(rate).toBeLessThanOrEqual(97);
+  });
+
+  it('show every verb and every skill of both sides, each in 5 fights or more', () => {
+    const { sides } = report();
+    expect(sides.map(({ character }) => character)).toEqual(['warrior', 'goblin-skirmisher']);
+
+    const rare = sides.flatMap(({ character, verbs, skills }) =>
+      Object.entries({ ...verbs, ...skills })
+        .filter(([, { fights }]) => fights < 5)
+        .map(([deed, { fights }]) => `${character}: ${deed} in ${String(fights)}`),
+    );
+
+    expect(rare).toEqual([]);
+  });
+
+  it('give the same report again, byte for byte', async () => {
+    const again = reportOn('duel', 'adventurers', await runBatch(withBot(room), FIGHTS));
+
+    expect(JSON.stringify(again)).toBe(JSON.stringify(report()));
+  });
+
+  it('replay to the same hashes from the commands he gave', () => {
+    for (const { seed, ticks, winner } of records.slice(0, 10)) {
+      const { sim, differsAt } = replay(recordFight(room, seed, world), world);
+
+      // The played fight is the measured one, and not merely one that repeats itself.
+      expect(differsAt).toBeNull();
+      expect(sim.tick).toBe(ticks);
+      expect(sim.events).toContainEqual({ kind: 'ended', winner });
+    }
+  });
+});
+
+it('one who runs up and only Cleaves loses most fights', async () => {
+  const cleaves = (sim: Sim): readonly Command[] => {
+    const [he, it] = sim.characters;
+    if (!he || !it) throw new Error('The duel needs two fighters');
+    const x = it.position.x - he.position.x;
+    const z = it.position.z - he.position.z;
+    const near = Math.hypot(x, z) <= 1.2;
+    return [
+      { kind: 'aim', character: 0, x: it.position.x, z: it.position.z },
+      { kind: 'move', character: 0, x: near ? 0 : x, z: near ? 0 : z, pace: 'run' },
+      { kind: 'use', character: 0, skill: 'cleave' },
+    ];
+  };
+
+  const { rate } = reportOn('duel', 'adventurers', await runBatch(room, FIGHTS, cleaves));
+
+  // The goal is under 45 %, and 100 fights are off by up to 10. When this was written he won 7 %.
+  expect(rate).toBeLessThanOrEqual(35);
+});
+
+it('the bot is only measured in a room whose player is the bot', () => {
+  const spawns = room.spawns.map((spawn) => ({ ...spawn, personality: 'goblin-skirmisher' }));
+
+  expect(() => withBot(room)).not.toThrow();
+  expect(() => withBot({ ...room, spawns })).toThrow("needs the personality 'average-player'");
+});
+
+it('a guard that breaks counts among the blocks', async () => {
+  const world = await createWorld(boxesOf(room, PIECES));
+  let blocked = 0;
+  let broken = 0;
+  // He only hides behind his guard. `sim.events` still holds the tick before.
+  const hides = (sim: Sim): readonly Command[] => {
+    for (const event of sim.events) {
+      if (event.kind === 'blocked' && event.character === 0) blocked += 1;
+      if (event.kind === 'guardBroken' && event.character === 0) broken += 1;
+    }
+    const { x = 0, z = 0 } = sim.characters[1]?.position ?? {};
+    return [
+      { kind: 'aim', character: 0, x, z },
+      { kind: 'move', character: 0, x: x - 7, z, pace: 'walk' },
+      { kind: 'guard', character: 0, up: true },
+    ];
+  };
+
+  const { deeds } = fightOut(room, 1, world, hides);
+  world.destroy();
+
+  expect(broken).toBeGreaterThan(0);
+  expect(deeds[0]?.verbs.block).toBe(blocked + broken);
+});

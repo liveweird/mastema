@@ -50,9 +50,13 @@ export interface Mind {
   guardedAt: number;
   /** For a stagger: the first tick on which the enemy is free, as far as it can tell. */
   staggerEnds: number;
+  /** Whether it has chosen anew since it saw that stagger. */
+  pounced: boolean;
   /** The start of the attack whose lapse has been drawn, and whether it was one. */
   weighed: number;
   lapsed: boolean;
+  /** Whether it means to parry that attack, if it can. */
+  parries: boolean;
 
   /** The place of the skill it used last; -1 before the first. */
   used: number;
@@ -89,6 +93,8 @@ export interface Mind {
   side: number;
   /** Which way it goes round what is in its way: 1 or -1, or 0 while nothing is. */
   veer: number;
+  /** The way it goes while it roams, a unit vector; 0, 0 when it has not set out. */
+  readonly way: { x: number; z: number };
 }
 
 export function createMind(): Mind {
@@ -104,8 +110,10 @@ export function createMind(): Mind {
     since: 0,
     guardedAt: 0,
     staggerEnds: 0,
+    pounced: false,
     weighed: 0,
     lapsed: false,
+    parries: false,
     used: -1,
     struckAt: 0,
     swung: true,
@@ -124,6 +132,7 @@ export function createMind(): Mind {
     busy: false,
     side: 1,
     veer: 0,
+    way: { x: 0, z: 0 },
   };
 }
 
@@ -183,6 +192,8 @@ export function takeIn(view: View, mind: Mind): void {
   if (mind.stage !== known.stage) {
     mind.stage = known.stage;
     mind.stageSince = tick;
+    mind.way.x = 0;
+    mind.way.z = 0;
     if (known.stage !== 'alerted') stopFighting(mind);
   }
 
@@ -266,4 +277,14 @@ export function threatOf(view: View, mind: Mind): Move | null {
   if (view.tick >= strikes + move.active) return null;
   if (view.distance > dangerOf(view, move, strikes)) return null;
   return bearingOf(view) > cosDegrees(TURNED_AWAY) ? move : null;
+}
+
+/**
+ * Whether a blow of the enemy that has not passed yet would reach it if it stood `distance` metres
+ * away. One that has walked out of a blow has to stay out until it is over.
+ */
+export function wouldReach(view: View, mind: Mind, distance: number): boolean {
+  const move = foesMove(view, mind);
+  if (!move || view.tick >= mind.since + move.windup + move.active) return false;
+  return distance < dangerOf(view, move, view.seenAt);
 }

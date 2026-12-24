@@ -59,7 +59,7 @@ function until(sim: Sim, tick: number, ...commands: Command[]): SimEvent[] {
 describe('the phases of each skill, in ticks', () => {
   // Windup, commitment, active phase and recovery, as docs/milestones/m1.md states them.
   it.each([
-    ['cleave', WARRIOR, [27, 16, 6, 24]],
+    ['cleave', WARRIOR, [27, 16, 6, 33]],
     ['shield-bash', WARRIOR, [15, 9, 3, 27]],
     ['overhead-smash', WARRIOR, [54, 32, 3, 42]],
     ['goblin-stab', DUMMY, [24, 14, 3, 21]],

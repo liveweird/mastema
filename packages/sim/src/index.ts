@@ -25,6 +25,20 @@ export type { SimEvent, SimEventKind } from './events';
 export { hashSim, RULES_VERSION } from './hash';
 export { type Cone, lightLevelAt, type SimLight } from './light';
 export {
+  checkRecording,
+  type Checkpoint,
+  commandsOf,
+  createRecorder,
+  type Given,
+  type Recorder,
+  type Recording,
+  RECORDING_FORMAT,
+  replay,
+  type Replayed,
+  type Setup,
+  simOf,
+} from './replay';
+export {
   type Awareness,
   awareness,
   describeSenses,

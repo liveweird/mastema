@@ -4,7 +4,8 @@ import type { RunningSim, Sim } from './sim';
 
 /**
  * The version of the rules. Raise it with every change that makes the same setup and commands run
- * differently: a recording of another version is not replayed. docs/design/simulation.md.
+ * differently, and run `make fights-update`: a recording of another version is not replayed.
+ * docs/design/simulation.md.
  */
 export const RULES_VERSION = 1;
 

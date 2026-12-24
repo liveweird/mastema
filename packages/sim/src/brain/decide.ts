@@ -4,8 +4,18 @@
 import { cosDegrees, sinDegrees } from '../angles';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
-import { foesMove, foil, type Mind, type Option, OPTIONS, takeIn, threatOf } from './mind';
-import { canParry, canPay, LATE, moveFor, noteRest, rangeOf, scoreOptions } from './options';
+import {
+  foesMove,
+  foil,
+  type Mind,
+  type Option,
+  OPTIONS,
+  takeIn,
+  threatOf,
+  wouldReach,
+} from './mind';
+import { blocksUntil, canParry, LATE, moveFor, noteRest, rangeOf, scoreOptions } from './options';
+import { roam } from './roam';
 import { clearance, steer, type Way } from './steer';
 import type { View } from './view';
 
@@ -69,6 +79,13 @@ export function goTo(view: View, mind: Mind, x: number, z: number, out: Orders):
   return false;
 }
 
+/** Goes to look for enemies, and looks where it goes. */
+function lookFor(view: View, mind: Mind, rng: Rng, out: Orders): void {
+  const { position } = view.own;
+  roam(view, mind, rng, out.move);
+  aimAt(out, position.x + out.move.x, position.z + out.move.z);
+}
+
 /** Turns from side to side where it stands. */
 function lookAbout({ tick, own }: View, { side, stageSince }: Mind, out: Orders): void {
   const angle = Math.floor((tick - stageSince) / LOOK_FOR) * LOOK_ROUND * side;
@@ -98,12 +115,20 @@ function plan(view: View, mind: Mind, rng: Rng, option: 'block' | 'dodge'): void
     return;
   }
   // Only a fresh guard parries, and only a brain that is free can wait for the last moment.
-  const wants = rng.next() < personality.parryShare || !canPay(view, theirs);
-  const waits = wants && canParry(view, mind, theirs);
+  const waits = mind.parries && canParry(view, mind, theirs);
   answer.kind = waits ? 'parry' : 'block';
-  // A block goes up as soon as it can. It cannot be too early, so its error only makes it late.
-  const soon = tick + secondsToTicks(personality.timingError) + offBy(view, rng);
-  answer.at = Math.max(tick, waits ? Math.max(late, own.armedAt) : Math.min(soon, latest));
+  // Whether it was a parry it sees one reaction later. Till then it holds its guard.
+  if (waits) answer.until += tick - view.seenAt + 1;
+  if (waits) {
+    answer.at = Math.max(tick, late, own.armedAt);
+    return;
+  }
+  // A block goes up as soon as it can. It cannot be too early, so its error only makes it late, but
+  // not so late that it would parry.
+  const soon = own.guardUp
+    ? tick
+    : tick + secondsToTicks(personality.timingError) + offBy(view, rng);
+  answer.at = Math.max(tick, Math.min(soon, blocksUntil(view, mind, theirs)));
 }
 
 /** Picks one of the options whose score is within the randomness of the best. */
@@ -148,12 +173,16 @@ function hasToChoose(view: View, mind: Mind, id: number, rng: Rng): boolean {
   if (fresh) {
     mind.weighed = mind.since;
     mind.lapsed = rng.next() < personality.lapses;
+    mind.parries = rng.next() < personality.parryShare;
   } else if (!threat) {
     mind.lapsed = false;
   }
+  const staggers = mind.doing === 'stagger';
+  const opens = staggers && !mind.pounced;
+  mind.pounced = staggers;
   // Only a windup that is not committed can still be dropped.
   if (busy) return fresh && own.action === 'attack' && !own.committed;
-  if (fresh || mind.option === 'none') return true;
+  if (fresh || opens || mind.option === 'none') return true;
   // How far away the enemy is it only knows late: an attack that is dropped ends the answer, no less.
   if (mind.answer.kind !== 'none') return tick >= mind.answer.until || !foesMove(view, mind);
   if (freed) return true;
@@ -172,7 +201,9 @@ function backAway(view: View, mind: Mind, out: Orders): void {
 
 function goRound(view: View, mind: Mind, out: Orders): void {
   const { towards, distance, personality } = view;
-  const pull = Math.min(1, Math.max(-1, (distance - personality.keepDistance) * PULL));
+  const wants = Math.min(1, Math.max(-1, (distance - personality.keepDistance) * PULL));
+  // One that has walked out of a blow does not circle back into it.
+  const pull = wouldReach(view, mind, personality.keepDistance) ? Math.min(0, wants) : wants;
   const x = -towards.z * mind.side + towards.x * pull;
   const z = towards.x * mind.side + towards.z * pull;
   const length = Math.sqrt(x * x + z * z);
@@ -300,11 +331,12 @@ function reset(out: Orders): void {
 /** One tick of the brain of character `id`. It writes what it wants into `out`. */
 export function decide(view: View, mind: Mind, rng: Rng, id: number, out: Orders): void {
   reset(out);
-  const { known, tick, lore, post, own } = view;
+  const { known, tick, lore, post, own, personality } = view;
   if (!view.foe) return;
   takeIn(view, mind);
   switch (mind.stage) {
     case 'unaware':
+      if (personality.roams) lookFor(view, mind, rng, out);
       break;
     case 'suspicious':
       aimAt(out, known.place.x, known.place.z);
@@ -317,7 +349,8 @@ export function decide(view: View, mind: Mind, rng: Rng, id: number, out: Orders
       else aimAt(out, known.place.x, known.place.z);
       break;
     case 'gaveUp':
-      if (!goTo(view, mind, post.x, post.z, out)) {
+      if (personality.roams) lookFor(view, mind, rng, out);
+      else if (!goTo(view, mind, post.x, post.z, out)) {
         aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
       }
       break;

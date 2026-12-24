@@ -37,6 +37,7 @@ export function utility(seconds: number): Personality {
     lapses: 0.1,
     courage: 0.4,
     keepDistance: 1.6,
+    roams: false,
   };
 }
 

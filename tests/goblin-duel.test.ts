@@ -175,6 +175,31 @@ describe.each(['FakeWorld', 'Jolt'])('the goblin in the duel room, on %s', (kind
       expect(wins(world, spams, 40, 60, { ...FACED, goblinFirst })).toBeGreaterThanOrEqual(24);
     });
 
+    it('strikes back after it blocks a Cleave, before he strikes again', () => {
+      let blocked = 0;
+      let answered = 0;
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const fight = duel(world, { ...FACED, goblinFirst, seed });
+        const { sim, goblin } = fight;
+        // Whether its last deed was a block that no blow has followed yet.
+        let open = false;
+        for (let over = false; !over && sim.tick < 60 * SECOND;) {
+          step(sim, spams(fight));
+          for (const event of sim.events) {
+            if (event.kind === 'ended') over = true;
+            if (event.kind !== 'hit' && event.kind !== 'blocked' && event.kind !== 'parried')
+              continue;
+            if (open && event.kind === 'hit' && event.by === goblin) answered += 1;
+            open = event.kind === 'blocked' && event.by !== goblin;
+            if (open) blocked += 1;
+          }
+        }
+      }
+
+      expect(blocked).toBeGreaterThan(40);
+      expect(answered / blocked).toBeGreaterThan(0.6);
+    });
+
     it('breaks the guard of one who only hides behind it', () => {
       expect(wins(world, hides, 20, 90, { ...FACED, goblinFirst })).toBeGreaterThanOrEqual(12);
     });
@@ -223,7 +248,7 @@ describe.each(['FakeWorld', 'Jolt'])('the goblin in the duel room, on %s', (kind
       const post = { ...sim.characters[goblin]?.position };
       step(sim, [{ kind: 'use', character, skill: 'cleave' }]);
       // Out of the world, for he could not leave the room unheard.
-      for (let tick = 0; tick < 57; tick += 1) step(sim);
+      for (let tick = 0; tick < 66; tick += 1) step(sim);
       Object.assign(sim.characters[character]?.position ?? {}, { x: 900, z: 900 });
       let furthest = 0;
       const away = () => {

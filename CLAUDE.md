@@ -13,6 +13,8 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make e2e`: the browser tests, or some of them with `ARGS=e2e/duel.spec.ts`.
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make gallery`: draw every named shot into `reports/gallery/`. Look at the pictures after a change to the look.
+- `make difficulty`: the bot fights 2,000 duels and must win 80 % to 90 %. Run it before a pull request that changes `content/` or `packages/sim`, and put its line in the text.
+- `make fights-update`: record `e2e/fights/` again, after raising `RULES_VERSION`. It refuses while the rules have changed and the version has not.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
 - `make assets`: rebuild `assets/` from `tools/assets/`. Commit the result.
@@ -38,13 +40,14 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 ## Simulation
 - All chance comes from the seeded generator (`packages/sim/src/rng.ts`). `step` runs 60 times a second: it changes state in place.
 - The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
-- One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. From the first recorded fight on, raise `RULES_VERSION` with every change that makes the same setup and commands run differently.
+- One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently, then run `make fights-update`.
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
 - A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - Only `packages/sim/src/brain/index.ts` sees the simulation. The other files there get a `View`. A new way of reading the simulation in it needs a line in `DOOR_READS` in `tests/architecture.test.ts`.
 - `sim.views` is rewritten every tick and is not hashed. What a brain must remember goes in its `Mind`. Every option gives a reason with its score (`docs/design/ai.md`).
+- The bot, `content/personalities/average-player.json`, is frozen and a test pins its hash. Tune the goblin to it, never it to the goblin. A change of the brain changes both, so measure again.
 - A game test that moves the characters itself uses `withoutBrains` from `apps/game/test/rooms.ts`, or the goblin joins in.
 - A package's tests may not read `content/`. A test of the rules with the real content goes in `tests/`.
 - Who is listed first decides nothing. Play a rule that two characters share with the list both ways round, as `packages/sim/test/combat/order.test.ts` does.
@@ -68,6 +71,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
+- `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
 - What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.

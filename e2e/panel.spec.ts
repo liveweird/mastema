@@ -1,6 +1,9 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, type JSHandle, type Page } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import type { Recording } from '../packages/sim/src/index';
 import { brightness, openGame, spotsOf } from './game';
 import { test } from './test';
 
@@ -315,4 +318,22 @@ test('shows a feel number changed in the panel at once', async ({ page }) => {
   await page.keyboard.press('Backquote');
   const [level = 0] = await brightness(page, await page.locator('#view').screenshot(), [spot]);
   expect(level).toBeLessThan(20);
+});
+
+test('saves the fight that runs as a file that plays again', async ({ page }) => {
+  const game = await openPanel(page);
+  await game.evaluate(async (hook) => {
+    await hook.play([{ kind: 'use', character: 0, skill: 'cleave' }]);
+    await hook.run(100);
+  });
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save this fight' }).click();
+  const download = await downloading;
+
+  expect(download.suggestedFilename()).toBe('mastema-fight-seed-1.json');
+  const fight = JSON.parse(await readFile(await download.path(), 'utf8')) as Recording;
+  expect(fight.commands.length).toBeGreaterThan(0);
+  const result = await game.evaluate((hook, file) => hook.replay(file), fight);
+  expect(result).toMatchObject({ ticks: 100, differsAt: null });
 });

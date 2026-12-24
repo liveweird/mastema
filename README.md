@@ -18,6 +18,8 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make e2e` runs the browser tests
 - `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `bay`, `catacomb` or `atmosphere` (the bare room)
 - `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
+- `make difficulty` lets a bot fight 2,000 duels and checks that it wins 80 % to 90 % ([how](docs/design/ai.md#the-bot))
+- `make fights-update` records the fights in `e2e/fights/` again, after a change of the rules
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
 - `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))
@@ -73,6 +75,7 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 - **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone, the fading of walls, the grain, flames, embers and dust, and shadows. It is not content, so Save leaves it out.
 - **Restart** gives the same seed or a new one, at any time.
 - **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
+- **Save this fight** downloads the running fight as a file. It plays again, tick for tick, with `await __mastema.replay(file)` in the browser's console, given what the file holds.
 - **The overlay** draws the sight cone of the goblin at its present range, a ring for each noise as far as each listener hears it, the place it last noticed, the stage of each awareness, the phases of each action with commitment marked, and the score of each option of the brain with the choice and its reason.
 
 A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes.

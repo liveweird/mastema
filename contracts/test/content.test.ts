@@ -195,6 +195,7 @@ const REJECTED: [string, string[]][] = [
         'lapses',
         'courage',
         'keepDistance',
+        'roams',
       ].map((key) => `: must have required property '${key}' {"missingProperty":"${key}"}`),
       ': must NOT have additional properties {"additionalProperty":"everySeconds"}',
       '/brain: must be equal to one of the allowed values {"allowedValues":["utility"]}',
