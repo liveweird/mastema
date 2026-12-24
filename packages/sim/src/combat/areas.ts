@@ -1,0 +1,79 @@
+// Where a skill lands. `areaOf` gives the one shape that the hit test reads and the picture draws, so
+// what is drawn is what hits.
+import type { Skill } from '@mastema/contracts';
+
+import { cosDegrees, sinDegrees, unitOf } from '../angles';
+import type { SimCharacter } from '../characters';
+
+/** A part of a circle, or a whole one, on the floor. Plain data. */
+export interface Area {
+  kind: 'cone' | 'circle';
+  /** The point of a cone, or the centre of a circle. `y` is the floor. */
+  x: number;
+  y: number;
+  z: number;
+  /** The unit vector along the middle of a cone. A circle keeps 1, 0. */
+  dirX: number;
+  dirZ: number;
+  /** From `x`, `z` to the far edge: the reach of a cone, the radius of a circle. */
+  radius: number;
+  /** The whole angle, in degrees: 360 for a circle. */
+  arc: number;
+}
+
+export function emptyArea(): Area {
+  return { kind: 'circle', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 360 };
+}
+
+const towards = { x: 0, z: 0 };
+
+/**
+ * The area of a skill as the character stands, faces and aims now, written into `out`. A cone starts
+ * at the character and lies along its facing. A circle lies at the point aimed at, pulled in to the
+ * skill's range; one who has not aimed strikes straight ahead, as far as the range.
+ */
+export function areaOf(character: SimCharacter, skill: Skill, out: Area = emptyArea()): Area {
+  const { position, facing, intent } = character;
+  const { aim } = skill;
+  out.x = position.x;
+  out.y = position.y;
+  out.z = position.z;
+  if (aim.kind !== 'circle') {
+    out.kind = 'cone';
+    out.dirX = facing.x;
+    out.dirZ = facing.z;
+    out.radius = aim.reach;
+    out.arc = aim.arc;
+    return out;
+  }
+  out.kind = 'circle';
+  out.dirX = 1;
+  out.dirZ = 0;
+  out.radius = aim.radius;
+  out.arc = 360;
+  const x = intent.aiming ? intent.aim.x - position.x : facing.x * aim.range;
+  const z = intent.aiming ? intent.aim.z - position.z : facing.z * aim.range;
+  // The length is taken along the unit vector, for the square of a far point is too large.
+  const far = unitOf(x, z, towards) ? x * towards.x + z * towards.z : 0;
+  out.x += far > aim.range ? towards.x * aim.range : x;
+  out.z += far > aim.range ? towards.z * aim.range : z;
+  return out;
+}
+
+/** Whether a body, a circle about `x`, `z`, reaches into the area. To touch it is enough. */
+export function overlaps(area: Area, x: number, z: number, radius: number): boolean {
+  const dx = x - area.x;
+  const dz = z - area.z;
+  const far = Math.sqrt(dx * dx + dz * dz);
+  const along = dx * area.dirX + dz * area.dirZ;
+  const cos = cosDegrees(area.arc / 2);
+  // Within the angle only the distance counts.
+  if (along >= far * cos) return far <= area.radius + radius;
+  // Outside it, the nearest point of the area is on the nearer straight edge.
+  const sin = sinDegrees(area.arc / 2);
+  const aside = Math.abs(dz * area.dirX - dx * area.dirZ);
+  const on = Math.min(Math.max(along * cos + aside * sin, 0), area.radius);
+  const offAlong = along - on * cos;
+  const offAside = aside - on * sin;
+  return Math.sqrt(offAlong * offAlong + offAside * offAside) <= radius;
+}

@@ -35,7 +35,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 ## Simulation
 - All chance comes from the seeded generator (`packages/sim/src/rng.ts`). `step` runs 60 times a second: it changes state in place.
 - The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
-- One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently.
+- One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. From the first recorded fight on, raise `RULES_VERSION` with every change that makes the same setup and commands run differently.
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
@@ -57,6 +57,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture must not change.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
+- What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
 - What runs every frame allocates nothing.

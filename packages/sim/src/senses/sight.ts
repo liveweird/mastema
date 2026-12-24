@@ -4,6 +4,7 @@ import type { Character } from '@mastema/contracts';
 
 import { cosDegrees } from '../angles';
 import type { SimCharacter } from '../characters';
+import { type Action, actionOf } from '../combat/actions';
 import { lightLevelAt } from '../light';
 import type { RunningSim, Sim } from '../sim';
 import type { Doing } from './awareness';
@@ -52,11 +53,12 @@ export function sees(sim: Sim, observer: SimCharacter, other: SimCharacter): boo
   return far <= sightRange(sight, lightLevelAt(sim, middle));
 }
 
-/**
- * Writes what `other` can be seen to be doing. Nobody does anything until slice 4, which reads it
- * here from `sim.combat[other]`: this function is the only thing it has to change.
- */
-export function writeDoing(_sim: RunningSim, _other: number, into: Doing): void {
-  into.action = 'none';
-  into.phase = 'none';
+const doing: Action = { kind: 'free', phase: null, skill: null };
+
+/** Writes what `other` can be seen to be doing: the skill it uses, a feint or a stagger. */
+export function writeDoing(sim: RunningSim, other: number, into: Doing): void {
+  const { kind, phase, skill } = actionOf(sim, other, doing);
+  if (kind === 'attack' && skill !== null) into.action = skill;
+  else into.action = kind === 'free' ? 'none' : kind;
+  into.phase = phase ?? 'none';
 }

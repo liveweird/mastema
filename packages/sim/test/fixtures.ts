@@ -151,7 +151,8 @@ export function spawn(
   return {
     character,
     skills: [CLEAVE],
-    personality: { id: 'training-dummy', brain: 'dummy', everySeconds: 2 },
+    // A dummy that waits a minute: under `brain` control it does nothing that a short test would see.
+    personality: { id: 'training-dummy', brain: 'dummy', everySeconds: 60 },
     control,
     position: { x, y: 0, z },
     facing,

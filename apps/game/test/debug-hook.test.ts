@@ -163,14 +163,16 @@ describe('state, hash and events', () => {
       listener?.ticked?.({ tick, events } as unknown as Sim);
     };
 
-    tickWith(4, { kind: 'ended' });
+    const ended = { kind: 'ended', winner: null } as const;
+    const died = { kind: 'died', character: 1, by: 0, at: { x: 0, y: 0, z: 0 } } as const;
+    tickWith(4, ended);
     const early = hook.events();
-    tickWith(9, { kind: 'died', character: 1 });
+    tickWith(9, died);
 
-    expect(early).toEqual([{ tick: 4, kind: 'ended' }]);
+    expect(early).toEqual([{ tick: 4, ...ended }]);
     expect(hook.events()).toEqual([
-      { tick: 4, kind: 'ended' },
-      { tick: 9, kind: 'died', character: 1 },
+      { tick: 4, ...ended },
+      { tick: 9, ...died },
     ]);
 
     duel.restart();

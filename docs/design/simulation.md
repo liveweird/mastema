@@ -35,7 +35,7 @@ Each character gets its own copy of its numbers, so that wounds and effects can 
 
 So a guard raised or a dodge started on the tick of a hit still counts.
 
-Steps 3, 5 and 7 to 10 are in `brain/`, `combat/` and `senses/`. Until slices 4, 5 and 7 fill them, only the [senses](senses.md) do anything. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
+Steps 3, 5 and 7 to 10 are in `brain/`, `combat/` and `senses/`. [Combat](combat.md) has the rules of steps 5, 7, 9 and 10, and [senses](senses.md) those of step 8. Until slice 7 only the training dummy has a brain. Each folder keeps its own state, one entry for each character, and describes it for the debug hook.
 
 ## Commands
 
@@ -49,15 +49,15 @@ A command states what one character wants.
 | `use` | A skill. | Asks once. |
 | `dodge` | | Asks once. |
 
-Only the newest `use` or `dodge` is kept, with the tick it came.
+Only the newest `use` or `dodge` of a tick is kept, and it is taken or dropped on that tick. Slice 5 lets it wait.
 
 ## Events
 
-The picture, the sound and the tests read `sim.events` after every tick. The next tick empties the same list and fills it again. The kinds are those that `content/feel` answers. Nothing gives one until slice 4.
+The picture, the sound and the tests read `sim.events` after every tick. The next tick empties the same list and fills it again. The kinds are those that `content/feel` answers.
 
 ## Turning and walking
 
-Characters move one after another, in the order of their ids.
+All characters turn first. Then they move one after another, in the order of their ids.
 
 - **Turning.** A character turns towards its aim by no more than its turning speed allows. It turns before it moves.
 - **Pace.** It moves at the speed of its pace. It runs only when the way it moves is within the run angle, 45 degrees, of where it faces. Otherwise it walks.
@@ -69,7 +69,7 @@ Characters move one after another, in the order of their ids.
 
 ## Noise
 
-A character's noise is how far the loudest thing it did this tick carries. Walking sets it from the pace. One who stands, or who is held where it is, makes the noise of standing.
+A character's noise is how far the loudest thing it did this tick carries. Walking sets it from the pace. One who stands, or who is held where it is, makes the noise of standing. Fighting is louder: see [combat](combat.md).
 
 ## Replay
 
