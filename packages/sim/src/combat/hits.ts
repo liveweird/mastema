@@ -5,7 +5,13 @@
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
-import { contested, ofCharacter, placeOf, type RunningCharacter } from '../characters';
+import {
+  contested,
+  ofCharacter,
+  placeOf,
+  type RunningCharacter,
+  type SimCharacter,
+} from '../characters';
 import { endEffects, give } from '../effects';
 import { senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
@@ -283,12 +289,16 @@ export function countDead(sim: RunningSim): void {
 
 /**
  * Who is left, at the end of the tick. The fight is over when fewer than two sides have someone
- * alive. Only a death brings that about, and after it effects take no health, so it is told once.
+ * alive. Only a death brings that about. It is told once: a reckless blow may still fell someone
+ * afterwards, but before that death the fight was over already.
  */
 export function stepOutcome(sim: RunningSim): void {
   let died = false;
   for (const { kind } of sim.events) died ||= kind === 'died';
   if (!died || contested(sim.characters)) return;
+  const lived = ({ id, dead }: SimCharacter): boolean =>
+    !dead || sim.events.some((event) => event.kind === 'died' && event.character === id);
+  if (!contested(sim.characters, lived)) return;
   const winner: Character['side'] | null =
     sim.characters.find(({ dead }) => !dead)?.stats.side ?? null;
   sim.events.push({ kind: 'ended', winner });

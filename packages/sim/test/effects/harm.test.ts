@@ -79,6 +79,37 @@ describe('a skill', () => {
     expect(struck(pound)).toEqual([0, 2]);
   });
 
+  it('ends the fight once, though it fells one of its own side afterwards', () => {
+    const sim = fight([
+      { stats: tough(WARRIOR, { health: 1 }) },
+      { stats: tough(GOBLIN, { health: 1 }), skills: [WIDE], x: 1.5, facing: 180 },
+      { stats: GOBLIN, skills: [{ ...WIDE, reckless: true }], x: 1.5, z: 1.2, facing: 270 },
+    ]);
+
+    const events = [
+      ...run(sim, 10, aim(1, 0, 0), aim(2, 1.5, 0), use(1, WIDE)),
+      ...run(sim, 60, use(2, WIDE)),
+    ];
+
+    expect(ofKind(events, 'died').map(({ character }) => character)).toEqual([0, 1]);
+    expect(ofKind(events, 'ended')).toMatchObject([{ winner: 'greenskins' }]);
+  });
+
+  it.each([
+    [0.5, -0.5],
+    [-0.5, 0.5],
+  ])('fells by the blow of who stands first, whoever is listed first: z %d and %d', (a, b) => {
+    const sim = fight([
+      { skills: [WIDE], z: a },
+      { skills: [WIDE], z: b },
+      { stats: tough(GOBLIN, { health: 1 }), x: 1.2, facing: 180 },
+    ]);
+
+    const events = run(sim, 40, aim(0, 1.2, 0), aim(1, 1.2, 0), use(0, WIDE), use(1, WIDE));
+
+    expect(ofKind(events, 'died')).toMatchObject([{ character: 2, by: a < b ? 0 : 1 }]);
+  });
+
   it('gives an ally its effects too when it is reckless', () => {
     const sim = fight([
       { x: -3 },

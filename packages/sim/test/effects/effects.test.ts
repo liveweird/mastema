@@ -85,6 +85,16 @@ describe('an effect', () => {
     },
   );
 
+  it('ends on the very tick on which its time is up', () => {
+    const sim = pair({}, { skills: [gives('poison')] });
+
+    const events = [...struck(sim), ...run(sim, 7 * 60)];
+
+    const [given] = ofKind(events, 'afflicted');
+    const [ended] = ofKind(events, 'relieved');
+    expect((ended?.tick ?? NaN) - (given?.tick ?? NaN)).toBe(6 * 60);
+  });
+
   it('starts its time again when it is given anew', () => {
     const sim = pair({}, { skills: [gives('poison')] });
     struck(sim);
@@ -296,16 +306,20 @@ describe('the numbers of a character', () => {
     expect(activeAt - since).toBe(Math.round(CLEAVE.windup * 60 * 1.25));
   });
 
-  it('are what a brain reckons its own feet by', () => {
+  it('are what a brain reckons its own feet and blows by', () => {
     const goblin = placed({ stats: GOBLIN, x: 1.5, facing: 180, control: 'brain' });
     const sim = createSim({
       seed: 1,
       world: open,
       lights: [],
       rules: WITH_EFFECTS,
-      characters: [placed({ skills: [gives('leg-wound')] }), { ...goblin, personality: GOBLINS }],
+      characters: [
+        placed({ skills: [gives('leg-wound', 'arm-wound')] }),
+        { ...goblin, personality: GOBLINS },
+      ],
     });
     step(sim);
+    const [unhurt] = structuredClone(running(sim).views[1]?.own.moves ?? []);
     run(sim, WINDUP + 2, use(0, STAB));
 
     const { stats } = numbersOf(sim, 1);
@@ -315,6 +329,10 @@ describe('the numbers of a character', () => {
       run: stats.speed.run / 60,
       dodgeDistance: stats.dodge.distance,
     });
+    const [blow] = running(sim).views[1]?.own.moves ?? [];
+    expect(blow?.windup).toBe(Math.round((unhurt?.windup ?? NaN) * 1.25));
+    expect(blow?.commit).toBeGreaterThan(unhurt?.commit ?? NaN);
+    expect(blow?.creep).toBeCloseTo((unhurt?.creep ?? NaN) * 0.7, 12);
   });
 
   it('narrow what it sees', () => {

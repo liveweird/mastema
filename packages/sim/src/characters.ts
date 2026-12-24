@@ -121,13 +121,18 @@ export function placeOf({ position: { x, y, z } }: SimCharacter): Point {
   return { x, y, z };
 }
 
+const isAlive = ({ dead }: SimCharacter): boolean => !dead;
+
 /** Whether two sides still have someone alive. */
-export function contested(characters: readonly SimCharacter[]): boolean {
+export function contested(
+  characters: readonly SimCharacter[],
+  lives: (character: SimCharacter) => boolean = isAlive,
+): boolean {
   let side: Character['side'] | null = null;
-  for (const { dead, stats } of characters) {
-    if (dead) continue;
-    if (side !== null && side !== stats.side) return true;
-    side = stats.side;
+  for (const character of characters) {
+    if (!lives(character)) continue;
+    if (side !== null && side !== character.stats.side) return true;
+    side = character.stats.side;
   }
   return false;
 }

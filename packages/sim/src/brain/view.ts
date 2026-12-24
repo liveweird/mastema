@@ -1,7 +1,7 @@
 // What a brain is handed: its own body, what its senses showed one reaction ago, and what every
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
-import type { UtilityPersonality } from '@mastema/contracts';
+import type { Skill, UtilityPersonality } from '@mastema/contracts';
 
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
@@ -13,14 +13,17 @@ import type { IWorldQuery, PathQuery, Point } from '../world-query';
 
 export type { Awareness } from '../senses/awareness';
 
-/** A skill as a brain reckons with it. Times are in ticks. */
+/**
+ * A skill as a brain reckons with it. Times are in ticks. What effects change of one's own blows is
+ * written over on every tick; of another's it knows what his kind does unhurt.
+ */
 export interface Move {
   readonly id: string;
   /** Its place among the skills of its owner. */
   readonly place: number;
-  readonly windup: number;
+  windup: number;
   /** From the start to commitment. */
-  readonly commit: number;
+  commit: number;
   readonly active: number;
   readonly recovery: number;
   /** From the middle of its owner to the furthest it can hit, without its leap. */
@@ -32,7 +35,7 @@ export interface Move {
   readonly range: number;
   readonly spread: number;
   /** How far its owner can walk in a tick of it. */
-  readonly creep: number;
+  creep: number;
   readonly energy: number;
   readonly damage: number;
   readonly guardCost: number;
@@ -154,7 +157,17 @@ export interface View {
   readonly blow: Blow;
 }
 
-function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
+const windupOf = ({ windup }: Skill, { windupFactor }: SimCharacter): number =>
+  secondsToTicks(windup * windupFactor);
+
+const commitOf = (windup: number, { combat }: SimRules): number =>
+  Math.round(combat.commitmentShare * windup);
+
+const creepOf = ({ walkShare }: Skill, { stats }: SimCharacter): number =>
+  (walkShare * stats.speed.walk) / TICKS_PER_SECOND;
+
+function kindOf(character: SimCharacter, rules: SimRules): Kind {
+  const { stats, skills } = character;
   return {
     radius: stats.radius,
     guardHalf: stats.guard.arc / 2,
@@ -162,12 +175,12 @@ function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
     moves: skills.flatMap((skill, place) => {
       const { aim } = skill;
       if (aim.kind === 'line' || aim.kind === 'self') return [];
-      const windup = secondsToTicks(skill.windup);
+      const windup = windupOf(skill, character);
       return {
         id: skill.id,
         place,
         windup,
-        commit: Math.round(combat.commitmentShare * windup),
+        commit: commitOf(windup, rules),
         active: secondsToTicks(skill.active),
         recovery: secondsToTicks(skill.recovery),
         reach: aim.kind === 'circle' ? aim.range + aim.radius : aim.reach,
@@ -175,7 +188,7 @@ function kindOf({ stats, skills }: SimCharacter, { combat }: SimRules): Kind {
         arc: aim.kind === 'circle' ? 360 : aim.arc,
         range: aim.kind === 'circle' ? aim.range : 0,
         spread: aim.kind === 'circle' ? aim.radius : 0,
-        creep: (skill.walkShare * stats.speed.walk) / TICKS_PER_SECOND,
+        creep: creepOf(skill, character),
         energy: skill.energy,
         damage: skill.damage,
         guardCost: skill.guardCost,
@@ -275,9 +288,10 @@ export function lookAtSelf(
   view: View,
   self: SimCharacter,
   fighter: Readonly<Fighter>,
-  { combat }: SimRules,
+  rules: SimRules,
   tick: number,
 ): void {
+  const { combat } = rules;
   const { own } = view;
   const { guard } = fighter;
   // What ends on this tick is over before anything is begun.
@@ -287,6 +301,13 @@ export function lookAtSelf(
   own.walk = self.stats.speed.walk / TICKS_PER_SECOND;
   own.run = self.stats.speed.run / TICKS_PER_SECOND;
   own.dodgeDistance = self.stats.dodge.distance;
+  for (const move of own.moves) {
+    const skill = self.skills[move.place];
+    if (!skill) continue;
+    move.windup = windupOf(skill, self);
+    move.commit = commitOf(move.windup, rules);
+    move.creep = creepOf(skill, self);
+  }
   own.health = fighter.health / self.stats.health;
   own.energy = fighter.energy;
   own.stamina = own.mostEnergy > 0 ? fighter.energy / own.mostEnergy : 0;
