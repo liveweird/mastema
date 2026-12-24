@@ -10,7 +10,8 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import type { SoundName } from '../src/audio/sounds';
-import { CHARACTERS, entry, FEEL, ROOMS, SENSES_RULES } from '../src/content';
+import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SENSES_RULES } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { createDuel, type DuelListener } from '../src/duel';
 import type { Placed } from '../src/audio/engine';
 import { createFeel, SOUND_OF } from '../src/feel';
@@ -25,7 +26,7 @@ const GOBLIN = 1;
 
 function rig(name = 'duel') {
   const room = entry(ROOMS, name);
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(room.boxes) });
+  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const played: (Placed & { name: SoundName })[] = [];
   const holds: number[] = [];
   const cleared = { pause: 0, player: 0 };

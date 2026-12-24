@@ -3,15 +3,12 @@ import type { Room } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
-/** What the camera looks at, and where it looks from, in a room without a player. */
-const TARGET: Point = { x: -0.6, y: 0, z: -0.5 };
-const EYE: Point = { x: 12, y: 16, z: 16 };
+import { CAMERAS, entry } from '../content';
 
-/** From what the camera looks at to where it looks from: the same angle wherever it goes. */
-const FROM_TARGET: Point = { x: EYE.x - TARGET.x, y: EYE.y - TARGET.y, z: EYE.z - TARGET.z };
+const { eye: FROM_TARGET, still: STILL, fieldOfView } = entry(CAMERAS, 'standard');
 
 /** The camera's field of view, from the top of the picture to the bottom, in degrees. */
-export const CAMERA_FOV = 32;
+export const CAMERA_FOV = fieldOfView;
 
 /** The direction on the floor that goes up the screen: away from the camera. */
 export const SCREEN_UP = {
@@ -41,10 +38,10 @@ export function cameraAround(
   return out;
 }
 
-/** A room without a player has one fixed view. With a player, the same view is centred on them. */
+/** Where the camera starts: on the player, or at its fixed place in a room without one. */
 export function cameraPlace({ spawns }: Room): CameraView {
   const player = spawns.find(({ control }) => control === 'player');
-  if (!player) return { eye: { ...EYE }, target: { ...TARGET } };
+  if (!player) return { eye: { ...STILL.eye }, target: { ...STILL.target } };
   return cameraAround(player.position);
 }
 

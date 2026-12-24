@@ -29,6 +29,14 @@
       "life": 0.4
     }
   },
+  "view": {
+    "fadeIn": 0.15,
+    "fadeOut": 0.3,
+    "lastSeen": 3,
+    "ring": { "every": 0.4, "lasts": 0.5 },
+    "glow": 0.03,
+    "wallFade": { "duration": 0.2, "opacity": 0.15 }
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,

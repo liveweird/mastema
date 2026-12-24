@@ -2,7 +2,7 @@ import { type Command, hashSim, type SimEvent, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, ROOMS } from '../src/content';
+import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import {
   type CommandSource,
   createDuel,
@@ -11,9 +11,10 @@ import {
   playerOf,
   type Pose,
 } from '../src/duel';
+import { boxesOf } from '../src/world/pieces';
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 
 /** The goblin and the Warrior's ids in the duel room. */
 const WARRIOR = 0;
@@ -64,7 +65,7 @@ describe('a fight from a room', () => {
     const kinds = entry(ROOMS, 'light-kinds');
     const carried = { ...torch, mount: 'hand' as const, carriedBy: GOBLIN };
 
-    const cones = createFight(kinds, 1, new FakeWorld(kinds.boxes)).lights.filter(
+    const cones = createFight(kinds, 1, new FakeWorld(boxesOf(kinds, PIECES))).lights.filter(
       ({ cone }) => cone !== null,
     );
     const sim = createFight({ ...room, lights: [carried] }, 1, world);
@@ -84,7 +85,11 @@ describe('a fight from a room', () => {
 
   it('has nobody in a room without spawns, and still runs', () => {
     const torchRoom = entry(ROOMS, 'torch-room');
-    const duel = createDuel({ room: torchRoom, seed: 1, world: new FakeWorld(torchRoom.boxes) });
+    const duel = createDuel({
+      room: torchRoom,
+      seed: 1,
+      world: new FakeWorld(boxesOf(torchRoom, PIECES)),
+    });
 
     duel.tick();
 
@@ -301,7 +306,7 @@ describe('a restart', () => {
 
 describe('what a duel remembers of a fight', () => {
   const practice = entry(ROOMS, 'practice');
-  const hall = new FakeWorld(practice.boxes);
+  const hall = new FakeWorld(boxesOf(practice, PIECES));
   const DUMMY = 1;
   const cleave: Command = { kind: 'use', character: WARRIOR, skill: 'cleave' };
 

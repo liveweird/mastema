@@ -1,0 +1,9 @@
+{
+  "id": "brick",
+  "kind": "textured",
+  "textures": "textures/brick",
+  "metres": 1.5,
+  "tint": [0.8, 0.76, 0.74],
+  "normal": 1.2,
+  "metalness": 0
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Piece",
+  "description": "A model of part of a room, and what of it is solid. It stands on y = 0, centred on x and z.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "model", "fades", "boxes"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "description": "The path of its GLB under assets/. The model names the materials it is made of.",
+      "type": "string",
+      "pattern": "^(pieces|props)/[a-z0-9-]+\\.glb$"
+    },
+    "fades": {
+      "description": "Whether the picture may fade it when it hides somebody.",
+      "type": "boolean"
+    },
+    "boxes": {
+      "description": "What blocks bodies, sight and light, and casts the shadows. Boxes that meet overlap by 5 cm or more. Empty for a piece that is only drawn.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/box"
+      }
+    }
+  },
+  "definitions": {
+    "box": {
+      "title": "PieceBox",
+      "description": "A solid box.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["centre", "size"],
+      "properties": {
+        "centre": {
+          "description": "The middle of the box, in metres from the middle of the piece on the floor.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "size": {
+          "description": "The whole length of the box along each axis, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "The whole length along x, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "y": {
+              "description": "The whole length along y, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "z": {
+              "description": "The whole length along z, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            }
+          }
+        }
+      }
+    }
+  }
+}

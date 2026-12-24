@@ -1,5 +1,5 @@
 // The lights of a room and what is drawn at each. They follow the simulated lights.
-import type { Room } from '@mastema/contracts';
+import type { Room, RoomBox } from '@mastema/contracts';
 import type { SimLight } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
@@ -101,16 +101,22 @@ function addLight(
 }
 
 /**
- * Builds the lights of the room. Returns a function that brings them up to the simulated ones,
- * `part` of the way through the last tick. It runs every frame and allocates nothing.
+ * Builds the lights of the room, whose solid boxes are `boxes`. Returns a function that brings them
+ * up to the simulated ones, `part` of the way through the last tick. It runs every frame and
+ * allocates nothing.
  */
-export function buildLights(app: pc.AppBase, room: Room, duel: Duel): (part: number) => void {
+export function buildLights(
+  app: pc.AppBase,
+  room: Room,
+  boxes: readonly RoomBox[],
+  duel: Duel,
+): (part: number) => void {
   const materials = createMaterials();
   // The simulated lights are those of the room, in its order.
   const followers = room.lights.map((light, index) => {
     const simulated = duel.sim.lights[index];
     if (!simulated) throw new Error(`The simulation has no light ${String(index)}`);
-    return addLight(app, simulated, lookOf(light, simulated.source, room.boxes), materials);
+    return addLight(app, simulated, lookOf(light, simulated.source, boxes), materials);
   });
   const at: Place = { x: 0, y: 0, z: 0 };
   return (part) => {

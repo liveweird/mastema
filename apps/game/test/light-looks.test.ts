@@ -1,7 +1,8 @@
 import type { Point } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
-import { entry, LIGHT_SOURCES, ROOMS } from '../src/content';
+import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { type LightLook, lookOf } from '../src/scene/light-looks';
 
 const lights = Object.values(ROOMS).flatMap((room) =>
@@ -9,7 +10,7 @@ const lights = Object.values(ROOMS).flatMap((room) =>
     room: room.id,
     light,
     source: entry(LIGHT_SOURCES, light.source),
-    look: lookOf(light, entry(LIGHT_SOURCES, light.source), room.boxes),
+    look: lookOf(light, entry(LIGHT_SOURCES, light.source), boxesOf(room, PIECES)),
   })),
 );
 

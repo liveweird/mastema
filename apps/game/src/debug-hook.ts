@@ -11,8 +11,11 @@ import {
   type SimEvent,
 } from '@mastema/sim';
 
+import { NOTHING_YET, type PictureReports } from './debug/reports';
 import type { Duel } from './duel';
+import { spotOf } from './input/aim';
 import { stepTo } from './loop';
+import { CAMERA_FOV, type CameraView } from './render/camera';
 
 /** One character, as plain data: a copy, which the run does not change. */
 export interface CharacterState {
@@ -40,7 +43,7 @@ export interface GameState {
 /** An event and the tick it happened in. */
 export type TickEvent = SimEvent & { readonly tick: number };
 
-export interface DebugHook {
+export interface DebugHook extends PictureReports {
   /**
    * Resolves when the GPU has finished the first frame, with the milliseconds since the page
    * started to load.
@@ -75,6 +78,12 @@ export interface DebugHook {
   readonly sounds: () => readonly string[];
   /** The light level at a point, in metres, as the simulation computes it now. */
   readonly lightLevelAt: (x: number, y: number, z: number) => number;
+  /**
+   * Where on the canvas a point of the world lies in the last frame, as shares of its width and
+   * height from the top left corner, without the shake. It may lie outside. `null` behind the
+   * camera.
+   */
+  readonly screenOf: (x: number, y: number, z: number) => { x: number; y: number } | null;
 }
 
 declare global {
@@ -94,6 +103,10 @@ export interface DebugParts {
   readonly framesDrawn: () => number;
   /** Left out, the fight is silent. */
   readonly sounds?: () => readonly string[];
+  /** Where the camera stands now, and the shape of the picture: its width by its height. */
+  readonly camera?: { readonly view: CameraView; readonly aspect: number };
+  /** What the picture can already tell of itself. */
+  readonly reports?: Partial<PictureReports>;
 }
 
 function stateOf(sim: Sim): GameState {
@@ -118,7 +131,7 @@ function stateOf(sim: Sim): GameState {
 }
 
 export function createDebugHook(parts: DebugParts): DebugHook {
-  const { duel, paused } = parts;
+  const { duel, paused, camera } = parts;
   const events: TickEvent[] = [];
   duel.listen({
     ticked: (sim) => {
@@ -170,5 +183,12 @@ export function createDebugHook(parts: DebugParts): DebugHook {
     events: () => [...events],
     sounds: () => [...(parts.sounds?.() ?? [])],
     lightLevelAt: (x, y, z) => lightLevelAt(duel.sim, { x, y, z }),
+    screenOf: (x, y, z) => {
+      const spot = { u: 0, v: 0 };
+      const seen = camera && spotOf(camera.view, CAMERA_FOV, camera.aspect, { x, y, z }, spot);
+      return seen === true ? { x: spot.u, y: spot.v } : null;
+    },
+    ...NOTHING_YET,
+    ...parts.reports,
   };
 }

@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Camera",
+  "description": "How the player looks at a room.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "fieldOfView", "eye", "lookAhead", "halfLife", "still"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "fieldOfView": {
+      "description": "The angle from the bottom of the picture to its top, in degrees.",
+      "type": "number",
+      "minimum": 10,
+      "maximum": 90
+    },
+    "eye": {
+      "description": "Where the camera stands, from the character it follows. It never stands straight above.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": {
+          "description": "Along x, in metres.",
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "y": {
+          "description": "How far up, in metres.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "z": {
+          "description": "Along z, in metres.",
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        }
+      }
+    },
+    "lookAhead": {
+      "description": "How far it looks ahead of the character, towards the cursor, at the most, in metres. At 0 the character stays in the middle.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "halfLife": {
+      "description": "How long the camera takes to go half of the way to where it should be, in seconds. At 0 it is there at once.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "still": {
+      "description": "Where it stands in a room without a player. It does not move there.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eye", "target"],
+      "properties": {
+        "eye": {
+          "description": "Where the camera stands.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "target": {
+          "description": "What it looks at.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    }
+  }
+}

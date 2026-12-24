@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { CAMERAS, entry, ROOMS } from '../src/content';
 import { cameraAround, cameraPlace, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 
 describe('the camera', () => {
+  it('stands where it did in the first two milestones', () => {
+    expect(entry(CAMERAS, 'standard')).toMatchObject({
+      fieldOfView: 32,
+      eye: { x: 12.6, y: 16, z: 16.5 },
+      lookAhead: 0,
+      halfLife: 0,
+    });
+  });
+
   it("keeps M0's view in a room without a player", () => {
     expect(cameraPlace(entry(ROOMS, 'torch-room'))).toEqual({
       eye: { x: 12, y: 16, z: 16 },

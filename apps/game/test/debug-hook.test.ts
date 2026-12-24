@@ -2,12 +2,14 @@ import { hashSim, type Sim, type SimEvent } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it, vi } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
 import { createDebugHook } from '../src/debug-hook';
 import { createDuel, createFight } from '../src/duel';
+import { cameraPlace } from '../src/render/camera';
+import { boxesOf } from '../src/world/pieces';
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 
 /** A hook on a fight with a pretend picture, which writes down what it is told to draw. */
 function pretendGame(paused: boolean) {
@@ -178,5 +180,47 @@ describe('state, hash and events', () => {
     duel.restart();
 
     expect(hook.events()).toEqual([]);
+  });
+});
+
+describe('what the hook says of the picture', () => {
+  const parts = {
+    backend: 'webgpu',
+    paused: true,
+    duel: createDuel({ room, seed: 1, world }),
+    draw: () => undefined,
+    renderFrame: () => Promise.resolve(),
+    framesDrawn: () => 0,
+  };
+
+  it('is where on the canvas a point is seen, as shares from its top left corner', () => {
+    const { eye, target } = cameraPlace(room);
+    const hook = createDebugHook({ ...parts, camera: { view: { eye, target }, aspect: 16 / 9 } });
+
+    const middle = hook.screenOf(target.x, target.y, target.z);
+    expect(middle?.x).toBeCloseTo(0.5, 9);
+    expect(middle?.y).toBeCloseTo(0.5, 9);
+    expect(hook.screenOf(target.x, target.y + 1, target.z)?.y).toBeLessThan(0.5);
+    // As far behind the camera as the target is before it.
+    expect(
+      hook.screenOf(2 * eye.x - target.x, 2 * eye.y - target.y, 2 * eye.z - target.z),
+    ).toBeNull();
+  });
+
+  it('is nothing until a slice of M2 answers', () => {
+    const hook = createDebugHook(parts);
+
+    expect(hook.screenOf(0, 0, 0)).toBeNull();
+    expect(hook.shown()).toBeNull();
+    expect(hook.casting()).toBeNull();
+    expect(hook.bench()).toBeNull();
+  });
+
+  it('is what the picture answers once it does', () => {
+    const shown = [{ id: 1, share: 0.5, mark: 'heard' }] as const;
+    const hook = createDebugHook({ ...parts, reports: { shown: () => shown } });
+
+    expect(hook.shown()).toEqual(shown);
+    expect(hook.casting()).toBeNull();
   });
 });

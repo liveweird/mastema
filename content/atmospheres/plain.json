@@ -1,0 +1,20 @@
+{
+  "id": "plain",
+  "ambient": [0.004, 0.0045, 0.006],
+  "exposure": 1,
+  "toneMapping": "aces",
+  "bloom": 0.01,
+  "occlusion": "lighting",
+  "fog": {
+    "density": 0.04,
+    "heightFalloff": 0.25,
+    "tint": [1, 1, 1],
+    "localLight": 0.5,
+    "steps": 12,
+    "resolution": 0.5
+  },
+  "vignette": 0,
+  "saturation": 1,
+  "contrast": 1,
+  "shadows": { "lights": 8, "atlas": 2048, "swapMargin": 1.5 }
+}

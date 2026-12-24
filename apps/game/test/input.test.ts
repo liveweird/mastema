@@ -2,14 +2,15 @@ import { type Command, hashSim, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
 import { type Bindings, createInput, type Input, listen } from '../src/input/input';
 import { KEYS } from '../src/input/keys';
 import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(room.boxes);
+const world = new FakeWorld(boxesOf(room, PIECES));
 const newSim = (): Sim => createFight(room, 1, world);
 
 /** A pretend aim: the spot itself, offset by where the player stands. */

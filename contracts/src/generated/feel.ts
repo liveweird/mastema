@@ -59,6 +59,53 @@ export interface Feel {
     guardBroken: Spark;
   };
   /**
+   * How the player is shown what the Warrior sees, hears and remembers.
+   */
+  view: {
+    /**
+     * How long a body takes to appear when it is first seen, in seconds.
+     */
+    fadeIn: number;
+    /**
+     * How long a body takes to go when it is no longer seen, in seconds.
+     */
+    fadeOut: number;
+    /**
+     * How long the mark stays where a body was last noticed, in seconds.
+     */
+    lastSeen: number;
+    /**
+     * The ring on the floor where an enemy is heard and not seen.
+     */
+    ring: {
+      /**
+       * How long after the start of one ring the next one starts, in seconds.
+       */
+      every: number;
+      /**
+       * How long one ring takes to open and be gone, in seconds.
+       */
+      lasts: number;
+    };
+    /**
+     * How strongly a body that is seen gives off a colour of its own, to be made out in the dark. It lights nothing. No unit.
+     */
+    glow: number;
+    /**
+     * How a piece fades when it hides somebody.
+     */
+    wallFade: {
+      /**
+       * How long it takes, in seconds.
+       */
+      duration: number;
+      /**
+       * What is left of it, from 0 (nothing) to 1 (all).
+       */
+      opacity: number;
+    };
+  };
+  /**
    * How sounds are placed and played. The shape of each sound is code.
    */
   sound: {

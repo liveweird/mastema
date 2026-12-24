@@ -4,12 +4,13 @@ import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 
 import { countMeetings, noMeetings, orders, walk } from '../../../packages/sim/test/walks';
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
 import { createFight } from '../src/duel';
+import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 
 const room = entry(ROOMS, 'duel');
-const pillars = room.boxes.filter(({ size }) => size.x === 1.2 && size.z === 1.2);
+const pillars = boxesOf(room, PIECES).filter(({ size }) => size.x === 1.2 && size.z === 1.2);
 
 /** Places worth walking to: corners of the room, the pillars and their corners. */
 const spots = [
@@ -24,7 +25,10 @@ const simIn = (world: World, seed: number) => createFight(room, seed, world);
 
 it('the same seed and commands give the same hash at every tick in the duel room', async () => {
   // Two worlds, so that neither run can lean on what the other left behind.
-  const [first, second] = await Promise.all([createWorld(room.boxes), createWorld(room.boxes)]);
+  const [first, second] = await Promise.all([
+    createWorld(boxesOf(room, PIECES)),
+    createWorld(boxesOf(room, PIECES)),
+  ]);
   const met = noMeetings();
 
   await fc.assert(
@@ -35,7 +39,7 @@ it('the same seed and commands give the same hash at every tick in the duel room
       walk(sim, given, spots, ({ commands }) => {
         recorded.push(commands);
         hashes.push(hashSim(sim));
-        countMeetings(sim, room.boxes, pillars, met);
+        countMeetings(sim, boxesOf(room, PIECES), pillars, met);
       });
 
       const again = simIn(second, seed);

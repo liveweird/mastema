@@ -9,7 +9,6 @@ import { createIO, pieceGlb } from './gltf.mjs';
 import { character, CHARACTERS, prop, PROPS } from './kaykit.mjs';
 import { licences } from './licences.mjs';
 import { sourceOf, TEXTURES } from './origins.mjs';
-import { pieceJson } from './piece-json.mjs';
 import { buildPiece, PIECES } from './pieces/index.mjs';
 import { armMap, colourMap, grimAtlas, normalMap } from './textures.mjs';
 
@@ -48,19 +47,16 @@ for (const [name, { set: setName, grade }] of Object.entries(TEXTURES)) {
 
 const io = await createIO();
 for (const piece of PIECES) {
-  const { mesh, boxes } = buildPiece(piece);
-  output(`pieces/${piece.id}.glb`, await pieceGlb(io, piece.id, mesh));
-  output(`pieces/${piece.id}.json`, pieceJson('pieces', piece, boxes));
+  output(`pieces/${piece.id}.glb`, await pieceGlb(io, piece.id, buildPiece(piece)));
 }
 
 const dungeon = from('kaykit-dungeon');
 let atlas;
-for (const { key, id, fades, boxes } of PROPS) {
+for (const { key, id } of PROPS) {
   const made = await prop(io, dungeon.files[key]);
   if (atlas && !atlas.equals(made.atlas)) throw new Error('The props carry different atlases');
   atlas = made.atlas;
   output(`props/${id}.glb`, made.glb);
-  output(`props/${id}.json`, pieceJson('props', { id, fades }, boxes));
 }
 output('textures/props/colour.webp', await grimAtlas(atlas));
 

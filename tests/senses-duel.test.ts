@@ -17,10 +17,12 @@ import {
   entry,
   LIGHT_SOURCES,
   PERSONALITIES,
+  PIECES,
   ROOMS,
   SENSES_RULES,
   SKILLS,
 } from '../apps/game/src/content';
+import { boxesOf } from '../apps/game/src/world/pieces';
 import { createWorld, type World } from '../apps/game/src/world/world';
 
 const WARRIOR = 0;
@@ -99,8 +101,8 @@ describe.each(['FakeWorld', 'Jolt'])('the senses in the duel room, on %s', (kind
   let jolt: World | undefined;
 
   beforeAll(async () => {
-    if (kind === 'Jolt') jolt = await createWorld(room.boxes);
-    world = jolt ?? new FakeWorld(room.boxes);
+    if (kind === 'Jolt') jolt = await createWorld(boxesOf(room, PIECES));
+    world = jolt ?? new FakeWorld(boxesOf(room, PIECES));
   });
   afterAll(() => jolt?.destroy());
 

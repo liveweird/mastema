@@ -1,0 +1,149 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Material",
+  "description": "What a surface is made of. A model names its materials by their ids.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/textured"
+    },
+    {
+      "$ref": "#/definitions/plain"
+    },
+    {
+      "$ref": "#/definitions/atlas"
+    }
+  ],
+  "definitions": {
+    "textured": {
+      "title": "TexturedMaterial",
+      "description": "Stone from three textures, which repeat.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "textures", "metres", "tint", "normal", "metalness"],
+      "properties": {
+        "id": {
+          "description": "The name that other content and code use for this. The file has the same name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "Which kind of material this is.",
+          "type": "string",
+          "enum": ["textured"]
+        },
+        "textures": {
+          "description": "The folder under assets/ that holds colour.webp, normal.webp and arm.webp, which gives the occlusion, the roughness and the metal of each point.",
+          "type": "string",
+          "pattern": "^textures/[a-z0-9-]+$"
+        },
+        "metres": {
+          "description": "How far one copy of the textures spans, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 20
+        },
+        "tint": {
+          "description": "What the colours are multiplied by: red, green and blue, each from 0 to 1.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "normal": {
+          "description": "How deep the relief looks. No unit: 1 is as the texture says.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "metalness": {
+          "description": "What the metal of the texture is multiplied by, from 0 to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "plain": {
+      "title": "PlainMaterial",
+      "description": "One colour all over, for small things.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "colour", "gloss", "metalness"],
+      "properties": {
+        "id": {
+          "description": "The name that other content and code use for this. The file has the same name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "Which kind of material this is.",
+          "type": "string",
+          "enum": ["plain"]
+        },
+        "colour": {
+          "description": "Red, green and blue, each from 0 to 1.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "gloss": {
+          "description": "How smooth it is, from 0 (rough) to 1 (a mirror).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "metalness": {
+          "description": "How far it is a metal, from 0 (not at all) to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "atlas": {
+      "title": "AtlasMaterial",
+      "description": "Colours picked from one small picture that many models share.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "atlas", "gloss", "metalness"],
+      "properties": {
+        "id": {
+          "description": "The name that other content and code use for this. The file has the same name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "Which kind of material this is.",
+          "type": "string",
+          "enum": ["atlas"]
+        },
+        "atlas": {
+          "description": "The path of that picture under assets/.",
+          "type": "string",
+          "pattern": "^textures/[a-z0-9-]+/colour\\.webp$"
+        },
+        "gloss": {
+          "description": "How smooth it is, from 0 (rough) to 1 (a mirror).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "metalness": {
+          "description": "How far it is a metal, from 0 (not at all) to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

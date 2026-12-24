@@ -17,7 +17,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Contract** | A JSON Schema in `contracts/`, with the TypeScript type generated from it. It says what a kind of data looks like. |
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
-| **Room** | A place to fight in, as content: its boxes, its lights and its spawns. |
+| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights and its spawns. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
 | **Parapet** | A low wall. It stops a body, and the camera looks over it. |
@@ -86,3 +86,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Spark** | The star drawn where a blow meets a guard. |
 | **Asset** | A model or a texture under `assets/`, built by `make assets`. See [look](design/look.md). |
 | **Piece** | A model of part of a room, such as a wall or a sarcophagus, with the boxes that belong to it. |
+| **Turn** | How far a piece is turned in its room: 0, 90, 180 or 270 degrees, counted as a facing is. |
+| **Material** | What a surface is made of, as content. A model names its materials. |
+| **Atmosphere** | What makes the picture of a room beyond its lights, as content: fog, bloom, tone, shadows. |
+| **Occlusion** | The darkening of corners and crevices in the picture. |
+| **Shadow atlas** | The one texture that holds the shadows of every light. |

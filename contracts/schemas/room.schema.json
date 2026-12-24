@@ -4,18 +4,30 @@
   "description": "A place to fight in: what stands in it, what lights it and who starts where. y is up and the floor is at height 0.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "boxes", "lights", "spawns"],
+  "required": ["id", "atmosphere", "boxes", "pieces", "lights", "spawns"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
       "type": "string",
       "minLength": 1
     },
+    "atmosphere": {
+      "description": "The id of the atmosphere that it is drawn in.",
+      "type": "string",
+      "minLength": 1
+    },
     "boxes": {
-      "description": "The solid boxes, with their faces square to the axes. Boxes that meet overlap.",
+      "description": "The solid boxes that belong to no piece, with their faces square to the axes. Boxes that meet overlap.",
       "type": "array",
       "items": {
         "$ref": "#/definitions/box"
+      }
+    },
+    "pieces": {
+      "description": "The pieces it is built from. Their boxes are as solid as its own.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/piece"
       }
     },
     "lights": {
@@ -42,9 +54,9 @@
       "required": ["stone", "centre", "size"],
       "properties": {
         "stone": {
-          "description": "What it is drawn as.",
+          "description": "What it is drawn as. One that is drawn as nothing is as solid as the others.",
           "type": "string",
-          "enum": ["floor", "wall"]
+          "enum": ["floor", "wall", "none"]
         },
         "centre": {
           "description": "The middle of the box, in metres.",
@@ -100,6 +112,53 @@
         }
       }
     },
+    "piece": {
+      "title": "RoomPiece",
+      "description": "A piece that stands in the room.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["piece", "position", "turn"],
+      "properties": {
+        "piece": {
+          "description": "The id of the piece.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where the middle of its foot stands, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "turn": {
+          "description": "How far it is turned, in degrees seen from above, counted as `facing` is: at 90 what pointed along +x points along +z.",
+          "type": "integer",
+          "enum": [0, 90, 180, 270],
+          "minimum": 0,
+          "maximum": 270
+        }
+      }
+    },
     "light": {
       "title": "RoomLight",
       "description": "A light in the room.",
@@ -149,11 +208,27 @@
         },
         "towards": {
           "description": "For a light with a cone, a point that the axis of the cone goes through; for any other, null.",
-          "oneOf": [{ "$ref": "#/definitions/towards" }, { "type": "null" }]
+          "oneOf": [
+            {
+              "$ref": "#/definitions/towards"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "carriedBy": {
           "description": "The spawn that carries it, as its place in `spawns` from 0, or null. It is carried exactly when its mount is the hand.",
-          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 63 }, { "type": "null" }]
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },

@@ -1,5 +1,5 @@
-// Every piece of our own: how it is built and the boxes that belong to it. `fades` says whether
-// the picture may fade it when it hides somebody.
+// Every piece of our own, and how it is built. What of it is solid, and whether it may fade, is
+// content: content/pieces/.
 
 import { FURNITURE } from './furniture.mjs';
 import { GROUND } from './ground.mjs';
@@ -9,9 +9,9 @@ import { WALLS } from './walls.mjs';
 
 export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE];
 
-/** A piece's triangles by material, and its boxes as `{ min, max }`. */
+/** A piece's triangles, by material. */
 export function buildPiece({ build }) {
   const mesh = new Mesh();
-  const boxes = build(mesh);
-  return { mesh, boxes };
+  build(mesh);
+  return mesh;
 }

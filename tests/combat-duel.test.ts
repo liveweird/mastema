@@ -18,10 +18,12 @@ import {
   COMBAT_RULES,
   entry,
   PERSONALITIES,
+  PIECES,
   ROOMS,
   SENSES_RULES,
   SKILLS,
 } from '../apps/game/src/content';
+import { boxesOf } from '../apps/game/src/world/pieces';
 
 const room = entry(ROOMS, 'practice');
 const WARRIOR = 0;
@@ -30,7 +32,7 @@ const DUMMY = 1;
 function practice(): Sim {
   return createSim({
     seed: 1,
-    world: new FakeWorld(room.boxes),
+    world: new FakeWorld(boxesOf(room, PIECES)),
     lights: [],
     rules: { combat: entry(COMBAT_RULES, 'rules'), senses: entry(SENSES_RULES, 'rules') },
     characters: room.spawns.map(({ character, control, personality, position, facing }) => ({

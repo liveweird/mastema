@@ -1,4 +1,8 @@
 // The one typed door to content/. No engine here.
+import calibration from '@mastema/content/atmospheres/calibration.json';
+import catacomb from '@mastema/content/atmospheres/catacomb.json';
+import plain from '@mastema/content/atmospheres/plain.json';
+import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
 import warrior from '@mastema/content/characters/warrior.json';
 import combatRules from '@mastema/content/combat/rules.json';
@@ -9,9 +13,42 @@ import pyre from '@mastema/content/light-sources/pyre.json';
 import rune from '@mastema/content/light-sources/rune.json';
 import shaft from '@mastema/content/light-sources/shaft.json';
 import torch from '@mastema/content/light-sources/torch.json';
+import blocks from '@mastema/content/materials/blocks.json';
+import bone from '@mastema/content/materials/bone.json';
+import brick from '@mastema/content/materials/brick.json';
+import coal from '@mastema/content/materials/coal.json';
+import flags from '@mastema/content/materials/flags.json';
+import iron from '@mastema/content/materials/iron.json';
+import props from '@mastema/content/materials/props.json';
+import wood from '@mastema/content/materials/wood.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
 import trainingDummy from '@mastema/content/personalities/training-dummy.json';
+import bier from '@mastema/content/pieces/bier.json';
+import brazierPiece from '@mastema/content/pieces/brazier.json';
+import floorSlabA from '@mastema/content/pieces/floor-slab-a.json';
+import floorSlabB from '@mastema/content/pieces/floor-slab-b.json';
+import floorSlabC from '@mastema/content/pieces/floor-slab-c.json';
+import gate from '@mastema/content/pieces/gate.json';
+import kaykitBarrel from '@mastema/content/pieces/kaykit-barrel.json';
+import kaykitCandles from '@mastema/content/pieces/kaykit-candles.json';
+import kaykitFloor from '@mastema/content/pieces/kaykit-floor.json';
+import kaykitGate from '@mastema/content/pieces/kaykit-gate.json';
+import kaykitPillar from '@mastema/content/pieces/kaykit-pillar.json';
+import kaykitRubble from '@mastema/content/pieces/kaykit-rubble.json';
+import kaykitTorch from '@mastema/content/pieces/kaykit-torch.json';
+import kaykitWall from '@mastema/content/pieces/kaykit-wall.json';
+import niche from '@mastema/content/pieces/niche.json';
+import pierA from '@mastema/content/pieces/pier-a.json';
+import pierB from '@mastema/content/pieces/pier-b.json';
+import rubbleA from '@mastema/content/pieces/rubble-a.json';
+import rubbleB from '@mastema/content/pieces/rubble-b.json';
+import sarcophagusA from '@mastema/content/pieces/sarcophagus-a.json';
+import sarcophagusB from '@mastema/content/pieces/sarcophagus-b.json';
+import steps from '@mastema/content/pieces/steps.json';
+import wallA from '@mastema/content/pieces/wall-a.json';
+import wallB from '@mastema/content/pieces/wall-b.json';
+import wallC from '@mastema/content/pieces/wall-c.json';
 import duel from '@mastema/content/rooms/duel.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
@@ -23,11 +60,15 @@ import goblinStab from '@mastema/content/skills/goblin-stab.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
 import type {
+  Atmosphere,
+  Camera,
   Character,
   CombatRules,
   Feel,
   LightSource,
+  Material,
   Personality,
+  Piece,
   Room,
   SensesRules,
   Skill,
@@ -49,6 +90,12 @@ export function entry<T>(table: Table<T>, id: string): T {
 
 // `make check` validates every file in content/ against its schema, so a cast is enough where the
 // compiler reads a plain string for a name. Elsewhere `satisfies` lets it check the shape itself.
+export const ATMOSPHERES = byId([
+  calibration as Atmosphere,
+  catacomb as Atmosphere,
+  plain as Atmosphere,
+]);
+export const CAMERAS = byId([standardCamera satisfies Camera]);
 export const CHARACTERS = byId([warrior as Character, goblinSkirmisher as Character]);
 export const COMBAT_RULES = byId([combatRules satisfies CombatRules]);
 export const FEEL = byId([feelStandard as Feel]);
@@ -60,11 +107,48 @@ export const LIGHT_SOURCES = byId([
   fungus as LightSource,
   rune as LightSource,
 ]);
+export const MATERIALS = byId([
+  blocks as Material,
+  bone as Material,
+  brick as Material,
+  coal as Material,
+  flags as Material,
+  iron as Material,
+  props as Material,
+  wood as Material,
+]);
 export const PERSONALITIES = byId([
   goblinPersonality as Personality,
   averagePlayer as Personality,
   trainingDummy as Personality,
 ]);
+export const PIECES = byId([
+  bier,
+  brazierPiece,
+  floorSlabA,
+  floorSlabB,
+  floorSlabC,
+  gate,
+  kaykitBarrel,
+  kaykitCandles,
+  kaykitFloor,
+  kaykitGate,
+  kaykitPillar,
+  kaykitRubble,
+  kaykitTorch,
+  kaykitWall,
+  niche,
+  pierA,
+  pierB,
+  rubbleA,
+  rubbleB,
+  sarcophagusA,
+  sarcophagusB,
+  steps,
+  wallA,
+  wallB,
+  wallC,
+] satisfies Piece[]);
 export const ROOMS = byId([duel as Room, practice as Room, torchRoom as Room, lightKinds as Room]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([
@@ -77,11 +161,15 @@ export const SKILLS = byId([
 
 /** Every table, under the name of its folder in content/. */
 export const CONTENT = {
+  atmospheres: ATMOSPHERES,
+  cameras: CAMERAS,
   characters: CHARACTERS,
   combat: COMBAT_RULES,
   feel: FEEL,
   'light-sources': LIGHT_SOURCES,
+  materials: MATERIALS,
   personalities: PERSONALITIES,
+  pieces: PIECES,
   rooms: ROOMS,
   senses: SENSES_RULES,
   skills: SKILLS,

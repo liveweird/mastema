@@ -1,6 +1,6 @@
 import type { Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
-import { entry, ROOMS } from './content';
+import { ATMOSPHERES, entry, PIECES, ROOMS } from './content';
 import { createReadout } from './debug';
 import { createDebugHook } from './debug-hook';
 import { createDuel, type Duel, playerOf, type Pose } from './duel';
@@ -11,7 +11,7 @@ import { createInput, type Input, listen } from './input/input';
 import { KEYS } from './input/keys';
 import { createUpdate } from './loop';
 import type { Options } from './options';
-import { calibrate } from './render/calibration';
+import { plainSurfaces } from './render/calibration';
 import {
   CAMERA_FOV,
   cameraAround,
@@ -21,10 +21,12 @@ import {
 } from './render/camera';
 import { buildCharacters } from './render/characters/shapes';
 import { createGpu } from './render/device';
+import { createFrame, setUpLighting } from './render/frame';
 import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
+import { boxesOf } from './world/pieces';
 import { createWorld, type World } from './world/world';
 
 async function createPhysics(boxes: readonly RoomBox[]): Promise<World> {
@@ -127,8 +129,9 @@ function showReadout(app: pc.AppBase, duel: Duel): void {
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
   const room: Room = entry(ROOMS, options.room);
+  const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   // Both are needed before the first tick and the first frame.
-  const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(room.boxes)]);
+  const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(boxesOf(room, PIECES))]);
   // The keys can ask only once the duel is there.
   const input = createPlayerInput(canvas, room, options, (kind) => {
     restart(kind);
@@ -153,13 +156,10 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   app.autoRender = !options.paused;
 
   fadeAsSimulated(gpu.device);
-  app.scene.clusteredLightingEnabled = true;
-  const lighting = app.scene.lighting;
-  lighting.shadowsEnabled = true;
-  lighting.shadowType = pc.SHADOW_PCF3_32F;
-  lighting.shadowAtlasResolution = 2048;
+  setUpLighting(app, atmosphere, options.atlas);
 
   const followLights = buildRoom(app, room, duel);
+  if (options.calibration) plainSurfaces(app.root);
   const followCharacters = buildCharacters(app, duel);
   const followAttacks = buildMarkings(app, duel);
 
@@ -175,26 +175,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({ app, camera, duel, listener: playerOf(room), keys: window });
 
-  const frame = new pc.CameraFrame(app, camera.camera);
-  frame.rendering.toneMapping = pc.TONEMAP_ACES;
-  frame.rendering.samples = 4;
-  frame.bloom.intensity = 0.01;
-  frame.ssao.type = pc.SSAOTYPE_LIGHTING;
-  const fog = frame.volumetricFog;
-  fog.enabled = true;
-  // Only the local lights light the fog: there is no sun underground.
-  fog.light = null;
-  fog.localOmniLights = true;
-  fog.localSpotLights = true;
-  fog.localIntensity = 0.5;
-  fog.density = 0.04;
-  // Fog must not glow by itself, or the darkness turns grey.
-  fog.ambientIntensity = 0;
-  fog.heightBase = 0;
-  fog.heightFalloff = 0.25;
-  fog.maxDistance = 60;
-  if (options.calibration) calibrate(app, frame);
-  frame.update();
+  createFrame(app, camera.camera, atmosphere, options.off);
 
   let framesDrawn = 0;
   // Not 'frameend': the engine fires that on every tick, even when it draws nothing.
@@ -254,5 +235,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     renderFrame,
     framesDrawn: () => framesDrawn,
     sounds: feel.sounds,
+    camera: { view, aspect: options.width / options.height },
   });
 }

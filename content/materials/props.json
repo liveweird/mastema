@@ -1,0 +1,7 @@
+{
+  "id": "props",
+  "kind": "atlas",
+  "atlas": "textures/props/colour.webp",
+  "gloss": 0.15,
+  "metalness": 0
+}

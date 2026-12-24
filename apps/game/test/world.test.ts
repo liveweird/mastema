@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 
-import { entry, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS } from '../src/content';
+import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 
 it('the world of a room blocks sight and bodies alike, until it is destroyed', async () => {
-  const world = await createWorld(entry(ROOMS, 'duel').boxes);
+  const world = await createWorld(boxesOf(entry(ROOMS, 'duel'), PIECES));
   const body = { radius: 0.4, height: 1.8 };
   const hit = { fraction: 0, normalX: 0, normalZ: 0 };
   // From the Warrior's start towards the pillar at (1, -1.5), and past it.

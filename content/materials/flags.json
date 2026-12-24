@@ -1,0 +1,9 @@
+{
+  "id": "flags",
+  "kind": "textured",
+  "textures": "textures/flags",
+  "metres": 2,
+  "tint": [0.8, 0.8, 0.82],
+  "normal": 1.2,
+  "metalness": 0
+}

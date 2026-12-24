@@ -72,7 +72,9 @@ function referenceProblems(files: Content): string[] {
     }
   }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
-    const { lights, spawns } = value as Room;
+    const { atmosphere, pieces, lights, spawns } = value as Room;
+    known('atmospheres', atmosphere, `rooms/${name}.json`);
+    for (const { piece } of pieces) known('pieces', piece, `rooms/${name}.json`);
     for (const [index, light] of lights.entries()) {
       const { source } = light;
       known('light-sources', source, `rooms/${name}.json`);
@@ -115,6 +117,8 @@ describe('the names in content', () => {
       rooms: {
         cellar: {
           id: 'cellar',
+          atmosphere: 'fair',
+          pieces: [{ piece: 'arch' }],
           lights: [{ source: 'candle', mount: 'stand', towards: null, carriedBy: null }],
           spawns: [{ character: 'cat', personality: 'constructor' }],
         },
@@ -124,6 +128,8 @@ describe('the names in content', () => {
     expect(referenceProblems(broken)).toEqual([
       "characters/rat.json: its id is 'mouse'",
       "characters/rat.json: names 'bite', which skills/ does not have",
+      "rooms/cellar.json: names 'fair', which atmospheres/ does not have",
+      "rooms/cellar.json: names 'arch', which pieces/ does not have",
       "rooms/cellar.json: names 'candle', which light-sources/ does not have",
       "rooms/cellar.json: names 'cat', which characters/ does not have",
       "rooms/cellar.json: names 'constructor', which personalities/ does not have",
@@ -150,6 +156,8 @@ describe('the names in content', () => {
       rooms: {
         cellar: {
           id: 'cellar',
+          atmosphere: 'dim',
+          pieces: [],
           lights: [
             light('lamp', 'hand', null, null),
             light('lamp', 'stand', null, 0),
@@ -165,6 +173,7 @@ describe('the names in content', () => {
       },
       characters: { cat: { id: 'cat', skills: [] } },
       personalities: { shy: { id: 'shy' } },
+      atmospheres: { dim: { id: 'dim' } },
     };
 
     expect(referenceProblems(broken)).toEqual([

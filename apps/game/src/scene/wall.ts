@@ -14,7 +14,7 @@ export function wallBehind(boxes: readonly RoomBox[], flame: Point): Point | und
   let nearest: Point | undefined;
   let best = Number.POSITIVE_INFINITY;
   for (const { stone, centre, size } of boxes) {
-    if (stone !== 'wall' || Math.abs(height - centre.y) > size.y / 2) continue;
+    if (stone === 'floor' || Math.abs(height - centre.y) > size.y / 2) continue;
     const within = (value: number, axis: 'x' | 'z'): number =>
       Math.min(centre[axis] + size[axis] / 2, Math.max(centre[axis] - size[axis] / 2, value));
     const point = { x: within(flame.x, 'x'), y: height, z: within(flame.z, 'z') };
