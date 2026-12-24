@@ -40,7 +40,7 @@ gallery: ## Draw every named shot into reports/gallery/
 	$(RUN) npm run gallery
 
 .PHONY: difficulty
-difficulty: ## Let the bot fight 2,000 duels: does it win 80 % to 90 %?
+difficulty: ## Measure every kind of fight, 2,000 each: the bot must win 80 % to 90 % of the duels
 	$(RUN) npm run --silent difficulty
 
 .PHONY: fights-update

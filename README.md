@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight one goblin, in a bare room or in a finished catacomb. It acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. There are no dungeons, classes or treasure yet.
+**Status:** early development. You can fight one goblin, in a bare room or in a finished catacomb, or two or three in the bare room, who do not yet work together. A goblin acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. There are no dungeons, classes or treasure yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -12,13 +12,13 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style) or `?room=fade` (two piers that fade when they hide someone)
+- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style) or `?room=fade` (two piers that fade when they hide someone)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
 - `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `bay`, `catacomb` or `atmosphere` (the bare room)
 - `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
-- `make difficulty` lets a bot fight 2,000 duels and checks that it wins 80 % to 90 % ([how](docs/design/ai.md#the-bot))
+- `make difficulty` lets a bot fight 2,000 duels and checks that it wins 80 % to 90 %, and reports how it does against two and three goblins ([how](docs/design/ai.md#the-bot))
 - `make fights-update` records the fights in `e2e/fights/` again, after a change of the rules
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas

@@ -13,7 +13,7 @@ jobs:
   difficulty:
     # The same architecture as the containers on the Mac.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # Without the LFS objects: the fights need no model and no texture.
       - name: Check out the repository

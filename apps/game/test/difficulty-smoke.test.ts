@@ -6,16 +6,20 @@ import { entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
+import { runKind, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
 import { reportOn } from './difficulty/report';
 
 const FIGHTS = 100;
+const ALL = { from: 1, to: FIGHTS };
+/** Of each half of a group kind. */
+const GROUPS = 20;
 const room = entry(ROOMS, 'duel');
 
 describe('100 fights of the bot', () => {
   let records: readonly FightRecord[];
   let world: World;
   beforeAll(async () => {
-    records = await runBatch(withBot(room), FIGHTS);
+    records = await runBatch(withBot(room), ALL);
     world = await createWorld(boxesOf(room, PIECES));
   });
   afterAll(() => {
@@ -46,7 +50,7 @@ describe('100 fights of the bot', () => {
   });
 
   it('give the same report again, byte for byte', async () => {
-    const again = reportOn('duel', 'adventurers', await runBatch(withBot(room), FIGHTS));
+    const again = reportOn('duel', 'adventurers', await runBatch(withBot(room), ALL));
 
     expect(JSON.stringify(again)).toBe(JSON.stringify(report()));
   });
@@ -63,6 +67,41 @@ describe('100 fights of the bot', () => {
   });
 });
 
+// How often the bot wins them is only watched, by `make difficulty`.
+describe.each([TWO_GOBLINS, THREE_GOBLINS])('40 fights of $name', (kind) => {
+  it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
+    const run = async () =>
+      reportOn(kind.name, 'adventurers', await runKind(kind, { ofEach: GROUPS }));
+    const report = await run();
+
+    expect(report.fights).toBe(2 * GROUPS);
+    expect(report.timedOut).toBeLessThanOrEqual(1);
+    expect(JSON.stringify(await run())).toBe(JSON.stringify(report));
+  });
+});
+
+it('fights each part of a kind with its seeds, and until its time-out', async () => {
+  const [first, second] = TWO_GOBLINS.parts;
+  if (!first || !second) throw new Error('A group kind has two halves');
+  const brief = {
+    ...TWO_GOBLINS,
+    parts: [
+      { ...first, timeOut: 60 },
+      { ...second, timeOut: 30 },
+    ],
+  };
+
+  const records = await runKind(brief, { ofEach: 2 });
+
+  const notWon = { winner: null, timedOut: true };
+  expect(records).toMatchObject([
+    { ...notWon, seed: 1, ticks: 60 },
+    { ...notWon, seed: 2, ticks: 60 },
+    { ...notWon, seed: 1001, ticks: 30 },
+    { ...notWon, seed: 1002, ticks: 30 },
+  ]);
+});
+
 it('one who runs up and only Cleaves loses most fights', async () => {
   const cleaves = (sim: Sim): readonly Command[] => {
     const [he, it] = sim.characters;
@@ -77,7 +116,7 @@ it('one who runs up and only Cleaves loses most fights', async () => {
     ];
   };
 
-  const { rate } = reportOn('duel', 'adventurers', await runBatch(room, FIGHTS, cleaves));
+  const { rate } = reportOn('duel', 'adventurers', await runBatch(room, ALL, { player: cleaves }));
 
   // The goal is under 45 %, and 100 fights are off by up to 10. When this was written he won 7 %.
   expect(rate).toBeLessThanOrEqual(35);

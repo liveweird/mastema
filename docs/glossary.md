@@ -9,7 +9,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Tick** | One step of the simulation: 1/60 of a second, whatever the frame rate. All durations in the simulation are whole ticks. |
 | **Frame** | One drawn image. A frame may show no new tick, one or several. |
 | **Run** | One play of a dungeon, from entering it to death or escape. A run only goes forward. |
-| **Fight** | One run of a single room, from tick 0. A restart builds a new one. |
+| **Fight** | One run of a single room, from tick 0. A restart builds a new one. As content, in `content/fights/`, it says who stands where in a room. |
+| **Kind** (of fight) | One line of the difficulty measure: its fights and seeds, their time-out and the share that the bot is to win. |
+| **Watched** | A kind whose share is printed and cannot fail the run. |
 | **Event** | One thing that happened in a tick, such as a hit. The simulation gives them, the game reads them. |
 | **Hash** | One number that stands for the whole state of a run, to tell that two runs are the same. |
 | **Rules version** | A number that goes up whenever the same setup and commands would run differently. |

@@ -22,7 +22,7 @@
     "dev": "npm run dev --workspace @mastema/game",
     "build": "npm run build --workspace @mastema/game",
     "test": "vitest run",
-    "difficulty": "vitest run --config vitest.difficulty.config.ts duel.measure",
+    "difficulty": "vitest run --config vitest.difficulty.config.ts one-goblin.measure two-goblins.measure three-goblins.measure",
     "fights-update": "vitest run --config vitest.difficulty.config.ts record.measure",
     "format": "prettier --write .",
     "contracts": "node contracts/scripts/generate.mjs --write"

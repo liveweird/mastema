@@ -1,6 +1,6 @@
 // One fight in a room: the simulation, the commands it is given and who hears what happens.
 // No engine here, so that tests run it in Node.
-import type { Character, Room } from '@mastema/contracts';
+import type { Character, Fight, Room } from '@mastema/contracts';
 import {
   type CharacterSpawn,
   type Command,
@@ -15,7 +15,7 @@ import {
   step,
 } from '@mastema/sim';
 
-import { CONTENT, entry, PIECES } from './content';
+import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
 import { boxesOf } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
@@ -23,6 +23,11 @@ export type FightContent = Pick<
   typeof CONTENT,
   'characters' | 'combat' | 'light-sources' | 'personalities' | 'senses' | 'skills'
 >;
+
+/** The room of a fight, with those who take part in it in place of the room's own spawns. */
+export function roomOf({ room, spawns }: Fight, rooms: Table<Room> = ROOMS): Room {
+  return { ...entry(rooms, room), spawns };
+}
 
 function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
   return lights.map(({ source, position, lit, towards, carriedBy }) => ({

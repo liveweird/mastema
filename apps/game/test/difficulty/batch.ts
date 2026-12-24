@@ -19,7 +19,7 @@ import { createFight, playerOf, setupOf } from '../../src/duel';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
 
-/** A fight that is not over by then counts as not won, in ticks. */
+/** A duel that is not over by then counts as not won, in ticks. A fight of content says its own. */
 export const TIME_OUT = 90 * TICKS_PER_SECOND;
 
 /** What a fighter can do besides its skills. */
@@ -128,19 +128,22 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
   }
 }
 
-/** One fight to its end. `player`, if given, commands whoever no brain does. */
+/**
+ * One fight to its end, or until its time-out. `player`, if given, commands whoever no brain does.
+ */
 export function fightOut(
   room: Room,
   seed: number,
   world: IWorldQuery,
   player: Player = () => [],
+  timeOut = TIME_OUT,
 ): FightRecord {
   const sim = createFight(room, seed, world);
   const deeds = sim.characters.map(emptyDeeds);
   let metAt = 0;
   let winner: Character['side'] | null = null;
   let over = false;
-  while (!over && sim.tick < TIME_OUT) {
+  while (!over && sim.tick < timeOut) {
     step(sim, player(sim));
     count(sim, deeds);
     for (const event of sim.events) {
@@ -154,15 +157,23 @@ export function fightOut(
   return { seed, winner, timedOut: !over, ticks: sim.tick, metAt, deeds };
 }
 
-/** The fights with the seeds 1 to `fights`, all on one world. */
+/** The seeds of a batch: each from the first to the last, both included. */
+export interface Seeds {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A fight for each seed, all on one world. */
 export async function runBatch(
   room: Room,
-  fights: number,
-  player?: Player,
+  { from, to }: Seeds,
+  { player, timeOut }: { player?: Player; timeOut?: number } = {},
 ): Promise<FightRecord[]> {
   const world = await createWorld(boxesOf(room, PIECES));
   try {
-    return Array.from({ length: fights }, (_, index) => fightOut(room, index + 1, world, player));
+    return Array.from({ length: to - from + 1 }, (_, index) =>
+      fightOut(room, from + index, world, player, timeOut),
+    );
   } finally {
     world.destroy();
   }

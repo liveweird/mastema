@@ -108,8 +108,18 @@ The bot measures how hard a fight is. It is this same brain in the place of the 
 
 Its numbers describe a person of average skill who understands the game: he reacts after 0.28 s, misses one answer in ten and means to parry one blow in four. He sees a Stab too late to block it, so he parries it when he means to, and else dodges it, steps back or takes it. **It is frozen.** The goblin is tuned to the bot and never the bot to the goblin, and a test pins the file's hash.
 
-- `make difficulty` lets it fight 2,000 duels with fixed seeds. It has to win 80 % to 90 % of them. `reports/difficulty.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. A nightly workflow runs it too.
-- `make check` runs 100 of them as a net for breakage.
+`make difficulty` measures each kind of fight in `apps/game/test/difficulty/kinds.ts`, 2,000 fights with fixed seeds each, and prints a line for each. A fight that is not over by its time-out counts as not won. A nightly workflow runs it too.
+
+| Kind | Who | Time-out | The bot is to win | Can fail the run |
+|---|---|---|---|---|
+| `one-goblin` | The duel. | 90 s | 80 % to 90 %, with 3 % at most timed out | Yes. |
+| `two-goblins` | Two skirmishers. | 150 s | 40 % to 50 % | No, it is **watched**. |
+| `three-goblins` | Three skirmishers. | 150 s | 5 % to 15 % | No, it is watched. |
+
+The groups are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. Each has two halves of 1,000 seeds. Both are skirmishers until there are archers. A brain still attends to one enemy and knows no ally, so the watched kinds start far below their bands: when the measure began, the bot won 85 % of the duels, 3 % against two goblins and 0.1 % against three.
+
+- `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
+- `make check` runs 100 duels and 40 fights of each group kind as a net for breakage.
 
 A change of the brain changes the bot as well as the goblin, so measure after each. The bot is one kind of player. For the others, such as one who only repeats one skill, play or script them.
 

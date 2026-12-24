@@ -7,6 +7,8 @@ import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json
 import warrior from '@mastema/content/characters/warrior.json';
 import combatRules from '@mastema/content/combat/rules.json';
 import feelStandard from '@mastema/content/feel/standard.json';
+import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
+import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
 import pyre from '@mastema/content/light-sources/pyre.json';
@@ -91,6 +93,7 @@ import type {
   Character,
   CombatRules,
   Feel,
+  Fight,
   LightSource,
   Material,
   Look,
@@ -126,6 +129,7 @@ export const CAMERAS = byId([standardCamera satisfies Camera]);
 export const CHARACTERS = byId([warrior as Character, goblinSkirmisher as Character]);
 export const COMBAT_RULES = byId([combatRules satisfies CombatRules]);
 export const FEEL = byId([feelStandard as Feel]);
+export const FIGHTS = byId([twoSkirmishers as Fight, threeSkirmishers as Fight]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
   brazier as LightSource,
@@ -226,6 +230,7 @@ export const CONTENT = {
   characters: CHARACTERS,
   combat: COMBAT_RULES,
   feel: FEEL,
+  fights: FIGHTS,
   'light-sources': LIGHT_SOURCES,
   looks: LOOKS,
   materials: MATERIALS,

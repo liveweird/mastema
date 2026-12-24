@@ -6,6 +6,7 @@ import camera from '@mastema/contracts/schemas/camera.schema.json';
 import character from '@mastema/contracts/schemas/character.schema.json';
 import combatRules from '@mastema/contracts/schemas/combat-rules.schema.json';
 import feel from '@mastema/contracts/schemas/feel.schema.json';
+import fight from '@mastema/contracts/schemas/fight.schema.json';
 import lightSource from '@mastema/contracts/schemas/light-source.schema.json';
 import look from '@mastema/contracts/schemas/look.schema.json';
 import material from '@mastema/contracts/schemas/material.schema.json';
@@ -23,6 +24,7 @@ const BY_NAME: Readonly<Record<string, Schema>> = {
   character,
   'combat-rules': combatRules,
   feel,
+  fight,
   'light-source': lightSource,
   look,
   material,
