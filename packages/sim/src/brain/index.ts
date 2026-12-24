@@ -10,7 +10,8 @@ import type { IWorldQuery } from '../world-query';
 import { createOrders, decide, type Orders } from './decide';
 import { dummyCommand } from './dummy';
 import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
-import { createView, lookAtSelf, matters, measure, type View } from './view';
+import { chooseFoe } from './others';
+import { createView, lookAtSelf, measure, type View } from './view';
 
 export type { Option } from './mind';
 export type { View } from './view';
@@ -28,37 +29,35 @@ export function createBrains(characters: readonly SimCharacter[], seed: number):
   const seeds = createRng(seed);
   return characters.map(({ personality }) => ({
     rng: createRng(seeds.next() * SEED_RANGE),
-    mind: personality.brain === 'utility' ? createMind() : null,
+    mind: personality.brain === 'utility' ? createMind(characters.length) : null,
   }));
 }
 
-/** What each brain is handed: its enemies are fixed here, once, for nobody joins a run. */
+/** What each brain is handed. Who else is in the run is fixed here, once, for nobody joins it. */
 export function createViews(
   characters: readonly SimCharacter[],
   world: IWorldQuery,
   rules: SimRules | undefined,
 ): (View | null)[] {
   return characters.map((self) => {
-    const { personality, stats } = self;
+    const { personality } = self;
     if (personality.brain !== 'utility' || !rules) return null;
-    const enemies = characters.filter((other) => other.stats.side !== stats.side);
-    return createView(self, enemies, personality, rules, world, createAwareness());
+    const others = characters.filter((other) => other !== self);
+    return createView(self, others, personality, rules, world, createAwareness);
   });
 }
 
 // Scratch, made once so that a tick allocates nothing but the commands that change something.
 const orders = createOrders();
-const recalled = createAwareness();
 
-/** Writes what the character knew one reaction ago of the enemy that matters most to it. */
-function lookAtFoes(sim: RunningSim, id: number, view: View): void {
-  view.foe = null;
-  for (const foe of view.foes) {
-    recall(sim, id, foe.id, recalled);
-    if (view.foe && !matters(view.own, recalled, view.known)) continue;
-    view.foe = foe;
-    copyAwareness(recalled, view.known);
-  }
+/**
+ * Writes what the character knew one reaction ago of everyone else, friend and foe, and picks the
+ * enemy it fights.
+ */
+function lookAtOthers(sim: RunningSim, id: number, mind: Mind, view: View): void {
+  for (const other of view.others) recall(sim, id, other.id, other.known);
+  view.foe = chooseFoe(view, mind, sim.tick);
+  if (view.foe) copyAwareness(view.foe.known, view.known);
   // What was written at the end of a tick can be read on the next at the soonest.
   view.seenAt = Math.max(0, sim.tick - Math.max(1, secondsToTicks(view.personality.reaction)));
   measure(view);
@@ -103,7 +102,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     const { rng, mind } = ofCharacter(sim.brains, id);
     const view = sim.views[id];
     if (!mind || !view) continue;
-    lookAtFoes(sim, id, view);
+    lookAtOthers(sim, id, mind, view);
     const fighter = ofCharacter(sim.combat, id);
     lookAtSelf(view, self, fighter, rules, tick);
     decide(view, mind, rng, id, orders);

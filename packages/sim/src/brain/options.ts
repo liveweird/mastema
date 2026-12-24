@@ -13,6 +13,7 @@ import {
   threatOf,
   wouldReach,
 } from './mind';
+import { caughtBy, middleOfFoes } from './others';
 import { clearance } from './steer';
 import type { Move, View } from './view';
 
@@ -34,6 +35,13 @@ const FAR_ENOUGH = 1.5;
 const BACK_TURNED = 110;
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
+
+/** How near an enemy is one that it backs away from, in metres. */
+export const withinBackingOff = ({ personality }: View): number =>
+  personality.keepDistance + FAR_ENOUGH;
+
+// Scratch, made once so that a tick allocates nothing.
+const middle = { x: 0, z: 0 };
 
 /** Its quickest skill that does not interrupt, its hardest one other than that, and one that interrupts. */
 export function moveFor({ own }: View, option: Option): Move | null {
@@ -119,9 +127,23 @@ function worthOf({ own }: View, move: Move): number {
   return hardest === 0 ? 1 : WEAK_BLOW + (1 - WEAK_BLOW) * (move.damage / hardest);
 }
 
+/**
+ * A blow that would catch several is worth as much as that many chances at what it is worth for one.
+ */
+function forAll(view: View, move: Move): void {
+  let missed = 1 - value;
+  for (let more = caughtBy(view, move); more > 1; more -= 1) missed *= 1 - value;
+  say(1 - missed, why, opening);
+}
+
 /** How good a moment it is for a skill, whatever the distance. */
 function moment(view: View, mind: Mind, move: Move): void {
   const { tick, known } = view;
+  // A blow of an enemy that its own would not meet: that is no time to strike.
+  if (!mind.lapsed && threatOf(view, mind) && view.blow.foe !== view.foe) {
+    say(0, 'a blow is coming');
+    return;
+  }
   const eager = clamp((tick - mind.attackedAt) / EAGER_AFTER);
   const bearing = bearingOf(view);
   const theirs = foesMove(view, mind);
@@ -160,6 +182,7 @@ function can({ own, known, tick }: View, move: Move | null, energy: number): mov
 function attack(view: View, mind: Mind, move: Move | null): void {
   if (!can(view, move, move?.energy ?? 0)) return;
   moment(view, mind, move);
+  if (caughtBy(view, move) > 1) forAll(view, move);
   let share = clamp(1 - (view.distance - rangeOf(view, move)) / STEP_IN);
   // It likes to keep enough for a dodge.
   if (view.own.energy - move.energy < view.own.dodgeEnergy) share *= SPENT;
@@ -203,11 +226,12 @@ function circle({ distance, known, personality }: View): void {
 }
 
 /** Whether it can walk out of reach of a blow before it lands. */
-function canWalkOut(view: View, mind: Mind, theirs: Move): boolean {
+function canWalkOut(view: View, theirs: Move): boolean {
   // An attack of its own, or a stagger, holds it where it is.
   if (view.own.action !== 'free') return false;
-  const strikes = mind.since + theirs.windup;
-  return dangerOf(view, theirs, strikes) - view.distance < view.own.walk * (strikes - view.tick);
+  const { since, distance } = view.blow;
+  const strikes = since + theirs.windup;
+  return dangerOf(view, theirs, strikes) - distance < view.own.walk * (strikes - view.tick);
 }
 
 function retreat(view: View, mind: Mind, threat: Move | null): void {
@@ -215,7 +239,7 @@ function retreat(view: View, mind: Mind, threat: Move | null): void {
   const { keepDistance, courage } = personality;
   const useful = clamp(1 - (distance - keepDistance) / FAR_ENOUGH);
   const fear = own.health < courage ? 1 - own.health / courage : 0;
-  if (threat && canWalkOut(view, mind, threat)) say(0.8, 'it can walk out of their reach');
+  if (threat && canWalkOut(view, threat)) say(0.8, 'it can walk out of their reach');
   else if (mind.resting) say(0.65 * useful, 'it wins back its energy');
   else {
     // Nobody is too near at a place that it only remembers.
@@ -226,7 +250,9 @@ function retreat(view: View, mind: Mind, threat: Move | null): void {
     else say(near, near > 0 ? 'the enemy is too near' : 'it is far enough away');
   }
   // With a wall behind it there is nowhere to go.
-  if (value > 0 && clearance(view, -towards.x, -towards.z, 0.6) < 1) say(value * 0.4, 'cornered');
+  const crowded = middleOfFoes(view, withinBackingOff(view), middle);
+  const { x, z } = crowded && (middle.x !== 0 || middle.z !== 0) ? middle : towards;
+  if (value > 0 && clearance(view, -x, -z, 0.6) < 1) say(value * 0.4, 'cornered');
 }
 
 /** It answers a blow this many ticks before it lands: late, for a feint may still give it away. */
@@ -239,8 +265,8 @@ export function canPay({ own, lore }: View, theirs: Move): boolean {
 }
 
 /** Whether a guard raised at the last moment would parry a blow. */
-export function canParry({ own }: View, mind: Mind, theirs: Move): boolean {
-  return own.action === 'free' && own.armedAt <= mind.since + theirs.windup - LATE;
+export function canParry({ own, blow }: View, theirs: Move): boolean {
+  return own.action === 'free' && own.armedAt <= blow.since + theirs.windup - LATE;
 }
 
 /**
@@ -248,8 +274,8 @@ export function canParry({ own }: View, mind: Mind, theirs: Move): boolean {
  * guard of a new press parries at first, and that has to be over when the blow lands. One raised out
  * of a windup, or too soon after the last, does not parry at all.
  */
-export function blocksUntil({ own, lore }: View, mind: Mind, theirs: Move): number {
-  const strikes = mind.since + theirs.windup;
+export function blocksUntil({ own, lore, blow }: View, theirs: Move): number {
+  const strikes = blow.since + theirs.windup;
   if (own.action === 'attack') return Math.min(own.commitsAt - 1, strikes - lore.feintRecovery);
   if (own.guardUp) return own.parriesUntil <= strikes ? strikes : -1;
   return Math.max(strikes - lore.window, Math.min(strikes, own.armedAt - 1));
@@ -260,16 +286,22 @@ const canAnswer = ({ own }: View): boolean =>
   own.action === 'free' || (own.action === 'attack' && !own.committed);
 
 function block(view: View, mind: Mind, threat: Move | null): void {
-  const { own, lore, tick } = view;
-  const inTime = threat !== null && tick <= blocksUntil(view, mind, threat);
+  const { own, lore, tick, blow, personality } = view;
+  const inTime = threat !== null && tick <= blocksUntil(view, threat);
   if (!threat) say(0, 'no blow is coming');
   else if (!canAnswer(view)) say(0, 'it is busy');
   else if (own.action === 'attack' && own.energy < lore.feintEnergy) say(0, 'it lacks the energy');
-  else if (inTime && canPay(view, threat)) say(0.75, 'it can block the blow');
+  // Two that it cannot both block it rather dodges. If it cannot, one blocked is better than none.
+  else if (blow.pinched && own.energy >= own.dodgeEnergy && personality.weights.dodge > 0) {
+    say(0, 'blows come from two sides');
+  } else if (inTime && canPay(view, threat)) {
+    if (blow.pinched) say(0.5, 'it can block one of the two');
+    else say(0.75, 'it can block the blow');
+  }
   // A parry costs nothing and is always in time, but it is hard: one that does not mean to does not.
   // One that does thinks as well of it as of a block, unless its guard would break should it fail.
-  else if (mind.parries && canParry(view, mind, threat))
-    say(canPay(view, threat) ? 0.75 : 0.5, 'only a parry would help');
+  else if (mind.parries && canParry(view, threat))
+    say(canPay(view, threat) && !blow.pinched ? 0.75 : 0.5, 'only a parry would help');
   else if (!canPay(view, threat)) say(0, 'the blow would break its guard');
   else if (own.action === 'attack') say(0, 'its guard would come too late');
   else say(0, 'its guard would still parry');
@@ -280,6 +312,7 @@ function dodge(view: View, threat: Move | null): void {
   if (!threat) say(0, 'no blow is coming');
   else if (!canAnswer(view)) say(0, 'it is busy');
   else if (own.energy < own.dodgeEnergy) say(0, 'it lacks the energy');
+  else if (view.blow.pinched) say(0.85, 'blows come from two sides');
   else if (canPay(view, threat)) say(0.65, 'it can dodge the blow');
   else say(0.85, 'the blow would break its guard');
 }
@@ -333,7 +366,7 @@ const ANSWERS: readonly Option[] = [
 /** Scores every option. A threat that it lets pass by a lapse is answered by nothing. */
 export function scoreOptions(view: View, mind: Mind): void {
   const threat = mind.lapsed ? null : threatOf(view, mind);
-  const stays = threat !== null && !canWalkOut(view, mind, threat);
+  const stays = threat !== null && !canWalkOut(view, threat);
   for (const option of OPTIONS) {
     consider(view, mind, option, threat);
     if (threat && !ANSWERS.includes(option)) say(value * 0.3, 'a blow is coming');

@@ -23,7 +23,7 @@ function standing(world: FakeWorld, x = 0, z = 0) {
   const character = createCharacter(placed({ stats: GOBLIN, x, z }), 0);
   return {
     character,
-    view: createView(character, [], GOBLINS, RULES, world, createAwareness()),
+    view: createView(character, [], GOBLINS, RULES, world, createAwareness),
     mind: createMind(),
   };
 }

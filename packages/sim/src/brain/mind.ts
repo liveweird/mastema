@@ -1,7 +1,8 @@
 // What a brain keeps from one tick to the next: what it has worked out about its enemy, what it has
 // chosen and why, and the answer it has planned. Plain data, for the hash walks it.
 import { cosDegrees } from '../angles';
-import type { Awareness, Move, View } from './view';
+import type { Awareness, Blow, Move, Other, View } from './view';
+import { wayTo } from './view';
 
 /** What a brain can choose while it fights. Each has its weight in the personality. */
 export const OPTIONS = [
@@ -35,12 +36,28 @@ export interface Answer {
   until: number;
 }
 
+/** What a brain has seen one enemy do, and what it made of that enemy's last blow. */
+export interface Mark {
+  /** What it last knew it to be doing, and the tick on which that began. */
+  doing: string;
+  phase: Awareness['phase'];
+  since: number;
+  /** The start of the attack whose lapse has been drawn, and what was drawn. */
+  weighed: number;
+  lapsed: boolean;
+  parries: boolean;
+}
+
 export interface Mind {
   stage: Awareness['stage'];
   /** The tick on which it learned of that stage. */
   stageSince: number;
   /** The id of the enemy it attends to; -1 when it has none. */
   foe: number;
+  /** The tick on which it turned to it, or first was in touch with it; -1 before that. */
+  foeSince: number;
+  /** For each character of the run, by its id. */
+  readonly marks: readonly Mark[];
 
   /** What it last knew that enemy to be doing, and the tick on which that began. */
   doing: string;
@@ -52,8 +69,9 @@ export interface Mind {
   staggerEnds: number;
   /** Whether it has chosen anew since it saw that stagger. */
   pounced: boolean;
-  /** The start of the attack whose lapse has been drawn, and whether it was one. */
+  /** The start of the attack whose lapse has been drawn last, whose it was, and whether it was one. */
   weighed: number;
+  weighedFoe: number;
   lapsed: boolean;
   /** Whether it means to parry that attack, if it can. */
   parries: boolean;
@@ -82,6 +100,10 @@ export interface Mind {
   /** Whether it has asked for a skill since it chose. */
   asked: boolean;
   readonly answer: Answer;
+  /** The id of the enemy whose blow that answers. */
+  against: number;
+  /** Whether on the last tick a second blow followed that its guard could not cover. */
+  pinched: boolean;
   /** The tick on which it drops the attack it feints with; 0 when it feints with none. */
   feintAt: number;
   /** The tick on which it last began a feint; 0 before the first. */
@@ -97,7 +119,8 @@ export interface Mind {
   readonly way: { x: number; z: number };
 }
 
-export function createMind(): Mind {
+/** A mind for one of a run of `characters`. */
+export function createMind(characters = 0): Mind {
   const scores = Object.fromEntries(
     OPTIONS.map((option) => [option, { score: 0, why: '' }]),
   ) as Record<Option, Scored>;
@@ -105,6 +128,15 @@ export function createMind(): Mind {
     stage: 'unaware',
     stageSince: 0,
     foe: -1,
+    foeSince: -1,
+    marks: Array.from({ length: characters }, () => ({
+      doing: 'none',
+      phase: 'none' as const,
+      since: 0,
+      weighed: 0,
+      lapsed: false,
+      parries: false,
+    })),
     doing: 'none',
     phase: 'none',
     since: 0,
@@ -112,6 +144,7 @@ export function createMind(): Mind {
     staggerEnds: 0,
     pounced: false,
     weighed: 0,
+    weighedFoe: -1,
     lapsed: false,
     parries: false,
     used: -1,
@@ -127,6 +160,8 @@ export function createMind(): Mind {
     scores,
     asked: false,
     answer: { kind: 'none', at: 0, until: 0 },
+    against: -1,
+    pinched: false,
     feintAt: 0,
     feintedAt: 0,
     busy: false,
@@ -136,10 +171,24 @@ export function createMind(): Mind {
   };
 }
 
-/** The skill that the enemy is known to be using, or `null`. */
+/** The skill of a fighter by the name of what it does, or `null`. */
+function moveNamed({ moves }: Other, doing: string): Move | null {
+  for (const move of moves) if (move.id === doing) return move;
+  return null;
+}
+
+/** The skill that the enemy it attends to is known to be using, or `null`. */
 export function foesMove({ foe }: View, { doing }: Mind): Move | null {
-  if (!foe) return null;
-  for (const move of foe.moves) if (move.id === doing) return move;
+  return foe ? moveNamed(foe, doing) : null;
+}
+
+/** The skill that the enemy whose blow it answers is still known to be using, or `null`. */
+export function answeredMove(view: View, mind: Mind): Move | null {
+  if (mind.against === view.foe?.id) return foesMove(view, mind);
+  for (const other of view.others) {
+    if (other.id !== mind.against) continue;
+    return moveNamed(other, mind.marks[other.id]?.doing ?? 'none');
+  }
   return null;
 }
 
@@ -185,16 +234,62 @@ export function foil(mind: Mind, times: number, tick: number): void {
   mind.foiledAt = tick;
 }
 
-/** Takes in what the senses showed of the enemy: when what it does began, and how its own blows fared. */
-export function takeIn(view: View, mind: Mind): void {
-  const { known, foe, tick, seenAt, own } = view;
-  if (!foe) return;
-  if (mind.foe !== foe.id) {
-    mind.foe = foe.id;
-    mind.doing = 'none';
-    mind.phase = 'none';
-    mind.since = seenAt;
+/**
+ * Keeps what one enemy is seen to do, and when that began. Returns false when it is nothing new.
+ */
+function note(
+  mark: Pick<Mark, 'doing' | 'phase' | 'since'>,
+  foe: Other,
+  { action, phase }: Awareness,
+  seenAt: number,
+): boolean {
+  if (action === mark.doing && phase === mark.phase) return false;
+  const sameAttack = action === mark.doing && phase !== 'windup';
+  mark.doing = action;
+  mark.phase = phase;
+  const move = moveNamed(foe, action);
+  // One seen from its first tick on is known to the tick when it will strike and end.
+  if (!move) mark.since = seenAt;
+  else if (!sameAttack) mark.since = seenAt - before(move, phase);
+  return true;
+}
+
+/** Turns its attention to another enemy, with what it has seen that one do all along. */
+function turnTo(view: View, mind: Mind, foe: Other): void {
+  const { seenAt, lore } = view;
+  const mark = mind.foe < 0 ? undefined : mind.marks[foe.id];
+  mind.foe = foe.id;
+  mind.foeSince = -1;
+  mind.doing = mark?.doing ?? 'none';
+  mind.phase = mark?.phase ?? 'none';
+  mind.since = mark?.since ?? seenAt;
+  if (!mark) return;
+  // What it learned of the last one says nothing of this one.
+  mind.struckAt = 0;
+  mind.guardedAt = mark.doing === 'guard' ? mark.since : 0;
+  mind.staggerEnds = mark.since + lore.longStagger;
+}
+
+/** Keeps what every enemy is seen to do, so that no blow of theirs is learned of late. */
+function noteFoes(view: View, mind: Mind): void {
+  for (const other of view.others) {
+    const mark = mind.marks[other.id];
+    if (!mark || !other.hostile) continue;
+    if (other !== view.foe) note(mark, other, other.known, view.seenAt);
+    else {
+      mark.doing = mind.doing;
+      mark.phase = mind.phase;
+      mark.since = mind.since;
+    }
   }
+}
+
+/** Takes in what the senses showed of the enemy: when what it does began, and how its own blows fared. */
+function takeInFoe(view: View, mind: Mind, foe: Other): void {
+  const { known, tick, seenAt, own } = view;
+  if (mind.foe !== foe.id) turnTo(view, mind, foe);
+  // It holds to no enemy that it has merely listed first: only to one it sees or hears.
+  if (mind.foeSince < 0 && (known.seen || known.heard)) mind.foeSince = tick;
   if (mind.stage !== known.stage) {
     mind.stage = known.stage;
     mind.stageSince = tick;
@@ -216,23 +311,22 @@ export function takeIn(view: View, mind: Mind): void {
   // That a blow of its own has passed and met nobody it knows at once.
   if (!mind.swung && tick >= own.recoversAt) {
     mind.swung = true;
-    if (own.action === 'attack' && !own.struck) foil(mind, 1, tick);
+    if (own.action === 'attack' && !own.landed) foil(mind, 1, tick);
   }
   if (mind.foiled > 0 && tick - mind.foiledAt >= FORGETS_AFTER) foil(mind, -1, tick);
 
   if (known.action === mind.doing && known.phase === mind.phase) return;
-  const sameAttack = known.action === mind.doing && known.phase !== 'windup';
+  // Asked before `doing` changes: it goes by the blow of its own that made the stagger.
   if (known.action === 'stagger') mind.staggerEnds = seenAt + staggerOf(view, mind);
-  mind.doing = known.action;
-  mind.phase = known.phase;
-  const move = foesMove(view, mind);
-  if (move) {
-    // One seen from its first tick on is known to the tick when it will strike and end.
-    if (!sameAttack) mind.since = seenAt - before(move, known.phase);
-    return;
-  }
-  mind.since = seenAt;
+  note(mind, foe, known, seenAt);
   if (known.action === 'guard') mind.guardedAt = seenAt;
+}
+
+/** Takes in what the senses showed of its enemies. */
+export function takeIn(view: View, mind: Mind): void {
+  if (!view.foe) return;
+  takeInFoe(view, mind, view.foe);
+  noteFoes(view, mind);
 }
 
 /** Forgets what it had chosen and planned. */
@@ -240,6 +334,7 @@ export function stopFighting(mind: Mind): void {
   mind.option = 'none';
   mind.why = '';
   mind.answer.kind = 'none';
+  mind.pinched = false;
   mind.feintAt = 0;
   mind.resting = false;
   for (const option of OPTIONS) {
@@ -272,17 +367,88 @@ export function bearingOf({ known: { facing }, towards }: View): number {
   return -(facing.x * towards.x + facing.z * towards.z);
 }
 
+// Scratch for one enemy's blow, made once so that a tick allocates nothing.
+const candidate: Blow = {
+  foe: null,
+  move: null,
+  since: 0,
+  distance: 0,
+  towards: { x: 0, z: 0 },
+  pinched: false,
+};
+
 /**
- * The blow that is coming at it, or `null`: an attack of the enemy that has not passed, that would
- * reach it where it stands and is not turned away from it.
+ * Writes into `candidate` the attack of one enemy, if it has not passed, would reach it where it
+ * stands and is not turned away from it. Returns whether there is one.
+ */
+function threatens(view: View, mind: Mind, foe: Other): boolean {
+  const attended = foe === view.foe;
+  const known = attended ? view.known : foe.known;
+  const mark = attended ? mind : mind.marks[foe.id];
+  const move = mark ? moveNamed(foe, mark.doing) : null;
+  if (!mark || !move || !known.seen) return false;
+  const strikes = mark.since + move.windup;
+  if (view.tick >= strikes + move.active) return false;
+  const { towards } = candidate;
+  if (attended) {
+    candidate.distance = view.distance;
+    towards.x = view.towards.x;
+    towards.z = view.towards.z;
+  } else candidate.distance = wayTo(view.own, known.place, towards);
+  if (candidate.distance > dangerOf(view, move, strikes)) return false;
+  // `towards` runs to the enemy, so one who faces the brain faces against it.
+  if (-(known.facing.x * towards.x + known.facing.z * towards.z) <= cosDegrees(TURNED_AWAY)) {
+    return false;
+  }
+  candidate.foe = foe;
+  candidate.move = move;
+  candidate.since = mark.since;
+  return true;
+}
+
+/** When the blow of `candidate`, or of another such record, lands. */
+const landsOn = ({ since, move }: Blow): number => since + (move?.windup ?? 0);
+
+/** Whether `candidate` comes before `blow`. Ties go by where the two stand, never by the list. */
+function sooner(blow: Blow): boolean {
+  const by = landsOn(candidate) - landsOn(blow) || candidate.distance - blow.distance;
+  if (by !== 0) return by < 0;
+  return (candidate.towards.x - blow.towards.x || candidate.towards.z - blow.towards.z) < 0;
+}
+
+/** Whether another blow follows that a guard, turned to the first, cannot cover. */
+function pinches(view: View, mind: Mind): boolean {
+  const { blow, own, lore } = view;
+  for (const other of view.others) {
+    if (!other.hostile || other === blow.foe || !threatens(view, mind, other)) continue;
+    if (landsOn(candidate) - landsOn(blow) > lore.hold) continue;
+    const { x, z } = candidate.towards;
+    if (x * blow.towards.x + z * blow.towards.z < cosDegrees(own.guardHalf)) return true;
+  }
+  return false;
+}
+
+/**
+ * The blow that is coming at it, or `null`: of all the attacks of its enemies that would reach it,
+ * the one that lands first. Writes into `view.blow` whose it is.
  */
 export function threatOf(view: View, mind: Mind): Move | null {
-  const move = foesMove(view, mind);
-  if (!move || !view.known.seen) return null;
-  const strikes = mind.since + move.windup;
-  if (view.tick >= strikes + move.active) return null;
-  if (view.distance > dangerOf(view, move, strikes)) return null;
-  return bearingOf(view) > cosDegrees(TURNED_AWAY) ? move : null;
+  const { blow } = view;
+  blow.foe = null;
+  blow.move = null;
+  blow.pinched = false;
+  for (const other of view.others) {
+    if (!other.hostile || !threatens(view, mind, other)) continue;
+    if (blow.foe && !sooner(blow)) continue;
+    blow.foe = candidate.foe;
+    blow.move = candidate.move;
+    blow.since = candidate.since;
+    blow.distance = candidate.distance;
+    blow.towards.x = candidate.towards.x;
+    blow.towards.z = candidate.towards.z;
+  }
+  if (blow.foe) blow.pinched = pinches(view, mind);
+  return blow.move;
 }
 
 /**
