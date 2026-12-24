@@ -5,7 +5,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 ## Decided
 1. **Death** ends the run. You then choose to restart the same dungeon (same seed: identical layout, enemies and treasure) or enter a new one. Either way you start from scratch.
 2. **Attack markings:** yours are always clear. Enemy ones are faint, and in darkness you only get the enemy's animation and sound.
-3. **Art:** public free assets (CC0, or CC-BY with credit) or our own, made with Blender scripts in the container. No paid packs. Scripts suit walls and props; goblins and orcs start from a free humanoid model that we reshape.
+3. **Art:** public free assets (CC0, or CC-BY with credit) or our own, made with scripts in the container (`tools/assets/`). No paid packs. Scripts suit walls and props; goblins and orcs start from a free humanoid model that we reshape.
 4. **Code licence:** MIT, with each asset keeping its own licence.
 
 5. **Engine and platform:** PlayCanvas in the browser, confirmed by the speed test in `docs/adr/0001-playcanvas-in-the-browser.md`. Godot 4.8 with C# was the fallback.
@@ -18,10 +18,10 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Why not Babylon.js:** its clustered lights can't cast shadows and its volumetric lighting accepts only directional light. **Why not Three.js:** it renders well, but we would build more of the engine ourselves.
 - **Why not a native engine:** Godot has a higher graphics ceiling and is the fallback. Unreal needs local installs; Unity needs licence activation in containers.
 - **Language:** TypeScript in strict mode, no `any`, lint warnings are errors.
-- **Physics:** Jolt, a WebAssembly engine (`docs/adr/0004-physics-engine.md`), for collisions and breakable props. Combat timing and damage never depend on it.
-- **Assets:** glTF in Git LFS. KayKit (dungeon, adventurers, animations), Quaternius animation library and Poly Haven textures are all CC0. Record each source in `assets/LICENSES.md`.
-- **Containers:** Node, Playwright and Blender run only in containers, driven by `make dev|build|test|check`. Nothing is installed on the Mac; the game runs in the browser you already have.
-- **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images.
+- **Physics:** Jolt, a WebAssembly engine (`docs/adr/0004-physics-engine.md`), for line of sight and, later, breakable props. The simulation's own sweep moves the characters. Combat timing and damage never depend on Jolt.
+- **Assets:** glTF in Git LFS. KayKit (adventurers with their clips) and Poly Haven textures are CC0, as every source must be. Record each source in `assets/LICENSES.md`.
+- **Containers:** Node and Playwright run only in containers, as Blender would if we came to need it, driven by `make dev|build|test|check`. Nothing is installed on the Mac; the game runs in the browser you already have.
+- **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images, with the browser tests shared out over three machines.
 - **Saves** live in browser storage, with export and import to a file, because clearing browser data deletes them.
 
 ## Architecture
@@ -73,7 +73,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 ## Senses (same rules for player and enemies; starting numbers in `content/`)
 - **Sight** is a cone in the direction the character faces, plus 2 m of awareness all around. Walls, pillars, closed doors and height differences block it.
 - **Light decides how far you are seen:** a lit character is visible at full range, an unlit one only up close.
-- **Hearing** works in all directions. Each noise has a reach: sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. It is measured along open passages, not through walls, and closed doors muffle it.
+- **Hearing** works in all directions. Each noise has a reach: sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. For now that is the straight distance, through walls too. From M4 on it is measured along open passages, and closed doors muffle it.
 - **Player:** 120° cone, normal hearing. You face the mouse cursor and move with WASD. Enemies outside your cone are hidden; if you hear them, you get directional sound and a faint marker.
 - **Goblins:** 110° cone, 14 m in light and 6 m in the dark, hearing 1.3 times normal. **Orcs:** 90° cone, 10 m in light and 3 m in the dark, hearing 0.8 times normal.
 - **Awareness has stages:** unaware, suspicious (turns and investigates), alerted, searching, giving up. An enemy that has neither seen nor heard you does nothing about you.
@@ -87,7 +87,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 ## Enemy AI
 - **Our own code in `packages/sim`, no AI library**, so fights can be tested and replayed without the engine. Pathfinding comes from Recast Navigation, behind an interface.
 - **Senses feed every decision:** the AI gets only what the Senses rules let it notice, plus its memory of where it last noticed you. Tests enforce this.
-- **Decisions by scoring (utility AI):** about five times a second an enemy scores its options: attack, feint, block, dodge, circle, retreat, put out the torch, call for help. It picks among the best with some seeded randomness, so it is not predictable.
+- **Decisions by scoring (utility AI):** five to ten times a second, as its personality says, an enemy scores its options: attack, feint, block, dodge, circle, retreat, put out the torch, call for help. It picks among the best with some seeded randomness, so it is not predictable.
 - **Actions by state machine:** the chosen action runs through the same windup, recovery and energy rules as the player's.
 - **Reaction delay:** 0.2 to 0.35 s depending on the enemy. This keeps fights fair and lets your feints fool them.
 - **Groups:** a coordinator gives out roles (engage, flank, hold back) and staggers attacks, so a group is deadly but readable.
@@ -99,8 +99,8 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M0 Foundations (done, [plan](milestones/m0.md)):** repo, dev containers, `make` targets, schemas, docs. *Done when* a torch-lit room opens in the browser and `make check` passes.
   - **Speed test: passed on 2026-12-23.** A room with 8 shadow-casting flames and lit fog had to hold 60 fps at 1440p in Chrome, and held 120.
   - **First picture: done.** The game draws a lit room in headless Chromium, with WebGPU rendered in software in a container (`docs/adr/0003-rendering-in-headless-containers.md`).
-- **M1 The duel ([plan](milestones/m1.md)):** Warrior against one goblin in a grey test room, with dodge, block, parry and feint, plus enemy senses and scored decisions. *Done when* you find the fight fun; do not go on until it is.
-- **M2 The look ([plan](milestones/m2.md)):** the player's limited view, and one finished catacomb room showing all six light sources, with shadows, fog, final camera and walls that fade when they hide you. *Done when* you approve the style and it holds 60 fps at 1440p with 8 shadow-casting lights.
+- **M1 The duel (built, playtest owed, [plan](milestones/m1.md)):** Warrior against one goblin in a grey test room, with dodge, block, parry and feint, plus enemy senses and scored decisions. *Done when* you find the fight fun; do not go on until it is. In the night of 2026-12-24 you asked to go on without waiting, so M2 was begun before the [playtest](playtests/m1.md).
+- **M2 The look (in work, [plan](milestones/m2.md)):** the player's limited view, and one finished catacomb room showing all six light sources, with shadows, fog, final camera and walls that fade when they hide you. *Done when* you approve the style and it holds 60 fps at 1440p with 8 shadow-casting lights.
 - **M3 Wounds and groups:** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
 - **M4 Catacombs:** generate a room graph (main path, loops, side treasure), then place handmade rooms with stairs, galleries, pits and crypts on several heights, and place the lights. *Done when* 1,000 seeds all produce fully reachable dungeons.
 - **M5 Rogue and Hunter:** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
@@ -112,7 +112,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Many fast tests:** unit and property tests on the simulation and generator, at least 90% line coverage there. Every content file is validated against its schema.
 - **Fewer engine tests:** Playwright tests in headless Chromium for movement, collision, navigation and loading, plus recorded fights replayed for identical results.
 - **A few full checks:** one automated run through a dungeon, and screenshot comparison with a tolerance.
-- **Nightly:** difficulty simulation and mutation testing. Frame rate is measured only in Chrome on the Mac, because containers have no GPU.
+- **Nightly:** difficulty simulation. Mutation testing is still to come (`BACKLOG.md`). Frame rate is measured only in Chrome on the Mac, because containers have no GPU.
 - **Docs:** `CLAUDE.md` for agents, `README.md` for people, `docs/design/` for game rules, `docs/adr/` for decisions, and a glossary. Update them in the same commit as the code.
 
 ## Instructions for the executing agent
@@ -120,7 +120,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 2. Before each milestone, have `architect` write its detailed plan to `docs/milestones/`. Do not plan later milestones in detail yet.
 3. Work in small slices, tests first: `implementer` builds, `gate-runner` runs `make check`, `reviewer` reviews, then commit.
 4. Commit, push, merge, tag and release without asking (you approved this). Use a branch and pull request per slice, and merge only when CI is green. The default branch is `master`; never force-push it.
-5. Tag each finished milestone (`v0.0.1` for M0, up to `v0.1.0` for M6) and attach the web build to its GitHub release. From M1 on, tag only after your playtest.
+5. Tag each finished milestone (`v0.0.1` for M0, up to `v0.1.0` for M6) and attach the web build to its GitHub release. From M1 on, tag only after your playtest. A build that waits for it may be a release candidate, such as `v0.0.2-rc.1`.
 6. Change numbers in `content/`, never in code. Do not lower a test threshold or difficulty target without asking.
 7. Record every new idea from the user in `BACKLOG.md` as `[new]` in the same session. Only the user promotes items; remove them when done.
 8. Never install anything on the Mac: every tool runs in a container. Ask before using any online service other than this GitHub repo and asset downloads. The repo is public: no secrets, and no asset without a recorded free licence.

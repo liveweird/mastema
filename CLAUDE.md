@@ -55,7 +55,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `tests/architecture.test.ts` guards what a package imports, depends on and compiles against. Only a package's `test/` may also use `vitest` and `fast-check`. No `eslint-disable` or `@ts-` comment.
 - Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
 - `fc.assert` returns a promise: `await` it.
-- Draw numbers with `between` from the test fixtures, never `fc.double`, whose values are nearly all next to 0. For a rule that matters, break the code once and see the test fail.
+- In tests of the rules, draw numbers with `between` from the test fixtures, never `fc.double`, whose values are nearly all next to 0. For a rule that matters, break the code once and see the test fail.
 
 ## Contracts and content
 - Change the schema in `contracts/schemas/` first, then run `make contracts` and commit the result. Never edit `contracts/src/generated/`. Export a new type from `contracts/src/index.ts`.
@@ -82,7 +82,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
-- What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
+- What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures of `torch-room`, `duel` and the bare room: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
 - The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
 - A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
 - Only the player's own figure gleams, glints or pales. Every other has one faint glow (`view.glow`), the same on all its parts and at all times.

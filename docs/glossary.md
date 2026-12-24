@@ -48,6 +48,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Aim** | The point on the floor that a character turns to. |
 | **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. |
 | **Glow** | Light that a shape gives off in the picture only. It lights nothing and does not change the light level. |
+| **Debug panel** | The numbers of `content/`, changed while the game runs. |
+| **Overlay** | What the senses and the brains know, drawn over the picture while the panel is open. |
 | **Debug hook** | What the browser tests and the console reach at `window.__mastema`. |
 | **Shot** | A picture with a name: a room, a seed, a script of commands and the tick that is held. |
 | **Gallery** | Every shot drawn into one page with its numbers, by `make gallery`. |
@@ -98,7 +100,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Target** | The enemy that a skill with the target aim turns to by itself. |
 | **Interrupt** | A hit that stops even a committed attack. |
 | **Rear** | The arc behind a character: a hit from it does more damage, and no guard covers it. |
-| **Refusal** | A skill asked for and not started, for lack of energy, cooldown or a target. |
+| **Refusal** | A skill asked for and not started: the character lacks it, or the energy or a target for it, or it is on cooldown. |
 | **Stance** | How a character drawn with shapes holds its weapon, shield and body in the picture. |
 | **HUD** | What lies over the picture as text and bars: health, energy, skills and the end screen. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |

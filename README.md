@@ -2,9 +2,9 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. There is no playable game yet: so far you can fight a goblin in a dark room, who looks for you, attacks, guards and dodges, and practise on a training dummy in the practice room.
+**Status:** early development. You can fight one goblin, in a bare room or in a finished catacomb. It acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. There are no dungeons, classes or treasure yet.
 
-![A dark stone room lit by a single torch](e2e/__screenshots__/torch-room.png)
+![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
 You need Docker, Make, Git LFS and a current Chrome. Nothing else is installed on your machine.
 
@@ -12,7 +12,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone) or `?room=catacomb` (the finished room of M2)
+- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style) or `?room=fade` (two piers that fade when they hide someone)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
@@ -71,7 +71,7 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
 
-- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel`, of an atmosphere or of a camera applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, looks, and a camera's field of view) applies once it is saved. While the mouse is over the panel, the game takes the cursor to be where it was last, so the camera stays put.
+- **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel`, of an atmosphere or of a camera applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, looks, a camera's field of view, and its place in a room without a player) applies once it is saved. While the mouse is over the panel, the game takes the cursor to be where it was last, so the camera stays put.
 - **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone, the fading of walls, the grain, flames, embers and dust, and shadows. It is not content, so Save leaves it out.
 - **Restart** gives the same seed or a new one, at any time.
 - **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
