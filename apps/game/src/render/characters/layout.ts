@@ -2,6 +2,8 @@
 // tests run it in Node.
 import type { Character } from '@mastema/contracts';
 
+import { bladeLength, bladeMiddle, createStance, stanceOf } from './stance';
+
 type Colour = readonly [number, number, number];
 
 /**
@@ -41,17 +43,23 @@ const GLOW: Record<Part['name'], number> = {
   shield: 0.14,
 };
 
-/** How the weapon is held: its tip up and out, so that the body hides it from fewer sides. */
-const WEAPON = { pitch: -30, yaw: -25 };
-/** The shield faces ahead and a little outwards. It is thick, to show even when seen edge on. */
-const SHIELD_TURN = { pitch: 0, yaw: 20 };
 const LEVEL = { pitch: 0, yaw: 0 };
 
+const STANDING = {
+  kind: 'free',
+  skill: null,
+  elapsed: 0,
+  left: 0,
+  windup: 0,
+  active: 0,
+  recovery: 0,
+  fallen: 0,
+  part: 1,
+} as const;
+
 /** A body with a face, a crest that points ahead, a weapon on the right and a shield on the left. */
-export function partsOf(
-  { side, radius, height, eyeHeight }: Character,
-  glows: boolean,
-): readonly Part[] {
+export function partsOf(character: Character, glows: boolean): readonly Part[] {
+  const { side, radius, height, eyeHeight } = character;
   const part = (
     name: Part['name'],
     size: Part['size'],
@@ -61,11 +69,8 @@ export function partsOf(
     shape: Part['shape'] = 'box',
   ): Part => ({ name, shape, size, at, turn, colour, glow: glows ? GLOW[name] : 0 });
   const { body, face } = SIDES[side];
-  // The blade runs from the hand along the way it is held, so its middle is half way along.
-  const blade = height * 0.65;
-  const hand = { x: -(radius + 0.12), y: height * 0.45, z: radius * 0.4 };
-  const pitch = (WEAPON.pitch * Math.PI) / 180;
-  const yaw = (WEAPON.yaw * Math.PI) / 180;
+  // Weapon and shield are built as they are held when standing free. A stance moves them.
+  const rest = stanceOf(character, STANDING, createStance());
   return [
     part(
       'body',
@@ -91,22 +96,19 @@ export function partsOf(
     ),
     part(
       'weapon',
-      { x: radius * 0.26, y: radius * 0.26, z: blade },
-      {
-        x: hand.x + (blade / 2) * Math.cos(pitch) * Math.sin(yaw),
-        y: hand.y - (blade / 2) * Math.sin(pitch),
-        z: hand.z + (blade / 2) * Math.cos(pitch) * Math.cos(yaw),
-      },
+      { x: radius * 0.26, y: radius * 0.26, z: bladeLength(character) },
+      bladeMiddle(character, rest, { x: 0, y: 0, z: 0 }),
       STEEL,
-      WEAPON,
+      { pitch: rest.pitch, yaw: rest.yaw },
     ),
-    // Out past the side of the body and ahead of it, so that it shows from behind too.
+    // Out past the side of the body and ahead of it, so that it shows from behind too. It is
+    // thick, to show even when seen edge on.
     part(
       'shield',
       { x: radius * 1.4, y: height * 0.36, z: radius * 0.35 },
-      { x: radius * 1.15 + 0.08, y: height * 0.52, z: radius },
+      { x: rest.shieldX, y: rest.shieldY, z: rest.shieldZ },
       SHIELD,
-      SHIELD_TURN,
+      { pitch: rest.shieldPitch, yaw: rest.shieldYaw },
     ),
   ];
 }

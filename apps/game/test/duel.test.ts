@@ -243,3 +243,80 @@ describe('a restart', () => {
     expect(hashSim(duel.sim)).toBe(other);
   });
 });
+
+describe('what a duel remembers of a fight', () => {
+  const practice = entry(ROOMS, 'practice');
+  const hall = new FakeWorld(practice.boxes);
+  const DUMMY = 1;
+  const cleave: Command = { kind: 'use', character: WARRIOR, skill: 'cleave' };
+
+  /** Ticks on, with a Cleave whenever the Warrior is free, until the fight ends. */
+  function fightItOut(duel: Duel): void {
+    while (!duel.ending && duel.sim.tick < 1000) {
+      if (duel.sim.tick % 60 === 0) duel.play([cleave]);
+      duel.tick();
+    }
+  }
+
+  it('knows the seed it runs with', () => {
+    const duel = createDuel({ room: practice, seed: 7, world: hall });
+    expect(duel.seed).toBe(7);
+
+    duel.restart(8);
+    expect(duel.seed).toBe(8);
+    duel.restart();
+    expect(duel.seed).toBe(8);
+  });
+
+  it('knows who fell and when, and how the fight ended', () => {
+    const duel = createDuel({ room: practice, seed: 1, world: hall });
+    let toldAt: number | undefined;
+    duel.listen({
+      ticked: () => {
+        // The listeners can ask on the very tick.
+        if (duel.ending) toldAt ??= duel.sim.tick;
+      },
+    });
+    expect(duel.ending).toBeNull();
+    expect(duel.diedAt(DUMMY)).toBeNull();
+
+    fightItOut(duel);
+
+    const at = duel.sim.tick;
+    expect(duel.sim.characters[DUMMY]?.dead).toBe(true);
+    expect(duel.ending).toEqual({ at, winner: 'adventurers' });
+    expect(duel.diedAt(DUMMY)).toBe(at);
+    expect(duel.diedAt(WARRIOR)).toBeNull();
+    expect(toldAt).toBe(at);
+
+    // It is told once, and what was told stays.
+    duel.tick();
+    expect(duel.ending).toEqual({ at, winner: 'adventurers' });
+  });
+
+  it('forgets it all at a restart', () => {
+    const duel = createDuel({ room: practice, seed: 1, world: hall });
+    fightItOut(duel);
+
+    duel.restart();
+
+    expect(duel.ending).toBeNull();
+    expect(duel.diedAt(DUMMY)).toBeNull();
+  });
+
+  it('runs the same after a restart from the end as the first time', () => {
+    const duel = createDuel({ room: practice, seed: 1, world: hall });
+    const hashAt600 = (): number => {
+      while (duel.sim.tick < 600) duel.tick();
+      return hashSim(duel.sim);
+    };
+    const first = hashAt600();
+    while (!duel.ending && duel.sim.tick < 2000) duel.tick();
+    // A Warrior who stands still is killed by the dummy.
+    expect(duel.ending).toMatchObject({ winner: 'greenskins' });
+
+    duel.restart();
+
+    expect(hashAt600()).toBe(first);
+  });
+});

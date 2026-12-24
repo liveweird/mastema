@@ -1,4 +1,5 @@
-// The point of the floor under the cursor. Plain geometry, so that tests run it in Node.
+// Between the picture and the world: the point of the floor under the cursor, and the spot where a
+// point of the world is seen. Plain geometry, so that tests run it in Node.
 import type { Point } from '@mastema/sim';
 
 import { CAMERA_FOV, cameraAround, type CameraView } from '../render/camera';
@@ -33,6 +34,29 @@ export function spotInPicture(
   return out;
 }
 
+/** The camera's own directions: ahead, to its right, which is level, and up. */
+const axes = { x: 0, y: 0, z: 0, rightX: 0, rightZ: 0, upX: 0, upY: 0, upZ: 0 };
+
+function axesOf(eye: Point, target: Point): typeof axes {
+  let x = target.x - eye.x;
+  let y = target.y - eye.y;
+  let z = target.z - eye.z;
+  const length = Math.hypot(x, y, z);
+  x /= length;
+  y /= length;
+  z /= length;
+  const level = Math.hypot(x, z);
+  axes.x = x;
+  axes.y = y;
+  axes.z = z;
+  axes.rightX = -z / level;
+  axes.rightZ = x / level;
+  axes.upX = -axes.rightZ * y;
+  axes.upY = axes.rightZ * x - axes.rightX * z;
+  axes.upZ = axes.rightX * y;
+  return axes;
+}
+
 /**
  * Writes into `out` where the ray through a spot of the picture meets the floor, at height 0.
  * Returns false, and leaves `out` as it was, when the ray does not come down.
@@ -44,20 +68,7 @@ export function floorUnder(
   { u, v }: Spot,
   out: { x: number; z: number },
 ): boolean {
-  // The camera's own directions: ahead, to its right, which is level, and up.
-  let x = target.x - eye.x;
-  let y = target.y - eye.y;
-  let z = target.z - eye.z;
-  const length = Math.hypot(x, y, z);
-  x /= length;
-  y /= length;
-  z /= length;
-  const level = Math.hypot(x, z);
-  const rightX = -z / level;
-  const rightZ = x / level;
-  const upX = -rightZ * y;
-  const upY = rightZ * x - rightX * z;
-  const upZ = rightX * y;
+  const { x, y, z, rightX, rightZ, upX, upY, upZ } = axesOf(eye, target);
   // The vertical field of view, as the engine takes it.
   const half = Math.tan((fov * Math.PI) / 360);
   const across = (2 * u - 1) * half * aspect;
@@ -67,6 +78,29 @@ export function floorUnder(
   const far = -eye.y / down;
   out.x = eye.x + (x + rightX * across + upX * rise) * far;
   out.z = eye.z + (z + rightZ * across + upZ * rise) * far;
+  return true;
+}
+
+/**
+ * Writes into `out` the spot of the picture where a point is seen; it may lie outside the picture.
+ * Returns false, and leaves `out` as it was, for a point behind the camera.
+ */
+export function spotOf(
+  { eye, target }: CameraView,
+  fov: number,
+  aspect: number,
+  point: Point,
+  out: Spot,
+): boolean {
+  const { x, y, z, rightX, rightZ, upX, upY, upZ } = axesOf(eye, target);
+  const dx = point.x - eye.x;
+  const dy = point.y - eye.y;
+  const dz = point.z - eye.z;
+  const ahead = dx * x + dy * y + dz * z;
+  if (ahead <= 0) return false;
+  const half = Math.tan((fov * Math.PI) / 360);
+  out.u = ((dx * rightX + dz * rightZ) / ahead / (half * aspect) + 1) / 2;
+  out.v = (1 - (dx * upX + dy * upY + dz * upZ) / ahead / half) / 2;
   return true;
 }
 

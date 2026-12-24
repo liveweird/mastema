@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { createAim, floorUnder, spotInPicture } from '../src/input/aim';
+import { createAim, floorUnder, spotInPicture, spotOf } from '../src/input/aim';
 import { CAMERA_FOV, cameraAround } from '../src/render/camera';
 
 /** Where the engine's own matrices put a point of the floor, as fractions of the picture. */
@@ -60,6 +60,38 @@ describe('the point under the cursor', () => {
       floorUnder(cameraAround({ x: 0, y: 0, z: 0 }), CAMERA_FOV, 1, { u: 0.5, v: -2 }, out),
     ).toBe(false);
     expect(out).toEqual({ x: 1, z: 2 });
+  });
+});
+
+describe('the spot of the picture where a point of the world is seen', () => {
+  it('is where the engine draws it, above the floor too', async () => {
+    const metres = fc.double({ min: -5, max: 5, noNaN: true });
+    await fc.assert(
+      fc.property(
+        fc.record({ x: metres, z: metres }),
+        fc.record({ x: metres, y: fc.double({ min: 0, max: 3, noNaN: true }), z: metres }),
+        fc.constantFrom(16 / 9, 4 / 3, 1),
+        ({ x, z }, point, aspect) => {
+          const at = { x, y: 0, z };
+          const out = { u: 0, v: 0 };
+
+          expect(spotOf(cameraAround(at), CAMERA_FOV, aspect, point, out)).toBe(true);
+
+          const seen = engineSpot(at, new pc.Vec3(point.x, point.y, point.z), aspect);
+          expect(out.u).toBeCloseTo(seen.u, 4);
+          expect(out.v).toBeCloseTo(seen.v, 4);
+        },
+      ),
+    );
+  });
+
+  it('is nowhere for a point behind the camera', () => {
+    const view = cameraAround({ x: 0, y: 0, z: 0 });
+    const behind = { x: view.eye.x * 2, y: view.eye.y * 2, z: view.eye.z * 2 };
+    const out = { u: 1, v: 2 };
+
+    expect(spotOf(view, CAMERA_FOV, 1, behind, out)).toBe(false);
+    expect(out).toEqual({ u: 1, v: 2 });
   });
 });
 

@@ -87,6 +87,19 @@ A skill is refused, and said to be, for one of these reasons.
 
 A character who is attacking, feinting or staggered is not refused: what it asks for is dropped. Slice 5 makes it wait up to 12 ticks.
 
+## What the player sees
+
+The picture follows these rules and adds none (`apps/game/src/render`, `apps/game/src/hud`).
+
+**Markings.** While an attack can still hit, its area lies on the floor, the very shape that the hit test reads. It fills from the attacker, or from the middle of a circle, as the windup runs, flashes while it can hit, and is gone in the recovery.
+
+- The player's own is clear anywhere: bone while it can be taken back, then hot iron with teeth once committed.
+- An enemy's is dried blood, and as strong as the light level half way along its cone, or in the middle of its circle. In the dark there is nothing. It does not change at commitment.
+
+**Bodies.** Each skill has a windup, a blow and a recovery that look unlike each other (`render/characters/stance.ts`), and so do a feint, a stagger and death. A stance does not show commitment either. The player's weapon gleams while it can hit; an enemy's never does, or it would show in the dark.
+
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees or hears it. The skill row says why a skill would be refused. Once the fight is over, the end screen says who won and offers the same seed again or a new one.
+
 ## Noise
 
 A windup, a hit and a blow taken make the noise of fighting, which carries 20 m.

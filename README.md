@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. There is no playable game yet: so far you can walk a Warrior about a dark room, past a goblin who only stands there.
+**Status:** early development. There is no playable game yet: so far you can walk a Warrior about a dark room, past a goblin who only stands there, and fight a training dummy in the practice room.
 
 ![A dark stone room lit by a single torch](e2e/__screenshots__/torch-room.png)
 
@@ -10,7 +10,7 @@ You need Docker, Make and a current Chrome. Nothing else is installed on your ma
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` or `?room=torch-room`
+- `make dev` shows the game at http://localhost:5180: the duel room, or add `?room=practice` (a training dummy to fight) or `?room=torch-room`
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
@@ -34,7 +34,17 @@ The first run downloads a large image and installs the dependencies.
 | `Shift`, held | Run, towards where the Warrior faces. It does nothing while he sneaks |
 | `C` | Start or stop sneaking |
 | Mouse | He turns towards the point of the floor under the cursor |
+| Left button | Cleave, a sweep in front |
+| `Q` | Shield Bash: he turns to the enemy by the cursor and stops its attack |
+| `E` | Overhead Smash, on the floor by the cursor |
+| Right button | Raise the guard. Early in a windup it feints. Blocking and parrying come later |
+| `R` | On the end screen: the same fight again |
+| `N` | On the end screen: a new one, with a new seed |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
+
+A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. Below are your health and energy, and the three skills with their keys and why one cannot be used.
+
+The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them.
 
 Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, the tick and the time of a frame show in the top left corner.
 

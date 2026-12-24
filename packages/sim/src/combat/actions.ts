@@ -7,7 +7,7 @@ import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import type { Point } from '../world-query';
-import { type Area, areaOf } from './areas';
+import { type Area, areaOf, emptyArea } from './areas';
 import { spend } from './energy';
 
 export type AttackPhase = Exclude<Phase, 'none'>;
@@ -354,8 +354,24 @@ export interface Attack {
   readonly area: Area;
 }
 
-/** The attack of a character after the last tick, or `null` when it is not attacking. */
-export function attackOf(sim: Sim, character: number): Attack | null {
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+
+const emptyAttack = (): Attack => ({
+  skill: '',
+  phase: 'windup',
+  committed: false,
+  progress: 0,
+  elapsed: 0,
+  ticks: { windup: 0, commit: 0, active: 0, recovery: 0 },
+  target: null,
+  area: emptyArea(),
+});
+
+/**
+ * The attack of a character after the last tick, or `null` when it is not attacking. It writes into
+ * `out`, if given, so that one who asks on every frame allocates nothing.
+ */
+export function attackOf(sim: Sim, character: number, out?: Attack): Attack | null {
   const running = sim as RunningSim;
   const who = ofCharacter(running.characters, character);
   const fighter = ofCharacter(running.combat, character);
@@ -363,19 +379,19 @@ export function attackOf(sim: Sim, character: number): Attack | null {
   const skill = skillAt(who, fighter.skill);
   const windup = fighter.activeAt - fighter.since;
   const elapsed = running.tick - fighter.since;
-  return {
-    skill: skill.id,
-    phase: phaseOf(fighter, running.tick),
-    committed: fighter.committed,
-    progress: Math.min(1, elapsed / windup),
-    elapsed,
-    ticks: {
-      windup,
-      commit: fighter.commitsAt - fighter.since,
-      active: fighter.recoversAt - fighter.activeAt,
-      recovery: fighter.until - fighter.recoversAt,
-    },
-    target: fighter.target < 0 ? null : fighter.target,
-    area: fighter.area ? { ...fighter.area } : areaOf(who, skill),
-  };
+  const attack = (out ?? emptyAttack()) as Writable<Attack>;
+  const ticks = attack.ticks as Writable<Attack['ticks']>;
+  ticks.windup = windup;
+  ticks.commit = fighter.commitsAt - fighter.since;
+  ticks.active = fighter.recoversAt - fighter.activeAt;
+  ticks.recovery = fighter.until - fighter.recoversAt;
+  attack.skill = skill.id;
+  attack.phase = phaseOf(fighter, running.tick);
+  attack.committed = fighter.committed;
+  attack.progress = Math.min(1, elapsed / windup);
+  attack.elapsed = elapsed;
+  attack.target = fighter.target < 0 ? null : fighter.target;
+  if (fighter.area) Object.assign(attack.area, fighter.area);
+  else areaOf(who, skill, attack.area);
+  return attack;
 }

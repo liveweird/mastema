@@ -12,20 +12,15 @@ const room = entry(ROOMS, 'duel');
 const world = new FakeWorld(room.boxes);
 const newSim = (): Sim => createFight(room, 1, world);
 
-/** What slices 4 and 5 add, as data: the input already knows what to do with it. */
-const LATER: Bindings = {
-  ...KEYS,
-  Mouse0: { act: 'use', skill: 'cleave' },
-  Mouse2: { act: 'guard' },
-  Space: { act: 'dodge' },
-  KeyQ: { act: 'use', skill: 'shield-bash' },
-};
+/** What slice 5 adds, as data: the input already knows what to do with it. */
+const LATER: Bindings = { ...KEYS, Space: { act: 'dodge' } };
 
 /** A pretend aim: the spot itself, offset by where the player stands. */
-function newInput(bindings: Bindings = KEYS) {
+function newInput(bindings: Bindings = KEYS, restart?: (kind: 'same' | 'new') => void) {
   return createInput({
     character: 0,
     bindings,
+    restart,
     aimAt: (at, spot, out) => {
       out.x = at.x + spot.u;
       out.z = at.z + spot.v;
@@ -54,11 +49,26 @@ describe('the bindings', () => {
       'KeyA',
       'KeyC',
       'KeyD',
+      'KeyE',
+      'KeyN',
+      'KeyQ',
+      'KeyR',
       'KeyS',
       'KeyW',
+      'Mouse0',
+      'Mouse2',
       'ShiftLeft',
       'ShiftRight',
     ]);
+  });
+
+  it('use the three skills, raise the guard and fight again', () => {
+    expect(KEYS.Mouse0).toEqual({ act: 'use', skill: 'cleave' });
+    expect(KEYS.KeyQ).toEqual({ act: 'use', skill: 'shield-bash' });
+    expect(KEYS.KeyE).toEqual({ act: 'use', skill: 'overhead-smash' });
+    expect(KEYS.Mouse2).toEqual({ act: 'guard' });
+    expect(KEYS.KeyR).toEqual({ act: 'restart', seed: 'same' });
+    expect(KEYS.KeyN).toEqual({ act: 'restart', seed: 'new' });
   });
 });
 
@@ -200,6 +210,29 @@ describe('the commands of a tick', () => {
     input.release('Mouse2');
     expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: true }]);
     expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: false }]);
+  });
+
+  it('ask for a restart at each press of R or N, and command nothing', () => {
+    const asked: string[] = [];
+    const input = newInput(KEYS, (kind) => asked.push(kind));
+    const sim = newSim();
+
+    expect(input.press('KeyR')).toBe(true);
+    // A key held down is one press.
+    input.press('KeyR');
+    expect(input.press('KeyN')).toBe(true);
+    input.release('KeyR');
+    input.press('KeyR');
+
+    expect(asked).toEqual(['same', 'new', 'same']);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('can be without anybody to hear of a restart', () => {
+    const input = newInput();
+
+    expect(input.press('KeyR')).toBe(true);
+    expect(given(input, newSim())).toEqual([]);
   });
 
   it('take no notice of a key that is bound to nothing', () => {
@@ -392,9 +425,9 @@ describe('listening to the window', () => {
   });
 
   it('shows no context menu', () => {
-    const { canvas, send } = wired();
+    const { keys, send } = wired();
 
-    expect(send(canvas, 'contextmenu').defaultPrevented).toBe(true);
+    expect(send(keys, 'contextmenu').defaultPrevented).toBe(true);
   });
 
   it('gives the spot of the picture under the cursor, past the bars beside it', () => {

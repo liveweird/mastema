@@ -1,12 +1,14 @@
 import { ROOMS } from './content';
 
-/** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&seed=7&room=practice`. */
+/** Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice`. */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
   readonly width: number;
   readonly height: number;
   /** Draw only when asked through `window.__mastema.frame`. */
   readonly paused: boolean;
+  /** Show the bars, the skills and the end screen: always, but paused only with `hud=1`. */
+  readonly hud: boolean;
   /** The seed of the run: the same seed and tick give the same light. */
   readonly seed: number;
   /** The room to play, as named in content/rooms/. */
@@ -27,10 +29,12 @@ export function readOptions(query: string): Options {
   };
   const seed = params.get('seed') ?? '';
   const room = params.get('room') ?? '';
+  const paused = params.get('paused') === '1';
   return {
     width: pixels('width', 2560),
     height: pixels('height', 1440),
-    paused: params.get('paused') === '1',
+    paused,
+    hud: !paused || params.get('hud') === '1',
     seed: /^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1,
     room: Object.hasOwn(ROOMS, room) ? room : DEFAULT_ROOM,
   };

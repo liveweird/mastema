@@ -10,7 +10,7 @@ The light level comes from the light sources and from lines of sight. It is neve
 - A run has to replay exactly from its seed and inputs.
 - Stealth and enemy senses have to be testable with no engine and no browser.
 
-The picture follows the simulation. Before each frame the game copies every light's colour, reach, shadow flag and brightness to its engine light. One number, in `apps/game/src/render/lights.ts`, turns brightness into engine intensity.
+The picture follows the simulation. An enemy's attack marking, which gives no light, is as strong as the light level where it lies. Before each frame the game copies every light's colour, reach, shadow flag and brightness to its engine light. One number, in `apps/game/src/render/lights.ts`, turns brightness into engine intensity.
 
 Light also fades with distance in the picture exactly as it does in the simulation. The game replaces the engine's own curves for every light but area lights, which it does not use. Those curves fade far sooner: a place that counts as half lit would look dark. So a change to the curve below must be made in both places, `packages/sim/src/light.ts` and `apps/game/src/render/lights.ts`.
 

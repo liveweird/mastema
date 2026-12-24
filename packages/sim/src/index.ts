@@ -8,10 +8,13 @@ export {
   type Attack,
   attackOf,
   type AttackPhase,
+  cooldownOf,
   describeCombat,
   type Fighter,
   type Refusal,
   refusalOf,
+  type Vitals,
+  vitalsOf,
 } from './combat';
 export type { Command, Pace } from './commands';
 export type { SimEvent, SimEventKind } from './events';
