@@ -11,7 +11,7 @@ test('opens a fight with everyone in it, and plays it', async ({ page }) => {
   expect(count).toBe(4);
 });
 
-// Both borrow a look until they have their own. A console error would fail the test.
+// A console error would fail the test.
 for (const fight of ['orc-warrior', 'orc-brute']) {
   test(`draws the fight against the ${fight.replace('-', ' ')}, and plays it`, async ({ page }) => {
     const game = await openGame(page, `fight=${fight}&width=640&height=360&paused=1&seed=1`);

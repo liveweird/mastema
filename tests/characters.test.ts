@@ -147,7 +147,7 @@ describe.each(looks)('the look of $id', (look) => {
   });
 
   // A guard has to be read from the figure, from above and at the distance of the camera.
-  it.skipIf(!look.shield)('brings a shield in front of the body when it guards', () => {
+  it('brings its left hand in front of the body when it guards, with a shield or without', () => {
     const stands = { stride: null, time: 0, twist: 0 };
     const reach = (kind: 'free' | 'guard'): number => {
       const posed: Posed = { ...FREE, kind, elapsed: 60, own: false };

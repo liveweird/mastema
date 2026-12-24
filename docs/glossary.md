@@ -100,7 +100,6 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
-| **Stand-in** | A look that a character borrows until it has its own. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
 | **Guard** | What a character raises to take a hit on energy instead of health. |
