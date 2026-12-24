@@ -65,6 +65,7 @@ function drawn(): DrawnLight {
       intensity: 0,
       range: 0,
       castShadows: true,
+      shadowIntensity: 1,
       innerConeAngle: 0,
       outerConeAngle: 0,
       volumetricScattering: 0,
@@ -92,6 +93,21 @@ describe('copyLight', () => {
     expect(range).toBe(7);
     expect(castShadows).toBe(false);
     expect(intensity).toBe(engineIntensity(0.9, SOURCE.colour));
+  });
+
+  it.each([
+    [1, true],
+    [0.4, true],
+    [0, false],
+  ])('draws %s of its shadow, and nothing at 0', (shadow, casts) => {
+    const to = drawn();
+
+    copyLight(simLight(1, { ...SOURCE, castsShadows: true }), ORIGIN, to, shadow);
+
+    expect(to.light.shadowIntensity).toBe(shadow);
+    expect(to.light.castShadows).toBe(casts);
+    // The light itself is as before.
+    expect(to.light.intensity).toBe(engineIntensity(1, SOURCE.colour));
   });
 
   it('follows each change of brightness', () => {

@@ -6,7 +6,7 @@ import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
-import { createSwitches } from './debug/picture';
+import { createSwitches, type Switch } from './debug/picture';
 import { createReadout } from './debug/readout';
 import { scripted } from './debug/shots';
 import { createDuel, type Duel, playerOf } from './duel';
@@ -228,9 +228,30 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   app.autoRender = !options.paused;
 
   fadeAsSimulated(gpu.device);
-  setUpLighting(app, atmosphere, options.atlas);
+  // Fire and specks would lie over what is measured.
+  const off: readonly Switch[] = options.calibration
+    ? [...options.off, 'flames', 'specks']
+    : options.off;
+  const setLighting = (left: readonly Switch[]): void => {
+    setUpLighting(app, atmosphere, {
+      atlas: options.atlas,
+      casters: duel.sim.lights.filter(({ source }) => source.castsShadows).length,
+      off: left,
+    });
+  };
+  setLighting(off);
+  // Set anew when the panel switches an effect or changes a number of the atmosphere.
+  const switches = createSwitches(off, (left) => {
+    setLighting(left);
+    setFrame(left);
+    redraw();
+  });
 
-  const { followLights, walls } = await buildRoom(app, room, duel);
+  const { shadows } = atmosphere;
+  const { followLights, walls } = await buildRoom(app, room, duel, {
+    shadows,
+    isOn: switches.isOn,
+  });
   const fadeWalls = createRoomFade(
     app,
     options,
@@ -258,13 +279,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({ app, camera, duel, view: limited, keys: window });
 
-  const setFrame = createFrame(app, camera.camera, atmosphere, options.off);
-  // Set anew when the panel switches an effect or changes a number of the atmosphere.
-  const switches = createSwitches(options.off, (off) => {
-    setUpLighting(app, atmosphere, options.atlas);
-    setFrame(off);
-    redraw();
-  });
+  const setFrame = createFrame(app, camera.camera, atmosphere, off);
   const sight = buildSight(app, duel, limited, characters, switches);
 
   let framesDrawn = 0;

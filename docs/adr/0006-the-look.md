@@ -29,7 +29,7 @@ What speaks against it:
 - Close up, the normal map of `blocks` looks a little noisy. `normal` in `content/materials/blocks.json` tones it down.
 - Props with flat colours will stand out beside our stone. Keep them small and few, or give them our materials.
 
-The flames are still plain cones, on both sides. A later slice replaces them.
+The flames are the same on both sides.
 
 If the user chooses KayKit, the loader, the shadows and the materials stay as they are. The rooms change, and `content/pieces/` needs a scale, for the walls and props are too large for a man of 1.8 m.
 

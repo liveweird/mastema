@@ -1,0 +1,77 @@
+# 7. What the picture may cost
+
+Date: 2026-12-24. Status: accepted for the limit; the tone curve is the user's choice.
+
+## Context
+
+The catacomb wants fog, soft corners, fire and many shadows at once. M3 and M4 will add characters and rooms. So each effect has to show what it costs, and there is a limit for all of them.
+
+## Decision
+
+- **At 2560x1440 in Chrome on the Mac, 99 of 100 frames take at most 16.7 ms** with everything on. The aim is 11 ms.
+- **At most 8 lights cast shadows at once**, the player's torch and the nearest ([the look](../design/look.md#shadows)). The shadow texture stays 4096 pixels wide.
+- **Every effect has a switch** for `off=`, so it can be measured alone. A new one gets a row below.
+
+## Measurements
+
+On 2026-12-24: Apple M5 Max with 40 GPU cores, Chrome 159, a visible window, the picture drawn at 2560x1440. Other programs kept the processor busy (a load of 12 to 20).
+
+The room is `bay` with six more torches, so eight, all casting. The Warrior carries a ninth to and fro past them, so one shadow is always given up and shadows change hands as he walks. No such room is in the repository.
+
+To make it again, change `content/rooms/bay.json` for the time of the measurement and keep its two torches:
+
+| Added | Where (x, y, z), in metres |
+|---|---|
+| 2 lit torches, mount `wall` | (1.2, 2.2, -1.1), (10.6, 2.2, -1.1) |
+| 4 lit torches, mount `stand` | (-6.2, 1.7, 7.6), (-1, 1.7, 6), (3, 1.7, 6.6), (8.5, 1.7, 5.6) |
+| 1 lit torch, mount `hand`, `carriedBy` 0 | Anywhere |
+| The only spawn: `warrior`, control `player`, facing 0 | (-5, 0, 4.6) |
+
+Open `?room=bay&seed=1&width=2560&height=1440` with the `off=` of the row. Walk him along x with `window.__mastema.play`, and turn him past x = 7 and past x = -5. To take the limit off, start Chrome with `--disable-frame-rate-limit --disable-gpu-vsync`.
+
+As for ADR 0001: 3 s to warm up, then 10 s, counting the frames that the GPU finished.
+
+**At the rate of the screen (120 Hz), everything on.** Two runs: median 8.3 and 8.3 ms, 99th percentile 10.9 and 12.9 ms, longest 11.5 and 17.3 ms, 120 frames finished a second in both. The limit is met. The aim is met in one run of the two.
+
+**With the limit off**, each effect switched off in turn. Two runs each:
+
+| | Frames the GPU finished in a second | Milliseconds each | Saved | Frame time, median | 99th percentile |
+|---|---|---|---|---|---|
+| Everything on | 167, 172 | 5.9 | | 5.9, 5.8 | 7.8, 7.9 |
+| Without shadows | 225, 229 | 4.4 | **1.5** | 3.8, 2.8 | 12.4, 16.8 |
+| Without occlusion | 224, 217 | 4.5 | **1.4** | 4.4, 4.5 | 5.9, 6.1 |
+| Without fog | 176, 192 | 5.4 | **0.5** | 5.7, 5.1 | 7.4, 7.0 |
+| Without bloom | 173, 172 | 5.8 | 0.1 | 5.8, 5.8 | 8.5, 8.5 |
+| Without flames | 171, 171 | 5.8 | 0.1 | 5.6, 5.8 | 9.3, 7.8 |
+| Without embers | 169, 172 | 5.9 | 0 | 5.9, 5.7 | 8.9, 8.1 |
+| Without grain | 168, 171 | 5.9 | 0 | 5.8, 5.8 | 9.7, 8.0 |
+| Without vignette and colours | 167, 167 | 6.0 | 0 | 6.0, 6.0 | 7.9, 8.0 |
+| Without all of these | 1020 (one run) | 1.0 | 4.9 | 0.9 | 3.1 |
+
+- A difference under 0.3 ms is within what two runs differ by.
+- Read the frames that the GPU finished first. With the limit off the page can hand over frames faster than the GPU draws them. It then waits now and then, and those waits are the high percentiles.
+- The parts do not add up to the whole: without all of them the engine also drops passes that several effects share.
+- **What takes long is what covers the screen and what draws the room again,** not fire or embers.
+- With all torches standing and nobody in the room the fog cost 1.2 ms, occlusion 1.6 and shadows 1.4.
+- Runs in which every row fell by a third at once were thrown away and repeated, for another program had taken the GPU.
+- `bay` holds no shaft, so neither its beam nor the dust in it is in this table. No machine other than this one was measured.
+
+**The catacomb itself**, with everything on: `?room=catacomb&bench=1&seed=1&width=2560&height=1440`, in which the Warrior walks with his torch. It has 8 lit lights that cast, two shafts and their dust. The processor was busy (a load of about 10).
+
+| | Runs | Median | 99th percentile | Longest | Frames the GPU finished in a second |
+|---|---|---|---|---|---|
+| At the rate of the screen (120 Hz) | 4 | 8.3 | 10.6 to 15.1 | 11 to 24.2 | 117 to 120 |
+| With the limit off | 4 | 6.5 to 7.8 | 13.7 to 19.4 | 20 to 28.1 | 119 to 145 |
+
+The limit is met in all four runs at the rate of the screen, and the aim in two of them. The same setup ran 10 to 30 % apart from run to run, so measure again on a quiet machine before spending what is left.
+
+**When a shadow changes hands**, the engine compiles no shader and makes no texture: counted over a walk past eleven torches.
+
+## The tone curve
+
+`catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.
+
+## Consequences
+
+- In the catacomb a frame takes the GPU 7 to 8.5 ms with the limit off, so about 8 ms of the 16.7 are left on this machine. A slower one has less: cut occlusion or shadows first.
+- A room may hold more than 8 torches, but those without a shadow shine through walls.

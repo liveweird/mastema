@@ -9,9 +9,8 @@ What makes the picture is content. The code that reads it holds only what is tru
 | `pieces/` | A model, whether it may fade, and its boxes. | `scene/pieces.ts` for the model, `world/pieces.ts` for the boxes |
 | `materials/` | What a surface is made of. The models name them. | `render/materials.ts`; `tools/assets/` for the span of `blocks` |
 
-- `plain` is the picture of the first two milestones: the reference pictures `torch-room.png` and `duel.png` are drawn with it. `calibration` lays nothing over the light, for measuring. `catacomb` is the look that M2 works towards: `bay.png` is drawn with it.
-- `lights` and `swapMargin` of an atmosphere have no reader yet: a later slice of [M2](../milestones/m2.md) brings it.
-- `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. `atlas=1024` sets the side of the shadow texture.
+- `plain` is the picture of the first two milestones: the reference pictures `torch-room.png` and `duel.png` are drawn with it. `calibration` lays nothing over the light, for measuring, and leaves out flames, embers and dust. `catacomb` is the look that M2 works towards: `bay.png` is drawn with it.
+- `off=fog,bloom` in the URL turns effects off, by the names in `apps/game/src/debug/picture.ts`. With all of them off, only the stone and its light are left: `bare-room.png` is that picture. [ADR 0007](../adr/0007-the-picture-budget.md) says what each one costs. `atlas=1024` sets the side of the shadow texture.
 
 ## Looking at it
 
@@ -50,16 +49,40 @@ Light decides who sees whom. So the picture must never look black where the ligh
 - **A level of 0.15 on our floor can just be told from a level of 0.** `e2e/bay.spec.ts` holds the order and the distance. After a change to `catacomb`, or to the tint of `flags`, look at the table it prints.
 - **What lies over a dark floor is fog and bloom.** They light it where its level is 0, most of all in front of a flame. Raise `exposure` to show a dim floor, and lower `localLight` and `bloom` to keep the dark black.
 
-Brightness of the floor of our own stone in `?room=bay`, from 0 to 255, in Chrome at 1280x720. Each figure is the median of the places seen at that level, and in brackets the least and the most.
+Brightness of three spots on our own stone floor in `?room=bay`, from 0 to 255, as that test prints it (SwiftShader, 640x360):
 
-| Light level | Before, with contrast 1.02 | `catacomb` now |
-|---|---|---|
-| 0 | 0 (0 to 1) | 3 (0 to 9) |
-| 0.13 to 0.17 | 0 (0 to 2) | 11 (5 to 14) |
-| 0.4 to 0.6 | 15 (5 to 25) | 30 (16 to 43) |
-| Over 0.9 | 58 (15 to 72) | 69 (34 to 84) |
+| Light level | `catacomb` |
+|---|---|
+| 0 | 4 |
+| 0.16 | 13 |
+| 0.5 | 32 |
 
 The level does not count how squarely light falls on the floor, and the picture does. So a floor far from a low torch looks darker than its level says.
+
+**Three families of colour.** Fire is warm, moonlight is cold, and stone is neither. In `catacomb` three numbers hold them apart:
+
+- `saturation` is low, for a torch turns all stone orange. What gives off its own strong colour, such as a rune, still shows it.
+- The fog's `tint` is a deep blue. It takes the orange out of the haze around a fire, which else lay over the whole room and the dark beyond the walls, and leaves the moonbeams their colour. `localLight` is higher to make up for it.
+- `ambient` leans to blue, so that a dim place is cold and not brown. It must stay almost nothing.
+
+Judge a change in `?room=catacomb` with fire, a moonbeam and a dim wall in one picture.
+
+## Fire, embers and dust
+
+All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.random` or the frame before, so the same tick is always the same picture. The engine's particles draw from `Math.random` and a clock, so they are not used.
+
+| What | Where | How |
+|---|---|---|
+| Flames | `render/flames.ts`, drawn by `flame-view.ts` | Each fire is a few tongues, listed in `scene/light-looks.ts`. A tongue is one card that faces the camera, and its shader cuts the flame out of noise. Its height follows the brightness of its light |
+| Embers | `render/specks.ts`, drawn by `speck-view.ts` | They rise over a flame, cool and go out, inside the space its look gives |
+| Dust | the same | Motes that drift in the cone of a shaft |
+| Coals | `scene/light-looks.ts` | They glow with their light. When it is out, coals are grey ash and the head of a torch is charred |
+
+- `cards.ts` draws all cards of one kind in one call. They add light, so their order does not matter.
+- A torch in the hand turns on its side when it is let fall, or its stick would go through the floor.
+- **A beam comes out of the dark** (`render/beam.ts`). A shaft narrows to a point at its light, in the middle of the air. So the fog shows nothing of it for the first 0.6 m, and all of it from 3.4 m on. The light on the floor is not touched. For this `render/frame.ts` changes one line of the engine's fog, and the game does not start if that line is not there.
+- **Grain hides bands.** The screen has 256 steps of brightness, and in dark fog each step is wide enough to be seen. `DITHER` in `render/frame.ts` adds a fixed grain of under one step. Black stays black.
+- **Occlusion is in the lighting.** `occludeDirect` lets it darken torchlight too. In `bay` the joints and corners are plainly deeper with it. It also darkens flat stone a little, so compare levels with it on.
 
 ## Rooms of pieces
 
@@ -80,6 +103,11 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
 - A box drawn as stone casts its own. A box with the stone `none` has a hidden copy, its **shadow proxy** (`scene/shadow-proxies.ts`), in a layer that the lights see and the camera does not. Every light must have `LIT_LAYERS`.
 - A proxy casts by its back faces. The stone that is drawn lies up to 5 cm behind the front of its box, and the front faces would speckle it with shadow.
 - With back faces alone, light runs through a box to the joints on its far side. So a box that its model fills has a core, 15 cm inside it, that casts by its front faces. Say so with `filled` in `content/pieces/`. `tests/pieces-fit.test.ts` holds that nothing to be seen lies in a core, for it would be black beside a torch: a round barrel does not fill its square box, nor does a sarcophagus with its lid askew. On a box without a core, or near an edge, a hairline of light can remain.
+- **At most 8 lights cast at once** (`render/shadow-budget.ts`), for each costs six drawings of the room. The player's own torch comes first, then the nearest. Another takes a shadow over only when it is `swapMargin` nearer: the old shadow fades out in 18 ticks, then the new one comes in. A light that is lit in the middle of a fight has its shadow at once, and the one that it displaces loses its own at once.
+- **A light without its shadow shines through walls.** The picture then shows light where the level is 0. So keep to 8 lit lights that cast within sight of each other.
+- **The shadow texture is divided once,** when the room starts, by how many of its lights can cast: 2 by 2 for up to four, 3 by 3 for more. Left alone, the engine divides it anew when that number changes, and every shadow turns sharper or softer at once.
+- The engine draws six faces even for a light of brightness 0. Only `castShadows = false` stops that.
+- A change of who casts compiles nothing and makes no texture.
 - `casting()` of the browser tests' hook lists what casts. `e2e/bay.spec.ts` compares it with the boxes of the room.
 
 ## Assets

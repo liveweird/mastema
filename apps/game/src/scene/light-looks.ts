@@ -5,14 +5,18 @@ import type { LightSource, RoomBox, RoomLight } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
+import type { EmberSpace } from '../render/specks';
 import { groundAt, HOLDER, wallBehind } from './wall';
 
-export type Stuff = 'iron' | 'wood' | 'rag' | 'charred' | 'stone' | 'stalk';
+export type Stuff =
+  'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'stalk' | 'cap';
 
 /** One shape, placed from the light, in metres. Shapes are 1 m along each side before `size`. */
 export interface LightPiece {
-  readonly shape: 'box' | 'cylinder' | 'cone' | 'sphere';
+  readonly shape: 'box' | 'cylinder' | 'cone' | 'sphere' | 'cap';
   readonly stuff: Stuff;
+  /** What it is while its light is out, when that is something else. */
+  readonly out?: Stuff;
   readonly at: Point;
   readonly size: Point;
   /** Euler angles in degrees: about x, then y, then z. */
@@ -31,11 +35,23 @@ export interface Tongue {
   readonly glow: number;
 }
 
+/** The embers that a fire throws up. */
+export interface Embers {
+  readonly count: number;
+  readonly space: EmberSpace;
+}
+
 export interface LightLook {
   /** The turn of the whole about the y axis, in degrees: its front is +z before that. */
   readonly yaw: number;
   readonly pieces: readonly LightPiece[];
   readonly tongues: readonly Tongue[];
+  readonly embers: Embers | null;
+  /**
+   * How far below the light its pieces turn when it lies on the floor, in metres, or `null` for a
+   * light that never falls.
+   */
+  readonly pivot: number | null;
 }
 
 const NONE: Point = { x: 0, y: 0, z: 0 };
@@ -44,7 +60,24 @@ const NONE: Point = { x: 0, y: 0, z: 0 };
 const STICK_TOP = 0.28;
 const RAG_TOP = 0.18;
 
-const TORCH_FLAME: readonly Tongue[] = [{ at: NONE, width: 0.2, height: 0.42, glow: 8 }];
+/** The middle of the rag. */
+const RAG = -(STICK_TOP + RAG_TOP) / 2;
+
+const TORCH_FLAME: readonly Tongue[] = [
+  { at: { x: 0, y: 0.05, z: 0 }, width: 0.24, height: 0.54, glow: 7 },
+  { at: { x: 0.045, y: -0.04, z: 0.03 }, width: 0.16, height: 0.34, glow: 3 },
+  { at: { x: -0.05, y: -0.06, z: -0.01 }, width: 0.15, height: 0.3, glow: 3 },
+];
+
+const TORCH_EMBERS: Embers = { count: 9, space: { radius: 0.28, from: 0, to: 1.25 } };
+
+/**
+ * How far a torch leans when its light is this high over the floor, in degrees. One that was let
+ * fall lies flat, or its stick would reach through the floor.
+ */
+export function leanOf(height: number): number {
+  return height < HOLDER.bottom ? 90 : 0;
+}
 
 /** An upright box or cylinder under the light, between two heights measured from it. */
 function upright(
@@ -90,7 +123,7 @@ function wallArm(flame: Point, boxes: readonly RoomBox[]): LightPiece {
 function torch({ mount, position }: RoomLight, boxes: readonly RoomBox[]): LightPiece[] {
   const stick = (bottom: number): LightPiece[] => [
     upright('cylinder', 'wood', 0.1, -bottom, -STICK_TOP),
-    upright('cylinder', 'rag', 0.17, -STICK_TOP, -RAG_TOP),
+    { ...upright('cylinder', 'rag', 0.17, -STICK_TOP, -RAG_TOP), out: 'charred' },
   ];
   // The hand hides nothing of it: the stick runs on as far as the holder would.
   if (mount === 'hand') return stick(HOLDER.bottom);
@@ -107,6 +140,40 @@ function torch({ mount, position }: RoomLight, boxes: readonly RoomBox[]): Light
     upright('cylinder', 'iron', 0.22, -HOLDER.bottom, -HOLDER.top),
     ...stick(HOLDER.top),
   ];
+}
+
+/** Coals on the heap in a bowl: where each lies, how large it is and how strongly it glows. */
+const COALS = [
+  { x: 0.05, z: 0.04, up: 0.11, size: 0.17, glow: 0.8 },
+  { x: -0.13, z: 0.1, up: 0.1, size: 0.15, glow: 0.17 },
+  { x: 0.18, z: -0.08, up: 0.09, size: 0.14, glow: 0.1 },
+  { x: -0.07, z: -0.16, up: 0.1, size: 0.16, glow: 0.45 },
+  { x: 0.13, z: 0.18, up: 0.07, size: 0.13, glow: 0.06 },
+  { x: -0.24, z: -0.04, up: 0.06, size: 0.13, glow: 0.35 },
+  { x: 0.27, z: 0.07, up: 0.04, size: 0.11, glow: 0.25 },
+  { x: 0.08, z: -0.26, up: 0.04, size: 0.12, glow: 0.06 },
+  { x: -0.15, z: 0.24, up: 0.04, size: 0.11, glow: 0.3 },
+] as const;
+
+/**
+ * The heap of coals, at a height from the light: so many times as wide, each coal so many times as
+ * large, and turned by so many radians.
+ */
+function coals(up: number, spread: number, large: number, turn: number): LightPiece[] {
+  return COALS.map((coal): LightPiece => {
+    const size = coal.size * large;
+    const x = spread * (coal.x * Math.cos(turn) - coal.z * Math.sin(turn));
+    const z = spread * (coal.x * Math.sin(turn) + coal.z * Math.cos(turn));
+    return {
+      shape: 'box',
+      stuff: 'coal',
+      out: 'ash',
+      at: { x, y: up + coal.up, z },
+      size: { x: size, y: size * 0.7, z: size * 0.85 },
+      turn: { x: x * 160, y: 400 * (x + 2 * z), z: z * 160 },
+      glow: coal.glow,
+    };
+  });
 }
 
 /** An iron bowl of coals on three legs, which stand on the floor `height` below the light. */
@@ -141,21 +208,27 @@ function brazier(height: number): LightPiece[] {
     upright('cylinder', 'iron', 0.86, rim - 0.03, rim + 0.03),
     {
       shape: 'sphere',
-      stuff: 'charred',
+      stuff: 'coal',
+      out: 'ash',
       at: { x: 0, y: rim + 0.02, z: 0 },
-      size: { x: 0.7, y: 0.2, z: 0.7 },
+      size: { x: 0.7, y: 0.18, z: 0.7 },
       turn: NONE,
-      glow: 1.2,
+      glow: 0.04,
     },
+    ...coals(rim, 1, 1, 0),
   ];
 }
 
 const BRAZIER_FLAME: readonly Tongue[] = [
-  { at: { x: 0, y: 0.08, z: 0 }, width: 0.42, height: 0.66, glow: 8 },
-  { at: { x: 0.18, y: -0.03, z: 0.1 }, width: 0.26, height: 0.42, glow: 3 },
-  { at: { x: -0.17, y: -0.01, z: 0.09 }, width: 0.28, height: 0.46, glow: 2.4 },
-  { at: { x: 0.02, y: -0.04, z: -0.19 }, width: 0.26, height: 0.4, glow: 3 },
+  { at: { x: 0, y: 0.16, z: 0 }, width: 0.42, height: 0.78, glow: 6 },
+  { at: { x: 0.18, y: 0.02, z: 0.1 }, width: 0.28, height: 0.5, glow: 3.4 },
+  { at: { x: -0.17, y: 0.05, z: 0.09 }, width: 0.3, height: 0.56, glow: 3 },
+  { at: { x: 0.02, y: 0, z: -0.19 }, width: 0.28, height: 0.46, glow: 3.4 },
+  { at: { x: -0.24, y: -0.08, z: -0.1 }, width: 0.2, height: 0.3, glow: 2.6 },
+  { at: { x: 0.26, y: -0.09, z: -0.07 }, width: 0.18, height: 0.28, glow: 2.6 },
 ];
+
+const BRAZIER_EMBERS: Embers = { count: 16, space: { radius: 0.55, from: 0, to: 1.9 } };
 
 /** Charred logs piled crosswise on the floor `height` below the light, with embers between them. */
 function pyre(height: number): LightPiece[] {
@@ -181,22 +254,32 @@ function pyre(height: number): LightPiece[] {
     log(0.44, 0.24, 97, 1.2),
     {
       shape: 'sphere',
-      stuff: 'charred',
-      at: { x: 0, y: 0.36 - height, z: 0 },
-      size: { x: 1.05, y: 0.42, z: 1.05 },
+      stuff: 'coal',
+      out: 'ash',
+      at: { x: 0, y: 0.22 - height, z: 0 },
+      size: { x: 1.05, y: 0.26, z: 1.05 },
       turn: NONE,
-      glow: 1.2,
+      glow: 0.03,
     },
+    // The same coals as in a bowl, more of them and larger.
+    ...[0, 1, 2].flatMap((ring) =>
+      coals(0.29 - ring * 0.05 - height, 0.6 + ring * 0.5, 1.25, ring * 2.1),
+    ),
   ];
 }
 
 const PYRE_FLAME: readonly Tongue[] = [
-  { at: { x: 0, y: 0.1, z: 0 }, width: 0.7, height: 1.25, glow: 8 },
-  { at: { x: 0.32, y: -0.15, z: 0.12 }, width: 0.42, height: 0.8, glow: 2.4 },
-  { at: { x: -0.28, y: -0.08, z: -0.16 }, width: 0.46, height: 0.92, glow: 3 },
-  { at: { x: -0.12, y: -0.24, z: 0.34 }, width: 0.36, height: 0.62, glow: 2 },
-  { at: { x: 0.12, y: -0.22, z: -0.36 }, width: 0.36, height: 0.64, glow: 2 },
+  { at: { x: 0, y: 0.1, z: 0 }, width: 0.72, height: 1.4, glow: 4 },
+  { at: { x: 0.32, y: -0.13, z: 0.12 }, width: 0.46, height: 0.94, glow: 2.8 },
+  { at: { x: -0.28, y: -0.07, z: -0.16 }, width: 0.5, height: 1.06, glow: 2.8 },
+  { at: { x: -0.12, y: -0.22, z: 0.34 }, width: 0.4, height: 0.76, glow: 2.2 },
+  { at: { x: 0.12, y: -0.21, z: -0.36 }, width: 0.4, height: 0.78, glow: 2.2 },
+  { at: { x: 0.5, y: -0.37, z: -0.18 }, width: 0.3, height: 0.46, glow: 1.8 },
+  { at: { x: -0.5, y: -0.36, z: 0.14 }, width: 0.3, height: 0.48, glow: 1.8 },
+  { at: { x: 0.24, y: -0.39, z: 0.48 }, width: 0.28, height: 0.42, glow: 1.6 },
 ];
+
+const PYRE_EMBERS: Embers = { count: 34, space: { radius: 0.95, from: -0.3, to: 2.6 } };
 
 /** Each cap of a cluster: where it stands from the light, how high its cap is, and how wide. */
 const CAPS = [
@@ -222,12 +305,13 @@ function fungus(height: number): LightPiece[] {
       glow: 0,
     },
     {
-      shape: 'sphere',
-      stuff: 'stalk',
+      shape: 'cap',
+      stuff: 'cap',
       at: { x: cap.x, y: cap.height - height, z: cap.z },
-      size: { x: cap.width, y: cap.width * 0.5, z: cap.width },
-      turn: NONE,
-      glow: 0.8,
+      size: { x: cap.width, y: cap.width * 0.8, z: cap.width },
+      // Each leans away from the middle of the cluster.
+      turn: { x: cap.z * 55, y: cap.x * 900, z: -cap.x * 55 },
+      glow: 0.9,
     },
   ]);
 }
@@ -333,18 +417,21 @@ const STANDS = 0.3;
 /** The turn that brings a front to the camera, which looks at every room from the same side. */
 const TO_CAMERA = (Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) * 180) / Math.PI;
 
+/** A light with nothing at it. */
+const PLAIN: LightLook = { yaw: 0, pieces: [], tongues: [], embers: null, pivot: null };
+
 function rune({ mount, position }: RoomLight, boxes: readonly RoomBox[]): LightLook {
   if (mount === 'wall') {
     const wall = wallOf(position, boxes);
     const [x, z] = [position.x - wall.x, position.z - wall.z];
     return {
+      ...PLAIN,
       yaw: (Math.atan2(x, z) * 180) / Math.PI,
       pieces: wallRune(Math.hypot(x, z)),
-      tongues: [],
     };
   }
   const pieces = position.y < STANDS ? floorRune(position.y) : standingRune(position.y);
-  return { yaw: TO_CAMERA, pieces, tongues: [] };
+  return { ...PLAIN, yaw: TO_CAMERA, pieces };
 }
 
 /** The shapes that stand on what is under the light, without those that would hang over its edge. */
@@ -362,12 +449,13 @@ interface Fire {
   /** All of it, as it stands on the floor with its light this high. */
   readonly pieces: (height: number) => LightPiece[];
   readonly tongues: readonly Tongue[];
-  /** The middle of the embers, in metres above the floor. */
-  readonly embers: number;
-  /** How far under its light they are when it burns low. A light may be higher, never lower. */
+  readonly embers: Embers;
+  /** The middle of the bed of coals, in metres above the floor. */
+  readonly bed: number;
+  /** How far under its light that is when it burns low. A light may be higher, never lower. */
   readonly under: number;
   /**
-   * In a piece of the room: how far the middle of the embers is under the top of what holds them,
+   * In a piece of the room: how far the middle of the bed is under the top of what holds it,
    * and how wide the fire is against one on the floor.
    */
   readonly held: { readonly sunk: number; readonly wide: number };
@@ -377,16 +465,18 @@ const FIRES: Readonly<Record<string, Fire>> = {
   brazier: {
     pieces: brazier,
     tongues: BRAZIER_FLAME,
-    embers: 1.03,
+    embers: BRAZIER_EMBERS,
+    bed: 1.03,
     under: 0.22,
     held: { sunk: 0.02, wide: 0.6 },
   },
   pyre: {
     pieces: pyre,
     tongues: PYRE_FLAME,
-    embers: 0.36,
-    under: 0.64,
-    held: { sunk: 0.1, wide: 0.75 },
+    embers: PYRE_EMBERS,
+    bed: 0.22,
+    under: 0.78,
+    held: { sunk: 0.09, wide: 0.75 },
   },
 };
 
@@ -404,22 +494,23 @@ function taller(tongues: readonly Tongue[], more: number): Tongue[] {
 
 /**
  * A fire. Where a piece of the room holds it, whose top is at `ground`, that piece draws the bowl or
- * the logs, and only the embers are left to draw here. All of it then stays within that piece.
+ * the logs, and only the coals are left to draw here. All of it then stays within that piece.
  */
 function fire(id: string, { height, ground }: { height: number; ground: number }): LightLook {
   const kind = Object.hasOwn(FIRES, id) ? FIRES[id] : undefined;
   if (!kind) throw new Error(`There is no look for a '${id}' that nothing holds`);
   const held = ground > 0;
-  const lowest = (held ? ground - kind.held.sunk : kind.embers) + kind.under;
+  const lowest = (held ? ground - kind.held.sunk : kind.bed) + kind.under;
   const more = height - lowest;
   // The flames would be shorter than nothing, or start under the coals.
   if (more < -0.001) throw new Error(`Light the ${id} at ${lowest.toFixed(2)} m or higher`);
   const wide = held ? kind.held.wide : 1;
   const within = ({ x, y, z }: Point): Point => ({ x: x * wide, y, z: z * wide });
+  const { count, space } = kind.embers;
   return {
-    yaw: 0,
+    ...PLAIN,
     pieces: kind
-      .pieces(kind.embers + kind.under)
+      .pieces(kind.bed + kind.under)
       .filter(({ glow }) => !held || glow > 0)
       .map((piece) => ({
         ...piece,
@@ -431,6 +522,7 @@ function fire(id: string, { height, ground }: { height: number; ground: number }
       at: within(tongue.at),
       width: tongue.width * wide,
     })),
+    embers: { count, space: { ...space, radius: space.radius * wide, from: space.from - more } },
   };
 }
 
@@ -444,9 +536,9 @@ export function lookOf(
   const ground = groundAt(boxes, light.position);
   switch (source.drawnAs) {
     case 'shaft':
-      return { yaw: 0, pieces: [], tongues: [] };
+      return { ...PLAIN };
     case 'fungus':
-      return { yaw: 0, pieces: onItsGround(fungus(height - ground), light, boxes), tongues: [] };
+      return { ...PLAIN, pieces: onItsGround(fungus(height - ground), light, boxes) };
     case 'rune':
       return rune(light, boxes);
     case 'flame':
@@ -454,7 +546,13 @@ export function lookOf(
   }
   // Content says only that they burn, so which fire it is goes by the source.
   if (light.mount !== 'none') {
-    return { yaw: 0, pieces: torch(light, boxes), tongues: TORCH_FLAME };
+    return {
+      yaw: 0,
+      pieces: torch(light, boxes),
+      tongues: TORCH_FLAME,
+      embers: TORCH_EMBERS,
+      pivot: light.mount === 'hand' ? RAG : null,
+    };
   }
   return fire(source.id, { height, ground });
 }

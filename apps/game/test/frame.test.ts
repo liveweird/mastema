@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { ATMOSPHERES, entry } from '../src/content';
 import { FRAME_SWITCHES } from '../src/debug/picture';
-import { applyAtmosphere, type DrawnFrame } from '../src/render/frame';
+import { BEAM_SHOWS, beamShare } from '../src/render/beam';
+import { applyAtmosphere, atlasSplit, type DrawnFrame, withSoftBeams } from '../src/render/frame';
 
 /** What the engine starts with, as far as an atmosphere sets it. */
 function newFrame(): DrawnFrame {
@@ -109,5 +110,52 @@ describe('a switch of the picture', () => {
 
     expect(Object.values(all)).toEqual(FRAME_SWITCHES.map(() => true));
     expect(effects(drawn(named('catacomb'), [name]))).toEqual({ ...all, [name]: false });
+  });
+});
+
+describe('the texture of the shadows', () => {
+  it.each([
+    [0, 1],
+    [1, 1],
+    [2, 2],
+    [4, 2],
+    [5, 3],
+    [8, 3],
+    // More lights than may cast at once need no more room.
+    [30, 3],
+  ])('has room for %i lights with %i fields along each side', (casters, split) => {
+    expect(atlasSplit(casters, 8)).toBe(split);
+  });
+});
+
+describe('the beam of a shaft', () => {
+  it('comes out of the dark below its light and is whole well above a head', () => {
+    expect(beamShare(0)).toBe(0);
+    expect(beamShare(BEAM_SHOWS.from)).toBe(0);
+    expect(beamShare(BEAM_SHOWS.whole)).toBe(1);
+    for (let along = 0; along < 5; along += 0.1) {
+      expect(beamShare(along + 0.1)).toBeGreaterThanOrEqual(beamShare(along));
+    }
+    // A shaft hangs 6.5 m up.
+    expect(6.5 - BEAM_SHOWS.whole).toBeGreaterThan(2);
+  });
+
+  it('is drawn so by the shader of the engine, and only for a light with a cone', () => {
+    const cone =
+      'atten = atten * getSpotEffect(uniform.uVolLightDir.xyz, uniform.uVolLightSpot.x, uniform.uVolLightSpot.y, lightDirNorm);';
+    const chunk = `before\nif (spot) {\n${cone}\n}\nafter`;
+
+    const soft = withSoftBeams(chunk);
+
+    expect(soft).toMatch(/^before\nif \(spot\) \{/);
+    expect(soft).toMatch(
+      /atten = atten \* smoothstep\(0\.600, 3\.400, dot\(lightVec, .*\)\);\n\}\nafter$/,
+    );
+    // Once, however often the fog is set anew.
+    expect(withSoftBeams(soft)).toBe(soft);
+  });
+
+  it.each([undefined, 'another shader'])('stops the game when the engine has %s', (chunk) => {
+    expect(() => withSoftBeams(chunk)).toThrow('beam');
   });
 });
