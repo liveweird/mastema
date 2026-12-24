@@ -59,6 +59,34 @@ describe('the accumulator', () => {
     },
   );
 
+  it('says how much of a tick is left over', () => {
+    const ticksDue = createAccumulator();
+
+    const left = [1 / 120, 1 / 120, 1 / 240].map((seconds) => {
+      ticksDue(seconds);
+      return ticksDue.left();
+    });
+
+    expect(left[0]).toBeCloseTo(0.5, 6);
+    expect(left[1]).toBeCloseTo(0, 6);
+    expect(left[2]).toBeCloseTo(0.25, 6);
+  });
+
+  it('keeps the part left over between 0 and 1, however the frames fall', async () => {
+    const frame = fc.integer({ min: 0, max: 200_000 });
+    await fc.assert(
+      fc.property(fc.array(frame, { minLength: 1, maxLength: 200 }), (frames) => {
+        const ticksDue = createAccumulator();
+        for (const length of frames) {
+          ticksDue(length / 1_000_000);
+
+          expect(ticksDue.left()).toBeGreaterThanOrEqual(0);
+          expect(ticksDue.left()).toBeLessThan(1);
+        }
+      }),
+    );
+  });
+
   it('counts the same ticks however the time is split into frames', async () => {
     const frame = fc.integer({ min: 1, max: LONGEST_MICROSECONDS });
     await fc.assert(
@@ -80,21 +108,37 @@ describe('the accumulator', () => {
 describe('the update before each frame', () => {
   it.each([60, 120, 144])('runs 60 ticks a second on a display of %s Hz', (hertz) => {
     const sim = newSim();
-    const update = createUpdate(sim, () => undefined);
+    const update = createUpdate(
+      () => {
+        step(sim);
+      },
+      () => undefined,
+    );
 
     for (let frame = 0; frame < 2 * hertz; frame++) update(1 / hertz);
 
     expect(sim.tick).toBe(120);
   });
 
-  it('brings the picture up to the ticks it has just run', () => {
+  it('draws after the ticks it has just run, with the part of a tick left over', () => {
     const sim = newSim();
-    const followed: number[] = [];
-    const update = createUpdate(sim, () => followed.push(sim.tick));
+    const drawn: (readonly [number, number])[] = [];
+    const update = createUpdate(
+      () => {
+        step(sim);
+      },
+      (part) => drawn.push([sim.tick, Math.round(part * 100) / 100]),
+    );
 
-    for (const seconds of [1 / 60, 2 / 60, 0, 1 / 60]) update(seconds);
+    for (const seconds of [1 / 60, 2 / 60, 0, 1 / 120, 1 / 120]) update(seconds);
 
-    expect(followed).toEqual([1, 3, 3, 4]);
+    expect(drawn).toEqual([
+      [1, 0],
+      [3, 0],
+      [3, 0],
+      [3, 0.5],
+      [4, 0],
+    ]);
   });
 });
 
@@ -108,6 +152,18 @@ describe('stepTo', () => {
 
     expect(jumped.tick).toBe(90);
     expect(jumped.lights[0]?.brightness).toBe(walked.lights[0]?.brightness);
+  });
+
+  it('moves the run on as it is told to', () => {
+    const sim = newSim();
+    const ticks: number[] = [];
+
+    stepTo(sim, 3, () => {
+      step(sim);
+      ticks.push(sim.tick);
+    });
+
+    expect(ticks).toEqual([1, 2, 3]);
   });
 
   it('leaves a run that is already there as it is', () => {

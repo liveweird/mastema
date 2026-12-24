@@ -1,13 +1,8 @@
-import { test as base, expect, type JSHandle, type Page } from '@playwright/test';
+import { test as base, expect, type JSHandle } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import { brightness, openGame, type Spot } from './game';
 import { test } from './test';
-
-/** Where to look on the canvas, as fractions of its width and height. */
-interface Spot {
-  readonly x: number;
-  readonly y: number;
-}
 
 // The floor next to the flame reads about 110, the floor where the two far walls meet about 3.
 const BESIDE_THE_FLAME: Spot = { x: 0.56, y: 0.64 };
@@ -22,18 +17,6 @@ const FLOOR_IN_THE_FAR_CORNER = [6, 0, -5] as const;
 const FLOOR_HALF_LIT = [4.5, 0, 3.7] as const;
 const FLOOR_BEHIND_THE_PILLAR = [-3, 0, -2.3] as const;
 
-/** Opens the game and waits for its first frame. */
-async function openGame(page: Page, query: string): Promise<JSHandle<DebugHook>> {
-  await page.goto(`/?${query}`);
-  await page.waitForFunction(() => window.__mastema !== undefined);
-  const hook = await page.evaluateHandle(() => {
-    if (!window.__mastema) throw new Error('The debug hook is missing');
-    return window.__mastema;
-  });
-  await hook.evaluate((game) => game.ready);
-  return hook;
-}
-
 /** The simulation's light levels at those three places. */
 function levels(game: JSHandle<DebugHook>): Promise<number[]> {
   return game.evaluate((hook, places) => places.map(([x, y, z]) => hook.lightLevelAt(x, y, z)), [
@@ -41,40 +24,6 @@ function levels(game: JSHandle<DebugHook>): Promise<number[]> {
     FLOOR_IN_THE_FAR_CORNER,
     FLOOR_BEHIND_THE_PILLAR,
   ] as const);
-}
-
-/** Mean brightness, from 0 to 255, of a small square of a picture at each spot. */
-async function brightness(page: Page, picture: Buffer, spots: readonly Spot[]): Promise<number[]> {
-  const png = picture.toString('base64');
-  return page.evaluate(
-    async ({ png, spots }) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${png}`;
-      await image.decode();
-      const copy = document.createElement('canvas');
-      copy.width = image.width;
-      copy.height = image.height;
-      const context = copy.getContext('2d');
-      if (!context) throw new Error('2D canvas is not available');
-      context.drawImage(image, 0, 0);
-      const side = 8;
-      return spots.map((spot) => {
-        const { data } = context.getImageData(
-          Math.round(spot.x * image.width - side / 2),
-          Math.round(spot.y * image.height - side / 2),
-          side,
-          side,
-        );
-        let sum = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          sum +=
-            0.2126 * (data[i] ?? 0) + 0.7152 * (data[i + 1] ?? 0) + 0.0722 * (data[i + 2] ?? 0);
-        }
-        return sum / (side * side);
-      });
-    },
-    { png, spots },
-  );
 }
 
 test('boots a room lit by one torch on WebGPU', async ({ page }) => {
@@ -251,11 +200,12 @@ test('boots the duel room when the URL names none, lit at one end and dark at th
   expect(atTheGoblin).toBeGreaterThan(0.6);
   expect(atTheWarrior).toBeLessThan(0.05);
 
-  // The floor where the goblin starts, and the floor in the middle of the picture, at the Warrior.
+  // The floor where the goblin starts, and the floor just below the Warrior, who stands in the
+  // middle of the picture and glows.
   const picture = await page.locator('canvas').screenshot();
   const [floorAtTheGoblin = 0, floorAtTheWarrior = 0] = await brightness(page, picture, [
     { x: 0.3, y: 0.211 },
-    { x: 0.5, y: 0.5 },
+    { x: 0.5, y: 0.62 },
   ]);
   expect(floorAtTheGoblin).toBeGreaterThan(40);
   expect(floorAtTheWarrior).toBeLessThan(8);

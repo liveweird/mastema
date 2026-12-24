@@ -1,0 +1,373 @@
+import { type Command, hashSim, type Sim, step } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import { entry, ROOMS } from '../src/content';
+import { createFight } from '../src/duel';
+import { type Bindings, createInput, type Input, listen } from '../src/input/input';
+import { KEYS } from '../src/input/keys';
+import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
+
+const room = entry(ROOMS, 'duel');
+const world = new FakeWorld(room.boxes);
+const newSim = (): Sim => createFight(room, 1, world);
+
+/** What slices 4 and 5 add, as data: the input already knows what to do with it. */
+const LATER: Bindings = {
+  ...KEYS,
+  Mouse0: { act: 'use', skill: 'cleave' },
+  Mouse2: { act: 'guard' },
+  Space: { act: 'dodge' },
+  KeyQ: { act: 'use', skill: 'shield-bash' },
+};
+
+/** A pretend aim: the spot itself, offset by where the player stands. */
+function newInput(bindings: Bindings = KEYS) {
+  return createInput({
+    character: 0,
+    bindings,
+    aimAt: (at, spot, out) => {
+      out.x = at.x + spot.u;
+      out.z = at.z + spot.v;
+      return true;
+    },
+  });
+}
+
+/** A copy of what the input gives for the next tick: what it gives is only good until then. */
+const given = (input: Input, sim: Sim): Command[] =>
+  input.commands(sim).map((command) => ({ ...command }));
+
+const move = (x: number, z: number, pace: 'sneak' | 'walk' | 'run' = 'walk') => ({
+  kind: 'move',
+  character: 0,
+  x: expect.closeTo(x, 9) as number,
+  z: expect.closeTo(z, 9) as number,
+  pace,
+});
+
+const UP = [SCREEN_UP.x, SCREEN_UP.z] as const;
+
+describe('the bindings', () => {
+  it('walk with WASD, run with Shift and sneak with C', () => {
+    expect(Object.keys(KEYS).sort()).toEqual([
+      'KeyA',
+      'KeyC',
+      'KeyD',
+      'KeyS',
+      'KeyW',
+      'ShiftLeft',
+      'ShiftRight',
+    ]);
+  });
+});
+
+describe('the commands of a tick', () => {
+  it('are none while nothing is touched', () => {
+    const input = newInput();
+
+    expect(given(input, newSim())).toEqual([]);
+  });
+
+  it.each([
+    ['KeyW', SCREEN_UP.x, SCREEN_UP.z],
+    ['KeyS', -SCREEN_UP.x, -SCREEN_UP.z],
+    ['KeyD', SCREEN_RIGHT.x, SCREEN_RIGHT.z],
+    ['KeyA', -SCREEN_RIGHT.x, -SCREEN_RIGHT.z],
+  ])('move by the screen for %s', (code, x, z) => {
+    const input = newInput();
+
+    input.press(code);
+
+    expect(given(input, newSim())).toEqual([move(x, z)]);
+  });
+
+  it('move between two directions for two keys, and stand for two that oppose', () => {
+    const input = newInput();
+    input.press('KeyW');
+    input.press('KeyD');
+
+    expect(given(input, newSim())).toEqual([
+      move(SCREEN_UP.x + SCREEN_RIGHT.x, SCREEN_UP.z + SCREEN_RIGHT.z),
+    ]);
+
+    input.press('KeyS');
+    input.press('KeyA');
+
+    expect(given(input, newSim())).toEqual([move(0, 0)]);
+  });
+
+  it('are given only when they change', () => {
+    const input = newInput();
+    const sim = newSim();
+    input.press('KeyW');
+
+    expect(given(input, sim)).toEqual([move(...UP)]);
+    expect(given(input, sim)).toEqual([]);
+
+    input.release('KeyW');
+
+    expect(given(input, sim)).toEqual([move(0, 0)]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('run while Shift is held, either one', () => {
+    const input = newInput();
+    const sim = newSim();
+    input.press('KeyW');
+    input.press('ShiftLeft');
+    input.press('ShiftRight');
+
+    expect(given(input, sim)).toEqual([move(...UP, 'run')]);
+
+    input.release('ShiftLeft');
+
+    expect(given(input, sim)).toEqual([]);
+
+    input.release('ShiftRight');
+
+    expect(given(input, sim)).toEqual([move(...UP)]);
+  });
+
+  it('sneak from one press of C to the next, whether Shift is held or not', () => {
+    const input = newInput();
+    const sim = newSim();
+    input.press('KeyW');
+    input.press('KeyC');
+    input.release('KeyC');
+
+    expect(given(input, sim)).toEqual([move(...UP, 'sneak')]);
+    expect(given(input, sim)).toEqual([]);
+
+    input.press('ShiftLeft');
+    expect(given(input, sim)).toEqual([]);
+
+    input.press('KeyC');
+    expect(given(input, sim)).toEqual([move(...UP, 'run')]);
+    input.release('ShiftLeft');
+    expect(given(input, sim)).toEqual([move(...UP)]);
+    // A key held down is one press, however often it is said.
+    input.press('KeyC');
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('keep a press that was over before the tick came, for one tick', () => {
+    const input = newInput();
+    const sim = newSim();
+    input.press('KeyW');
+    input.release('KeyW');
+
+    expect(given(input, sim)).toEqual([move(...UP)]);
+    expect(given(input, sim)).toEqual([move(0, 0)]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('ask once for each press of a skill or a dodge, in the order pressed', () => {
+    const input = newInput(LATER);
+    const sim = newSim();
+    input.press('KeyQ');
+    input.release('KeyQ');
+    input.press('Mouse0');
+    input.press('Space');
+
+    expect(given(input, sim)).toEqual([
+      { kind: 'use', character: 0, skill: 'shield-bash' },
+      { kind: 'use', character: 0, skill: 'cleave' },
+      { kind: 'dodge', character: 0 },
+    ]);
+    // Still held, and not asked for again.
+    expect(given(input, sim)).toEqual([]);
+
+    input.release('Mouse0');
+    input.press('Mouse0');
+    input.release('Mouse0');
+    input.press('Mouse0');
+
+    expect(given(input, sim)).toHaveLength(2);
+  });
+
+  it('raise the guard while it is held, and for a tick after a tap', () => {
+    const input = newInput(LATER);
+    const sim = newSim();
+    input.press('Mouse2');
+
+    expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: true }]);
+    expect(given(input, sim)).toEqual([]);
+    input.release('Mouse2');
+    expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: false }]);
+
+    input.press('Mouse2');
+    input.release('Mouse2');
+    expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: true }]);
+    expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: false }]);
+  });
+
+  it('take no notice of a key that is bound to nothing', () => {
+    const input = newInput();
+
+    expect(input.press('KeyP')).toBe(false);
+    expect(input.press('KeyW')).toBe(true);
+  });
+
+  it('aim at the point under the cursor, once it has been seen, and again when either moves', () => {
+    const input = newInput();
+    const sim = newSim();
+
+    expect(given(input, sim)).toEqual([]);
+    input.point(0.25, 0.75);
+    expect(given(input, sim)).toEqual([{ kind: 'aim', character: 0, x: 7.25, z: 0.75 }]);
+    expect(given(input, sim)).toEqual([]);
+
+    // The camera follows the player, so the same spot is another point of the floor.
+    step(sim, [{ kind: 'move', character: 0, x: -1, z: 0, pace: 'walk' }]);
+    expect(given(input, sim)).toEqual([
+      { kind: 'aim', character: 0, x: expect.closeTo(7.2, 9) as number, z: 0.75 },
+    ]);
+  });
+
+  it('release everything when told to, and give what undoes it', () => {
+    const input = newInput(LATER);
+    const sim = newSim();
+    input.press('KeyW');
+    input.press('ShiftLeft');
+    input.press('Mouse2');
+    expect(given(input, sim)).toHaveLength(2);
+    // Pressed since the last tick: dropped too, whether it asks once or is held.
+    input.press('KeyQ');
+    input.press('KeyC');
+    input.press('KeyD');
+    input.release('KeyD');
+
+    input.releaseAll();
+
+    expect(given(input, sim)).toEqual([
+      move(0, 0, 'sneak'),
+      { kind: 'guard', character: 0, up: false },
+    ]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('are given afresh after a reset, for the keys still held, without what was queued', () => {
+    const input = newInput(LATER);
+    const sim = newSim();
+    input.press('KeyC');
+    input.press('KeyW');
+    input.point(0.5, 0.5);
+    expect(given(input, sim)).toHaveLength(2);
+    input.press('KeyQ');
+
+    input.reset();
+
+    expect(given(input, newSim())).toEqual([
+      move(...UP),
+      { kind: 'aim', character: 0, x: 7.5, z: 0.5 },
+    ]);
+  });
+
+  it('leave the run as it was: asking for them changes nothing', () => {
+    const input = newInput();
+    const sim = newSim();
+    input.press('KeyW');
+    input.point(0.1, 0.1);
+    const hash = hashSim(sim);
+
+    input.commands(sim);
+
+    expect(hashSim(sim)).toBe(hash);
+  });
+});
+
+/** The window and the canvas, as far as the input listens to them. */
+function wired() {
+  const input = newInput(LATER);
+  const keys = new EventTarget();
+  // 1000 by 1000 pixels showing a picture of 1000 by 500: bars of 250 above and below.
+  const canvas = Object.assign(new EventTarget(), {
+    getBoundingClientRect: () => ({ left: 10, top: 20, width: 1000, height: 1000 }),
+  });
+  listen(input, { keys, canvas, picture: { width: 1000, height: 500 } });
+  const send = (target: EventTarget, type: string, fields: object = {}): Event => {
+    const event = Object.assign(new Event(type, { cancelable: true }), fields);
+    target.dispatchEvent(event);
+    return event;
+  };
+  return { input, keys, canvas, send, sim: newSim() };
+}
+
+describe('listening to the window', () => {
+  it('presses and releases keys by their code, and keeps the browser from acting on them', () => {
+    const { input, keys, send, sim } = wired();
+
+    const down = send(keys, 'keydown', { code: 'KeyW' });
+    expect(down.defaultPrevented).toBe(true);
+    expect(given(input, sim)).toEqual([move(...UP)]);
+
+    send(keys, 'keyup', { code: 'KeyW' });
+    expect(given(input, sim)).toEqual([move(0, 0)]);
+
+    expect(send(keys, 'keydown', { code: 'KeyP' }).defaultPrevented).toBe(false);
+  });
+
+  it('does not count the repeats of a held key', () => {
+    const { input, keys, send, sim } = wired();
+
+    send(keys, 'keydown', { code: 'KeyW', repeat: true });
+
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves a key with %s to the browser', (modifier) => {
+    const { input, keys, canvas, send, sim } = wired();
+
+    const down = send(keys, 'keydown', { code: 'KeyW', [modifier]: true });
+    send(canvas, 'mousedown', { button: 0, [modifier]: true });
+
+    expect(down.defaultPrevented).toBe(false);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('releases everything when Cmd goes down, for macOS then keeps the releases to itself', () => {
+    const { input, keys, send, sim } = wired();
+    send(keys, 'keydown', { code: 'KeyW' });
+    expect(given(input, sim)).toHaveLength(1);
+
+    send(keys, 'keydown', { code: 'MetaLeft', metaKey: true });
+
+    expect(given(input, sim)).toEqual([move(0, 0)]);
+  });
+
+  it('releases everything when the window loses focus', () => {
+    const { input, keys, canvas, send, sim } = wired();
+    send(keys, 'keydown', { code: 'KeyW' });
+    send(canvas, 'mousedown', { button: 2 });
+    expect(given(input, sim)).toHaveLength(2);
+
+    send(keys, 'blur');
+
+    expect(given(input, sim)).toEqual([move(0, 0), { kind: 'guard', character: 0, up: false }]);
+  });
+
+  it('takes the mouse buttons on the canvas, and their release anywhere', () => {
+    const { input, keys, canvas, send, sim } = wired();
+
+    send(canvas, 'mousedown', { button: 0 });
+    send(canvas, 'mousedown', { button: 2 });
+    expect(given(input, sim)).toHaveLength(2);
+    send(keys, 'mouseup', { button: 2 });
+    expect(given(input, sim)).toEqual([{ kind: 'guard', character: 0, up: false }]);
+  });
+
+  it('shows no context menu', () => {
+    const { canvas, send } = wired();
+
+    expect(send(canvas, 'contextmenu').defaultPrevented).toBe(true);
+  });
+
+  it('gives the spot of the picture under the cursor, past the bars beside it', () => {
+    const { input, keys, send, sim } = wired();
+
+    send(keys, 'mousemove', { clientX: 260, clientY: 645 });
+
+    expect(given(input, sim)).toEqual([{ kind: 'aim', character: 0, x: 7.25, z: 0.75 }]);
+  });
+});

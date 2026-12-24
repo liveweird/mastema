@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. There is no playable game yet: so far three rooms, lit by torches, with nobody in them.
+**Status:** early development. There is no playable game yet: so far you can walk a Warrior about a dark room, past a goblin who only stands there.
 
 ![A dark stone room lit by a single torch](e2e/__screenshots__/torch-room.png)
 
@@ -14,7 +14,7 @@ You need Docker, Make and a current Chrome. Nothing else is installed on your ma
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
-- `make e2e-update` redraws the reference screenshots
+- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel` or `torch-room`
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
 - `make install` updates the lock file after a dependency change
@@ -25,6 +25,17 @@ You need Docker, Make and a current Chrome. Nothing else is installed on your ma
 - `make help` lists the targets
 
 The first run downloads a large image and installs the dependencies.
+
+## Controls
+
+| Key | Does |
+|---|---|
+| `W`, `A`, `S`, `D` | Walk up, left, down and right on the screen |
+| `Shift`, held | Run, towards where the Warrior faces. It does nothing while he sneaks |
+| `C` | Start or stop sneaking |
+| Mouse | He turns towards the point of the floor under the cursor |
+
+Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, the tick and the time of a frame show in the top left corner.
 
 More: [roadmap](docs/roadmap.md), [backlog](BACKLOG.md), [decisions](docs/adr/), [glossary](docs/glossary.md).
 

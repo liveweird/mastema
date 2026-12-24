@@ -10,7 +10,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
 - `make e2e`: the browser tests.
-- `make e2e-update`: redraw the reference screenshots after an intended change to the look. Look at the new picture and give the reason in the pull request.
+- `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
 - `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
@@ -55,7 +55,12 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture must not change.
-- `window.__mastema.frame(tick)` steps to that tick and draws it. A run only goes forward: reload to start again.
+- `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
+- Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
+- `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
+- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
+- What runs every frame allocates nothing.
+- Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 
 ## Physics
 - `createWorld` in `apps/game/src/world/world.ts` answers the simulation's questions about the world (ADR 0004). Jolt says what blocks a line of sight. The simulation's own `sweep.ts` moves characters: do not give that to Jolt, which froze them against walls.

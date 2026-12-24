@@ -1,0 +1,13 @@
+// What each key and mouse button does. A key goes by its `event.code`, which is its place on the
+// keyboard, whatever the layout prints on it. A mouse button is `Mouse0`, `Mouse1` or `Mouse2`.
+import type { Bindings } from './input';
+
+export const KEYS: Bindings = {
+  KeyW: { act: 'move', right: 0, up: 1 },
+  KeyS: { act: 'move', right: 0, up: -1 },
+  KeyA: { act: 'move', right: -1, up: 0 },
+  KeyD: { act: 'move', right: 1, up: 0 },
+  ShiftLeft: { act: 'run' },
+  ShiftRight: { act: 'run' },
+  KeyC: { act: 'sneak' },
+};

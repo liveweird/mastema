@@ -1,31 +1,37 @@
-import { describe, expect, it } from 'vitest';
+import { hashSim, type Sim, type SimEvent } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it, vi } from 'vitest';
 
+import { entry, ROOMS } from '../src/content';
 import { createDebugHook } from '../src/debug-hook';
+import { createDuel, createFight } from '../src/duel';
 
-/** A hook on a pretend game, which writes down what it is told to do. */
+const room = entry(ROOMS, 'duel');
+const world = new FakeWorld(room.boxes);
+
+/** A hook on a fight with a pretend picture, which writes down what it is told to draw. */
 function pretendGame(paused: boolean) {
   const log: string[] = [];
-  let tick = 0;
+  const duel = createDuel({ room, seed: 1, world });
   const hook = createDebugHook({
     backend: 'webgpu',
     paused,
+    duel,
+    draw: () => {
+      log.push(`at ${String(duel.sim.tick)}`);
+    },
     renderFrame: async () => {
-      const drawn = tick;
+      const drawn = duel.sim.tick;
       // Drawing takes a while, so calls that did not wait for each other would mix.
       await new Promise((resolve) => setTimeout(resolve, 1));
       log.push(`drew ${String(drawn)}`);
     },
     framesDrawn: () => log.length,
-    tick: () => tick,
-    advanceTo: (to) => {
-      if (to < tick) throw new Error('A run only goes forward');
-      tick = to;
-      log.push(`at ${String(to)}`);
-    },
-    lightLevelAt: () => 0,
   });
-  return { hook, log };
+  return { hook, log, duel };
 }
+
+const walkWest = { kind: 'move', character: 0, x: -1, z: 0, pace: 'walk' } as const;
 
 describe('frame', () => {
   it('draws every tick it is asked for, in order, even when nobody waits', async () => {
@@ -52,6 +58,123 @@ describe('frame', () => {
     const { hook } = pretendGame(false);
 
     await expect(hook.frame(1)).rejects.toThrow('paused=1');
+    await expect(hook.run(1)).rejects.toThrow('paused=1');
     expect(hook.tick).toBe(0);
+  });
+});
+
+describe('run', () => {
+  it('moves the run on and draws nothing', async () => {
+    const { hook, log } = pretendGame(true);
+    await hook.ready;
+
+    await hook.run(120);
+
+    expect(hook.tick).toBe(120);
+    expect(log).toEqual(['drew 0']);
+  });
+
+  it('waits its turn behind a frame', async () => {
+    const { hook, log } = pretendGame(true);
+
+    await Promise.all([hook.frame(10), hook.run(30), hook.frame(30)]);
+
+    expect(log).toEqual(['drew 0', 'at 10', 'drew 10', 'at 30', 'drew 30']);
+  });
+});
+
+describe('play', () => {
+  it('gives its commands on the next tick, in the order of the calls', async () => {
+    const { hook, duel } = pretendGame(true);
+
+    // Without waiting: the first run must not see the commands that follow it.
+    await Promise.all([hook.run(10), hook.play([walkWest]), hook.run(20)]);
+
+    expect(duel.sim.characters[0]?.position.x).toBeCloseTo(7 - 10 * (3 / 60), 9);
+  });
+
+  it('works while the game runs by itself', async () => {
+    const { hook, duel } = pretendGame(false);
+
+    await hook.play([walkWest]);
+    duel.tick();
+
+    expect(duel.sim.characters[0]?.position.x).toBeLessThan(7);
+  });
+});
+
+describe('state, hash and events', () => {
+  it('describes every character as plain data, which the run does not change later', async () => {
+    const { hook, duel } = pretendGame(true);
+    await hook.play([walkWest]);
+    await hook.run(1);
+
+    const state = hook.state();
+    await hook.run(2);
+
+    expect(state.tick).toBe(1);
+    expect(JSON.parse(JSON.stringify(state))).toEqual(state);
+    expect(state.characters).toHaveLength(2);
+    expect(state.characters[0]).toMatchObject({
+      id: 0,
+      character: 'warrior',
+      control: 'player',
+      position: { x: 7 - 3 / 60, y: 0, z: 0 },
+      intent: { move: { x: -1, z: 0 }, pace: 'walk', guard: false },
+      noise: 6,
+      dead: false,
+      combat: {},
+      // They start with a pillar between them.
+      senses: { noticed: [], post: { x: 7, y: 0, z: 0 } },
+    });
+    expect(state.characters[0]?.brain).toHaveProperty('random');
+    expect(duel.sim.tick).toBe(2);
+  });
+
+  it('gives the hash of the run', async () => {
+    const { hook } = pretendGame(true);
+    await hook.run(30);
+
+    const alone = createFight(room, 1, world);
+    const same = createDuel({ room, seed: 1, world });
+    for (let tick = 0; tick < 30; tick++) same.tick();
+
+    expect(hook.hash()).toBe(hashSim(same.sim));
+    expect(hook.hash()).not.toBe(hashSim(alone));
+  });
+
+  it('keeps every event of the fight with its tick, until a restart', () => {
+    const duel = createDuel({ room, seed: 1, world });
+    const listening = vi.spyOn(duel, 'listen');
+    const hook = createDebugHook({
+      backend: 'webgpu',
+      paused: true,
+      duel,
+      draw: () => undefined,
+      renderFrame: () => Promise.resolve(),
+      framesDrawn: () => 0,
+    });
+    const listener = listening.mock.calls[0]?.[0];
+    // No rule gives an event yet, so these ticks are pretended. The list is filled again each tick.
+    const events: SimEvent[] = [];
+    const tickWith = (tick: number, event: SimEvent): void => {
+      events.length = 0;
+      events.push(event);
+      listener?.ticked?.({ tick, events } as unknown as Sim);
+    };
+
+    tickWith(4, { kind: 'ended' });
+    const early = hook.events();
+    tickWith(9, { kind: 'died', character: 1 });
+
+    expect(early).toEqual([{ tick: 4, kind: 'ended' }]);
+    expect(hook.events()).toEqual([
+      { tick: 4, kind: 'ended' },
+      { tick: 9, kind: 'died', character: 1 },
+    ]);
+
+    duel.restart();
+
+    expect(hook.events()).toEqual([]);
   });
 });

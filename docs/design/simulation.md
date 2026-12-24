@@ -79,3 +79,16 @@ The same build, setup and commands give the same run, tick for tick.
 - **Arithmetic only.** Code in `packages/*/src` adds, subtracts, multiplies, divides and takes `Math.sqrt`. The other functions of `Math`, and `**`, may give different last bits in different engines. Lint refuses them. `angles.ts` gives sines and cosines.
 - **The hash.** `hashSim` turns the state into one number of 32 bits: the tick, the lights, the characters and what combat, senses and brains keep. It reads every key, so new state is counted without being named. It throws on what it cannot read, such as a `Map`. The world, the rules and the events are left out. It does not tell -0 from 0, for a command written to a file loses the sign.
 - **The rules version.** `RULES_VERSION` goes up with every change that makes the same setup and commands run differently. A recording of another version is not replayed. Changing `content/` does not raise it: a recording holds its own numbers. Until the first recording is kept, in slice 8, it stays at 1.
+
+## How the game drives it
+
+`apps/game/src/duel.ts` owns one fight. It builds the simulation from a room, and for each tick it takes the commands of the keys and the mouse, steps, and tells its listeners. A restart builds a new simulation on the same world.
+
+- **Time.** Each frame runs the ticks that are due, at most 5. The part of a tick left over says where to draw each character: between where it was before the last tick and where it is now. Paused, it is drawn where it is now.
+- **Commands.** `move`, `aim` and `guard` are given only when they change. A key pressed and released between two ticks still counts for one tick. When the window loses focus every key is released, so he stands and lowers his guard.
+- **Screen and floor.** WASD is relative to the screen. The cursor's point is where the ray through it meets the floor, seen by a camera that is centred on where the player stands after the last tick.
+- **Events.** `sim.events` is filled again each tick, so listeners read it after every tick, not once a frame.
+- **The picture never changes the simulation.** What it draws between ticks it keeps to itself.
+
+The debug hook gives `frame(tick)` and `run(tick)`, `play(commands)`, `state()`, `hash()`, `events()` and `lightLevelAt`. See `apps/game/src/debug-hook.ts`.
+

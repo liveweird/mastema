@@ -19,6 +19,15 @@
         height: 100vh;
         object-fit: contain;
       }
+      #readout {
+        position: fixed;
+        top: 0.5rem;
+        left: 0.75rem;
+        margin: 0;
+        pointer-events: none;
+        color: #8a8578;
+        font: 0.75rem/1.4 monospace;
+      }
       #failure {
         position: fixed;
         inset: 40% 0 auto;
@@ -34,6 +43,7 @@
   </head>
   <body>
     <canvas id="view"></canvas>
+    <p id="readout" hidden></p>
     <p id="failure" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>
   </body>

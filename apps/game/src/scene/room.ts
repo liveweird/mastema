@@ -86,7 +86,7 @@ function addMount(
 }
 
 /** The light and its flame. Returns a function that brings both up to the simulated light. */
-function addLight(app: pc.AppBase, light: SimLight): () => void {
+function addLight(app: pc.AppBase, light: SimLight): (to: SimLight) => void {
   const entity = new pc.Entity();
   entity.addComponent('light', {
     type: 'omni',
@@ -108,7 +108,7 @@ function addLight(app: pc.AppBase, light: SimLight): () => void {
   app.root.addChild(entity);
 
   const colour = new pc.Color();
-  const follow = (): void => {
+  const follow = (light: SimLight): void => {
     copyLight(light, component, colour);
     core.enabled = light.brightness > 0;
     const height = flameHeight(light.brightness);
@@ -116,16 +116,20 @@ function addLight(app: pc.AppBase, light: SimLight): () => void {
     // The foot of the flame stays on the torch.
     core.setLocalPosition(0, (height - FLAME_HEIGHT) / 2, 0);
   };
-  follow();
+  follow(light);
   return follow;
 }
 
 /**
  * Builds the room, with a torch at each light. `lights` are the simulated lights of the room, in
  * its order. Returns a function that brings the drawn lights up to them, to call before a frame is
- * drawn.
+ * drawn. It takes them again each time, for a restart brings new ones.
  */
-export function buildRoom(app: pc.AppBase, room: Room, lights: readonly SimLight[]): () => void {
+export function buildRoom(
+  app: pc.AppBase,
+  room: Room,
+  lights: readonly SimLight[],
+): (lights: readonly SimLight[]) => void {
   // Ambient light is almost zero: beyond the reach of the flame there is darkness.
   app.scene.ambientLight = new pc.Color(0.004, 0.0045, 0.006);
   addBoxes(app, room.boxes);
@@ -133,7 +137,11 @@ export function buildRoom(app: pc.AppBase, room: Room, lights: readonly SimLight
     addMount(app, light.position, room.lights[index]?.mount ?? 'stand', room.boxes);
     return addLight(app, light);
   });
-  return () => {
-    for (const follow of followers) follow();
+  return (now) => {
+    for (let i = 0; i < followers.length; i++) {
+      const follow = followers[i];
+      const light = now[i];
+      if (follow && light) follow(light);
+    }
   };
 }

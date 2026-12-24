@@ -1,19 +1,11 @@
 // The same seed and commands give the same run in the world that the game plays in.
-import { type Command, createSim, hashSim, step } from '@mastema/sim';
+import { type Command, hashSim, step } from '@mastema/sim';
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 
 import { countMeetings, noMeetings, orders, walk } from '../../../packages/sim/test/walks';
-import {
-  CHARACTERS,
-  COMBAT_RULES,
-  entry,
-  LIGHT_SOURCES,
-  PERSONALITIES,
-  ROOMS,
-  SENSES_RULES,
-  SKILLS,
-} from '../src/content';
+import { entry, ROOMS } from '../src/content';
+import { createFight } from '../src/duel';
 import { createWorld, type World } from '../src/world/world';
 
 const room = entry(ROOMS, 'duel');
@@ -28,26 +20,7 @@ const spots = [
   ...pillars.map(({ centre }) => ({ x: centre.x + 0.6, z: centre.z + 0.6 })),
 ];
 
-function simIn(world: World, seed: number) {
-  return createSim({
-    seed,
-    world,
-    lights: room.lights.map(({ source, position, lit }) => ({
-      source: entry(LIGHT_SOURCES, source),
-      position,
-      lit,
-    })),
-    rules: { combat: entry(COMBAT_RULES, 'rules'), senses: entry(SENSES_RULES, 'rules') },
-    characters: room.spawns.map(({ character, control, personality, position, facing }) => ({
-      character: entry(CHARACTERS, character),
-      skills: entry(CHARACTERS, character).skills.map((id) => entry(SKILLS, id)),
-      personality: entry(PERSONALITIES, personality),
-      control,
-      position,
-      facing,
-    })),
-  });
-}
+const simIn = (world: World, seed: number) => createFight(room, seed, world);
 
 it('the same seed and commands give the same hash at every tick in the duel room', async () => {
   // Two worlds, so that neither run can lean on what the other left behind.

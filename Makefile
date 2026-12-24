@@ -25,9 +25,11 @@ test: ## Run the unit tests
 e2e: ## Build the game and run the browser tests
 	$(RUN) npm run check:e2e
 
+# One picture at a time, so that no other is redrawn by accident.
 .PHONY: e2e-update
-e2e-update: ## Redraw the reference screenshots; say why in the pull request
-	$(RUN) sh -c 'npm run build && playwright test torch-room --update-snapshots=all'
+e2e-update: ## Redraw one reference screenshot, e.g. SPEC=duel; say why in the pull request
+	@test -n "$(SPEC)" || { echo 'Name the picture: make e2e-update SPEC=duel or SPEC=torch-room'; exit 1; }
+	$(RUN) sh -c 'npm run build && playwright test $(SPEC).spec --update-snapshots=all'
 
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format
