@@ -38,8 +38,10 @@ it('has fights', () => {
     'line-up',
     'orc-brute',
     'orc-warrior',
+    'skirmisher-and-archer',
     'three-skirmishers',
     'two-skirmishers',
+    'two-skirmishers-and-archer',
   ]);
 });
 
@@ -144,17 +146,19 @@ describe('the table of the measure', () => {
   });
 
   it.each([
-    [TWO_GOBLINS, 'two-skirmishers', 3],
-    [THREE_GOBLINS, 'three-skirmishers', 4],
-  ])('fights $name in two halves of 1,000, as long as the fight says', (kind, id, fighters) => {
-    const fight = entry(FIGHTS, id);
-    const half = { room: roomOf(fight), timeOut: secondsToTicks(fight.timeOut) };
+    [TWO_GOBLINS, ['two-skirmishers', 'skirmisher-and-archer'], 3],
+    [THREE_GOBLINS, ['three-skirmishers', 'two-skirmishers-and-archer'], 4],
+  ])('fights $name in two halves of 1,000, as long as the fight says', (kind, ids, fighters) => {
+    const halves = ids.map((id) => {
+      const fight = entry(FIGHTS, id);
+      expect(fight.room).toBe('duel');
+      expect(fight.spawns).toHaveLength(fighters);
+      return { room: roomOf(fight), timeOut: secondsToTicks(fight.timeOut) };
+    });
 
-    expect(fight.room).toBe('duel');
-    expect(fight.spawns).toHaveLength(fighters);
     expect(kind.parts).toEqual([
-      { ...half, seeds: { from: 1, to: 1000 } },
-      { ...half, seeds: { from: 1001, to: 2000 } },
+      { ...halves[0], seeds: { from: 1, to: 1000 } },
+      { ...halves[1], seeds: { from: 1001, to: 2000 } },
     ]);
   });
 

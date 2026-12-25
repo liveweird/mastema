@@ -3,7 +3,8 @@
 import { ofCharacter, type SimCharacter } from '../characters';
 import type { Command } from '../commands';
 import { createRng, type Rng, SEED_RANGE } from '../rng';
-import { copyAwareness, createAwareness, recall } from '../senses';
+import { arrowsOf } from '../projectiles';
+import { copyAwareness, createAwareness, recall, seesArrow } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import type { IWorldQuery, PathQuery, Waypoint } from '../world-query';
@@ -11,6 +12,7 @@ import { createOrders, decide, type Orders } from './decide';
 import { dummyCommand } from './dummy';
 import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
 import { chooseFoe } from './others';
+import { isEmpty } from './shots';
 import { createView, lookAtSelf, measure, type View } from './view';
 
 export type { Option } from './mind';
@@ -69,7 +71,7 @@ const SAME_WAY = 1e-12;
 
 /** Gives the commands for what a brain wants and does not already have. */
 function command({ id, intent }: SimCharacter, wants: Orders, into: Command[]): void {
-  const { move, pace, aims, aim, guard, use, dodge } = wants;
+  const { move, pace, aims, aim, guard, use, dodge, interact } = wants;
   const stands = move.x === 0 && move.z === 0;
   // The intent holds the way made a unit vector once more, which may change its last bit.
   const turns =
@@ -83,6 +85,7 @@ function command({ id, intent }: SimCharacter, wants: Orders, into: Command[]): 
   if (guard !== intent.guard) into.push({ kind: 'guard', character: id, up: guard });
   if (use !== '') into.push({ kind: 'use', character: id, skill: use });
   if (dodge) into.push({ kind: 'dodge', character: id });
+  if (interact) into.push({ kind: 'interact', character: id });
 }
 
 /** Adds to `into` the commands of the brains for this tick. */
@@ -105,7 +108,11 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     if (!mind || !view) continue;
     lookAtOthers(sim, id, mind, view);
     const fighter = ofCharacter(sim.combat, id);
-    lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick);
+    const arrows = arrowsOf(sim, id);
+    lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), arrows, rules, tick);
+    // Rays are dear: only one who would go and fetch an arrow looks for them.
+    view.arrow.seen =
+      personality.weights.fetch > 0 && isEmpty(view) && seesArrow(sim, id, view.arrow);
     decide(view, mind, rng, orders);
     command(self, orders, into);
   }

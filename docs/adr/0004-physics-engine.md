@@ -37,6 +37,10 @@ Added 2026-12-24. The simulation also asks how far a character gets along a stra
 
 The price: it knows only upright boxes, and looks at all of them for each sweep. The dungeons of M4 need a grid to find the near ones. Slopes or slanted walls would need new code, or Jolt again.
 
+## Arrows: our own ray too
+
+Added 2026-12-25. An arrow is stopped by `ray` (`packages/sim/src/ray.ts`), for the reasons of the sweep: a hit has to come out the same on every machine, and in the tests as in the game. `FakeWorld` answers `lineOfSight` with it as well. In the game Jolt still answers that, so a line may be free for the eye and not for an arrow, or the other way round, within the 1 mm above.
+
 Jolt keeps line of sight, and later loose and breakable things.
 
 ## Measurements

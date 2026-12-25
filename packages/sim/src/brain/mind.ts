@@ -2,6 +2,7 @@
 // chosen and why, and the answer it has planned. Plain data, for the hash walks it.
 import { cosDegrees } from '../angles';
 import { createRoute, type Route } from './path';
+import { flies, flightOf, goesPast, landsOn, noteArrow } from './shots';
 import type { Awareness, Blow, Care, Move, Other, View } from './view';
 import { wayTo } from './view';
 
@@ -18,6 +19,7 @@ export const OPTIONS = [
   'dodge',
   'treat',
   'buff',
+  'fetch',
 ] as const;
 
 export type Option = (typeof OPTIONS)[number];
@@ -49,6 +51,16 @@ export interface Mark {
   weighed: number;
   lapsed: boolean;
   parries: boolean;
+}
+
+/** An arrow that it could fetch. */
+export interface Quarry {
+  known: boolean;
+  /** The tick from which it has known of this one. */
+  since: number;
+  x: number;
+  y: number;
+  z: number;
 }
 
 export interface Mind {
@@ -100,6 +112,8 @@ export interface Mind {
   chosenAt: number;
   why: string;
   readonly scores: Record<Option, Scored>;
+  /** The tick on which it last bent down for an arrow; far back before the first. */
+  bentAt: number;
   /** Whether it has asked for a skill since it chose. */
   asked: boolean;
   readonly answer: Answer;
@@ -120,6 +134,8 @@ export interface Mind {
   veer: number;
   /** The way it goes while it roams, a unit vector; 0, 0 when it has not set out. */
   readonly way: { x: number; z: number };
+  /** Where it last saw an arrow lie that it could fetch, while it has none. */
+  readonly quarry: Quarry;
   /** The way round walls that it goes by to the place it makes for. */
   readonly route: Route;
 }
@@ -163,6 +179,7 @@ export function createMind(characters = 0): Mind {
     chosenAt: 0,
     why: '',
     scores,
+    bentAt: -1000,
     asked: false,
     answer: { kind: 'none', at: 0, until: 0 },
     against: -1,
@@ -173,6 +190,7 @@ export function createMind(characters = 0): Mind {
     side: 1,
     veer: 0,
     way: { x: 0, z: 0 },
+    quarry: { known: false, since: 0, x: 0, y: 0, z: 0 },
     route: createRoute(),
   };
 }
@@ -336,7 +354,9 @@ function takeInFoe(view: View, mind: Mind, foe: Other): void {
   // tick too.
   if (!mind.swung && tick >= own.recoversAt && own.action !== 'channel') {
     mind.swung = true;
-    if (own.action === 'attack' && !own.landed) foil(mind, 1, tick);
+    // What became of an arrow it does not learn so.
+    const shot = blowAt(view, mind.used);
+    if (own.action === 'attack' && !own.landed && !(shot && flies(shot))) foil(mind, 1, tick);
   }
   if (mind.foiled > 0 && tick - mind.foiledAt >= FORGETS_AFTER) foil(mind, -1, tick);
 
@@ -350,6 +370,7 @@ function takeInFoe(view: View, mind: Mind, foe: Other): void {
 /** Takes in what the senses showed of its enemies. */
 export function takeIn(view: View, mind: Mind): void {
   if (!view.foe) return;
+  noteArrow(view, mind);
   takeInFoe(view, mind, view.foe);
   noteFoes(view, mind);
 }
@@ -412,27 +433,25 @@ function threatens(view: View, mind: Mind, foe: Other): boolean {
   const mark = attended ? mind : mind.marks[foe.id];
   const move = mark ? moveNamed(foe, mark.doing) : null;
   if (!mark || !move || !known.seen) return false;
-  const strikes = mark.since + move.windup;
-  if (view.tick >= strikes + move.active) return false;
   const { towards } = candidate;
   if (attended) {
     candidate.distance = view.distance;
     towards.x = view.towards.x;
     towards.z = view.towards.z;
   } else candidate.distance = wayTo(view.own, known.place, towards);
+  const strikes = mark.since + move.windup + flightOf(move, candidate.distance);
+  if (view.tick >= strikes + move.active) return false;
   if (candidate.distance > dangerOf(view, move, strikes)) return false;
   // `towards` runs to the enemy, so one who faces the brain faces against it.
   if (-(known.facing.x * towards.x + known.facing.z * towards.z) <= cosDegrees(TURNED_AWAY)) {
     return false;
   }
+  if (goesPast(view, foe, move, mark.since)) return false;
   candidate.foe = foe;
   candidate.move = move;
   candidate.since = mark.since;
   return true;
 }
-
-/** When the blow of `candidate`, or of another such record, lands. */
-const landsOn = ({ since, move }: Blow): number => since + (move?.windup ?? 0);
 
 /** Whether `candidate` comes before `blow`. Ties go by where the two stand, never by the list. */
 function sooner(blow: Blow): boolean {
@@ -478,10 +497,11 @@ export function threatOf(view: View, mind: Mind): Move | null {
 
 /**
  * Whether a blow of the enemy that has not passed yet would reach it if it stood `distance` metres
- * away. One that has walked out of a blow has to stay out until it is over.
+ * away. One that has walked out of a blow has to stay out until it is over. To stay away from an
+ * archer is no way out of its shots.
  */
 export function wouldReach(view: View, mind: Mind, distance: number): boolean {
   const move = foesMove(view, mind);
-  if (!move || view.tick >= mind.since + move.windup + move.active) return false;
+  if (!move || flies(move) || view.tick >= mind.since + move.windup + move.active) return false;
   return distance < dangerOf(view, move, view.seenAt);
 }

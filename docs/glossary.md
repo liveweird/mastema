@@ -27,6 +27,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **World query** | A question the simulation asks about the world, such as whether one point has a line of sight to another. The physics engine answers it in the game, a simple stand-in in the tests. |
 | **Line of sight** | Nothing solid stands on the straight line between two points. |
 | **Body** | A character as the world sees it: an upright cylinder with a radius and a height. |
+| **Ray** | The world query of how far a thin thing gets that flies straight, such as an arrow. |
 | **Sweep** | The world query that moves a body level along a straight line, and says how far it got and which way the surface it met faces. |
 | **Step** | 0.3 m, the height a body walks over. Nothing lower stops a sweep. |
 | **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
@@ -105,6 +106,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
+| **Shot** | The use of a skill that looses an arrow. |
+| **At rest** | Of an arrow: stuck in stone or lying on the floor, so that it can be picked up. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
 | **Guard** | What a character raises to take a hit on energy instead of health. |

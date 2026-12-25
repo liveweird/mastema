@@ -81,7 +81,7 @@ export interface GroupRules {
     cornered: number;
   };
   /**
-   * An archer does not loose while an ally it knows of stands this near to the line of its shot, in metres.
+   * An archer does not begin a shot while the body of an ally that it knows of comes this near to the line of it, in metres.
    */
   clearOfAllies: number;
 }

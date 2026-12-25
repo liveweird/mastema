@@ -1,0 +1,40 @@
+{
+  "id": "skirmisher-and-archer",
+  "room": "duel",
+  "timeOut": 150,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": -3.5
+      },
+      "facing": 270
+    },
+    {
+      "character": "goblin-archer",
+      "control": "brain",
+      "personality": "goblin-archer",
+      "position": {
+        "x": -8,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    }
+  ]
+}

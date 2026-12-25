@@ -1,5 +1,5 @@
-// Which of its skills a brain takes for blows. The aims along a line and at oneself have no rule
-// yet, so a skill with one is none, wherever it stands among the others.
+// Which of its skills a brain takes for blows. One on itself is none, wherever it stands among the
+// others.
 import type { Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -19,23 +19,16 @@ const SHOUT: Skill = {
   damage: 0,
   stagger: 0,
 };
-const SHOT: Skill = {
-  ...SHOUT,
-  id: 'goblin-shot',
-  name: 'Shot',
-  aim: { kind: 'line', length: 16 },
-};
-
 const fighter = () =>
   meeting({
     personality: personalityOf({ weights: only('approach', 'attack') }),
-    goblin: { skills: [SHOUT, SHOT, STAB] },
+    goblin: { skills: [SHOUT, STAB] },
   });
 
 const asked = (orders: readonly Command[]): string[] =>
   orders.flatMap((order) => (order.kind === 'use' ? [order.skill] : []));
 
-describe('a skill that lands nowhere yet', () => {
+describe('a skill on oneself', () => {
   it('is never asked for, however quick', () => {
     const { sim, goblin } = fighter();
     const used: string[] = [];
@@ -44,7 +37,7 @@ describe('a skill that lands nowhere yet', () => {
 
     expect(new Set(used)).toEqual(new Set([STAB.id]));
     expect(viewOf(sim, goblin).own.moves.map(({ id, place }) => [id, place])).toEqual([
-      [STAB.id, 2],
+      [STAB.id, 1],
     ]);
   });
 

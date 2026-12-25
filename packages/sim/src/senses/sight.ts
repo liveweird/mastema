@@ -1,5 +1,6 @@
 // What is seen: a line from the eyes to the middle of the other body, the cone in front, a little all
-// around, and further the more light falls on the other (decision 16 of docs/milestones/m1.md).
+// around, and further the more light falls on the other (decision 16 of docs/milestones/m1.md). A
+// thing is seen by the same rule.
 import type { Character } from '@mastema/contracts';
 
 import { cosDegrees } from '../angles';
@@ -7,6 +8,7 @@ import type { SimCharacter } from '../characters';
 import { type Action, actionOf } from '../combat/actions';
 import { lightLevelAt } from '../light';
 import type { RunningSim, Sim } from '../sim';
+import type { Point } from '../world-query';
 import type { Doing } from './awareness';
 
 /** One exactly on the edge of the cone is inside it, whatever the rounding. */
@@ -27,15 +29,21 @@ function inCone({ facing, stats }: SimCharacter, x: number, z: number): boolean 
   return facing.x * x + facing.z * z >= least * Math.sqrt(x * x + z * z);
 }
 
-/**
- * Whether `observer` sees `other`. A ray costs far more than the rest, so the cheap questions come
- * first: too far, out of the cone, one line of sight, and only then the light, a ray for each lamp.
- */
+/** Whether `observer` sees `other`: the middle of its body. */
 export function sees(sim: Sim, observer: SimCharacter, other: SimCharacter): boolean {
+  return seesAt(sim, observer, other.position, other.stats.height / 2);
+}
+
+/**
+ * Whether `observer` sees what is `height` above `place`. A ray costs far more than the rest, so the
+ * cheap questions come first: too far, out of the cone, one line of sight, and only then the light, a
+ * ray for each lamp.
+ */
+export function seesAt(sim: Sim, observer: SimCharacter, place: Point, height: number): boolean {
   const { sight, eyeHeight } = observer.stats;
-  const x = other.position.x - observer.position.x;
-  const y = other.position.y - observer.position.y;
-  const z = other.position.z - observer.position.z;
+  const x = place.x - observer.position.x;
+  const y = place.y - observer.position.y;
+  const z = place.z - observer.position.z;
   const far = Math.sqrt(x * x + y * y + z * z);
   if (far > Math.max(sight.around, sight.lit, sight.dark)) return false;
   if (far > sight.around && !inCone(observer, x, z)) return false;
@@ -43,9 +51,9 @@ export function sees(sim: Sim, observer: SimCharacter, other: SimCharacter): boo
   eyes.x = observer.position.x;
   eyes.y = observer.position.y + eyeHeight;
   eyes.z = observer.position.z;
-  middle.x = other.position.x;
-  middle.y = other.position.y + other.stats.height / 2;
-  middle.z = other.position.z;
+  middle.x = place.x;
+  middle.y = place.y + height;
+  middle.z = place.z;
   if (!sim.world.lineOfSight(eyes, middle)) return false;
 
   // So near that no light is needed.

@@ -67,6 +67,10 @@ describe('100 fights of the bot', () => {
   });
 });
 
+/** In how many of its fights the Warrior used a skill. */
+const fightsWith = ({ sides }: ReturnType<typeof reportOn>, skill: string): number =>
+  sides.find(({ character }) => character === 'warrior')?.skills[skill]?.fights ?? 0;
+
 // How often the bot wins them is only watched, by `make difficulty`.
 describe.each([TWO_GOBLINS, THREE_GOBLINS])('40 fights of $name', (kind) => {
   it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
@@ -76,13 +80,30 @@ describe.each([TWO_GOBLINS, THREE_GOBLINS])('40 fights of $name', (kind) => {
 
     expect(report.fights).toBe(2 * GROUPS);
     expect(report.timedOut).toBeLessThanOrEqual(1);
-    const { skills } = report.sides.find(({ character }) => character === 'warrior') ?? {};
-    for (const skill of ['whirlwind', 'hold-ground', 'bandage']) {
-      expect(skills?.[skill]?.fights, skill).toBeGreaterThanOrEqual(5);
-    }
+    expect(fightsWith(report, 'bandage')).toBeGreaterThanOrEqual(5);
     expect(JSON.stringify(await run())).toBe(JSON.stringify(report));
   });
 });
+
+// An archer keeps away, so only the first half of a kind is sure to bring a crowd.
+it.each([TWO_GOBLINS, THREE_GOBLINS])(
+  'the bot uses each skill for a crowd in 5 of 40 fights of the first half of $name',
+  async ({ name, parts: [half] }) => {
+    if (!half) throw new Error('A group kind has two halves');
+    const { room: crowd, timeOut } = half;
+    const seeds = { from: 1, to: 2 * GROUPS };
+
+    const report = reportOn(
+      name,
+      'adventurers',
+      await runBatch(withBot(crowd), seeds, { timeOut }),
+    );
+
+    for (const skill of FOR_A_CROWD) {
+      expect(fightsWith(report, skill), skill).toBeGreaterThanOrEqual(5);
+    }
+  },
+);
 
 it('fights each part of a kind with its seeds, and until its time-out', async () => {
   const [first, second] = TWO_GOBLINS.parts;

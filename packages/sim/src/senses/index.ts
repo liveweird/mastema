@@ -16,6 +16,8 @@ import {
 import { hears } from './hearing';
 import { sees, writeDoing } from './sight';
 
+export { seesArrow, seesPlace } from './places';
+
 export {
   type Awareness,
   copyAwareness,

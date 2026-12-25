@@ -23,7 +23,9 @@ function isOpen(view: View, { known, radius }: Other): boolean {
   if (!known.seen || (known.action !== 'stagger' && known.phase !== 'recovery')) return false;
   const far = farFrom(view, known);
   // A loop, for a tick allocates nothing.
-  for (const { reach } of view.own.moves) {
+  for (const { reach, speed } of view.own.moves) {
+    // One within the reach of a bow is within no step of it.
+    if (speed > 0) continue;
     if (far <= (reach + radius) * (reach + radius)) return true;
   }
   return false;

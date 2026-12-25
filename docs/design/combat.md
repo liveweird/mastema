@@ -107,7 +107,7 @@ A skill or a dodge that cannot start yet waits for up to 12 ticks and starts on 
 - Older than 12 ticks, it is dropped without a word.
 - The guard does not wait like this: it is a button that is down or not.
 
-When several are due on one tick, the dodge goes first, then a feint, then a skill, then the guard. So a skill and a guard pressed together give the skill.
+When several are due on one tick, the dodge goes first, then a feint, then a skill or a hand's work, then the guard. So a skill and a guard pressed together give the skill.
 
 ## Where a skill lands
 
@@ -115,6 +115,7 @@ Each skill has an area on the floor, and one function gives it, both to the rule
 
 - **A cone** starts at the attacker and lies along its facing. It follows the attacker as it walks, and its facing until commitment.
 - **A target skill** is a cone too. The attacker turns to its target by itself until commitment, but no faster than it can turn: a Shield Bash turns 81 degrees before it is committed. A target that is no longer seen or heard is not followed.
+- **A line** has no area: the skill looses an arrow along it ([arrows](#arrows)).
 - **A circle** lies at the point aimed at, pulled in to the skill's range. A delayed circle is fixed on the first tick. An instant one follows the aim until commitment. One who has not aimed strikes straight ahead, at full range.
 
 The target of a target skill is the enemy the attacker sees or hears now that is nearest the point aimed at, within 3 m of it. It is chosen when the skill starts and kept.
@@ -135,6 +136,20 @@ Whoever is hit and lives is alerted at once and knows where the blow came from (
 
 The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss.
 
+## Arrows
+
+The code is in `packages/sim/src/projectiles`. **All arrows of a run are there from the start**, each in a quiver, in flight, stuck in stone, lying or broken. None is made and none is lost, and the hash covers them.
+
+- **The shot.** A skill with an `ammunition` looses one arrow on the tick on which its windup ends. The archer turns with its aim until commitment and no more after it. So whoever moves aside gets away: the archer does not lead a target. A draw that is dropped or broken off costs no arrow. With an empty quiver the skill is refused.
+- **The flight.** Straight, from the archer's eyes, along its facing and off by up to the bow's scatter. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down to the floor.
+- **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
+- **The hit** is dealt with the blows of the tick and is one of them, with the numbers of the arrow and not of the skill. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes and not where it was loosed.
+- **After it.** Half of those that hit a body can be used again, and a quarter of those that hit stone. The generator for rules decides. One that struck a body lies at its feet.
+- **Picking up.** `interact` takes the nearest arrow within 1.5 m, in the 120 degrees ahead or at one's feet, with nothing solid between. It takes 0.6 s standing still. A stagger ends it, and so does a dodge. Of two who close their hands on one arrow on the same tick the nearer has it. Whoever takes it has it in his quiver, but only one with a bow has a use for it.
+- What a fallen archer has left stays in its quiver.
+
+They fly in the order of their places, by x and then z, for they draw on chance and the list must decide nothing.
+
 ## Effects
 
 A wound, a bleeding, a poison or a strengthening is an **effect**: data in `content/effects`, and the code in `packages/sim/src/effects`. A skill lists the effects that it gives, each with whom: to whom it **hits**, to whom it hits **critically**, or to its own user on **use**, on the tick on which its windup ends. A blow that is blocked, parried, dodged or that takes the last health gives none.
@@ -143,9 +158,9 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 |---|---|---|---|---|
 | Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Whirlwind, Stab, Lunge or Hew |
 | Head wound | sight cone × 0.6, sight ranges × 0.7 | until treated | no | Overhead Smash and the brute's Slam |
-| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a goblin arrow, once arrows fly |
+| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a critical hit of a goblin arrow |
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
-| Poison | 1 health a second | 6 s | no | a goblin arrow, once arrows fly |
+| Poison | 1 health a second | 6 s | no | a goblin arrow |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | fire, once it burns |
 
@@ -161,7 +176,7 @@ Energy returns at 20 a second once 60 ticks have passed without spending any, an
 
 ## Refusals
 
-A skill or a dodge is refused, and said to be, for one of these reasons.
+A skill, a dodge or a hand's work is refused, and said to be, for one of these reasons.
 
 | Reason | Why |
 |---|---|
@@ -170,8 +185,9 @@ A skill or a dodge is refused, and said to be, for one of these reasons.
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
 | `held` | A dodge, while an effect forbids it. |
-| `supplies` | A bandage, and none is left. |
+| `supplies` | A bandage or a shot, and no bandage or no arrow is left. |
 | `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
+| `nothing` | A hand's work, and nothing to take is within reach. |
 
 ## What the player sees
 

@@ -109,6 +109,7 @@ describe('the decision', () => {
       'dodge',
       'treat',
       'buff',
+      'fetch',
     ]);
     expect(decision.option).not.toBe('none');
     expect(decision.rows.filter(({ chosen }) => chosen).map(({ option }) => option)).toEqual([

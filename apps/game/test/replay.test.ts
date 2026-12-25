@@ -67,7 +67,7 @@ it('one fight of two brains is kept, with a torch in a hand', () => {
   expect(lights.some(({ carriedBy }) => carriedBy === 0)).toBe(true);
 });
 
-it('one fight of a player against two is kept, and no other', () => {
+it('one fight of a player against two is kept', () => {
   const group = kept.find(({ name }) => name === 'group.json');
 
   expect(group?.file.setup.characters.map(({ control }) => control)).toEqual([
@@ -79,7 +79,27 @@ it('one fight of a player against two is kept, and no other', () => {
     given.map((one) => ('skill' in one ? one.skill : '')),
   );
   for (const skill of FOR_A_CROWD) expect(used).toContain(skill);
-  expect(kept).toHaveLength(duels.length + 2);
+});
+
+it('one fight of a player against an archer is kept, in which an arrow is picked up', async () => {
+  const archer = kept.find(({ name }) => name === 'archer.json');
+  if (!archer) throw new Error('There is none');
+  expect(archer.file.setup.characters.map(({ character }) => character.id)).toEqual([
+    'warrior',
+    'goblin-skirmisher',
+    'goblin-archer',
+  ]);
+  const world = await createWorld(archer.file.setup.boxes);
+  const sim = simOf(archer.file.setup, world);
+  const given = new Map(archer.file.commands.map(({ tick, given: orders }) => [tick, orders]));
+  let took = 0;
+  while (sim.tick < archer.file.ticks) {
+    step(sim, given.get(sim.tick + 1));
+    took += sim.events.filter(({ kind }) => kind === 'took').length;
+  }
+  world.destroy();
+  expect(took).toBeGreaterThan(0);
+  expect(kept).toHaveLength(duels.length + 3);
 });
 
 describe.each(kept)('the kept fight $name', ({ file }) => {
@@ -113,7 +133,7 @@ it('refuses a file of another version before it builds a world from it', async (
   // It has no setup, so to build one would throw something else.
   const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
 
-  await expect(replayFile(other)).rejects.toThrow(/version 6 of the rules/);
+  await expect(replayFile(other)).rejects.toThrow(/version 7 of the rules/);
 });
 
 describe('recording the fights again', () => {

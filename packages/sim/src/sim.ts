@@ -40,6 +40,7 @@ import {
 } from './light';
 import { hasRoom, stepMovement } from './movement';
 import { createPaths } from './paths';
+import { type Arrow, type ArrowHit, createArrows, stepArrows } from './projectiles';
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, type Senses, stepSenses } from './senses';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
@@ -68,7 +69,8 @@ export interface LightPlacement {
 
 /**
  * What is the same for every character, as content/ gives it: the rules of combat, of the senses and
- * of groups, and the effects and ammunition by id. No rule reads the groups or the ammunition yet.
+ * of groups, and the effects and ammunition by id. Of the groups
+ * a rule reads only how long a brain keeps to its enemy and how far an archer keeps from its friends.
  */
 export interface SimRules {
   readonly combat: CombatRules;
@@ -124,7 +126,11 @@ export interface RunningSim extends Sim {
   readonly brains: Brain[];
   /** What lies on each, by character id. */
   readonly effects: Active[][];
-  /** The chance of the rules, which no flame and no brain draws from. Nothing draws yet. */
+  /** Every arrow of the run, wherever it is: none is added and none is taken away. */
+  readonly arrows: readonly Arrow[];
+  /** The arrows that met a body on this tick, for the hits. No part of the state, as `orders`. */
+  readonly arrowHits: ArrowHit[];
+  /** The chance of the rules, which no flame and no brain draws from: the scatter and the arrows. */
   readonly chance: Rng;
   /**
    * What each brain is handed, by character id; `null` for a dummy. It is written anew on every tick
@@ -139,7 +145,8 @@ export interface RunningSim extends Sim {
  * The same seed, setup and commands give the same run, tick for tick. The setup is copied, so that
  * a number changed afterwards waits for the next run. It throws when a character
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
- * cone that has no direction or a carrier and for a skill that gives an effect that there is not.
+ * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
+ * that there is not, and for arrows in the quiver of one who cannot shoot.
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world, boxes } = options;
@@ -176,14 +183,18 @@ export function createSim(options: SimOptions): Sim {
     senses: createSenses(characters),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
     effects: createEffects(characters),
+    arrows: createArrows(characters, rules),
+    arrowHits: [],
     chance: createRng(seed + CHANCE_ROOT),
     views: createViews(characters, world, rules, paths),
     paths,
   };
   for (const character of sim.characters) {
-    for (const { gives } of character.skills) {
+    for (const { gives, ammunition } of character.skills) {
+      const arrow = ammunition === null ? undefined : rules?.ammunition[ammunition];
       // Asked now, so that a run never stops on the tick of a blow.
       for (const { effect } of gives) effectOf(rules?.effects ?? {}, effect);
+      for (const { effect } of arrow?.gives ?? []) effectOf(rules?.effects ?? {}, effect);
     }
     // One that starts in a box could never leave it.
     if (!hasRoom(sim, character)) {
@@ -218,6 +229,7 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   for (const command of commands) applyCommand(running, command);
   stepActions(running);
   stepMovement(running);
+  stepArrows(running);
   resolveHits(running);
   stepEffects(running);
   countDead(running);

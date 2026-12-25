@@ -39,7 +39,7 @@ export const SOUND_OF: {
   noticed: () => null,
   died: () => 'death',
   ended: () => null,
-  // No rule sends these yet. Each gets its sound with its rule.
+  // Each gets its sound with its rule, or with its picture: arrows are not drawn yet either.
   afflicted: () => null,
   relieved: () => null,
   hurt: () => null,
