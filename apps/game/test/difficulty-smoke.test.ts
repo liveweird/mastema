@@ -124,14 +124,13 @@ it.each([TWO_GOBLINS, THREE_GOBLINS])(
 );
 
 // How often the bot wins them is only watched, by `make difficulty`. An orc alone has nobody to roar
-// to, and no brain rule chooses a third blow beside the quickest and the hardest: those of an orc
-// are `without`, and have to move up once a rule chooses them.
+// to, so its roar is `without`.
 describe.each([
   { kind: ORC_WARRIOR, used: ['orc-hew', 'orc-shield-punch'], without: ['orc-roar'] },
   {
     kind: ORC_BRUTE,
-    used: ['brute-slam', 'brute-backhand'],
-    without: ['brute-sweep', 'orc-roar'],
+    used: ['brute-slam', 'brute-sweep', 'brute-backhand'],
+    without: ['orc-roar'],
   },
 ])('40 fights of $kind.name', ({ kind, used, without }) => {
   let report: ReturnType<typeof reportOn>;
@@ -156,7 +155,7 @@ describe.each([
     }
   });
 
-  it('show none of the others: nobody hears a roar, and no rule chooses the third blow', () => {
+  it('show none of the others: nobody is there to hear a roar', () => {
     for (const skill of without) expect(ofOrc(skill)?.fights, skill).toBe(0);
   });
 });

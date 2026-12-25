@@ -48,6 +48,77 @@ describe('the skills of a brain', () => {
     expect(chosen([SMASH, LUNGE, STAB])).toEqual([STAB.id, SMASH.id, null, STAB.id, null]);
   });
 
+  it('are the hardest that it can use at once, or else the hardest of all', () => {
+    const slam = { ...SMASH, id: 'brute-slam', damage: 60, energy: 40, cooldown: 6 };
+    const sweep = { ...SMASH, id: 'brute-sweep', damage: 30, energy: 25 };
+    const { sim, goblin } = meeting({ goblin: { skills: [slam, STAB, sweep] } });
+    const view = (sim as RunningSim).views[goblin];
+    if (!view) throw new Error('It has no view');
+    const heavy = (energy: number, slamReady: number) => {
+      Object.assign(view.own, { energy, readyAt: [slamReady, 0, 0] });
+      return moveFor(view, 'heavyAttack')?.id;
+    };
+
+    expect(heavy(100, 0)).toBe('brute-slam');
+    expect(heavy(100, view.tick + 1)).toBe('brute-sweep');
+    expect(heavy(100, view.tick)).toBe('brute-slam');
+    expect(heavy(39, 0)).toBe('brute-sweep');
+    expect(heavy(40, 0)).toBe('brute-slam');
+    expect(heavy(25, 0)).toBe('brute-sweep');
+    expect(heavy(24, 0)).toBe('brute-slam');
+  });
+
+  it('are kept from the choice to the blow, though another becomes ready meanwhile', () => {
+    const slam = { ...SMASH, id: 'brute-slam', damage: 60, energy: 10, cooldown: 60 };
+    const sweep = { ...SMASH, id: 'brute-sweep', damage: 30, energy: 10 };
+    const { sim, goblin } = meeting({
+      personality: personalityOf({ weights: only('heavyAttack'), decideEvery: 60 }),
+      goblin: { skills: [slam, STAB, sweep] },
+    });
+    const fighter = (sim as RunningSim).combat[goblin];
+    if (!fighter) throw new Error('It does not fight');
+    fighter.readyAt[0] = 100_000;
+    const begun: string[] = [];
+    runFor(sim, 400, undefined, () => {
+      // The Slam is ready again as soon as it has chosen the Sweep.
+      if (mindOf(sim, goblin).option === 'heavyAttack') fighter.readyAt[0] = 0;
+      for (const event of sim.events) {
+        if (event.kind === 'skillStarted' && event.character === goblin) begun.push(event.skill);
+      }
+    });
+
+    expect(begun[0]).toBe('brute-sweep');
+  });
+
+  it('stay the same while one is under way, though it is no longer ready', () => {
+    // It takes long to wind up, so that a blow of its foe makes it choose again before it commits.
+    const slam = { ...SMASH, id: 'brute-slam', damage: 60, energy: 10, windup: 2, cooldown: 60 };
+    const sweep = { ...SMASH, id: 'brute-sweep', damage: 30, energy: 10 };
+    const { sim, warrior, goblin } = meeting({
+      personality: personalityOf({ weights: only('heavyAttack'), lapses: 0 }),
+      goblin: { skills: [slam, STAB, sweep] },
+    });
+    const fighter = (sim as RunningSim).combat[goblin];
+    if (!fighter) throw new Error('It does not fight');
+    const goneBy = new Set<number>();
+    const chosenOn = new Set<number>();
+    const slams = () => fighter.action === 'attack' && fighter.skill === 0;
+    runFor(
+      sim,
+      400,
+      () => (slams() ? [{ kind: 'use', character: warrior, skill: SMASH.id }] : []),
+      () => {
+        const { blow, chosenAt, option } = mindOf(sim, goblin);
+        if (!slams() || option !== 'heavyAttack') return;
+        goneBy.add(blow);
+        chosenOn.add(chosenAt);
+      },
+    );
+
+    expect(chosenOn.size).toBeGreaterThan(1);
+    expect([...goneBy]).toEqual([0]);
+  });
+
   it('may be only one, or none', () => {
     expect(chosen([STAB])).toEqual([STAB.id, null, null, STAB.id, null]);
     expect(chosen([BASH])).toEqual([BASH.id, null, BASH.id, BASH.id, null]);

@@ -68,7 +68,7 @@ It scores fifteen options. The score is what speaks for the option times its wei
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. |
 | `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
 | `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step. | An opening, or a long wait. Never a shot while a friend is in the line. |
-| `heavyAttack` | Its hardest other skill. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
+| `heavyAttack` | Its hardest other skill of those that are ready and that it can pay for, or else the hardest of all. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
 | `block` | Raises its guard. | A blow is coming, and it can pay for the block, or it means to parry and still can. |
@@ -182,13 +182,11 @@ The numbers in the code (`options.ts`) say what a brain makes of a situation, an
 They are data, and fight by the same brain.
 
 - **The orc warrior** keeps 2.6 m away, blocks much and means to parry one blow in three. Its Hew is its `attack` and its `feint`, its Shield Punch its `interrupt`.
-- **The orc brute** keeps 3 m away, hardly blocks, never parries and never dodges. Its Backhand is its `attack`, its Slam its `heavyAttack`.
+- **The orc brute** keeps 3 m away, hardly blocks, never parries and never dodges. Its Backhand is its `attack`, its Slam its `heavyAttack`, and its Sweep the same while the Slam is not ready or costs too much.
 
-The brute's Sweep is never chosen. A brain uses its quickest blow, its hardest other one, one that interrupts and one all round, and Sweep is none of these.
+Both roar to call their allies, and so never when they are alone.
 
-Roar is their call, so an orc roars only when it has company.
-
-And the orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. About 2 of its blows in 10 find the bot recovering, and 2 more find him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 33, and the orc sees it 18 ticks late.
+The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. About 2 of its blows in 10 find the bot recovering, and 2 more find him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 33, and the orc sees it 18 ticks late.
 
 ## The bot
 
