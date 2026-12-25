@@ -1,6 +1,8 @@
-// The player's bars and skill row, and a bar over each hurt enemy. They only show what
-// `state.ts` read. The DOM is written only when a value changes.
-import type { HudView, SlotView } from './state';
+// The player's bars, the chips of what lies on him, his skill row and the bar of a channel, and a
+// bar over each hurt enemy. They only show what `state.ts` read. The DOM is written only when a value
+// changes.
+import { type ChipView, chipText, type Harm } from './effects';
+import type { ChannelView, HudView, SlotView } from './state';
 import { stateText } from './state';
 
 /** Runs `write` when the value is not the one of the call before. */
@@ -57,6 +59,12 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
   element.dataset.skill = skill;
   add(element, 'kbd').textContent = key;
   add(element, 'b').textContent = name;
+  const left = add(element, 'em', 'stock');
+  left.hidden = true;
+  const stock = onChange((count: number | null) => {
+    left.hidden = count === null;
+    left.textContent = count === null ? '' : String(count);
+  });
   const state = add(element, 'small');
   const flag = (flagName: string) =>
     onChange((on: boolean) => {
@@ -76,6 +84,7 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
     unusable(view.unusable);
     inUse(view.inUse);
     refused(view.refused);
+    stock(view.stock);
     if (view.refusal === 'cooldown') {
       // The text is made again only when what it says changes.
       const now = Math.ceil(view.cooldown / 6);
@@ -97,12 +106,69 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
   };
 }
 
-/** The player's two bars and the row of skills, built into `panel`. */
+function chip(to: Element): (view: ChipView | undefined) => void {
+  const element = add(to, 'li');
+  const name = add(element, 'b');
+  const time = add(element, 'small');
+  const hidden = onChange((value: boolean) => {
+    element.hidden = value;
+  });
+  const effect = onChange((view: string) => {
+    element.dataset.effect = view;
+  });
+  const named = onChange((text: string) => {
+    name.textContent = text;
+  });
+  const seconds = onChange((left: number | null) => {
+    time.textContent = chipText(left);
+  });
+  return (view) => {
+    hidden(view === undefined);
+    if (!view) return;
+    effect(view.effect);
+    named(view.name);
+    seconds(view.seconds);
+  };
+}
+
+/** A row of chips, of which as many are made as have ever shown at once. */
+function chipRow(to: Element): (views: readonly ChipView[]) => void {
+  const row = add(to, 'ul', 'effects');
+  const chips: ((view: ChipView | undefined) => void)[] = [];
+  return (views) => {
+    while (chips.length < views.length) chips.push(chip(row));
+    for (let i = 0; i < chips.length; i++) chips[i]?.(views[i]);
+  };
+}
+
+function channelBar(to: Element): (view: ChannelView) => void {
+  const element = add(to, 'div', 'bar channel');
+  element.setAttribute('role', 'progressbar');
+  element.hidden = true;
+  const fill = add(element, 'i');
+  const text = add(element, 'span');
+  const named = onChange((name: string | null) => {
+    element.hidden = name === null;
+    element.setAttribute('aria-label', name ?? '');
+    text.textContent = name ?? '';
+  });
+  const width = onChange((thousandths: number) => {
+    fill.style.width = `${String(thousandths / 10)}%`;
+  });
+  return ({ name, share }) => {
+    named(name);
+    width(Math.round(share * 1000));
+  };
+}
+
+/** The player's two bars, his chips, the row of skills and the bar of a channel, in `panel`. */
 export function createBars(panel: Element, labels: readonly Label[]): (view: HudView) => void {
   const health = bar(panel, 'health');
   const energy = bar(panel, 'energy');
+  const effects = chipRow(panel);
   const row = add(panel, 'ol', 'skills');
   const slots = labels.map((label) => slot(row, label));
+  const channel = channelBar(panel);
   return (view) => {
     // Up for health, so that the living never show 0; down for energy, so that 29 is not 30.
     health(view.healthShare, Math.ceil(view.health));
@@ -111,13 +177,18 @@ export function createBars(panel: Element, labels: readonly Label[]): (view: Hud
       const each = view.slots[i];
       if (each) slots[i]?.(each);
     }
+    effects(view.effects);
+    channel(view.channel);
   };
 }
 
 /** A bar over one enemy. `place` puts it at a spot of the picture, as shares of its size. */
 export interface FoeBar {
-  /** `share` is what is left of its health, `strength` how much of the bar shows. */
-  show(shown: boolean, share: number, strength: number): void;
+  /**
+   * `share` is what is left of its health, `strength` how much of the bar shows, `harm` what colours
+   * it.
+   */
+  show(shown: boolean, share: number, strength: number, harm: Harm | null): void;
   place(u: number, v: number): void;
 }
 
@@ -141,8 +212,12 @@ export function createFoeBar(to: Element, id: number): FoeBar {
   const top = onChange((v: number) => {
     element.style.top = `${String(v / 10)}%`;
   });
+  const colour = onChange((harm: Harm | null) => {
+    element.dataset.harm = harm ?? '';
+  });
   return {
-    show: (shown, share, strength) => {
+    show: (shown, share, strength, harm) => {
+      colour(harm);
       hidden(!shown);
       width(Math.round(share * 1000) / 1000);
       opacity(Math.round(strength * 100));

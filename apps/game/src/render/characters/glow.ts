@@ -1,5 +1,6 @@
 // What a figure gives off, to be made out in the dark. It lights nothing but itself. The player's own
-// glows more while his blade can hit, in his parry window and while no hit lands on him. Any other
+// glows more while his blade can hit, in his parry window and while no hit lands on him, and pales
+// with poison. Any other
 // gives off the same faint glow whatever it does, or it would tell more than its pose does.
 import * as pc from 'playcanvas';
 
@@ -10,6 +11,8 @@ import { clamp, glowOf, type Stance } from './stance';
 const GLINT = { colour: new pc.Color(1, 0.8, 0.45), glow: 0.75 };
 /** His whole figure while no hit lands on him: pale and cold. */
 const GHOST = { colour: new pc.Color(0.45, 0.55, 0.75), glow: 0.28 };
+/** His whole figure while poison works in him: pale and sickly. */
+const SICK = { colour: new pc.Color(0.55, 0.66, 0.4), glow: 0.2 };
 
 /** One part of a figure whose glow changes: only the player's own has any. */
 export interface Glowing {
@@ -31,15 +34,18 @@ function glowAs(material: pc.StandardMaterial, colour: pc.Color, intensity: numb
   material.update();
 }
 
-/** What the stance says a glowing figure gives off: pale, glinting, gleaming or itself. */
-export function light(glowing: readonly Glowing[], { gleam, glint, ghost }: Stance): void {
+/** What the stance says a glowing figure gives off: pale, glinting, gleaming, sick or itself. */
+export function light(glowing: readonly Glowing[], { gleam, glint, ghost, pale }: Stance): void {
   for (let i = 0; i < glowing.length; i++) {
     const part = glowing[i];
     if (!part) continue;
     const { material, name, colour, glow, dark } = part;
     if (ghost > 0) glowAs(material, GHOST.colour, GHOST.glow * dark);
     else if (glint > 0 && name === 'shield') glowAs(material, GLINT.colour, GLINT.glow);
-    else glowAs(material, colour, glowOf(glow, name === 'weapon' ? gleam : 0));
+    // A blade that can hit gleams through it, or the blow would be lost.
+    else if (pale > 0 && !(name === 'weapon' && gleam > 0)) {
+      glowAs(material, SICK.colour, SICK.glow * dark);
+    } else glowAs(material, colour, glowOf(glow, name === 'weapon' ? gleam : 0));
   }
 }
 

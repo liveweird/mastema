@@ -159,6 +159,46 @@ export const SOUNDS = {
     priority: 1,
     layers: [dull(2500, noise(0, 0.01, 0.13, 1.1, band(1500, 600, 3)))],
   },
+  // A blow that leaves a wound: a wet crack, and a grunt behind it. It comes with the thud of the
+  // hit, a little after it.
+  wound: {
+    priority: 2,
+    layers: [
+      dull(3200, noise(0, 0.002, 0.14, 1.4, band(1700, 900, 2.5))),
+      dull(2200, flutter(noise(0.1, 0.02, 0.36, 2.6, band(1100, 420, 4)), 41, 1)),
+      tone('sawtooth', [190, 92], 0.14, 0.03, 0.46, 0.55, band(520, 320, 3)),
+    ],
+  },
+  // Cloth torn, then wound round and pulled tight twice.
+  bandage: {
+    priority: 1,
+    layers: [
+      dull(7000, flutter(noise(0, 0.03, 0.3, 1.5, band(2300, 4200, 2)), 57, 1)),
+      dull(2600, noise(0.42, 0.06, 0.2, 1.3, band(800, 1500, 3))),
+      dull(2600, noise(0.72, 0.05, 0.24, 1.6, band(900, 1700, 3))),
+      tone('sine', [130, 100], 0.9, 0.01, 0.1, 0.12),
+    ],
+  },
+  // The air torn round and round: a long rush that swells and falls.
+  whirlwind: {
+    priority: 2,
+    layers: [
+      dull(2400, flutter(noise(0, 0.45, 1.15, 2, band(320, 1000, 1.4)), 4.5, 0.85)),
+      dull(900, flutter(noise(0.05, 0.3, 1.1, 0.6, low(500, 700)), 4.5, 0.7)),
+      tone('triangle', [105, 165], 0.1, 0.4, 1, 0.14, low(500, 700)),
+    ],
+  },
+  // A heel driven down, mail settling, and a low note that holds.
+  holdGround: {
+    priority: 1,
+    layers: [
+      tone('sine', [105, 38], 0, 0.004, 0.3, 0.6),
+      dull(700, noise(0, 0.003, 0.14, 0.7, low(500, 130))),
+      dull(4200, flutter(noise(0.08, 0.02, 0.26, 0.6, band(2200, 1800, 2)), 23, 1)),
+      tone('triangle', [146, 144], 0.12, 0.18, 0.72, 0.22),
+      tone('sine', [219, 217], 0.12, 0.2, 0.68, 0.12),
+    ],
+  },
   // A dull knock: not now.
   refused: {
     priority: 1,

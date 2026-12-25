@@ -91,6 +91,18 @@ The time cannot be told from the noise. The price is memory, which a small graph
 
 **When a shadow changes hands**, the engine compiles no shader and makes no texture: counted over a walk past eleven torches.
 
+**A head wound** adds two things, each only while the player's own sight is narrowed.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=blur` | The engine's depth of field (`CameraFrame.dof`, not high quality) and a darker vignette | **Not measured.** |
+| `off=blind` | One flat mesh of two parts on the floor, and the edges of the sight cone rebuilt once | Not measured |
+
+- The plan keeps the depth of field only if it costs under 1 ms in Chrome on the Mac. Nobody has measured it there. If it costs more, `fringing` with the vignette takes its place; that is not built.
+- The engine builds the passes of the frame anew when the blur comes and when it goes. How long that frame takes is not measured either. The first frame of the game builds the blur once and takes it away again, so that its shaders are ready.
+- The blur is made from the picture as it is before `fire-colour`. So where the grading is pale, as in `catacomb`, a fire out of focus loses its colour. No fight wounds a head there yet.
+- While a wound lasts, only the focus is written each frame (`dof.update`); the frame is not rebuilt.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.

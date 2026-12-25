@@ -31,6 +31,8 @@ export interface Posed {
   parrying: boolean;
   /** Whether no hit lands on it, as it dodges. */
   invulnerable: boolean;
+  /** Whether poison works in it: said of the player's own alone. */
+  poisoned: boolean;
   /** The way a dodge goes, as the body sees it: +x is its left, +z is ahead. */
   alongX: number;
   alongZ: number;
@@ -69,6 +71,8 @@ export interface Stance {
   glint: number;
   /** How pale the whole figure is: no hit lands on it, from 0 to 1. */
   ghost: number;
+  /** How sickly the player's own figure is with poison, from 0 to 1. */
+  pale: number;
 }
 
 /**
@@ -367,6 +371,7 @@ export const createStance = (): Stance => ({
   gleam: 0,
   glint: 0,
   ghost: 0,
+  pale: 0,
 });
 
 /** The length of a blade, in metres. */
@@ -479,6 +484,7 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
   out.gleam = 0;
   out.glint = 0;
   out.ghost = 0;
+  out.pale = doing.own && doing.poisoned && doing.kind !== 'dead' ? 1 : 0;
   out.roll = 0;
   const at = Math.max(0, doing.elapsed - 1 + doing.part);
   switch (doing.kind) {

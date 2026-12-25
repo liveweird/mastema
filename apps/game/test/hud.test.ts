@@ -1,15 +1,17 @@
-import { type Command, hasNoticed } from '@mastema/sim';
+import { type Command, effectsOf, hasNoticed } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
+import { chipText, harmOf } from '../src/hud/effects';
 import { KEYS } from '../src/input/keys';
 import { createHudReader, FLASH_TICKS, keyOf, stateText } from '../src/hud/state';
 import { createTally, createTallyLine } from '../src/hud/tally';
 import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
+import { strikeUntil, withBrute, withoutBrains } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -21,8 +23,8 @@ const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skil
 /** At the dummy, so that the Bash finds its target. */
 const atTheDummy: Command = { kind: 'aim', character: WARRIOR, x: -1, z: 0 };
 
-function newHud() {
-  const duel = createDuel({ room, seed: 1, world });
+function newHud(of = room) {
+  const duel = createDuel({ room: of, seed: 1, world });
   const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
   // Nobody has noticed anybody before the first tick, so a target skill finds no target.
   duel.tick();
@@ -148,7 +150,13 @@ describe('the bars', () => {
 
     run(duel, 45, atTheDummy, use('cleave'));
     expect(read().foes).toEqual([
-      { id: DUMMY, shown: true, share: expect.closeTo(2 / 3, 9) as number, strength: 1 },
+      {
+        id: DUMMY,
+        shown: true,
+        share: expect.closeTo(2 / 3, 9) as number,
+        strength: 1,
+        harm: null,
+      },
     ]);
 
     for (let i = 0; i < 4 && !duel.ending; i++) run(duel, 80, use('cleave'));
@@ -344,6 +352,14 @@ describe('the skill row', () => {
     expect(stateText('held', 0)).toBe('held');
   });
 
+  it('has words for what later rules refuse, and none for what it does not know', () => {
+    expect(stateText('hands', 0)).toBe('no hand free');
+    expect(stateText('nothing', 0)).toBe('nothing here');
+    expect(stateText('unknown', 0)).toBe('');
+    expect(stateText('something-new', 0)).toBe('');
+    expect(stateText('constructor', 0)).toBe('');
+  });
+
   it('names the key of each skill, from the bindings', () => {
     expect(keyOf(KEYS, 'cleave')).toBe('LMB');
     expect(keyOf(KEYS, 'shield-bash')).toBe('Q');
@@ -353,6 +369,157 @@ describe('the skill row', () => {
     expect(keyOf(KEYS, 'whirlwind')).toBe('1');
     expect(keyOf(KEYS, 'bandage')).toBe('B');
     expect(keyOf(KEYS, 'orc-roar')).toBe('');
+  });
+});
+
+/** Every blow of this skill gives the effect, for as long as the test runs. */
+function giving<T>(skill: string, effect: string, run: () => T): T {
+  const content = entry(SKILLS, skill);
+  const { gives } = content;
+  Object.assign(content, { gives: [{ effect, on: 'hit' }] });
+  try {
+    return run();
+  } finally {
+    Object.assign(content, { gives });
+  }
+}
+
+const bandage = use('bandage');
+const holdGround = use('hold-ground');
+
+describe('the chips of the effects on the player', () => {
+  it('give a chip for each effect and none after it ends', () => {
+    const { duel, read } = newHud();
+    expect(read().effects).toEqual([]);
+
+    run(duel, 15, holdGround);
+    expect(read().effects).toEqual([{ effect: 'hold-ground', name: 'Hold ground', seconds: 4 }]);
+
+    run(duel, 120);
+    expect(read().effects).toMatchObject([{ effect: 'hold-ground', seconds: 2 }]);
+    run(duel, 130);
+    expect(read().effects).toEqual([]);
+  });
+
+  it('say of a wound that it lasts until treated, and lose it to the bandage', () => {
+    const { duel, read } = newHud(withBrute(room));
+    strikeUntil(duel, 1, 'brute-slam', 'head-wound');
+    expect(read().effects).toEqual([{ effect: 'head-wound', name: 'Head wound', seconds: null }]);
+
+    run(duel, 90);
+    run(duel, 200, bandage);
+
+    expect(read().effects).toEqual([]);
+  });
+
+  it('are of the player alone', () => {
+    const { duel, read } = newHud(withBrute(room));
+
+    strikeUntil(duel, 0, 'overhead-smash', 'head-wound');
+
+    expect(read().effects).toEqual([]);
+  });
+
+  it('write the time in seconds, or that it takes a treatment', () => {
+    expect(chipText(4)).toBe('4 s');
+    expect(chipText(20)).toBe('20 s');
+    expect(chipText(null)).toBe('until treated');
+  });
+
+  it('go with a restart', () => {
+    const { duel, read } = newHud();
+    run(duel, 15, holdGround);
+
+    duel.restart();
+
+    expect(read().effects).toEqual([]);
+  });
+});
+
+describe('the bandages', () => {
+  it('are counted on their slot, and on no other', () => {
+    const { duel, read } = newHud(withBrute(room));
+    expect(read().slots.map(({ skill, stock }) => [skill, stock])).toContainEqual(['bandage', 3]);
+    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(1);
+
+    strikeUntil(duel, 1, 'brute-slam', 'head-wound');
+    run(duel, 90);
+    run(duel, 200, bandage);
+    expect(slot(read(), 'bandage').stock).toBe(2);
+
+    duel.restart();
+    expect(slot(read(), 'bandage').stock).toBe(3);
+  });
+
+  it('are refused to one without a wound, in words', () => {
+    const { duel, read } = newHud();
+    run(duel, 1, bandage);
+
+    const { refusal, refused } = slot(read(), 'bandage');
+
+    expect(refused).toBe(true);
+    expect(stateText(refusal, 0)).toBe('no wound');
+  });
+});
+
+describe('the bar of a channel', () => {
+  it('runs only while the skill works, and names it', () => {
+    const { duel, read } = newHud();
+    expect(read().channel.name).toBeNull();
+
+    run(duel, 5, use('whirlwind'));
+    // Its windup of 0.5 s is no part of it.
+    expect(read().channel.name).toBeNull();
+
+    run(duel, 27);
+    expect(read().channel.name).toBe('Whirlwind');
+    const early = read().channel.share;
+    run(duel, 60);
+    expect(early).toBeGreaterThanOrEqual(0);
+    expect(read().channel.share).toBeGreaterThan(early + 0.5);
+    expect(read().channel.share).toBeLessThanOrEqual(1);
+
+    run(duel, 40);
+    expect(read().channel.name).toBeNull();
+  });
+
+  it('goes when the channel is broken off', () => {
+    const { duel, read } = newHud();
+    run(duel, 40, use('whirlwind'));
+
+    run(duel, 1, { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'walk' });
+
+    expect(read().channel.name).toBeNull();
+  });
+});
+
+describe('the colour of an enemy’s bar', () => {
+  it('is that of poison before that of bleeding, and of nothing else', () => {
+    const of = (...all: string[]) => harmOf(all.map((effect) => ({ effect })));
+
+    expect(of()).toBeNull();
+    expect(of('head-wound', 'hold-ground')).toBeNull();
+    expect(of('bleeding', 'leg-wound')).toBe('bleeding');
+    expect(of('bleeding', 'poison')).toBe('poison');
+  });
+
+  it('takes its colour only from what was last seen', () => {
+    giving('cleave', 'bleeding', () => {
+      // Or the dummy would lunge after him and kill him, and the dead are shown everything.
+      const { duel, read } = newHud(withoutBrains(room));
+      expect(read().foes[0]?.harm).toBeNull();
+      run(duel, 60, atTheDummy, use('cleave'));
+      expect(read().foes[0]?.harm).toBe('bleeding');
+
+      // He backs off, turns his back on it and waits until the bleeding has passed.
+      run(duel, 25, { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'walk' });
+      run(duel, 1300, { kind: 'aim', character: WARRIOR, x: 600, z: 0 });
+      expect(effectsOf(duel.sim, DUMMY)).toEqual([]);
+      expect(read().foes[0]?.harm).toBe('bleeding');
+
+      run(duel, 60, atTheDummy);
+      expect(read().foes[0]?.harm).toBeNull();
+    });
   });
 });
 

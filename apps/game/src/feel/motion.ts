@@ -39,7 +39,12 @@ function harms({ skills }: SimCharacter, { kind, skill }: Action): boolean {
   return false;
 }
 
-export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules['noise']): Motion {
+/** `swings` names the skills that sound of something else than a swing, as they begin to hurt. */
+export function createMotion(
+  stride: Feel['sound']['stride'],
+  noise: SensesRules['noise'],
+  swings: Readonly<Record<string, SoundName>>,
+): Motion {
   let traces: Trace[] = [];
   const scratch: Action = { kind: 'free', phase: null, skill: null };
   /** One who sets off takes his first step after half a stride. */
@@ -76,7 +81,8 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
         }
         actionOf(sim, id, scratch);
         const striking = scratch.phase === 'active' && harms(character, scratch);
-        if (striking && !trace.striking) emit('swing', id, noise.fighting);
+        if (striking && !trace.striking)
+          emit(swings[scratch.skill ?? ''] ?? 'swing', id, noise.fighting);
         trace.striking = striking;
       }
     },

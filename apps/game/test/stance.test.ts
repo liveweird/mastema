@@ -1,6 +1,8 @@
+import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CHARACTERS, entry, SKILLS } from '../src/content';
+import { light } from '../src/render/characters/glow';
 import { partsOf } from '../src/render/characters/layout';
 import {
   bladeMiddle,
@@ -32,6 +34,7 @@ const FREE: Posed = {
   sneaking: false,
   parrying: false,
   invulnerable: false,
+  poisoned: false,
   alongX: 0,
   alongZ: 0,
   tick: 100,
@@ -395,6 +398,36 @@ describe('a dodge', () => {
   });
 });
 
+describe('poison in the face of a figure', () => {
+  const pale = (more: Partial<Posed>): number =>
+    stanceOf(warrior, { ...FREE, poisoned: true, ...more }, createStance()).pale;
+
+  it('pales the player’s own, whatever he does, and never an enemy', () => {
+    expect(pale({})).toBe(1);
+    expect(pale({ kind: 'guard', elapsed: 4 })).toBe(1);
+    expect(pale({ own: false })).toBe(0);
+    expect(pale({ poisoned: false })).toBe(0);
+    // The dead are drawn as they are.
+    expect(pale({ kind: 'dead', fallen: 4 })).toBe(0);
+  });
+
+  it('changes what his material gives off, and gives it back', () => {
+    const material = new pc.StandardMaterial();
+    const colour = new pc.Color(0.1, 0.2, 0.3);
+    const glowing = [{ name: 'body' as const, material, colour, glow: 0.2, dark: 1 }];
+    const stance = createStance();
+
+    light(glowing, { ...stance, pale: 1 });
+    const sick = material.emissive.clone();
+    light(glowing, stance);
+
+    expect(sick.equals(colour)).toBe(false);
+    expect(sick.g).toBeGreaterThan(sick.b);
+    expect(material.emissive.equals(colour)).toBe(true);
+    expect(material.emissiveIntensity).toBe(0.2);
+  });
+});
+
 it('writes into what it is given, so that a frame allocates nothing', () => {
   const out = createStance();
 
@@ -421,12 +454,12 @@ describe('what an enemy gives away', () => {
   it('is no gleam, no glint and no pale look, whatever it does', () => {
     for (const each of doing) {
       const wielding = 'skill' in each ? wielder(each.skill) : goblin;
-      const { gleam, glint, ghost } = stanceOf(
+      const { gleam, glint, ghost, pale } = stanceOf(
         wielding,
-        { ...FREE, ...each, ...secrets, own: false },
+        { ...FREE, ...each, ...secrets, poisoned: true, own: false },
         createStance(),
       );
-      expect([gleam, glint, ghost], JSON.stringify(each)).toEqual([0, 0, 0]);
+      expect([gleam, glint, ghost, pale], JSON.stringify(each)).toEqual([0, 0, 0, 0]);
     }
   });
 });

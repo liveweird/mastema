@@ -20,6 +20,10 @@ const TOLD_APART: readonly SoundName[] = [
   'guardBreak',
   'callStab',
   'callLunge',
+  'wound',
+  'bandage',
+  'whirlwind',
+  'holdGround',
 ];
 /** As far apart as two numbers have to be to count as different, one as a share of the other. */
 const CLEARLY = 1.3;

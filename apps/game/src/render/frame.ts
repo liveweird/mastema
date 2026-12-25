@@ -1,6 +1,6 @@
 // How the scene is lit beyond its lights, and what the camera makes of it. The numbers come from
 // the atmosphere of the room; only what holds in every atmosphere is said here.
-import type { Atmosphere } from '@mastema/contracts';
+import type { Atmosphere, Feel } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
 import type { Switch } from '../debug/picture';
@@ -59,6 +59,51 @@ export function applyAtmosphere(
   frame.grading.enabled = on('grading') && (saturation !== 1 || contrast !== 1);
   frame.grading.saturation = saturation;
   frame.grading.contrast = contrast;
+}
+
+/** A frame as far as an atmosphere and a head wound set it. */
+export type WoundFrame = DrawnFrame & {
+  readonly dof: Pick<
+    pc.CameraFrame['dof'],
+    'enabled' | 'nearBlur' | 'highQuality' | 'focusDistance' | 'focusRange' | 'blurRadius'
+  >;
+};
+
+/**
+ * How deep the sharp part of the picture is while nothing may blur, in metres, half of it before the
+ * camera: far more than the camera sees.
+ */
+const NOTHING_BLURRED = 1000;
+/** Too little to be seen, and enough for the engine to build the shader that darkens. */
+const NOTHING_DARKENED = 1e-6;
+
+/**
+ * Writes what a wounded head adds to an atmosphere: the blur and the darker edge, while he is `hurt`
+ * and the switch `blur` is on. `warm` builds both and shows neither, for the engine builds what they
+ * need when it first draws with them, which takes a few frames' time.
+ */
+export function applyWound(
+  frame: WoundFrame,
+  { vignette }: Atmosphere,
+  { blur, sharp, darken }: Feel['view']['lostSight'],
+  { hurt, warm }: { readonly hurt: boolean; readonly warm: boolean },
+  off: readonly Switch[],
+): void {
+  const on = !off.includes('blur');
+  const shows = on && hurt;
+  const { dof } = frame;
+  dof.enabled = shows || (on && warm);
+  frame.vignette.intensity = vignette;
+  if (shows) frame.vignette.intensity += darken;
+  else if (dof.enabled) frame.vignette.intensity = Math.max(vignette, NOTHING_DARKENED);
+  if (!dof.enabled) return;
+  dof.nearBlur = true;
+  // The engine's own choice blurs 16 times as many points.
+  dof.highQuality = false;
+  dof.focusRange = shows ? sharp : NOTHING_BLURRED;
+  dof.blurRadius = blur;
+  // While he is hurt, `focus` says it each frame.
+  if (!shows) dof.focusDistance = 0;
 }
 
 /** How the shadows of a room are drawn. */
@@ -141,16 +186,27 @@ fn applyFireColour(color: vec4f, uv: vec2f) -> vec4f {
 }
 `;
 
-/**
- * Makes the frame that the camera draws. Returns the door through which the numbers of the
- * atmosphere, as they are then, are set anew, without the effects then switched off.
- */
+/** The frame that the camera draws. */
+export interface Frame {
+  /**
+   * Sets the numbers of the atmosphere and of a wound, as they are then, anew, without the effects
+   * then switched off.
+   */
+  readonly set: (off: readonly Switch[]) => void;
+  /** Whether a wound narrows the player's sight. */
+  readonly wounded: (hurt: boolean) => void;
+  /** While it does: how far from the camera he stands, in metres. It allocates nothing. */
+  readonly focus: (depth: number) => void;
+}
+
+/** Makes the frame that the camera draws. `wound` is what a head wound adds to it. */
 export function createFrame(
   app: pc.AppBase,
   camera: pc.CameraComponent,
   atmosphere: Atmosphere,
   off: readonly Switch[],
-): (off: readonly Switch[]) => void {
+  wound: Feel['view']['lostSight'],
+): Frame {
   const frame = new pc.CameraFrame(app, camera);
   frame.rendering.samples = 4;
   const fog = frame.volumetricFog;
@@ -174,8 +230,12 @@ export function createFrame(
   });
   // The engine's own formats have no alpha to mark fire in.
   const formats = frame.rendering.renderFormats;
-  const set = (left: readonly Switch[]): void => {
+  let left = off;
+  let hurt = false;
+  let warm = true;
+  const apply = (): void => {
     applyAtmosphere(frame, atmosphere, left);
+    applyWound(frame, atmosphere, wound, { hurt, warm }, left);
     // Only a grading that takes colour away has anything to give back.
     const pale =
       frame.grading.enabled && atmosphere.saturation < 1 && !left.includes('fire-colour');
@@ -191,6 +251,32 @@ export function createFrame(
       chunks.set('volumetricFogLocalPS', withSoftBeams(chunks.get('volumetricFogLocalPS')));
     }
   };
-  set(off);
-  return set;
+  apply();
+  // The first frame is drawn with the blur of a wound, none of which shows. It is taken away on the
+  // next tick of the engine, outside the drawing of a frame.
+  app.once('postrender', () => {
+    app.once('update', () => {
+      warm = false;
+      apply();
+    });
+  });
+  return {
+    set: (next) => {
+      left = next;
+      apply();
+    },
+    wounded: (next) => {
+      hurt = next;
+      apply();
+    },
+    // The effect alone, not the frame: the frame would build its options anew.
+    focus: (depth) => {
+      const { dof } = frame;
+      if (!dof.enabled) return;
+      dof.focusDistance = depth;
+      dof.focusRange = wound.sharp;
+      dof.blurRadius = wound.blur;
+      dof.update();
+    },
+  };
 }

@@ -28,6 +28,7 @@ import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
+import { followWound } from './render/wound';
 import { attachWallFade, createWallFade, type Fadeable } from './render/wall-fade';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
@@ -230,9 +231,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   app.autoRender = !options.paused;
 
   fadeAsSimulated(gpu.device);
-  // Fire and specks would lie over what is measured.
+  // Fire, specks and a wound's blur and fan would lie over what is measured.
   const off: readonly Switch[] = options.calibration
-    ? [...options.off, 'flames', 'specks']
+    ? [...options.off, 'flames', 'specks', 'blur', 'blind']
     : options.off;
   const setLighting = (left: readonly Switch[]): void => {
     setUpLighting(app, atmosphere, {
@@ -246,7 +247,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const switches = createSwitches(off, (left) => {
     setLighting(left);
     characters.retune();
-    setFrame(left);
+    frame.set(left);
     redraw();
   });
 
@@ -287,8 +288,10 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({ app, camera, duel, view: limited, keys: window });
 
-  const setFrame = createFrame(app, camera.camera, atmosphere, off);
-  const sight = buildSight(app, duel, limited, characters, switches);
+  const { lostSight } = entry(FEEL, 'standard').view;
+  const frame = createFrame(app, camera.camera, atmosphere, off, lostSight);
+  const followHead = followWound(duel, player?.id, frame, view, switches.isOn);
+  const sight = buildSight(app, duel, limited, characters, switches, lostSight);
 
   let framesDrawn = 0;
   // Not 'frameend': the engine fires that on every tick, even when it draws nothing.
@@ -311,8 +314,11 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       return refusal;
     },
     retune: (kind) => {
-      if (kind === 'feel') feel.retune();
-      else if (kind === 'atmospheres') switches.apply();
+      if (kind === 'feel') {
+        feel.retune();
+        // The frame holds the numbers of a head wound.
+        switches.apply();
+      } else if (kind === 'atmospheres') switches.apply();
       else redraw();
     },
     switches,
@@ -330,6 +336,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     sight.draw(part);
     fadeWalls(part);
     followCamera(part);
+    // By where the camera now stands.
+    followHead(part);
     feel.draw(part);
     followHud(part);
     drawDebugTools(part);

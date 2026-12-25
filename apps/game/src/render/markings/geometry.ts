@@ -119,3 +119,38 @@ export function teethGeometry(shape: Shape, width: number): FlatGeometry {
   }
   return geometry;
 }
+
+/**
+ * The two parts of a sight cone of `full` degrees that one of `now` degrees lacks: from each edge of
+ * the narrower cone to the same edge of the wider, `from` so far out `to` so far, about +z. It comes
+ * beside the body and goes again far out. In metres.
+ */
+export function blindGeometry(
+  full: number,
+  now: number,
+  { from, to }: { readonly from: number; readonly to: number },
+): FlatGeometry {
+  const geometry = empty();
+  const length = to - from;
+  const distances = [from, from + 0.15 * length, from + 0.6 * length, to];
+  const alphas = [0, 1, 0.75, 0];
+  const wide = (full - now) / 2;
+  const pieces = Math.max(1, Math.ceil(wide / PIECE));
+  const across = pieces + 1;
+  for (const side of [-1, 1]) {
+    const first = geometry.alphas.length;
+    for (const [ring, far] of distances.entries()) {
+      for (let piece = 0; piece <= pieces; piece++) {
+        add(geometry, far, side * (now / 2 + (piece / pieces) * wide), alphas[ring] ?? 0);
+      }
+    }
+    for (let ring = 0; ring + 1 < distances.length; ring++) {
+      for (let piece = 0; piece < pieces; piece++) {
+        const a = first + ring * across + piece;
+        const b = a + across;
+        geometry.indices.push(a, b, b + 1, a, b + 1, a + 1);
+      }
+    }
+  }
+  return geometry;
+}

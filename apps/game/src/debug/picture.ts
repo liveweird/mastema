@@ -8,6 +8,10 @@ export const SWITCHES = [
   ...FRAME_SWITCHES,
   // The edges of the sight cone on the floor.
   'cone',
+  // The blur and the darker edge of the picture while the player's head is wounded.
+  'blur',
+  // The floor that shows where he is then blind, and the edges of his cone drawn in.
+  'blind',
   // The fading of what hides somebody.
   'fade',
   // The grain that hides the steps between dark shades.

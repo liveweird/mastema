@@ -1,8 +1,8 @@
-import type { Command, Sim } from '@mastema/sim';
+import { type Command, effectsOf, type Sim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
@@ -43,6 +43,34 @@ describe('what a character is read to be doing', () => {
 
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', own: true });
     expect(read(DUMMY, 1)).toMatchObject({ kind: 'free', own: false });
+  });
+
+  it('says that a poisoned player is poisoned, and never that an enemy is', () => {
+    const stab = entry(SKILLS, 'goblin-stab');
+    const cleave = entry(SKILLS, 'cleave');
+    const kept = [stab.gives, cleave.gives] as const;
+    // No rule poisons anyone yet: the arrows come with M3's slice 10. So a blow does, for this test.
+    const poison = [{ effect: 'poison', on: 'hit' }];
+    Object.assign(stab, { gives: poison });
+    Object.assign(cleave, { gives: poison });
+    try {
+      const duel = newDuel();
+      const read = createPosedReader(duel, always);
+      expect(read(WARRIOR, 1).poisoned).toBe(false);
+      // He cleaves the dummy, which strikes him back.
+      run(duel, 400, { kind: 'use', character: WARRIOR, skill: 'cleave' });
+      const poisoned = () => effectsOf(duel.sim, WARRIOR).length > 0;
+      for (let tick = 0; tick < 600 && !poisoned(); tick++) duel.tick();
+      run(duel, 1, { kind: 'use', character: WARRIOR, skill: 'cleave' });
+      run(duel, 30);
+
+      expect(effectsOf(duel.sim, DUMMY)).not.toEqual([]);
+      expect(read(WARRIOR, 1).poisoned).toBe(true);
+      expect(read(DUMMY, 1).poisoned).toBe(false);
+    } finally {
+      Object.assign(stab, { gives: kept[0] });
+      Object.assign(cleave, { gives: kept[1] });
+    }
   });
 
   it('tells how long the guard has been up, and whether it would parry', () => {

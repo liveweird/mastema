@@ -86,7 +86,7 @@
       "description": "How the player is shown what the Warrior sees, hears and remembers.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["fadeIn", "fadeOut", "lastSeen", "ring", "glow", "wallFade"],
+      "required": ["fadeIn", "fadeOut", "lastSeen", "ring", "glow", "wallFade", "lostSight"],
       "properties": {
         "fadeIn": {
           "description": "How long a body takes to appear when it is first seen, in seconds.",
@@ -155,6 +155,44 @@
               "type": "number",
               "minimum": 0,
               "maximum": 5
+            }
+          }
+        },
+        "lostSight": {
+          "description": "What shows while a wound narrows the Warrior's own sight. No rule reads it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["blur", "sharp", "darken", "fanReach", "fanOpacity"],
+          "properties": {
+            "blur": {
+              "description": "How far what is out of focus is blurred: the radius in pixels of a picture 540 pixels high.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "sharp": {
+              "description": "The depth about the Warrior, towards the camera and away, that stays sharp, in metres. The blur is full this far beyond it on either side.",
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 50
+            },
+            "darken": {
+              "description": "How much is added to the vignette of the room's atmosphere, from 0 to 1.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "fanReach": {
+              "description": "How far from the Warrior the fan on the floor goes where he is blind, in metres.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "fanOpacity": {
+              "description": "How strongly the fan darkens the floor, from 0 to 1.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
             }
           }
         }

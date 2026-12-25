@@ -1,5 +1,8 @@
 // Rooms for tests that move everyone themselves.
 import type { Room } from '@mastema/contracts';
+import { effectsOf } from '@mastema/sim';
+
+import type { Duel } from '../src/duel';
 
 /** The room with no brain at work in it: nobody does anything but what the test commands. */
 export function withoutBrains(room: Room): Room {
@@ -7,4 +10,36 @@ export function withoutBrains(room: Room): Room {
     ...room,
     spawns: room.spawns.map((spawn) => ({ ...spawn, control: 'player' })),
   };
+}
+
+/**
+ * The practice room with a brute in the dummy's place, 2 m before the Warrior, and no brain at
+ * work. Its Slam gives a head wound, as the Warrior's Overhead Smash does.
+ */
+export function withBrute(practice: Room): Room {
+  return withoutBrains({
+    ...practice,
+    spawns: practice.spawns.map((spawn) =>
+      spawn.control === 'player' ? spawn : { ...spawn, character: 'orc-brute' },
+    ),
+  });
+}
+
+/**
+ * One character strikes where the other stands until the other has this effect. The Warrior is 0 and
+ * the one before him 1.
+ */
+export function strikeUntil(duel: Duel, by: 0 | 1, skill: string, effect: string): void {
+  const on = by === 0 ? 1 : 0;
+  const found = () => effectsOf(duel.sim, on).some((active) => active.effect === effect);
+  for (let tick = 0; tick < 400 && !found(); tick++) {
+    const at = duel.sim.characters[on]?.position;
+    if (!at) throw new Error('There is nobody to strike');
+    duel.play([
+      { kind: 'aim', character: by, x: at.x, z: at.z },
+      { kind: 'use', character: by, skill },
+    ]);
+    duel.tick();
+  }
+  if (!found()) throw new Error(`The ${skill} never gave a ${effect}`);
 }

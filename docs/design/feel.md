@@ -6,7 +6,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 
 | Event | Hit pause, shake, flash | Sound |
 |---|---|---|
-| skill started | | the call of a goblin skill, else `windup` |
+| skill started | | the call of a goblin skill, `bandage` for the bandage, else `windup` |
 | hit | yes | `hit` |
 | blocked | no flash | `block` |
 | parried | no flash | `parry` |
@@ -15,12 +15,13 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | dodged | | `dodge` |
 | feinted | | `feint` |
 | refused | | `refused`, for the player only |
-| committed, staggered, noticed, ended | | none |
-| afflicted, relieved, hurt, interrupted, loosed, struck, took, called, fled, rallied, kindled, quenched, dropped | | none yet: no rule sends them |
+| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, else none |
+| committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
+| loosed, struck, took, called, fled, rallied, kindled, quenched, dropped | | none yet: no rule sends them |
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
-Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`.
+Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`. Whirlwind sounds `whirlwind` where another skill swings, once, as it begins to turn.
 
 ## Hit pause
 
