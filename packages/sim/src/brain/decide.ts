@@ -4,7 +4,7 @@
 import { cosDegrees, sinDegrees } from '../angles';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
-import type { Waypoint } from '../world-query';
+import type { SweepHit, Waypoint } from '../world-query';
 import {
   answeredMove,
   foil,
@@ -49,6 +49,8 @@ export interface Orders {
   dodge: boolean;
   /** Whether its hand takes what is in reach. */
   interact: boolean;
+  /** Whether it lets its torch fall. */
+  drop: boolean;
 }
 
 export function createOrders(): Orders {
@@ -61,11 +63,16 @@ export function createOrders(): Orders {
     use: '',
     dodge: false,
     interact: false,
+    drop: false,
   };
 }
 
 /** Where it stops short of a place it goes to, in metres. */
 const THERE = 0.1;
+/** A place in a fire counts as reached this near to the edge of the fire, in metres: over a cell. */
+const NEAR_FIRE = 0.4;
+// Scratch, made once so that a tick allocates nothing.
+const fire: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 /** How long it looks one way while it searches, in ticks, and how far it then turns, in degrees. */
 const LOOK_FOR = 45;
 const LOOK_ROUND = 100;
@@ -116,7 +123,14 @@ function makeFor(
   steer(view, mind, dx / near, dz / near, near, out.move);
 }
 
-/** Walks to a place that it does not see, or that `seen` says it does. Returns whether it is there. */
+/** How much of the straight way to a place it can go before a fire burns it. */
+const beforeFire = ({ paths, own }: View, place: Readonly<Waypoint>): number =>
+  paths?.untilFire(own.position, place, fire) ?? 1;
+
+/**
+ * Walks to a place that it does not see, or that `seen` says it does. Returns whether it is there, or
+ * as near as a fire lets it: or it would go round that fire until it gave up.
+ */
 function goTo(
   view: View,
   mind: Mind,
@@ -128,7 +142,9 @@ function goTo(
   const dx = place.x - position.x;
   const dz = place.z - position.z;
   const far = Math.sqrt(dx * dx + dz * dz);
-  if (far <= THERE) return true;
+  if (far <= THERE || (view.paths?.burnsAt(place) && far * beforeFire(view, place) <= NEAR_FIRE)) {
+    return true;
+  }
   makeFor(view, mind, place, seen, dx / far, dz / far, far, out);
   return false;
 }
@@ -174,7 +190,7 @@ function plan(view: View, mind: Mind, rng: Rng, option: 'block' | 'dodge'): void
   const waits = mind.parries && canParry(view);
   answer.kind = waits ? 'parry' : 'block';
   // Whether it was a parry it sees one reaction later. Till then it holds its guard.
-  if (waits) answer.until += tick - view.seenAt + 1;
+  if (waits) answer.until += tick - foe.seenAt + 1;
   if (waits) {
     answer.at = Math.max(tick, late, own.armedAt);
     return;
@@ -488,6 +504,8 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
 }
 
 function fight(view: View, mind: Mind, rng: Rng, out: Orders): void {
+  // The shield is worth more than the light now, and that burns on where it falls.
+  out.drop = view.own.torch && view.own.shield;
   noteRest(view, mind);
   if (hasToChoose(view, mind, rng)) choose(view, mind, rng);
   const stays = channels(view) && !breaksOff(view, mind);
@@ -513,6 +531,7 @@ function reset(out: Orders): void {
   out.use = '';
   out.dodge = false;
   out.interact = false;
+  out.drop = false;
 }
 
 /** Sees to its wounds while it is in touch with nobody. Returns whether it does. */

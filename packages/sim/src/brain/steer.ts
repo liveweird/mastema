@@ -1,5 +1,5 @@
 // How a brain finds its way without a path: straight at where it wants to go, and round what is in
-// the way: the walls, which it asks the world, and the bodies that it knows of.
+// the way: the walls, which it asks the world, the fires, and the bodies that it knows of.
 import { cosDegrees, sinDegrees } from '../angles';
 import type { SweepHit } from '../world-query';
 import type { Mind } from './mind';
@@ -26,6 +26,7 @@ export interface Way {
 // Scratch, made once so that a tick allocates nothing.
 const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+const flame: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const end: Way = { x: 0, z: 0 };
 const body = { radius: 0, height: 0 };
 
@@ -40,14 +41,19 @@ export function clearance(
   length: number,
   goal: Readonly<Way> | null = null,
 ): number {
-  const { own, world } = view;
+  const { own, world, paths } = view;
   body.radius = own.radius + CLEARANCE;
   body.height = own.height;
   to.x = own.position.x + x * length;
   to.y = own.position.y;
   to.z = own.position.z + z * length;
   const walls = world.sweep(body, own.position, to, hit) ? hit.fraction : 1;
-  return pastBodies(view, x, z, length, walls, hit, goal);
+  const fire = paths?.untilFire(own.position, to, flame) ?? 1;
+  if (fire < walls) {
+    hit.normalX = flame.normalX;
+    hit.normalZ = flame.normalZ;
+  }
+  return pastBodies(view, x, z, length, Math.min(walls, fire), hit, goal);
 }
 
 function tryTurns(

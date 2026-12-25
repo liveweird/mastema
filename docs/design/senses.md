@@ -23,6 +23,12 @@ A noise has a reach: standing 0 m, sneaking 2 m, walking 6 m, running 12 m, figh
 
 The distance is the straight one, through walls too. A later milestone measures it along open passages.
 
+A thrown torch is heard where it lands, for 8 m. One who hears it, and neither sees nor hears the thrower, takes it for him and notes him at that place.
+
+## Unexpected lights
+
+Everyone knows the lights that burn in their places from the start. Any other lit light is a surprise to whoever has a line to it within its `sight.flame`, on any side: a torch in an enemy's hand or on the floor, or a light that was dark. The senses note the tick and the place, and again once that light has moved by more than 1 m or has gone out and burns again. What one's own side carries or lights is no surprise. So far this is only kept: slice 14 of M3 makes characters suspicious of it (`senses/lights.ts`).
+
 ## What is kept
 
 Each character keeps this about each other:
@@ -51,6 +57,8 @@ A stage says how one character stands towards one other. What it then does (turn
 ## Reaction
 
 A brain does not read the present. It reads what its senses showed one reaction ago: 12 ticks for the goblin. That covers the stage and the memory as well as what is seen, so nothing that happens can change what a brain does any sooner. The senses keep a copy of each of those ticks.
+
+**In poor light it reads later still.** From light level 0.5 up nothing is late. Below it the delay grows evenly, up to the character's `readsLate` at level 0. It goes by the light on the one who is seen, and only while he is seen: a noise is as clear in the dark. When the light changes, a brain may read one tick twice or skip some, but it never goes back in time.
 
 ## What the player is shown
 

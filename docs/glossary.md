@@ -107,6 +107,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Shot** | The use of a skill that looses an arrow. |
+| **Fire** | A lit light that burns whoever stands in it. Only the pyre is one. |
+| **Work of the hand** | What `interact` does: to pick up, to light or to put out. |
+| **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
+| **To read late** | Of a brain: to learn later than its reaction what it sees in poor light. |
 | **At rest** | Of an arrow: stuck in stone or lying on the floor, so that it can be picked up. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |

@@ -3,6 +3,7 @@
 // while it works is in channel.ts. docs/design/combat.md says the same in words.
 import type { Skill } from '@mastema/contracts';
 
+import { letFall, throwTorch, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { give, isTreatable } from '../effects';
 import { arrowsOf } from '../projectiles';
@@ -14,7 +15,7 @@ import { expire, forget } from './buffer';
 import { createHeld, type Held, hold, stepChannel } from './channel';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
 import { spend } from './energy';
-import { bend, takeUp, withinReach } from './hand';
+import { beginWork, createHand, finishWork, type HandState, leavesOff, needsTorch } from './hand';
 import {
   createGuard,
   type GuardState,
@@ -26,20 +27,29 @@ import {
   stepGuard,
 } from './guard';
 
-/** What stands in an event for the skill where a hand's work was refused. */
-const HAND = 'interact';
+/** The guard, where a skill is asked about by its id. */
+const GUARD = 'guard';
 
 export type AttackPhase = Exclude<Phase, 'none'>;
 
 /** Why a skill, a feint, a dodge or a hand's work was not done. */
 export type Refusal =
-  'unknown' | 'cooldown' | 'energy' | 'target' | 'held' | 'supplies' | 'unhurt' | 'nothing';
+  | 'unknown'
+  | 'cooldown'
+  | 'energy'
+  | 'target'
+  | 'held'
+  | 'supplies'
+  | 'unhurt'
+  | 'nothing'
+  /** The torch is in the hand that the shield needs. */
+  | 'hands';
 
 /** What one character's fighting has got to. Plain data, for the hash walks it. */
 export interface Fighter {
   health: number;
-  /** The id of the one that took the last of its health; -1 while it has some. */
-  felledBy: number;
+  /** The id of the one that took the last of its health; `null` for nobody, or while it has some. */
+  felledBy: number | null;
   energy: number;
   /** The tick on which it last spent energy. */
   spentAt: number;
@@ -76,8 +86,8 @@ export interface Fighter {
   readonly guard: GuardState;
   readonly dodge: DodgeState;
   readonly held: Held;
-  /** What its hand reaches for, as the arrow's place in the run; or -1. */
-  taking: number;
+  /** What its hand is at. */
+  readonly hand: HandState;
   /** What is left of its bandages. Its arrows are among those of the run. */
   readonly supplies: { bandages: number };
 }
@@ -85,7 +95,7 @@ export interface Fighter {
 export function createFighter({ stats, skills }: SimCharacter): Fighter {
   return {
     health: stats.health,
-    felledBy: -1,
+    felledBy: null,
     energy: stats.energy,
     spentAt: 0,
     action: 'free',
@@ -103,7 +113,7 @@ export function createFighter({ stats, skills }: SimCharacter): Fighter {
     guard: createGuard(),
     dodge: createDodge(),
     held: createHeld(),
-    taking: -1,
+    hand: createHand(),
     supplies: { bandages: stats.supplies.bandages },
   };
 }
@@ -129,7 +139,9 @@ export function release(fighter: Fighter): void {
   fighter.skill = -1;
   fighter.target = -1;
   fighter.area = null;
-  fighter.taking = -1;
+  fighter.hand.work = 'none';
+  fighter.hand.thing = -1;
+  fighter.hand.noise = 0;
 }
 
 /**
@@ -180,6 +192,7 @@ function hindrance(
     return 'supplies';
   }
   if (skill.treats && !isTreatable(sim, rules, character.id)) return 'unhurt';
+  if (skill.needsShield && torchOf(sim, character.id)) return 'hands';
   if (fighter.energy < skill.energy) return 'energy';
   if (skill.aim.kind === 'target' && targetOf(sim, character, rules) < 0) return 'target';
   return null;
@@ -192,20 +205,24 @@ function dodgeHindrance({ stats, canDodge }: SimCharacter, fighter: Fighter): Re
 }
 
 /**
- * Why a character would be refused a skill, or with `null` a dodge, asked for on the next tick, or
- * `null`. For the skill row of the picture: it is what `step` itself asks. It does not say whether
+ * Why a character would be refused a skill, `guard`, or with `null` a dodge, asked for on the next
+ * tick, or `null`. For the skill row of the picture: it is what `step` itself asks. It does not say whether
  * the character is free.
  */
 export function refusalOf(sim: Sim, character: number, skill: string | null): Refusal | null {
   const running = sim as RunningSim;
   const who = ofCharacter(running.characters, character);
   if (skill === null) return dodgeHindrance(who, ofCharacter(running.combat, character));
+  if (skill === GUARD) return torchOf(running, character) ? 'hands' : null;
   // A simulation with characters has rules.
   const rules = running.rules as SimRules;
   return hindrance(running, who, rules, placeAmongSkills(who, skill), running.tick + 1);
 }
 
-/** Tells that a skill, or with `null` a dodge, was not done; `HAND` stands for a hand's work. */
+/**
+ * Tells that a skill, or with `null` a dodge, was not done. `interact`, `drop`, `throw` and `guard`
+ * stand for what is no skill.
+ */
 function refuse(
   sim: RunningSim,
   character: RunningCharacter,
@@ -358,6 +375,7 @@ export function stagger(
   release(fighter);
   fighter.action = 'stagger';
   fighter.until = end;
+  if (ticks >= secondsToTicks(rules.combat.torch.letGoStagger)) letFall(sim, character, rules);
   sim.events.push({
     kind: 'staggered',
     character: character.id,
@@ -380,28 +398,23 @@ function giveOnUse(
   }
 }
 
-/** Picks up what lies within its reach, or says that there is nothing. */
+/** Sets its hand to what lies or burns within its reach, or says that there is nothing. */
 function reach(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   fighter: Fighter,
 ): void {
-  const place = withinReach(sim, character, rules);
-  if (place < 0) {
-    refuse(sim, character, HAND, 'nothing');
-    return;
-  }
-  lowerGuard(fighter.guard, sim.tick, rules);
-  bend(sim, rules, fighter, place);
+  if (beginWork(sim, character, rules, fighter)) lowerGuard(fighter.guard, sim.tick, rules);
+  else refuse(sim, character, 'interact', 'nothing');
 }
 
 /** Whether it is in an attack that can still be dropped. */
 const windingUp = ({ action, committed }: Fighter): boolean => action === 'attack' && !committed;
 
 /**
- * What the commands of this tick, and those still waiting, make of a living character: a dodge, a
- * feint, a skill or a hand's work and its guard, in this order. A dodge goes before the guard can
+ * What the commands of this tick, and those still waiting, make of a living character: it lets go of
+ * its torch, then a dodge, a feint, a skill, a hand's work or a throw, and its guard, in this order. A dodge goes before the guard can
  * feint, for it drops a windup, or what a hand is at, at its own price. Only a windup that was
  * running before this tick can be feinted. And a skill goes before the guard is raised.
  */
@@ -416,6 +429,11 @@ function act(
   const { tick } = sim;
   const press = pressed(guard, intent.guard);
   expire(intent, tick, rules);
+  if (intent.drops) {
+    intent.drops = false;
+    if (!letFall(sim, character, rules)) refuse(sim, character, 'drop', 'nothing');
+    else if (needsTorch(fighter)) release(fighter);
+  }
   if (
     intent.request === 'dodge' &&
     !locked(guard, tick, rules) &&
@@ -426,6 +444,7 @@ function act(
   }
   if (press) {
     if (windingUp(fighter)) feint(sim, character, rules, fighter);
+    else if (torchOf(sim, character.id)) refuse(sim, character, GUARD, 'hands');
     else keepPress(guard, tick, rules);
   }
   if (intent.request === 'use' && fighter.action === 'free' && !locked(guard, tick, rules)) {
@@ -436,7 +455,11 @@ function act(
     reach(sim, character, rules, fighter);
     forget(intent);
   }
-  stepGuard(guard, fighter.action === 'free', tick, rules);
+  if (intent.request === 'throw' && fighter.action === 'free') {
+    if (!throwTorch(sim, character, rules)) refuse(sim, character, 'throw', 'nothing');
+    forget(intent);
+  }
+  stepGuard(guard, fighter.action === 'free' && !torchOf(sim, character.id), tick, rules);
 }
 
 /** Whether it fights so that it is heard: with a skill that harms, until its recovery. */
@@ -450,11 +473,12 @@ function isLoud(character: RunningCharacter, fighter: Fighter, tick: number): bo
 export function stepActions(sim: RunningSim): void {
   const { rules, tick } = sim;
   if (!rules) return;
-  takeUp(sim);
+  finishWork(sim);
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);
     if (fighter.action !== 'free' && tick >= fighter.until) release(fighter);
+    if (leavesOff(fighter, character)) release(fighter);
     if (fighter.action === 'attack' && !fighter.committed && tick >= fighter.commitsAt) {
       commit(sim, character, fighter);
     }
@@ -466,6 +490,7 @@ export function stepActions(sim: RunningSim): void {
       stepChannel(sim, character, rules, fighter, skill, dodges);
     }
     act(sim, character, rules, fighter);
+    character.noise = Math.max(character.noise, fighter.hand.noise);
     if (isLoud(character, fighter, tick)) {
       character.noise = Math.max(character.noise, rules.senses.noise.fighting);
     }

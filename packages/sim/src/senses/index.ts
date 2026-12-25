@@ -1,7 +1,7 @@
 // What each character notices of the others: the same rules for all, the Warrior too. Only contact,
 // by sight, by hearing or by a hit, puts anything about another into what an observer keeps.
 import { ofCharacter, type SimCharacter } from '../characters';
-import type { RunningSim, Sim, SimRules } from '../sim';
+import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import type { Point } from '../world-query';
 import {
@@ -13,8 +13,9 @@ import {
   type RunningAwareness,
   type StageTimes,
 } from './awareness';
-import { hears } from './hearing';
-import { sees, writeDoing } from './sight';
+import { hears, soundDistance } from './hearing';
+import { createNoted, type NotedLight, noteLights } from './lights';
+import { levelOn, sees, UNASKED, writeDoing } from './sight';
 
 export { seesArrow, seesPlace } from './places';
 
@@ -38,12 +39,18 @@ type Records = readonly (RunningAwareness | null)[];
 export interface Senses {
   /** How late its brain learns of things, in ticks. */
   readonly reaction: number;
+  /** For each other, how much later still it reads him now, for the poor light on him, in ticks. */
+  readonly late: number[];
+  /** For each other, the tick up to which it has read him: it never goes back. */
+  readonly read: number[];
+  /** What it keeps of each light. */
+  readonly lights: NotedLight[];
   /** Where it was put: where it goes back to when it gives up. */
   readonly post: Point;
   readonly now: Records;
   /**
-   * Copies of `now` as it was at the end of each of the last `reaction + 1` ticks, each at its tick
-   * modulo the length.
+   * Copies of `now` as it was at the end of each of the last ticks, as many as it ever reads back and
+   * one more, each at its tick modulo the length.
    */
   readonly ring: readonly Records[];
 }
@@ -52,7 +59,14 @@ export interface Senses {
 const reactionOf = ({ personality }: SimCharacter): number =>
   personality.brain === 'utility' ? secondsToTicks(personality.reaction) : 0;
 
-export function createSenses(characters: readonly SimCharacter[]): Senses[] {
+/** How much later than that it reads one who stands in the dark, in ticks. */
+const latestOf = ({ personality, stats }: SimCharacter): number =>
+  personality.brain === 'utility' ? secondsToTicks(stats.sight.readsLate) : 0;
+
+export function createSenses(
+  characters: readonly SimCharacter[],
+  lights: readonly RunningLight[] = [],
+): Senses[] {
   return characters.map((observer) => {
     const records = (): Records =>
       characters.map((other) => (other === observer ? null : createAwareness()));
@@ -60,9 +74,12 @@ export function createSenses(characters: readonly SimCharacter[]): Senses[] {
     const { x, y, z } = observer.position;
     return {
       reaction,
+      late: characters.map(() => 0),
+      read: characters.map(() => 0),
+      lights: createNoted(lights),
       post: { x, y, z },
       now: records(),
-      ring: Array.from({ length: reaction + 1 }, records),
+      ring: Array.from({ length: reaction + latestOf(observer) + 1 }, records),
     };
   });
 }
@@ -76,6 +93,20 @@ function atPost({ position, stats }: SimCharacter, post: Point): boolean {
 
 function tell(sim: RunningSim, observer: number, other: number, known: Awareness): void {
   sim.events.push({ kind: 'noticed', character: observer, other, stage: known.stage });
+}
+
+/** The light that one other threw and that the observer hears come down on this tick, or `null`. */
+function thudOf(
+  { lights, rules, tick, world }: RunningSim,
+  { position, stats }: SimCharacter,
+  other: number,
+): RunningLight | null {
+  const reach = (rules?.combat.torch.throw.noise ?? 0) * stats.hearing;
+  for (const light of lights) {
+    if (light.landedAt !== tick || light.lastCarrier !== other) continue;
+    if (soundDistance(world, light.position, position) <= reach) return light;
+  }
+  return null;
 }
 
 /** What the observer sees and hears of one other on this tick, and where that leaves its stage. */
@@ -93,6 +124,12 @@ function look(
     // A hit of this tick stays known as one: whoever lands it is nearly always heard as well.
     const hit = known.sense === 'hit' && known.tick === sim.tick;
     remember(known, other.position, sim.tick, hit ? 'hit' : known.seen ? 'sight' : 'hearing');
+  }
+  // What a torch that he threw makes heard is heard where it fell. That is how one is led astray.
+  const thud = living && !known.seen && !known.heard ? thudOf(sim, observer, other.id) : null;
+  if (thud) {
+    known.heard = true;
+    remember(known, thud.position, sim.tick, 'hearing');
   }
   if (known.seen) {
     known.facing.x = other.facing.x;
@@ -116,21 +153,37 @@ function writeTimes({ senses }: SimRules): StageTimes {
   return times;
 }
 
+/** How much later than its reaction one is read who is seen at this light level, in ticks. */
+const lateBy = (latest: number, level: number, fullFrom: number): number =>
+  level >= fullFrom ? 0 : Math.round(latest * (1 - level / fullFrom));
+
+/** The tick as of which a brain knows of one other, when it asks on the tick `tick`. */
+const readable = ({ reaction, late, read }: Senses, other: number, tick: number): number =>
+  Math.max(read[other] ?? 0, tick - reaction - (late[other] ?? 0));
+
 /** The senses, after the hits of the tick. */
 export function stepSenses(sim: RunningSim): void {
   const { rules, characters } = sim;
   // Only a simulation with characters needs rules.
   if (!rules) return;
   const stageTimes = writeTimes(rules);
+  sim.levels.fill(UNASKED);
   let id = 0;
-  for (const { post, now, ring } of sim.senses) {
+  for (const senses of sim.senses) {
+    const { post, now, ring, lights, late, read } = senses;
     const observer = ofCharacter(characters, id);
     const slot = ring[sim.tick % ring.length];
+    const latest = latestOf(observer);
+    if (!observer.dead) noteLights(sim, observer, lights);
     for (const other of characters) {
       const known = now[other.id];
       const kept = slot?.[other.id];
       if (!known || !kept) continue;
+      // What its brain has read on this tick, it does not read again as it was before.
+      read[other.id] = readable(senses, other.id, sim.tick);
       look(sim, observer, other, known);
+      const poor = known.seen && latest > 0;
+      late[other.id] = poor ? lateBy(latest, levelOn(sim, other), rules.senses.readsFullFrom) : 0;
       if (!observer.dead && advanceStage(known, sim.tick, atPost(observer, post), stageTimes)) {
         tell(sim, id, other.id, known);
       }
@@ -176,7 +229,8 @@ function kept(records: Records | undefined, observer: number, other: number): Ru
 }
 
 /**
- * What `observer` knew of `other` its reaction ago: all that a brain may read. It is a copy, written
+ * What `observer` knew of `other` its reaction ago, and in poor light a little longer ago: all that a
+ * brain may read. It is a copy, written
  * into `out`. The ring writes over its own record on the next tick, so a brain that kept that would
  * see the present.
  */
@@ -186,11 +240,20 @@ export function recall(
   other: number,
   out: RunningAwareness = createAwareness(),
 ): Awareness {
-  const { reaction, ring } = ofCharacter((sim as RunningSim).senses, observer);
+  const { ring } = ofCharacter((sim as RunningSim).senses, observer);
   // Before there is that much past, slot 0 still holds what it started with.
-  const tick = Math.max(0, sim.tick - reaction);
+  const tick = recalledAt(sim, observer, other);
   copyAwareness(kept(ring[tick % ring.length], observer, other), out);
   return out;
+}
+
+/**
+ * The tick as of which `recall` tells `observer` of `other`. What was written at the end of a tick can
+ * be read on the next at the soonest.
+ */
+export function recalledAt(sim: Sim, observer: number, other: number): number {
+  const senses = ofCharacter((sim as RunningSim).senses, observer);
+  return Math.max(0, Math.min(sim.tick - 1, readable(senses, other, sim.tick)));
 }
 
 /** What the senses keep about a character now, as a copy, for the debug hook. */
@@ -203,8 +266,10 @@ export function describeSenses(
   post: Point;
   /** By the id of the other; `null` for the character itself. */
   others: (Awareness | null)[];
+  /** By the place of the light. */
+  lights: Readonly<NotedLight>[];
 } {
-  const { reaction, post, now } = ofCharacter((sim as RunningSim).senses, character);
+  const { reaction, post, now, lights } = ofCharacter((sim as RunningSim).senses, character);
   return {
     noticed: [...now.keys()].filter((other) => hasNoticed(sim, character, other)),
     reaction,
@@ -212,5 +277,6 @@ export function describeSenses(
     others: now.map(
       (known) => known && { ...known, place: { ...known.place }, facing: { ...known.facing } },
     ),
+    lights: lights.map((light) => ({ ...light })),
   };
 }

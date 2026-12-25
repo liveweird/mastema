@@ -8,7 +8,7 @@ import { seesAt } from './sight';
 /** Whether `observer`, an id, sees a thing at this point now. The dead see nothing. */
 export function seesPlace(sim: Sim, observer: number, point: Point): boolean {
   const who = ofCharacter(sim.characters, observer);
-  return !who.dead && seesAt(sim, who, point, 0);
+  return !who.dead && seesAt(sim as RunningSim, who, point, 0);
 }
 
 /**

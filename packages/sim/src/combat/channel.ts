@@ -37,7 +37,7 @@ export function hold(held: Held, { move, guard }: Intent): void {
 }
 
 /** Whether it wants to walk or to guard anew. What it has let go of counts as new the next time. */
-function wantsAnew(held: Held, { move, guard }: Intent): boolean {
+export function wantsAnew(held: Held, { move, guard }: Intent): boolean {
   if (move.x === 0 && move.z === 0) {
     held.x = 0;
     held.z = 0;

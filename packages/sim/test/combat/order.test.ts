@@ -141,7 +141,7 @@ function watch(
       const { position, facing, dead } = sim.characters[id] ?? {};
       const struck = fighter.struck.map((other) => listed[other]).sort();
       const target = listed[fighter.target] ?? -1;
-      const felledBy = listed[fighter.felledBy] ?? -1;
+      const felledBy = listed[fighter.felledBy ?? -1] ?? -1;
       return { ...fighter, struck, target, felledBy, position, facing, dead };
     });
     seen.push(JSON.stringify([state, sim.events.map((event) => told(event, listed)).sort()]));

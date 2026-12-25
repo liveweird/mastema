@@ -37,6 +37,8 @@ function spy(answer: (to: Waypoint, out: Waypoint[]) => number = round) {
   let tick = 0;
   const paths: PathQuery = {
     holds: () => true,
+    untilFire: () => 1,
+    burnsAt: () => false,
     route: (_radius, _from, to, out) => {
       asked.push({ tick, x: to.x, z: to.z });
       return answer(to, out);
@@ -95,6 +97,14 @@ describe('when it asks for a way', () => {
     const { paths, asked, at } = spy();
 
     going(standing(WALL, paths), EVERY, still(6, 0), { seen: true, at });
+
+    expect(asked).toHaveLength(1);
+  });
+
+  it('asks when a fire is in the straight way, though it sees the place', () => {
+    const { paths, asked } = spy();
+
+    going(standing([], { ...paths, untilFire: () => 0.5 }), EVERY, still(6, 0), { seen: true });
 
     expect(asked).toHaveLength(1);
   });
@@ -370,7 +380,15 @@ describe('one who walks to what it heard', () => {
   });
 
   it.each([
-    ['paths that know no way', (): PathQuery => ({ holds: () => true, route: () => 0 })],
+    [
+      'paths that know no way',
+      (): PathQuery => ({
+        holds: () => true,
+        route: () => 0,
+        untilFire: () => 1,
+        burnsAt: () => false,
+      }),
+    ],
     [
       'paths that do not hold its radius',
       (): PathQuery => createPaths(new FakeWorld(CUP), CUP, [BRUTE]),

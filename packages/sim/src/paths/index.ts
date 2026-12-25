@@ -12,7 +12,19 @@ import {
   type Waypoint,
   WAYPOINTS,
 } from '../world-query';
-import { CELL, frameOf, freeCells, MARGIN, middleOf, partsOf, pocketsOf, sizesOf } from './grid';
+import type { Fire } from '../fires';
+import {
+  burnsOn,
+  CELL,
+  frameOf,
+  freeCells,
+  MARGIN,
+  middleOf,
+  partsOf,
+  pocketsOf,
+  sizesOf,
+  untilFire,
+} from './grid';
 import { createSearch } from './search';
 
 /** How many cells to each side of a place are looked at for one that it leads to straight. */
@@ -44,15 +56,16 @@ interface End {
 }
 
 /**
- * The ways through a world of these boxes, for bodies of these radii. `world` sweeps through the
- * same boxes.
+ * The ways through a world of these boxes, for bodies of these radii, round the fires. `world` sweeps
+ * through the same boxes.
  */
 export function createPaths(
   world: Pick<IWorldQuery, 'sweep'>,
   boxes: readonly Box[],
   bodies: readonly Body[],
+  fires: readonly Fire[] = [],
 ): PathQuery {
-  const frame = frameOf(boxes, bodies);
+  const frame = frameOf(boxes, bodies, fires);
   const { originX, originZ, columns, rows } = frame;
   const search = createSearch(columns, rows);
 
@@ -76,6 +89,10 @@ export function createPaths(
     return !world.sweep(body, start, goal, hit);
   };
 
+  /** Whether a way may go straight between the two places: nothing stops the body, or burns it. */
+  const open = (body: Body, x: number, z: number, toX: number, toZ: number): boolean =>
+    !burnsOn(fires, x, z, toX, toZ) && clear(body, x, z, toX, toZ);
+
   const column = (cell: number): number => middleOf(originX, cell % columns);
   const row = (cell: number): number => middleOf(originZ, (cell - (cell % columns)) / columns);
 
@@ -84,7 +101,7 @@ export function createPaths(
     const height = Math.max(
       ...bodies.filter((body) => body.radius === radius).map((body) => body.height),
     );
-    const free = freeCells(frame, boxes, { radius, height });
+    const free = freeCells(frame, boxes, { radius, height }, fires);
     const parts = partsOf(frame, free);
     const sizes = sizesOf(parts);
     const grown = { radius: radius + CLEARANCE, height };
@@ -127,7 +144,7 @@ export function createPaths(
 
   /**
    * Writes into `end` the nearest free cell that the place leads straight to, of the given part. A
-   * place where the body cannot stand gets the nearest free cell of all but the pockets, when any
+   * place where the body cannot stand, or would burn, gets the nearest free cell of all but the pockets, when any
    * part will do. Returns false when there is neither.
    */
   const meet = (on: Grid, at: Point, end: End, of: number): boolean => {
@@ -146,9 +163,10 @@ export function createPaths(
         offer(down * columns + across, true);
       }
     }
-    end.joined = met >= 0;
+    // Nothing leads into a fire, though it may be left straight.
+    end.joined = met >= 0 && !burnsOn(fires, at.x, at.z, at.x, at.z);
     // Never of one part only: with nothing to lead there, that could be beyond a wall.
-    if (!end.joined && of === ANY && !clear(on.grown, at.x, at.z, at.x, at.z)) {
+    if (!end.joined && of === ANY && !open(on.grown, at.x, at.z, at.x, at.z)) {
       for (let cell = 0; cell < on.free.length; cell += 1) offer(cell, false);
     }
     end.cell = met;
@@ -187,7 +205,7 @@ export function createPaths(
     for (let next = 2; next < length; next += 1) {
       const fromX = lineX[kept - 1] ?? 0;
       const fromZ = lineZ[kept - 1] ?? 0;
-      if (clear(roomy, fromX, fromZ, lineX[next] ?? 0, lineZ[next] ?? 0)) continue;
+      if (open(roomy, fromX, fromZ, lineX[next] ?? 0, lineZ[next] ?? 0)) continue;
       lineX[kept] = lineX[next - 1] ?? 0;
       lineZ[kept] = lineZ[next - 1] ?? 0;
       kept += 1;
@@ -228,12 +246,14 @@ export function createPaths(
   };
 
   return {
+    untilFire: (from, to, hit) => untilFire(fires, from, to, hit),
+    burnsAt: ({ x, z }) => burnsOn(fires, x, z, x, z),
     holds: (radius: number): boolean => gridOfRadius(radius) !== undefined,
     route(radius: number, from: Point, to: Point, out: Waypoint[]): number {
       const on = gridFor(radius);
       // The straight way, and one who is there already.
       const there = from.x === to.x && from.z === to.z;
-      if (there || clear(on.roomy, from.x, from.z, to.x, to.z)) {
+      if (there || open(on.roomy, from.x, from.z, to.x, to.z)) {
         write(out, 0, to.x, to.z);
         return 1;
       }

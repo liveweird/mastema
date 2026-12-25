@@ -98,8 +98,8 @@ export function friendInLine(view: View): boolean {
 
 /** Whether a shot that it knows to be committed goes past it: its archer no longer turns. */
 export function goesPast(
-  { own, seenAt }: View,
-  { known }: Other,
+  { own }: View,
+  { known, seenAt }: Other,
   move: Move,
   since: number,
 ): boolean {

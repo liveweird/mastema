@@ -12,8 +12,7 @@ import type { Point } from './world-query';
  * A blow ends in one of `hit`, `blocked`, `parried` and `guardBroken`, or in none when it passes
  * through a dodge. `dodged` says that a dodge began.
  *
- * Of the kinds from `afflicted` on, those from `called` to `dropped` have no rules yet and are not
- * sent.
+ * `called`, `fled` and `rallied` have no rules yet and are not sent.
  */
 export type SimEvent =
   | {
@@ -58,11 +57,17 @@ export type SimEvent =
       readonly ticks: number;
       readonly at: Point;
     }
-  | { readonly kind: 'died'; readonly character: number; readonly by: number; readonly at: Point }
+  | {
+      readonly kind: 'died';
+      readonly character: number;
+      /** `null` where nobody gave what killed it, as with a fire. */
+      readonly by: number | null;
+      readonly at: Point;
+    }
   | {
       readonly kind: 'refused';
       readonly character: number;
-      /** `null` for a dodge, and `interact` for a hand's work. */
+      /** `null` for a dodge; `interact`, `drop`, `throw` and `guard` for what is no skill either. */
       readonly skill: string | null;
       readonly reason: Refusal;
       readonly at: Point;

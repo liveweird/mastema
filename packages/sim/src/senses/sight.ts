@@ -7,7 +7,7 @@ import { cosDegrees } from '../angles';
 import type { SimCharacter } from '../characters';
 import { type Action, actionOf } from '../combat/actions';
 import { lightLevelAt } from '../light';
-import type { RunningSim, Sim } from '../sim';
+import type { RunningSim } from '../sim';
 import type { Point } from '../world-query';
 import type { Doing } from './awareness';
 
@@ -30,16 +30,37 @@ function inCone({ facing, stats }: SimCharacter, x: number, z: number): boolean 
 }
 
 /** Whether `observer` sees `other`: the middle of its body. */
-export function sees(sim: Sim, observer: SimCharacter, other: SimCharacter): boolean {
-  return seesAt(sim, observer, other.position, other.stats.height / 2);
+export function sees(sim: RunningSim, observer: SimCharacter, other: SimCharacter): boolean {
+  return seesAt(sim, observer, other.position, other.stats.height / 2, other);
+}
+
+/** In `sim.levels`, for one whose light nobody has asked for on this tick. */
+export const UNASKED = -1;
+
+/** The light level on the middle of a body. It costs a ray for each lamp, so once a tick is enough. */
+export function levelOn(sim: RunningSim, { id, position, stats }: SimCharacter): number {
+  const known = sim.levels[id] ?? UNASKED;
+  if (known !== UNASKED) return known;
+  middle.x = position.x;
+  middle.y = position.y + stats.height / 2;
+  middle.z = position.z;
+  const level = lightLevelAt(sim, middle);
+  sim.levels[id] = level;
+  return level;
 }
 
 /**
  * Whether `observer` sees what is `height` above `place`. A ray costs far more than the rest, so the
  * cheap questions come first: too far, out of the cone, one line of sight, and only then the light, a
- * ray for each lamp.
+ * ray for each lamp. `body` is whose middle that is, if it is one.
  */
-export function seesAt(sim: Sim, observer: SimCharacter, place: Point, height: number): boolean {
+export function seesAt(
+  sim: RunningSim,
+  observer: SimCharacter,
+  place: Point,
+  height: number,
+  body: SimCharacter | null = null,
+): boolean {
   const { sight, eyeHeight } = observer.stats;
   const x = place.x - observer.position.x;
   const y = place.y - observer.position.y;
@@ -58,7 +79,7 @@ export function seesAt(sim: Sim, observer: SimCharacter, place: Point, height: n
 
   // So near that no light is needed.
   if (far <= Math.max(sight.around, Math.min(sight.lit, sight.dark))) return true;
-  return far <= sightRange(sight, lightLevelAt(sim, middle));
+  return far <= sightRange(sight, body ? levelOn(sim, body) : lightLevelAt(sim, middle));
 }
 
 const doing: Action = { kind: 'free', phase: null, skill: null };

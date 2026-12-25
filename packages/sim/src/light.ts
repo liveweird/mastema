@@ -17,6 +17,8 @@ export interface SimLight {
   readonly brightness: number;
   /** The id of the character that carries it, and moves it; `null` for a light that stays. */
   readonly carriedBy: number | null;
+  /** The id of the one that carries it or carried it last; `null` for a light with a place of its own. */
+  readonly lastCarrier: number | null;
   /** `null` for a light that gives light on every side. */
   readonly cone: Cone | null;
 }

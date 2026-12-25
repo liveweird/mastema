@@ -291,9 +291,10 @@ function circle(view: View, threat: Move | null): void {
 function canWalkOut(view: View, theirs: Move): boolean {
   // An attack of its own, or a stagger, holds it where it is.
   if (view.own.action !== 'free') return false;
-  const { distance } = view.blow;
+  const { distance, foe } = view.blow;
   const strikes = landsOn(view.blow);
-  return dangerOf(view, theirs, strikes) - distance < view.own.walk * (strikes - view.tick);
+  const danger = dangerOf(view, foe?.seenAt ?? view.seenAt, theirs, strikes);
+  return danger - distance < view.own.walk * (strikes - view.tick);
 }
 
 function retreat(view: View, mind: Mind, threat: Move | null): void {

@@ -1,7 +1,8 @@
 // The floor as cells, and which of them a body of one size can stand in (ADR 0008). The grid is
 // worked out from the boxes of the setup, so it is no state of a run.
 import { level } from '../sweep';
-import type { Body, Box } from '../world-query';
+import type { Fire } from '../fires';
+import type { Body, Box, SweepHit, Waypoint } from '../world-query';
 
 /** The side of a cell, in metres. A power of 2, so that the middle of every cell is exact. */
 export const CELL = 0.25;
@@ -19,11 +20,15 @@ export interface Frame {
 const FLOOR = { x: 0, y: 0, z: 0 };
 
 /**
- * The cells that hold every box in the way of any of the bodies, with a ring of free cells around
+ * The cells that hold every fire and every box in the way of any of the bodies, with a ring of free cells around
  * them. So a way round the outermost box lies in the grid too. With nothing in the way there is no
  * cell: every way is straight.
  */
-export function frameOf(boxes: readonly Box[], bodies: readonly Body[]): Frame {
+export function frameOf(
+  boxes: readonly Box[],
+  bodies: readonly Body[],
+  fires: readonly Fire[] = [],
+): Frame {
   let minX = Infinity;
   let minZ = Infinity;
   let maxX = -Infinity;
@@ -36,7 +41,13 @@ export function frameOf(boxes: readonly Box[], bodies: readonly Body[]): Frame {
     maxX = Math.max(maxX, centre.x + size.x / 2);
     maxZ = Math.max(maxZ, centre.z + size.z / 2);
   }
-  if (minX > maxX) return { originX: 0, originZ: 0, columns: 0, rows: 0 };
+  for (const { x, z, radius } of fires) {
+    minX = Math.min(minX, x - radius);
+    minZ = Math.min(minZ, z - radius);
+    maxX = Math.max(maxX, x + radius);
+    maxZ = Math.max(maxZ, z + radius);
+  }
+  if (minX > maxX || bodies.length === 0) return { originX: 0, originZ: 0, columns: 0, rows: 0 };
   const around = Math.max(...bodies.map(({ radius }) => radius)) + MARGIN + CELL;
   const originX = Math.floor((minX - around) / CELL) * CELL;
   const originZ = Math.floor((minZ - around) / CELL) * CELL;
@@ -53,9 +64,14 @@ export const middleOf = (origin: number, index: number): number => origin + (ind
 
 /**
  * One byte for each cell: 1 where the body can stand, which is where no box in its way comes nearer
- * to the middle of the cell than its radius and `MARGIN`.
+ * to the middle of the cell than its radius and `MARGIN`, and no fire burns it.
  */
-export function freeCells(frame: Frame, boxes: readonly Box[], body: Body): Uint8Array {
+export function freeCells(
+  frame: Frame,
+  boxes: readonly Box[],
+  body: Body,
+  fires: readonly Fire[] = [],
+): Uint8Array {
   const { originX, originZ, columns, rows } = frame;
   const free = new Uint8Array(columns * rows).fill(1);
   const reach = body.radius + MARGIN;
@@ -80,6 +96,65 @@ export function freeCells(frame: Frame, boxes: readonly Box[], body: Body): Uint
         if (dx * dx + dz * dz < reach * reach) free[row * columns + column] = 0;
       }
     }
+  }
+  for (let cell = 0; cell < free.length; cell += 1) {
+    const x = middleOf(originX, cell % columns);
+    const z = middleOf(originZ, Math.floor(cell / columns));
+    if (burnsOn(fires, x, z, x, z)) free[cell] = 0;
+  }
+  return free;
+}
+
+/** Whether the straight line between the two places comes into a fire, or within `MARGIN` of it. */
+export function burnsOn(
+  fires: readonly Fire[],
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+): boolean {
+  const wayX = toX - fromX;
+  const wayZ = toZ - fromZ;
+  const length = wayX * wayX + wayZ * wayZ;
+  for (const { x, z, radius } of fires) {
+    const along = length > 0 ? ((x - fromX) * wayX + (z - fromZ) * wayZ) / length : 0;
+    const share = Math.max(0, Math.min(1, along));
+    const dx = fromX + wayX * share - x;
+    const dz = fromZ + wayZ * share - z;
+    if (dx * dx + dz * dz < (radius + MARGIN) * (radius + MARGIN)) return true;
+  }
+  return false;
+}
+
+/** `PathQuery.untilFire`, for these fires. It keeps `MARGIN` from each, as a way does. */
+export function untilFire(
+  fires: readonly Fire[],
+  from: Waypoint,
+  to: Waypoint,
+  hit: SweepHit,
+): number {
+  const wayX = to.x - from.x;
+  const wayZ = to.z - from.z;
+  const length = Math.sqrt(wayX * wayX + wayZ * wayZ);
+  if (length === 0) return 1;
+  let free = 1;
+  for (const { x, z, radius } of fires) {
+    const room = radius + MARGIN;
+    const dx = x - from.x;
+    const dz = z - from.z;
+    const along = (dx * wayX + dz * wayZ) / length;
+    // Already past its middle: the way leads out of it, or away.
+    if (along <= 0) continue;
+    const inside = room * room - (dx * dx + dz * dz - along * along);
+    if (inside <= 0) continue;
+    const at = Math.max(0, along - Math.sqrt(inside)) / length;
+    if (at >= free) continue;
+    free = at;
+    const outX = from.x + wayX * at - x;
+    const outZ = from.z + wayZ * at - z;
+    const long = Math.sqrt(outX * outX + outZ * outZ) || 1;
+    hit.normalX = outX / long;
+    hit.normalZ = outZ / long;
   }
   return free;
 }
