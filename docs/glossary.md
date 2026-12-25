@@ -21,6 +21,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
 | **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights and its spawns. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
+| **Measuring dungeon** | Twelve catacombs side by side in one room, by which tests measure what a tick costs. It is a harness, not a level. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
 | **Parapet** | A low wall. It stops a body, and the camera looks over it. |
 | **Mount** | What holds a light up in the picture: a stand on the floor, an arm from a wall, the hand of a character, or nothing. |

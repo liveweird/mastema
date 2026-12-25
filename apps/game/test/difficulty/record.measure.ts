@@ -1,4 +1,5 @@
-// `make fights-update`: writes down the fights that the tests replay, in e2e/fights/.
+// `make fights-update`: writes down the fights that the tests replay, in e2e/fights/, and the hashes
+// of the measuring dungeon, in ../kept/. A refusal writes nothing at all.
 import type { Recording } from '@mastema/sim';
 import { expect, it } from 'vitest';
 
@@ -9,7 +10,18 @@ import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './ba
 import { chosenOf } from './chosen';
 import { createFugitive } from './fugitive';
 import { FOR_A_CROWD, FOR_ALLIES, type Part, TWO_GOBLINS } from './kinds';
-import { demandNewVersion, forgetFights, keep, type Kept, keptFights } from './kept';
+import { runDungeon } from '../tiles';
+import {
+  demandNewRun,
+  demandNewVersion,
+  demandSameDuels,
+  forgetFights,
+  keep,
+  type Kept,
+  keepRun,
+  keptFights,
+  keptRun,
+} from './kept';
 
 /** How many fights of the bot, and of the player who shows what the bot does not, it chooses from. */
 const SEEDS = 1000;
@@ -75,7 +87,10 @@ const showsArrows = ({ deeds }: FightRecord): boolean =>
   deeds.some(({ skills }) => (skills['goblin-shot']?.hits ?? 0) > 0);
 
 it('records the shortest few fights that together show everything', async () => {
-  await demandNewVersion(keptFights());
+  const before = keptFights();
+  await demandNewVersion(before);
+  const dungeon = await runDungeon();
+  demandNewRun(keptRun(), dungeon);
 
   const room = entry(ROOMS, 'duel');
   const world = await createWorld(boxesOf(room, PIECES));
@@ -93,16 +108,18 @@ it('records the shortest few fights that together show everything', async () => 
     const [skirmishers, withArcher] = TWO_GOBLINS.parts;
     const group = await recordHalf(skirmishers, showsCrowd);
     const archer = await recordHalf(withArcher, showsArrows);
+    const duels = chosen.map(({ seed, ticks, by }, index) => {
+      const file = recordFight(room, seed, world, by === 'the bot' ? undefined : createFugitive());
+      expect(file.ticks).toBe(ticks);
+      return { name: `duel-${String(index + 1)}.json`, file, by };
+    });
+    demandSameDuels(before, duels, process.env['DUEL'] === 'changed');
     forgetFights();
     tell({ name: 'catacomb.json', file: both }, 'both brains');
     tell({ name: 'group.json', file: group }, 'the bot against two');
     tell({ name: 'archer.json', file: archer }, 'the bot against an archer and another');
-    for (const [index, { seed, ticks, by }] of chosen.entries()) {
-      const name = `duel-${String(index + 1)}.json`;
-      const file = recordFight(room, seed, world, by === 'the bot' ? undefined : createFugitive());
-      expect(file.ticks).toBe(ticks);
-      tell({ name, file }, by);
-    }
+    for (const { by, ...duel } of duels) tell(duel, by);
+    keepRun(dungeon);
   } finally {
     world.destroy();
   }

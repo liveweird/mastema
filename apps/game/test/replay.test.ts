@@ -16,7 +16,7 @@ import { replayFile } from '../src/replay-file';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { TIME_OUT, withBot } from './difficulty/batch';
-import { demandNewVersion, keptFights } from './difficulty/kept';
+import { demandNewVersion, demandSameDuels, keptFights } from './difficulty/kept';
 import { FOR_A_CROWD } from './difficulty/kinds';
 
 const room = entry(ROOMS, 'duel');
@@ -150,6 +150,29 @@ describe('recording the fights again', () => {
     await expect(demandNewVersion([{ name: 'a.json', file: changed }])).rejects.toThrow(
       /a\.json runs differently from tick 60 on.*raise RULES_VERSION/,
     );
+  });
+
+  it('a duel fight with other commands is refused', () => {
+    const [name, other] = [duels[0]?.name ?? '', duels[1]];
+    const [, ...commands] = file.commands;
+    const written = (changed: Recording) =>
+      duels.map((duel) => (duel.name === name ? { name, file: changed } : duel));
+    const refused = (fresh: typeof duels) => () => {
+      demandSameDuels(kept, fresh, false);
+    };
+
+    expect(refused(written({ ...file, commands }))).toThrow(
+      /duel-1\.json would be written with other commands.*make fights-update DUEL=changed/,
+    );
+    expect(refused(written({ ...file, ticks: file.ticks + 1 }))).toThrow(
+      /duel-1\.json would have another length/,
+    );
+    expect(refused(other ? [other] : [])).toThrow(/duel-1\.json would no longer be written/);
+    // Only the duels are held, and only until it is said that they are to change.
+    expect(refused(duels)).not.toThrow();
+    expect(() => {
+      demandSameDuels(kept, written({ ...file, commands }), true);
+    }).not.toThrow();
   });
 
   it('goes on when nothing has changed, when the version was raised, and for the first fight', async () => {
