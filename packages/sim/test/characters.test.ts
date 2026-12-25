@@ -254,5 +254,5 @@ describe('the folders of the later slices', () => {
 });
 
 it('states the version of its rules', () => {
-  expect(RULES_VERSION).toBe(9);
+  expect(RULES_VERSION).toBe(10);
 });

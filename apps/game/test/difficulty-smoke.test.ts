@@ -2,11 +2,19 @@
 import { type Command, replay, type Sim } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
-import { FOR_A_CROWD, FOR_ALLIES, runKind, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
+import {
+  FOR_A_CROWD,
+  FOR_ALLIES,
+  ORC_BRUTE,
+  ORC_WARRIOR,
+  runKind,
+  THREE_GOBLINS,
+  TWO_GOBLINS,
+} from './difficulty/kinds';
 import { reportOn } from './difficulty/report';
 
 const FIGHTS = 100;
@@ -15,6 +23,8 @@ const ALL = { from: 1, to: FIGHTS };
 const GROUPS = 20;
 /** The same where all that shows in both halves counts. Goblins that call each other leave him little time to dress a wound. */
 const OF_BOTH = 30;
+/** Of each orc. */
+const ORCS = 40;
 const room = entry(ROOMS, 'duel');
 
 describe('100 fights of the bot', () => {
@@ -112,6 +122,44 @@ it.each([TWO_GOBLINS, THREE_GOBLINS])(
     }
   },
 );
+
+// How often the bot wins them is only watched, by `make difficulty`. An orc alone has nobody to roar
+// to, and no brain rule chooses a third blow beside the quickest and the hardest: those of an orc
+// are `without`, and have to move up once a rule chooses them.
+describe.each([
+  { kind: ORC_WARRIOR, used: ['orc-hew', 'orc-shield-punch'], without: ['orc-roar'] },
+  {
+    kind: ORC_BRUTE,
+    used: ['brute-slam', 'brute-backhand'],
+    without: ['brute-sweep', 'orc-roar'],
+  },
+])('40 fights of $kind.name', ({ kind, used, without }) => {
+  let report: ReturnType<typeof reportOn>;
+  const run = async () => reportOn(kind.name, 'adventurers', await runKind(kind, { ofEach: ORCS }));
+  beforeAll(async () => {
+    report = await run();
+  });
+  const ofOrc = (skill: string) =>
+    report.sides.find(({ character }) => character === kind.name)?.skills[skill];
+
+  it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
+    expect(report.fights).toBe(ORCS);
+    expect(report.timedOut).toBeLessThanOrEqual(1);
+    expect(JSON.stringify(await run())).toBe(JSON.stringify(report));
+  });
+
+  it('show each skill that its brain can choose in 5 fights or more, and it hits', () => {
+    expect([...used, ...without].sort()).toEqual([...entry(CHARACTERS, kind.name).skills].sort());
+    for (const skill of used) {
+      expect(ofOrc(skill)?.fights, skill).toBeGreaterThanOrEqual(5);
+      expect(ofOrc(skill)?.hits, skill).toBeGreaterThan(0);
+    }
+  });
+
+  it('show none of the others: nobody hears a roar, and no rule chooses the third blow', () => {
+    for (const skill of without) expect(ofOrc(skill)?.fights, skill).toBe(0);
+  });
+});
 
 it('fights each part of a kind with its seeds, and until its time-out', async () => {
   const [first, second] = TWO_GOBLINS.parts;

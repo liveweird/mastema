@@ -19,6 +19,7 @@ import poison from '@mastema/content/effects/poison.json';
 import scorched from '@mastema/content/effects/scorched.json';
 import feelStandard from '@mastema/content/feel/standard.json';
 import ambush from '@mastema/content/fights/ambush.json';
+import lair from '@mastema/content/fights/lair.json';
 import lineUp from '@mastema/content/fights/line-up.json';
 import orcBruteFight from '@mastema/content/fights/orc-brute.json';
 import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
@@ -26,6 +27,7 @@ import skirmisherAndArcher from '@mastema/content/fights/skirmisher-and-archer.j
 import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
 import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
 import twoSkirmishersAndArcher from '@mastema/content/fights/two-skirmishers-and-archer.json';
+import warband from '@mastema/content/fights/warband.json';
 import groupRules from '@mastema/content/groups/rules.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
@@ -194,6 +196,8 @@ export const FIGHTS = byId([
   twoSkirmishersAndArcher as Fight,
   orcWarriorFight as Fight,
   orcBruteFight as Fight,
+  warband as Fight,
+  lair as Fight,
   lineUp as Fight,
   ambush as Fight,
 ]);

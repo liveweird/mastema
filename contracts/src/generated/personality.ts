@@ -107,7 +107,7 @@ export interface UtilityPersonality {
    */
   lapses: number;
   /**
-   * How much fear it bears before it flees: the higher, the braver. No unit. Until the orcs are tuned (slice 16 of M3) it is also the share of its health under which retreat gains weight, where a higher one means sooner.
+   * How brave it is: the higher, the braver. No unit. It flees when its fear passes this. Below a share of its health that falls as courage rises, and is none at 1, it begins to back away: docs/design/ai.md has the formula.
    */
   courage: number;
   /**
