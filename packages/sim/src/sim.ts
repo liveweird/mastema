@@ -9,7 +9,7 @@ import type {
 } from '@mastema/contracts';
 
 import { type Brain, createBrains, createViews, stepBrains, type View } from './brain';
-import { carryLights } from './carried';
+import { carryLights, type Throw } from './carried';
 import {
   type CharacterSpawn,
   copyOf,
@@ -30,6 +30,7 @@ import { applyCommand, type Command } from './commands';
 import { type Active, createEffects, stepEffects } from './effects';
 import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
+import { firesOf, stepFires } from './fires';
 import {
   advanceFlicker,
   createCone,
@@ -105,9 +106,19 @@ export interface Sim {
   readonly events: readonly SimEvent[];
 }
 
-interface RunningLight extends SimLight {
+/** A light as the simulation itself sees it: what `step` may change. */
+export interface RunningLight extends SimLight {
   readonly position: { x: number; y: number; z: number };
+  lit: boolean;
   brightness: number;
+  carriedBy: number | null;
+  lastCarrier: number | null;
+  /** Its way through the air, or `null`. */
+  thrown: Throw | null;
+  /** The tick on which it last came down from a throw, or -1. */
+  landedAt: number;
+  /** The id of the one that lit it last, or `null` for one that has burned from the start. */
+  litBy: number | null;
   readonly flicker: Flicker;
 }
 
@@ -124,6 +135,11 @@ export interface RunningSim extends Sim {
   readonly combat: Fighter[];
   readonly senses: Senses[];
   readonly brains: Brain[];
+  /**
+   * The light level on each character, worked out by the senses at most once a tick. It follows from
+   * the rest, so the hash leaves it out.
+   */
+  readonly levels: number[];
   /** What lies on each, by character id. */
   readonly effects: Active[][];
   /** Every arrow of the run, wherever it is: none is added and none is taken away. */
@@ -155,32 +171,38 @@ export function createSim(options: SimOptions): Sim {
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(seed);
   const bodies = characters.map(({ stats }) => stats);
-  const paths = boxes ? createPaths(world, boxes, bodies) : null;
+  const paths = boxes ? createPaths(world, boxes, bodies, firesOf(options.lights)) : null;
+  const lights = options.lights.map((placement): RunningLight => {
+    const { source, position, lit = true, towards = null, carriedBy = null } = placement;
+    if (carriedBy !== null && source.shape.kind === 'cone') {
+      throw new Error(`The cone of '${source.id}' cannot be carried: it does not turn`);
+    }
+    const flicker = createFlicker(seeds.next() * SEED_RANGE);
+    return {
+      source: copyOf(source),
+      position: { x: position.x, y: position.y, z: position.z },
+      lit,
+      brightness: lit ? flickeredBrightness(source, flicker) : 0,
+      carriedBy,
+      lastCarrier: carriedBy,
+      thrown: null,
+      landedAt: -1,
+      litBy: null,
+      cone: createCone(source, position, towards),
+      flicker,
+    };
+  });
   const sim: RunningSim = {
     tick: 0,
     world,
     rules,
-    lights: options.lights.map((placement) => {
-      const { source, position, lit = true, towards = null, carriedBy = null } = placement;
-      if (carriedBy !== null && source.shape.kind === 'cone') {
-        throw new Error(`The cone of '${source.id}' cannot be carried: it does not turn`);
-      }
-      const flicker = createFlicker(seeds.next() * SEED_RANGE);
-      return {
-        source: copyOf(source),
-        position: { x: position.x, y: position.y, z: position.z },
-        lit,
-        brightness: lit ? flickeredBrightness(source, flicker) : 0,
-        carriedBy,
-        cone: createCone(source, position, towards),
-        flicker,
-      };
-    }),
+    lights,
     characters,
     events: [],
     orders: [],
     combat: createCombat(characters),
-    senses: createSenses(characters),
+    senses: createSenses(characters, lights),
+    levels: characters.map(() => 0),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
     effects: createEffects(characters),
     arrows: createArrows(characters, rules),
@@ -200,6 +222,10 @@ export function createSim(options: SimOptions): Sim {
     if (!hasRoom(sim, character)) {
       throw new Error(`Character ${String(character.id)} has no room to start where it was put`);
     }
+  }
+  // Without rules nothing burns.
+  for (const { source } of lights) {
+    if (rules && source.burns) effectOf(rules.effects, source.burns.effect);
   }
   carryLights(sim);
   return sim;
@@ -231,6 +257,7 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   stepMovement(running);
   stepArrows(running);
   resolveHits(running);
+  stepFires(running);
   stepEffects(running);
   countDead(running);
   // After the dead are counted, so that the light of one who fell on this tick is down before anyone looks.

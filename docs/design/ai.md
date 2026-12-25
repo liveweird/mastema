@@ -8,7 +8,7 @@ The goblin should fight like a cautious duellist. It keeps out of reach, circles
 
 A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 
-- its own body, as it is now: place, health, energy, arrows, what it is doing;
+- its own body, as it is now: place, health, energy, arrows, whether it holds a torch, what it is doing;
 - the nearest arrow at rest that it sees now, if it has a bow and no arrow. It does not move, so this is no news of anybody;
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
 - the skills and the size of each kind of enemy, which every fighter knows before the fight;
@@ -108,11 +108,13 @@ It goes straight, or for the next waypoint of its way round the walls. If a wall
 
 A brain asks for a way when it walks to a place where it believes something is: a noise, the place where it searches, its post, and the enemy that it comes to. Never to where the simulation knows him to be. `path.ts` holds the rules of the asking:
 
-- **When.** Only on its turn, the tick on which it scores (`decideEvery`). Only if a wall stops the straight way, or it does not see the place and that is more than 3 m off.
+- **When.** Only on its turn, the tick on which it scores (`decideEvery`). Only if a wall or a fire is in the straight way, or it does not see the place and that is more than 3 m off.
 - **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m, when a wall has come between it and its waypoint, and at the end of a way that was cut short. That there is no way it takes for an answer until the place has moved.
 - **Walking it.** A waypoint is passed within 5 cm, or left out once the one after it is straight ahead, or once it has to walk round a body that stands on it. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
 - **What it keeps.** The waypoints are plain numbers in its `Mind`, so the hash counts them.
 - **Without a way** it goes straight and steers, as it does where the paths were not built for its radius or the simulation was given no boxes.
+
+**Fires.** A brain knows where the pyres burn, as it knows the walls. No way leads through one, and it does not walk, back away or dodge into one, unless it is hemmed in. A place inside a fire counts as reached at the edge. One who is in a fire walks out by any way that leads away from its middle.
 
 Roaming has no place that it makes for, and backing away and circling have none either: they only steer.
 

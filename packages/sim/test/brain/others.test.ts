@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { weigh } from '../../src/brain/decide';
-import { createMind } from '../../src/brain/mind';
+import { createMind, dangerOf, threatOf } from '../../src/brain/mind';
 import { caughtBy, chooseFoe, middleOfFoes, pastBodies } from '../../src/brain/others';
 import { steer } from '../../src/brain/steer';
 import { createView, type View } from '../../src/brain/view';
@@ -180,4 +180,42 @@ it('holds again what it drew for a blow when it turns back to it from another’
   expect(mind).toMatchObject({ lapsed: false, parries: false });
   expect(weighs(0, 10)).toBe(false);
   expect(mind).toMatchObject({ lapsed: true, parries: true });
+});
+
+describe('how near a blow could come', () => {
+  it('goes by how long ago it knew the place of the one who strikes, whomever it attends to', () => {
+    // Whether it fears the second one, whom it knew where he is as of so many ticks ago.
+    const fears = (ago: number): boolean => {
+      const view = knowing([
+        { x: -9, z: 0 },
+        { x: 0, z: 0 },
+      ]);
+      const [attended, striker] = view.others;
+      const move = striker?.moves[0];
+      if (!attended || !striker || !move) throw new Error('There are not two that can strike');
+      Object.assign(move, { creep: 0.05 });
+      view.tick = 100;
+      view.foe = attended;
+      view.seenAt = 99;
+      attended.seenAt = 99;
+      striker.seenAt = 100 - ago;
+      const strikes = 100 + 6;
+      // Just out of reach, had he not walked for more than the last 15 ticks before the blow.
+      striker.known.place.z = dangerOf(view, strikes - 15, move, strikes) + 0.01;
+      Object.assign(striker.known.facing, { x: 0, z: -1 });
+      const mind = createMind(3);
+      mind.foe = attended.id;
+      const mark = mind.marks[striker.id];
+      if (!mark) throw new Error('It keeps no mark of him');
+      Object.assign(mark, {
+        doing: move.id,
+        phase: 'windup',
+        since: strikes - move.windup,
+      });
+      return threatOf(view, mind) !== null;
+    };
+
+    expect(fears(5)).toBe(false);
+    expect(fears(12)).toBe(true);
+  });
 });

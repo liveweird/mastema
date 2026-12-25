@@ -228,7 +228,7 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
     'src/projectiles/ammunition': ['ammunitionOf'],
   },
   // The door counts the arrows in a brain's own quiver.
-  'src/brain/index.ts': { 'src/projectiles': ['arrowsOf'] },
+  'src/brain/index.ts': { 'src/projectiles': ['arrowsOf'], 'src/carried': ['torchOf'] },
 };
 /** The one file that is handed the simulation, and what it may import besides. */
 const BRAIN_DOOR = 'src/brain/index.ts';
@@ -237,7 +237,7 @@ const DOOR_MAY = ['src/characters', 'src/commands', 'src/senses', 'src/sim'];
  * What it may ask the senses for. The rest of them tells of now. So does `seesArrow`, but of arrows
  * at rest alone, and those do not move.
  */
-const SENSES_MAY = ['recall', 'createAwareness', 'copyAwareness', 'seesArrow'];
+const SENSES_MAY = ['recall', 'recalledAt', 'createAwareness', 'copyAwareness', 'seesArrow'];
 /**
  * Every use that the door makes of the simulation, as it is written there. Each stands for one place
  * in the file: a second one, even of the same form, needs a line of its own.
@@ -261,6 +261,10 @@ const DOOR_READS = [
   'arrowsOf(sim, id)',
   // To show one with an empty quiver the arrow that it sees.
   'seesArrow(sim, id, view.arrow)',
+  // How late it knew that.
+  'recalledAt(sim, id, other.id)',
+  // Whether its own hand holds a torch.
+  'torchOf(sim, id)',
   // To describe what a brain keeps.
   'ofCharacter((sim as RunningSim).brains, character)',
 ];

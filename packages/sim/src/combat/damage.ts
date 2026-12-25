@@ -5,11 +5,11 @@ import type { Fighter } from './actions';
 const NOTHING = 1e-9;
 
 /**
- * Takes health, never below 0, and gives how much was taken. `by` is the id of who deals it, kept
- * for the one that takes the last: whoever has none left is counted as dead at the end of the hits
+ * Takes health, never below 0, and gives how much was taken. `by` is the id of who deals it, or `null`
+ * for nobody, kept for the one that takes the last: whoever has none left is counted as dead at the end of the hits
  * and the effects, not here.
  */
-export function damage(fighter: Fighter, amount: number, by: number): number {
+export function damage(fighter: Fighter, amount: number, by: number | null): number {
   const taken = Math.min(fighter.health, amount);
   if (taken <= 0) return 0;
   const left = fighter.health - taken;

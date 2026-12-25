@@ -15,10 +15,12 @@ export {
   type Fighter,
   type Guard,
   guardOf,
+  handOf,
   type Refusal,
   refusalOf,
   type Vitals,
   vitalsOf,
+  type Work,
 } from './combat';
 export type { Command, Pace } from './commands';
 export { type Active, type ActiveEffect, describeEffects, effectsOf } from './effects';

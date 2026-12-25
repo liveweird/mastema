@@ -95,6 +95,8 @@ export interface Mind {
   used: number;
   /** The tick on which its own attack struck, until it has seen what became of it; or 0. */
   struckAt: number;
+  /** The tick as of which it last read what its enemy did. */
+  readTo: number;
   /** Whether its last attack is over but for the recovery, so that a miss is counted once. */
   swung: boolean;
   /** How many of its attacks in a row were stopped by a guard or met nothing, up to `MOST_FOILED`. A
@@ -170,6 +172,7 @@ export function createMind(characters = 0): Mind {
     parries: false,
     used: -1,
     struckAt: 0,
+    readTo: 0,
     swung: true,
     foiled: 0,
     foiledAt: 0,
@@ -259,12 +262,19 @@ function blowAt({ own }: View, place: number): Move | undefined {
 }
 
 /**
+ * Whether what it reads now is the first that it reads of the tick `tick`. In a light that changes it
+ * may read the same tick again, or skip one.
+ */
+const reaches = ({ readTo }: Mind, seenAt: number, tick: number): boolean =>
+  tick > 0 && seenAt >= tick && readTo < tick;
+
+/**
  * For how long a stagger that it has seen will last. One that its own blow made on a body lasts as
  * long as the skill says; one that a guard made, its own or the enemy's, is a long one.
  */
 function staggerOf(view: View, mind: Mind): number {
   const { lore, seenAt } = view;
-  const onBody = mind.struckAt === seenAt && metBy(view, mind) === 'body';
+  const onBody = reaches(mind, seenAt, mind.struckAt) && metBy(view, mind) === 'body';
   return (onBody ? blowAt(view, mind.used)?.stagger : undefined) ?? lore.longStagger;
 }
 
@@ -317,7 +327,7 @@ function noteFoes(view: View, mind: Mind): void {
   for (const other of view.others) {
     const mark = mind.marks[other.id];
     if (!mark || !other.hostile) continue;
-    if (other !== view.foe) note(mark, other, other.known, view.seenAt);
+    if (other !== view.foe) note(mark, other, other.known, other.seenAt);
     else {
       mark.doing = mind.doing;
       mark.phase = mind.phase;
@@ -329,7 +339,10 @@ function noteFoes(view: View, mind: Mind): void {
 /** Takes in what the senses showed of the enemy: when what it does began, and how its own blows fared. */
 function takeInFoe(view: View, mind: Mind, foe: Other): void {
   const { known, tick, seenAt, own } = view;
-  if (mind.foe !== foe.id) turnTo(view, mind, foe);
+  if (mind.foe !== foe.id) {
+    turnTo(view, mind, foe);
+    mind.readTo = seenAt - 1;
+  }
   // It holds to no enemy that it has merely listed first: only to one it sees or hears.
   if (mind.foeSince < 0 && (known.seen || known.heard)) mind.foeSince = tick;
   if (mind.stage !== known.stage) {
@@ -343,7 +356,7 @@ function takeInFoe(view: View, mind: Mind, foe: Other): void {
   // Its own blow landed on the last tick. What that did to the enemy it sees one reaction later.
   if (!own.struck) mind.struckAt = 0;
   else if (mind.struckAt === 0) mind.struckAt = tick - 1;
-  if (mind.struckAt === seenAt && mind.struckAt > 0 && known.seen) {
+  if (reaches(mind, seenAt, mind.struckAt) && known.seen) {
     const met = metBy(view, mind);
     if (met === 'body') mind.foiled = 0;
     // The guard that met it was a parry, if it staggers from it. That it learns at once for good. One
@@ -360,11 +373,13 @@ function takeInFoe(view: View, mind: Mind, foe: Other): void {
   }
   if (mind.foiled > 0 && tick - mind.foiledAt >= FORGETS_AFTER) foil(mind, -1, tick);
 
-  if (known.action === mind.doing && known.phase === mind.phase) return;
-  // Asked before `doing` changes: it goes by the blow of its own that made the stagger.
-  if (known.action === 'stagger') mind.staggerEnds = seenAt + staggerOf(view, mind);
-  note(mind, foe, known, seenAt);
-  if (known.action === 'guard') mind.guardedAt = seenAt;
+  if (known.action !== mind.doing || known.phase !== mind.phase) {
+    // Asked before `doing` changes: it goes by the blow of its own that made the stagger.
+    if (known.action === 'stagger') mind.staggerEnds = seenAt + staggerOf(view, mind);
+    note(mind, foe, known, seenAt);
+    if (known.action === 'guard') mind.guardedAt = seenAt;
+  }
+  mind.readTo = seenAt;
 }
 
 /** Takes in what the senses showed of its enemies. */
@@ -400,9 +415,10 @@ const TURNED_AWAY = 100;
 
 /**
  * How far from where it last knew its enemy a brain is out of the reach of a blow that lands on the
- * tick `strikes`. The enemy may have come nearer all the time since.
+ * tick `strikes`. The enemy may have come nearer all the time since `seenAt`, the tick as of which it
+ * knows his place.
  */
-export function dangerOf({ own, seenAt }: View, move: Move, strikes: number): number {
+export function dangerOf({ own }: View, seenAt: number, move: Move, strikes: number): number {
   const since = Math.max(0, strikes - seenAt);
   return move.reach + move.leap + move.creep * since + own.radius + MARGIN;
 }
@@ -441,7 +457,7 @@ function threatens(view: View, mind: Mind, foe: Other): boolean {
   } else candidate.distance = wayTo(view.own, known.place, towards);
   const strikes = mark.since + move.windup + flightOf(move, candidate.distance);
   if (view.tick >= strikes + move.active) return false;
-  if (candidate.distance > dangerOf(view, move, strikes)) return false;
+  if (candidate.distance > dangerOf(view, foe.seenAt, move, strikes)) return false;
   // `towards` runs to the enemy, so one who faces the brain faces against it.
   if (-(known.facing.x * towards.x + known.facing.z * towards.z) <= cosDegrees(TURNED_AWAY)) {
     return false;
@@ -503,5 +519,5 @@ export function threatOf(view: View, mind: Mind): Move | null {
 export function wouldReach(view: View, mind: Mind, distance: number): boolean {
   const move = foesMove(view, mind);
   if (!move || flies(move) || view.tick >= mind.since + move.windup + move.active) return false;
-  return distance < dangerOf(view, move, view.seenAt);
+  return distance < dangerOf(view, view.seenAt, move, view.seenAt);
 }

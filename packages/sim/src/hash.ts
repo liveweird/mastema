@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;
 
 // FNV-1a, over bytes.
 const OFFSET = 0x811c9dc5;
@@ -88,8 +88,11 @@ export function hashSim(sim: Sim): number {
   const running = sim as RunningSim;
   const { tick, lights, characters, combat, senses, brains, effects, arrows, chance } = running;
   let hash = addNumber(OFFSET, tick);
-  for (const { position, lit, brightness, flicker } of lights) {
+  for (const light of lights) {
+    const { position, lit, brightness, flicker } = light;
+    const { carriedBy, lastCarrier, thrown, landedAt, litBy } = light;
     hash = addValue(hash, [position, lit, brightness, flicker]);
+    hash = addValue(hash, [carriedBy, lastCarrier, thrown, landedAt, litBy]);
   }
   return addValue(hash, [characters, combat, senses, brains, effects, arrows, chance]) >>> 0;
 }

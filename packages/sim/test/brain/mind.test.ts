@@ -243,6 +243,8 @@ describe('what it makes of the enemy', () => {
 });
 
 describe('what it makes of a blow of its own', () => {
+  /** How much later it reads in the dark, in ticks. */
+  const LATEST = secondsToTicks(GOBLIN.sight.readsLate);
   /** It cannot see which of the two it was, and reckons with the shorter. */
   const LONG = Math.min(
     secondsToTicks(RULES.combat.parry.stagger),
@@ -253,7 +255,7 @@ describe('what it makes of a blow of its own', () => {
    * A goblin that has failed twice stabs a Warrior who holds his guard up, or raises it so many ticks
    * before the blow. Gives its mind as it is once it has seen what came of it.
    */
-  function stab({ facing = 180, energy = 100, raisedBefore = 1000 }) {
+  function stab({ facing = 180, energy = 100, raisedBefore = 1000, darkFor = 0 }) {
     const { sim, goblin, warrior } = meeting({
       personality: personalityOf({ weights: only('attack') }),
       warrior: { x: 1.8, facing },
@@ -262,6 +264,10 @@ describe('what it makes of a blow of its own', () => {
     const { combat } = sim as RunningSim;
     const [him, it] = [combat[warrior], combat[goblin]];
     if (!him || !it) throw new Error('There are not two');
+    const shine = (lit: boolean) => {
+      for (const light of (sim as RunningSim).lights) light.lit = lit;
+    };
+    if (darkFor > 0) shine(false);
     const struck = () => it.struck.length > 0;
     while (!struck()) {
       const near = it.action === 'attack' && sim.tick + 1 >= it.activeAt - raisedBefore;
@@ -273,6 +279,10 @@ describe('what it makes of a blow of its own', () => {
     }
     const kinds = sim.events.map(({ kind }) => kind);
     const { tick } = sim;
+    if (darkFor > 0) {
+      runFor(sim, darkFor);
+      shine(true);
+    }
     runFor(sim, secondsToTicks(GOBLINS.reaction));
     return { mind, kinds, staggers: mind.staggerEnds - tick };
   }
@@ -290,6 +300,16 @@ describe('what it makes of a blow of its own', () => {
       expect(staggers).toBe(secondsToTicks(STAB.stagger));
     },
   );
+
+  // When the light comes back it reads several ticks at once, and that of the blow may be among them.
+  it('is a success whenever the light comes back over the one it struck', () => {
+    for (let darkFor = 1; darkFor <= 20; darkFor += 1) {
+      const { mind, staggers } = stab({ facing: 0, darkFor });
+
+      expect(mind.foiled, `dark for ${String(darkFor)}`).toBe(0);
+      expect(Math.abs(staggers - secondsToTicks(STAB.stagger))).toBeLessThanOrEqual(LATEST);
+    }
+  });
 
   it('is neither a success nor a failure when it breaks the guard, and staggers for long', () => {
     const { mind, kinds, staggers } = stab({ energy: 5 });

@@ -5,6 +5,7 @@
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
+import { letFall } from '../carried';
 import {
   contested,
   ofCharacter,
@@ -321,6 +322,7 @@ export function countDead(sim: RunningSim): void {
     const fighter = ofCharacter(sim.combat, character.id);
     if (fighter.health > 0) continue;
     character.dead = true;
+    letFall(sim, character, rules);
     lowerGuard(fighter.guard, sim.tick + 1, rules);
     release(fighter);
     endEffects(sim, rules, character);

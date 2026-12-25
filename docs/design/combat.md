@@ -145,10 +145,19 @@ The code is in `packages/sim/src/projectiles`. **All arrows of a run are there f
 - **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
 - **The hit** is dealt with the blows of the tick and is one of them, with the numbers of the arrow and not of the skill. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes and not where it was loosed.
 - **After it.** Half of those that hit a body can be used again, and a quarter of those that hit stone. The generator for rules decides. One that struck a body lies at its feet.
-- **Picking up.** `interact` takes the nearest arrow within 1.5 m, in the 120 degrees ahead or at one's feet, with nothing solid between. It takes 0.6 s standing still. A stagger ends it, and so does a dodge. Of two who close their hands on one arrow on the same tick the nearer has it. Whoever takes it has it in his quiver, but only one with a bow has a use for it.
+- **Picking up** is work of [the free hand](#the-free-hand). Whoever takes an arrow has it in his quiver, but only one with a bow has a use for it.
 - What a fallen archer has left stays in its quiver.
 
 They fly in the order of their places, by x and then z, for they draw on chance and the list must decide nothing.
+
+## The free hand
+
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor or a [light](light.md#lighting-and-putting-out). It must be within 1.5 m, in the 120 degrees ahead or at one's feet, with nothing solid between. Of several it is the one nearest to the point aimed at.
+
+- Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
+- It is done standing still. A stagger or a dodge ends it. Work at a light is also dropped by a new wish to walk or to guard, as a channel is.
+- Of two whose hands are done with one thing on the same tick, the nearer has it.
+- `handOf` says what the hand would do now, for the picture.
 
 ## Effects
 
@@ -162,7 +171,7 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
 | Poison | 1 health a second | 6 s | no | a goblin arrow |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
-| Scorched | 5 health each half second | 0.5 s | no | fire, once it burns |
+| Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
 
 - **The numbers.** A character keeps `base`, what content states, and `stats`, worked out from `base` and its effects each time one begins or ends. All multipliers of one number are multiplied. A stack counts once for them. When the last effect ends, the numbers are exactly `base` again. Every rule reads `stats`, so a head wound narrows the [senses](senses.md) by itself.
 - **Given again**, an effect starts its time anew and adds to its stack, up to its most. The beat of its harm runs on: or one given more often than it harms would never harm.
@@ -187,7 +196,8 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `held` | A dodge, while an effect forbids it. |
 | `supplies` | A bandage or a shot, and no bandage or no arrow is left. |
 | `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
-| `nothing` | A hand's work, and nothing to take is within reach. |
+| `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
+| `hands` | The guard, or a skill that needs the shield, with a torch in that hand. |
 
 ## What the player sees
 
@@ -210,7 +220,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 ## Noise
 
-A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running. A bandage and Hold Ground make no noise.
+A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
 
 ## The training dummy
 

@@ -57,13 +57,14 @@ const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const body = { radius: 0, height: 0 };
 
-/** Whether no wall stops its body on the straight line to the place. */
-function clear({ own, world }: View, { x, z }: Waypoint): boolean {
+/** Whether no wall stops its body on the straight line to the place, and no fire burns it. */
+function clear({ own, world, paths }: View, { x, z }: Waypoint): boolean {
   body.radius = own.radius + CLEARANCE;
   body.height = own.height;
   to.x = x;
   to.y = own.position.y;
   to.z = z;
+  if ((paths?.untilFire(own.position, to, hit) ?? 1) < 1) return false;
   return !world.sweep(body, own.position, to, hit);
 }
 

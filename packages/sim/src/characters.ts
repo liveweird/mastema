@@ -30,12 +30,14 @@ export interface Intent {
   readonly aim: { x: number; z: number };
   /** Whether it wants its guard up. */
   guard: boolean;
-  /** A skill, a dodge or a hand's work asked for and not yet begun: one at a time, the newest. */
-  request: 'none' | 'use' | 'dodge' | 'interact';
+  /** What is asked for and not yet begun: one at a time, the newest. */
+  request: 'none' | 'use' | 'dodge' | 'interact' | 'throw';
   /** The skill asked for, when `request` is `use`. */
   skill: string;
   /** The tick on which it was asked for. */
   requestedAt: number;
+  /** Whether it lets go of what it carries, on this tick. */
+  drops: boolean;
 }
 
 /** A character in a running simulation. Only `step` changes it, in place. */
@@ -103,6 +105,7 @@ export function createCharacter(spawn: CharacterSpawn, id: number): RunningChara
       request: 'none',
       skill: '',
       requestedAt: 0,
+      drops: false,
     },
     noise: 0,
     dead: false,

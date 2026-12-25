@@ -18,8 +18,8 @@ export interface Active {
   readonly effect: string;
   /** How many of it are stacked. */
   count: number;
-  /** The id of the one that gave it last. */
-  by: number;
+  /** The id of the one that gave it last; `null` where nobody did, as with a fire. */
+  by: number | null;
   /** The first tick at whose end it is gone; `null` until it is treated. */
   until: number | null;
   /** The tick on which it next takes health; `null` for one that takes none. */
@@ -40,7 +40,7 @@ export function give(
   rules: SimRules,
   character: RunningCharacter,
   id: string,
-  by: number,
+  by: number | null,
 ): void {
   const effect = effectOf(rules.effects, id);
   const active = ofCharacter(sim.effects, character.id);
@@ -64,6 +64,25 @@ export function give(
     effect: id,
     at: placeOf(character),
   });
+}
+
+/**
+ * Lets the time of an effect that lies there start again, and says nothing of it. Returns false when it
+ * does not lie there.
+ */
+export function renew(
+  sim: RunningSim,
+  rules: SimRules,
+  character: RunningCharacter,
+  id: string,
+): boolean {
+  const { lasts } = effectOf(rules.effects, id);
+  for (const one of ofCharacter(sim.effects, character.id)) {
+    if (one.effect !== id) continue;
+    if (lasts !== null) one.until = sim.tick + secondsToTicks(lasts);
+    return true;
+  }
+  return false;
 }
 
 /** Takes what harm is due and ends what has had its time, for one character. */

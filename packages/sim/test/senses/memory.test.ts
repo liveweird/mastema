@@ -4,10 +4,12 @@ import * as fc from 'fast-check';
 
 import { awareness, createSim, describeSenses, hashSim, recall, type Sim } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { between, GOBLIN, RULES, RUNS, spawn, WARRIOR } from '../fixtures';
+import { between, GOBLIN as SEEN_LATE, RULES, RUNS, spawn, WARRIOR } from '../fixtures';
 import { ARENA, orders, walk } from '../walks';
 import { inside, known, sceneOf, sense, put, utility } from './scenes';
 
+/** One whom the dark does not hinder: late.test.ts has the rule for that. */
+const GOBLIN = { ...SEEN_LATE, sight: { ...SEEN_LATE.sight, readsLate: 0 } };
 const world = new FakeWorld(ARENA.boxes);
 
 /** The goblin learns of things `seconds` late, the Warrior has a dummy's personality. */

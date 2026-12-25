@@ -89,7 +89,7 @@ function watch(drawn: Scene, listed: readonly number[]) {
       const { health, action } = describeCombat(sim, id);
       const effects = describeEffects(sim, id).map((active) => ({
         ...active,
-        by: listed[active.by],
+        by: listed[active.by ?? -1],
       }));
       const { stats, dead } = numbersOf(sim, id);
       return { health, action, effects, stats, dead };

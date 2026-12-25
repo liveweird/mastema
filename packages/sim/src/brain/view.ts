@@ -83,6 +83,8 @@ export interface Other extends Kind {
   readonly id: number;
   /** Whether it is of another side. */
   readonly hostile: boolean;
+  /** The tick as of which it knows this. */
+  seenAt: number;
   /** What it knew of it one reaction ago. */
   readonly known: RunningAwareness;
 }
@@ -168,6 +170,9 @@ export interface Own extends Kind {
   canDodge: boolean;
   bandages: number;
   arrows: number;
+  /** Whether a torch is in the hand that its shield needs, and whether it has a shield. */
+  torch: boolean;
+  readonly shield: boolean;
   /** How many things lie on it that a bandage takes away, each as often as it is stacked. */
   wounds: number;
   /** The ids of the effects on it. */
@@ -343,6 +348,8 @@ export function createView(
       canDodge: true,
       bandages: stats.supplies.bandages,
       arrows: stats.supplies.arrows,
+      torch: false,
+      shield: stats.shield,
       wounds: 0,
       bears: [],
     },
@@ -351,6 +358,7 @@ export function createView(
       ...kindOf(other, rules),
       id: other.id,
       hostile: other.stats.side !== stats.side,
+      seenAt: 0,
       known: record(),
     })),
     foe: null,

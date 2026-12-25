@@ -49,8 +49,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 - A new question to the world is a method of `IWorldQuery`. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
-- A light's place changes only in `carried.ts`. `step` moves carried lights after the hits and before the senses.
+- A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
+- A brain knows of each other as of a tick of its own (`Other.seenAt`), later in poor light. Never reckon that tick from its reaction.
 - Only `packages/sim/src/brain/index.ts` sees the simulation. The other files there get a `View`. A new way of reading the simulation in it needs a line in `DOOR_READS` in `tests/architecture.test.ts`.
 - `sim.views` is rewritten every tick and is not hashed. What a brain must remember goes in its `Mind`. Every option gives a reason with its score (`docs/design/ai.md`).
 - The bot, `content/personalities/average-player.json`, is frozen and a test pins its hash. Tune the goblin to it, never it to the goblin. A change of the brain changes both, so measure again.

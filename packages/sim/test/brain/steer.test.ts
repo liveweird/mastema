@@ -6,6 +6,7 @@ import { createMind } from '../../src/brain/mind';
 import { clearance, steer } from '../../src/brain/steer';
 import { createView } from '../../src/brain/view';
 import { createCharacter } from '../../src/characters';
+import { createPaths } from '../../src/paths';
 import { createAwareness } from '../../src/senses';
 import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
@@ -108,4 +109,35 @@ it('looks as far ahead as it has room, and no further', async () => {
     }),
     RUNS,
   );
+});
+
+it('goes round a fire that no wall stands about, and walks out of one', () => {
+  const FIRE = { x: 3, z: 0, radius: 0.9 };
+  const walk = (x: number, z: number) => {
+    const { character, view, mind } = standing(new FakeWorld([]), x, z);
+    view.paths = createPaths(new FakeWorld([]), [], [GOBLIN], [FIRE]);
+    let least = Infinity;
+    const way = { x: 0, z: 0 };
+    for (let tick = 0; tick < 400; tick += 1) {
+      const dx = 6 - character.position.x;
+      const dz = -character.position.z;
+      const far = Math.sqrt(dx * dx + dz * dz);
+      if (far < 0.05) return { arrived: true, least };
+      steer(view, mind, dx / far, dz / far, far, way);
+      character.position.x += way.x * 0.03;
+      character.position.z += way.z * 0.03;
+      const fromX = character.position.x - FIRE.x;
+      const fromZ = character.position.z - FIRE.z;
+      least = Math.min(least, Math.sqrt(fromX * fromX + fromZ * fromZ));
+    }
+    return { arrived: false, least };
+  };
+
+  for (const z of [-0.8, -0.1, 0, 0.3, 0.8]) {
+    const { arrived, least } = walk(0, z);
+    expect(arrived).toBe(true);
+    expect(least).toBeGreaterThan(FIRE.radius);
+  }
+  // From within it: out on the far side, for that is where it wants to go.
+  expect(walk(3.2, 0).arrived).toBe(true);
 });

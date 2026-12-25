@@ -86,4 +86,14 @@ export interface PathQuery {
    * for is an error.
    */
   route(radius: number, from: Point, to: Point, out: Waypoint[]): number;
+
+  /**
+   * How much of the straight way from `from` to `to` one gets before it leads into a fire, from 0 to
+   * 1, with 1 for a way that meets none. Below 1 it writes into `hit` the way out of that fire from
+   * there. Whoever stands in a fire is free to leave it.
+   */
+  untilFire(from: Waypoint, to: Waypoint, hit: SweepHit): number;
+
+  /** Whether a place lies in a fire, or so near to one that no way ends there. */
+  burnsAt(place: Waypoint): boolean;
 }

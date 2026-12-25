@@ -32,9 +32,9 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 6. Movement.
 7. Arrows are loosed and fly.
 8. All hits of the tick, those of arrows too, are collected and then resolved together.
-9. Effects work: harm over time is taken, and what has had its time ends.
+9. Fires scorch who stands in them. Effects work: harm over time is taken, and what has had its time ends.
 10. The dead are counted.
-11. Carried lights move to their carriers.
+11. Carried lights move to their carriers, and thrown ones fly.
 12. Senses.
 13. Energy.
 14. Outcome.
@@ -54,9 +54,11 @@ A command states what one character wants.
 | `guard` | Up or down. | Until the next `guard`. |
 | `use` | A skill. | Asks once. |
 | `dodge` | | Asks once. |
-| `interact` | To pick up an arrow within reach. | Asks once. |
+| `interact` | To pick up an arrow or a torch within reach, to put out a light or to light one. | Asks once. |
+| `throw` | To throw the torch at the point aimed at, or straight ahead. | Asks once. |
+| `drop` | To let the torch fall. | At once. |
 
-Only the newest `use`, `dodge` or `interact` is kept. While the character is busy it waits, for up to 12 ticks: see [combat](combat.md).
+Only the newest `use`, `dodge`, `interact` or `throw` is kept. While the character is busy it waits, for up to 12 ticks: see [combat](combat.md).
 
 ## Events
 

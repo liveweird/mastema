@@ -19,6 +19,7 @@ export { type Area, areaOf } from './areas';
 export { type Dodge, dodgeOf } from './dodge';
 export { stepEnergy } from './energy';
 export { type Guard, guardOf } from './guard';
+export { handOf, type Work } from './hand';
 export { countDead, resolveHits, stepOutcome } from './hits';
 export { cooldownOf, type Vitals, vitalsOf } from './vitals';
 
@@ -35,6 +36,7 @@ export function describeCombat(sim: Sim, character: number): Readonly<Fighter> {
     guard: { ...fighter.guard },
     dodge: { ...fighter.dodge },
     held: { ...fighter.held },
+    hand: { ...fighter.hand },
     supplies: { ...fighter.supplies },
     struck: [...fighter.struck],
     readyAt: [...fighter.readyAt],
