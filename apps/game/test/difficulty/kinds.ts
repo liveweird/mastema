@@ -56,6 +56,8 @@ export const THREE_GOBLINS: Kind = {
 
 /** The skills that a duel gives the Warrior little cause for. The group kinds must show them. */
 export const FOR_A_CROWD: readonly string[] = ['whirlwind', 'hold-ground'];
+/** The skills of a goblin that has allies. In a duel there is nobody to call. */
+export const FOR_ALLIES: readonly string[] = ['goblin-shout'];
 
 /** Each has a file `<name>.measure.ts`, which `make difficulty` runs. */
 export const KINDS: readonly Kind[] = [ONE_GOBLIN, TWO_GOBLINS, THREE_GOBLINS];

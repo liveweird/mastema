@@ -2,8 +2,9 @@
 // chosen and why, and the answer it has planned. Plain data, for the hash walks it.
 import { cosDegrees } from '../angles';
 import { createRoute, type Route } from './path';
+import { strikesAtFoe } from './roles';
 import { flies, flightOf, goesPast, landsOn, noteArrow } from './shots';
-import type { Awareness, Blow, Care, Move, Other, View } from './view';
+import type { Awareness, Blow, Care, Move, Other, Role, View } from './view';
 import { wayTo } from './view';
 
 /** What a brain can choose while it fights. Each has its weight in the personality. */
@@ -20,6 +21,8 @@ export const OPTIONS = [
   'treat',
   'buff',
   'fetch',
+  'call',
+  'snuff',
 ] as const;
 
 export type Option = (typeof OPTIONS)[number];
@@ -51,6 +54,8 @@ export interface Mark {
   weighed: number;
   lapsed: boolean;
   parries: boolean;
+  /** Of an ally: the tick on which it last began a blow at the enemy; far back before the first. */
+  struckAt: number;
 }
 
 /** An arrow that it could fetch. */
@@ -109,12 +114,22 @@ export interface Mind {
   /** Whether it is winning back its energy. */
   resting: boolean;
 
+  /** Its part in the fight, why, against whom, and the tick on which it last worked that out. */
+  role: Role;
+  roleWhy: string;
+  roleFoe: number;
+  roleSince: number;
+  /** Whether one ally was nearer to the enemy then. */
+  second: boolean;
+  /** The tick on which it last called its allies; far back before the first. */
+  calledAt: number;
+
   /** What it has chosen, on which tick and why. `none` while it does not fight. */
   option: Option | 'none';
   chosenAt: number;
   why: string;
   readonly scores: Record<Option, Scored>;
-  /** The tick on which it last bent down for an arrow; far back before the first. */
+  /** The tick on which it last put its hand to something; far back before the first. */
   bentAt: number;
   /** Whether it has asked for a skill since it chose. */
   asked: boolean;
@@ -132,6 +147,8 @@ export interface Mind {
 
   /** Which way round it circles, and dodges: 1 or -1. */
   side: number;
+  /** Until which tick the way round its foe is shut to a flanker, for a `side` of -1 and of 1. */
+  readonly shutUntil: { left: number; right: number };
   /** Which way it goes round what is in its way: 1 or -1, or 0 while nothing is. */
   veer: number;
   /** The way it goes while it roams, a unit vector; 0, 0 when it has not set out. */
@@ -159,6 +176,7 @@ export function createMind(characters = 0): Mind {
       weighed: 0,
       lapsed: false,
       parries: false,
+      struckAt: -1000,
     })),
     doing: 'none',
     phase: 'none',
@@ -178,6 +196,12 @@ export function createMind(characters = 0): Mind {
     foiledAt: 0,
     attackedAt: 0,
     resting: false,
+    role: 'engage',
+    roleWhy: '',
+    roleFoe: -1,
+    roleSince: 0,
+    second: false,
+    calledAt: -1000,
     option: 'none',
     chosenAt: 0,
     why: '',
@@ -191,6 +215,7 @@ export function createMind(characters = 0): Mind {
     feintedAt: 0,
     busy: false,
     side: 1,
+    shutUntil: { left: 0, right: 0 },
     veer: 0,
     way: { x: 0, z: 0 },
     quarry: { known: false, since: 0, x: 0, y: 0, z: 0 },
@@ -322,12 +347,20 @@ function turnTo(view: View, mind: Mind, foe: Other): void {
   mind.staggerEnds = mark.since + lore.longStagger;
 }
 
-/** Keeps what every enemy is seen to do, so that no blow of theirs is learned of late. */
-function noteFoes(view: View, mind: Mind): void {
+/**
+ * Keeps what everyone is seen to do: so no blow of an enemy is learned of late, and none of an ally's at
+ * its own enemy is missed.
+ */
+function noteOthers(view: View, mind: Mind): void {
   for (const other of view.others) {
     const mark = mind.marks[other.id];
-    if (!mark || !other.hostile) continue;
-    if (other !== view.foe) note(mark, other, other.known, other.seenAt);
+    if (!mark) continue;
+    if (!other.hostile) {
+      const fresh = note(mark, other, other.known, other.seenAt);
+      if (fresh && moveNamed(other, mark.doing) && strikesAtFoe(view, other)) {
+        mark.struckAt = mark.since;
+      }
+    } else if (other !== view.foe) note(mark, other, other.known, other.seenAt);
     else {
       mark.doing = mind.doing;
       mark.phase = mind.phase;
@@ -387,7 +420,7 @@ export function takeIn(view: View, mind: Mind): void {
   if (!view.foe) return;
   noteArrow(view, mind);
   takeInFoe(view, mind, view.foe);
-  noteFoes(view, mind);
+  noteOthers(view, mind);
 }
 
 /** Forgets what it had chosen and planned. */

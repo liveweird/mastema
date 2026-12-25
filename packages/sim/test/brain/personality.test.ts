@@ -20,9 +20,10 @@ const choicesOf = (records: readonly Record[]) => records.flatMap(({ choices }) 
 describe('a weight', () => {
   const usual = fights({});
 
-  // Seeing to oneself has its test in care.test.ts, and arrows have theirs in archer.test.ts: this
-  // goblin has no skill for either.
-  const fought = OPTIONS.filter((option) => !['treat', 'buff', 'fetch'].includes(option));
+  // Seeing to oneself has its test in care.test.ts, arrows have theirs in archer.test.ts, and calls
+  // and lights in roles.test.ts: this goblin has no use for any of them.
+  const elsewhere = ['treat', 'buff', 'fetch', 'call', 'snuff'];
+  const fought = OPTIONS.filter((option) => !elsewhere.includes(option));
 
   it.each(fought)('of 0 rules out %s, which is chosen otherwise', (option) => {
     expect(choicesOf(usual).filter((choice) => choice.option === option).length).toBeGreaterThan(0);

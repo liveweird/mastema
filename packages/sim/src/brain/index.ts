@@ -5,7 +5,14 @@ import { ofCharacter, type SimCharacter } from '../characters';
 import type { Command } from '../commands';
 import { createRng, type Rng, SEED_RANGE } from '../rng';
 import { arrowsOf } from '../projectiles';
-import { copyAwareness, createAwareness, recall, recalledAt, seesArrow } from '../senses';
+import {
+  copyAwareness,
+  createAwareness,
+  recall,
+  recalledAt,
+  seesArrow,
+  seesSnuffable,
+} from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import type { IWorldQuery, PathQuery, Waypoint } from '../world-query';
@@ -118,6 +125,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     // Rays are dear: only one who would go and fetch an arrow looks for them.
     view.arrow.seen =
       personality.weights.fetch > 0 && isEmpty(view) && seesArrow(sim, id, view.arrow);
+    view.light.seen = personality.weights.snuff > 0 && seesSnuffable(sim, id, view.light);
     decide(view, mind, rng, orders);
     command(self, orders, into);
   }
@@ -128,6 +136,9 @@ export interface Decision {
   /** The stage of its awareness as it knows it: one reaction late. */
   readonly stage: Mind['stage'];
   readonly foe: number;
+  /** Its part in the fight, and the reason in words. */
+  readonly role: Mind['role'];
+  readonly roleWhy: string;
   /** What it does; `none` while it does not fight. */
   readonly option: Mind['option'];
   /** The tick on which it chose that, and the reason in words. */
@@ -153,8 +164,21 @@ export function describeBrain(
 ): { random: number; decision: Decision | null } {
   const { rng, mind } = ofCharacter((sim as RunningSim).brains, character);
   if (!mind) return { random: rng.state(), decision: null };
-  const { stage, foe, option, chosenAt, why, scores, answer, lapsed, foiled, resting, route } =
-    mind;
+  const {
+    stage,
+    foe,
+    option,
+    chosenAt,
+    why,
+    scores,
+    answer,
+    lapsed,
+    foiled,
+    resting,
+    route,
+    role,
+    roleWhy,
+  } = mind;
   const copied = Object.fromEntries(OPTIONS.map((name) => [name, { ...scores[name] }])) as Record<
     Option,
     Scored
@@ -164,6 +188,8 @@ export function describeBrain(
     decision: {
       stage,
       foe,
+      role,
+      roleWhy,
       option,
       chosenAt,
       why,

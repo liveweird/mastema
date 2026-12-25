@@ -23,7 +23,7 @@ Three tests hold this. *Blindfold*: what it neither sees nor hears changes nothi
 | Stage | What it does |
 |---|---|
 | Unaware | Stands at its post. One that `roams` walks about and looks for an enemy. |
-| Suspicious | Turns to the place it noticed. After 1 s it walks there. |
+| Suspicious | Turns to the place it noticed. After 1 s it walks there. If only a sign told it, it then looks about. |
 | Alerted | Fights: it scores its options. |
 | Searching | Goes to the last place it noticed, and there turns to look about. |
 | Gave up | Walks back to its post, or roams on. |
@@ -32,7 +32,7 @@ The stage too is one reaction old.
 
 ## More than two
 
-A brain knows everyone it has noticed, friend and foe: of an ally it neither sees nor hears it knows nothing. Allies are not yet used for roles, calls or turns. The order of the list decides nothing: ties go by where two stand.
+A brain knows everyone it has noticed, friend and foe: of an ally it neither sees nor hears it knows nothing. The order of the list decides nothing: ties go by where two stand.
 
 - **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for a while (`keeps.foe` in `content/groups/rules.json`), as long as it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
 - **What it answers.** The blow that would land first, from any enemy, whomever it fights. It keeps what each is seen to do, so it knows each blow from its start. Its guard turns to that blow. It does not strike while another's blow is coming.
@@ -40,13 +40,29 @@ A brain knows everyone it has noticed, friend and foe: of an ally it neither see
 - **A blow that catches several** of those it sees is worth as much as that many chances at what it is worth for one: `1 - (1 - value)ⁿ`.
 - **Where it backs to.** With two or more enemies within `keepDistance` and 1.5 m more, it goes away from their middle and faces it, so that they come into its guard's arc. With one on each side it goes across. `others.ts` answers who is near, who is in an area and who is in the way.
 
+### Parts and turns
+
+Nobody commands a group. Each brain works out its own part, once a second (`keeps.role`), from the allies that it sees or hears within 8 m (`near`) of its foe (`roles.ts`). So two that do not notice each other may both engage.
+
+| Part | Who | What it does |
+|---|---|---|
+| `engage` | Whoever has no such ally, or none nearer to the foe. An archer does not count as nearer. | Fights as in a duel. |
+| `flank` | One with one ally nearer, in the share `flanks` of the times that it comes to be that one. | Goes round to the far side of the foe from that ally, and stays there. When something is in its way it tries the other side, and when both are shut it fights from where it stands for 3 s. On its way a blow has 0.4 of its worth, unless the foe is open. |
+| `hold` | Everyone else, and every archer with arrows. | Keeps 1.5 m further off than it likes, and puts out lights. A blow has a quarter of its worth, unless the foe is open. An archer shoots as ever. |
+
+**Turns.** A brain begins no blow, shot or feint while it has seen an ally at the fight begin a skill that harms, turned to the same foe, less than `waitsTurn` ago. Each ally beyond the first shortens that by `emboldened`. It asks again just before the blow. Two that begin within a reaction of each other both strike: neither has seen it yet.
+
+**Calls.** A brain calls when it has a skill for it, an ally that it has not called in this fight or neither sees nor hears, and no enemy within 3 m. It knows with whom it came, but not how they fare: it calls for one who has fallen out of its sight, too. What a call does is a matter of the [senses](senses.md#signs).
+
+**Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
+
 ## Options
 
-It scores twelve options. The score is what speaks for the option, from 0 to 1, times its weight in the personality. It then picks at random among those within `randomness` of the best.
+It scores fourteen options. The score is what speaks for the option times its weight in the personality. What speaks for it lies between 0 and 1. It then picks at random among those within `randomness` of the best.
 
 | Option | What it does | What speaks for it |
 |---|---|---|
-| `approach` | Comes to the distance it keeps. | The enemy is far away, or out of sight. Not while that would lead into a blow. |
+| `approach` | Comes to the distance it keeps. | The enemy is far away, or out of sight. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. |
 | `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
 | `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step. | An opening, or a long wait. Never a shot while a friend is in the line. |
@@ -58,6 +74,8 @@ It scores twelve options. The score is what speaks for the option, from 0 to 1, 
 | `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
 | `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
 | `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
+| `call` | Calls its allies. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
+| `snuff` | Goes to a light and puts it out. | It holds back and knows of one that helps the enemy. |
 
 A skill is named by what it is for, so a new enemy needs data only. An attack that starts too far away begins by stepping in.
 
@@ -144,7 +162,11 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `keepDistance` | How far away it likes to stand. |
 | `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
 
-The keys of fighting in a group are in content and nothing reads them yet: the weights of `flee`, `call` and `snuff`, and `waitsTurn`, `emboldened` and `flanks`. The schema says what each is to mean. A skill aimed at oneself is no blow: the view lists it among the `cares`, not among the `moves`.
+| `waitsTurn` | For how long it leaves a foe to an ally that has just begun a blow at him. |
+| `emboldened` | How much shorter that is for each further ally at the fight. |
+| `flanks` | The share of the times that it goes round behind a foe whom an ally engages. |
+
+The weight of `flee` is in content and nothing reads it yet. The bot's keys of fighting in a group are all 0, so it takes no turns, calls nobody and flanks nobody. A skill aimed at oneself is no blow: the view lists it among the `cares`, or as the `call`, not among the `moves`.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 
@@ -164,7 +186,7 @@ Its numbers describe a person of average skill who understands the game: he reac
 | `two-goblins` | Two skirmishers. | 150 s | 40 % to 50 % | No, it is **watched**. |
 | `three-goblins` | Three skirmishers. | 150 s | 5 % to 15 % | No, it is watched. |
 
-The groups are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. Each has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. Goblins do not yet take turns, so the watched kinds stand outside their bands: when the measure began, the bot won 85 % of the duels, 3 % against two goblins and 0.1 % against three.
+The groups are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. Each has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. The watched kinds stand outside their bands until slice 18 of M3 tunes them. With calls, parts and turns the bot wins 6.1 % against two goblins and 0.1 % against three. They strike a fifth less often than before, but from behind.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
 - `make check` runs 100 duels and 40 fights of each group kind as a net for breakage.

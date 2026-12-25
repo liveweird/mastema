@@ -19,7 +19,7 @@
     "recovery": 0.15
   },
   "carry": { "forward": 0.2, "left": 0.2, "height": 1 },
-  "skills": ["goblin-stab", "goblin-lunge"],
+  "skills": ["goblin-stab", "goblin-lunge", "goblin-shout"],
   "shield": true,
   "poise": { "factor": 1, "least": 0 },
   "resists": { "slash": 1, "pierce": 1, "blunt": 1 },

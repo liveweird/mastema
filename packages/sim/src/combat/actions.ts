@@ -469,6 +469,12 @@ function isLoud(character: RunningCharacter, fighter: Fighter, tick: number): bo
   return striking && skillAt(character, fighter.skill).harm !== 'none';
 }
 
+/** Whether it calls its allies on this tick: the first on which a call works. */
+const calls = (character: RunningCharacter, fighter: Fighter, tick: number): boolean =>
+  fighter.action === 'attack' &&
+  tick === fighter.activeAt &&
+  skillAt(character, fighter.skill).call;
+
 /** Actions and timers, after the commands and before movement. */
 export function stepActions(sim: RunningSim): void {
   const { rules, tick } = sim;
@@ -491,6 +497,10 @@ export function stepActions(sim: RunningSim): void {
     }
     act(sim, character, rules, fighter);
     character.noise = Math.max(character.noise, fighter.hand.noise);
+    if (calls(character, fighter, tick)) {
+      character.noise = Math.max(character.noise, rules.groups.call.reach);
+      sim.events.push({ kind: 'called', character: character.id, at: placeOf(character) });
+    }
     if (isLoud(character, fighter, tick)) {
       character.noise = Math.max(character.noise, rules.senses.noise.fighting);
     }

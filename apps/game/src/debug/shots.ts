@@ -1,7 +1,7 @@
 // The named shots (`shot=<name>`): a room, a seed, what the player is told to do and the tick whose
 // picture is held. They are data, which the game, the tests and `make gallery` read. So this file
 // imports no content, for the browser tests import it.
-import type { Command, Point } from '@mastema/sim';
+import type { Command, Point, Setup } from '@mastema/sim';
 
 import type { Duel } from '../duel';
 import { type Switch, SWITCHES } from './picture';
@@ -321,6 +321,18 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     ],
   },
 };
+
+/**
+ * The same fight, in which nobody notices a flame. The scenes of the shots need a goblin that has not
+ * seen the Warrior's torch from afar.
+ */
+export const heedless = (setup: Setup): Setup => ({
+  ...setup,
+  characters: setup.characters.map((spawn) => ({
+    ...spawn,
+    character: { ...spawn.character, sight: { ...spawn.character.sight, flame: 0 } },
+  })),
+});
 
 /**
  * What runs one tick of a shot: it gives the duel what the script says for this tick, then steps.

@@ -2,6 +2,7 @@
 // and looks, searches or walks back; alerted, it scores its options and carries the choice out.
 // docs/design/ai.md says the same in words.
 import { cosDegrees, sinDegrees } from '../angles';
+import { inHand } from '../combat/reach';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
@@ -22,15 +23,17 @@ import {
   canTreat,
   careFor,
   LATE,
+  maySnuff,
   moveFor,
   noteRest,
   rangeOf,
   scoreOptions,
   withinBackingOff,
 } from './options';
-import { middleOfFoes, surrounding } from './others';
+import { isTaken, middleOfFoes, surrounding } from './others';
 import { isTurn, waypointTo } from './path';
 import { roam } from './roam';
+import { shutSide, sideToFlank, takePart, waitsTurn } from './roles';
 import { flies, friendInLine, hasInHand, keepsOff, landsOn, strays, wantsArrow } from './shots';
 import { clearance, steer, type Way } from './steer';
 import { type Care, type Move, type View, wayTo } from './view';
@@ -86,6 +89,10 @@ const PULL = 0.8;
 // Scratch, made once so that a tick allocates nothing.
 const middle: Way = { x: 0, z: 0 };
 const toStriker: Way = { x: 0, z: 0 };
+/** How near it comes to whoever called it, from body to body, in metres. */
+const BESIDE = 0.4;
+/** Below this pull one that has no need to circle stands still. */
+const SETTLED = 0.2;
 /** How often it turns round as it circles, as a share of its decisions. */
 const TURN_ROUND = 0.12;
 /** It creeps on in a windup until it is this near, as a share of the reach. */
@@ -231,7 +238,10 @@ function choose(view: View, mind: Mind, rng: Rng): void {
   mind.why = mind.scores[option].why;
   mind.answer.kind = 'none';
   if (option === 'block' || option === 'dodge') plan(view, mind, rng, option);
-  if (option === 'circle' && rng.next() < TURN_ROUND) mind.side = -mind.side;
+  if (option !== 'circle') return;
+  const round = sideToFlank(view, mind);
+  if (round !== 0) mind.side = round;
+  else if (rng.next() < TURN_ROUND) mind.side = -mind.side;
 }
 
 /**
@@ -324,11 +334,20 @@ function goRound(view: View, mind: Mind, out: Orders): void {
   const wants = Math.min(1, Math.max(-1, strays(view) * PULL));
   // One that has walked out of a blow does not circle back into it.
   const pull = wouldReach(view, mind, keeps) ? Math.min(0, wants) : wants;
+  // A flanker that has come to the far side stays there, and so does one that cannot get round.
+  if (view.role === 'flank' && sideToFlank(view, mind) === 0) {
+    if (Math.abs(pull) < SETTLED) return;
+    const way = Math.sign(pull);
+    steer(view, mind, towards.x * way, towards.z * way, 0.8, out.move, false);
+    return;
+  }
   const x = -towards.z * mind.side + towards.x * pull;
   const z = towards.x * mind.side + towards.z * pull;
   const length = Math.sqrt(x * x + z * z);
   // Round the other way, if a wall is in this one.
-  if (!steer(view, mind, x / length, z / length, 0.8, out.move, false)) mind.side = -mind.side;
+  if (steer(view, mind, x / length, z / length, 0.8, out.move, false)) return;
+  if (view.role === 'flank') shutSide(view, mind);
+  mind.side = -mind.side;
 }
 
 /** Writes the way of a dodge: the first that has room for all of it, or the one with the most. */
@@ -369,6 +388,20 @@ function fetchArrow(view: View, mind: Mind, out: Orders): void {
     goTo(view, mind, quarry, arrow.seen, out);
   } else if (own.ready && tick > mind.bentAt + lore.pickUp) {
     // On the very tick that its hand closes it does not know yet that it has the arrow.
+    out.interact = true;
+    mind.bentAt = tick;
+  }
+}
+
+/** Goes to the light that it knows of and puts it out. */
+function snuffLight(view: View, mind: Mind, out: Orders): void {
+  const { own, tick, lore, light } = view;
+  const takes = secondsToTicks(light.seconds);
+  if (own.action !== 'free' || !light.seen) return;
+  aimAt(out, light.x, light.z);
+  if (!inHand(own.position, own.facing, light, lore.hand)) goTo(view, mind, light, true, out);
+  else if (own.ready && tick > mind.bentAt + takes + (tick - view.seenAt)) {
+    // That it has gone out it sees one reaction later.
     out.interact = true;
     mind.bentAt = tick;
   }
@@ -426,6 +459,8 @@ function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): 
   }
   // What it cannot pay for it never starts: its energy may have gone since it chose.
   if (!own.ready || own.energy < move.energy) return;
+  // Since it chose, an ally may have been quicker.
+  if (waitsTurn(view, mind)) return;
   // It is free, so what it asked for was refused: the enemy is not where it thinks.
   if (mind.asked) return;
   mind.asked = true;
@@ -500,6 +535,13 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
     case 'fetch':
       fetchArrow(view, mind, out);
       break;
+    case 'call':
+      if (view.own.ready && !mind.asked) mind.calledAt = tick;
+      care(view, mind, view.own.call, out);
+      break;
+    case 'snuff':
+      snuffLight(view, mind, out);
+      break;
   }
 }
 
@@ -507,6 +549,7 @@ function fight(view: View, mind: Mind, rng: Rng, out: Orders): void {
   // The shield is worth more than the light now, and that burns on where it falls.
   out.drop = view.own.torch && view.own.shield;
   noteRest(view, mind);
+  takePart(view, mind, rng);
   if (hasToChoose(view, mind, rng)) choose(view, mind, rng);
   const stays = channels(view) && !breaksOff(view, mind);
   if (!stays && view.own.action === 'channel') {
@@ -542,12 +585,20 @@ function tends(view: View, { stage }: Mind, out: Orders): boolean {
   return true;
 }
 
+/** Puts out a light that it did not expect while it looks for whoever it is. Returns whether it does. */
+function snuffs(view: View, mind: Mind, out: Orders): boolean {
+  if (!maySnuff(view)) return false;
+  snuffLight(view, mind, out);
+  return true;
+}
+
 /** One tick of the brain of a character. It writes what it wants into `out`. */
 export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   reset(out);
   const { known, tick, lore, post, own, personality } = view;
   if (!view.foe) return;
   takeIn(view, mind);
+  view.role = mind.role;
   if (tends(view, mind, out)) return;
   switch (mind.stage) {
     case 'unaware':
@@ -555,11 +606,18 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
       break;
     case 'suspicious':
       aimAt(out, known.place.x, known.place.z);
-      if (tick - mind.stageSince >= lore.investigateAfter) {
-        goTo(view, mind, known.place, known.seen, out);
+      if (tick - mind.stageSince < lore.investigateAfter || snuffs(view, mind, out)) break;
+      if (known.sense !== 'sign') goTo(view, mind, known.place, known.seen, out);
+      // The foe is not where the call came from, so it looks for him from there.
+      else if (
+        isTaken(view, known.place, BESIDE) ||
+        goTo(view, mind, known.place, known.seen, out)
+      ) {
+        lookAbout(view, mind, out);
       }
       break;
     case 'searching':
+      if (snuffs(view, mind, out)) break;
       if (goTo(view, mind, known.place, known.seen, out)) lookAbout(view, mind, out);
       else aimAt(out, known.place.x, known.place.z);
       break;

@@ -330,7 +330,7 @@ it('gives the overlay every score, the choice and the reason', () => {
 
   expect(decision?.option).not.toBe('none');
   expect(decision?.why).not.toBe('');
-  expect(Object.keys(decision?.scores ?? {})).toHaveLength(12);
+  expect(Object.keys(decision?.scores ?? {})).toHaveLength(14);
   // The Warrior's brain is there too, for the bot, and does nothing while the player has him.
   expect(describeBrain(fight.sim, fight.warrior).decision?.option).toBe('none');
 });

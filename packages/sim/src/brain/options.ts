@@ -14,7 +14,8 @@ import {
   threatOf,
   wouldReach,
 } from './mind';
-import { caughtBy, middleOfFoes, nearestFoe, surrounding } from './others';
+import { caughtBy, isBarred, middleOfFoes, missesAllies, nearestFoe, surrounding } from './others';
+import { sideToFlank, waitsTurn } from './roles';
 import {
   canStepAside,
   flies,
@@ -52,6 +53,13 @@ const CROWD = 2;
 const AT_PEACE = 1.5;
 /** An enemy that is turned further away than this has its back to it, in degrees. */
 const BACK_TURNED = 110;
+/** How much more an approach is worth for each metre that the enemy is too far off. */
+const EAGER = 0.35;
+/** What is left of the appeal of a blow for one who holds back, and for one still on its way round. */
+const HELD_BACK = 0.25;
+const ON_ITS_WAY = 0.4;
+/** It calls and puts out lights only while no enemy is this near, in metres. */
+const LEFT_IN_PEACE = 3;
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -133,6 +141,9 @@ let value = 0;
 let why = '';
 /** Whether it is an opening: a moment for which one who rests attacks all the same. */
 let opening = false;
+
+/** What coming nearer is worth to one that has something else to do before. */
+const FIRST_OTHERS = 0.2;
 
 /** The least value that makes any moment an opening. */
 const GOOD_ENOUGH = 0.9;
@@ -240,12 +251,20 @@ function attack(view: View, mind: Mind, move: Move | null): void {
     say(0, 'a friend is in the way');
     return;
   }
+  if (waitsTurn(view, mind)) {
+    say(0, 'it waits its turn');
+    return;
+  }
   moment(view, mind, move);
   if (!flies(move) && caughtBy(view, move) > 1) forAll(view, move);
   let share = clamp(1 - (view.distance - rangeOf(view, move)) / STEP_IN);
   // It likes to keep enough for a dodge.
   if (view.own.energy - move.energy < view.own.dodgeEnergy) share *= SPENT;
   if (mind.resting && !opening) share *= 0.2;
+  if (!opening && !flies(move)) {
+    if (view.role === 'hold') share *= HELD_BACK;
+    else if (sideToFlank(view, mind) !== 0) share *= ON_ITS_WAY;
+  }
   say(value * share, share < 0.3 ? 'too far or too tired' : why);
 }
 
@@ -254,6 +273,7 @@ function feint(view: View, mind: Mind, move: Move | null): void {
   if (!can(view, move, Math.max(move?.energy ?? 0, lore.feintEnergy))) return;
   if (threatOf(view, mind)) say(0, 'a blow is coming');
   else if (mind.resting) say(0, 'it is resting');
+  else if (waitsTurn(view, mind)) say(0, 'it waits its turn');
   else if (own.energy - lore.feintEnergy < move.energy)
     say(0, 'nothing would be left to follow it');
   else if (known.action !== 'none' && known.action !== 'guard') say(0, 'the enemy is busy');
@@ -272,17 +292,21 @@ function approach(view: View, mind: Mind): void {
   const { distance, known } = view;
   const keeps = keepsOff(view);
   const beyond = distance - keeps;
-  if (!known.seen) say(0.9, 'it has lost sight of the enemy');
+  // Coming nearer would outweigh both, and lead it away from what it has begun.
+  if (holdsCall(view, mind) === '') say(FIRST_OTHERS, 'it calls its friends first');
+  else if (seesToLight(view)) say(FIRST_OTHERS, 'it sees to the light first');
+  else if (!known.seen) say(0.9, 'it has lost sight of the enemy');
   else if (beyond <= 0.3) say(0, 'it is near enough');
   else if (wouldReach(view, mind, keeps)) say(0.05, 'it would step into a blow');
   else if (mind.resting) say(0.1, 'it is resting');
-  else say(0.35 + 0.35 * beyond, 'the enemy is too far away');
+  else say(0.35 + EAGER * beyond, 'the enemy is too far away');
 }
 
-function circle(view: View, threat: Move | null): void {
+function circle(view: View, mind: Mind, threat: Move | null): void {
   const { known } = view;
   const off = Math.abs(strays(view));
   if (threat && canStepAside(view)) say(0.7, 'it can step out of the line');
+  else if (known.seen && sideToFlank(view, mind) !== 0) say(0.75, 'it goes round behind the enemy');
   else if (known.seen) say(0.45 - 0.2 * off, 'it keeps its distance');
   else say(0.05, 'it does not see the enemy');
 }
@@ -433,13 +457,52 @@ function fetch(view: View, mind: Mind): void {
   else say(0.8, 'it has no arrow left and knows where one lies');
 }
 
+/** What keeps it from calling its allies now, or '' when nothing does. */
+function holdsCall(view: View, mind: Mind): string {
+  const { own, tick, personality } = view;
+  const skill = own.call;
+  if (!skill || personality.weights.call === 0) return 'it has no such skill';
+  if (!missesAllies(view, mind)) return 'there is nobody to call';
+  if (own.action !== 'free') return 'it is busy';
+  if (own.energy < skill.energy) return 'it lacks the energy';
+  if (tick < (own.readyAt[skill.place] ?? 0)) return 'the skill is not ready';
+  return nearestFoe(view) < LEFT_IN_PEACE ? 'the enemy is too near' : '';
+}
+
+function call(view: View, mind: Mind, threat: Move | null): void {
+  const holds = holdsCall(view, mind);
+  if (holds !== '') say(0, holds);
+  else if (threat) say(0, 'a blow is coming');
+  else say(0.9, 'its friends ought to know');
+}
+
+/**
+ * Whether it could go and put out the light that it knows of, with no enemy near it, the light or the
+ * way there. One that puts out no lights is shown none.
+ */
+export const maySnuff = (view: View): boolean =>
+  view.light.seen &&
+  nearestFoe(view) >= LEFT_IN_PEACE &&
+  !isBarred(view, view.light, LEFT_IN_PEACE);
+
+/** Whether it has a light to put out and no foe to see to: another does, or it has lost him. */
+const seesToLight = (view: View): boolean =>
+  maySnuff(view) && (view.role === 'hold' || !view.known.seen);
+
+function snuff(view: View): void {
+  if (!view.light.seen) say(0, 'it knows of no light to put out');
+  else if (view.role !== 'hold' && view.known.seen) say(0, 'it has the enemy to see to');
+  else if (!seesToLight(view)) say(0, 'the enemy is too near');
+  else say(0.9, 'the light helps the enemy');
+}
+
 function consider(view: View, mind: Mind, option: Option, threat: Move | null): void {
   switch (option) {
     case 'approach':
       approach(view, mind);
       break;
     case 'circle':
-      circle(view, threat);
+      circle(view, mind, threat);
       break;
     case 'retreat':
       retreat(view, mind, threat);
@@ -466,6 +529,12 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
       break;
     case 'fetch':
       fetch(view, mind);
+      break;
+    case 'call':
+      call(view, mind, threat);
+      break;
+    case 'snuff':
+      snuff(view);
       break;
   }
 }

@@ -13,7 +13,16 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { SoundName } from '../src/audio/sounds';
-import { CHARACTERS, entry, FEEL, FIGHTS, PIECES, ROOMS, SENSES_RULES } from '../src/content';
+import {
+  CHARACTERS,
+  entry,
+  FEEL,
+  FIGHTS,
+  PIECES,
+  ROOMS,
+  SENSES_RULES,
+  SKILLS,
+} from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type DuelListener, roomOf } from '../src/duel';
 import type { Placed } from '../src/audio/engine';
@@ -256,8 +265,12 @@ describe('the table', () => {
     expect(names()).toEqual(['refused']);
   });
 
-  it('gives each skill of the skirmisher a call of its own', () => {
-    const calls = entry(CHARACTERS, 'goblin-skirmisher').skills.map((skill) =>
+  // Its shout to its allies is heard by the event `called`.
+  it('gives each blow of the skirmisher a call of its own', () => {
+    const blows = entry(CHARACTERS, 'goblin-skirmisher').skills.filter(
+      (id) => !entry(SKILLS, id).call,
+    );
+    const calls = blows.map((skill) =>
       SOUND_OF.skillStarted({
         kind: 'skillStarted',
         character: 1,

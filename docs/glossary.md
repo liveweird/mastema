@@ -94,6 +94,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Break off** | To end a channel before its time, by oneself or by a stagger. |
 | **Reckless** | Said of a skill that harms everyone in its area, allies too. |
 | **Call to allies** | A skill that brings allies who hear it, such as a shout or a roar. |
+| **Sign** | What tells a character of a foe it does not notice itself: a call, an ally that fights or an unexpected light. See [senses](design/senses.md#signs). |
+| **Part** | What a brain does in a fight that it shares: engage, flank or hold back. In the code a role. See [ai](design/ai.md#parts-and-turns). |
 | **Effect** | Something that lies on a character for a time, such as a bleeding or a head wound, as content. |
 | **Wound** | An effect of an injured leg, arm or head. It stays until it is treated. |
 | **Treat** | To take effects off a character, as a bandage does. |

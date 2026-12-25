@@ -8,7 +8,7 @@ import { createWorld } from '../../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './batch';
 import { chosenOf } from './chosen';
 import { createFugitive } from './fugitive';
-import { FOR_A_CROWD, type Part, TWO_GOBLINS } from './kinds';
+import { FOR_A_CROWD, FOR_ALLIES, type Part, TWO_GOBLINS } from './kinds';
 import { demandNewVersion, forgetFights, keep, type Kept, keptFights } from './kept';
 
 /** How many fights of the bot, and of the player who shows what the bot does not, it chooses from. */
@@ -63,9 +63,11 @@ async function recordHalf(
   }
 }
 
-/** Whether the bot uses what a duel gives it no cause for. */
-const showsCrowd = ({ deeds: [his] }: FightRecord): boolean =>
-  FOR_A_CROWD.every((skill) => (his?.skills[skill]?.uses ?? 0) > 0);
+/** Whether both sides use what a duel gives them no cause for. */
+const showsCrowd = ({ deeds }: FightRecord): boolean =>
+  [...FOR_A_CROWD, ...FOR_ALLIES].every((skill) =>
+    deeds.some(({ skills }) => (skills[skill]?.uses ?? 0) > 0),
+  );
 
 /** Whether an arrow hits and one is picked up again. */
 const showsArrows = ({ deeds }: FightRecord): boolean =>
@@ -86,7 +88,7 @@ it('records the shortest few fights that together show everything', async () => 
       ...fightOut(room, index + 1, world, createFugitive()),
       by: 'the fugitive',
     }));
-    const chosen = chosenOf([...bots, ...fugitives], { without: FOR_A_CROWD });
+    const chosen = chosenOf([...bots, ...fugitives], { without: [...FOR_A_CROWD, ...FOR_ALLIES] });
     const both = await recordBrains();
     const [skirmishers, withArcher] = TWO_GOBLINS.parts;
     const group = await recordHalf(skirmishers, showsCrowd);

@@ -12,6 +12,8 @@ const KNIFE_OFF = 1.1;
 const MARGIN = 0.25;
 /** How near an enemy may be to the arrow that it goes for, in metres. */
 const LEFT_ALONE = 3;
+/** How much further off than it likes one stands who holds back, in metres. */
+const HOLDS_BACK = 1.5;
 /** For how long it tries to get at one arrow, in ticks. */
 const TRIES_FOR = 600;
 
@@ -45,11 +47,15 @@ export const isCrowded = (view: View): boolean =>
   shotOf(view) !== null && view.known.seen && view.distance < ROOM_TO_SHOOT;
 
 /**
- * How far from its enemy it likes to be, in metres. One whose arrows are gone keeps to its blade.
+ * How far from its enemy it likes to be, in metres. One whose arrows are gone keeps to its blade, and
+ * one who holds back and has no bow keeps out of the way.
  */
 export function keepsOff(view: View): number {
   const { own, personality } = view;
-  if (!isEmpty(view)) return personality.keepDistance;
+  if (!isEmpty(view)) {
+    const back = view.role === 'hold' && !shotOf(view) ? HOLDS_BACK : 0;
+    return personality.keepDistance + back;
+  }
   let reach = 0;
   for (const move of own.moves) if (!flies(move)) reach = Math.max(reach, move.reach);
   return reach === 0

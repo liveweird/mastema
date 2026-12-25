@@ -1,6 +1,8 @@
 // Which lights a character has noticed that it did not expect: a torch in someone's hand or on the
 // floor, and one that was dark at the start. docs/design/senses.md says the same in words.
 import { ofCharacter, type SimCharacter } from '../characters';
+import { putOutOf } from '../fires';
+import { isNearer } from '../projectiles/ammunition';
 import type { RunningLight, RunningSim, Sim } from '../sim';
 
 /** What one observer keeps about one light. Plain data, for the hash walks it. */
@@ -12,6 +14,8 @@ export interface NotedLight {
   x: number;
   y: number;
   z: number;
+  /** The last tick on which it saw it lie or stand there, lit and unexpected; 0 for never. */
+  seenAt: number;
 }
 
 /** A light that has moved further than this from where it was noticed is noticed anew, in metres. */
@@ -25,6 +29,7 @@ export const createNoted = (lights: Sim['lights']): NotedLight[] =>
     x,
     y,
     z,
+    seenAt: 0,
   }));
 
 /** Whose doing a light is: of the one who lit it or carried it last, or `null`. */
@@ -50,6 +55,55 @@ function seesFlame(
   return x * x + y * y + z * z <= range * range && sim.world.lineOfSight(eyes, flame);
 }
 
+/** Keeps that a light which it has noticed is still there, and where it now lies. */
+function watch(
+  sim: RunningSim,
+  observer: SimCharacter,
+  light: RunningLight,
+  known: NotedLight,
+): void {
+  if (known.tick === 0 || light.carriedBy !== null || light.thrown) return;
+  if (known.tick !== sim.tick && !seesFlame(sim, observer, light)) return;
+  known.seenAt = sim.tick;
+  known.x = light.position.x;
+  known.y = light.position.y;
+  known.z = light.position.z;
+}
+
+/** Whether a character of this side could put a light out that nobody holds. */
+function canSnuff(sim: RunningSim, side: string, { source, lastCarrier }: RunningLight): boolean {
+  if (lastCarrier === null) return source.putOut !== null;
+  return ofCharacter(sim.characters, lastCarrier).stats.side !== side;
+}
+
+/**
+ * Writes into `place` where the nearest light is that `observer` did not expect and could put out, as
+ * it knew one reaction ago, and returns whether there is one.
+ */
+export function seesSnuffable(
+  sim: RunningSim,
+  observer: number,
+  place: { x: number; y: number; z: number; seconds: number },
+): boolean {
+  const { position, stats } = ofCharacter(sim.characters, observer);
+  const { lights, reaction } = ofCharacter(sim.senses, observer);
+  const then = sim.tick - Math.max(1, reaction);
+  let found = false;
+  for (let index = 0; index < lights.length; index += 1) {
+    const known = lights[index];
+    const light = sim.lights[index];
+    if (!known || !light || known.tick === 0) continue;
+    if (known.tick > then || known.seenAt < then || !canSnuff(sim, stats.side, light)) continue;
+    if (found && !isNearer(position, known, place)) continue;
+    found = true;
+    place.x = known.x;
+    place.y = known.y;
+    place.z = known.z;
+    place.seconds = (sim.rules && putOutOf(light, sim.rules)?.seconds) ?? 0;
+  }
+  return found;
+}
+
 /**
  * Notes the lights that a living observer does not expect and now sees. The light of its own side is
  * no surprise. One that has gone out is one, should it burn again.
@@ -67,7 +121,10 @@ export function noteLights(sim: RunningSim, observer: SimCharacter, noted: Noted
     const x = position.x - known.x;
     const y = position.y - known.y;
     const z = position.z - known.z;
-    if (known.expected && x * x + y * y + z * z <= MOVED * MOVED) continue;
+    if (known.expected && x * x + y * y + z * z <= MOVED * MOVED) {
+      watch(sim, observer, light, known);
+      continue;
+    }
     const by = whoseLight(light);
     const friendly =
       by !== null && ofCharacter(sim.characters, by).stats.side === observer.stats.side;
@@ -76,6 +133,8 @@ export function noteLights(sim: RunningSim, observer: SimCharacter, noted: Noted
     known.x = position.x;
     known.y = position.y;
     known.z = position.z;
-    if (!friendly) known.tick = sim.tick;
+    if (friendly) continue;
+    known.tick = sim.tick;
+    watch(sim, observer, light, known);
   }
 }
