@@ -23,6 +23,7 @@ export const OPTIONS = [
   'fetch',
   'call',
   'snuff',
+  'flee',
 ] as const;
 
 export type Option = (typeof OPTIONS)[number];
@@ -121,6 +122,13 @@ export interface Mind {
   roleSince: number;
   /** Whether one ally was nearer to the enemy then. */
   second: boolean;
+  /** Whether it runs away, and the tick on which that ends at the latest. */
+  flees: boolean;
+  fleesUntil: number;
+  /** Where it was in its flight, and when, to see whether it gets away at all. */
+  readonly fledPast: { x: number; z: number; tick: number };
+  /** The most that it feared in its last flight; 0 before the first. */
+  fledWith: number;
   /** The tick on which it last called its allies; far back before the first. */
   calledAt: number;
 
@@ -201,6 +209,10 @@ export function createMind(characters = 0): Mind {
     roleFoe: -1,
     roleSince: 0,
     second: false,
+    flees: false,
+    fleesUntil: 0,
+    fledPast: { x: 0, z: 0, tick: 0 },
+    fledWith: 0,
     calledAt: -1000,
     option: 'none',
     chosenAt: 0,

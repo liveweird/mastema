@@ -112,6 +112,7 @@ describe('the decision', () => {
       'fetch',
       'call',
       'snuff',
+      'flee',
     ]);
     expect(decision.option).not.toBe('none');
     expect(decision.rows.filter(({ chosen }) => chosen).map(({ option }) => option)).toEqual([

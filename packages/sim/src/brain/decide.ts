@@ -32,6 +32,7 @@ import {
 } from './options';
 import { isTaken, middleOfFoes, surrounding } from './others';
 import { isTurn, waypointTo } from './path';
+import { awayFrom, fearOf, hasAllies, runsOn, takeFlight } from './morale';
 import { roam } from './roam';
 import { shutSide, sideToFlank, takePart, waitsTurn } from './roles';
 import { flies, friendInLine, hasInHand, keepsOff, landsOn, strays, wantsArrow } from './shots';
@@ -89,6 +90,7 @@ const PULL = 0.8;
 // Scratch, made once so that a tick allocates nothing.
 const middle: Way = { x: 0, z: 0 };
 const toStriker: Way = { x: 0, z: 0 };
+const escape: Way = { x: 0, z: 0 };
 /** How near it comes to whoever called it, from body to body, in metres. */
 const BESIDE = 0.4;
 /** Below this pull one that has no need to circle stands still. */
@@ -238,6 +240,7 @@ function choose(view: View, mind: Mind, rng: Rng): void {
   mind.why = mind.scores[option].why;
   mind.answer.kind = 'none';
   if (option === 'block' || option === 'dodge') plan(view, mind, rng, option);
+  if (option === 'flee') takeFlight(view, mind);
   if (option !== 'circle') return;
   const round = sideToFlank(view, mind);
   if (round !== 0) mind.side = round;
@@ -407,6 +410,16 @@ function snuffLight(view: View, mind: Mind, out: Orders): void {
   }
 }
 
+/** Runs from the foes that it knows of, with its back to them. */
+function runAway(view: View, mind: Mind, out: Orders): void {
+  const { own } = view;
+  if (own.action !== 'free' || !awayFrom(view, escape)) return;
+  out.pace = 'run';
+  steer(view, mind, escape.x, escape.z, own.radius * 4, out.move, false);
+  // Along a wall it looks the way that it goes, for nobody runs sideways.
+  aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
+}
+
 /** Whether it uses a skill that a step would break off, be it still in its windup. */
 function channels(view: View): boolean {
   const { cares, using: place } = view.own;
@@ -542,6 +555,9 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
     case 'snuff':
       snuffLight(view, mind, out);
       break;
+    case 'flee':
+      runAway(view, mind, out);
+      break;
   }
 }
 
@@ -592,6 +608,14 @@ function snuffs(view: View, mind: Mind, out: Orders): boolean {
   return true;
 }
 
+/** Goes on with a flight, whomever it loses from its sight on the way. Returns whether it is on one. */
+function runs(view: View, mind: Mind, out: Orders): boolean {
+  view.fear = hasAllies(view) ? fearOf(view) : 0;
+  if (!runsOn(view, mind)) return false;
+  runAway(view, mind, out);
+  return true;
+}
+
 /** One tick of the brain of a character. It writes what it wants into `out`. */
 export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   reset(out);
@@ -599,6 +623,7 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   if (!view.foe) return;
   takeIn(view, mind);
   view.role = mind.role;
+  if (runs(view, mind, out)) return;
   if (tends(view, mind, out)) return;
   switch (mind.stage) {
     case 'unaware':

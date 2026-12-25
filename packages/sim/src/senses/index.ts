@@ -122,6 +122,10 @@ function look(
   const living = !observer.dead && !other.dead;
   known.seen = living && sees(sim, observer, other);
   known.heard = living && hears(sim.world, observer, other);
+  // A body that lies is found by the sight rule, now or later.
+  if (other.dead && !observer.dead && known.fell === 0 && sees(sim, observer, other)) {
+    known.fell = sim.tick;
+  }
   if (known.seen || known.heard) {
     // A hit of this tick stays known as one: whoever lands it is nearly always heard as well.
     const hit = known.sense === 'hit' && known.tick === sim.tick;

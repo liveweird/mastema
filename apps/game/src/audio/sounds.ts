@@ -297,6 +297,16 @@ export const SOUNDS = {
       dull(5000, noise(0, 0.03, 0.5, 0.35, band(2600, 1800, 1.5))),
     ],
   },
+  // One that takes flight: a thin cry that jumps up, breaks and trails off in a second, lower one.
+  shriek: {
+    priority: 2,
+    layers: [
+      dull(6000, tone('sawtooth', [880, 1480], 0, 0.02, 0.12, 0.7, band(2200, 2800, 2))),
+      dull(6000, tone('sawtooth', [1480, 1100], 0.1, 0.02, 0.3, 0.8, band(2800, 2200, 2))),
+      flutter(tone('sawtooth', [1250, 620], 0.34, 0.04, 0.5, 0.85, band(2300, 1400, 2)), 11, 0.7),
+      dull(4500, noise(0, 0.03, 0.6, 0.1, band(3000, 2000, 1.5))),
+    ],
+  },
   // An orc's roar: deep, rough and long.
   roar: {
     priority: 2,

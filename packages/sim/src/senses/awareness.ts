@@ -37,6 +37,8 @@ export interface Awareness extends Readonly<Doing> {
   readonly seenFor: number;
   /** The tick until which the observer goes by a call for help; 0 while there is none. */
   readonly heeds: number;
+  /** The tick on which the observer first saw it lie dead; 0 for not yet. */
+  readonly fell: number;
 }
 
 /** A record as the senses write it. */
@@ -52,6 +54,7 @@ export interface RunningAwareness extends Awareness {
   readonly facing: { x: number; z: number };
   seenFor: number;
   heeds: number;
+  fell: number;
 }
 
 /** The stage times of content/senses, in ticks. */
@@ -77,6 +80,7 @@ export function createAwareness(): RunningAwareness {
     phase: 'none',
     seenFor: 0,
     heeds: 0,
+    fell: 0,
   };
 }
 
@@ -96,6 +100,7 @@ export function copyAwareness(from: Awareness, into: RunningAwareness): void {
   into.phase = from.phase;
   into.seenFor = from.seenFor;
   into.heeds = from.heeds;
+  into.fell = from.fell;
 }
 
 /** Keeps the place, the tick and the sense of a contact. */

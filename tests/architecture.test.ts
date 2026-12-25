@@ -275,7 +275,11 @@ const DOOR_READS = [
   'recalledAt(sim, id, other.id)',
   // Whether its own hand holds a torch.
   'torchOf(sim, id)',
-  // To describe what a brain keeps.
+  // To let everyone know that it took flight, or that its flight is over.
+  "tell(sim, self, ran ? 'rallied' : 'fled', rules.groups.call.reach)",
+  'sim.events.push({ kind, character: id, at: { x, y, z } })',
+  // To describe what a brain keeps, and how much it fears.
+  '(sim as RunningSim).views[character]?.fear',
   'ofCharacter((sim as RunningSim).brains, character)',
 ];
 /** The types of the simulation. Whatever has one of them has to be called `sim`. */

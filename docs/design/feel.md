@@ -24,7 +24,8 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | kindled | | `kindle` |
 | quenched | | `quench` |
 | called | | `shout` of a goblin, `roar` of an orc |
-| fled, rallied | | none yet: no rule sends them |
+| fled | | `shriek` |
+| rallied | | none |
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 

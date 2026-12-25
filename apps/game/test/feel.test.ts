@@ -243,7 +243,6 @@ describe('the table', () => {
     'hurt',
     'interrupted',
     'took',
-    'fled',
     'rallied',
   ] as const)('makes no sound of %s', (kind) => {
     const { duel, pretend, names } = rig('practice');
@@ -261,6 +260,12 @@ describe('the table', () => {
     pretend([{ ...refused, character: WARRIOR } as SimEvent]);
 
     expect(names()).toEqual(['refused']);
+  });
+
+  it('lets one that takes flight shriek', () => {
+    const { duel, pretend, names } = rig('practice');
+    pretend([eventsOf(duel.sim).fled]);
+    expect(names()).toEqual(['shriek']);
   });
 
   // Its shout to its allies is heard by the event `called`.
