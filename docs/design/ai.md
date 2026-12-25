@@ -56,9 +56,11 @@ Nobody commands a group. Each brain works out its own part, once a second (`keep
 
 **Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
 
+**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; each ally that it sees or hears within 8 m makes it smaller. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
+
 ## Options
 
-It scores fourteen options. The score is what speaks for the option times its weight in the personality. What speaks for it lies between 0 and 1. It then picks at random among those within `randomness` of the best.
+It scores fifteen options. The score is what speaks for the option times its weight in the personality. What speaks for it lies between 0 and 1. It then picks at random among those within `randomness` of the best.
 
 | Option | What it does | What speaks for it |
 |---|---|---|
@@ -76,6 +78,7 @@ It scores fourteen options. The score is what speaks for the option times its we
 | `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
 | `call` | Calls its allies. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
 | `snuff` | Goes to a light and puts it out. | It holds back and knows of one that helps the enemy. |
+| `flee` | Runs away. | Its fear has passed its courage, and there is a way out. |
 
 A skill is named by what it is for, so a new enemy needs data only. An attack that starts too far away begins by stepping in.
 
@@ -158,7 +161,7 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `parryShare` | The share of the blows that it means to parry. |
 | `timingError` | How far off a planned answer may be. |
 | `lapses` | The share of blows it does not answer. |
-| `courage` | Today the share of health below which it starts to back away. It is to mean how much fear it bears before it flees, the higher the braver: see slice 16 of [M3](../milestones/m3.md). |
+| `courage` | How much fear it bears before it flees, the higher the braver. Until the orcs are tuned (slice 16 of [M3](../milestones/m3.md)) it is also the share of health below which it starts to back away. |
 | `keepDistance` | How far away it likes to stand. |
 | `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
 
@@ -166,7 +169,7 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `emboldened` | How much shorter that is for each further ally at the fight. |
 | `flanks` | The share of the times that it goes round behind a foe whom an ally engages. |
 
-The weight of `flee` is in content and nothing reads it yet. The bot's keys of fighting in a group are all 0, so it takes no turns, calls nobody and flanks nobody. A skill aimed at oneself is no blow: the view lists it among the `cares`, or as the `call`, not among the `moves`.
+The bot's keys of fighting in a group are all 0, so it takes no turns, calls nobody and flanks nobody. A skill aimed at oneself is no blow: the view lists it among the `cares`, or as the `call`, not among the `moves`.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 

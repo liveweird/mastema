@@ -91,8 +91,8 @@ export const SOUND_OF: {
   // A hand that picks a thing up is quiet.
   took: () => null,
   called: ({ character }, sim) => callOf(sim, character),
-  // Each gets its sound with its rule.
-  fled: () => null,
+  fled: () => 'shriek',
+  // That one has got its courage back nobody hears.
   rallied: () => null,
   kindled: () => 'kindle',
   quenched: () => 'quench',

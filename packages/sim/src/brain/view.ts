@@ -1,7 +1,13 @@
 // What a brain is handed: its own body, what its senses showed one reaction ago, and what every
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
-import type { CombatRules, Effect, Skill, UtilityPersonality } from '@mastema/contracts';
+import type {
+  CombatRules,
+  Effect,
+  GroupRules,
+  Skill,
+  UtilityPersonality,
+} from '@mastema/contracts';
 
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
@@ -134,6 +140,12 @@ export interface Lore {
   readonly near: number;
   /** For how long it keeps to its part in a fight, in ticks. */
   readonly keepsRole: number;
+  /** What fear is made of. `fallenWithin` is in ticks. */
+  readonly fear: GroupRules['fear'];
+  /** How long one flight lasts, in ticks. */
+  readonly fleesFor: number;
+  /** One who cannot get away from a foe this near fights on, in metres. */
+  readonly cornered: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -220,6 +232,8 @@ export interface View {
   readonly light: { seen: boolean; x: number; y: number; z: number; seconds: number };
   /** Its part in the fight. */
   role: Role;
+  /** How much it fears, from 0 to 1. */
+  fear: number;
 }
 
 const windupOf = ({ windup }: Skill, { windupFactor }: SimCharacter): number =>
@@ -319,6 +333,9 @@ function loreOf({ combat, groups, senses }: SimRules): Lore {
     pickUp: secondsToTicks(combat.hand.pickUp),
     near: groups.near,
     keepsRole: secondsToTicks(groups.keeps.role),
+    fear: { ...groups.fear, fallenWithin: secondsToTicks(groups.fear.fallenWithin) },
+    fleesFor: secondsToTicks(groups.flight.seconds),
+    cornered: groups.flight.cornered,
   };
 }
 
@@ -399,6 +416,7 @@ export function createView(
     arrow: { seen: false, x: 0, y: 0, z: 0 },
     light: { seen: false, x: 0, y: 0, z: 0, seconds: 0 },
     role: 'engage',
+    fear: 0,
   };
 }
 

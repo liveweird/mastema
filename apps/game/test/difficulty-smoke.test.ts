@@ -77,14 +77,19 @@ const fightsWith = ({ sides }: ReturnType<typeof reportOn>, skill: string): numb
 // How often the bot wins them is only watched, by `make difficulty`.
 describe.each([TWO_GOBLINS, THREE_GOBLINS])('60 fights of $name', (kind) => {
   it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
-    const run = async () =>
-      reportOn(kind.name, 'adventurers', await runKind(kind, { ofEach: OF_BOTH }));
-    const report = await run();
+    const run = () => runKind(kind, { ofEach: OF_BOTH });
+    const fights = await run();
+    const report = reportOn(kind.name, 'adventurers', fights);
+    const withFlight = fights.filter(({ deeds }) => deeds.some(({ fled }) => fled > 0));
 
     expect(report.fights).toBe(2 * OF_BOTH);
     expect(report.timedOut).toBeLessThanOrEqual(1);
     expect(fightsWith(report, 'bandage')).toBeGreaterThanOrEqual(5);
-    expect(JSON.stringify(await run())).toBe(JSON.stringify(report));
+    // Goblins run, and no fight ends by time for it.
+    expect(withFlight.length).toBeGreaterThanOrEqual(5);
+    expect(withFlight.filter(({ timedOut }) => timedOut)).toEqual([]);
+    const again = reportOn(kind.name, 'adventurers', await run());
+    expect(JSON.stringify(again)).toBe(JSON.stringify(report));
   });
 });
 

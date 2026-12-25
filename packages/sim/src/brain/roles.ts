@@ -6,6 +6,7 @@ import { cosDegrees } from '../angles';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { Mind } from './mind';
+import { isWary } from './morale';
 import { flies, shotOf } from './shots';
 import type { Other, View } from './view';
 
@@ -51,9 +52,12 @@ function partOf(view: View, mind: Mind, rng: Rng): void {
     allies += 1;
     if (!shoots(other) && isNearerThanSelf(view, other)) nearer += 1;
   }
+  const afraid = isWary(view, mind);
   const wasSecond = mind.second;
-  mind.second = nearer === 1;
-  if (allies === 0) take(mind, 'engage', 'it is alone');
+  // Once it is afraid no more it draws its part anew.
+  mind.second = nearer === 1 && !afraid;
+  if (afraid) take(mind, 'hold', 'it is afraid');
+  else if (allies === 0) take(mind, 'engage', 'it is alone');
   else if (shotOf(view)) take(mind, 'hold', 'it shoots from afar');
   else if (nearer === 0) take(mind, 'engage', 'nobody is nearer');
   else if (nearer > 1) take(mind, 'hold', 'two are nearer');

@@ -1,7 +1,7 @@
 // What decides the commands of a character that no player controls. This file is the one door of the
 // folder to the simulation: it hands each brain its view and turns what it wants into commands.
 import { torchOf } from '../carried';
-import { ofCharacter, type SimCharacter } from '../characters';
+import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
 import type { Command } from '../commands';
 import { createRng, type Rng, SEED_RANGE } from '../rng';
 import { arrowsOf } from '../projectiles';
@@ -99,6 +99,19 @@ function command({ id, intent }: SimCharacter, wants: Orders, into: Command[]): 
   if (drop) into.push({ kind: 'drop', character: id });
 }
 
+/** Lets everyone know that it took flight, with a shriek, or that its flight is over. */
+function tell(
+  sim: RunningSim,
+  self: RunningCharacter,
+  kind: 'fled' | 'rallied',
+  loud: number,
+): void {
+  const { id, position } = self;
+  const { x, y, z } = position;
+  if (kind === 'fled') self.noise = Math.max(self.noise, loud);
+  sim.events.push({ kind, character: id, at: { x, y, z } });
+}
+
 /** Adds to `into` the commands of the brains for this tick. */
 export function stepBrains(sim: RunningSim, into: Command[]): void {
   const rules = sim.rules;
@@ -126,8 +139,10 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     view.arrow.seen =
       personality.weights.fetch > 0 && isEmpty(view) && seesArrow(sim, id, view.arrow);
     view.light.seen = personality.weights.snuff > 0 && seesSnuffable(sim, id, view.light);
+    const ran = mind.flees;
     decide(view, mind, rng, orders);
     command(self, orders, into);
+    if (mind.flees !== ran) tell(sim, self, ran ? 'rallied' : 'fled', rules.groups.call.reach);
   }
 }
 
@@ -139,6 +154,9 @@ export interface Decision {
   /** Its part in the fight, and the reason in words. */
   readonly role: Mind['role'];
   readonly roleWhy: string;
+  /** How much it fears, from 0 to 1, and whether it runs. */
+  readonly fear: number;
+  readonly flees: boolean;
   /** What it does; `none` while it does not fight. */
   readonly option: Mind['option'];
   /** The tick on which it chose that, and the reason in words. */
@@ -190,6 +208,8 @@ export function describeBrain(
       foe,
       role,
       roleWhy,
+      fear: (sim as RunningSim).views[character]?.fear ?? 0,
+      flees: mind.flees,
       option,
       chosenAt,
       why,

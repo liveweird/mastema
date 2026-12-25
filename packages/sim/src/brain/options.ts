@@ -15,6 +15,7 @@ import {
   wouldReach,
 } from './mind';
 import { caughtBy, isBarred, middleOfFoes, missesAllies, nearestFoe, surrounding } from './others';
+import { hasAllies, isAtBay, isCornered, isShaken } from './morale';
 import { sideToFlank, waitsTurn } from './roles';
 import {
   canStepAside,
@@ -341,7 +342,8 @@ function retreat(view: View, mind: Mind, threat: Move | null): void {
   // With a wall behind it there is nowhere to go.
   const crowded = middleOfFoes(view, withinBackingOff(view), middle);
   const { x, z } = crowded && (middle.x !== 0 || middle.z !== 0) ? middle : towards;
-  if (value > 0 && clearance(view, -x, -z, 0.6) < 1) say(value * 0.4, 'cornered');
+  const walled = value > 0 && clearance(view, -x, -z, 0.6) < 1;
+  if (walled || (value > 0 && isAtBay(view))) say(value * 0.4, 'cornered');
 }
 
 /** It answers a blow this many ticks before it lands: late, for a feint may still give it away. */
@@ -496,6 +498,13 @@ function snuff(view: View): void {
   else say(0.9, 'the light helps the enemy');
 }
 
+function flee(view: View, mind: Mind): void {
+  if (!hasAllies(view)) say(0, 'it came alone');
+  else if (!isShaken(view, mind)) say(0, 'it is not afraid enough');
+  else if (isCornered(view)) say(0, 'it is cornered');
+  else say(1 + view.fear - view.personality.courage, 'its fear has passed its courage');
+}
+
 function consider(view: View, mind: Mind, option: Option, threat: Move | null): void {
   switch (option) {
     case 'approach':
@@ -535,6 +544,9 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
       break;
     case 'snuff':
       snuff(view);
+      break;
+    case 'flee':
+      flee(view, mind);
       break;
   }
 }

@@ -51,7 +51,7 @@ Each character keeps this about each other:
 - while it sees it, the way it faces and what it is doing: the skill and the part of it, `guard`, `dodge` (moving or recovering), `feint` or `stagger`;
 - the stage of its awareness.
 
-A character who is only heard gives its place and nothing more. The dead notice nothing and are not noticed.
+A character who is only heard gives its place and nothing more. The dead notice nothing and are not noticed. But whoever sees a body lie, by the rules above, knows from then on that he has fallen. To the one who sees it the fall is as old as that sight: it is what shakes an ally ([the brain](ai.md)).
 
 ## Stages
 

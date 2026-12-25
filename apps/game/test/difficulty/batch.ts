@@ -40,6 +40,8 @@ export interface Deeds {
   healthLeft: number;
   /** How many arrows it picked up. */
   took: number;
+  /** How often it took flight. */
+  fled: number;
   /** How often its guard was broken, it was hit from behind, and it went to look for one it lost. */
   readonly moments: Record<Moment, number>;
 }
@@ -75,6 +77,7 @@ function emptyDeeds({ stats, skills }: Sim['characters'][number]): Deeds {
     skills: Object.fromEntries(skills.map(({ id }) => [id, { uses: 0, hits: 0, damage: 0 }])),
     healthLeft: 0,
     took: 0,
+    fled: 0,
     moments: { guardBroken: 0, hitFromBehind: 0, searched: 0 },
   };
 }
@@ -125,6 +128,11 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
       case 'feinted':
         did(event.character, 'feint');
         break;
+      case 'fled': {
+        const its = deeds[event.character];
+        if (its) its.fled += 1;
+        break;
+      }
       case 'took': {
         const its = deeds[event.character];
         if (its && event.item === 'arrow') its.took += 1;

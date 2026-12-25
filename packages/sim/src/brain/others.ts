@@ -38,6 +38,8 @@ function isOpen(view: View, { known, radius }: Other): boolean {
 function matters(view: View, one: Other, than: Other): boolean {
   const a = one.known;
   const b = than.known;
+  // One that it saw fall is no foe any more, as long as there is another.
+  if (a.fell > 0 !== b.fell > 0) return b.fell > 0;
   if (a.stage !== b.stage) return RANK[a.stage] > RANK[b.stage];
   const open = isOpen(view, one);
   if (open !== isOpen(view, than)) return open;
@@ -95,11 +97,13 @@ export function isBarred(
 
 /**
  * Whether it has an ally to call: anyone, as long as it has not called in this fight, and later one
- * that it neither sees nor hears. Whom it came with it knows, but not how they fare.
+ * that it neither sees nor hears, unless it saw him fall. Whom it came with it knows, but not how they
+ * fare.
  */
 export function missesAllies(view: View, { calledAt, stageSince }: Mind): boolean {
   for (const { hostile, known } of view.others) {
-    if (!hostile && (calledAt < stageSince || !inTouch(known))) return true;
+    if (hostile || known.fell > 0) continue;
+    if (calledAt < stageSince || !inTouch(known)) return true;
   }
   return false;
 }
