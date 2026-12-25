@@ -14,6 +14,10 @@ export const SWITCHES = [
   'blind',
   // The fading of what hides somebody.
   'fade',
+  // The arrows that fly, stick and lie.
+  'arrows',
+  // The line along an archer's aim while he draws.
+  'aim',
   // The grain that hides the steps between dark shades.
   'dither',
   'flames',

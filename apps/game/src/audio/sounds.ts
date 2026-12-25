@@ -199,6 +199,52 @@ export const SOUNDS = {
       tone('sine', [219, 217], 0.12, 0.2, 0.68, 0.12),
     ],
   },
+  // A bow drawn: wood creaks and the string is wound tighter, low and slow, and holds.
+  bowDraw: {
+    priority: 2,
+    layers: [
+      flutter(tone('sawtooth', [58, 104], 0, 0.5, 0.82, 0.55, band(330, 560, 5)), 17, 0.9),
+      dull(1000, flutter(noise(0.1, 0.46, 0.72, 1.4, band(380, 640, 8)), 23, 1)),
+    ],
+  },
+  // The string let go: a dry slap and the hiss of the shaft leaving.
+  bowLoose: {
+    priority: 2,
+    layers: [
+      tone('triangle', [240, 150], 0, 0.002, 0.2, 0.5),
+      tone('sawtooth', [330, 300], 0, 0.002, 0.07, 0.18, low(1800, 700)),
+      dull(7000, noise(0, 0.001, 0.025, 0.7, band(2600, 2200, 1.2))),
+      dull(5000, noise(0.03, 0.08, 0.4, 0.8, band(3600, 1500, 3))),
+    ],
+  },
+  // Iron on stone: a hard tick, and the shaft rattles against it twice.
+  arrowStone: {
+    priority: 1,
+    layers: [
+      dull(11000, noise(0, 0.001, 0.05, 1, high(3800))),
+      tone('sine', [3300, 3250], 0, 0.001, 0.09, 0.22),
+      dull(8000, noise(0.1, 0.001, 0.045, 0.9, band(3000, 2800, 2))),
+      dull(7000, noise(0.19, 0.001, 0.05, 0.6, band(2600, 2400, 2))),
+    ],
+  },
+  // An arrow goes in: short, wet and low.
+  arrowBody: {
+    priority: 2,
+    layers: [
+      tone('sine', [210, 80], 0, 0.002, 0.11, 0.6),
+      dull(1500, noise(0, 0.003, 0.07, 1.2, band(620, 300, 1.8))),
+      dull(3000, noise(0, 0.001, 0.018, 0.4, band(1800, 1500, 1.5))),
+    ],
+  },
+  // It stops in the wood of a shield, and the shaft quivers on.
+  arrowShield: {
+    priority: 2,
+    layers: [
+      dull(2600, noise(0, 0.001, 0.09, 2.6, band(720, 640, 6))),
+      flutter(tone('triangle', [172, 160], 0, 0.02, 0.48, 0.34), 29, 1),
+      flutter(tone('sawtooth', [344, 322], 0.02, 0.03, 0.4, 0.12, low(1100, 500)), 29, 1),
+    ],
+  },
   // A dull knock: not now.
   refused: {
     priority: 1,

@@ -17,6 +17,7 @@ import { createInput, type Input, listen, listenForPanel } from './input/input';
 import { KEYS } from './input/keys';
 import { createUpdate, stepTo } from './loop';
 import type { Options } from './options';
+import { buildArrows } from './render/arrow-view';
 import { plainSurfaces } from './render/calibration';
 import { CAMERA_FOV, cameraPlace, type CameraView, placeCamera } from './render/camera';
 import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
@@ -274,7 +275,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     { app, duel, view: limited, glow, casts: !options.calibration, hands },
     options.figures,
   );
-  const followAttacks = buildMarkings(app, duel, limited);
+  const followAttacks = buildMarkings(app, duel, limited, switches.isOn);
+  const arrows = buildArrows(app, duel, player?.id, switches.isOn);
+  app.once('postrender', arrows.warm());
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -333,6 +336,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     followAttacks(part);
+    arrows.draw(part);
     sight.draw(part);
     fadeWalls(part);
     followCamera(part);
@@ -399,10 +403,11 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     reports: {
       casting: () => castingBoxes(app),
       shown: sight.shown,
+      arrows: arrows.shown,
       torches: () =>
-        duel.sim.lights.flatMap(({ carriedBy, position }) => {
-          if (carriedBy === null) return [];
-          const hand = hands.of(carriedBy);
+        duel.sim.lights.flatMap(({ carriedBy, lastCarrier, position }) => {
+          if (lastCarrier === null) return [];
+          const hand = carriedBy === null ? null : hands.of(carriedBy);
           return [
             {
               carriedBy,

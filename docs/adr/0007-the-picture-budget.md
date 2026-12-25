@@ -103,6 +103,15 @@ The time cannot be told from the noise. The price is memory, which a small graph
 - The blur is made from the picture as it is before `fire-colour`. So where the grading is pale, as in `catacomb`, a fire out of focus loses its colour. No fight wounds a head there yet.
 - While a wound lasts, only the focus is written each frame (`dof.update`); the frame is not rebuilt.
 
+**Arrows** add two things.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=arrows` | One small lit mesh for each arrow of the run, drawn only when it shows: 24 in a fight with two quivers, without shadows | **Not measured** |
+| `off=aim` | Up to 16 flat strips for each archer, only during a draw | **Not measured** |
+
+Chrome on the Mac was not connected. Each arrow and each piece of a line is a draw call of its own.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.
