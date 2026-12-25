@@ -89,9 +89,10 @@ const isSteady = ({ own }: View): boolean =>
   own.cares.some(({ gives }) => gives.some((effect) => own.bears.includes(effect)));
 
 /**
- * Its quickest skill that does not interrupt, its hardest one other than that, and one that
- * interrupts. Among several enemies its hardest is the one that strikes all round. An archer attacks
- * with its bow, as long as it has arrows and its enemy is not upon it.
+ * Its quickest skill that does not interrupt, the hardest other one that it can use at once or else
+ * the hardest of all, and one that interrupts. Among several enemies its hardest is the one that
+ * strikes all round. An archer attacks with its bow, as long as it has arrows and its enemy is not
+ * upon it.
  */
 export function moveFor(view: View, option: Option): Move | null {
   const { own } = view;
@@ -112,11 +113,14 @@ export function moveFor(view: View, option: Option): Move | null {
   const whirl = whirlFor(view);
   if (whirl) return whirl;
   let hardest: Move | null = null;
+  let usable: Move | null = null;
   for (const move of own.moves) {
     if (move === quickest || move.interrupts || move.channelled || flies(move)) continue;
     if (!hardest || move.damage > hardest.damage) hardest = move;
+    if (own.energy < move.energy || view.tick < (own.readyAt[move.place] ?? 0)) continue;
+    if (!usable || move.damage > usable.damage) usable = move;
   }
-  return hardest;
+  return usable ?? hardest;
 }
 
 /** From how far away it starts a skill, so that the blow lands though the enemy gives a little. */

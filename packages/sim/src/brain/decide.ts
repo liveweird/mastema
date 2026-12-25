@@ -8,6 +8,7 @@ import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
 import {
   answeredMove,
+  blowAt,
   foil,
   type Mind,
   type Option,
@@ -233,6 +234,9 @@ function choose(view: View, mind: Mind, rng: Rng): void {
   scoreOptions(view, mind);
   const option = pick(mind, view.personality.randomness, rng);
   mind.option = option;
+  // It keeps to this one until it chooses again, though another may become the better. A blow under
+  // way stays the same: it chooses only before it is committed, and until then the blow is ready.
+  mind.blow = moveFor(view, option)?.place ?? -1;
   mind.asked = false;
   // What becomes of a feint that is cut short is no feint, and nor is the next attack.
   if (option !== 'feint') mind.feintAt = 0;
@@ -445,7 +449,7 @@ function care({ own }: View, mind: Mind, skill: Care | null, out: Orders): void 
 
 function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): void {
   const { own, tick, distance } = view;
-  const move = moveFor(view, option);
+  const move = blowAt(view, mind.blow);
   if (!move) return;
   if (own.action === 'attack' && using(view, flies)) {
     // It stands and draws. It lets the bow down for a friend who walks into the line.

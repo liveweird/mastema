@@ -129,6 +129,8 @@ export interface Mind {
   readonly fledPast: { x: number; z: number; tick: number };
   /** The most that it feared in its last flight; 0 before the first. */
   fledWith: number;
+  /** The place of the blow that it has chosen, among its skills; -1 for none. */
+  blow: number;
   /** The tick on which it last called its allies; far back before the first. */
   calledAt: number;
 
@@ -213,6 +215,7 @@ export function createMind(characters = 0): Mind {
     fleesUntil: 0,
     fledPast: { x: 0, z: 0, tick: 0 },
     fledWith: 0,
+    blow: -1,
     calledAt: -1000,
     option: 'none',
     chosenAt: 0,
@@ -293,7 +296,7 @@ function metBy(view: View, { doing }: Mind): 'body' | 'guard' | 'broken' {
 }
 
 /** Its blow at a place among its skills. */
-function blowAt({ own }: View, place: number): Move | undefined {
+export function blowAt({ own }: View, place: number): Move | undefined {
   for (const move of own.moves) if (move.place === place) return move;
   return undefined;
 }
