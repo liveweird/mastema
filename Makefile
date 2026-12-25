@@ -44,8 +44,8 @@ difficulty: ## Measure every kind of fight, 2,000 each: the bot must win 80 % to
 	$(RUN) npm run --silent difficulty
 
 .PHONY: fights-update
-fights-update: ## Record e2e/fights/ again, after the rules version went up
-	$(RUN) npm run --silent fights-update
+fights-update: ## Record the kept fights and hashes again, after the rules version went up
+	docker compose run --build --rm --env DUEL=$(DUEL) dev npm run --silent fights-update
 
 format: ## Reformat code, JSON and YAML
 	$(RUN) npm run format

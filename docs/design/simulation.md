@@ -94,6 +94,7 @@ The same build, setup and commands give the same run, tick for tick.
   - `group.json` is the bot against two goblins, with its commands. It holds those two: Whirlwind and Hold Ground.
   - `archer.json` is the bot against a goblin and an archer. In it an arrow hits, and one is picked up again.
   - **What they do not hold:** light in cones. The shafts of the catacomb are so narrow that no fight in it goes otherwise without them. Only the unit tests of the light watch over those.
+- **The kept hashes** of the measuring dungeon (twelve catacombs side by side, `apps/game/test/tiles.ts`) are in `apps/game/test/kept/`: one for each second of 30 seconds, with a brain for everyone, in Jolt. That run is built from `content/`, so the file also keeps a fingerprint of its setup. `make fights-update` writes it, and refuses while the setup and the version are the same and the hashes are not. The browser does not replay it. In Jolt only an arrow asks the ray, and there is none here, so these hashes do not hold the ray.
 
 ## How the game drives it
 

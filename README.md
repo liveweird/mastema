@@ -19,7 +19,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `torch`, `bay`, `catacomb` or `atmosphere` (the bare room)
 - `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
 - `make difficulty` lets a bot fight 2,000 duels and checks that it wins 80 % to 90 %, and reports how it does against two and three goblins ([how](docs/design/ai.md#the-bot))
-- `make fights-update` records the fights in `e2e/fights/` again, after a change of the rules
+- `make fights-update` records the fights in `e2e/fights/` and the hashes of the measuring dungeon again, after a change of the rules
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
 - `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))
