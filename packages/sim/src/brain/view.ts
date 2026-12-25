@@ -1,11 +1,13 @@
 // What a brain is handed: its own body, what its senses showed one reaction ago, and what every
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
-import type { Skill, UtilityPersonality } from '@mastema/contracts';
+import type { Effect, Skill, UtilityPersonality } from '@mastema/contracts';
 
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
+import type { Active } from '../effects';
+import { effectOf } from '../effects/stats';
 import type { RunningAwareness } from '../senses/awareness';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
@@ -21,9 +23,13 @@ export interface Move {
   readonly id: string;
   /** Its place among the skills of its owner. */
   readonly place: number;
+  /** From the start to the first tick on which it can hit. */
   windup: number;
+  /** From the start to its active phase: a channel first hits one interval later. */
+  opens: number;
   /** From the start to commitment. */
   commit: number;
+  /** For how long it can hit, from the first time on. */
   readonly active: number;
   readonly recovery: number;
   /** From the middle of its owner to the furthest it can hit, without its leap. */
@@ -41,6 +47,23 @@ export interface Move {
   readonly guardCost: number;
   readonly stagger: number;
   readonly interrupts: boolean;
+  /** Whether it is channelled: it hits time after time, and can be broken off. */
+  readonly channelled: boolean;
+}
+
+/** A skill that a fighter uses on himself. Times are in ticks. */
+export interface Care {
+  readonly id: string;
+  /** Its place among the skills of its owner. */
+  readonly place: number;
+  windup: number;
+  readonly active: number;
+  readonly recovery: number;
+  readonly energy: number;
+  /** Whether it dresses wounds. */
+  readonly treats: boolean;
+  /** The effects that it gives its user. */
+  readonly gives: readonly string[];
 }
 
 /** What is known of a fighter before the fight: its kind, not what it does. */
@@ -49,6 +72,7 @@ export interface Kind {
   /** Half the angle that its guard covers, in degrees. */
   readonly guardHalf: number;
   readonly moves: readonly Move[];
+  readonly cares: readonly Care[];
 }
 
 /** Another character, friend or foe: who it is, its kind, and what the senses showed of it. */
@@ -110,6 +134,8 @@ export interface Own extends Kind {
   walk: number;
   run: number;
   action: Fighter['action'];
+  /** The place of the skill it is using; -1 when it uses none. */
+  using: number;
   committed: boolean;
   /** The tick on which its attack is committed. */
   commitsAt: number;
@@ -130,6 +156,13 @@ export interface Own extends Kind {
   readonly guardFactor: number;
   readonly dodgeEnergy: number;
   dodgeDistance: number;
+  /** Whether no effect on it forbids a dodge. */
+  canDodge: boolean;
+  bandages: number;
+  /** How many things lie on it that a bandage takes away, each as often as it is stacked. */
+  wounds: number;
+  /** The ids of the effects on it. */
+  readonly bears: string[];
 }
 
 /** All that a decision is made from. It is written over on every tick. */
@@ -160,6 +193,13 @@ export interface View {
 const windupOf = ({ windup }: Skill, { windupFactor }: SimCharacter): number =>
   secondsToTicks(windup * windupFactor);
 
+/** How long after its windup a skill first hits. */
+const everyOf = ({ channel }: Skill): number => (channel ? secondsToTicks(channel.every) : 0);
+
+/** What a skill costs in all: a channel is paid for each time that it works. */
+const costOf = ({ energy, active, channel }: Skill): number =>
+  channel ? energy + channel.energy * Math.floor(active / channel.every + 1e-9) : energy;
+
 const commitOf = (windup: number, { combat }: SimRules): number =>
   Math.round(combat.commitmentShare * windup);
 
@@ -171,7 +211,7 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
   return {
     radius: stats.radius,
     guardHalf: stats.guard.arc / 2,
-    // Its blows. A skill aimed along a line or at oneself has no rule yet, so it is none.
+    // Its blows. A skill aimed along a line has no rule yet, so it is none.
     moves: skills.flatMap((skill, place) => {
       const { aim } = skill;
       if (aim.kind === 'line' || aim.kind === 'self') return [];
@@ -179,9 +219,10 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
       return {
         id: skill.id,
         place,
-        windup,
+        windup: windup + everyOf(skill),
+        opens: windup,
         commit: commitOf(windup, rules),
-        active: secondsToTicks(skill.active),
+        active: secondsToTicks(skill.active) - everyOf(skill),
         recovery: secondsToTicks(skill.recovery),
         reach: aim.kind === 'circle' ? aim.range + aim.radius : aim.reach,
         leap: skill.leap,
@@ -189,11 +230,26 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
         range: aim.kind === 'circle' ? aim.range : 0,
         spread: aim.kind === 'circle' ? aim.radius : 0,
         creep: creepOf(skill, character),
-        energy: skill.energy,
+        energy: costOf(skill),
         damage: skill.damage,
         guardCost: skill.guardCost,
         stagger: secondsToTicks(skill.stagger),
         interrupts: skill.interrupts,
+        channelled: skill.channel !== null,
+      };
+    }),
+    // A call is for others, and has no rule yet.
+    cares: skills.flatMap((skill, place) => {
+      if (skill.aim.kind !== 'self' || skill.call) return [];
+      return {
+        id: skill.id,
+        place,
+        windup: windupOf(skill, character),
+        active: secondsToTicks(skill.active),
+        recovery: secondsToTicks(skill.recovery),
+        energy: costOf(skill),
+        treats: skill.treats,
+        gives: skill.gives.filter(({ on }) => on === 'use').map(({ effect }) => effect),
       };
     }),
   };
@@ -247,6 +303,7 @@ export function createView(
       walk: stats.speed.walk / TICKS_PER_SECOND,
       run: stats.speed.run / TICKS_PER_SECOND,
       action: 'free',
+      using: -1,
       committed: false,
       commitsAt: 0,
       recoversAt: 0,
@@ -260,6 +317,10 @@ export function createView(
       guardFactor: stats.guard.costFactor,
       dodgeEnergy: stats.dodge.energy,
       dodgeDistance: stats.dodge.distance,
+      canDodge: true,
+      bandages: stats.supplies.bandages,
+      wounds: 0,
+      bears: [],
     },
     post: { x: position.x, y: position.y, z: position.z },
     others: others.map((other) => ({
@@ -283,11 +344,26 @@ export function createView(
   };
 }
 
+/** Writes what lies on its own body. */
+function lookAtEffects(
+  own: Own,
+  active: readonly Readonly<Active>[],
+  effects: Readonly<Record<string, Effect>>,
+): void {
+  own.wounds = 0;
+  own.bears.length = 0;
+  for (const { effect, count } of active) {
+    own.bears.push(effect);
+    if (effectOf(effects, effect).bandage) own.wounds += count;
+  }
+}
+
 /** Writes its own body, as it is now. */
 export function lookAtSelf(
   view: View,
   self: SimCharacter,
   fighter: Readonly<Fighter>,
+  active: readonly Readonly<Active>[],
   rules: SimRules,
   tick: number,
 ): void {
@@ -301,17 +377,26 @@ export function lookAtSelf(
   own.walk = self.stats.speed.walk / TICKS_PER_SECOND;
   own.run = self.stats.speed.run / TICKS_PER_SECOND;
   own.dodgeDistance = self.stats.dodge.distance;
+  own.canDodge = self.canDodge;
+  own.bandages = fighter.supplies.bandages;
+  lookAtEffects(own, active, rules.effects);
   for (const move of own.moves) {
     const skill = self.skills[move.place];
     if (!skill) continue;
-    move.windup = windupOf(skill, self);
-    move.commit = commitOf(move.windup, rules);
+    move.opens = windupOf(skill, self);
+    move.windup = move.opens + everyOf(skill);
+    move.commit = commitOf(move.opens, rules);
     move.creep = creepOf(skill, self);
+  }
+  for (const care of own.cares) {
+    const skill = self.skills[care.place];
+    if (skill) care.windup = windupOf(skill, self);
   }
   own.health = fighter.health / self.stats.health;
   own.energy = fighter.energy;
   own.stamina = own.mostEnergy > 0 ? fighter.energy / own.mostEnergy : 0;
   own.action = busy ? fighter.action : 'free';
+  own.using = busy ? fighter.skill : -1;
   // Nor can what is committed on this tick still be dropped on it.
   own.committed =
     busy && (fighter.committed || (fighter.action === 'attack' && tick >= fighter.commitsAt));

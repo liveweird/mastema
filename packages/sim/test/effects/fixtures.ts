@@ -35,9 +35,18 @@ export function effect(
 
 export const EFFECTS: Readonly<Record<string, Effect>> = Object.fromEntries(
   [
-    effect('bleeding', { harm: { health: 1, every: 1 }, lasts: 20, stacks: 3 }),
+    effect('bleeding', {
+      harm: { health: 1, every: 1 },
+      lasts: 20,
+      stacks: 3,
+      bandage: true,
+    }),
     effect('poison', { harm: { health: 1, every: 1 }, lasts: 6 }),
-    effect('leg-wound', { multiplies: { speed: 0.7, dodgeDistance: 0.7 }, wound: true }),
+    effect('leg-wound', {
+      multiplies: { speed: 0.7, dodgeDistance: 0.7 },
+      wound: true,
+      bandage: true,
+    }),
     effect('arm-wound', { multiplies: { windup: 1.25 }, wound: true }),
     effect('head-wound', { multiplies: { sightCone: 0.6, sightRange: 0.7 }, wound: true }),
     effect('hold-ground', { multiplies: { stagger: 0 }, lasts: 4, canDodge: false }),

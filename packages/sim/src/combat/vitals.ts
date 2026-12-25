@@ -6,7 +6,7 @@ import type { RunningSim, Sim } from '../sim';
 export interface Vitals {
   health: number;
   energy: number;
-  /** Ticks since its attack, feint or stagger began; 0 when it is free. */
+  /** Ticks since its attack, channel, feint or stagger began; 0 when it is free. */
   elapsed: number;
   /** For how many ticks more that lasts; 0 when it is free. */
   left: number;

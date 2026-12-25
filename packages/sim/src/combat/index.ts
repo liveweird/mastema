@@ -34,6 +34,8 @@ export function describeCombat(sim: Sim, character: number): Readonly<Fighter> {
     area: fighter.area && { ...fighter.area },
     guard: { ...fighter.guard },
     dodge: { ...fighter.dodge },
+    held: { ...fighter.held },
+    supplies: { ...fighter.supplies },
     struck: [...fighter.struck],
     readyAt: [...fighter.readyAt],
   };

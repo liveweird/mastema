@@ -69,6 +69,8 @@ export function steer(
       if (fighter.guard.up) out.walkShare = rules.combat.guard.walkShare;
       return;
     case 'stagger':
+    case 'channel':
+      // The feet of one who channels stand still, whatever is held.
       out.turns = false;
       out.walkShare = 0;
       return;

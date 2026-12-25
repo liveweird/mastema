@@ -18,13 +18,22 @@ function shownBy({ winner, deeds }: FightRecord): string[] {
   return [`won by ${winner ?? 'nobody'}`, ...did, ...befell];
 }
 
-/** All that has to be shown, whatever the fights: `sides` are those that have to win one. */
-function neededIn([first]: readonly FightRecord[], sides: readonly string[]): string[] {
+/**
+ * All that has to be shown, whatever the fights: `sides` are those that have to win one, and
+ * `without` the skills that other fights show.
+ */
+function neededIn(
+  [first]: readonly FightRecord[],
+  sides: readonly string[],
+  without: readonly string[],
+): string[] {
   if (!first) throw new Error('There are no fights');
   return [
     ...sides.map((side) => `won by ${side}`),
     ...first.deeds.flatMap(({ character, verbs, skills }) =>
-      [...Object.keys(verbs), ...Object.keys(skills)].map((deed) => `${character}: ${deed}`),
+      [...Object.keys(verbs), ...Object.keys(skills)]
+        .filter((deed) => !without.includes(deed))
+        .map((deed) => `${character}: ${deed}`),
     ),
     ...MOMENTS,
   ];
@@ -33,9 +42,12 @@ function neededIn([first]: readonly FightRecord[], sides: readonly string[]): st
 /** The fewest ticks in all, over every choice of up to `MOST` fights. Throws when none shows all. */
 export function chosenOf<T extends FightRecord>(
   records: readonly T[],
-  sides: readonly string[] = ['adventurers', 'greenskins'],
+  {
+    sides = ['adventurers', 'greenskins'],
+    without = [],
+  }: { readonly sides?: readonly string[]; readonly without?: readonly string[] } = {},
 ): T[] {
-  const needed = neededIn(records, sides);
+  const needed = neededIn(records, sides, without);
   const all = 2 ** needed.length - 1;
   // One bit for each thing. Of the fights that show the same, only the shortest matters.
   const shortest = new Map<number, T>();

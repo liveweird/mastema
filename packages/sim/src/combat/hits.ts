@@ -18,6 +18,7 @@ import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
 import { areaOf, emptyArea, overlaps } from './areas';
+import { works } from './channel';
 import { damage } from './damage';
 import { invulnerable } from './dodge';
 import { inSteps, spend } from './energy';
@@ -86,7 +87,10 @@ function meets(
   return parrying(guard, sim.tick) ? 'parried' : 'blocked';
 }
 
-/** Whether a hit of this skill stops what the target is doing. Committed fighters trade blows. */
+/**
+ * Whether a hit of this skill stops what the target is doing. Committed fighters trade blows, but any
+ * blow stops a channel.
+ */
 function staggers(sim: RunningSim, fighter: Fighter, skill: Skill): boolean {
   if (skill.interrupts) return true;
   return !(
@@ -96,23 +100,28 @@ function staggers(sim: RunningSim, fighter: Fighter, skill: Skill): boolean {
   );
 }
 
+/** Whether a skill that is in use can hit on this tick: a channelled one each time that it works. */
+function canHit(fighter: Fighter, skill: Skill, tick: number): boolean {
+  if (skill.channel) return works(fighter, skill, tick);
+  return fighter.action === 'attack' && phaseOf(fighter, tick) === 'active';
+}
+
 /**
- * Adds to `blows` what this character hits on this tick: each enemy once for each use, and with a
- * reckless skill each ally too.
+ * Adds to `blows` what this character hits on this tick: each enemy once for each use, or each time
+ * that a channel works, and with a reckless skill each ally too.
  */
 function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): void {
   const fighter = ofCharacter(sim.combat, attacker.id);
-  if (attacker.dead || fighter.action !== 'attack' || phaseOf(fighter, sim.tick) !== 'active') {
-    return;
-  }
+  if (attacker.dead || (fighter.action !== 'attack' && fighter.action !== 'channel')) return;
   const skill = skillAt(attacker, fighter.skill);
+  if (!canHit(fighter, skill, sim.tick)) return;
   const area = fighter.area ?? areaOf(attacker, skill, scratch);
   for (const target of sim.characters) {
     if (
       target.dead ||
       target === attacker ||
       (!skill.reckless && target.stats.side === attacker.stats.side) ||
-      fighter.struck.includes(target.id) ||
+      (!skill.channel && fighter.struck.includes(target.id)) ||
       !overlaps(area, target.position.x, target.position.z, target.stats.radius) ||
       // What passes through a dodge has not struck: this use may still hit when that time is over.
       invulnerable(ofCharacter(sim.combat, target.id), sim.tick) ||
@@ -120,7 +129,7 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
     ) {
       continue;
     }
-    fighter.struck.push(target.id);
+    if (!fighter.struck.includes(target.id)) fighter.struck.push(target.id);
     const rear = bearing(attacker, target) <= ROUNDING - cosDegrees(rules.combat.rear.arc / 2);
     blows.push({
       attacker,

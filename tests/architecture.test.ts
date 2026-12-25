@@ -207,12 +207,20 @@ const BRAIN_MAY = ['@mastema/contracts', 'src/angles', 'src/rng', 'src/time', 's
 const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
   'src/brain/dummy.ts': ['src/commands'],
   // It copies its own body out of these, and names the record that `recall` fills in.
-  'src/brain/view.ts': ['src/characters', 'src/combat/actions', 'src/senses/awareness', 'src/sim'],
+  'src/brain/view.ts': [
+    'src/characters',
+    'src/combat/actions',
+    'src/effects',
+    'src/senses/awareness',
+    'src/sim',
+  ],
 };
 /** Plain functions of numbers that one file may use, which tell it of nobody. */
 const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   // Whether a body at a place that it remembers is in the area of a blow.
   'src/brain/others.ts': { 'src/combat/areas': ['overlaps', 'Area'] },
+  // What the rules say of an effect that lies on its own body.
+  'src/brain/view.ts': { 'src/effects/stats': ['effectOf'] },
 };
 /** The one file that is handed the simulation, and what it may import besides. */
 const BRAIN_DOOR = 'src/brain/index.ts';
@@ -237,6 +245,7 @@ const DOOR_READS = [
   'ofCharacter(sim.brains, id)',
   'sim.views[id]',
   'ofCharacter(sim.combat, id)',
+  'lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick)',
   // To describe what a brain keeps.
   'ofCharacter((sim as RunningSim).brains, character)',
 ];

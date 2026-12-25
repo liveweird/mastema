@@ -89,6 +89,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
 | **Skill** | Something a character does, such as Cleave, a shout or a bandaging. |
 | **Channelled** | Said of a skill that goes on working after its windup until its time is up or it is broken off. |
+| **Channel** | The part of a channelled skill in which it works, at its interval. |
+| **Break off** | To end a channel before its time, by oneself or by a stagger. |
 | **Reckless** | Said of a skill that harms everyone in its area, allies too. |
 | **Call to allies** | A skill that brings allies who hear it, such as a shout or a roar. |
 | **Effect** | Something that lies on a character for a time, such as a bleeding or a head wound, as content. |

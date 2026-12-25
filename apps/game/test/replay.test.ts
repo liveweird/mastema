@@ -17,6 +17,7 @@ import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { TIME_OUT, withBot } from './difficulty/batch';
 import { demandNewVersion, keptFights } from './difficulty/kept';
+import { FOR_A_CROWD } from './difficulty/kinds';
 
 const room = entry(ROOMS, 'duel');
 
@@ -48,7 +49,7 @@ it('a bot fight replays from its recorded commands', async () => {
 });
 
 const kept = keptFights();
-const duels = kept.filter(({ file }) => file.room === 'duel');
+const duels = kept.filter(({ file }) => file.room === 'duel' && file.setup.characters.length === 2);
 const [first] = duels;
 
 it('two or three duels of a player are kept', () => {
@@ -60,12 +61,25 @@ it('two or three duels of a player are kept', () => {
 });
 
 it('one fight of two brains is kept, with a torch in a hand', () => {
-  const others = kept.filter((one) => !duels.includes(one));
-
-  expect(others.map(({ file }) => file.room)).toEqual(['catacomb']);
-  const { characters = [], lights = [] } = others[0]?.file.setup ?? {};
+  const { characters = [], lights = [] } =
+    kept.find(({ name }) => name === 'catacomb.json')?.file.setup ?? {};
   expect(characters.map(({ control }) => control)).toEqual(['brain', 'brain']);
   expect(lights.some(({ carriedBy }) => carriedBy === 0)).toBe(true);
+});
+
+it('one fight of a player against two is kept, and no other', () => {
+  const group = kept.find(({ name }) => name === 'group.json');
+
+  expect(group?.file.setup.characters.map(({ control }) => control)).toEqual([
+    'player',
+    'brain',
+    'brain',
+  ]);
+  const used = group?.file.commands.flatMap(({ given }) =>
+    given.map((one) => ('skill' in one ? one.skill : '')),
+  );
+  for (const skill of FOR_A_CROWD) expect(used).toContain(skill);
+  expect(kept).toHaveLength(duels.length + 2);
 });
 
 describe.each(kept)('the kept fight $name', ({ file }) => {
@@ -99,7 +113,7 @@ it('refuses a file of another version before it builds a world from it', async (
   // It has no setup, so to build one would throw something else.
   const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
 
-  await expect(replayFile(other)).rejects.toThrow(/version 5 of the rules/);
+  await expect(replayFile(other)).rejects.toThrow(/version 6 of the rules/);
 });
 
 describe('recording the fights again', () => {

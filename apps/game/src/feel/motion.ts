@@ -32,6 +32,13 @@ interface Trace {
   striking: boolean;
 }
 
+/** Whether it uses a skill that hurts. A dodge has an active part too, and its own sound. */
+function harms({ skills }: SimCharacter, { kind, skill }: Action): boolean {
+  if (kind !== 'attack' && kind !== 'channel') return false;
+  for (const { id, harm } of skills) if (id === skill) return harm !== 'none';
+  return false;
+}
+
 export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules['noise']): Motion {
   let traces: Trace[] = [];
   const scratch: Action = { kind: 'free', phase: null, skill: null };
@@ -67,9 +74,8 @@ export function createMotion(stride: Feel['sound']['stride'], noise: SensesRules
             emit(STEPS[pace].sound, id, noise[STEPS[pace].noise]);
           }
         }
-        const { kind, phase } = actionOf(sim, id, scratch);
-        // A dodge has an active part too, and its own sound.
-        const striking = kind === 'attack' && phase === 'active';
+        actionOf(sim, id, scratch);
+        const striking = scratch.phase === 'active' && harms(character, scratch);
         if (striking && !trace.striking) emit('swing', id, noise.fighting);
         trace.striking = striking;
       }

@@ -1,5 +1,7 @@
 // The four invariants under "Starting numbers" in docs/milestones/m1.md, held against the numbers of
-// content/. Changing a number there must keep each of them.
+// content/. Changing a number there must keep each of them. Two clauses are of decision 41 in
+// docs/milestones/m3.md: only a skill that harms is an attack, and a channel counts from when it is
+// broken off.
 import { secondsToTicks } from '@mastema/sim';
 import type { Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
@@ -29,13 +31,16 @@ const fighters = entry(ROOMS, 'duel').spawns.map(({ character, personality }) =>
     id,
     side,
     reaction: secondsToTicks(fought.reaction),
-    skills: skills.map((skill) => entry(SKILLS, skill)),
+    skills: skills.map((skill) => entry(SKILLS, skill)).filter(({ harm }) => harm !== 'none'),
   };
 });
 
 type Fighter = (typeof fighters)[number];
 
 const windup = (skill: Skill) => secondsToTicks(skill.windup);
+/** How long after its first blow its user is free, at the soonest. */
+const freeAfter = ({ channel, active, recovery }: Skill) =>
+  (channel ? 0 : secondsToTicks(active)) + secondsToTicks(recovery);
 const opponentsOf = ({ side }: Fighter) => fighters.filter((other) => other.side !== side);
 
 it('takes its numbers from two fighters who oppose each other', () => {
@@ -52,8 +57,11 @@ describe.each(fighters)('the $id', (fighter) => {
   it('cannot lock anyone in stagger', () => {
     const shortest = Math.min(...skills.map(windup));
     for (const skill of skills) {
-      const next = secondsToTicks(skill.active) + secondsToTicks(skill.recovery) + shortest;
+      const next = freeAfter(skill) + shortest;
       expect(secondsToTicks(skill.stagger), skill.id).toBeLessThan(next);
+      // Nor does one time that a channel works hold him until the next.
+      const every = secondsToTicks(skill.channel?.every ?? Infinity);
+      expect(secondsToTicks(skill.stagger), skill.id).toBeLessThan(every);
     }
   });
 
@@ -87,8 +95,7 @@ describe.each(fighters)('the $id', (fighter) => {
     expect(broken).toBeGreaterThanOrEqual(reaction + fastest);
     // Whichever skill broke it: its own recovery comes before the next blow.
     for (const skill of skills) {
-      const free = secondsToTicks(skill.active) + secondsToTicks(skill.recovery);
-      expect(broken, skill.id).toBeGreaterThanOrEqual(free + fastest);
+      expect(broken, skill.id).toBeGreaterThanOrEqual(freeAfter(skill) + fastest);
     }
   });
 });

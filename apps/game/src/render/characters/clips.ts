@@ -23,7 +23,8 @@ const RELEASE = 3;
 
 /**
  * The clip time of an attack. It is drawn back early and held, so that the windup can be read, and
- * reaches the contact on the first tick that can hit. It knows nothing of commitment.
+ * reaches the contact on the first tick that can hit. It knows nothing of commitment. A channel goes
+ * from the contact through once for each time that it works.
  */
 export function strikeTime(
   { drawn, contact, through, end }: Omit<Strike, 'skill' | 'clip'>,
@@ -31,9 +32,10 @@ export function strikeTime(
     windup,
     active,
     recovery,
+    every,
     elapsed,
     part,
-  }: Pick<Posed, 'windup' | 'active' | 'recovery' | 'elapsed' | 'part'>,
+  }: Pick<Posed, 'windup' | 'active' | 'recovery' | 'every' | 'elapsed' | 'part'>,
 ): number {
   // Between ticks it is drawn between what it was and what it is.
   const at = Math.max(0, elapsed - 1 + part);
@@ -41,8 +43,11 @@ export function strikeTime(
   if (at <= release) return drawn * settle(at / release);
   if (at <= windup) return mix(drawn, contact, (at - release) / (windup - release));
   const last = windup + active - 1;
-  if (at <= last) return mix(contact, through, (at - windup) / (active - 1));
-  return mix(through, end, clamp((at - last) / recovery));
+  const working = Math.min(at, last) - windup;
+  const share = every > 0 ? (working % every) / every : working / Math.max(1, active - 1);
+  const reached = mix(contact, through, share);
+  if (at <= last) return reached;
+  return mix(reached, end, clamp((at - last) / recovery));
 }
 
 /** A part of a clip, `share` of the way through. */

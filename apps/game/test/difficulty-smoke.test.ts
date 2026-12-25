@@ -6,7 +6,7 @@ import { entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
-import { runKind, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
+import { FOR_A_CROWD, runKind, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
 import { reportOn } from './difficulty/report';
 
 const FIGHTS = 100;
@@ -42,7 +42,7 @@ describe('100 fights of the bot', () => {
 
     const rare = sides.flatMap(({ character, verbs, skills }) =>
       Object.entries({ ...verbs, ...skills })
-        .filter(([, { fights }]) => fights < 5)
+        .filter(([deed, { fights }]) => fights < 5 && !FOR_A_CROWD.includes(deed))
         .map(([deed, { fights }]) => `${character}: ${deed} in ${String(fights)}`),
     );
 
@@ -76,6 +76,10 @@ describe.each([TWO_GOBLINS, THREE_GOBLINS])('40 fights of $name', (kind) => {
 
     expect(report.fights).toBe(2 * GROUPS);
     expect(report.timedOut).toBeLessThanOrEqual(1);
+    const { skills } = report.sides.find(({ character }) => character === 'warrior') ?? {};
+    for (const skill of ['whirlwind', 'hold-ground', 'bandage']) {
+      expect(skills?.[skill]?.fights, skill).toBeGreaterThanOrEqual(5);
+    }
     expect(JSON.stringify(await run())).toBe(JSON.stringify(report));
   });
 });

@@ -16,6 +16,7 @@ const FREE: Posed = {
   windup: 0,
   active: 0,
   recovery: 0,
+  every: 0,
   fallen: 0,
   part: 1,
   own: true,
@@ -89,11 +90,25 @@ describe.each(strikes)('the clip of $id', ({ look, strike, id }) => {
 it('strikes even when a blow has a windup and an active phase of one tick', () => {
   const strike = { drawn: 0.2, contact: 0.3, through: 0.4, end: 1 };
   const times = [0, 1, 2, 3, 4].map((elapsed) =>
-    strikeTime(strike, { windup: 1, active: 1, recovery: 3, elapsed, part: 1 }),
+    strikeTime(strike, { windup: 1, active: 1, recovery: 3, every: 0, elapsed, part: 1 }),
   );
 
   expect(times.every(Number.isFinite)).toBe(true);
   expect(times).toEqual([...times].sort((a, b) => a - b));
+});
+
+it('goes from the contact through once for each time that a channel works', () => {
+  const strike = { drawn: 0.1, contact: 0.2, through: 1.2, end: 2 };
+  const at = (elapsed: number, active = 96) =>
+    strikeTime(strike, { windup: 30, active, recovery: 36, every: 24, elapsed, part: 1 });
+
+  expect(at(30)).toBeCloseTo(0.2, 9);
+  expect(at(42)).toBeCloseTo(0.7, 9);
+  expect(at(54)).toBeCloseTo(0.2, 9);
+  // Broken off, it goes on from where it was.
+  expect(at(30 + 12, 13)).toBeCloseTo(0.7, 9);
+  expect(at(30 + 13, 13)).toBeGreaterThan(0.7);
+  expect(at(30 + 13, 13)).toBeLessThan(0.8);
 });
 
 describe('a guard', () => {

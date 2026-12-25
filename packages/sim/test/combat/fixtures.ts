@@ -92,6 +92,44 @@ export const LUNGE: Skill = {
   ...PLAIN,
 };
 
+/** All round its user, four times: 24, 48, 72 and 96 ticks after a windup of 30. */
+export const WHIRL: Skill = {
+  ...CLEAVE,
+  id: 'whirlwind',
+  name: 'Whirlwind',
+  aim: { kind: 'circle', radius: 2.1, range: 0 },
+  timing: 'channelled',
+  windup: 0.5,
+  active: 1.6,
+  recovery: 0.6,
+  damage: 12,
+  guardCost: 12,
+  stagger: 0.15,
+  cooldown: 8,
+  walkShare: 0,
+  channel: { every: 0.4, energy: 8 },
+};
+
+/** It works once, 150 ticks after a windup of 18. */
+export const BANDAGE: Skill = {
+  ...CLEAVE,
+  id: 'bandage',
+  name: 'Bandage',
+  aim: { kind: 'self' },
+  timing: 'channelled',
+  windup: 0.3,
+  active: 2.5,
+  recovery: 0.2,
+  energy: 0,
+  damage: 0,
+  guardCost: 0,
+  stagger: 0,
+  walkShare: 0,
+  harm: 'none',
+  treats: true,
+  channel: { every: 2.5, energy: 0 },
+};
+
 export const WARRIOR_SKILLS = [CLEAVE, BASH, SMASH];
 export const GOBLIN_SKILLS = [STAB, LUNGE];
 

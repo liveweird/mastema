@@ -71,6 +71,8 @@ export function stateText(refusal: Refusal | null, cooldown: number): string {
   }
   if (refusal === 'energy') return 'no energy';
   if (refusal === 'held') return 'held';
+  if (refusal === 'supplies') return 'none left';
+  if (refusal === 'unhurt') return 'no wound';
   return refusal === 'target' ? 'no target' : '';
 }
 
@@ -85,7 +87,7 @@ export function keyOf(bindings: Bindings, id: string): string {
   const found = Object.entries(bindings).find(([, action]) => asksFor(action, id));
   if (!found) return '';
   const [code] = found;
-  return MOUSE[code] ?? code.replace('Key', '');
+  return MOUSE[code] ?? code.replace(/^(Key|Digit)/, '');
 }
 
 function slotsOf(sim: Sim, player: number): SlotView[] {
@@ -168,7 +170,7 @@ export function createHudReader(
 
   const inUse = (id: string): boolean => {
     if (id === 'guard' || id === 'dodge') return action.kind === id;
-    return action.kind === 'attack' && action.skill === id;
+    return (action.kind === 'attack' || action.kind === 'channel') && action.skill === id;
   };
 
   const readSlots = (sim: Sim): void => {

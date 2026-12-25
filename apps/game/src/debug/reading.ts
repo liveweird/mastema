@@ -153,7 +153,7 @@ const idle = (name: string): Phases => ({ name, parts: [], commit: null, committ
 
 /** The names of the parts of an action, with the tick on which each ends. */
 function partsOf({ action, activeAt, recoversAt, until }: ReturnType<typeof describeCombat>) {
-  if (action === 'attack') {
+  if (action === 'attack' || action === 'channel') {
     return [
       ['windup', activeAt],
       ['active', recoversAt],
@@ -188,7 +188,7 @@ export function phasesOf(sim: Sim, id: number): Phases {
     from = part.to;
     return part;
   });
-  const attacks = action === 'attack';
+  const attacks = action === 'attack' || action === 'channel';
   return {
     name: attacks ? (who.skills[skill]?.id ?? action) : action,
     parts,

@@ -16,6 +16,9 @@ export const KEYS: Bindings = {
   Space: { act: 'dodge' },
   KeyQ: { act: 'use', skill: 'shield-bash' },
   KeyE: { act: 'use', skill: 'overhead-smash' },
+  Digit1: { act: 'use', skill: 'whirlwind' },
+  Digit2: { act: 'use', skill: 'hold-ground' },
+  KeyB: { act: 'use', skill: 'bandage' },
   // Once the fight has ended.
   KeyR: { act: 'restart', seed: 'same' },
   KeyN: { act: 'restart', seed: 'new' },

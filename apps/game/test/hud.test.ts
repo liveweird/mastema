@@ -210,6 +210,9 @@ describe('the skill row', () => {
       'cleave',
       'shield-bash',
       'overhead-smash',
+      'whirlwind',
+      'hold-ground',
+      'bandage',
       'guard',
       'dodge',
     ]);
@@ -228,7 +231,10 @@ describe('the skill row', () => {
   it('gives the cost of the dodge, and of nothing else', () => {
     const { read } = newHud();
 
-    expect(read().slots.map(({ cost }) => cost)).toEqual([null, null, null, null, 25]);
+    expect(read().slots.map(({ cost }) => cost)).toEqual([
+      ...Array.from({ length: 7 }, () => null),
+      25,
+    ]);
   });
 
   it('marks the dodge while he dodges', () => {
@@ -262,9 +268,13 @@ describe('the skill row', () => {
 
     run(duel, 5, use('cleave'));
 
-    expect(read().slots.map(({ inUse }) => inUse)).toEqual([true, false, false, false, false]);
+    const inUse = () =>
+      read()
+        .slots.filter((each) => each.inUse)
+        .map(({ skill }) => skill);
+    expect(inUse()).toEqual(['cleave']);
     run(duel, 100);
-    expect(read().slots.map(({ inUse }) => inUse)).toEqual([false, false, false, false, false]);
+    expect(inUse()).toEqual([]);
   });
 
   it('says why a skill would be refused: cooldown, energy or target', () => {
@@ -319,7 +329,7 @@ describe('the skill row', () => {
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();
 
     expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual(
-      Array.from({ length: 5 }, () => [true, null]),
+      Array.from({ length: 8 }, () => [true, null]),
     );
   });
 
@@ -328,6 +338,8 @@ describe('the skill row', () => {
     expect(stateText('cooldown', 144)).toBe('2.4 s');
     expect(stateText('cooldown', 1)).toBe('0.1 s');
     expect(stateText('energy', 0)).toBe('no energy');
+    expect(stateText('supplies', 0)).toBe('none left');
+    expect(stateText('unhurt', 0)).toBe('no wound');
     expect(stateText('target', 0)).toBe('no target');
     expect(stateText('held', 0)).toBe('held');
   });
@@ -338,7 +350,9 @@ describe('the skill row', () => {
     expect(keyOf(KEYS, 'overhead-smash')).toBe('E');
     expect(keyOf(KEYS, 'guard')).toBe('RMB');
     expect(keyOf(KEYS, 'dodge')).toBe('Space');
-    expect(keyOf(KEYS, 'whirlwind')).toBe('');
+    expect(keyOf(KEYS, 'whirlwind')).toBe('1');
+    expect(keyOf(KEYS, 'bandage')).toBe('B');
+    expect(keyOf(KEYS, 'orc-roar')).toBe('');
   });
 });
 

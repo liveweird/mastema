@@ -16,8 +16,11 @@ import {
   wouldReach,
 } from './mind';
 import {
+  atPeace,
   blocksUntil,
   canParry,
+  canTreat,
+  careFor,
   LATE,
   moveFor,
   noteRest,
@@ -25,11 +28,11 @@ import {
   scoreOptions,
   withinBackingOff,
 } from './options';
-import { middleOfFoes } from './others';
+import { middleOfFoes, surrounding } from './others';
 import { isTurn, waypointTo } from './path';
 import { roam } from './roam';
 import { clearance, steer, type Way } from './steer';
-import { type View, wayTo } from './view';
+import { type Care, type Move, type View, wayTo } from './view';
 
 /** What a brain wants on this tick. `index.ts` turns it into commands. */
 export interface Orders {
@@ -259,6 +262,7 @@ function hasToChoose(view: View, mind: Mind, rng: Rng): boolean {
   const staggers = mind.doing === 'stagger';
   const opens = staggers && !mind.pounced;
   mind.pounced = staggers;
+  if (own.action === 'channel') return false;
   // Only a windup that is not committed can still be dropped.
   if (busy) return (fresh || closes) && own.action === 'attack' && !own.committed;
   if (fresh || closes || opens || mind.option === 'none') return true;
@@ -324,6 +328,35 @@ function dodgeWay(view: View, { side }: Mind, towards: Readonly<Way>, out: Way):
 
 /** Whether a dodge that it asks for now begins now. */
 const canStart = ({ own }: View): boolean => (own.action === 'attack' ? !own.committed : own.ready);
+
+/** The channelled blow that it is using, or `null`. */
+function whirling({ own }: View): Move | null {
+  for (const move of own.moves) if (move.channelled && move.place === own.using) return move;
+  return null;
+}
+
+/** Whether it uses a skill that a step would break off, be it still in its windup. */
+function channels(view: View): boolean {
+  const { cares, using } = view.own;
+  if (whirling(view)) return true;
+  for (const { treats, place } of cares) if (treats && place === using) return true;
+  return false;
+}
+
+/** Whether a channel of its own has lost its use: nobody is left in it, or it is not left in peace. */
+function breaksOff(view: View, mind: Mind): boolean {
+  if (view.own.action !== 'channel') return false;
+  const whirl = whirling(view);
+  if (!whirl) return !atPeace(view) || threatOf(view, mind) !== null;
+  return isTurn(view) && surrounding(view, whirl.reach) === 0;
+}
+
+/** Uses a skill on itself, once for each choice, and stands still for it. */
+function care({ own }: View, mind: Mind, skill: Care | null, out: Orders): void {
+  if (!skill || !own.ready || mind.asked) return;
+  mind.asked = true;
+  out.use = skill.id;
+}
 
 function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): void {
   const { own, tick, distance } = view;
@@ -415,13 +448,28 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
         answer.kind = 'none';
       }
       break;
+    case 'treat':
+    case 'buff':
+      care(view, mind, careFor(view, option), out);
+      break;
   }
 }
 
 function fight(view: View, mind: Mind, rng: Rng, out: Orders): void {
   noteRest(view, mind);
   if (hasToChoose(view, mind, rng)) choose(view, mind, rng);
+  const stays = channels(view) && !breaksOff(view, mind);
+  if (!stays && view.own.action === 'channel') {
+    // Any step does it. What it does next it chooses once it is free.
+    mind.option = 'retreat';
+    mind.why = 'it breaks off';
+  }
   carryOut(view, mind, rng, out);
+  // Whatever it chose meanwhile, only a dodge or the guard may end what it has begun.
+  if (stays && !out.dodge) {
+    out.move.x = 0;
+    out.move.z = 0;
+  }
 }
 
 function reset(out: Orders): void {
@@ -434,12 +482,21 @@ function reset(out: Orders): void {
   out.dodge = false;
 }
 
+/** Sees to its wounds while it is in touch with nobody. Returns whether it does. */
+function tends(view: View, { stage }: Mind, out: Orders): boolean {
+  const { own } = view;
+  if (stage === 'alerted' || stage === 'suspicious' || !canTreat(view)) return false;
+  if (own.ready) out.use = careFor(view, 'treat')?.id ?? '';
+  return true;
+}
+
 /** One tick of the brain of a character. It writes what it wants into `out`. */
 export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   reset(out);
   const { known, tick, lore, post, own, personality } = view;
   if (!view.foe) return;
   takeIn(view, mind);
+  if (tends(view, mind, out)) return;
   switch (mind.stage) {
     case 'unaware':
       if (personality.roams) lookFor(view, mind, rng, out);

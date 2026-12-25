@@ -105,7 +105,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     if (!mind || !view) continue;
     lookAtOthers(sim, id, mind, view);
     const fighter = ofCharacter(sim.combat, id);
-    lookAtSelf(view, self, fighter, rules, tick);
+    lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick);
     decide(view, mind, rng, orders);
     command(self, orders, into);
   }

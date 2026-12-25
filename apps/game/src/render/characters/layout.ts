@@ -62,6 +62,7 @@ const STANDING = {
   windup: 0,
   active: 0,
   recovery: 0,
+  every: 0,
   fallen: 0,
   part: 1,
   own: false,

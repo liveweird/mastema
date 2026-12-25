@@ -30,6 +30,7 @@ const createPosed = (): Posed => ({
   windup: 0,
   active: 0,
   recovery: 0,
+  every: 0,
   fallen: 0,
   part: 1,
   own: false,
@@ -85,6 +86,7 @@ export function createPosedReader(
     posed.windup = attack.ticks.windup;
     posed.active = attack.ticks.active;
     posed.recovery = attack.ticks.recovery;
+    posed.every = attack.ticks.every;
   };
 
   const readGuard = (id: number, posed: Posed): void => {
@@ -129,7 +131,7 @@ export function createPosedReader(
     actionOf(sim, id, action);
     vitalsOf(sim, id, vitals);
     const died = duel.diedAt(id);
-    posed.kind = action.kind;
+    posed.kind = action.kind === 'channel' ? 'attack' : action.kind;
     posed.skill = action.skill;
     posed.elapsed = vitals.elapsed;
     posed.left = vitals.left;
@@ -143,7 +145,7 @@ export function createPosedReader(
     posed.alongZ = 0;
     posed.tick = sim.tick;
     posed.jarred = null;
-    if (action.kind === 'attack') readAttack(id, room, posed);
+    if (posed.kind === 'attack') readAttack(id, room, posed);
     else if (action.kind === 'guard') readGuard(id, posed);
     else if (action.kind === 'dodge') readDodge(id, room, posed);
     else if (action.kind === 'stagger') readStagger(id, posed);

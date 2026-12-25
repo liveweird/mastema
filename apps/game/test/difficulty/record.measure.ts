@@ -8,6 +8,7 @@ import { createWorld } from '../../src/world/world';
 import { fightOut, recordFight, withBot } from './batch';
 import { chosenOf } from './chosen';
 import { createFugitive } from './fugitive';
+import { FOR_A_CROWD, runKind, TWO_GOBLINS } from './kinds';
 import { demandNewVersion, forgetFights, keep, type Kept, keptFights } from './kept';
 
 /** How many fights of the bot, and of the player who shows what the bot does not, it chooses from. */
@@ -43,6 +44,23 @@ async function recordBrains(): Promise<Recording> {
   }
 }
 
+/** The shortest fight of the bot against two in which it uses what a duel gives it no cause for. */
+async function recordGroup(): Promise<Recording> {
+  const [part] = TWO_GOBLINS.parts;
+  const [shortest] = (await runKind(TWO_GOBLINS, { ofEach: SEEDS }))
+    .filter(({ winner, deeds: [his] }) => {
+      return winner !== null && FOR_A_CROWD.every((skill) => (his?.skills[skill]?.uses ?? 0) > 0);
+    })
+    .sort((a, b) => a.ticks - b.ticks);
+  if (!part || !shortest) throw new Error('No fight against two shows every skill for a crowd');
+  const world = await createWorld(boxesOf(part.room, PIECES));
+  try {
+    return recordFight(part.room, shortest.seed, world);
+  } finally {
+    world.destroy();
+  }
+}
+
 it('records the shortest few fights that together show everything', async () => {
   await demandNewVersion(keptFights());
 
@@ -57,10 +75,12 @@ it('records the shortest few fights that together show everything', async () => 
       ...fightOut(room, index + 1, world, createFugitive()),
       by: 'the fugitive',
     }));
-    const chosen = chosenOf([...bots, ...fugitives]);
+    const chosen = chosenOf([...bots, ...fugitives], { without: FOR_A_CROWD });
     const both = await recordBrains();
+    const group = await recordGroup();
     forgetFights();
     tell({ name: 'catacomb.json', file: both }, 'both brains');
+    tell({ name: 'group.json', file: group }, 'the bot against two');
     for (const [index, { seed, ticks, by }] of chosen.entries()) {
       const name = `duel-${String(index + 1)}.json`;
       const file = recordFight(room, seed, world, by === 'the bot' ? undefined : createFugitive());
