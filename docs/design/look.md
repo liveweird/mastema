@@ -69,6 +69,19 @@ Stones differ by the `tint` of their material: walls lean to blue, piers to grey
 
 Judge a change in `?room=catacomb` with fire, a moonbeam and a dim wall in one picture.
 
+## Wounds
+
+What an effect does to the picture. All of it is read from the fight. Two things are kept: the count of the bandages, read again when one is spent, and the colour of an enemy's bar, as it was last seen.
+
+- **In the HUD** (`hud/effects.ts`): one chip for each effect on the player, with its name and the seconds it has left or "until treated". The bandages left are counted on their slot. A bar over the health runs while a channel works.
+- **An enemy's bar** is coloured by its bleeding or its poison, poison first, as it was when the Warrior last saw it.
+- **Poison** pales the player's own figure and no other.
+- **Lost sight** (`render/view/lost-sight.ts`) is the player's own narrowed sight, today a head wound alone. An enemy's shows nowhere.
+  - `blur`: what is nearer or farther than he is blurs, and the edge of the picture darkens. He stays sharp (`render/wound.ts`).
+  - `blind`: the faint lines of his sight cone draw in, and a faint dark patch lies on the floor between the new edge and the old one (`render/markings/blind.ts`).
+
+The numbers are `view.lostSight` in `content/feel`. No rule gives poison yet, so only tests see the pale figure and the poisoned bar.
+
 ## Fire, embers and dust
 
 All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.random` or the frame before, so the same tick is always the same picture. The engine's particles draw from `Math.random` and a clock, so they are not used.

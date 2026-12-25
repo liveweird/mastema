@@ -23,6 +23,7 @@ const FREE: Posed = {
   sneaking: false,
   parrying: false,
   invulnerable: false,
+  poisoned: false,
   alongX: 0,
   alongZ: 0,
   tick: 100,

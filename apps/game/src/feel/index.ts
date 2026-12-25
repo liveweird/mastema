@@ -6,16 +6,31 @@ import { secondsToTicks, type Sim, type SimEvent, type SimEventKind } from '@mas
 
 import type { SoundPlayer } from '../audio/engine';
 import type { SoundName } from '../audio/sounds';
+import { EFFECTS, entry } from '../content';
 import type { Duel } from '../duel';
 import type { HitPause } from './hit-pause';
 import { placeSound, type Source } from './heard';
 import { createMotion, type Emit } from './motion';
 import { createShake, type Offset } from './shake';
 
-/** The call of a skill at its windup. A skill with none makes the sound of making ready. */
-const CALLS: Readonly<Record<string, SoundName>> = {
+/**
+ * What a skill sounds like as it starts, such as the call of a goblin. A skill with no row makes the
+ * sound of making ready.
+ */
+const STARTS: Readonly<Record<string, SoundName>> = {
   'goblin-stab': 'callStab',
   'goblin-lunge': 'callLunge',
+  bandage: 'bandage',
+};
+
+/** What a skill sounds like as it begins to hurt, where that is not a swing. */
+const SWINGS: Readonly<Record<string, SoundName>> = {
+  whirlwind: 'whirlwind',
+};
+
+/** What an effect that is no wound sounds like as it takes hold. Every wound sounds alike. */
+const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
+  'hold-ground': 'holdGround',
 };
 
 type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
@@ -24,7 +39,7 @@ type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
 export const SOUND_OF: {
   readonly [K in SimEventKind]: (event: EventOf<K>) => SoundName | null;
 } = {
-  skillStarted: ({ skill }) => CALLS[skill] ?? 'windup',
+  skillStarted: ({ skill }) => STARTS[skill] ?? 'windup',
   // Commitment does not show, so it is not heard either.
   committed: () => null,
   feinted: () => 'feint',
@@ -39,11 +54,12 @@ export const SOUND_OF: {
   noticed: () => null,
   died: () => 'death',
   ended: () => null,
-  // Each gets its sound with its rule, or with its picture: arrows are not drawn yet either.
-  afflicted: () => null,
+  afflicted: ({ effect }) =>
+    entry(EFFECTS, effect).wound ? 'wound' : (TAKES_HOLD[effect] ?? null),
   relieved: () => null,
   hurt: () => null,
   interrupted: () => null,
+  // Each gets its sound with its rule, or with its picture: arrows are not drawn yet either.
   loosed: () => null,
   struck: () => null,
   took: () => null,
@@ -80,7 +96,7 @@ export function createFeel(options: FeelOptions): FightFeel {
   // The reach of each noise is a rule of the senses: a fight keeps the one it began with, as the
   // simulation does.
   const carried = { ...noise };
-  const motion = createMotion(feel.sound.stride, carried);
+  const motion = createMotion(feel.sound.stride, carried, SWINGS);
   /** By id: the first tick on which the character flashes no more. */
   const flashUntil: number[] = [];
   const heard: SoundName[] = [];

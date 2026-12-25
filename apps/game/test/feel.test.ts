@@ -179,14 +179,54 @@ describe('the table', () => {
     expect(feel.flashing(GOBLIN)).toBe(false);
   });
 
+  it.each([
+    ['head-wound', 'wound'],
+    ['leg-wound', 'wound'],
+    ['arm-wound', 'wound'],
+    ['hold-ground', 'holdGround'],
+  ])('answers the start of %s with a sound of its own', (effect, sound) => {
+    const { duel, holds, pretend, offset, names } = rig('practice');
+    const { afflicted } = eventsOf(duel.sim);
+
+    pretend([{ ...afflicted, effect } as SimEvent]);
+
+    expect(names()).toEqual([sound]);
+    expect(holds).toEqual([]);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+  });
+
+  it('gives the bandage a sound of its own as it begins, and no other skill of his', () => {
+    const made = entry(CHARACTERS, 'warrior').skills.map((skill) =>
+      SOUND_OF.skillStarted({
+        kind: 'skillStarted',
+        character: 0,
+        skill,
+        at: { x: 0, y: 0, z: 0 },
+      }),
+    );
+
+    expect(made).toEqual(['windup', 'windup', 'windup', 'windup', 'windup', 'bandage']);
+  });
+
+  it('tells of no wound that he neither dealt, took nor could hear', () => {
+    const { duel, pretend, names } = rig();
+    const { afflicted } = eventsOf(duel.sim);
+    const far = { x: -40, y: 0, z: 0 };
+
+    pretend([{ ...afflicted, effect: 'head-wound', by: GOBLIN, at: far } as SimEvent], [0, 0]);
+
+    expect(names()).toEqual([]);
+  });
+
   // Commitment does not show: a sound for it would give it away (docs/design/combat.md).
   it.each([
     'committed',
     'staggered',
     'noticed',
     'ended',
-    // No rule sends the rest yet.
+    // A bleeding is no wound.
     'afflicted',
+    // These have no sound.
     'relieved',
     'hurt',
     'interrupted',
@@ -217,7 +257,7 @@ describe('the table', () => {
     expect(names()).toEqual(['refused']);
   });
 
-  it('gives each skill of the skirmisher a call of its own, the Warrior the sound of making ready', () => {
+  it('gives each skill of the skirmisher a call of its own', () => {
     const calls = entry(CHARACTERS, 'goblin-skirmisher').skills.map((skill) =>
       SOUND_OF.skillStarted({
         kind: 'skillStarted',
@@ -228,16 +268,6 @@ describe('the table', () => {
     );
 
     expect(calls).toEqual(['callStab', 'callLunge']);
-    for (const skill of entry(CHARACTERS, 'warrior').skills) {
-      expect(
-        SOUND_OF.skillStarted({
-          kind: 'skillStarted',
-          character: 0,
-          skill,
-          at: { x: 0, y: 0, z: 0 },
-        }),
-      ).toBe('windup');
-    }
   });
 });
 
@@ -416,6 +446,29 @@ describe('a fight', () => {
     expect(names().filter((name) => name === 'swing')).toEqual(['swing']);
     run(40);
     expect(names().filter((name) => name === 'swing')).toEqual(['swing']);
+  });
+
+  it('sounds a Whirlwind once, as it begins to turn, in the place of a swing', () => {
+    const { run, names } = rig('practice', withoutBrains(entry(ROOMS, 'practice')));
+    const heard = () => names().filter((name) => name === 'swing' || name === 'whirlwind');
+
+    // Its windup is 0.5 s.
+    run(30, [{ kind: 'use', character: WARRIOR, skill: 'whirlwind' }]);
+    expect(heard()).toEqual([]);
+    run(2);
+    expect(heard()).toEqual(['whirlwind']);
+    run(150);
+    expect(heard()).toEqual(['whirlwind']);
+  });
+
+  it('sounds Hold Ground as it takes hold', () => {
+    const { run, names } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+
+    run(12, [{ kind: 'use', character: WARRIOR, skill: 'hold-ground' }]);
+    expect(names()).toEqual(['windup']);
+    run(3);
+
+    expect(names()).toEqual(['windup', 'holdGround']);
   });
 
   it('sounds no swing for a dodge', () => {

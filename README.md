@@ -60,9 +60,9 @@ Two more things to add to the address:
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none.
 
-You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
+You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
 
-Below are your health and energy, and the skills, the guard and the dodge, with their keys and why one cannot be used.
+Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 
@@ -75,7 +75,7 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
 
 - **The panel** lists every number in `content/`, with the bounds and the help of its schema. Hover over a number to read its help. A number of `content/feel`, of an atmosphere or of a camera applies at once. One of the fight (characters, skills, combat, senses, personalities, light sources) applies at the next restart, so that one fight never mixes numbers. Another of the picture (rooms, pieces, materials, looks, a camera's field of view, and its place in a room without a player) applies once it is saved. While the mouse is over the panel, the game takes the cursor to be where it was last, so the camera stays put.
-- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone, the fading of walls, the grain, flames, embers and dust, and shadows. It is not content, so Save leaves it out.
+- **Picture**, the folder, switches each effect off and on: fog, bloom, occlusion, vignette, grading, the edges of the sight cone, the blur and the blind floor of a head wound, the fading of walls, the grain, flames, embers and dust, and shadows. It is not content, so Save leaves it out.
 - **Restart** gives the same seed or a new one, at any time.
 - **Save** writes each changed file into `content/`, so that a tuning session ends as a `git diff`. It refuses numbers from which no fight could be built in some room, and says why. Only `make dev` can save.
 - **Save this fight** downloads the running fight as a file. It plays again, tick for tick, with `await __mastema.replay(file)` in the browser's console, given what the file holds.

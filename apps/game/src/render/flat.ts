@@ -1,6 +1,8 @@
 // Flat shapes that give their own colour: what lies on the floor, and the sparks of a guard.
 import * as pc from 'playcanvas';
 
+import type { Pose } from '../duel';
+import { yawDegrees } from './characters/layout';
 import type { FlatGeometry } from './markings/geometry';
 
 /**
@@ -43,4 +45,29 @@ export function meshOf(
   mesh.setIndices(indices);
   mesh.update(pc.PRIMITIVE_TRIANGLES);
   return mesh;
+}
+
+/** A flat shape of the floor whose mesh is made anew when what it shows has changed. */
+export function createFlatShape(
+  app: pc.AppBase,
+  name: string,
+  material: pc.StandardMaterial,
+): { readonly entity: pc.Entity; readonly reshape: (geometry: FlatGeometry) => void } {
+  const entity = new pc.Entity(name);
+  entity.addComponent('render', { meshInstances: [], castShadows: false });
+  app.root.addChild(entity);
+  return {
+    entity,
+    // The component destroys the instance that it had, and with it its mesh.
+    reshape: (geometry) => {
+      const mesh = meshOf(app.graphicsDevice, geometry);
+      if (entity.render) entity.render.meshInstances = [new pc.MeshInstance(mesh, material)];
+    },
+  };
+}
+
+/** Puts a shape where a character stands, `height` above its feet, turned as it faces. */
+export function layAt(entity: pc.Entity, pose: Pose, height: number): void {
+  entity.setLocalPosition(pose.x, pose.y + height, pose.z);
+  entity.setLocalEulerAngles(0, yawDegrees(pose.facingX, pose.facingZ), 0);
 }

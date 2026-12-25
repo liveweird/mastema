@@ -82,11 +82,12 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
 - What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.
-- The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf`, and passes an `out` object where there is one.
+- The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf`, `refusalOf` and `effectsOf`, and passes an `out` object where there is one.
 - What only the player may know, such as the parry window or the ticks without harm, goes by `Posed.own`. An enemy's figure never shows it.
 - The flash swaps `meshInstance.material` and puts it back. Change a material's properties, never assign another.
 - A blade that must be read lies nearly level: its top catches the light, and a face turned to the camera is often dark.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
+- What a wound does to the picture goes by `render/view/lost-sight.ts` and only for the player's own. `frame.update()` allocates: call it when a wound comes or goes, never each frame.
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
 - What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures of `torch-room`, `duel` and the bare room: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.

@@ -3,10 +3,12 @@
 import {
   type Action,
   actionOf,
+  type ActiveEffect,
   type Attack,
   attackOf,
   type Dodge,
   dodgeOf,
+  effectsOf,
   type Guard,
   guardOf,
   type Vitals,
@@ -37,6 +39,7 @@ const createPosed = (): Posed => ({
   sneaking: false,
   parrying: false,
   invulnerable: false,
+  poisoned: false,
   alongX: 0,
   alongZ: 0,
   tick: 0,
@@ -58,6 +61,14 @@ export function createPosedReader(
   const rooms: Room[] = duel.sim.characters.map(() => ({}));
   /** By id. */
   const all: Posed[] = duel.sim.characters.map(createPosed);
+
+  /** What lies on the player's own. */
+  const active: ActiveEffect[] = [];
+  const isPoisoned = (id: number): boolean => {
+    effectsOf(duel.sim, id, active);
+    for (let i = 0; i < active.length; i++) if (active[i]?.effect === 'poison') return true;
+    return false;
+  };
 
   /** By id: the tick on which a blow last met its guard. */
   const met: (number | undefined)[] = [];
@@ -137,6 +148,7 @@ export function createPosedReader(
     posed.left = vitals.left;
     posed.fallen = died === null ? 0 : sim.tick - died;
     posed.own = character.control === 'player';
+    posed.poisoned = posed.own && isPoisoned(id);
     posed.sneaking =
       character.intent.pace === 'sneak' && (action.kind === 'free' || action.kind === 'guard');
     posed.parrying = false;

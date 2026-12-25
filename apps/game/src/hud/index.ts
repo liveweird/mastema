@@ -80,7 +80,7 @@ export function createHud(options: HudOptions): (part: number) => void {
       above.y = pose.y + character.stats.height + ABOVE_THE_HEAD;
       above.z = pose.z;
       const seen = spotOf(view, CAMERA_FOV, aspect, above, spot);
-      bar.show(seen && foe.shown, foe.share, foe.strength);
+      bar.show(seen && foe.shown, foe.share, foe.strength, foe.harm);
       if (seen) bar.place(spot.u, spot.v);
     }
   };

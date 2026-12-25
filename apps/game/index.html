@@ -86,6 +86,58 @@
       .energy i {
         background: linear-gradient(#8f7a45, #524222);
       }
+      /* What the harm of a bleeding or of poison looks like, as the Warrior last saw it. */
+      .foe[data-harm='bleeding'] i {
+        background: linear-gradient(#d0184a, #7d0a2c);
+      }
+      .foe[data-harm='poison'] i {
+        background: linear-gradient(#6f8f2a, #3c5214);
+      }
+      /* One row is kept for them, so that the bars stay where they are. */
+      .effects {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.8cqh;
+        min-height: 2.8cqh;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        white-space: nowrap;
+      }
+      .effects li {
+        display: flex;
+        gap: 0.8cqh;
+        align-items: baseline;
+        padding: 0 1cqh;
+        font-size: 1.8cqh;
+        line-height: 2.6cqh;
+        background: rgb(10 7 6 / 82%);
+        border: 1px solid #4d402f;
+      }
+      .effects b {
+        font-weight: normal;
+      }
+      .effects small {
+        font:
+          italic 1.6cqh Georgia,
+          serif;
+        color: #9a8a6a;
+      }
+      /* Over the bars, so that nothing moves when it comes. */
+      #vitals > .channel {
+        position: absolute;
+        bottom: calc(100% + 1cqh);
+        width: 34cqh;
+      }
+      .channel i {
+        background: linear-gradient(#7d8a8f, #3f484c);
+      }
+      .channel span {
+        right: auto;
+        left: 50%;
+        translate: -50% -50%;
+      }
       .foe {
         position: absolute;
         translate: -50% -100%;
@@ -102,6 +154,7 @@
         list-style: none;
       }
       .skill {
+        position: relative;
         display: grid;
         justify-items: center;
         padding: 0.6cqh 0.4cqh 0.7cqh;
@@ -116,6 +169,15 @@
       .skill b {
         font-weight: normal;
         font-size: 2.1cqh;
+      }
+      .skill .stock {
+        position: absolute;
+        top: 0.4cqh;
+        right: 0.8cqh;
+        font:
+          1.9cqh Georgia,
+          serif;
+        color: #cbbd9f;
       }
       .skill small {
         min-height: 2.2cqh;

@@ -108,6 +108,31 @@ export interface Feel {
        */
       margin: number;
     };
+    /**
+     * What shows while a wound narrows the Warrior's own sight. No rule reads it.
+     */
+    lostSight: {
+      /**
+       * How far what is out of focus is blurred: the radius in pixels of a picture 540 pixels high.
+       */
+      blur: number;
+      /**
+       * The depth about the Warrior, towards the camera and away, that stays sharp, in metres. The blur is full this far beyond it on either side.
+       */
+      sharp: number;
+      /**
+       * How much is added to the vignette of the room's atmosphere, from 0 to 1.
+       */
+      darken: number;
+      /**
+       * How far from the Warrior the fan on the floor goes where he is blind, in metres.
+       */
+      fanReach: number;
+      /**
+       * How strongly the fan darkens the floor, from 0 to 1.
+       */
+      fanOpacity: number;
+    };
   };
   /**
    * How sounds are placed and played. The shape of each sound is code.

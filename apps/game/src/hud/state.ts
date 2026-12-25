@@ -3,7 +3,12 @@
 import {
   type Action,
   actionOf,
+  type ActiveEffect,
+  type Attack,
+  attackOf,
   cooldownOf,
+  describeCombat,
+  effectsOf,
   type Refusal,
   refusalOf,
   type Sim,
@@ -12,10 +17,12 @@ import {
   vitalsOf,
 } from '@mastema/sim';
 
+import { entry, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import type { Bindings } from '../input/input';
 import type { PlayerView } from '../render/view';
 import { END_DELAY, overFor } from '../restart';
+import { type ChipView, createChips, type Harm, harmOf } from './effects';
 import { createTally, type Tally } from './tally';
 
 /** How long a refused skill flashes, in ticks. */
@@ -33,6 +40,8 @@ export interface SlotView {
   refusal: Refusal | null;
   /** Ticks of cooldown left. */
   cooldown: number;
+  /** How many are left of what it spends, or `null` for a skill that spends nothing. */
+  stock: number | null;
   /** Whether it is the skill of the running attack. */
   inUse: boolean;
   /** Whether it has just been asked for and refused. */
@@ -49,6 +58,16 @@ export interface FoeView {
   share: number;
   /** How much of it is drawn, from 0 to 1: its bar comes and goes with it. */
   strength: number;
+  /** What its bar is coloured by, as it was when it was last seen; or `null`. */
+  harm: Harm | null;
+}
+
+/** A channel that the player runs. */
+export interface ChannelView {
+  /** The name of its skill, or `null` when none runs. */
+  name: string | null;
+  /** How much of its time has run, from 0 to 1. */
+  share: number;
 }
 
 export interface HudView {
@@ -58,22 +77,35 @@ export interface HudView {
   energyShare: number;
   readonly slots: readonly SlotView[];
   readonly foes: readonly FoeView[];
+  /** What lies on the player. */
+  effects: readonly ChipView[];
+  readonly channel: ChannelView;
   outcome: 'victory' | 'defeat' | null;
   seed: number;
   readonly tally: Tally;
 }
 
+/**
+ * What is written for a refusal. A rule may refuse for a reason that is not here: then nothing is
+ * written.
+ */
+const WORDS: ReadonlyMap<string, string> = new Map([
+  ['energy', 'no energy'],
+  ['held', 'held'],
+  ['supplies', 'none left'],
+  ['unhurt', 'no wound'],
+  ['target', 'no target'],
+  ['hands', 'no hand free'],
+  ['nothing', 'nothing here'],
+]);
+
 /** The short reason under a skill that cannot be used. */
-export function stateText(refusal: Refusal | null, cooldown: number): string {
+export function stateText(refusal: string | null, cooldown: number): string {
   if (refusal === 'cooldown') {
     // Up, so that it never says 0.0 while it is still refused.
     return `${(Math.ceil((cooldown * 10) / TICKS_PER_SECOND) / 10).toFixed(1)} s`;
   }
-  if (refusal === 'energy') return 'no energy';
-  if (refusal === 'held') return 'held';
-  if (refusal === 'supplies') return 'none left';
-  if (refusal === 'unhurt') return 'no wound';
-  return refusal === 'target' ? 'no target' : '';
+  return (refusal !== null && WORDS.get(refusal)) || '';
 }
 
 const MOUSE: Readonly<Record<string, string>> = { Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB' };
@@ -97,6 +129,7 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
     cost,
     refusal: null,
     cooldown: 0,
+    stock: null,
     inUse: false,
     refused: false,
     unusable: false,
@@ -129,11 +162,29 @@ export function createHudReader(
     slots: slotsOf(duel.sim, player),
     foes: characters
       .filter(({ stats }) => stats.side !== characters[player]?.stats.side)
-      .map(({ id }) => ({ id, shown: false, share: 1, strength: 0 })),
+      .map(({ id }) => ({ id, shown: false, share: 1, strength: 0, harm: null })),
+    effects: [],
+    channel: { name: null, share: 0 },
     outcome: null,
     seed: duel.seed,
     tally: createTally(duel, player),
   };
+  const chips = createChips(player);
+  /** The skills that spend a bandage. */
+  const treating = new Set(
+    characters[player]?.skills.filter(({ treats }) => treats).map(({ id }) => id),
+  );
+  /**
+   * The simulation gives the count only as a copy, so it is read when it can have changed: at a
+   * start, and when an effect leaves him, as one does with each bandage.
+   */
+  const countSupplies = (sim: Sim): void => {
+    if (!characters[player]) return;
+    const { bandages } = describeCombat(sim, player).supplies;
+    for (const slot of view.slots) if (treating.has(slot.skill)) slot.stock = bandages;
+  };
+  countSupplies(duel.sim);
+
   const refusedAt = new Map<string, number>();
   duel.listen({
     ticked: (sim) => {
@@ -143,22 +194,27 @@ export function createHudReader(
           // Only a dodge is refused without the name of a skill.
           refusedAt.set(event.skill ?? 'dodge', sim.tick);
         }
+        if (event?.kind === 'relieved' && event.character === player) countSupplies(sim);
       }
-      for (const foe of view.foes) if (limited.live(foe.id)) readHealth(sim, foe);
+      for (const foe of view.foes) if (limited.live(foe.id)) readFoe(sim, foe);
     },
     restarted: (sim) => {
       refusedAt.clear();
       // The new fight may have been made with another cost.
       const cost = sim.characters[player]?.stats.dodge.energy ?? null;
       for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
-      for (const foe of view.foes) readHealth(sim, foe);
+      for (const foe of view.foes) readFoe(sim, foe);
+      countSupplies(sim);
     },
   });
 
   const vitals: Vitals = { health: 0, energy: 0, elapsed: 0, left: 0 };
-  const readHealth = (sim: Sim, foe: FoeView): void => {
+  /** By id: what lies on each foe, so that reading it makes nothing anew. */
+  const lying = new Map(view.foes.map(({ id }) => [id, [] as ActiveEffect[]]));
+  const readFoe = (sim: Sim, foe: FoeView): void => {
     const most = sim.characters[foe.id]?.stats.health;
     if (most) foe.share = vitalsOf(sim, foe.id, vitals).health / most;
+    foe.harm = harmOf(effectsOf(sim, foe.id, lying.get(foe.id)));
   };
   const action: Action = { kind: 'free', phase: null, skill: null };
 
@@ -174,7 +230,6 @@ export function createHudReader(
   };
 
   const readSlots = (sim: Sim): void => {
-    actionOf(sim, player, action);
     for (let i = 0; i < view.slots.length; i++) {
       const slot = view.slots[i];
       if (!slot) continue;
@@ -187,6 +242,21 @@ export function createHudReader(
       const at = refusedAt.get(slot.skill);
       slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
     }
+  };
+
+  /** Room for the simulation to write into. */
+  let attack: Attack | undefined;
+  const readChannel = (sim: Sim): void => {
+    const { channel } = view;
+    channel.name = null;
+    channel.share = 0;
+    if (action.kind !== 'channel') return;
+    const running = attackOf(sim, player, attack);
+    if (!running) return;
+    attack = running;
+    const { elapsed, ticks } = running;
+    channel.name = entry(SKILLS, running.skill).name;
+    channel.share = Math.min(1, Math.max(0, (elapsed - ticks.windup) / ticks.active));
   };
 
   const readFoes = (sim: Sim, part: number): void => {
@@ -207,7 +277,10 @@ export function createHudReader(
     view.healthShare = vitals.health / who.stats.health;
     view.energy = vitals.energy;
     view.energyShare = vitals.energy / who.stats.energy;
+    actionOf(sim, player, action);
     readSlots(sim);
+    readChannel(sim);
+    view.effects = chips(sim);
     readFoes(sim, part);
     view.outcome = null;
     if (ending && overFor(duel) >= END_DELAY) {

@@ -69,6 +69,7 @@ const STANDING = {
   sneaking: false,
   parrying: false,
   invulnerable: false,
+  poisoned: false,
   alongX: 0,
   alongZ: 0,
   tick: 0,

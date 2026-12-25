@@ -122,12 +122,14 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Stagger** | A time in which a character can do nothing. |
 | **Area** | The cone or circle on the floor in which a skill hits. |
 | **Marking** | The picture of an area on the floor, while its attack can still hit. |
+| **Blind fan** | The faint dark patch on the floor over the part of sight that a wound has taken from the player's character. |
 | **Target** | The enemy that a skill with the target aim turns to by itself. |
 | **Interrupt** | A hit that stops even a committed attack. |
 | **Rear** | The arc behind a character: a hit from it does more damage, and no guard covers it. |
 | **Refusal** | A skill asked for and not started: the character lacks it, or the energy or a target for it, or it is on cooldown. An effect can also refuse a dodge. |
 | **Stance** | How a character drawn with shapes holds its weapon, shield and body in the picture. |
 | **HUD** | What lies over the picture as text and bars: health, energy, skills and the end screen. |
+| **Chip** | The small label in the HUD for one effect on the player: its name and how long it lasts. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |
 | **Call** | The sound of a goblin skill at its windup. Each skill has its own. |
