@@ -102,6 +102,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`, and one that is carried `CARRIED_LAYERS`.
 - Characters cast shadows through copies of their parts (`render/characters/casting.ts`), which the light level does not count. Nobody who carries a light casts one from a carried light.
 - What is drawn of a carried torch stands where `Hands` (`render/characters/torch.ts`) says. `boot.ts` draws the characters before the lights, or the flame trails.
+- Who carries what is read from `sim.lights`: the shield then hangs on the back (`torch.shield` of a look), and the light takes `CARRIED_LAYERS`, or `LIT_LAYERS` once it lies. Change them only when that changes.
+- `thrown` and `landedAt` of a light are read only through `apps/game/src/flight.ts`.
 - What lifts a figure out of its surroundings (`render/characters/lift.ts`) goes by the light level alone and is nothing in the dark.
 - After changing `bones` in a look, write down the strides that `tests/characters.test.ts` measures.
 - Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
@@ -113,7 +115,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. `?room=fade` shows it.
 - A browser test that compares pixels around a faded piece turns off fog, bloom and occlusion.
 - Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
-- At most 8 lights cast at once (`render/shadow-budget.ts`). One that has lost its shadow shines through walls, so keep to 8 lit casters within sight.
+- At most 8 lights cast at once (`render/shadow-budget.ts`). The torch that was in the player's hand when the fight began always keeps its place among them. One that has lost its shadow shines through walls, so keep to 8 lit casters within sight.
 - Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the mark of a coal the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them.
 - What burns is drawn with an alpha above 1, so that the grading leaves its colour. Nothing else may write such an alpha.
 - A new effect gets a row with its cost in ADR 0007.
@@ -123,7 +125,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 ## Feel
 - What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.
 - Hit pause is held by the loop (`feel/hit-pause.ts`), never by the simulation, and `frame` and `run` ignore it.
-- A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none.
+- A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 - A struck figure gets another material for a moment and then its own back. So a cue changes the properties of a figure's material and never swaps it.
 

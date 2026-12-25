@@ -244,3 +244,23 @@ describe('what a character is read to be doing', () => {
     expect(again(WARRIOR, 1)).toMatchObject({ kind: 'stagger', elapsed: 0, left: left - 3 });
   });
 });
+
+describe('the torch of a character', () => {
+  it('is in its hand while the simulation says that it carries a light', () => {
+    const catacomb = entry(ROOMS, 'catacomb');
+    const duel = createDuel({
+      room: catacomb,
+      seed: 1,
+      world: new FakeWorld(boxesOf(catacomb, PIECES)),
+    });
+    const read = createPosedReader(duel, always);
+    expect(read(WARRIOR, 1).torch).toBe(true);
+    expect(read(DUMMY, 1).torch).toBe(false);
+
+    run(duel, 1, { kind: 'drop', character: WARRIOR });
+    expect(read(WARRIOR, 1).torch).toBe(false);
+
+    run(duel, 60, { kind: 'interact', character: WARRIOR });
+    expect(read(WARRIOR, 1).torch).toBe(true);
+  });
+});

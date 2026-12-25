@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { capGeometry } from '../src/scene/cap';
-import { leanOf, type LightLook, lookOf } from '../src/scene/light-looks';
+import { type LightLook, lookOf, LYING } from '../src/scene/light-looks';
 
 const lights = Object.values(ROOMS).flatMap((room) =>
   room.lights.map((light) => ({
@@ -298,9 +298,9 @@ describe('a torch that was let fall', () => {
   if (!torch) throw new Error('There is no torch');
   const { pieces, pivot } = lookOf({ ...torch.light, mount: 'hand' }, torch.source, []);
 
-  /** The lowest point of the torch over the floor, with its light at a height. */
-  function lowest(height: number): number {
-    const lean = (leanOf(height) * Math.PI) / 180;
+  /** The lowest point of the torch over the floor, with its light at a height and leaning so far. */
+  function lowest(height: number, degrees: number): number {
+    const lean = (degrees * Math.PI) / 180;
     return Math.min(
       ...pieces.map(({ at, size }) => {
         const middle = (pivot ?? 0) + Math.cos(lean) * (at.y - (pivot ?? 0));
@@ -311,13 +311,12 @@ describe('a torch that was let fall', () => {
 
   it('lies on the floor and does not reach through it', () => {
     // 0.3 m is where the simulation leaves the light of one who has fallen (docs/design/light.md).
-    expect(lowest(0.3)).toBeGreaterThan(-0.02);
-    expect(lowest(0.3)).toBeLessThan(0.05);
+    expect(lowest(0.3, LYING)).toBeGreaterThan(-0.02);
+    expect(lowest(0.3, LYING)).toBeLessThan(0.05);
   });
 
   it('is upright in the hand', () => {
-    expect(leanOf(1.5)).toBe(0);
-    expect(lowest(1.5)).toBeCloseTo(1.5 - 0.47, 9);
+    expect(lowest(1.5, 0)).toBeCloseTo(1.5 - 0.47, 9);
   });
 
   it('does not turn in a holder', () => {

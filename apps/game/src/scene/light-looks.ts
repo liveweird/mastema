@@ -48,8 +48,8 @@ export interface LightLook {
   readonly tongues: readonly Tongue[];
   readonly embers: Embers | null;
   /**
-   * How far below the light its pieces turn when it lies on the floor, in metres, or `null` for a
-   * light that never falls.
+   * How far below the light its pieces turn when it lies or flies, in metres, or `null` for a light
+   * that never leaves a hand.
    */
   readonly pivot: number | null;
 }
@@ -72,12 +72,10 @@ const TORCH_FLAME: readonly Tongue[] = [
 const TORCH_EMBERS: Embers = { count: 9, space: { radius: 0.28, from: 0, to: 1.25 } };
 
 /**
- * How far a torch leans when its light is this high over the floor, in degrees. One that was let
- * fall lies flat, or its stick would reach through the floor.
+ * How far a torch leans that no hand holds, in degrees: it lies flat, or its stick would reach
+ * through the floor, or through the tomb that it came down on.
  */
-export function leanOf(height: number): number {
-  return height < HOLDER.bottom ? 90 : 0;
-}
+export const LYING = 90;
 
 /** An upright box or cylinder under the light, between two heights measured from it. */
 function upright(

@@ -10,6 +10,7 @@ import { CHARACTERS, entry, LOOKS, ROOMS, SKILLS } from '../apps/game/src/conten
 import { createDuel } from '../apps/game/src/duel';
 import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
 import { clipsOf, createRig, type Rig } from '../apps/game/src/render/characters/rig';
+import { createSling } from '../apps/game/src/render/characters/sling';
 import type { Posed } from '../apps/game/src/render/characters/stance';
 import { buildBones, readSkeleton, type Skeleton, type Vector } from './skeleton';
 
@@ -47,6 +48,7 @@ const FREE: Posed = {
   alongZ: 0,
   tick: 0,
   jarred: null,
+  torch: false,
 };
 
 const partsOf = ({ clips }: Look): Part[] => {
@@ -230,6 +232,50 @@ describe.each(looks)('the look of $id', (look) => {
 
   it('holds a shield exactly when its character has one', () => {
     expect(look.shield !== null).toBe(entry(CHARACTERS, look.id).shield);
+  });
+
+  it('has a place on its back for its shield, if it can hold a torch and has one', () => {
+    if (!look.torch) return;
+    expect(look.torch.shield !== null).toBe(look.shield !== null);
+  });
+
+  // The torch fills the shield hand (docs/design/combat.md).
+  it.skipIf(!look.torch?.shield)('hangs its shield behind its back, and takes it up again', () => {
+    const { shield, torch } = look;
+    const back = torch?.shield;
+    if (!shield || !back) return;
+    const stands = { stride: null, time: 0, twist: 0 };
+    rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
+    const node = bones.findByName(shield.node);
+    const bone = bones.findByName(back.bone);
+    const chest = bones.findByName('chest');
+    if (!node || !bone || !chest) throw new Error('The model lacks a part');
+    const onTheArm = {
+      parent: node.parent,
+      at: node.getPosition().clone(),
+      turn: node.getRotation().clone(),
+    };
+    const sling = createSling(node, bone, back);
+
+    sling(true);
+
+    // It faces +z: behind it is -z. The shield covers the back, neither the floor nor the head.
+    const at = node.getPosition().clone().mulScalar(look.scale);
+    expect(at.z).toBeLessThan(-0.2);
+    expect(at.z).toBeGreaterThan(-0.6);
+    expect(Math.abs(at.x)).toBeLessThan(0.15);
+    const height = entry(CHARACTERS, look.id).height;
+    expect(at.y).toBeGreaterThan(height * 0.45);
+    expect(at.y).toBeLessThan(height * 0.8);
+    // Its face, which is along its own +z, looks back.
+    const face = node.getRotation().transformVector(pc.Vec3.BACK, new pc.Vec3());
+    expect(face.z).toBeLessThan(-0.9);
+
+    sling(false);
+
+    expect(node.parent).toBe(onTheArm.parent);
+    expect(node.getPosition().distance(onTheArm.at)).toBeLessThan(1e-6);
+    expect(node.getRotation().equalsApprox(onTheArm.turn)).toBe(true);
   });
 
   // The simulation counts its body to this height. Ears may stand higher, as a crest would.

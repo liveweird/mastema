@@ -35,6 +35,7 @@ function start(fight: Fight): void {
 
 it('has fights', () => {
   expect(Object.keys(FIGHTS).sort()).toEqual([
+    'ambush',
     'line-up',
     'orc-brute',
     'orc-warrior',
@@ -83,6 +84,20 @@ describe.each(Object.values(FIGHTS))('the fight $id', (fight) => {
       expect(spawns[carriedBy]?.character).toBe(room.spawns[carriedBy]?.character);
     }
   });
+});
+
+// The fight for the torch: the Warrior has his, against goblins of whom one shoots.
+it('puts the Warrior into the catacomb with his torch, against two skirmishers and an archer', () => {
+  const room = roomOf(entry(FIGHTS, 'ambush'));
+
+  expect(room.id).toBe('catacomb');
+  expect(room.spawns.map(({ character }) => character)).toEqual([
+    'warrior',
+    'goblin-skirmisher',
+    'goblin-skirmisher',
+    'goblin-archer',
+  ]);
+  expect(room.lights.filter(({ carriedBy }) => carriedBy === 0)).toHaveLength(1);
 });
 
 describe('a fight that is wrong', () => {

@@ -55,10 +55,13 @@ describe('the bindings', () => {
       'KeyC',
       'KeyD',
       'KeyE',
+      'KeyF',
+      'KeyG',
       'KeyN',
       'KeyQ',
       'KeyR',
       'KeyS',
+      'KeyT',
       'KeyW',
       'Mouse0',
       'Mouse2',
@@ -76,6 +79,9 @@ describe('the bindings', () => {
     expect(KEYS.Digit1).toEqual({ act: 'use', skill: 'whirlwind' });
     expect(KEYS.Digit2).toEqual({ act: 'use', skill: 'hold-ground' });
     expect(KEYS.KeyB).toEqual({ act: 'use', skill: 'bandage' });
+    expect(KEYS.KeyF).toEqual({ act: 'interact' });
+    expect(KEYS.KeyG).toEqual({ act: 'drop' });
+    expect(KEYS.KeyT).toEqual({ act: 'throw' });
     expect(KEYS.Mouse2).toEqual({ act: 'guard' });
     expect(KEYS.KeyR).toEqual({ act: 'restart', seed: 'same' });
     expect(KEYS.KeyN).toEqual({ act: 'restart', seed: 'new' });
@@ -205,6 +211,24 @@ describe('the commands of a tick', () => {
     input.press('Mouse0');
 
     expect(given(input, sim)).toHaveLength(2);
+  });
+
+  it('ask once for the hand, a drop or a throw at each press, after where he looks', () => {
+    const input = newInput();
+    const sim = newSim();
+    input.point(3, 2);
+    input.press('KeyT');
+    input.press('KeyF');
+    input.press('KeyG');
+    input.release('KeyG');
+
+    expect(given(input, sim).map(({ kind }) => kind)).toEqual(['aim', 'throw', 'interact', 'drop']);
+    // Held, it says nothing again.
+    expect(given(input, sim)).toEqual([]);
+
+    input.release('KeyF');
+    input.press('KeyF');
+    expect(given(input, sim)).toEqual([{ kind: 'interact', character: 0 }]);
   });
 
   it('raise the guard while it is held, and for a tick after a tap', () => {
@@ -444,6 +468,34 @@ describe('the key of the debug panel', () => {
 
     expect(asked()).toBe(0);
   });
+});
+
+describe('the keys of the browser', () => {
+  it('are none of the bindings: no Ctrl, Alt or Cmd', () => {
+    for (const code of Object.keys(KEYS)) expect(code).not.toMatch(/^(Control|Alt|Meta|OS)/);
+  });
+
+  it.each(['ctrlKey', 'altKey', 'metaKey'])(
+    'leave F, G and T to the browser while %s is held',
+    (held) => {
+      const window = new EventTarget();
+      const canvas = Object.assign(new EventTarget(), {
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 1, height: 1 }),
+      });
+      const input = newInput();
+      listen(input, { keys: window, canvas, picture: { width: 1, height: 1 } });
+      for (const code of ['KeyF', 'KeyG', 'KeyT']) {
+        const event = Object.assign(new Event('keydown', { cancelable: true }), {
+          code,
+          [held]: true,
+        });
+        window.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+      }
+
+      expect(given(input, newSim())).toEqual([]);
+    },
+  );
 });
 
 describe('listening to the window', () => {

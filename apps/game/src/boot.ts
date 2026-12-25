@@ -136,7 +136,7 @@ function restartsOf(
 
 /** The bars, the skill row and the end screen, in a room with a player and when they are wanted. */
 function createPlayerHud(
-  { hud, width, height }: Options,
+  { hud, width, height, paused }: Options,
   duel: Duel,
   view: CameraView,
   limited: PlayerView,
@@ -145,7 +145,8 @@ function createPlayerHud(
   const { player } = limited;
   if (!hud || player === undefined) return () => undefined;
   const aspect = width / height;
-  return createHud({ duel, player, bindings: KEYS, aspect, view, limited, ...restarts });
+  const running = !paused;
+  return createHud({ duel, player, bindings: KEYS, aspect, view, limited, running, ...restarts });
 }
 
 /** Shows the tick and the frame time while the game runs by itself. */

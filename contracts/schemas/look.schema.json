@@ -724,7 +724,7 @@
     "grip": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["bone", "at", "above"],
+      "required": ["bone", "at", "above", "shield"],
       "properties": {
         "bone": {
           "description": "The bone that it moves with, as the file names it.",
@@ -744,6 +744,45 @@
           "type": "number",
           "minimum": 0,
           "maximum": 2
+        },
+        "shield": {
+          "description": "Where its shield hangs while the torch is in this hand, or null for one with no shield.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/slung"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "slung": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bone", "at", "turn"],
+      "properties": {
+        "bone": {
+          "description": "The bone of its back that it moves with, as the file names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "description": "Where its own origin is, from the bone.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/point"
+            }
+          ]
+        },
+        "turn": {
+          "description": "How it is turned there: about x, then y, then z.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/turn"
+            }
+          ]
         }
       }
     },

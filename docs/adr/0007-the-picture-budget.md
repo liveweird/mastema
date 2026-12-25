@@ -112,6 +112,8 @@ The time cannot be told from the noise. The price is memory, which a small graph
 
 Chrome on the Mac was not connected. Each arrow and each piece of a line is a draw call of its own.
 
+**A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.

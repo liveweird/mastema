@@ -27,6 +27,8 @@ export interface HudOptions {
   readonly view: CameraView;
   /** What of each character shows. */
   readonly limited: PlayerView;
+  /** Whether the game runs by itself: paused, the line of the free hand stays empty. */
+  readonly running: boolean;
   readonly restart: (kind: Restart) => void;
   /** Why the last restart could not be made, or `null`. */
   readonly refusal: () => string | null;
@@ -49,13 +51,13 @@ export function createHud(options: HudOptions): (part: number) => void {
   hud.style.setProperty('--aspect', String(aspect));
   hud.hidden = false;
 
-  const read = createHudReader(duel, player, limited);
+  const read = createHudReader(duel, player, limited, options.running);
   const labels = read().slots.map(({ skill }) => ({
     skill,
     key: keyOf(bindings, skill),
     name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
-  const bars = createBars(find('#vitals'), labels);
+  const bars = createBars(find('#vitals'), labels, keyOf(bindings, 'interact'));
   const endScreen = createEndScreen(find('#end'), restart, refusal);
   const foes = find('#foes');
   const foeBars = new Map<number, FoeBar>(

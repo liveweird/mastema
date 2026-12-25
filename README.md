@@ -12,11 +12,11 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style) or `?room=fade` (two piers that fade when they hide someone)
+- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style) or `?room=fade` (two piers that fade when they hide someone)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
-- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `bay`, `catacomb` or `atmosphere` (the bare room)
+- `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `torch`, `bay`, `catacomb` or `atmosphere` (the bare room)
 - `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
 - `make difficulty` lets a bot fight 2,000 duels and checks that it wins 80 % to 90 %, and reports how it does against two and three goblins ([how](docs/design/ai.md#the-bot))
 - `make fights-update` records the fights in `e2e/fights/` again, after a change of the rules
@@ -51,6 +51,9 @@ Two more things to add to the address:
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
+| `F` | Use the free hand: pick up an arrow or a torch, put out a light, or light one with the torch in the hand. A line above the bars names what it would do |
+| `G` | Let the torch fall. It burns on, and the shield is free |
+| `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints |
 | `Space` | Dodge the way he walks, or backwards when he stands |
 | `R` | On the end screen: the same fight again |
@@ -62,9 +65,9 @@ A skill lands where its marking on the floor is. The marking fills as the windup
 
 You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
 
-Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage.
+Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing. With a torch in the hand the shield is on your back, and there is no guard.
 
-The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. Add `figures=shapes` to draw the characters with plain shapes instead of models.
+The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. The line of `F` shows only while the game runs. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 
 The end screen counts your wins and deaths since the page opened.
 

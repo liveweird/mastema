@@ -9,12 +9,14 @@ import {
   cooldownOf,
   describeCombat,
   effectsOf,
+  handOf,
   type Refusal,
   refusalOf,
   type Sim,
   TICKS_PER_SECOND,
   type Vitals,
   vitalsOf,
+  type Work,
 } from '@mastema/sim';
 
 import { entry, SKILLS } from '../content';
@@ -27,6 +29,9 @@ import { createTally, type Tally } from './tally';
 
 /** How long a refused skill flashes, in ticks. */
 export const FLASH_TICKS = 30;
+
+/** How long it is said why the free hand or the torch got nothing, in ticks. */
+export const NOTICE_TICKS = TICKS_PER_SECOND;
 
 /** The two slots after the skills. They are no skills of the character, but ways to defend. */
 export const DEFENCES = ['guard', 'dodge'] as const;
@@ -70,6 +75,14 @@ export interface ChannelView {
   share: number;
 }
 
+/** The line about the free hand and the torch. */
+export interface HandLineView {
+  /** Whether it names what a press of the key would do, and so shows the key. */
+  ask: boolean;
+  /** What is written, or `null` for nothing. */
+  text: string | null;
+}
+
 export interface HudView {
   health: number;
   healthShare: number;
@@ -80,6 +93,7 @@ export interface HudView {
   /** What lies on the player. */
   effects: readonly ChipView[];
   readonly channel: ChannelView;
+  readonly hand: HandLineView;
   outcome: 'victory' | 'defeat' | null;
   seed: number;
   readonly tally: Tally;
@@ -98,6 +112,40 @@ const WORDS: ReadonlyMap<string, string> = new Map([
   ['hands', 'no hand free'],
   ['nothing', 'nothing here'],
 ]);
+
+/** What a press says when it gets nothing, by what it asked for. */
+const NOTICES: ReadonlyMap<string, string> = new Map([
+  ['interact', 'Nothing here'],
+  ['drop', 'No torch in hand'],
+  ['throw', 'No torch in hand'],
+]);
+
+/** What is written of a light that a hand can put out or light, by the kind of its source. */
+const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>> = new Map([
+  ['torch', { quench: 'Put out the torch', kindle: 'Light the torch' }],
+  ['brazier', { quench: 'Put out the brazier', kindle: 'Light the brazier' }],
+]);
+const A_FIRE = { quench: 'Put out the fire', kindle: 'Light the fire' };
+
+/**
+ * What the key of the free hand would do, in words, at a light of this source; `null` for nothing.
+ * The words are made once, for this runs on every frame.
+ */
+export function promptFor(work: Work, source: string | undefined): string | null {
+  switch (work) {
+    case 'none':
+      return null;
+    case 'arrow':
+      return 'Pick up the arrow';
+    case 'torch':
+      return 'Pick up the torch';
+    case 'relight':
+      return 'Light your torch';
+    case 'quench':
+    case 'kindle':
+      return ((source !== undefined && LIGHTS.get(source)) || A_FIRE)[work];
+  }
+}
 
 /** The short reason under a skill that cannot be used. */
 export function stateText(refusal: string | null, cooldown: number): string {
@@ -146,12 +194,14 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
 /**
  * Returns a function that reads the fight for the player, `part` of the way through its last tick.
  * It gives the same object, filled again, on every call. It listens to the duel, so make it before
- * the first tick. `limited` says what of each character shows.
+ * the first tick. `limited` says what of each character shows. While the game is paused it is not
+ * `running`, and the line of the free hand stays empty.
  */
 export function createHudReader(
   duel: Duel,
   player: number,
   limited: PlayerView,
+  running = true,
 ): (part?: number) => HudView {
   const { characters } = duel.sim;
   const view: HudView = {
@@ -165,6 +215,7 @@ export function createHudReader(
       .map(({ id }) => ({ id, shown: false, share: 1, strength: 0, harm: null })),
     effects: [],
     channel: { name: null, share: 0 },
+    hand: { ask: false, text: null },
     outcome: null,
     seed: duel.seed,
     tally: createTally(duel, player),
@@ -186,6 +237,8 @@ export function createHudReader(
   countSupplies(duel.sim);
 
   const refusedAt = new Map<string, number>();
+  /** Why the last press of a key of the hand or the torch got nothing, and since which tick. */
+  let notice: { readonly text: string; readonly at: number } | null = null;
   duel.listen({
     ticked: (sim) => {
       for (let i = 0; i < sim.events.length; i++) {
@@ -193,6 +246,8 @@ export function createHudReader(
         if (event?.kind === 'refused' && event.character === player) {
           // Only a dodge is refused without the name of a skill.
           refusedAt.set(event.skill ?? 'dodge', sim.tick);
+          const text = NOTICES.get(event.skill ?? '');
+          if (text !== undefined) notice = { text, at: sim.tick };
         }
         if (event?.kind === 'relieved' && event.character === player) countSupplies(sim);
       }
@@ -200,6 +255,7 @@ export function createHudReader(
     },
     restarted: (sim) => {
       refusedAt.clear();
+      notice = null;
       // The new fight may have been made with another cost.
       const cost = sim.characters[player]?.stats.dodge.energy ?? null;
       for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
@@ -218,11 +274,9 @@ export function createHudReader(
   };
   const action: Action = { kind: 'free', phase: null, skill: null };
 
-  /** Why the slot would get nothing if asked now. A raised guard is never refused. */
-  const refusalFor = (sim: Sim, id: string): Refusal | null => {
-    if (id === 'guard') return null;
-    return refusalOf(sim, player, id === 'dodge' ? null : id);
-  };
+  /** Why the slot would get nothing if asked now. */
+  const refusalFor = (sim: Sim, id: string): Refusal | null =>
+    refusalOf(sim, player, id === 'dodge' ? null : id);
 
   const inUse = (id: string): boolean => {
     if (id === 'guard' || id === 'dodge') return action.kind === id;
@@ -259,6 +313,23 @@ export function createHudReader(
     channel.share = Math.min(1, Math.max(0, (elapsed - ticks.windup) / ticks.active));
   };
 
+  /** What the free hand would do, while he could ask it to: free, or with his guard up. */
+  const readHand = (sim: Sim): void => {
+    const { hand } = view;
+    hand.ask = false;
+    hand.text = null;
+    if (!running || duel.ending || sim.characters[player]?.dead !== false) return;
+    if (notice && sim.tick - notice.at < NOTICE_TICKS) {
+      hand.text = notice.text;
+      return;
+    }
+    if (action.kind !== 'free' && action.kind !== 'guard') return;
+    const { work, thing } = handOf(sim, player);
+    // For an arrow, `thing` is its place among the arrows, and the words do not ask for it.
+    hand.text = promptFor(work, sim.lights[thing]?.source.id);
+    hand.ask = hand.text !== null;
+  };
+
   const readFoes = (sim: Sim, part: number): void => {
     for (let i = 0; i < view.foes.length; i++) {
       const foe = view.foes[i];
@@ -280,6 +351,7 @@ export function createHudReader(
     actionOf(sim, player, action);
     readSlots(sim);
     readChannel(sim);
+    readHand(sim);
     view.effects = chips(sim);
     readFoes(sim, part);
     view.outcome = null;

@@ -1,8 +1,9 @@
 // The lights of a whole room as the engine gets them.
 import type { Room } from '@mastema/contracts';
+import type { Command } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ATMOSPHERES, entry, PIECES, ROOMS } from '../src/content';
 import type { Switch } from '../src/debug/picture';
@@ -10,7 +11,9 @@ import { createDuel } from '../src/duel';
 import { NUMBERS } from '../src/render/cards';
 import { Hands } from '../src/render/characters/torch';
 import { FADE_TICKS } from '../src/render/shadow-budget';
+import { lookOf } from '../src/scene/light-looks';
 import { buildLights } from '../src/scene/lights';
+import { CARRIED_LAYERS, LIT_LAYERS } from '../src/scene/shadow-proxies';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 import { withoutBrains } from './rooms';
@@ -178,7 +181,8 @@ describe('the lights of a room', () => {
     const body = new pc.Entity();
     body.addChild(new pc.Entity('hand'));
     body.setLocalPosition(at.x + 0.5, at.y - 0.4, at.z);
-    const hold = hands.give(0, body, { bone: 'hand', at: { x: 0, y: 0, z: 0 }, above: 0.4 });
+    const grip = { bone: 'hand', at: { x: 0, y: 0, z: 0 }, above: 0.4, shield: null };
+    const hold = hands.give(0, body, grip);
     hold(true);
     follow(1);
     expect(flame()[0]).toBeCloseTo((free[0] ?? NaN) + 0.5, 5);
@@ -190,5 +194,151 @@ describe('the lights of a room', () => {
     follow(1);
     expect(flame()).toEqual(free);
     expect(stick?.getPosition().x).toBeCloseTo(at.x, 5);
+  });
+
+  /** The Warrior with his torch, and what tests ask of what is drawn of it. */
+  const held = (off: Switch[] = ['specks']) => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const drawn = draw([own], off);
+    const component = drawn.app.root.findComponent('light') as pc.LightComponent;
+    /** The stick, the rag and the other shapes of the torch hang under this. */
+    const body = component.entity.children[0] as pc.Entity;
+    const light = () => {
+      const found = drawn.duel.sim.lights[0];
+      if (!found) throw new Error('There is no torch');
+      return found;
+    };
+    /** The numbers of the cards of the flame, one tongue after another. */
+    const cards = (): number[][] => {
+      const found = drawn.app.root.findByName('flames') as pc.Entity;
+      const instance = found.render?.meshInstances[0];
+      if (!instance?.visible) return [];
+      const numbers = instance.instancingData?.vertexBuffer?.lock();
+      if (!(numbers instanceof Float32Array)) throw new Error('There are no flames');
+      return Array.from({ length: instance.instancingCount }, (_, card) => [
+        ...numbers.slice(card * NUMBERS, (card + 1) * NUMBERS),
+      ]);
+    };
+    const run = (ticks: number, ...commands: Command[]): void => {
+      drawn.duel.play(commands);
+      for (let tick = 0; tick < ticks; tick++) drawn.duel.tick();
+      drawn.follow(1);
+    };
+    /** How far what is drawn leans from upright, in degrees. */
+    const lean = (): number => {
+      const up = body.getRotation().transformVector(pc.Vec3.UP, new pc.Vec3());
+      return (Math.acos(Math.min(1, up.y)) * 180) / Math.PI;
+    };
+    return { ...drawn, component, body, light, cards, run, lean };
+  };
+
+  const drop: Command = { kind: 'drop', character: 0 };
+  const take: Command = { kind: 'interact', character: 0 };
+  const toss: Command = { kind: 'throw', character: 0 };
+
+  it('light as one that stays once it has left the hand, and as a carried one again in it', () => {
+    const { component, run } = held();
+    const set = vi.spyOn(component, 'layers', 'set');
+    expect(component.layers).toEqual(CARRIED_LAYERS);
+
+    run(1, drop);
+    // Its carrier casts a shadow from it now.
+    expect(component.layers).toEqual(LIT_LAYERS);
+
+    run(60, take);
+    expect(component.layers).toEqual(CARRIED_LAYERS);
+    // Twice in all, and not once a frame.
+    run(1);
+    expect(set).toHaveBeenCalledTimes(2);
+  });
+
+  it('keep the shadow of the dropped torch, with nine lights nearer to the player', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const near = row(9);
+    const { duel, follow, casting, strengths } = draw([...near, own]);
+    duel.play([drop]);
+    duel.tick();
+    duel.play([{ kind: 'move', character: 0, x: 1, z: 0, pace: 'run' }]);
+    for (let tick = 0; tick < 240; tick++) duel.tick();
+    follow(1);
+    expect(strengths()[9]).toBe(1);
+    expect(casting()).toHaveLength(8);
+  });
+
+  it('lay a dropped torch flat, with a lower flame that leans', () => {
+    const { run, cards, lean, light } = held();
+    run(1);
+    const upright = cards();
+    expect(lean()).toBeCloseTo(0, 3);
+
+    run(2, drop);
+
+    expect(lean()).toBeCloseTo(90, 3);
+    const lying = cards();
+    expect(lying).toHaveLength(upright.length);
+    // Its height, and where its tip is blown to.
+    expect(lying[0]?.[5]).toBeLessThan((upright[0]?.[5] ?? 0) * 0.9);
+    expect(lying[0]?.[6]).toBeLessThan(-0.05);
+    expect(lying[0]?.[0]).toBeCloseTo(light().position.x, 5);
+  });
+
+  it('turn a thrown torch over, and trail its flame behind it', () => {
+    const { run, cards, lean, light, duel, body } = held();
+    run(1);
+    const upright = cards();
+    const from = { ...light().position };
+    run(20, { kind: 'aim', character: 0, x: from.x - 8, z: from.z }, toss);
+    const flames = cards();
+    const at = light().position;
+
+    expect(lean()).toBeGreaterThan(10);
+    // It turns over about its rag, which flies 0.1 m below the light.
+    const inHand: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const rag = lookOf(inHand, light().source, []).pivot ?? NaN;
+    const turning = body.getWorldTransform().transformPoint(new pc.Vec3(0, rag, 0));
+    expect(turning.x).toBeCloseTo(at.x, 4);
+    expect(turning.y).toBeCloseTo(at.y - 0.1, 4);
+    expect(turning.z).toBeCloseTo(at.z, 4);
+    // It flies to the left of the picture, so its flame is blown to the right.
+    expect((flames[0]?.[6] ?? 0) - (upright[0]?.[6] ?? 0)).toBeGreaterThan(0.1);
+    // Thrown towards -x, the later tongues come behind it, towards +x.
+    expect(flames[0]?.[0]).toBeCloseTo(at.x, 4);
+    // Each as far again from the one before it as it stands from it in the hand.
+    const apart = (of: typeof flames, place: number): number =>
+      (of[place]?.[0] ?? 0) - (of[place - 1]?.[0] ?? 0);
+    expect(apart(flames, 1) - apart(upright, 1)).toBeGreaterThan(0.1);
+    expect(apart(flames, 2) - apart(upright, 2)).toBeGreaterThan(0.1);
+    const half = lean();
+    duel.tick();
+    run(3);
+    expect(lean()).not.toBeCloseTo(half, 0);
+    run(60);
+    expect(lean()).toBeCloseTo(90, 3);
+  });
+
+  it('show neither flame nor ember over a torch that is out, and both when it is lit', () => {
+    const lights = row(2).map((light, i) => ({ ...light, lit: i === 0 }));
+    const { app, duel, follow } = draw(lights, []);
+    const shown = (name: string): number => {
+      const instance = (app.root.findByName(name) as pc.Entity).render?.meshInstances[0];
+      return instance?.visible ? instance.instancingCount : 0;
+    };
+    for (let tick = 0; tick < 60; tick++) duel.tick();
+    follow(1);
+    const one = shown('flames');
+    const embers = shown('specks');
+    const second = duel.sim.lights[1] as { lit: boolean; brightness: number };
+
+    second.lit = true;
+    second.brightness = 1;
+    follow(1);
+    expect(shown('flames')).toBe(2 * one);
+    expect(shown('specks')).toBeGreaterThan(embers);
+
+    second.lit = false;
+    second.brightness = 0;
+    follow(1);
+    expect(shown('flames')).toBe(one);
+    expect(shown('specks')).toBe(embers);
   });
 });

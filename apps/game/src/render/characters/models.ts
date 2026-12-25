@@ -16,6 +16,7 @@ import type { Fight } from './index';
 import { clipsOf, createRig } from './rig';
 import { createDirt, createPaints, type Dirt, type Paints, wornMaterial } from './surfaces';
 import { liftable, liftBy } from './lift';
+import { createSling } from './sling';
 
 /** Served by the game itself. */
 const FILES: Record<Look['model'], URL> = {
@@ -232,6 +233,8 @@ function addFigure(
   };
 
   const held: pc.MeshInstance[] = [];
+  /** Where its shield hangs while a torch is in its hand, if it can hold one. */
+  let sling: ((slung: boolean) => void) | undefined;
   for (const [name, item] of [
     ['weapon', look.weapon],
     ['shield', look.shield],
@@ -245,15 +248,22 @@ function addFigure(
     const meshes = meshesOf(node);
     paint(name, meshes, item.brightness);
     held.push(...meshes);
+    const back = name === 'shield' ? look.torch?.shield : null;
+    if (back && node) {
+      const bone = body.findByName(back.bone);
+      if (!bone) throw new Error(`The model of '${look.id}' has no bone '${back.bone}'`);
+      sling = createSling(node, bone, back);
+    }
   }
   paint(
     'body',
     meshesOf(body).filter((mesh) => !held.includes(mesh)),
     1,
   );
+  // Who carries one now. He may let it go, or take one up.
   const carries = duel.sim.lights.some(({ carriedBy }) => carriedBy === id);
-  if (casts) castShadows(meshesOf(body), carries);
-  const holdTorch = carries ? hands.give(id, body, look.torch) : undefined;
+  const carry = casts ? castShadows(meshesOf(body), carries) : undefined;
+  const holdTorch = look.torch ? hands.give(id, body, look.torch) : undefined;
   retune();
   const rig = createRig(body, look, model.tracks);
   const head = body.findByName('head');
@@ -270,7 +280,7 @@ function addFigure(
   const lift = (level: number): void => {
     liftBy(lifted, level);
   };
-  return { root, rig, holdTorch, materials, glowing, eyes, lift, retune };
+  return { root, rig, holdTorch, sling, carry, materials, glowing, eyes, lift, retune };
 }
 
 /** Loads the models and builds a figure for each character of the fight. */

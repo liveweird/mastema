@@ -22,6 +22,8 @@ export type Action =
   | { readonly act: 'dodge' }
   /** Ask for a skill, at each press. */
   | { readonly act: 'use'; readonly skill: string }
+  /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
+  | { readonly act: 'interact' | 'drop' | 'throw' }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
   | { readonly act: 'restart'; readonly seed: Restart }
   /**
@@ -82,7 +84,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
   // A list as well, for going through a map would allocate on every tick.
   const all: Key[] = [...keys.values()];
   let sneaking = false;
-  /** The skills and dodges pressed for since the last tick, in order. */
+  /** What was pressed for since the last tick and is asked once, such as a skill, in order. */
   const asked: Command[] = [];
   const spot: Spot = { u: 0, v: 0 };
   let pointed = false;
@@ -176,9 +178,16 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
       key.tapped = true;
       const { action } = key;
       if (action.act === 'sneak') sneaking = !sneaking;
-      else if (action.act === 'dodge') asked.push({ kind: 'dodge', character });
       else if (action.act === 'use') asked.push({ kind: 'use', character, skill: action.skill });
       else if (action.act === 'restart') restart?.(action.seed);
+      else if (
+        action.act === 'dodge' ||
+        action.act === 'interact' ||
+        action.act === 'drop' ||
+        action.act === 'throw'
+      ) {
+        asked.push({ kind: action.act, character });
+      }
       return true;
     },
     release: (code) => {

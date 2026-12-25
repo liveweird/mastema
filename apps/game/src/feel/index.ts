@@ -4,6 +4,7 @@
 import type { Feel, SensesRules } from '@mastema/contracts';
 import {
   awareness,
+  putOutOf,
   secondsToTicks,
   seesPlace,
   type Sim,
@@ -13,8 +14,9 @@ import {
 
 import type { SoundPlayer } from '../audio/engine';
 import type { SoundName } from '../audio/sounds';
-import { EFFECTS, entry, SKILLS } from '../content';
+import { COMBAT_RULES, EFFECTS, entry, GROUP_RULES, SKILLS } from '../content';
 import type { Duel } from '../duel';
+import { landedOn, thrownOf } from '../flight';
 import type { HitPause } from './hit-pause';
 import { placeSound, type Source } from './heard';
 import { createMotion, type Emit } from './motion';
@@ -41,13 +43,27 @@ const shoots = (skill: string): boolean => entry(SKILLS, skill).ammunition !== n
 /** What an effect that is no wound sounds like as it takes hold. Every wound sounds alike. */
 const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
   'hold-ground': 'holdGround',
+  // What a fire gives.
+  scorched: 'scorch',
 };
+
+/** What the call for help sounds like, by the skill that sends it. */
+const CALLS: Readonly<Record<string, SoundName>> = {
+  'goblin-shout': 'shout',
+  'orc-roar': 'roar',
+};
+
+/** The call that a character has, or `null` for one that calls nobody. */
+function callOf(sim: Sim, character: number): SoundName | null {
+  const call = sim.characters[character]?.skills.find((skill) => skill.call);
+  return (call && CALLS[call.id]) ?? null;
+}
 
 type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
 
 /** The sound of each kind of event, or `null` for none. A kind without a row does not compile. */
 export const SOUND_OF: {
-  readonly [K in SimEventKind]: (event: EventOf<K>) => SoundName | null;
+  readonly [K in SimEventKind]: (event: EventOf<K>, sim: Sim) => SoundName | null;
 } = {
   skillStarted: ({ skill }) => STARTS[skill] ?? (shoots(skill) ? 'bowDraw' : 'windup'),
   // Commitment does not show, so it is not heard either.
@@ -74,14 +90,28 @@ export const SOUND_OF: {
   struck: () => 'arrowStone',
   // A hand that picks a thing up is quiet.
   took: () => null,
+  called: ({ character }, sim) => callOf(sim, character),
   // Each gets its sound with its rule.
-  called: () => null,
   fled: () => null,
   rallied: () => null,
-  kindled: () => null,
-  quenched: () => null,
-  dropped: () => null,
+  kindled: () => 'kindle',
+  quenched: () => 'quench',
+  // A torch that was thrown is heard where it lands.
+  dropped: ({ light }, sim) => {
+    const torch = sim.lights[light];
+    return torch && thrownOf(torch) ? null : 'torchFall';
+  },
 };
+
+/** How far the noises carry that no character's noise tells of, in metres, by the rules. */
+function reaches() {
+  const combat = entry(COMBAT_RULES, 'rules');
+  return {
+    combat,
+    landed: combat.torch.throw.noise,
+    call: entry(GROUP_RULES, 'rules').call.reach,
+  };
+}
 
 export interface FeelOptions {
   readonly duel: Pick<Duel, 'sim' | 'listen'>;
@@ -108,6 +138,7 @@ export function createFeel(options: FeelOptions): FightFeel {
   // The reach of each noise is a rule of the senses: a fight keeps the one it began with, as the
   // simulation does.
   const carried = { ...noise };
+  let rules = reaches();
   const motion = createMotion(feel.sound.stride, carried, SWINGS);
   /** By id: the first tick on which the character flashes no more. */
   const flashUntil: number[] = [];
@@ -129,8 +160,32 @@ export function createFeel(options: FeelOptions): FightFeel {
     player.play(name, placed);
   };
 
-  const nameOf = (event: SimEvent): SoundName | null =>
-    (SOUND_OF[event.kind] as (of: SimEvent) => SoundName | null)(event);
+  const nameOf = (sim: Sim, event: SimEvent): SoundName | null =>
+    (SOUND_OF[event.kind] as (of: SimEvent, sim: Sim) => SoundName | null)(event, sim);
+
+  /**
+   * How far an event of a character carries. A work at a light makes its noise while it lasts, which
+   * is gone on the tick that it is done, and a call carries farther than a fight.
+   */
+  const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
+    if (event.kind === 'called') return rules.call;
+    if (event.kind !== 'quenched' && event.kind !== 'kindled') {
+      return sim.characters[event.character]?.noise ?? 0;
+    }
+    const light = sim.lights[event.light];
+    if (!light) return 0;
+    if (event.kind === 'kindled') return light.source.kindle?.noise ?? 0;
+    return putOutOf(light, rules)?.noise ?? 0;
+  };
+
+  /** A thrown torch that came down on this tick, of which no event tells. */
+  const landings = (sim: Sim): void => {
+    for (const light of sim.lights) {
+      if (!landedOn(light, sim.tick)) continue;
+      const own = light.lastCarrier === listener;
+      sound(sim, 'torchFall', { from: light.position, reach: rules.landed, own });
+    }
+  };
 
   // The simulation gives a draw, a loosing and an arrow on stone no noise, or a standing archer's.
   // So the player hears one that he sees, which tells him nothing that he does not know, and one
@@ -148,7 +203,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (event.kind === 'struck') {
       const own =
         listener !== undefined && (event.by === listener || seesPlace(sim, listener, event.at));
-      const name = nameOf(event);
+      const name = nameOf(sim, event);
       if (name) sound(sim, name, { from: event.at, reach: 0, own });
       return;
     }
@@ -159,13 +214,13 @@ export function createFeel(options: FeelOptions): FightFeel {
       const until = sim.tick + secondsToTicks(flash);
       flashUntil[character] = Math.max(until, flashUntil[character] ?? 0);
     }
-    const name = nameOf(event);
+    const name = nameOf(sim, event);
     if (!name || !('at' in event)) return;
     const own =
       character === listener || ('by' in event && event.by === listener) || seesArcher(sim, event);
     // Only the player is told what he cannot do.
     if (event.kind === 'refused' && !own) return;
-    sound(sim, name, { from: event.at, reach: sim.characters[character]?.noise ?? 0, own });
+    sound(sim, name, { from: event.at, reach: reachOf(sim, event), own });
   };
 
   /** A sound of a character that no event tells of. */
@@ -177,6 +232,7 @@ export function createFeel(options: FeelOptions): FightFeel {
   duel.listen({
     ticked: (sim) => {
       for (const event of sim.events) answer(sim, event);
+      landings(sim);
       motion.read(sim, unannounced);
     },
     restarted: (sim) => {
@@ -186,6 +242,7 @@ export function createFeel(options: FeelOptions): FightFeel {
       heard.length = 0;
       player.stopAll();
       Object.assign(carried, noise);
+      rules = reaches();
       motion.reset(sim);
     },
   });

@@ -1,0 +1,97 @@
+// The torch once it has left the hand: what it lights and what shadow it casts, and what the HUD says
+// of it. docs/design/look.md says what is drawn.
+import { expect, type JSHandle, type Page } from '@playwright/test';
+
+import type { DebugHook } from '../apps/game/src/debug-hook';
+import type { Point } from '../packages/sim/src/index';
+import { brightness, openGame, spotsOf } from './game';
+import { test } from './test';
+
+const SMALL = 'room=catacomb&width=640&height=360&paused=1&seed=1';
+
+/**
+ * The Warrior lets his torch fall and walks this way for half a second, then stands until the tick.
+ * Only that tick is drawn.
+ */
+const dropAndStepAway = (game: JSHandle<DebugHook>, x: number, z: number, tick: number) =>
+  game.evaluate(
+    async (hook, { x, z, tick }) => {
+      await hook.play([
+        { kind: 'drop', character: 0 },
+        { kind: 'move', character: 0, x, z, pace: 'walk' },
+      ]);
+      await hook.run(30);
+      await hook.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]);
+      await hook.frame(tick);
+    },
+    { x, z, tick },
+  );
+
+test('draws the torch that the Warrior let fall as before', async ({ page }) => {
+  const game = await openGame(page, `${SMALL}&atlas=2048`);
+  await dropAndStepAway(game, -1, 1, 90);
+
+  // After an intended change to the look, run `make e2e-update SPEC=torch` and give the reason in the
+  // pull request. The limits are those of the torch room (docs/adr/0003).
+  await expect(page.locator('canvas')).toHaveScreenshot('torch.png', {
+    threshold: 0.02,
+    maxDiffPixels: 10,
+  });
+});
+
+/** How bright the floor is at a place after that, and the light level there. */
+async function floorAt(page: Page, figures: 'models' | 'shapes', place: Point) {
+  const game = await openGame(page, `${SMALL}&figures=${figures}&off=fog,bloom,occlusion,soft`);
+  await dropAndStepAway(game, -1, 1, 60);
+  const picture = await page.locator('canvas').screenshot();
+  const [bright = 0] = await brightness(page, picture, await spotsOf(game, [place]));
+  const level = await game.evaluate((hook, { x, y, z }) => hook.lightLevelAt(x, y, z), place);
+  return { bright, level };
+}
+
+// While he holds it, he casts none from it (e2e/characters.spec.ts).
+test('casts a shadow of the Warrior from the torch that he let fall', async ({ page }) => {
+  // Beyond him, as the torch on the floor sees him. The plain shapes cast no shadow.
+  const beyond = { x: 6.25, y: 0, z: 1.75 };
+  const models = await floorAt(page, 'models', beyond);
+  const shapes = await floorAt(page, 'shapes', beyond);
+  console.table({ models, shapes });
+
+  expect(models.bright).toBeLessThan(shapes.bright * 0.7);
+  expect(models.level).toBe(shapes.level);
+});
+
+test('says why his shield is of no use while the torch is in his hand', async ({ page }) => {
+  await openGame(page, 'room=catacomb&width=320&height=180&paused=1&seed=1&hud=1&off=soft');
+
+  await expect(page.locator('[data-skill="guard"] small')).toHaveText('no hand free');
+  // Paused, nothing is said of what F would do.
+  await expect(page.locator('#vitals .hand')).toBeHidden();
+});
+
+test('names what F would do while the game runs', async ({ page }) => {
+  await openGame(page, 'room=catacomb&width=320&height=180&seed=1&off=soft,fog,bloom,occlusion');
+  const line = page.locator('#vitals .hand');
+  const words = line.locator('span');
+  const key = line.locator('kbd');
+  await expect(line).toBeHidden();
+
+  await page.keyboard.press('g');
+  await expect(words).toHaveText('Pick up the torch');
+  await expect(key).toHaveText('F');
+  await expect(key).toBeVisible();
+
+  await page.keyboard.press('f');
+  // It is in his hand again, so there is no shield to raise and nothing to pick up. The line is
+  // hidden as soon as the work starts, so the guard says when it is done.
+  await expect(page.locator('[data-skill="guard"] small')).toHaveText('no hand free');
+  await expect(line).toBeHidden();
+
+  // The torch fell, for the line offers it: a `g` that did nothing would say so instead.
+  await page.keyboard.press('g');
+  await expect(words).toHaveText('Pick up the torch');
+  await page.keyboard.press('t');
+  await expect(words).toHaveText('No torch in hand');
+  // It is no key's doing that is told, so no key is shown.
+  await expect(key).toBeHidden();
+});

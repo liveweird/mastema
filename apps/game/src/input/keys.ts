@@ -19,6 +19,10 @@ export const KEYS: Bindings = {
   Digit1: { act: 'use', skill: 'whirlwind' },
   Digit2: { act: 'use', skill: 'hold-ground' },
   KeyB: { act: 'use', skill: 'bandage' },
+  // The free hand and the torch.
+  KeyF: { act: 'interact' },
+  KeyG: { act: 'drop' },
+  KeyT: { act: 'throw' },
   // Once the fight has ended.
   KeyR: { act: 'restart', seed: 'same' },
   KeyN: { act: 'restart', seed: 'new' },

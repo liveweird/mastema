@@ -17,10 +17,14 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | dodged | | `dodge` |
 | feinted | | `feint` |
 | refused | | `refused`, for the player only |
-| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, else none |
+| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `scorch` for a fire, else none |
 | committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
 | took | | none |
-| called, fled, rallied, kindled, quenched, dropped | | none yet: no rule sends them |
+| dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
+| kindled | | `kindle` |
+| quenched | | `quench` |
+| called | | `shout` of a goblin, `roar` of an orc |
+| fled, rallied | | none yet: no rule sends them |
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
@@ -43,6 +47,7 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 - **Who hears.** The player hears by the rule of the [senses](senses.md): a noise carries its reach times his hearing. What he does, and what is done to him, he always hears.
 - **A bow and its arrows** make no noise in the simulation, so a goblin does not hear them. The player does hear some: the draw and the loosing of an archer that the Warrior sees, and an arrow in stone at a place that he sees. Else the noise rule holds. In a body or on a shield an arrow is as loud as any blow.
 - **Reach.** A sound of an event carries as far as the noise of the one it happened to on that tick. A footfall carries the noise of its pace. A swing carries the noise of fighting.
+- **What no character's noise tells of** has its reach by the rules, as the fight began. Lighting and putting out carry the noise of that work, which is over on the tick of the sound. A thrown torch lands with the noise of a throw. A call carries its own reach.
 - **Loudness and side.** Full up to `sound.fullWithin`, then in inverse proportion to the distance. It leans to the side of the screen it comes from.
 - **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.
 - **Audio** starts on the first key or click. `M` mutes. Without audio the game goes on in silence.

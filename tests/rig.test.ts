@@ -36,6 +36,7 @@ const FREE: Posed = {
   alongZ: 0,
   tick: 0,
   jarred: null,
+  torch: false,
 };
 const GUARD: Posed = { ...FREE, kind: 'guard', elapsed: 60 };
 
