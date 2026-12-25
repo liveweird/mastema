@@ -110,7 +110,8 @@ it('parryShare sets how many blocks it times as a parry', () => {
   expect(answers(1)).toBeGreaterThan(0.8);
 });
 
-it('courage sets how little health it takes for it to back away', () => {
+describe('courage', () => {
+  /** What speaks for backing away, to one of this courage with this much of its 60 health. */
   const retreat = (courage: number, health: number) => {
     const { sim, goblin } = meeting({ personality: personalityOf({ courage }), warrior: { x: 3 } });
     const fighter = (sim as RunningSim).combat[goblin];
@@ -119,11 +120,22 @@ it('courage sets how little health it takes for it to back away', () => {
     return decisionOf(sim, goblin).scores.retreat;
   };
 
-  expect(retreat(0.4, 30).score).toBeLessThan(0.05);
-  expect(retreat(0.4, 10).score).toBeGreaterThan(0.2);
-  expect(retreat(0.4, 10).why).toBe('it fears for its life');
-  expect(retreat(0, 10).score).toBeLessThan(0.05);
-  expect(retreat(1, 30).score).toBeGreaterThan(0.2);
+  it('is higher in the braver: one needs less health to stand', () => {
+    expect(retreat(0, 30).score).toBeGreaterThan(0.1);
+    expect(retreat(0.4, 30).score).toBeLessThan(0.05);
+    expect(retreat(0.4, 10).score).toBeGreaterThan(0.2);
+    expect(retreat(0.4, 10).why).toBe('it fears for its life');
+    expect(retreat(0.85, 10).score).toBeLessThan(0.05);
+    expect(retreat(1, 1).score).toBeLessThan(0.05);
+  });
+
+  // The goblin and the bot were tuned to it: their fights must not change.
+  it('at 0.4 is the share of its health below which it backs away, as it was', () => {
+    // 0.4 of 60 is 24.
+    expect(retreat(0.4, 23).score).toBeGreaterThan(0);
+    expect(retreat(0.4, 24).score).toBe(0);
+    expect(retreat(0.4, 25).score).toBe(0);
+  });
 });
 
 it('keepDistance sets how far away it stays', () => {

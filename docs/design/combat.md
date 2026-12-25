@@ -93,6 +93,7 @@ Raising the guard during an uncommitted windup drops the attack. It costs 10 ene
 A staggered character cannot act, move or turn, and has no guard. It lasts for as many ticks after the hit as its cause says: the skill, a parry or a broken guard.
 
 - **Poise** is a character's say in the stagger of a blow. A skill whose own stagger is shorter than the character's least does not stagger it at all. Any other staggers for its own time times the factor. So a brute (factor 0.4, least 0.3 s) shrugs off a Cleave (0.25 s), and a Shield Bash (0.6 s) staggers him for 0.24 s. Poise has no say in a parry or a broken guard.
+- A Shield Bash interrupts, so it breaks off even a committed Slam, the brute's too: that is the tool against the slow.
 - A new stagger moves the end later. It never adds to what is left.
 - A hit never frees anyone sooner from a recovery or a dodge. A short stagger on a long recovery lasts as long as the recovery would have.
 - A hit on an uncommitted attack drops it. Nothing was paid, and nothing is owed.
@@ -221,6 +222,20 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 ## Noise
 
 A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
+
+## What the numbers keep
+
+`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`. A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
+
+| Rule | Unless |
+|---|---|
+| No attack staggers for so long that the next one, at its quickest, lands in the stagger. | – |
+| One attack at least lands sooner after it commits than the opponent reacts, so that its feint can fool. | – |
+| Every attack winds up for 3 ticks more than the opponent reacts, at least. | Beyond the duel's two, one that does under 10 damage need not. |
+| A parry pays: the slowest attack of the one who parries lands in the stagger. | It asks nothing of one who never parries. |
+| A broken guard pays: the quickest attack of 10 damage or more lands in the stagger. | – |
+
+A channel counts from when it is broken off.
 
 ## The training dummy
 

@@ -161,7 +161,7 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `parryShare` | The share of the blows that it means to parry. |
 | `timingError` | How far off a planned answer may be. |
 | `lapses` | The share of blows it does not answer. |
-| `courage` | How much fear it bears before it flees, the higher the braver. Until the orcs are tuned (slice 16 of [M3](../milestones/m3.md)) it is also the share of health below which it starts to back away. |
+| `courage` | How brave it is, from 0 to 1: the higher the braver. It is how much fear it bears before it flees, and the braver, the less health it has left when it starts to back away: see below. |
 | `keepDistance` | How far away it likes to stand. |
 | `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
 
@@ -169,11 +169,26 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `emboldened` | How much shorter that is for each further ally at the fight. |
 | `flanks` | The share of the times that it goes round behind a foe whom an ally engages. |
 
+**Courage.** A brain backs away below a share of its health of 0.4 × (1 − `courage`) / 0.6. That is 0.67 at a courage of 0, 0.4 at 0.4, the number of the goblin and of the bot, 0.1 at the orc warrior's 0.85, 0.03 at the brute's 0.95 and never at 1. The goblin archer's 0.3 makes it 0.47.
+
 The bot's keys of fighting in a group are all 0, so it takes no turns, calls nobody and flanks nobody. A skill aimed at oneself is no blow: the view lists it among the `cares`, or as the `call`, not among the `moves`.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 
 The numbers in the code (`options.ts`) say what a brain makes of a situation, and are the same for all. What makes one fighter differ from another belongs in its personality.
+
+## The orcs
+
+They are data, and fight by the same brain.
+
+- **The orc warrior** keeps 2.6 m away, blocks much and means to parry one blow in three. Its Hew is its `attack` and its `feint`, its Shield Punch its `interrupt`.
+- **The orc brute** keeps 3 m away, hardly blocks, never parries and never dodges. Its Backhand is its `attack`, its Slam its `heavyAttack`.
+
+The brute's Sweep is never chosen. A brain uses its quickest blow, its hardest other one, one that interrupts and one all round, and Sweep is none of these.
+
+Roar is their call, so an orc roars only when it has company.
+
+And the orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. About 2 of its blows in 10 find the bot recovering, and 2 more find him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 33, and the orc sees it 18 ticks late.
 
 ## The bot
 
@@ -188,11 +203,13 @@ Its numbers describe a person of average skill who understands the game: he reac
 | `one-goblin` | The duel. | 90 s | 80 % to 90 %, with 3 % at most timed out | Yes. |
 | `two-goblins` | Two skirmishers. | 150 s | 40 % to 50 % | No, it is **watched**. |
 | `three-goblins` | Three skirmishers. | 150 s | 5 % to 15 % | No, it is watched. |
+| `orc-warrior` | One orc warrior, in the duel room. | 90 s | 55 % to 65 % | No, it is watched. |
+| `orc-brute` | One orc brute, in the duel room. | 90 s | 55 % to 65 % | No, it is watched. |
 
-The groups are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. Each has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. The watched kinds stand outside their bands until slice 18 of M3 tunes them. With calls, parts and turns the bot wins 6.1 % against two goblins and 0.1 % against three. They strike a fifth less often than before, but from behind.
+The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. The watched kinds stand outside their bands until slice 18 of M3 tunes them: against two goblins the bot wins some 6 %, and against three next to none.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
-- `make check` runs 100 duels and 40 fights of each group kind as a net for breakage.
+- `make check` runs 100 duels and 40 fights of each group kind and of each orc as a net for breakage.
 
 A change of the brain changes the bot as well as the goblin, so measure after each. The bot is one kind of player. For the others, such as one who only repeats one skill, play or script them.
 

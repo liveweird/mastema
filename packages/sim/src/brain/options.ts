@@ -322,12 +322,24 @@ function canWalkOut(view: View, theirs: Move): boolean {
   return danger - distance < view.own.walk * (strikes - view.tick);
 }
 
+/**
+ * The courage of the goblin and of the bot, which back away below that very share of their health.
+ */
+const TUNED_COURAGE = 0.4;
+
+/**
+ * The share of its health below which it backs away: the braver, the smaller, and none at a courage
+ * of 1. At `TUNED_COURAGE` it is that number, to the last bit.
+ */
+const waryBelow = (courage: number): number =>
+  TUNED_COURAGE * ((1 - courage) / (1 - TUNED_COURAGE));
+
 function retreat(view: View, mind: Mind, threat: Move | null): void {
   const { own, known, distance, personality, towards } = view;
-  const { courage } = personality;
+  const wary = waryBelow(personality.courage);
   const keepDistance = keepsOff(view);
   const useful = clamp(1 - (distance - keepDistance) / FAR_ENOUGH);
-  const fear = own.health < courage ? 1 - own.health / courage : 0;
+  const fear = own.health < wary ? 1 - own.health / wary : 0;
   if (threat && canWalkOut(view, threat)) say(0.8, 'it can walk out of their reach');
   else if (isCrowded(view)) say(0.8, 'it needs room to shoot');
   else if (mind.resting) say(0.65 * useful, 'it wins back its energy');

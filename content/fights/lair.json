@@ -1,0 +1,51 @@
+{
+  "id": "lair",
+  "room": "catacomb",
+  "timeOut": 150,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 8,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    },
+    {
+      "character": "orc-brute",
+      "control": "brain",
+      "personality": "orc-brute",
+      "position": {
+        "x": -5,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 0
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": -4.5
+      },
+      "facing": 292
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -6,
+        "y": 0,
+        "z": 4
+      },
+      "facing": 45
+    }
+  ]
+}

@@ -83,6 +83,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Answer** | The guard or the dodge that a brain plans for a threat, to the tick. |
 | **Lapse** | A threat that a brain does not answer. |
 | **Opening** | A time in which an enemy cannot strike back: its recovery or a stagger. |
+| **Courage** | How brave a brain is, from 0 to 1: the higher, the less health it has left when it starts to back away. |
 | **Bot** | The brain in the place of the player, with the numbers of an average person. It measures how hard a fight is. |
 | **Roam** | To walk about and look for an enemy that one does not know of. |
 | **Recording** | A fight as a file: what it was made from, its commands and its checkpoints. |

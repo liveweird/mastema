@@ -3,15 +3,29 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { Fight } from '@mastema/contracts';
-import { secondsToTicks } from '@mastema/sim';
+import { createPaths, type Point, secondsToTicks, type Waypoint } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
+import {
+  CHARACTERS,
+  entry,
+  FIGHTS,
+  LIGHT_SOURCES,
+  PERSONALITIES,
+  PIECES,
+  ROOMS,
+} from '../src/content';
 import { createFight, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
-import { runBatch, withBot } from './difficulty/batch';
-import { KINDS, ONE_GOBLIN, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
+import {
+  KINDS,
+  ONE_GOBLIN,
+  ORC_BRUTE,
+  ORC_WARRIOR,
+  THREE_GOBLINS,
+  TWO_GOBLINS,
+} from './difficulty/kinds';
 
 /** Nearer than this, the middles of two who start a fight may not be, in metres. */
 const APART = 1;
@@ -27,6 +41,44 @@ function crowded({ spawns }: Fight): string[] {
   );
 }
 
+/** The fires of a fight that burn from the start. */
+const firesOf = (fight: Fight) =>
+  roomOf(fight).lights.flatMap(({ source, position: { x, z }, lit }) => {
+    const { burns } = entry(LIGHT_SOURCES, source);
+    return burns && lit ? [{ x, z, radius: burns.radius }] : [];
+  });
+
+/** The spawns that reach into a fire. */
+function scorched(fight: Fight): number[] {
+  return fight.spawns.flatMap(({ character, position }, index) => {
+    const { radius } = entry(CHARACTERS, character);
+    const burns = firesOf(fight).some(({ x, z, radius: fire }) => {
+      const far = Math.sqrt((position.x - x) ** 2 + (position.z - z) ** 2);
+      return far <= fire + radius;
+    });
+    return burns ? [index] : [];
+  });
+}
+
+/** Whether a way of the path grid leads a body of this spawn to the player's place. */
+function walksToPlayer(fight: Fight, spawn: Fight['spawns'][number]): boolean {
+  const boxes = boxesOf(roomOf(fight), PIECES);
+  const { radius, height } = entry(CHARACTERS, spawn.character);
+  const paths = createPaths(new FakeWorld(boxes), boxes, [{ radius, height }], firesOf(fight));
+  const to = fight.spawns[0]?.position ?? spawn.position;
+  let from: Point = spawn.position;
+  // A way that is cut short goes on from its last waypoint.
+  for (let asked = 0; asked < 4; asked += 1) {
+    const way: Waypoint[] = [];
+    const count = paths.route(radius, from, to, way);
+    const last = way[count - 1];
+    if (!last) return false;
+    if (last.x === to.x && last.z === to.z) return true;
+    from = { x: last.x, y: 0, z: last.z };
+  }
+  return false;
+}
+
 /** Builds the fight, which throws when a body would start in a box. */
 function start(fight: Fight): void {
   const room = roomOf(fight);
@@ -36,6 +88,7 @@ function start(fight: Fight): void {
 it('has fights', () => {
   expect(Object.keys(FIGHTS).sort()).toEqual([
     'ambush',
+    'lair',
     'line-up',
     'orc-brute',
     'orc-warrior',
@@ -43,6 +96,7 @@ it('has fights', () => {
     'three-skirmishers',
     'two-skirmishers',
     'two-skirmishers-and-archer',
+    'warband',
   ]);
 });
 
@@ -69,6 +123,11 @@ describe.each(Object.values(FIGHTS))('the fight $id', (fight) => {
     }).not.toThrow();
     expect(spawns.map(({ position }) => position.y)).toEqual(spawns.map(() => 0));
     expect(crowded(fight)).toEqual([]);
+  });
+
+  it('lets nobody start in a fire, and everyone walk to the player', () => {
+    expect(scorched(fight)).toEqual([]);
+    expect(spawns.filter((spawn) => !walksToPlayer(fight, spawn))).toEqual([]);
   });
 
   it('keeps the boxes, the pieces and the lights of its room, with its own spawns', () => {
@@ -121,23 +180,34 @@ describe('a fight that is wrong', () => {
       start(moved(-2, 3));
     }).toThrow('has no room to start');
   });
+
+  it('would be caught with one who starts in the pyre, or walled in', () => {
+    const lair = entry(FIGHTS, 'lair');
+    const [player, brute] = lair.spawns;
+    const pyre = roomOf(lair).lights.find(({ source }) => source === 'pyre');
+    if (!player || !brute || !pyre) throw new Error('The lair has a player, a brute and a pyre');
+    const at = (x: number, z: number) => ({ ...brute, position: { x, y: 0, z } });
+    const inFire = at(pyre.position.x, pyre.position.z + 1);
+
+    expect(scorched({ ...lair, spawns: [player, inFire] })).toEqual([1]);
+    // Behind the walls of the room.
+    expect(walksToPlayer(lair, at(-40, 0))).toBe(false);
+  });
 });
 
-// Their own rules are not written yet. Until then an orc fights as anyone does.
-describe.each(['orc-warrior', 'orc-brute'])('the fight %s, by the rules of today', (id) => {
+it.each([
+  ['warband', ['warrior', 'orc-warrior', 'goblin-skirmisher', 'goblin-archer']],
+  ['lair', ['warrior', 'orc-brute', 'goblin-skirmisher', 'goblin-skirmisher']],
+])('has %s in the catacomb, for the hand and the eye', (id, who) => {
   const fight = entry(FIGHTS, id);
 
-  it('is fought to its end, the orc striking and never roaring', async () => {
-    const timeOut = secondsToTicks(fight.timeOut);
-
-    const records = await runBatch(withBot(roomOf(fight)), { from: 1, to: 10 }, { timeOut });
-
-    expect(records.filter(({ timedOut }) => timedOut)).toEqual([]);
-    const skills = records.flatMap(({ deeds }) => Object.entries(deeds[1]?.skills ?? {}));
-    expect(skills.reduce((sum, [, { hits }]) => sum + hits, 0)).toBeGreaterThan(0);
-    const roars = skills.filter(([skill, { uses }]) => skill === 'orc-roar' && uses > 0);
-    expect(roars).toEqual([]);
-  });
+  expect(fight.room).toBe('catacomb');
+  expect(fight.spawns.map(({ character }) => character)).toEqual(who);
+  // The player's torch is that of the room.
+  expect(roomOf(fight).lights.some(({ carriedBy }) => carriedBy === 0)).toBe(true);
+  expect(KINDS.flatMap(({ parts }) => parts).map(({ room }) => room.spawns)).not.toContainEqual(
+    fight.spawns,
+  );
 });
 
 describe('the table of the measure', () => {
@@ -151,6 +221,8 @@ describe('the table of the measure', () => {
       ['one-goblin', true],
       ['two-goblins', false],
       ['three-goblins', false],
+      ['orc-warrior', false],
+      ['orc-brute', false],
     ]);
   });
 
@@ -175,6 +247,20 @@ describe('the table of the measure', () => {
       { ...halves[0], seeds: { from: 1, to: 1000 } },
       { ...halves[1], seeds: { from: 1001, to: 2000 } },
     ]);
+  });
+
+  it.each([
+    [ORC_WARRIOR, 'orc-warrior'],
+    [ORC_BRUTE, 'orc-brute'],
+  ])('fights $name alone in the duel room, 2,000 times and for 90 s', (kind, id) => {
+    const fight = entry(FIGHTS, id);
+
+    expect(fight.room).toBe('duel');
+    expect(fight.spawns).toHaveLength(2);
+    expect(kind.parts).toEqual([
+      { room: roomOf(fight), timeOut: secondsToTicks(90), seeds: { from: 1, to: 2000 } },
+    ]);
+    expect(kind.band).toEqual({ from: 55, to: 65 });
   });
 
   it.each(KINDS)('has a file that `make difficulty` runs for $name', ({ name }) => {
