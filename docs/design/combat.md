@@ -224,4 +224,4 @@ A skill that harms, until its recovery, a hit and a blow taken, blocked or parri
 
 ## The training dummy
 
-Its brain uses its skills in turn, one every `everySeconds`. It never walks or turns: only the leap of a lunge moves it. A turn waits 12 ticks like any request. If it is still busy then, or lacks the energy, that turn is lost.
+Its brain uses the skills that harm in turn, one every `everySeconds`. It never walks or turns: only the leap of a lunge moves it. A turn waits 12 ticks like any request. If it is still busy then, or lacks the energy, that turn is lost.

@@ -27,14 +27,27 @@ A thrown torch is heard where it lands, for 8 m. One who hears it, and neither s
 
 ## Unexpected lights
 
-Everyone knows the lights that burn in their places from the start. Any other lit light is a surprise to whoever has a line to it within its `sight.flame`, on any side: a torch in an enemy's hand or on the floor, or a light that was dark. The senses note the tick and the place, and again once that light has moved by more than 1 m or has gone out and burns again. What one's own side carries or lights is no surprise. So far this is only kept: slice 14 of M3 makes characters suspicious of it (`senses/lights.ts`).
+Everyone knows the lights that burn in their places from the start. Any other lit light is a surprise to whoever has a line to it within its `sight.flame`, on any side: a torch in an enemy's hand or on the floor, or a light that was dark. The senses note the tick and the place, and again once that light has moved by more than 1 m or has gone out and burns again. What one's own side carries or lights is no surprise (`senses/lights.ts`). It is a sign, and the senses keep whether the light is still there, for one who would put it out.
+
+## Signs
+
+Three things tell a character of a foe that it does not notice itself (`senses/calls.ts`):
+
+1. **A call** of an ally that it hears. A shout or a roar carries 25 m, for foes too: to them it is a noise like any other.
+2. **An ally that it sees fight**: one that uses a skill that harms, or staggers.
+3. **An unexpected light**, on the tick on which it is noticed.
+
+It then grows suspicious of every living foe that it does not see or hear and is not alerted to or suspicious of by its own senses. Of several signs at once the first in this list counts, and of two alike the nearer. **What it learns is the place of the sign**: where the caller stood, never where the foe is. A call is gone by for 10 s (`call.heeded`) before the search begins, or until the foe is found.
+
+So a torch in the hand gives its bearer away as far as `sight.flame`, 24 m for a goblin's eyes and 20 m for an orc's, wherever there is a line to it. The player is shown nothing of a sign: no mark lies where only a sign speaks of somebody.
 
 ## What is kept
 
 Each character keeps this about each other:
 
 - whether it sees it now and whether it hears it now;
-- the last place it noticed it, on which tick, and by which sense;
+- the last place it noticed it, on which tick, and by which sense, or by a sign;
+- until when it goes by a call;
 - while it sees it, the way it faces and what it is doing: the skill and the part of it, `guard`, `dodge` (moving or recovering), `feint` or `stagger`;
 - the stage of its awareness.
 
@@ -44,11 +57,11 @@ A character who is only heard gives its place and nothing more. The dead notice 
 
 | From | To | When |
 |---|---|---|
-| Unaware | Suspicious | It sees or hears the other. |
+| Unaware | Suspicious | It sees or hears the other, or has a sign of it. |
 | Suspicious | Alerted | It has seen the other on 30 ticks. They need not be in a row. Hearing alone never does this. |
-| Suspicious, alerted | Searching | 90 ticks without contact. |
+| Suspicious, alerted | Searching | 90 ticks without contact, counted from the end of a call that it goes by. |
 | Searching | Gave up | 8 s of searching. |
-| Searching, gave up | Suspicious | It sees or hears the other again, and counts its ticks of seeing anew. |
+| Searching, gave up | Suspicious | It sees or hears the other again, or has a sign of it. It counts its ticks of seeing anew. |
 | Gave up | Unaware | It is back at its post, the place where it started. It forgets. |
 | Any | Alerted | A hit from the other. |
 

@@ -13,11 +13,13 @@ import {
   type RunningAwareness,
   type StageTimes,
 } from './awareness';
+import { readSigns } from './calls';
 import { hears, soundDistance } from './hearing';
 import { createNoted, type NotedLight, noteLights } from './lights';
 import { levelOn, sees, UNASKED, writeDoing } from './sight';
 
 export { seesArrow, seesPlace } from './places';
+export { seesSnuffable } from './lights';
 
 export {
   type Awareness,
@@ -177,13 +179,18 @@ export function stepSenses(sim: RunningSim): void {
     if (!observer.dead) noteLights(sim, observer, lights);
     for (const other of characters) {
       const known = now[other.id];
-      const kept = slot?.[other.id];
-      if (!known || !kept) continue;
+      if (!known) continue;
       // What its brain has read on this tick, it does not read again as it was before.
       read[other.id] = readable(senses, other.id, sim.tick);
       look(sim, observer, other, known);
       const poor = known.seen && latest > 0;
       late[other.id] = poor ? lateBy(latest, levelOn(sim, other), rules.senses.readsFullFrom) : 0;
+    }
+    if (!observer.dead) readSigns(sim, observer, now, lights, rules, tell);
+    for (const other of characters) {
+      const known = now[other.id];
+      const kept = slot?.[other.id];
+      if (!known || !kept) continue;
       if (!observer.dead && advanceStage(known, sim.tick, atPost(observer, post), stageTimes)) {
         tell(sim, id, other.id, known);
       }
@@ -201,6 +208,7 @@ export function senseHit(sim: RunningSim, observer: number, by: number): void {
   const known = ofCharacter(sim.senses, observer).now[by];
   if (!known || ofCharacter(sim.characters, observer).dead) return;
   remember(known, ofCharacter(sim.characters, by).position, sim.tick, 'hit');
+  known.heeds = 0;
   if (known.stage === 'alerted') return;
   known.stage = 'alerted';
   known.seenFor = 0;

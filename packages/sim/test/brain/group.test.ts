@@ -1,30 +1,18 @@
 // A brain among more than two: it knows of everyone, friend and foe, by its senses alone, and who
 // is listed first decides nothing. docs/design/ai.md says the same in words.
-import type { Character, Skill, UtilityPersonality } from '@mastema/contracts';
+import type { Character, Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type CharacterSpawn, type Command, createSim, type Sim, step } from '../../src';
+import { type Command, type Sim, step } from '../../src';
 import { createRng } from '../../src/rng';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
-import {
-  aim,
-  BASH,
-  CLEAVE,
-  GOBLIN,
-  guard,
-  placed,
-  type Placed,
-  RULES,
-  SMASH,
-  use,
-  WARRIOR,
-} from '../combat/fixtures';
+import { aim, BASH, CLEAVE, GOBLIN, guard, SMASH, use, WARRIOR } from '../combat/fixtures';
 import { RUNS } from '../fixtures';
+import { gather, type Member, thinker } from './casts';
 import {
   decisionOf,
   fc,
-  LIT,
   mindOf,
   only,
   ordersOf,
@@ -33,11 +21,6 @@ import {
   seeds,
   viewOf,
 } from './scenes';
-
-/** One of the cast: a goblin that thinks, or somebody whom the test drives. */
-interface Member extends Placed {
-  readonly personality?: UtilityPersonality;
-}
 
 /** A goblin that is held where it is put, so that a scene keeps its shape. */
 const ROOTED: Character = { ...GOBLIN, speed: { sneak: 0, walk: 0, run: 0 } };
@@ -55,37 +38,6 @@ function at(degrees: number, distance: number): { x: number; z: number; facing: 
     z: distance * Math.sin(way),
     facing: (degrees + 180) % 360,
   };
-}
-
-const thinker = (personality: UtilityPersonality, rest: Placed = {}): Member => ({
-  stats: GOBLIN,
-  control: 'brain',
-  personality,
-  ...rest,
-});
-
-function spawnOf({ personality, ...rest }: Member): CharacterSpawn {
-  const spawn = placed(rest);
-  return personality ? { ...spawn, personality } : spawn;
-}
-
-/**
- * The cast in the order of `listed`, which holds the place of each in `cast`. `idOf` says where one
- * of the cast is listed.
- */
-function gather(
-  cast: readonly Member[],
-  listed: readonly number[] = [...cast.keys()],
-  world = new FakeWorld([]),
-  seed = 1,
-): { sim: Sim; idOf: (who: number) => number } {
-  const characters = listed.map((who) => {
-    const member = cast[who];
-    if (!member) throw new Error(`There is no member ${String(who)}`);
-    return spawnOf(member);
-  });
-  const sim = createSim({ seed, world, lights: LIT, rules: RULES, characters });
-  return { sim, idOf: (who) => listed.indexOf(who) };
 }
 
 /** Every event of so many ticks, with the tick. */

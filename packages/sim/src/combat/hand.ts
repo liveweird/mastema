@@ -2,7 +2,7 @@
 // one out. docs/design/combat.md says the same in words.
 import { pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
-import { isFire, setLit } from '../fires';
+import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer } from '../projectiles';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -128,7 +128,7 @@ const NO_NOISE = 0;
 /** How long a work takes, in seconds, and how far it is heard. */
 function costOf(
   sim: RunningSim,
-  { combat }: SimRules,
+  rules: SimRules,
   character: SimCharacter,
   { work, thing }: Found,
 ): { readonly seconds: number; readonly noise: number } | null {
@@ -136,11 +136,9 @@ function costOf(
   switch (work) {
     case 'arrow':
     case 'torch':
-      return { seconds: combat.hand.pickUp, noise: NO_NOISE };
+      return { seconds: rules.combat.hand.pickUp, noise: NO_NOISE };
     case 'quench':
-      return light && light.lastCarrier !== null
-        ? combat.torch.putOut
-        : (light?.source.putOut ?? null);
+      return light ? putOutOf(light, rules) : null;
     case 'kindle':
       return light?.source.kindle ?? null;
     case 'relight':

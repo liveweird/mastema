@@ -5,7 +5,7 @@ import type { LightSource } from '@mastema/contracts';
 import { placeOf, type RunningCharacter } from './characters';
 import { give, renew } from './effects';
 import { flickeredBrightness } from './light';
-import type { LightPlacement, RunningLight, RunningSim } from './sim';
+import type { LightPlacement, RunningLight, RunningSim, SimRules } from './sim';
 
 /** A round place on the floor that burns whoever stands in it. */
 export interface Fire {
@@ -61,3 +61,9 @@ export function stepFires(sim: RunningSim): void {
     }
   }
 }
+
+/** How long putting out a light takes and how far it is heard; `null` when nobody can. */
+export const putOutOf = (
+  { lastCarrier, source }: RunningLight,
+  { combat }: SimRules,
+): LightSource['putOut'] => (lastCarrier === null ? source.putOut : combat.torch.putOut);

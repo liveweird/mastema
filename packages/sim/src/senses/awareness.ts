@@ -5,8 +5,8 @@ import type { Point } from '../world-query';
 /** How aware an observer is of another. */
 export type Stage = 'unaware' | 'suspicious' | 'alerted' | 'searching' | 'gaveUp';
 
-/** How the other was last noticed. */
-export type Sense = 'none' | 'sight' | 'hearing' | 'hit';
+/** How the other was last noticed. By a sign it was not: something else said that it must be there. */
+export type Sense = 'none' | 'sight' | 'hearing' | 'hit' | 'sign';
 
 /** Which part of an attack or of a dodge, whose movement is its active part. */
 export type Phase = 'none' | 'windup' | 'active' | 'recovery';
@@ -35,6 +35,8 @@ export interface Awareness extends Readonly<Doing> {
   readonly facing: { readonly x: number; readonly z: number };
   /** On how many ticks it has been seen since the observer turned suspicious. */
   readonly seenFor: number;
+  /** The tick until which the observer goes by a call for help; 0 while there is none. */
+  readonly heeds: number;
 }
 
 /** A record as the senses write it. */
@@ -49,6 +51,7 @@ export interface RunningAwareness extends Awareness {
   readonly place: { x: number; y: number; z: number };
   readonly facing: { x: number; z: number };
   seenFor: number;
+  heeds: number;
 }
 
 /** The stage times of content/senses, in ticks. */
@@ -73,6 +76,7 @@ export function createAwareness(): RunningAwareness {
     action: 'none',
     phase: 'none',
     seenFor: 0,
+    heeds: 0,
   };
 }
 
@@ -91,6 +95,7 @@ export function copyAwareness(from: Awareness, into: RunningAwareness): void {
   into.action = from.action;
   into.phase = from.phase;
   into.seenFor = from.seenFor;
+  into.heeds = from.heeds;
 }
 
 /** Keeps the place, the tick and the sense of a contact. */
@@ -109,13 +114,14 @@ export function remember(
 
 /** The stage that follows from what is now seen and heard, and from how long ago the last was. */
 function stageAfter(
-  { stage, seen, heard, seenFor, tick: last }: Awareness,
+  { stage, seen, heard, seenFor, tick: last, heeds }: Awareness,
   tick: number,
   atPost: boolean,
   { alertAfter, searchAfter, searchFor }: StageTimes,
 ): Stage {
   const contact = seen || heard;
-  const quiet = tick - last;
+  // Who goes by a call goes there first, and searches after that.
+  const quiet = tick - Math.max(last, heeds);
   switch (stage) {
     case 'unaware':
       return contact ? 'suspicious' : 'unaware';
@@ -146,6 +152,8 @@ export function advanceStage(
   if (next === known.stage) return false;
   known.stage = next;
   known.seenFor = next === 'suspicious' && known.seen ? 1 : 0;
+  // A call is answered once it has found the foe.
+  if (next !== 'suspicious' && next !== 'searching') known.heeds = 0;
   // Unaware again, it remembers nothing.
   if (next === 'unaware') remember(known, NOWHERE, 0, 'none');
   return true;

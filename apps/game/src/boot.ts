@@ -8,7 +8,7 @@ import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
 import { createSwitches, type Switch } from './debug/picture';
 import { createReadout } from './debug/readout';
-import { scripted } from './debug/shots';
+import { heedless, scripted } from './debug/shots';
 import { createDuel, type Duel, playerOf, roomOf } from './duel';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
@@ -203,7 +203,13 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const player = createPlayer(canvas, room, options, (kind) => {
     restart(kind);
   });
-  const duel = createDuel({ room, seed: options.seed, world, input: player?.input });
+  const duel = createDuel({
+    room,
+    seed: options.seed,
+    world,
+    input: player?.input,
+    adapt: options.shot ? heedless : undefined,
+  });
   /** Why the last restart that was asked for could not be made. */
   let refusal: string | null = null;
   const restart = restartsOf(duel, (reason) => {

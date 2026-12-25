@@ -42,6 +42,8 @@ const PYRE = source({
   kindle: null,
   burns: { radius: 0.9, effect: 'scorched' },
 });
+/** One that goes by its ears alone: a flame in the air would tell it as much. */
+const EARS = { ...GOBLIN, sight: { ...GOBLIN.sight, flame: 0 } };
 const BRAZIER = source({ putOut: { seconds: 2, noise: 8 }, kindle: { seconds: 1.5, noise: 4 } });
 
 const torch = (carriedBy = 0, rest: Partial<LightPlacement> = {}): LightPlacement => ({
@@ -202,7 +204,7 @@ describe('a torch that is dropped', () => {
 
 describe('a torch that is thrown', () => {
   it('flies to where he aims in 0.7 s and is heard there', () => {
-    const sim = scene([torch()], [{}, { x: 14, facing: 0, stats: GOBLIN }]);
+    const sim = scene([torch()], [{}, { x: 14, facing: 0, stats: EARS }]);
 
     const events = run(sim, 42, aim(6, 2), does('throw'));
 
@@ -224,7 +226,7 @@ describe('a torch that is thrown', () => {
   });
 
   it('leads nobody astray who hears the thrower himself', () => {
-    const sim = scene([torch()], [{}, { x: 11, facing: 0, stats: GOBLIN }]);
+    const sim = scene([torch()], [{}, { x: 11, facing: 0, stats: EARS }]);
     run(sim, 43, aim(6, 2), does('throw'), {
       kind: 'move',
       character: 0,

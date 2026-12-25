@@ -1198,6 +1198,14 @@
       "contact": 0.4,
       "through": 0.45,
       "end": 1
+    },
+    {
+      "skill": "goblin-shout",
+      "clip": "Cheer",
+      "drawn": 0.4,
+      "contact": 0.7,
+      "through": 0.9,
+      "end": 1.6
     }
   ]
 }

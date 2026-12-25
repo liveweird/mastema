@@ -221,6 +221,7 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   'src/brain/others.ts': { 'src/combat/areas': ['overlaps', 'Area'] },
   // Whether its own hand gets at a place.
   'src/brain/shots.ts': { 'src/combat/reach': ['inHand'] },
+  'src/brain/decide.ts': { 'src/combat/reach': ['inHand'] },
   // What the rules say of an effect that lies on its own body.
   'src/brain/view.ts': {
     'src/effects/stats': ['effectOf'],
@@ -237,7 +238,14 @@ const DOOR_MAY = ['src/characters', 'src/commands', 'src/senses', 'src/sim'];
  * What it may ask the senses for. The rest of them tells of now. So does `seesArrow`, but of arrows
  * at rest alone, and those do not move.
  */
-const SENSES_MAY = ['recall', 'recalledAt', 'createAwareness', 'copyAwareness', 'seesArrow'];
+const SENSES_MAY = [
+  'recall',
+  'recalledAt',
+  'seesSnuffable',
+  'createAwareness',
+  'copyAwareness',
+  'seesArrow',
+];
 /**
  * Every use that the door makes of the simulation, as it is written there. Each stands for one place
  * in the file: a second one, even of the same form, needs a line of its own.
@@ -261,6 +269,8 @@ const DOOR_READS = [
   'arrowsOf(sim, id)',
   // To show one with an empty quiver the arrow that it sees.
   'seesArrow(sim, id, view.arrow)',
+  // To show it the light that gives an enemy away, as it knew one reaction ago.
+  'seesSnuffable(sim, id, view.light)',
   // How late it knew that.
   'recalledAt(sim, id, other.id)',
   // Whether its own hand holds a torch.

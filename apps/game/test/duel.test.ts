@@ -206,6 +206,21 @@ describe('drawing between ticks', () => {
   });
 });
 
+it('begins each fight with what it is told to change, a restarted one too', () => {
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world,
+    adapt: (setup) => ({ ...setup, characters: setup.characters.slice(0, 1) }),
+  });
+  expect(duel.sim.characters).toHaveLength(1);
+
+  duel.restart(2);
+
+  expect(duel.sim.characters).toHaveLength(1);
+  expect(duel.recording().setup.characters).toHaveLength(1);
+});
+
 describe('a carried light', () => {
   const carrying = {
     ...room,

@@ -6,13 +6,15 @@ import { entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
-import { FOR_A_CROWD, runKind, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
+import { FOR_A_CROWD, FOR_ALLIES, runKind, THREE_GOBLINS, TWO_GOBLINS } from './difficulty/kinds';
 import { reportOn } from './difficulty/report';
 
 const FIGHTS = 100;
 const ALL = { from: 1, to: FIGHTS };
 /** Of each half of a group kind. */
 const GROUPS = 20;
+/** The same where all that shows in both halves counts. Goblins that call each other leave him little time to dress a wound. */
+const OF_BOTH = 30;
 const room = entry(ROOMS, 'duel');
 
 describe('100 fights of the bot', () => {
@@ -38,11 +40,12 @@ describe('100 fights of the bot', () => {
 
   it('show every verb and every skill of both sides, each in 5 fights or more', () => {
     const { sides } = report();
+    const elsewhere = [...FOR_A_CROWD, ...FOR_ALLIES];
     expect(sides.map(({ character }) => character)).toEqual(['warrior', 'goblin-skirmisher']);
 
     const rare = sides.flatMap(({ character, verbs, skills }) =>
       Object.entries({ ...verbs, ...skills })
-        .filter(([deed, { fights }]) => fights < 5 && !FOR_A_CROWD.includes(deed))
+        .filter(([deed, { fights }]) => fights < 5 && !elsewhere.includes(deed))
         .map(([deed, { fights }]) => `${character}: ${deed} in ${String(fights)}`),
     );
 
@@ -72,13 +75,13 @@ const fightsWith = ({ sides }: ReturnType<typeof reportOn>, skill: string): numb
   sides.find(({ character }) => character === 'warrior')?.skills[skill]?.fights ?? 0;
 
 // How often the bot wins them is only watched, by `make difficulty`.
-describe.each([TWO_GOBLINS, THREE_GOBLINS])('40 fights of $name', (kind) => {
+describe.each([TWO_GOBLINS, THREE_GOBLINS])('60 fights of $name', (kind) => {
   it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
     const run = async () =>
-      reportOn(kind.name, 'adventurers', await runKind(kind, { ofEach: GROUPS }));
+      reportOn(kind.name, 'adventurers', await runKind(kind, { ofEach: OF_BOTH }));
     const report = await run();
 
-    expect(report.fights).toBe(2 * GROUPS);
+    expect(report.fights).toBe(2 * OF_BOTH);
     expect(report.timedOut).toBeLessThanOrEqual(1);
     expect(fightsWith(report, 'bandage')).toBeGreaterThanOrEqual(5);
     expect(JSON.stringify(await run())).toBe(JSON.stringify(report));

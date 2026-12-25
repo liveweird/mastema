@@ -20,6 +20,12 @@ const TOUCH = 1e-9;
  */
 const INSIDE = 1e-8;
 
+/**
+ * A box further than this from all that the move could touch is passed over, in metres. Rounding is
+ * far less, so that passing it over changes no result.
+ */
+const CLEAR = 1e-3;
+
 /** Whether the box is at a height where a body moving from `from` could meet it. */
 export function level({ height }: Body, from: Point, { centre, size }: Box): boolean {
   return centre.y - size.y / 2 < from.y + height && centre.y + size.y / 2 > from.y + STEP;
@@ -138,9 +144,21 @@ function write(into: SweepHit, { fraction, normalX, normalZ }: SweepHit): void {
   into.normalZ = normalZ;
 }
 
+/** Whether the footprint lies wholly beside the rectangle that the circle passes over. */
+function isBeside({ centre, size }: Box, from: Point, to: Point, radius: number): boolean {
+  const reachX = size.x / 2 + radius + CLEAR;
+  const reachZ = size.z / 2 + radius + CLEAR;
+  return (
+    Math.min(from.x, to.x) - centre.x > reachX ||
+    centre.x - Math.max(from.x, to.x) > reachX ||
+    Math.min(from.z, to.z) - centre.z > reachZ ||
+    centre.z - Math.max(from.z, to.z) > reachZ
+  );
+}
+
 /**
- * The `sweep` of a world made of these boxes. It looks at every box each time, which is right for
- * one room and too slow for a whole dungeon.
+ * The `sweep` of a world made of these boxes. It looks at every box each time, if only to pass it
+ * over, which is right for one room and too slow for a whole dungeon.
  */
 export function createSweep(boxes: readonly Box[]): IWorldQuery['sweep'] {
   /** Scratch space, so that a sweep makes no hit of its own. */
@@ -150,7 +168,7 @@ export function createSweep(boxes: readonly Box[]): IWorldQuery['sweep'] {
     // A body that starts inside gets the way out of the box it is deepest in.
     let deepest = INSIDE;
     for (const box of boxes) {
-      if (!level(body, from, box)) continue;
+      if (isBeside(box, from, to, body.radius) || !level(body, from, box)) continue;
       const into = depth(box, from, body.radius, found);
       if (into <= deepest) continue;
       deepest = into;
@@ -161,7 +179,7 @@ export function createSweep(boxes: readonly Box[]): IWorldQuery['sweep'] {
 
     let first = Infinity;
     for (const box of boxes) {
-      if (!level(body, from, box)) continue;
+      if (isBeside(box, from, to, body.radius) || !level(body, from, box)) continue;
       // Whether the move goes into the box at all, not only up to it or along it.
       meet(box, from, to, body.radius - TOUCH, found);
       if (found.fraction > 1) continue;

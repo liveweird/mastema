@@ -69,6 +69,9 @@ export interface Care {
   readonly gives: readonly string[];
 }
 
+/** The part of a brain in a fight that it shares. `roles.ts` works it out. */
+export type Role = 'engage' | 'flank' | 'hold';
+
 /** What is known of a fighter before the fight: its kind, not what it does. */
 export interface Kind {
   readonly radius: number;
@@ -76,6 +79,8 @@ export interface Kind {
   readonly guardHalf: number;
   readonly moves: readonly Move[];
   readonly cares: readonly Care[];
+  /** The skill that calls its allies, or `null`. */
+  readonly call: Care | null;
 }
 
 /** Another character, friend or foe: who it is, its kind, and what the senses showed of it. */
@@ -125,6 +130,10 @@ export interface Lore {
   /** Where a hand gets at, and how long it takes to pick something up, in ticks. */
   readonly hand: CombatRules['hand'];
   readonly pickUp: number;
+  /** How near its enemy another counts as at the fight, in metres. */
+  readonly near: number;
+  /** For how long it keeps to its part in a fight, in ticks. */
+  readonly keepsRole: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -204,6 +213,13 @@ export interface View {
   readonly blow: Blow;
   /** The nearest arrow that it sees at rest, looked for only while it has a bow and no arrow. */
   readonly arrow: { seen: boolean; x: number; y: number; z: number };
+  /**
+   * The nearest light that it did not expect and could put out, as it knew one reaction ago, and how
+   * long that takes.
+   */
+  readonly light: { seen: boolean; x: number; y: number; z: number; seconds: number };
+  /** Its part in the fight. */
+  role: Role;
 }
 
 const windupOf = ({ windup }: Skill, { windupFactor }: SimCharacter): number =>
@@ -228,8 +244,22 @@ function reachOf(aim: Exclude<Skill['aim'], { kind: 'self' }>): number {
 const creepOf = ({ walkShare }: Skill, { stats }: SimCharacter): number =>
   (walkShare * stats.speed.walk) / TICKS_PER_SECOND;
 
+/** A skill that its user uses on himself, or to call. */
+const careOf = (skill: Skill, place: number, character: SimCharacter): Care => ({
+  id: skill.id,
+  place,
+  windup: windupOf(skill, character),
+  active: secondsToTicks(skill.active),
+  recovery: secondsToTicks(skill.recovery),
+  energy: costOf(skill),
+  treats: skill.treats,
+  gives: skill.gives.filter(({ on }) => on === 'use').map(({ effect }) => effect),
+});
+
 function kindOf(character: SimCharacter, rules: SimRules): Kind {
   const { stats, skills } = character;
+  const call = skills.findIndex((skill) => skill.call);
+  const calling = skills[call];
   return {
     radius: stats.radius,
     guardHalf: stats.guard.arc / 2,
@@ -263,20 +293,11 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
         speed: (arrow?.speed ?? 0) / TICKS_PER_SECOND,
       };
     }),
-    // A call is for others, and has no rule yet.
-    cares: skills.flatMap((skill, place) => {
-      if (skill.aim.kind !== 'self' || skill.call) return [];
-      return {
-        id: skill.id,
-        place,
-        windup: windupOf(skill, character),
-        active: secondsToTicks(skill.active),
-        recovery: secondsToTicks(skill.recovery),
-        energy: costOf(skill),
-        treats: skill.treats,
-        gives: skill.gives.filter(({ on }) => on === 'use').map(({ effect }) => effect),
-      };
-    }),
+    // A call is for others.
+    cares: skills.flatMap((skill, place) =>
+      skill.aim.kind !== 'self' || skill.call ? [] : careOf(skill, place, character),
+    ),
+    call: calling ? careOf(calling, call, character) : null,
   };
 }
 
@@ -296,6 +317,8 @@ function loreOf({ combat, groups, senses }: SimRules): Lore {
     clearOfAllies: groups.clearOfAllies,
     hand: combat.hand,
     pickUp: secondsToTicks(combat.hand.pickUp),
+    near: groups.near,
+    keepsRole: secondsToTicks(groups.keeps.role),
   };
 }
 
@@ -374,6 +397,8 @@ export function createView(
       pinched: false,
     },
     arrow: { seen: false, x: 0, y: 0, z: 0 },
+    light: { seen: false, x: 0, y: 0, z: 0, seconds: 0 },
+    role: 'engage',
   };
 }
 

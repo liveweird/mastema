@@ -197,8 +197,9 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
       kept.place.y = known.place.y;
       kept.place.z = known.place.z;
       // One who is shown needs no mark. Of one long silent, or forgotten, nothing is left.
-      if (shown || known.sense === 'none' || tick - known.tick >= times.lastSeen)
-        kept.known = false;
+      // Nor of one that a sign alone speaks of: he has never noticed him there.
+      const noticed = known.sense !== 'none' && known.sense !== 'sign';
+      if (shown || !noticed || tick - known.tick >= times.lastSeen) kept.known = false;
       if (known.heard && !known.seen && tick >= kept.ringDue) openRing(kept, tick);
     },
     clear: () => {

@@ -71,6 +71,39 @@ export function nearestFoe(view: View): number {
   return Math.sqrt(nearest);
 }
 
+/** Whether an enemy that it sees or hears is within so many metres of the straight way to a place. */
+export function isBarred(
+  { others, own }: View,
+  to: { readonly x: number; readonly z: number },
+  within: number,
+): boolean {
+  const { x, z } = own.position;
+  const wayX = to.x - x;
+  const wayZ = to.z - z;
+  const long = wayX * wayX + wayZ * wayZ;
+  for (const { hostile, known } of others) {
+    if (!hostile || !inTouch(known)) continue;
+    const hisX = known.place.x - x;
+    const hisZ = known.place.z - z;
+    const along = long > 0 ? Math.min(1, Math.max(0, (hisX * wayX + hisZ * wayZ) / long)) : 0;
+    const dx = hisX - wayX * along;
+    const dz = hisZ - wayZ * along;
+    if (dx * dx + dz * dz < within * within) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether it has an ally to call: anyone, as long as it has not called in this fight, and later one
+ * that it neither sees nor hears. Whom it came with it knows, but not how they fare.
+ */
+export function missesAllies(view: View, { calledAt, stageSince }: Mind): boolean {
+  for (const { hostile, known } of view.others) {
+    if (!hostile && (calledAt < stageSince || !inTouch(known))) return true;
+  }
+  return false;
+}
+
 /** How many enemies it sees that a blow all round itself would hit, `reach` metres away at most. */
 export function surrounding(view: View, reach: number): number {
   let count = 0;

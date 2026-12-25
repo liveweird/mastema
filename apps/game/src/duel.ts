@@ -177,6 +177,8 @@ export interface DuelOptions {
   readonly world: IWorldQuery;
   /** Left out, no key or mouse commands anyone. */
   readonly input?: CommandSource | undefined;
+  /** Changes what each fight begins with. A shot does. */
+  readonly adapt?: ((setup: Setup) => Setup) | undefined;
 }
 
 /** Where everything was before the last tick. The simulation moves things in place. */
@@ -214,9 +216,15 @@ function between(from: Point, to: Point, part: number, out: Place): void {
   out.z = from.z * rest + to.z * part;
 }
 
-export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
+export function createDuel({
+  room,
+  seed,
+  world,
+  input,
+  adapt = (setup) => setup,
+}: DuelOptions): Duel {
   let runningSeed = seed;
-  let setup = setupOf(room, runningSeed);
+  let setup = adapt(setupOf(room, runningSeed));
   let sim = simOf(setup, world);
   let recorder = createRecorder(room.id, setup);
   const before: Before = { poses: [], lights: [] };
@@ -273,7 +281,7 @@ export function createDuel({ room, seed, world, input }: DuelOptions): Duel {
       let made: Setup;
       let fight: Sim;
       try {
-        made = setupOf(room, next);
+        made = adapt(setupOf(room, next));
         fight = simOf(made, world);
       } catch (error) {
         return error instanceof Error ? error.message : String(error);

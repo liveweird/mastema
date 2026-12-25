@@ -154,7 +154,8 @@ test('draws the flame of a torch at its light on the floor when he has died', as
       ]);
       await hook.run(hook.tick + 1);
     }
-    await hook.frame(hook.tick + 60);
+    // The torch has come to rest, and the goblin has not yet come to stamp it out.
+    await hook.frame(hook.tick + 20);
   });
   console.table({ dead });
 
