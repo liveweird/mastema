@@ -5,10 +5,10 @@ import { expect, it } from 'vitest';
 import { entry, PIECES, ROOMS } from '../../src/content';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
-import { fightOut, recordFight, withBot } from './batch';
+import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './batch';
 import { chosenOf } from './chosen';
 import { createFugitive } from './fugitive';
-import { FOR_A_CROWD, runKind, TWO_GOBLINS } from './kinds';
+import { FOR_A_CROWD, type Part, TWO_GOBLINS } from './kinds';
 import { demandNewVersion, forgetFights, keep, type Kept, keptFights } from './kept';
 
 /** How many fights of the bot, and of the player who shows what the bot does not, it chooses from. */
@@ -44,22 +44,33 @@ async function recordBrains(): Promise<Recording> {
   }
 }
 
-/** The shortest fight of the bot against two in which it uses what a duel gives it no cause for. */
-async function recordGroup(): Promise<Recording> {
-  const [part] = TWO_GOBLINS.parts;
-  const [shortest] = (await runKind(TWO_GOBLINS, { ofEach: SEEDS }))
-    .filter(({ winner, deeds: [his] }) => {
-      return winner !== null && FOR_A_CROWD.every((skill) => (his?.skills[skill]?.uses ?? 0) > 0);
-    })
+/** The shortest of the bot's fights in one half of a kind that shows what it is kept for. */
+async function recordHalf(
+  part: Part | undefined,
+  shows: (record: FightRecord) => boolean,
+): Promise<Recording> {
+  if (!part) throw new Error('The kind has no such half');
+  const { room, seeds, timeOut } = part;
+  const [shortest] = (await runBatch(withBot(room), seeds, { timeOut }))
+    .filter((record) => record.winner !== null && shows(record))
     .sort((a, b) => a.ticks - b.ticks);
-  if (!part || !shortest) throw new Error('No fight against two shows every skill for a crowd');
-  const world = await createWorld(boxesOf(part.room, PIECES));
+  if (!shortest) throw new Error(`No fight in '${room.id}' shows what it is kept for`);
+  const world = await createWorld(boxesOf(room, PIECES));
   try {
-    return recordFight(part.room, shortest.seed, world);
+    return recordFight(room, shortest.seed, world);
   } finally {
     world.destroy();
   }
 }
+
+/** Whether the bot uses what a duel gives it no cause for. */
+const showsCrowd = ({ deeds: [his] }: FightRecord): boolean =>
+  FOR_A_CROWD.every((skill) => (his?.skills[skill]?.uses ?? 0) > 0);
+
+/** Whether an arrow hits and one is picked up again. */
+const showsArrows = ({ deeds }: FightRecord): boolean =>
+  deeds.some(({ took }) => took > 0) &&
+  deeds.some(({ skills }) => (skills['goblin-shot']?.hits ?? 0) > 0);
 
 it('records the shortest few fights that together show everything', async () => {
   await demandNewVersion(keptFights());
@@ -77,10 +88,13 @@ it('records the shortest few fights that together show everything', async () => 
     }));
     const chosen = chosenOf([...bots, ...fugitives], { without: FOR_A_CROWD });
     const both = await recordBrains();
-    const group = await recordGroup();
+    const [skirmishers, withArcher] = TWO_GOBLINS.parts;
+    const group = await recordHalf(skirmishers, showsCrowd);
+    const archer = await recordHalf(withArcher, showsArrows);
     forgetFights();
     tell({ name: 'catacomb.json', file: both }, 'both brains');
     tell({ name: 'group.json', file: group }, 'the bot against two');
+    tell({ name: 'archer.json', file: archer }, 'the bot against an archer and another');
     for (const [index, { seed, ticks, by }] of chosen.entries()) {
       const name = `duel-${String(index + 1)}.json`;
       const file = recordFight(room, seed, world, by === 'the bot' ? undefined : createFugitive());

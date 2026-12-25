@@ -30,8 +30,8 @@ export interface Intent {
   readonly aim: { x: number; z: number };
   /** Whether it wants its guard up. */
   guard: boolean;
-  /** A skill or a dodge asked for and not yet begun: one at a time, the newest. */
-  request: 'none' | 'use' | 'dodge';
+  /** A skill, a dodge or a hand's work asked for and not yet begun: one at a time, the newest. */
+  request: 'none' | 'use' | 'dodge' | 'interact';
   /** The skill asked for, when `request` is `use`. */
   skill: string;
   /** The tick on which it was asked for. */

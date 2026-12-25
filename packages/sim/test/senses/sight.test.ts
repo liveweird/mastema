@@ -243,6 +243,7 @@ describe('sight', () => {
     let cast = 0;
     const world: IWorldQuery = {
       sweep: open.sweep,
+      ray: open.ray,
       lineOfSight: () => {
         cast += 1;
         return true;

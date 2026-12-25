@@ -1,7 +1,7 @@
 // The hits of a tick: all are found first and then dealt together. Those on one target are dealt in an
 // order that the places of the attackers give, so that the order of the characters decides nothing.
 // What each meets, a guard or a body, is decided as they are found. Also what a hit gives, who has
-// fallen and who is left standing.
+// fallen and who is left standing. An arrow that met a body on this tick is a blow like any other.
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
@@ -13,6 +13,7 @@ import {
   type SimCharacter,
 } from '../characters';
 import { endEffects, give } from '../effects';
+import { ammunitionOf } from '../projectiles';
 import { senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -24,11 +25,21 @@ import { invulnerable } from './dodge';
 import { inSteps, spend } from './energy';
 import { lowerGuard, parrying } from './guard';
 
+/** What a blow does to whom it hits: the numbers that a skill and an arrow have in common. */
+type Harm = Pick<Skill, 'damage' | 'harm' | 'guardCost' | 'stagger' | 'gives'>;
+
 /** A hit found and not yet dealt. */
 interface Blow {
   readonly attacker: RunningCharacter;
   readonly target: RunningCharacter;
-  readonly skill: Skill;
+  /** The id of the skill, or of the one that loosed the arrow. */
+  readonly skill: string;
+  readonly does: Harm;
+  /** Whether it is an arrow: its archer is out of the reach of a parry, and is not heard. */
+  readonly flies: boolean;
+  /** Where it comes from. */
+  readonly x: number;
+  readonly z: number;
   readonly rear: boolean;
   /** Whether its target could not have guarded it: from behind, or on one who is staggered. */
   readonly staggered: boolean;
@@ -60,29 +71,23 @@ function inSight(sim: RunningSim, a: RunningCharacter, b: RunningCharacter): boo
 }
 
 /**
- * The cosine of how far round from the target's facing the attacker stands: 1 is straight ahead,
- * which is also where one on the same spot counts as standing.
+ * The cosine of how far round from the target's facing a blow comes from `x`, `z`: 1 is straight
+ * ahead, which is also where one from the same spot counts as coming from.
  */
-function bearing(attacker: RunningCharacter, target: RunningCharacter): number {
-  const { position, facing } = target;
-  if (!unitOf(attacker.position.x - position.x, attacker.position.z - position.z, towards)) {
-    return 1;
-  }
+function bearing(x: number, z: number, { position, facing }: RunningCharacter): number {
+  if (!unitOf(x - position.x, z - position.z, towards)) return 1;
   return towards.x * facing.x + towards.z * facing.z;
 }
 
-/** What a blow meets, from where the attacker stands. No guard covers the rear. */
+/** What a blow meets, by how far round it comes from. No guard covers the rear. */
 function meets(
   sim: RunningSim,
-  attacker: RunningCharacter,
   target: RunningCharacter,
+  from: number,
   rear: boolean,
 ): Blow['met'] {
   const { guard } = ofCharacter(sim.combat, target.id);
-  const covered =
-    guard.up &&
-    !rear &&
-    bearing(attacker, target) >= cosDegrees(target.stats.guard.arc / 2) - ROUNDING;
+  const covered = guard.up && !rear && from >= cosDegrees(target.stats.guard.arc / 2) - ROUNDING;
   if (!covered) return 'body';
   return parrying(guard, sim.tick) ? 'parried' : 'blocked';
 }
@@ -91,8 +96,8 @@ function meets(
  * Whether a hit of this skill stops what the target is doing. Committed fighters trade blows, but any
  * blow stops a channel.
  */
-function staggers(sim: RunningSim, fighter: Fighter, skill: Skill): boolean {
-  if (skill.interrupts) return true;
+function staggers(sim: RunningSim, fighter: Fighter, interrupts: boolean): boolean {
+  if (interrupts) return true;
   return !(
     fighter.action === 'attack' &&
     fighter.committed &&
@@ -130,25 +135,59 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
       continue;
     }
     if (!fighter.struck.includes(target.id)) fighter.struck.push(target.id);
-    const rear = bearing(attacker, target) <= ROUNDING - cosDegrees(rules.combat.rear.arc / 2);
-    blows.push({
-      attacker,
-      target,
-      skill,
-      rear,
-      staggered: ofCharacter(sim.combat, target.id).action === 'stagger',
-      stops: staggers(sim, ofCharacter(sim.combat, target.id), skill),
-      met: meets(sim, attacker, target, rear),
-    });
+    const { x, z } = attacker.position;
+    add(sim, rules, attacker, target, skill.id, skill, skill.interrupts, false, x, z);
+  }
+}
+
+/** Adds a blow from `x`, `z` to `blows`, with what it meets. */
+function add(
+  sim: RunningSim,
+  rules: SimRules,
+  attacker: RunningCharacter,
+  target: RunningCharacter,
+  skill: string,
+  does: Harm,
+  interrupts: boolean,
+  flies: boolean,
+  x: number,
+  z: number,
+): void {
+  const fighter = ofCharacter(sim.combat, target.id);
+  const round = bearing(x, z, target);
+  const rear = round <= ROUNDING - cosDegrees(rules.combat.rear.arc / 2);
+  blows.push({
+    attacker,
+    target,
+    skill,
+    does,
+    flies,
+    x,
+    z,
+    rear,
+    staggered: fighter.action === 'stagger',
+    stops: staggers(sim, fighter, interrupts),
+    met: meets(sim, target, round, rear),
+  });
+}
+
+/** Adds the arrows that met a body on this tick. Each comes from where it flew from. */
+function collectArrows(sim: RunningSim, rules: SimRules): void {
+  for (const { arrow, by, target: struck } of sim.arrowHits) {
+    const target = ofCharacter(sim.characters, struck);
+    const does = ammunitionOf(rules, arrow.ammunition);
+    const x = target.position.x - arrow.way.x;
+    const z = target.position.z - arrow.way.z;
+    add(sim, rules, ofCharacter(sim.characters, by), target, arrow.skill, does, false, true, x, z);
   }
 }
 
 /** What a blow takes from a body: its damage, by the resistance to its kind and by where it lands. */
-function harmOf({ combat }: SimRules, { target, skill, rear, staggered }: Blow): number {
+function harmOf({ combat }: SimRules, { target, does, rear, staggered }: Blow): number {
   // Content promises that only a skill of no damage has no kind of harm.
-  const resisted = skill.harm === 'none' ? 0 : target.stats.resists[skill.harm];
+  const resisted = does.harm === 'none' ? 0 : target.stats.resists[does.harm];
   return (
-    skill.damage *
+    does.damage *
     resisted *
     (rear ? combat.rear.damage : 1) *
     (staggered ? combat.staggered.damage : 1)
@@ -160,12 +199,12 @@ function harmOf({ combat }: SimRules, { target, skill, rear, staggered }: Blow):
  * A later one on the same tick was still blocked, and finds nothing to take and nothing to break.
  */
 function block(sim: RunningSim, rules: SimRules, blow: Blow): void {
-  const { attacker, target, skill } = blow;
+  const { attacker, target, skill, does } = blow;
   const fighter = ofCharacter(sim.combat, target.id);
-  const cost = inSteps(skill.guardCost * target.stats.guard.costFactor);
+  const cost = inSteps(does.guardCost * target.stats.guard.costFactor);
   const taken = Math.min(fighter.energy, cost);
   spend(fighter, cost, sim.tick);
-  const event = { character: target.id, by: attacker.id, skill: skill.id, at: placeOf(target) };
+  const event = { character: target.id, by: attacker.id, skill, at: placeOf(target) };
   if (cost > 0 && fighter.energy === 0 && fighter.guard.up) {
     lowerGuard(fighter.guard, sim.tick + 1, rules);
     blow.met = 'broken';
@@ -177,15 +216,15 @@ function block(sim: RunningSim, rules: SimRules, blow: Blow): void {
 
 /** Deals one blow, and tells what became of it. */
 function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
-  const { attacker, target, skill, rear, met } = blow;
+  const { attacker, target, skill, rear, met, flies } = blow;
   const { fighting } = rules.senses.noise;
-  attacker.noise = Math.max(attacker.noise, fighting);
+  if (!flies) attacker.noise = Math.max(attacker.noise, fighting);
   target.noise = Math.max(target.noise, fighting);
   if (met === 'blocked') {
     block(sim, rules, blow);
     return;
   }
-  const event = { character: target.id, by: attacker.id, skill: skill.id, at: placeOf(target) };
+  const event = { character: target.id, by: attacker.id, skill, at: placeOf(target) };
   if (met === 'parried') {
     sim.events.push({ kind: 'parried', ...event });
     return;
@@ -195,49 +234,46 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
 }
 
 /**
- * For how long a blow of this skill staggers. Poise ignores a skill whose own stagger is shorter than
- * its least, and scales any other. It has no say in a parry or a broken guard.
+ * For how long a blow staggers. Poise ignores one whose own stagger is shorter than its least, and
+ * scales any other. It has no say in a parry or a broken guard.
  */
-function blowStagger({ stats: { poise } }: RunningCharacter, { stagger: seconds }: Skill): number {
+function blowStagger({ stats: { poise } }: RunningCharacter, { stagger: seconds }: Harm): number {
   if (secondsToTicks(seconds) < secondsToTicks(poise.least)) return 0;
   return secondsToTicks(seconds * poise.factor);
 }
 
 /** Staggers whom this blow stops, if anyone, unless they have no health left. */
 function stun(sim: RunningSim, rules: SimRules, blow: Blow): void {
-  const { attacker, target, skill, stops, met } = blow;
-  // A parry turns on the attacker.
+  const { attacker, target, does, stops, met, flies } = blow;
+  // A parry turns on the attacker, unless he stands away from it with a bow.
   const parried = met === 'parried';
-  if (met === 'blocked' || (met === 'body' && !stops)) return;
+  if (met === 'blocked' || (parried && flies) || (met === 'body' && !stops)) return;
   const stunned = parried ? attacker : target;
   if (ofCharacter(sim.combat, stunned.id).health <= 0) return;
   const ticks = parried
     ? secondsToTicks(rules.combat.parry.stagger)
     : met === 'broken'
       ? secondsToTicks(rules.combat.guard.breakStagger)
-      : blowStagger(stunned, skill);
+      : blowStagger(stunned, does);
   stagger(sim, stunned, rules, ticks, (parried ? target : attacker).id);
 }
 
 /** Gives what a blow that got through gives, to one who has health left. */
 function afflict(sim: RunningSim, rules: SimRules, blow: Blow): void {
-  const { attacker, target, skill, rear, staggered, met } = blow;
+  const { attacker, target, does, rear, staggered, met } = blow;
   if (met !== 'body' || ofCharacter(sim.combat, target.id).health <= 0) return;
-  for (const { effect, on } of skill.gives) {
+  for (const { effect, on } of does.gives) {
     if (on === 'hit' || (on === 'critical' && (rear || staggered))) {
       give(sim, rules, target, effect, attacker.id);
     }
   }
 }
 
-/** Whether the attacker of `a` stands before that of `b`. Two living bodies are never at one place. */
-const standsBefore = (a: Blow, b: Blow): boolean =>
-  a.attacker.position.x < b.attacker.position.x ||
-  (a.attacker.position.x === b.attacker.position.x &&
-    a.attacker.position.z < b.attacker.position.z);
+/** Whether `a` comes from a place before that of `b`. Two living bodies are never at one place. */
+const standsBefore = (a: Blow, b: Blow): boolean => a.x < b.x || (a.x === b.x && a.z < b.z);
 
 /**
- * Puts the blows on one target in the order of the places of their attackers, so that which of them
+ * Puts the blows on one target in the order of the places that they come from, so that which of them
  * took the last health or broke the guard does not depend on who is listed first. Blows on different
  * targets keep their order, for it decides nothing.
  */
@@ -260,6 +296,7 @@ export function resolveHits(sim: RunningSim): void {
   // Empty already, unless the world threw while an earlier tick was collected.
   blows.length = 0;
   for (const attacker of sim.characters) collect(sim, rules, attacker);
+  collectArrows(sim, rules);
   if (blows.length === 0) return;
   settle(blows);
   for (const blow of blows) land(sim, rules, blow);

@@ -496,6 +496,11 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
     case 'dodge':
       dodgeStance(character, doing, out);
       break;
+    case 'interact': {
+      const share = clamp((at + 1) / ONSET) * clamp((doing.left + 1 - doing.part) / ONSET);
+      between(character, REST, DUCKED, share, out);
+      break;
+    }
     case 'feint': {
       const share = clamp((at + 1) / ONSET) * clamp((doing.left + 1 - doing.part) / ONSET);
       between(character, REST, PULLED, share, out);

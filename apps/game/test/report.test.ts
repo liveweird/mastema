@@ -13,6 +13,7 @@ const deeds = (
   verbs: { block: 0, parry, dodge: 0, feint: 0 },
   skills,
   healthLeft,
+  took: 0,
   moments: { guardBroken: 0, hitFromBehind: 0, searched: 0 },
 });
 

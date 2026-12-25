@@ -21,8 +21,10 @@ import feelStandard from '@mastema/content/feel/standard.json';
 import lineUp from '@mastema/content/fights/line-up.json';
 import orcBruteFight from '@mastema/content/fights/orc-brute.json';
 import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
+import skirmisherAndArcher from '@mastema/content/fights/skirmisher-and-archer.json';
 import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
 import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
+import twoSkirmishersAndArcher from '@mastema/content/fights/two-skirmishers-and-archer.json';
 import groupRules from '@mastema/content/groups/rules.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
@@ -187,6 +189,8 @@ export const FEEL = byId([feelStandard as Feel]);
 export const FIGHTS = byId([
   twoSkirmishers as Fight,
   threeSkirmishers as Fight,
+  skirmisherAndArcher as Fight,
+  twoSkirmishersAndArcher as Fight,
   orcWarriorFight as Fight,
   orcBruteFight as Fight,
   lineUp as Fight,

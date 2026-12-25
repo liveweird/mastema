@@ -219,14 +219,25 @@ const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
 const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   // Whether a body at a place that it remembers is in the area of a blow.
   'src/brain/others.ts': { 'src/combat/areas': ['overlaps', 'Area'] },
+  // Whether its own hand gets at a place.
+  'src/brain/shots.ts': { 'src/combat/reach': ['inHand'] },
   // What the rules say of an effect that lies on its own body.
-  'src/brain/view.ts': { 'src/effects/stats': ['effectOf'] },
+  'src/brain/view.ts': {
+    'src/effects/stats': ['effectOf'],
+    // What the rules say of the arrow of a skill.
+    'src/projectiles/ammunition': ['ammunitionOf'],
+  },
+  // The door counts the arrows in a brain's own quiver.
+  'src/brain/index.ts': { 'src/projectiles': ['arrowsOf'] },
 };
 /** The one file that is handed the simulation, and what it may import besides. */
 const BRAIN_DOOR = 'src/brain/index.ts';
 const DOOR_MAY = ['src/characters', 'src/commands', 'src/senses', 'src/sim'];
-/** What it may ask the senses for. The rest of them tells of now. */
-const SENSES_MAY = ['recall', 'createAwareness', 'copyAwareness'];
+/**
+ * What it may ask the senses for. The rest of them tells of now. So does `seesArrow`, but of arrows
+ * at rest alone, and those do not move.
+ */
+const SENSES_MAY = ['recall', 'createAwareness', 'copyAwareness', 'seesArrow'];
 /**
  * Every use that the door makes of the simulation, as it is written there. Each stands for one place
  * in the file: a second one, even of the same form, needs a line of its own.
@@ -245,7 +256,11 @@ const DOOR_READS = [
   'ofCharacter(sim.brains, id)',
   'sim.views[id]',
   'ofCharacter(sim.combat, id)',
-  'lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick)',
+  'lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), arrows, rules, tick)',
+  // How many arrows are in its own quiver.
+  'arrowsOf(sim, id)',
+  // To show one with an empty quiver the arrow that it sees.
+  'seesArrow(sim, id, view.arrow)',
   // To describe what a brain keeps.
   'ofCharacter((sim as RunningSim).brains, character)',
 ];

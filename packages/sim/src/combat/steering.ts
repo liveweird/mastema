@@ -70,7 +70,8 @@ export function steer(
       return;
     case 'stagger':
     case 'channel':
-      // The feet of one who channels stand still, whatever is held.
+    case 'interact':
+      // The feet of one who channels or picks something up stand still, whatever is held.
       out.turns = false;
       out.walkShare = 0;
       return;

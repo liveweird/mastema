@@ -1,13 +1,14 @@
 // What a brain is handed: its own body, what its senses showed one reaction ago, and what every
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
-import type { Effect, Skill, UtilityPersonality } from '@mastema/contracts';
+import type { CombatRules, Effect, Skill, UtilityPersonality } from '@mastema/contracts';
 
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
 import type { Active } from '../effects';
 import { effectOf } from '../effects/stats';
+import { ammunitionOf } from '../projectiles/ammunition';
 import type { RunningAwareness } from '../senses/awareness';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
@@ -49,6 +50,8 @@ export interface Move {
   readonly interrupts: boolean;
   /** Whether it is channelled: it hits time after time, and can be broken off. */
   readonly channelled: boolean;
+  /** How far its arrow flies in a tick; 0 for a blow, which hits at once. */
+  readonly speed: number;
 }
 
 /** A skill that a fighter uses on himself. Times are in ticks. */
@@ -115,6 +118,11 @@ export interface Lore {
   readonly hold: number;
   /** For how long it keeps to the enemy it has chosen, in ticks. */
   readonly keepsFoe: number;
+  /** How near to the line of its shot a friend may not stand, in metres. */
+  readonly clearOfAllies: number;
+  /** Where a hand gets at, and how long it takes to pick something up, in ticks. */
+  readonly hand: CombatRules['hand'];
+  readonly pickUp: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -159,6 +167,7 @@ export interface Own extends Kind {
   /** Whether no effect on it forbids a dodge. */
   canDodge: boolean;
   bandages: number;
+  arrows: number;
   /** How many things lie on it that a bandage takes away, each as often as it is stacked. */
   wounds: number;
   /** The ids of the effects on it. */
@@ -188,6 +197,8 @@ export interface View {
   distance: number;
   readonly towards: { x: number; z: number };
   readonly blow: Blow;
+  /** The nearest arrow that it sees at rest, looked for only while it has a bow and no arrow. */
+  readonly arrow: { seen: boolean; x: number; y: number; z: number };
 }
 
 const windupOf = ({ windup }: Skill, { windupFactor }: SimCharacter): number =>
@@ -203,6 +214,12 @@ const costOf = ({ energy, active, channel }: Skill): number =>
 const commitOf = (windup: number, { combat }: SimRules): number =>
   Math.round(combat.commitmentShare * windup);
 
+/** From the middle of its user to the furthest that a skill can hit. */
+function reachOf(aim: Exclude<Skill['aim'], { kind: 'self' }>): number {
+  if (aim.kind === 'circle') return aim.range + aim.radius;
+  return aim.kind === 'line' ? aim.length : aim.reach;
+}
+
 const creepOf = ({ walkShare }: Skill, { stats }: SimCharacter): number =>
   (walkShare * stats.speed.walk) / TICKS_PER_SECOND;
 
@@ -211,11 +228,13 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
   return {
     radius: stats.radius,
     guardHalf: stats.guard.arc / 2,
-    // Its blows. A skill aimed along a line has no rule yet, so it is none.
+    // Its blows and its shots. What a shot does, its arrow does.
     moves: skills.flatMap((skill, place) => {
       const { aim } = skill;
-      if (aim.kind === 'line' || aim.kind === 'self') return [];
+      if (aim.kind === 'self') return [];
       const windup = windupOf(skill, character);
+      const arrow = skill.ammunition === null ? null : ammunitionOf(rules, skill.ammunition);
+      const { damage, guardCost, stagger } = arrow ?? skill;
       return {
         id: skill.id,
         place,
@@ -224,18 +243,19 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
         commit: commitOf(windup, rules),
         active: secondsToTicks(skill.active) - everyOf(skill),
         recovery: secondsToTicks(skill.recovery),
-        reach: aim.kind === 'circle' ? aim.range + aim.radius : aim.reach,
+        reach: reachOf(aim),
         leap: skill.leap,
-        arc: aim.kind === 'circle' ? 360 : aim.arc,
+        arc: aim.kind === 'circle' ? 360 : aim.kind === 'line' ? 0 : aim.arc,
         range: aim.kind === 'circle' ? aim.range : 0,
         spread: aim.kind === 'circle' ? aim.radius : 0,
         creep: creepOf(skill, character),
         energy: costOf(skill),
-        damage: skill.damage,
-        guardCost: skill.guardCost,
-        stagger: secondsToTicks(skill.stagger),
+        damage,
+        guardCost,
+        stagger: secondsToTicks(stagger),
         interrupts: skill.interrupts,
         channelled: skill.channel !== null,
+        speed: (arrow?.speed ?? 0) / TICKS_PER_SECOND,
       };
     }),
     // A call is for others, and has no rule yet.
@@ -268,6 +288,9 @@ function loreOf({ combat, groups, senses }: SimRules): Lore {
     feintRecovery: secondsToTicks(combat.feint.recovery),
     hold: secondsToTicks(combat.guard.atLeast),
     keepsFoe: secondsToTicks(groups.keeps.foe),
+    clearOfAllies: groups.clearOfAllies,
+    hand: combat.hand,
+    pickUp: secondsToTicks(combat.hand.pickUp),
   };
 }
 
@@ -319,6 +342,7 @@ export function createView(
       dodgeDistance: stats.dodge.distance,
       canDodge: true,
       bandages: stats.supplies.bandages,
+      arrows: stats.supplies.arrows,
       wounds: 0,
       bears: [],
     },
@@ -341,6 +365,7 @@ export function createView(
       towards: { x: 0, z: 0 },
       pinched: false,
     },
+    arrow: { seen: false, x: 0, y: 0, z: 0 },
   };
 }
 
@@ -364,6 +389,7 @@ export function lookAtSelf(
   self: SimCharacter,
   fighter: Readonly<Fighter>,
   active: readonly Readonly<Active>[],
+  arrows: number,
   rules: SimRules,
   tick: number,
 ): void {
@@ -379,6 +405,7 @@ export function lookAtSelf(
   own.dodgeDistance = self.stats.dodge.distance;
   own.canDodge = self.canDodge;
   own.bandages = fighter.supplies.bandages;
+  own.arrows = arrows;
   lookAtEffects(own, active, rules.effects);
   for (const move of own.moves) {
     const skill = self.skills[move.place];

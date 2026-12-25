@@ -50,6 +50,7 @@ export {
   type Sense,
   sightRange,
   soundDistance,
+  seesPlace,
   type Stage,
 } from './senses';
 export {
@@ -61,7 +62,9 @@ export {
   step,
 } from './sim';
 export { createPaths } from './paths';
+export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';
+export { createRay } from './ray';
 export { createSweep } from './sweep';
 export {
   type Body,

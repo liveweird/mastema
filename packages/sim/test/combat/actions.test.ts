@@ -395,7 +395,11 @@ describe('the target of a skill', () => {
 describe('turning to a target', () => {
   it('stops when the target is no longer noticed', () => {
     let clear = true;
-    const world: IWorldQuery = { lineOfSight: () => clear, sweep: () => false };
+    const world: IWorldQuery = {
+      lineOfSight: () => clear,
+      sweep: () => false,
+      ray: () => Infinity,
+    };
     const goblin = placed({ stats: GOBLIN, x: 0, z: 1.4, facing: 180 });
     const sim = fight([placed({}), goblin], world);
     step(sim);

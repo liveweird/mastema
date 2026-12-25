@@ -189,6 +189,7 @@ describe('the rays of the light level', () => {
         return true;
       },
       sweep: () => false,
+      ray: () => Infinity,
     };
     return world;
   }

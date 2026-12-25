@@ -38,18 +38,18 @@ export const ONE_GOBLIN: Kind = {
   gated: true,
 };
 
-// Each of the two group kinds has two halves. There are no archers yet, so both are skirmishers.
+// Each of the two group kinds has two halves: in the second an archer stands in for a skirmisher.
 
 export const TWO_GOBLINS: Kind = {
   name: 'two-goblins',
-  parts: [fought('two-skirmishers', 1, 1000), fought('two-skirmishers', 1001, 2000)],
+  parts: [fought('two-skirmishers', 1, 1000), fought('skirmisher-and-archer', 1001, 2000)],
   band: { from: 40, to: 50 },
   gated: false,
 };
 
 export const THREE_GOBLINS: Kind = {
   name: 'three-goblins',
-  parts: [fought('three-skirmishers', 1, 1000), fought('three-skirmishers', 1001, 2000)],
+  parts: [fought('three-skirmishers', 1, 1000), fought('two-skirmishers-and-archer', 1001, 2000)],
   band: { from: 5, to: 15 },
   gated: false,
 };

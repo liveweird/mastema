@@ -44,6 +44,11 @@ export interface IWorldQuery {
   /** Whether nothing solid stands between the two points. */
   lineOfSight(from: Point, to: Point): boolean;
   /**
+   * How far a thin thing that flies straight from `from` to `to` gets, from 0 to 1, before it goes
+   * into something solid; Infinity when nothing stops it. To touch a face or an edge stops nothing.
+   */
+  ray(from: Point, to: Point): number;
+  /**
    * Whether something stops the body on a level, straight move from `from` to `to`. If so, `hit`
    * says how far it got and which way the surface faces. If not, `hit` is left as it was.
    *

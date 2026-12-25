@@ -11,7 +11,8 @@ import { createCharacter } from '../../src/characters';
 import { createRng, type Rng } from '../../src/rng';
 import { type Awareness, createAwareness } from '../../src/senses/awareness';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { CLEAVE, GOBLIN, placed, RULES, WARRIOR } from '../combat/fixtures';
+import { CLEAVE, GOBLIN, placed, WARRIOR } from '../combat/fixtures';
+import { SHOT, STRAIGHT } from '../projectiles/fixtures';
 import { personalityOf } from './scenes';
 
 type Told = Partial<Pick<Awareness, 'seen' | 'heard' | 'stage' | 'tick'>> & {
@@ -20,13 +21,20 @@ type Told = Partial<Pick<Awareness, 'seen' | 'heard' | 'stage' | 'tick'>> & {
 };
 
 /** A goblin at the origin with the Cleave, and what it knows of each foe, or of each ally. */
-function knowing(told: readonly Told[], stats = WARRIOR): View {
+function knowing(told: readonly Told[], stats = WARRIOR, skills = [CLEAVE]): View {
   const self = createCharacter(
-    { ...placed({ stats: GOBLIN, skills: [CLEAVE] }), personality: personalityOf() },
+    { ...placed({ stats: GOBLIN, skills }), personality: personalityOf() },
     0,
   );
   const others = told.map(({ x, z }, index) => createCharacter(placed({ stats, x, z }), index + 1));
-  const view = createView(self, others, personalityOf(), RULES, new FakeWorld([]), createAwareness);
+  const view = createView(
+    self,
+    others,
+    personalityOf(),
+    STRAIGHT,
+    new FakeWorld([]),
+    createAwareness,
+  );
   for (const [index, { x, z, ...rest }] of told.entries()) {
     const known = view.others[index]?.known;
     if (!known) throw new Error('There is no record');
@@ -50,6 +58,25 @@ describe('whom it fights', () => {
 
     expect(chosen({})).toBe(1);
     expect(chosen(LOST)).toBe(2);
+  });
+
+  it('turns to one who staggers within a step of its blade, and not of its bow', () => {
+    const chosen = (x: number) => {
+      const view = knowing(
+        [
+          { x: 3, z: 0 },
+          { x, z: 1 },
+        ],
+        WARRIOR,
+        [CLEAVE, SHOT],
+      );
+      const far = view.others[1]?.known;
+      if (far) far.action = 'stagger';
+      return chooseFoe(view, createMind(3), 12)?.id;
+    };
+
+    expect(chosen(-1.5)).toBe(2);
+    expect(chosen(-5)).toBe(1);
   });
 
   it.each([

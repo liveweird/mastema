@@ -8,12 +8,13 @@ The goblin should fight like a cautious duellist. It keeps out of reach, circles
 
 A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 
-- its own body, as it is now: place, health, energy, what it is doing;
+- its own body, as it is now: place, health, energy, arrows, what it is doing;
+- the nearest arrow at rest that it sees now, if it has a bow and no arrow. It does not move, so this is no news of anybody;
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
 - the skills and the size of each kind of enemy, which every fighter knows before the fight;
 - the world query, for walls, and the ways round them. Neither holds characters.
 
-It acts through the same five commands as the player, and pays the same prices.
+It acts through the same commands as the player, and pays the same prices.
 
 Three tests hold this. *Blindfold*: what it neither sees nor hears changes nothing about it. *Late news*: whatever happens changes none of its commands before one reaction has passed, unless it touches its body. *Boundary*: `tests/architecture.test.ts` lists what the folder may import, and every single use that its door, `index.ts`, makes of the simulation.
 
@@ -41,14 +42,14 @@ A brain knows everyone it has noticed, friend and foe: of an ally it neither see
 
 ## Options
 
-It scores eleven options. The score is what speaks for the option, from 0 to 1, times its weight in the personality. It then picks at random among those within `randomness` of the best.
+It scores twelve options. The score is what speaks for the option, from 0 to 1, times its weight in the personality. It then picks at random among those within `randomness` of the best.
 
 | Option | What it does | What speaks for it |
 |---|---|---|
 | `approach` | Comes to the distance it keeps. | The enemy is far away, or out of sight. Not while that would lead into a blow. |
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. |
 | `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
-| `attack` | Its quickest skill. | An opening, or a long wait. |
+| `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step. | An opening, or a long wait. Never a shot while a friend is in the line. |
 | `heavyAttack` | Its hardest other skill. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
@@ -56,6 +57,7 @@ It scores eleven options. The score is what speaks for the option, from 0 to 1, 
 | `dodge` | Dodges. | A blow is coming, more so if it would break the guard. |
 | `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
 | `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
+| `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
 
 A skill is named by what it is for, so a new enemy needs data only. An attack that starts too far away begins by stepping in.
 
@@ -70,6 +72,10 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 - *Otherwise* it grows with the time since its last attack. So it does not circle for ever.
 
 **A channel of its own.** It stands still from its windup on, whatever it chooses meanwhile, for a step would break it off. Only a dodge or its guard may end it. It breaks off a bandage when an enemy comes near or a blow is coming, and a blow all round itself when nobody is left in it. While it knows of nobody, or has lost him, it dresses its wounds before it does anything else.
+
+**With a bow** (`shots.ts`). An archer whose enemy is nearer than 5 m backs away rather than draws, unless it has nowhere to go. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When its last arrow is gone it fetches one that it has seen, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
+
+**Against a bow.** A brain reckons with a shot as with a blow that lands later, by the time of flight over the distance. It answers with its guard or a dodge, or it goes on circling when that takes it out of the line after the archer can no longer turn. A committed shot whose line passes it by is no threat. To stay away is no way out of a shot, so an archer keeps nobody from coming on. A shot from one it does not see it does not answer.
 
 **What failure teaches.** An attack that a guard stops, or that meets nothing, counts as a failure, and a parry counts for three. One that breaks the guard changes nothing. One that gets past it, from the side or from behind, is a hit. The more failures, the more it feints and the less it risks a long recovery. A hit wipes them out, a feint takes one off, and so do 3 s.
 
@@ -136,7 +142,7 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `keepDistance` | How far away it likes to stand. |
 | `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
 
-The keys of fighting in a group are in content and nothing reads them yet: the weights of `flee`, `call`, `snuff` and `fetch`, and `waitsTurn`, `emboldened` and `flanks`. The schema says what each is to mean. So far a skill aimed along a line is no option to a brain. One aimed at oneself is no blow: the view lists it among the `cares`, not among the `moves`.
+The keys of fighting in a group are in content and nothing reads them yet: the weights of `flee`, `call` and `snuff`, and `waitsTurn`, `emboldened` and `flanks`. The schema says what each is to mean. A skill aimed at oneself is no blow: the view lists it among the `cares`, not among the `moves`.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 
@@ -156,7 +162,7 @@ Its numbers describe a person of average skill who understands the game: he reac
 | `two-goblins` | Two skirmishers. | 150 s | 40 % to 50 % | No, it is **watched**. |
 | `three-goblins` | Three skirmishers. | 150 s | 5 % to 15 % | No, it is watched. |
 
-The groups are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. Each has two halves of 1,000 seeds. Both are skirmishers until there are archers. Goblins do not yet take turns, so the watched kinds stand outside their bands: when the measure began, the bot won 85 % of the duels, 3 % against two goblins and 0.1 % against three.
+The groups are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. Each has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. Goblins do not yet take turns, so the watched kinds stand outside their bands: when the measure began, the bot won 85 % of the duels, 3 % against two goblins and 0.1 % against three.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
 - `make check` runs 100 duels and 40 fights of each group kind as a net for breakage.

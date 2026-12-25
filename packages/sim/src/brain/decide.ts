@@ -31,6 +31,7 @@ import {
 import { middleOfFoes, surrounding } from './others';
 import { isTurn, waypointTo } from './path';
 import { roam } from './roam';
+import { flies, friendInLine, hasInHand, keepsOff, landsOn, strays, wantsArrow } from './shots';
 import { clearance, steer, type Way } from './steer';
 import { type Care, type Move, type View, wayTo } from './view';
 
@@ -46,6 +47,8 @@ export interface Orders {
   /** The id of a skill to use, or none. */
   use: string;
   dodge: boolean;
+  /** Whether its hand takes what is in reach. */
+  interact: boolean;
 }
 
 export function createOrders(): Orders {
@@ -57,6 +60,7 @@ export function createOrders(): Orders {
     guard: false,
     use: '',
     dodge: false,
+    interact: false,
   };
 }
 
@@ -153,10 +157,10 @@ function plan(view: View, mind: Mind, rng: Rng, option: 'block' | 'dodge'): void
   const { answer } = mind;
   const { tick, own, personality } = view;
   const theirs = threatOf(view, mind);
-  const { foe, since } = view.blow;
+  const { foe } = view.blow;
   if (!theirs || !foe) return;
   mind.against = foe.id;
-  const strikes = since + theirs.windup;
+  const strikes = landsOn(view.blow);
   answer.until = strikes + theirs.active;
   const late = strikes - LATE + offBy(view, rng);
   // Its own attack can only be dropped until it is committed.
@@ -167,7 +171,7 @@ function plan(view: View, mind: Mind, rng: Rng, option: 'block' | 'dodge'): void
     return;
   }
   // Only a fresh guard parries, and only a brain that is free can wait for the last moment.
-  const waits = mind.parries && canParry(view, theirs);
+  const waits = mind.parries && canParry(view);
   answer.kind = waits ? 'parry' : 'block';
   // Whether it was a parry it sees one reaction later. Till then it holds its guard.
   if (waits) answer.until += tick - view.seenAt + 1;
@@ -180,7 +184,7 @@ function plan(view: View, mind: Mind, rng: Rng, option: 'block' | 'dodge'): void
   const soon = own.guardUp
     ? tick
     : tick + secondsToTicks(personality.timingError) + offBy(view, rng);
-  answer.at = Math.max(tick, Math.min(soon, blocksUntil(view, theirs)));
+  answer.at = Math.max(tick, Math.min(soon, blocksUntil(view)));
 }
 
 /** Picks one of the options whose score is within the randomness of the best. */
@@ -299,10 +303,11 @@ function backAway(view: View, mind: Mind, out: Orders): void {
 }
 
 function goRound(view: View, mind: Mind, out: Orders): void {
-  const { towards, distance, personality } = view;
-  const wants = Math.min(1, Math.max(-1, (distance - personality.keepDistance) * PULL));
+  const { towards } = view;
+  const keeps = keepsOff(view);
+  const wants = Math.min(1, Math.max(-1, strays(view) * PULL));
   // One that has walked out of a blow does not circle back into it.
-  const pull = wouldReach(view, mind, personality.keepDistance) ? Math.min(0, wants) : wants;
+  const pull = wouldReach(view, mind, keeps) ? Math.min(0, wants) : wants;
   const x = -towards.z * mind.side + towards.x * pull;
   const z = towards.x * mind.side + towards.z * pull;
   const length = Math.sqrt(x * x + z * z);
@@ -329,24 +334,42 @@ function dodgeWay(view: View, { side }: Mind, towards: Readonly<Way>, out: Way):
 /** Whether a dodge that it asks for now begins now. */
 const canStart = ({ own }: View): boolean => (own.action === 'attack' ? !own.committed : own.ready);
 
-/** The channelled blow that it is using, or `null`. */
-function whirling({ own }: View): Move | null {
-  for (const move of own.moves) if (move.channelled && move.place === own.using) return move;
+/** The blow of some kind that it is using, or `null`. */
+function using({ own }: View, kind: (move: Move) => boolean): Move | null {
+  for (const move of own.moves) if (kind(move) && move.place === own.using) return move;
   return null;
+}
+
+const isChannelled = ({ channelled }: Move): boolean => channelled;
+
+/** Goes to the arrow that it knows of and picks it up as soon as its hand gets at it. */
+function fetchArrow(view: View, mind: Mind, out: Orders): void {
+  const { own, tick, lore, arrow } = view;
+  const { quarry } = mind;
+  if (!wantsArrow(view, mind) || own.action !== 'free') return;
+  aimAt(out, quarry.x, quarry.z);
+  if (!hasInHand(view, mind)) {
+    out.pace = 'run';
+    goTo(view, mind, quarry, arrow.seen, out);
+  } else if (own.ready && tick > mind.bentAt + lore.pickUp) {
+    // On the very tick that its hand closes it does not know yet that it has the arrow.
+    out.interact = true;
+    mind.bentAt = tick;
+  }
 }
 
 /** Whether it uses a skill that a step would break off, be it still in its windup. */
 function channels(view: View): boolean {
-  const { cares, using } = view.own;
-  if (whirling(view)) return true;
-  for (const { treats, place } of cares) if (treats && place === using) return true;
+  const { cares, using: place } = view.own;
+  if (using(view, isChannelled)) return true;
+  for (const care of cares) if (care.treats && care.place === place) return true;
   return false;
 }
 
 /** Whether a channel of its own has lost its use: nobody is left in it, or it is not left in peace. */
 function breaksOff(view: View, mind: Mind): boolean {
   if (view.own.action !== 'channel') return false;
-  const whirl = whirling(view);
+  const whirl = using(view, isChannelled);
   if (!whirl) return !atPeace(view) || threatOf(view, mind) !== null;
   return isTurn(view) && surrounding(view, whirl.reach) === 0;
 }
@@ -362,6 +385,11 @@ function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): 
   const { own, tick, distance } = view;
   const move = moveFor(view, option);
   if (!move) return;
+  if (own.action === 'attack' && using(view, flies)) {
+    // It stands and draws. It lets the bow down for a friend who walks into the line.
+    out.guard = !own.committed && friendInLine(view);
+    return;
+  }
   if (own.action === 'attack') {
     if (mind.feintAt > 0 && tick >= mind.feintAt) {
       // A press during a windup that is not committed drops the attack.
@@ -409,8 +437,9 @@ function facedBy(view: View, mind: Mind): View['known'] {
 
 /** Carries out what it has chosen, on this tick. */
 function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
-  const { tick, known, distance, personality } = view;
+  const { tick, known, distance } = view;
   const { answer, option } = mind;
+  const keeps = keepsOff(view);
   // A guard covers only its arc, so it turns to the blow that it answers.
   const faced = facedBy(view, mind);
   aimAt(out, faced.place.x, faced.place.z);
@@ -419,8 +448,8 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
       break;
     case 'approach':
       // A long way is run. The simulation lets it run only the way it looks.
-      if (distance > personality.keepDistance + 1) out.pace = 'run';
-      walkIn(view, mind, known.seen ? personality.keepDistance : THERE, out);
+      if (distance > keeps + 1) out.pace = 'run';
+      walkIn(view, mind, known.seen ? keeps : THERE, out);
       break;
     case 'circle':
       goRound(view, mind, out);
@@ -452,6 +481,9 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
     case 'buff':
       care(view, mind, careFor(view, option), out);
       break;
+    case 'fetch':
+      fetchArrow(view, mind, out);
+      break;
   }
 }
 
@@ -480,6 +512,7 @@ function reset(out: Orders): void {
   out.guard = false;
   out.use = '';
   out.dodge = false;
+  out.interact = false;
 }
 
 /** Sees to its wounds while it is in touch with nobody. Returns whether it does. */

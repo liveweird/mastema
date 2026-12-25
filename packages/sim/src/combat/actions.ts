@@ -5,6 +5,7 @@ import type { Skill } from '@mastema/contracts';
 
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { give, isTreatable } from '../effects';
+import { arrowsOf } from '../projectiles';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -13,6 +14,7 @@ import { expire, forget } from './buffer';
 import { createHeld, type Held, hold, stepChannel } from './channel';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
 import { spend } from './energy';
+import { bend, takeUp, withinReach } from './hand';
 import {
   createGuard,
   type GuardState,
@@ -24,10 +26,14 @@ import {
   stepGuard,
 } from './guard';
 
+/** What stands in an event for the skill where a hand's work was refused. */
+const HAND = 'interact';
+
 export type AttackPhase = Exclude<Phase, 'none'>;
 
-/** Why a skill, a feint or a dodge was not done. */
-export type Refusal = 'unknown' | 'cooldown' | 'energy' | 'target' | 'held' | 'supplies' | 'unhurt';
+/** Why a skill, a feint, a dodge or a hand's work was not done. */
+export type Refusal =
+  'unknown' | 'cooldown' | 'energy' | 'target' | 'held' | 'supplies' | 'unhurt' | 'nothing';
 
 /** What one character's fighting has got to. Plain data, for the hash walks it. */
 export interface Fighter {
@@ -42,7 +48,7 @@ export interface Fighter {
    * character. A channelled skill is an `attack` in its windup and its recovery, and a `channel`
    * while it works.
    */
-  action: 'free' | 'attack' | 'channel' | 'feint' | 'stagger' | 'dodge';
+  action: 'free' | 'attack' | 'channel' | 'feint' | 'stagger' | 'dodge' | 'interact';
   /** The tick on which the action began. */
   since: number;
   /** The first tick on which the action is over. */
@@ -70,8 +76,10 @@ export interface Fighter {
   readonly guard: GuardState;
   readonly dodge: DodgeState;
   readonly held: Held;
-  /** What is left of what it carries and can run out of. */
-  readonly supplies: { arrows: number; bandages: number };
+  /** What its hand reaches for, as the arrow's place in the run; or -1. */
+  taking: number;
+  /** What is left of its bandages. Its arrows are among those of the run. */
+  readonly supplies: { bandages: number };
 }
 
 export function createFighter({ stats, skills }: SimCharacter): Fighter {
@@ -95,7 +103,8 @@ export function createFighter({ stats, skills }: SimCharacter): Fighter {
     guard: createGuard(),
     dodge: createDodge(),
     held: createHeld(),
-    supplies: { arrows: stats.supplies.arrows, bandages: stats.supplies.bandages },
+    taking: -1,
+    supplies: { bandages: stats.supplies.bandages },
   };
 }
 
@@ -120,6 +129,7 @@ export function release(fighter: Fighter): void {
   fighter.skill = -1;
   fighter.target = -1;
   fighter.area = null;
+  fighter.taking = -1;
 }
 
 /**
@@ -166,6 +176,9 @@ function hindrance(
   const skill = skillAt(character, place);
   if (tick < (fighter.readyAt[place] ?? 0)) return 'cooldown';
   if (skill.treats && fighter.supplies.bandages <= 0) return 'supplies';
+  if (skill.ammunition !== null && arrowsOf(sim, character.id, skill.ammunition) === 0) {
+    return 'supplies';
+  }
   if (skill.treats && !isTreatable(sim, rules, character.id)) return 'unhurt';
   if (fighter.energy < skill.energy) return 'energy';
   if (skill.aim.kind === 'target' && targetOf(sim, character, rules) < 0) return 'target';
@@ -192,7 +205,7 @@ export function refusalOf(sim: Sim, character: number, skill: string | null): Re
   return hindrance(running, who, rules, placeAmongSkills(who, skill), running.tick + 1);
 }
 
-/** Tells that a skill, or with `null` a dodge, was not done. */
+/** Tells that a skill, or with `null` a dodge, was not done; `HAND` stands for a hand's work. */
 function refuse(
   sim: RunningSim,
   character: RunningCharacter,
@@ -367,14 +380,30 @@ function giveOnUse(
   }
 }
 
+/** Picks up what lies within its reach, or says that there is nothing. */
+function reach(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  fighter: Fighter,
+): void {
+  const place = withinReach(sim, character, rules);
+  if (place < 0) {
+    refuse(sim, character, HAND, 'nothing');
+    return;
+  }
+  lowerGuard(fighter.guard, sim.tick, rules);
+  bend(sim, rules, fighter, place);
+}
+
 /** Whether it is in an attack that can still be dropped. */
 const windingUp = ({ action, committed }: Fighter): boolean => action === 'attack' && !committed;
 
 /**
  * What the commands of this tick, and those still waiting, make of a living character: a dodge, a
- * feint, a skill and its guard, in this order. A dodge goes before the guard can feint, for it drops
- * a windup at its own price. Only a windup that was running before this tick can be feinted. And a
- * skill goes before the guard is raised.
+ * feint, a skill or a hand's work and its guard, in this order. A dodge goes before the guard can
+ * feint, for it drops a windup, or what a hand is at, at its own price. Only a windup that was
+ * running before this tick can be feinted. And a skill goes before the guard is raised.
  */
 function act(
   sim: RunningSim,
@@ -390,7 +419,7 @@ function act(
   if (
     intent.request === 'dodge' &&
     !locked(guard, tick, rules) &&
-    (fighter.action === 'free' || windingUp(fighter))
+    (fighter.action === 'free' || fighter.action === 'interact' || windingUp(fighter))
   ) {
     dodge(sim, character, rules, fighter);
     forget(intent);
@@ -401,6 +430,10 @@ function act(
   }
   if (intent.request === 'use' && fighter.action === 'free' && !locked(guard, tick, rules)) {
     use(sim, character, rules, intent.skill);
+    forget(intent);
+  }
+  if (intent.request === 'interact' && fighter.action === 'free' && !locked(guard, tick, rules)) {
+    reach(sim, character, rules, fighter);
     forget(intent);
   }
   stepGuard(guard, fighter.action === 'free', tick, rules);
@@ -417,6 +450,7 @@ function isLoud(character: RunningCharacter, fighter: Fighter, tick: number): bo
 export function stepActions(sim: RunningSim): void {
   const { rules, tick } = sim;
   if (!rules) return;
+  takeUp(sim);
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);

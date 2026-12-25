@@ -166,6 +166,7 @@ describe('a carried light', () => {
         return true;
       },
       sweep: () => false,
+      ray: () => Infinity,
     };
     // The goblin sees the Warrior only as far as the light on him allows: 9 m is beyond the dark.
     const sim = simOf([inHand(0)], [spawn(WARRIOR, 0, 0, 0), spawn(GOBLIN, 9, 0, 180)], world);
@@ -185,7 +186,7 @@ describe('a carried light', () => {
       ...spawn(GOBLIN, 1.2, 0, 180),
       skills: [{ ...CLEAVE, damage: 1000 }],
     };
-    const world: IWorldQuery = { lineOfSight: () => true, sweep: () => false };
+    const world: IWorldQuery = { lineOfSight: () => true, sweep: () => false, ray: () => Infinity };
     const sim = simOf([inHand(0)], [spawn(WARRIOR, 0, 0, 90), killer], world);
     step(sim, [{ kind: 'use', character: 1, skill: 'cleave' }]);
 

@@ -7,7 +7,8 @@ export type Pace = 'sneak' | 'walk' | 'run';
 
 /**
  * What a character wants. `move`, `aim` and `guard` hold until another of their kind replaces them.
- * `use` and `dodge` ask once, and wait a little while the character is busy. `character` is its id.
+ * `use`, `dodge` and `interact` ask once, and wait a little while the character is busy. `character`
+ * is its id.
  */
 export type Command =
   | {
@@ -27,7 +28,9 @@ export type Command =
     }
   | { readonly kind: 'guard'; readonly character: number; readonly up: boolean }
   | { readonly kind: 'use'; readonly character: number; readonly skill: string }
-  | { readonly kind: 'dodge'; readonly character: number };
+  | { readonly kind: 'dodge'; readonly character: number }
+  /** To do with its hand what there is to do within its reach. */
+  | { readonly kind: 'interact'; readonly character: number };
 
 /** Writes a command into its character's intent. It throws for a character who is not there. */
 export function applyCommand(sim: RunningSim, command: Command): void {
@@ -57,6 +60,7 @@ export function applyCommand(sim: RunningSim, command: Command): void {
       break;
     case 'use':
     case 'dodge':
+    case 'interact':
       intent.request = command.kind;
       intent.skill = command.kind === 'use' ? command.skill : '';
       intent.requestedAt = sim.tick;

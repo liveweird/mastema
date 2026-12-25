@@ -15,6 +15,8 @@ How near is near enough goes by the [light level](light.md) on the other, not on
 
 With today's numbers that is 6 m in the dark and 14 m in full light.
 
+**A thing**, such as an arrow, is seen by the same rule at its own place (`seesPlace` in `places.ts`). So an arrow on a dark floor is lost to whoever is not near it, player and archer alike.
+
 ## Hearing
 
 A noise has a reach: standing 0 m, sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. One hears another when that reach, times the listener's hearing, covers the distance. A goblin's hearing is 1.3, so it hears a walker at 7.8 m. Hearing works on every side.

@@ -282,6 +282,7 @@ it('leaves nothing behind for another fight when the world fails', () => {
       return true;
     },
     sweep: () => false,
+    ray: () => Infinity,
   };
   // Two in reach: the first is found, and the question about the second fails.
   const goblins = [0.5, -0.5].map((z) => placed({ stats: GOBLIN, x: 1.4, z, facing: 180 }));

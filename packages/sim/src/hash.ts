@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 5;
+export const RULES_VERSION = 6;
 
 // FNV-1a, over bytes.
 const OFFSET = 0x811c9dc5;
@@ -80,15 +80,16 @@ function addValue(hash: number, value: unknown): number {
 
 /**
  * A whole number of 32 bits that stands for the state of the run: the tick, the lights, the
- * characters, what combat, senses and brains keep, the effects and the generator for rules. Two runs that differ in any of it give, in all
- * likelihood, different numbers. The world, the rules and the events of the tick are left out.
+ * characters, what combat, senses and brains keep, the effects, the arrows and the generator for
+ * rules. Two runs that differ in any of it give, in all likelihood, different numbers. The world, the
+ * rules and the events of the tick are left out.
  */
 export function hashSim(sim: Sim): number {
   const running = sim as RunningSim;
-  const { tick, lights, characters, combat, senses, brains, effects, chance } = running;
+  const { tick, lights, characters, combat, senses, brains, effects, arrows, chance } = running;
   let hash = addNumber(OFFSET, tick);
   for (const { position, lit, brightness, flicker } of lights) {
     hash = addValue(hash, [position, lit, brightness, flicker]);
   }
-  return addValue(hash, [characters, combat, senses, brains, effects, chance]) >>> 0;
+  return addValue(hash, [characters, combat, senses, brains, effects, arrows, chance]) >>> 0;
 }
