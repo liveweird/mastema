@@ -104,7 +104,8 @@ export interface FlameView {
   /**
    * Adds a tongue at a light. `stretch` is its height as a share of its plain one, `share` the
    * brightness of its light as a share of its plain one, and `colour` that of the light, linear.
-   * `seed` is a whole number of its own, so that no two waver alike.
+   * `seed` is a whole number of its own, so that no two waver alike. `blown` leans its tip that far
+   * to the right of the picture, in metres.
    */
   add(
     tongue: Tongue,
@@ -113,6 +114,7 @@ export interface FlameView {
     stretch: number,
     share: number,
     seed: number,
+    blown?: number,
   ): void;
   /** Draws them. None of the three allocates anything. */
   end(): void;
@@ -134,7 +136,7 @@ export function createFlameView(app: pc.AppBase, most: number): FlameView {
       count = 0;
       time = seconds;
     },
-    add: (tongue, light, colour, stretch, share, seed) => {
+    add: (tongue, light, colour, stretch, share, seed, blown = 0) => {
       if (count === most) return;
       flameAt(tongue, stretch, time, seed, now);
       const i = count * NUMBERS;
@@ -144,7 +146,7 @@ export function createFlameView(app: pc.AppBase, most: number): FlameView {
       numbers[i + 3] = now.rise;
       numbers[i + 4] = now.width;
       numbers[i + 5] = now.height;
-      numbers[i + 6] = now.lean;
+      numbers[i + 6] = now.lean + blown;
       numbers[i + 7] = tongue.glow * Math.min(1.3, 0.4 + 0.6 * share);
       numbers[i + 8] = colour.r;
       numbers[i + 9] = colour.g;

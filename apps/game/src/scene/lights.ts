@@ -5,6 +5,7 @@ import * as pc from 'playcanvas';
 
 import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
+import { type Thrown, thrownOf } from '../flight';
 import { cameraPlace } from '../render/camera';
 import { markAsCoal } from '../render/fire-mark';
 import { createFlameView, type FlameView } from '../render/flame-view';
@@ -22,8 +23,9 @@ import { createShadowBudget } from '../render/shadow-budget';
 import { createSpeckView, type SpeckView } from '../render/speck-view';
 import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/specks';
 import { capGeometry } from './cap';
-import { leanOf, type LightLook, type LightPiece, lookOf, type Stuff } from './light-looks';
+import { type LightLook, type LightPiece, lookOf, LYING, type Stuff } from './light-looks';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
+import { createFlamePose, type FlamePose, flamePoseOf, tongueAt, tumbled } from './torch-pose';
 
 type Materials = Readonly<Record<Stuff, pc.StandardMaterial>>;
 
@@ -183,17 +185,63 @@ interface DrawnAt {
   /** The specks of a shaft. */
   readonly dust: number;
   /**
-   * Brings it up to the light, which shines from `at`, `seconds` into the fight. `hand` is where a
+   * Brings it up to the light, which shines from `at` at a moment of the fight. `hand` is where a
    * hand holds what is drawn of it.
    */
   readonly follow: (
     now: SimLight,
     at: Place,
     hand: Place | null,
-    seconds: number,
+    moment: Moment,
     shadow: number,
     views: Views,
   ) => void;
+}
+
+/** When a frame is drawn: `part` of the way through a tick, `seconds` into the fight. */
+interface Moment {
+  tick: number;
+  part: number;
+  seconds: number;
+}
+
+// Scratch, made once, for every frame goes through here.
+const turn = new pc.Quat();
+const axis = new pc.Vec3();
+const toRag = new pc.Vec3();
+const spot: Place = { x: 0, y: 0, z: 0 };
+
+/** How far below its light the rag of a thrown torch turns over, in metres. */
+const SPINS = 0.1;
+
+/**
+ * Turns what is drawn of a torch about its rag, `pivot` metres below its light: upright in a hand,
+ * flat where it lies, over and over in the air.
+ */
+function placeTorch(
+  body: pc.Entity,
+  pivot: number,
+  at: Place,
+  lies: boolean,
+  thrown: Thrown | null,
+  { tick, part }: Moment,
+): void {
+  if (thrown) {
+    // It turns the way it goes, its top first.
+    const x = thrown.to.x - thrown.from.x;
+    const z = thrown.to.z - thrown.from.z;
+    axis.set(z, 0, -x);
+    if (axis.lengthSq() === 0) axis.set(0, 0, 1);
+    turn.setFromAxisAngle(axis.normalize(), tumbled(thrown, tick, part));
+    turn.transformVector(toRag.set(0, pivot, 0), toRag);
+    body.setLocalRotation(turn);
+    body.setPosition(at.x - toRag.x, at.y - SPINS - toRag.y, at.z - toRag.z);
+    return;
+  }
+  // Turned about the rag, which stays below the flame: to the side, and up by as much.
+  body.setLocalEulerAngles(0, 0, lies ? LYING : 0);
+  const aside = lies ? pivot : 0;
+  body.setPosition(at.x + aside, at.y + aside, at.z);
 }
 
 /** What draws them, or `null` while that is switched off. */
@@ -235,6 +283,10 @@ function addLight(
   const dust = space ? Math.round(space.length * DUST_PER_METRE) : 0;
   const speck: SpeckShown = { x: 0, y: 0, z: 0, size: 0, strength: 0, age: 0 };
 
+  const flame: FlamePose = createFlamePose();
+  /** Whether its layers are those of a carried light. */
+  let carried = light.carriedBy !== null;
+
   const addSpecks = (view: SpeckView, at: Place, seconds: number, share: number): void => {
     for (let i = 0; i < (look.embers?.count ?? 0); i++) {
       if (!look.embers) return;
@@ -243,10 +295,12 @@ function addLight(
       const light = strength * share * EMBER_GLOW;
       // It cools to a deeper colour.
       const deep = 1.25 + 0.5 * age;
+      // A thrown torch leaves its embers behind, the older the farther.
+      const behind = flame.trail * age * 4;
       view.add(
-        at.x + speck.x,
+        at.x + speck.x - flame.along.x * behind,
         at.y + speck.y,
-        at.z + speck.z,
+        at.z + speck.z - flame.along.z * behind,
         size,
         linear.r ** deep * light,
         linear.g ** deep * light,
@@ -265,30 +319,34 @@ function addLight(
   return {
     look,
     dust,
-    follow: (now, light, hand, seconds, shadow, views) => {
+    follow: (now, light, hand, moment, shadow, views) => {
       copyLight(now, light, drawn, shadow);
+      // Only when it has left a hand or come into one, for the engine sorts its casters anew.
+      if (carried !== (now.carriedBy !== null)) {
+        carried = now.carriedBy !== null;
+        component.layers = carried ? CARRIED_LAYERS : LIT_LAYERS;
+      }
       const at = hand ?? light;
       const share = shareOfPlain(now);
       const lit = now.brightness > 0;
       glow(share, lit);
-      if (look.pivot !== null) {
-        const lean = hand ? 0 : leanOf(at.y);
-        // Turned about the rag, which stays below the flame: to the side, and up by as much.
-        body.setLocalEulerAngles(0, 0, lean);
-        const aside = lean > 0 ? look.pivot : 0;
-        body.setPosition(at.x + aside, at.y + aside, at.z);
-      }
+      const thrown = look.pivot === null ? null : thrownOf(now);
+      const lies = look.pivot !== null && !carried && !thrown;
+      flamePoseOf(lies, thrown, flame);
+      if (look.pivot !== null) placeTorch(body, look.pivot, at, lies, thrown, moment);
       if (!lit) return;
       const flames = views.flames;
       if (flames) {
-        const stretch = flameStretch(now);
+        const stretch = flameStretch(now) * flame.stretch;
         for (let i = 0; i < look.tongues.length; i++) {
           const tongue = look.tongues[i];
-          if (tongue) flames.add(tongue, at, linear, stretch, share, firstTongue + i);
+          if (!tongue) continue;
+          const from = tongueAt(at, flame, i, spot);
+          flames.add(tongue, from, linear, stretch, share, firstTongue + i, flame.blown);
         }
       }
       const specks = views.specks;
-      if (specks) addSpecks(specks, at, seconds, share);
+      if (specks) addSpecks(specks, at, moment.seconds, share);
     },
   };
 }
@@ -354,12 +412,16 @@ export function buildLights(
 
   const at: Place = { x: 0, y: 0, z: 0 };
   const views: Views = { flames, specks };
+  const moment: Moment = { tick: 0, part: 1, seconds: 0 };
   return (part) => {
     views.flames = isOn('flames') ? flames : null;
     views.specks = isOn('specks') ? specks : null;
     // Read each time, for a restart brings new lights.
     const { lights, tick } = duel.sim;
     const seconds = Math.max(0, tick - 1 + part) / TICKS_PER_SECOND;
+    moment.tick = tick;
+    moment.part = part;
+    moment.seconds = seconds;
     flames.begin(seconds);
     specks.begin();
     for (let index = 0; index < all.length; index++) {
@@ -367,7 +429,7 @@ export function buildLights(
       if (!light) continue;
       duel.lightBetween(index, part, at);
       const hand = light.carriedBy === null ? null : hands.of(light.carriedBy);
-      all[index]?.follow(light, at, hand, seconds, budget.strengthOf(index), views);
+      all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views);
     }
     flames.end();
     specks.end();

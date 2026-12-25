@@ -44,6 +44,7 @@ const createPosed = (): Posed => ({
   alongZ: 0,
   tick: 0,
   jarred: null,
+  torch: false,
 });
 
 /**
@@ -133,6 +134,13 @@ export function createPosedReader(
     posed.alongZ = x * facing.x + z * facing.z;
   };
 
+  /** Whether it carries a light, which a torch alone can be. */
+  const carries = (id: number): boolean => {
+    const { lights } = duel.sim;
+    for (let i = 0; i < lights.length; i++) if (lights[i]?.carriedBy === id) return true;
+    return false;
+  };
+
   const readAt = (id: number): void => {
     const { sim } = duel;
     const posed = all[id];
@@ -157,6 +165,7 @@ export function createPosedReader(
     posed.alongZ = 0;
     posed.tick = sim.tick;
     posed.jarred = null;
+    posed.torch = carries(id);
     if (posed.kind === 'attack') readAttack(id, room, posed);
     else if (action.kind === 'guard') readGuard(id, posed);
     else if (action.kind === 'dodge') readDodge(id, room, posed);

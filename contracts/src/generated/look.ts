@@ -328,6 +328,24 @@ export interface Grip {
    * How far the flame is above that hand, in metres.
    */
   above: number;
+  /**
+   * Where its shield hangs while the torch is in this hand, or null for one with no shield.
+   */
+  shield: Slung | null;
+}
+export interface Slung {
+  /**
+   * The bone of its back that it moves with, as the file names it.
+   */
+  bone: string;
+  /**
+   * Where its own origin is, from the bone.
+   */
+  at: Point;
+  /**
+   * How it is turned there: about x, then y, then z.
+   */
+  turn: Turn;
 }
 /**
  * One field of the palette. Its colour runs from the top to the bottom.

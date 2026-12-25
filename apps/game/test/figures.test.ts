@@ -141,3 +141,35 @@ describe('what a frame gives a material', () => {
     expect(flat.opacity).toBe(0.501);
   });
 });
+
+describe('the shield and the shadow of a figure', () => {
+  it('go by whether its character holds a torch, on every frame', () => {
+    const slung: boolean[] = [];
+    const carried: boolean[] = [];
+    const room = entry(ROOMS, 'catacomb');
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+    const figures = duel.sim.characters.map(({ id }): Figure => ({
+      root: new Root(),
+      materials: [new pc.StandardMaterial()],
+      glowing: [],
+      eyes: null,
+      hold: () => undefined,
+      ...(id === WARRIOR && {
+        sling: (is: boolean) => slung.push(is),
+        carry: (is: boolean) => carried.push(is),
+      }),
+    }));
+    const characters = followFigures(new pc.EventHandler(), duel, view, figures);
+
+    characters.draw(1);
+    expect(slung.at(-1)).toBe(true);
+    expect(carried.at(-1)).toBe(true);
+
+    duel.play([{ kind: 'drop', character: WARRIOR }]);
+    duel.tick();
+    characters.draw(1);
+    expect(slung.at(-1)).toBe(false);
+    expect(carried.at(-1)).toBe(false);
+  });
+});

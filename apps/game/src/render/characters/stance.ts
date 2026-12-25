@@ -40,6 +40,8 @@ export interface Posed {
   tick: number;
   /** Since a blow last met the guard it holds, or `null` if none has. */
   jarred: number | null;
+  /** Whether a torch is in its hand, which puts its shield on its back. */
+  torch: boolean;
 }
 
 /**
@@ -479,6 +481,15 @@ function dodgeStance(character: Character, doing: Posed, out: Stance): void {
   out.ghost = doing.own && doing.invulnerable ? 1 : 0;
 }
 
+/** The shield hung on his back, out of the way of the hand that holds the torch. */
+function sling({ radius, height }: Character, out: Stance): void {
+  out.shieldX = 0;
+  out.shieldY = height * 0.55;
+  out.shieldZ = -(radius + 0.06);
+  out.shieldPitch = 0;
+  out.shieldYaw = 180;
+}
+
 /** The stance of a character for what it is doing, written into `out`. */
 export function stanceOf(character: Character, doing: Posed, out: Stance): Stance {
   out.gleam = 0;
@@ -529,6 +540,7 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       break;
     }
   }
+  if (doing.torch && character.shield) sling(character, out);
   return out;
 }
 

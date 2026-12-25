@@ -2,7 +2,7 @@
 // bar over each hurt enemy. They only show what `state.ts` read. The DOM is written only when a value
 // changes.
 import { type ChipView, chipText, type Harm } from './effects';
-import type { ChannelView, HudView, SlotView } from './state';
+import type { ChannelView, HandLineView, HudView, SlotView } from './state';
 import { stateText } from './state';
 
 /** Runs `write` when the value is not the one of the call before. */
@@ -161,14 +161,42 @@ function channelBar(to: Element): (view: ChannelView) => void {
   };
 }
 
-/** The player's two bars, his chips, the row of skills and the bar of a channel, in `panel`. */
-export function createBars(panel: Element, labels: readonly Label[]): (view: HudView) => void {
+/** The line that names what the free hand would do, with its key, or says why it did nothing. */
+function handLine(to: Element, key: string): (view: HandLineView) => void {
+  const element = add(to, 'div', 'hand');
+  element.hidden = true;
+  const press = add(element, 'kbd');
+  press.textContent = key;
+  const words = add(element, 'span');
+  const asks = onChange((ask: boolean) => {
+    press.hidden = !ask;
+  });
+  const written = onChange((text: string | null) => {
+    element.hidden = text === null;
+    words.textContent = text ?? '';
+  });
+  return ({ ask, text }) => {
+    asks(ask);
+    written(text);
+  };
+}
+
+/**
+ * The player's two bars, his chips, the row of skills, the bar of a channel and the line of the free
+ * hand, whose key is `handKey`, in `panel`.
+ */
+export function createBars(
+  panel: Element,
+  labels: readonly Label[],
+  handKey: string,
+): (view: HudView) => void {
   const health = bar(panel, 'health');
   const energy = bar(panel, 'energy');
   const effects = chipRow(panel);
   const row = add(panel, 'ol', 'skills');
   const slots = labels.map((label) => slot(row, label));
   const channel = channelBar(panel);
+  const hand = handLine(panel, handKey);
   return (view) => {
     // Up for health, so that the living never show 0; down for energy, so that 29 is not 30.
     health(view.healthShare, Math.ceil(view.health));
@@ -179,6 +207,7 @@ export function createBars(panel: Element, labels: readonly Label[]): (view: Hud
     }
     effects(view.effects);
     channel(view.channel);
+    hand(view.hand);
   };
 }
 

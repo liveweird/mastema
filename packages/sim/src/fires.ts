@@ -64,6 +64,6 @@ export function stepFires(sim: RunningSim): void {
 
 /** How long putting out a light takes and how far it is heard; `null` when nobody can. */
 export const putOutOf = (
-  { lastCarrier, source }: RunningLight,
-  { combat }: SimRules,
+  { lastCarrier, source }: Pick<RunningLight, 'lastCarrier' | 'source'>,
+  { combat }: Pick<SimRules, 'combat'>,
 ): LightSource['putOut'] => (lastCarrier === null ? source.putOut : combat.torch.putOut);

@@ -245,6 +245,68 @@ export const SOUNDS = {
       flutter(tone('sawtooth', [344, 322], 0.02, 0.03, 0.4, 0.12, low(1100, 500)), 29, 1),
     ],
   },
+  // A stick of wood strikes stone, hops and lies, and its flame flutters.
+  torchFall: {
+    priority: 2,
+    layers: [
+      dull(3200, noise(0, 0.001, 0.08, 3, band(860, 720, 5))),
+      tone('sine', [190, 120], 0, 0.002, 0.1, 0.3),
+      dull(2800, noise(0.17, 0.001, 0.07, 2.4, band(1040, 960, 5))),
+      dull(2600, noise(0.3, 0.001, 0.06, 1.9, band(980, 920, 5))),
+      dull(2400, noise(0.41, 0.001, 0.06, 1.4, band(940, 900, 5))),
+      dull(1300, flutter(noise(0.04, 0.05, 0.6, 0.5, low(900, 350)), 21, 0.9)),
+    ],
+  },
+  // A flame trodden out: a scrape, and a long hiss that dies.
+  quench: {
+    priority: 2,
+    layers: [
+      dull(3000, noise(0, 0.004, 0.09, 0.8, band(900, 600, 1.5))),
+      dull(9000, noise(0.03, 0.02, 0.62, 0.7, high(4200))),
+      dull(7000, flutter(noise(0.05, 0.03, 0.7, 0.9, band(3800, 2400, 2)), 33, 0.8)),
+    ],
+  },
+  // A flame takes: a soft rush that swells, and it crackles.
+  kindle: {
+    priority: 1,
+    layers: [
+      dull(1500, noise(0, 0.22, 0.75, 1.1, band(240, 720, 1.2))),
+      dull(1000, flutter(noise(0.1, 0.22, 0.7, 0.5, low(300, 800)), 9, 0.7)),
+      dull(3200, noise(0.55, 0.002, 0.08, 1, band(1500, 1400, 2))),
+      dull(3600, noise(0.78, 0.002, 0.08, 1.1, band(1700, 1500, 2))),
+      dull(3000, noise(1.02, 0.002, 0.1, 0.9, band(1350, 1250, 2))),
+    ],
+  },
+  // Flesh in the fire: a sharp sizzle that spits.
+  scorch: {
+    priority: 2,
+    layers: [
+      dull(9000, flutter(noise(0, 0.004, 0.1, 1.1, band(3900, 3200, 1.5)), 71, 1)),
+      dull(9000, flutter(noise(0.14, 0.004, 0.1, 1.1, band(4200, 3400, 1.5)), 67, 1)),
+      dull(9000, flutter(noise(0.28, 0.004, 0.18, 1, band(3700, 2700, 1.5)), 59, 1)),
+      tone('sawtooth', [170, 120], 0.02, 0.02, 0.3, 0.2, band(560, 420, 3)),
+    ],
+  },
+  // A goblin's shout: high and drawn out, up and then breaking.
+  shout: {
+    priority: 2,
+    layers: [
+      tone('sawtooth', [430, 720], 0, 0.04, 0.24, 0.9, band(1500, 2100, 3)),
+      tone('sawtooth', [720, 380], 0.22, 0.02, 0.36, 0.9, band(2100, 1300, 3)),
+      flutter(tone('sawtooth', [640, 360], 0.24, 0.03, 0.34, 0.5, band(3000, 2400, 5)), 37, 0.8),
+      dull(5000, noise(0, 0.03, 0.5, 0.35, band(2600, 1800, 1.5))),
+    ],
+  },
+  // An orc's roar: deep, rough and long.
+  roar: {
+    priority: 2,
+    layers: [
+      flutter(tone('sawtooth', [66, 104], 0, 0.36, 1.2, 0.7, band(280, 470, 2)), 24, 0.6),
+      tone('sawtooth', [100, 74], 0.1, 0.3, 1.08, 0.35, low(600, 350)),
+      dull(900, flutter(noise(0, 0.4, 1.18, 0.9, band(380, 540, 2)), 29, 0.8)),
+      tone('sine', [58, 52], 0.05, 0.2, 1.13, 0.25),
+    ],
+  },
   // A dull knock: not now.
   refused: {
     priority: 1,

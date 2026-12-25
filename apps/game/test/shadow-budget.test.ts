@@ -61,6 +61,78 @@ describe('the budget of shadows', () => {
     expect(strengths().at(-1)).toBe(1);
   });
 
+  describe('keeps a place for the torch that began in the hand of the player', () => {
+    /** His torch, far off, after nine lights nearer than it. */
+    const held = () => {
+      const mine = lamp(50, { carriedBy: ME });
+      const lights = [...row(9), mine];
+      return { mine, lights, ...budgetOf(lights) };
+    };
+
+    it('when it lies where he let it fall', () => {
+      const { mine, run, strengths } = held();
+      mine.carriedBy = null;
+      run(60);
+      expect(strengths().at(-1)).toBe(1);
+      expect(strengths().filter((strength) => strength > 0)).toHaveLength(8);
+    });
+
+    it('when another has picked it up', () => {
+      const { mine, run, strengths } = held();
+      mine.carriedBy = ME + 1;
+      run(60);
+      expect(strengths().at(-1)).toBe(1);
+    });
+
+    it('for as long as it burns, and again when it is lit anew', () => {
+      const { mine, run, strengths } = held();
+      mine.carriedBy = null;
+      mine.lit = false;
+      run();
+      // Its place is free on that very tick, and the next one begins to come.
+      expect(strengths().at(-1)).toBe(0);
+      expect(strengths().filter((strength) => strength > 0)).toHaveLength(8);
+      run(60);
+
+      mine.lit = true;
+      run();
+
+      expect(strengths().at(-1)).toBe(1);
+      expect(strengths().filter((strength) => strength > 0)).toHaveLength(8);
+    });
+
+    it('but not for one that began elsewhere and only lies there', () => {
+      const lights = [...row(8), lamp(50)];
+      expect(budgetOf(lights).strengths().at(-1)).toBe(0);
+    });
+
+    it('and takes the torch of the next fight anew', () => {
+      const { mine, lights, budget, strengths } = held();
+      // In the next fight it starts on the floor, and the first lamp is in his hand.
+      mine.carriedBy = null;
+      const first = lights[8];
+      if (first) first.carriedBy = ME;
+      budget.restart();
+      budget.step(lights, HERE, ME);
+
+      expect(strengths().at(-1)).toBe(0);
+      expect(strengths()[8]).toBe(1);
+    });
+  });
+
+  it('frees the place of a light that goes out on that tick', () => {
+    const lights = row(9);
+    const { run, strengths } = budgetOf(lights);
+    expect(strengths()[8]).toBe(0);
+
+    const [first] = lights;
+    if (first) first.lit = false;
+    run();
+
+    expect(strengths()[0]).toBe(0);
+    expect(strengths()[8]).toBeGreaterThan(0);
+  });
+
   it('ranks a torch that another carries as any other', () => {
     const lights = [...row(8), lamp(50, { carriedBy: ME + 1 })];
     expect(budgetOf(lights).strengths().at(-1)).toBe(0);

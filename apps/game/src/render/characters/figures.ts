@@ -25,6 +25,10 @@ export interface Figure {
   readonly lift?: (level: number) => void;
   /** Keeps the torch in its hand, or leaves it at its light. */
   readonly holdTorch?: ((held: boolean) => void) | undefined;
+  /** Hangs its shield on its back, or puts it on its arm again. */
+  readonly sling?: ((slung: boolean) => void) | undefined;
+  /** Follows whether it carries a light, which decides what shadow it casts. */
+  readonly carry?: ((carries: boolean) => void) | undefined;
   /** Follows the exposure of the room, when that has changed. */
   readonly retune?: () => void;
   /** Holds itself as its character does, `part` of the way through the last tick. */
@@ -108,6 +112,8 @@ export function followFigures(
         const doing = read(id, at);
         stanceOf(stats, doing, stance);
         figure.hold(doing, stance, at);
+        figure.sling?.(doing.torch);
+        figure.carry?.(doing.torch);
         // The light of one who is seen no more goes on without the hand.
         figure.holdTorch?.(share > 0 && view.live(id) && doing.kind !== 'dead');
         light(figure.glowing, stance);

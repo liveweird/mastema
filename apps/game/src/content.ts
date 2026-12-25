@@ -18,6 +18,7 @@ import legWound from '@mastema/content/effects/leg-wound.json';
 import poison from '@mastema/content/effects/poison.json';
 import scorched from '@mastema/content/effects/scorched.json';
 import feelStandard from '@mastema/content/feel/standard.json';
+import ambush from '@mastema/content/fights/ambush.json';
 import lineUp from '@mastema/content/fights/line-up.json';
 import orcBruteFight from '@mastema/content/fights/orc-brute.json';
 import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
@@ -194,6 +195,7 @@ export const FIGHTS = byId([
   orcWarriorFight as Fight,
   orcBruteFight as Fight,
   lineUp as Fight,
+  ambush as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
 export const LIGHT_SOURCES = byId([

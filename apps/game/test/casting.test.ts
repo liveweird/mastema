@@ -16,7 +16,7 @@ import {
 } from '../src/scene/shadow-proxies';
 import { headlessApp } from './headless';
 
-const GRIP = { bone: 'hand', at: { x: 0, y: 0.1, z: 0 }, above: 0.5 };
+const GRIP = { bone: 'hand', at: { x: 0, y: 0.1, z: 0 }, above: 0.5, shield: null };
 const WARRIOR = 0;
 
 /** A room, and the body of the Warrior. */
@@ -52,6 +52,19 @@ describe('the shadow of a figure', () => {
 
     body.enabled = false;
     expect(casters(own)).toHaveLength(0);
+  });
+
+  it('moves from one kind of light to the other as he takes up a torch or lets it go', () => {
+    const { meshes, casters } = scene();
+    const carry = castShadows(meshes, true);
+
+    carry(false);
+    expect(casters(FIGURES)).toHaveLength(1);
+    expect(casters(CARRIERS)).toHaveLength(0);
+
+    carry(true);
+    expect(casters(FIGURES)).toHaveLength(0);
+    expect(casters(CARRIERS)).toHaveLength(1);
   });
 
   // The engine drops the bones of what is not drawn, and makes new ones when it is drawn again.

@@ -1,7 +1,8 @@
 // Which lights cast shadows. A shadow of a flame costs six drawings of the room, so only the nearest
 // lights have one. The game chooses, and not the engine, so that shadows go and come slowly and the
-// torch of the player always has one. This changes how a shadow is drawn and nothing of its light:
-// one that has lost its shadow shines through walls (docs/design/look.md). No engine here.
+// torch of the player always has one, in his hand or wherever it lies. This changes how a shadow is
+// drawn and nothing of its light: one that has lost its shadow shines through walls
+// (docs/design/look.md). No engine here.
 import type { SimLight } from '@mastema/sim';
 
 /** How long a shadow takes to go or to come, in ticks. */
@@ -25,8 +26,10 @@ export interface ShadowBudget {
 }
 
 interface Entry {
-  /** From the player, in metres. Below 0 for the torch that the player carries. */
+  /** From the player, in metres. Below 0 for the torches that always have a place. */
   distance: number;
+  /** Whether it was in the player's hand when the fight began. */
+  readonly began: boolean;
   /** Lit, and of a kind that casts shadows. */
   asks: boolean;
   /** Whether it asked on the tick before. */
@@ -117,7 +120,9 @@ export function createShadowBudget(limits: {
       for (let i = 0; i < lights.length; i++) {
         const light = lights[i];
         if (!light) continue;
+        // The first step of a fight sees the torches where they began.
         const entry = (entries[i] ??= {
+          began: own !== null && light.carriedBy === own,
           distance: 0,
           asks: false,
           asked: false,
@@ -125,8 +130,9 @@ export function createShadowBudget(limits: {
           shown: 0,
         });
         const { x, y, z } = light.position;
+        // The torch that began in his hand is his wherever it lies, and so is whatever he holds now.
         entry.distance =
-          own !== null && light.carriedBy === own
+          entry.began || (own !== null && light.carriedBy === own)
             ? -limits.swapMargin
             : Math.hypot(x - from.x, y - from.y, z - from.z);
         entry.asked = entry.asks;

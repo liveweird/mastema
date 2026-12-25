@@ -15,9 +15,12 @@ import { describe, expect, it } from 'vitest';
 import type { SoundName } from '../src/audio/sounds';
 import {
   CHARACTERS,
+  COMBAT_RULES,
   entry,
   FEEL,
   FIGHTS,
+  GROUP_RULES,
+  LIGHT_SOURCES,
   PIECES,
   ROOMS,
   SENSES_RULES,
@@ -206,13 +209,12 @@ describe('the table', () => {
   });
 
   it('gives the bandage a sound of its own as it begins, and no other skill of his', () => {
+    const { sim } = rig().duel;
     const made = entry(CHARACTERS, 'warrior').skills.map((skill) =>
-      SOUND_OF.skillStarted({
-        kind: 'skillStarted',
-        character: 0,
-        skill,
-        at: { x: 0, y: 0, z: 0 },
-      }),
+      SOUND_OF.skillStarted(
+        { kind: 'skillStarted', character: 0, skill, at: { x: 0, y: 0, z: 0 } },
+        sim,
+      ),
     );
 
     expect(made).toEqual(['windup', 'windup', 'windup', 'windup', 'windup', 'bandage']);
@@ -241,12 +243,8 @@ describe('the table', () => {
     'hurt',
     'interrupted',
     'took',
-    'called',
     'fled',
     'rallied',
-    'kindled',
-    'quenched',
-    'dropped',
   ] as const)('makes no sound of %s', (kind) => {
     const { duel, pretend, names } = rig('practice');
     pretend([eventsOf(duel.sim)[kind]]);
@@ -267,16 +265,15 @@ describe('the table', () => {
 
   // Its shout to its allies is heard by the event `called`.
   it('gives each blow of the skirmisher a call of its own', () => {
+    const { sim } = rig().duel;
     const blows = entry(CHARACTERS, 'goblin-skirmisher').skills.filter(
       (id) => !entry(SKILLS, id).call,
     );
     const calls = blows.map((skill) =>
-      SOUND_OF.skillStarted({
-        kind: 'skillStarted',
-        character: 1,
-        skill,
-        at: { x: 0, y: 0, z: 0 },
-      }),
+      SOUND_OF.skillStarted(
+        { kind: 'skillStarted', character: 1, skill, at: { x: 0, y: 0, z: 0 } },
+        sim,
+      ),
     );
 
     expect(calls).toEqual(['callStab', 'callLunge']);
@@ -717,5 +714,160 @@ describe('a fight', () => {
     expect(met.unnoticed).toBeGreaterThan(1000);
     expect(met.deaths).toBeGreaterThan(30);
     expect(met.soundsAfterADeath).toBeGreaterThan(100);
+  });
+});
+
+/** Puts other lights into a fight, as a tick of the simulation would leave them. */
+function putLights(sim: Sim, lights: readonly unknown[]): void {
+  (sim.lights as unknown[]).splice(0, lights.length, ...lights);
+}
+
+describe('what is heard of a torch and a fire', () => {
+  const room = withoutBrains(entry(ROOMS, 'catacomb'));
+  const RULES = entry(COMBAT_RULES, 'rules').torch;
+  /** The place of each light of the catacomb in the run. */
+  const TORCH = 0;
+  const BRAZIER = 5;
+
+  /** The catacomb, and a way to say that something happens `far` metres behind the Warrior. */
+  function there() {
+    const made = rig('duel', room);
+    made.run(1);
+    const warrior = at(made.duel.sim, WARRIOR);
+    const event = (kind: 'kindled' | 'quenched', light: number, far: number): SimEvent => ({
+      kind,
+      character: GOBLIN,
+      light,
+      at: { x: warrior.x + far, y: 0, z: warrior.z },
+    });
+    /** Whether he hears it, with no noise on the goblin's part to go by. */
+    const hears = (sound: SoundName, of: SimEvent): boolean => {
+      made.played.length = 0;
+      made.pretend([of], [0, 0]);
+      expect(made.names().every((name) => name === sound)).toBe(true);
+      return made.played.length === 1;
+    };
+    return { ...made, warrior, event, hears };
+  }
+
+  // Each as far as the noise of the work, which content gives.
+  it.each([
+    ['quenched', 'quench', BRAZIER, entry(LIGHT_SOURCES, 'brazier').putOut?.noise ?? NaN],
+    ['quenched', 'quench', 1, entry(LIGHT_SOURCES, 'torch').putOut?.noise ?? NaN],
+    ['kindled', 'kindle', BRAZIER, entry(LIGHT_SOURCES, 'brazier').kindle?.noise ?? NaN],
+  ] as const)('is the %s of a light as far as its noise: %s', (kind, sound, light, reach) => {
+    const { event, hears } = there();
+
+    expect(hears(sound, event(kind, light, reach - 0.1))).toBe(true);
+    expect(hears(sound, event(kind, light, reach + 0.1))).toBe(false);
+  });
+
+  it('is the stamping out of a torch on the floor as far as the rules say', () => {
+    // The rules and the torch's source give one number today, so the test gives the rules another.
+    const putOut = RULES.putOut as { noise: number };
+    const { noise } = putOut;
+    putOut.noise = noise + 3;
+    try {
+      const { duel, event, hears, run } = there();
+      run(1, [{ kind: 'drop', character: WARRIOR }]);
+      expect(duel.sim.lights[TORCH]?.lastCarrier).toBe(WARRIOR);
+
+      expect(hears('quench', event('quenched', TORCH, noise + 2.9))).toBe(true);
+      expect(hears('quench', event('quenched', TORCH, noise + 3.1))).toBe(false);
+    } finally {
+      putOut.noise = noise;
+    }
+  });
+
+  it('is his torch falling as he lets it go, once', () => {
+    const { run, names } = there();
+
+    run(60, [{ kind: 'drop', character: WARRIOR }]);
+
+    expect(names()).toEqual(['torchFall']);
+  });
+
+  it('is nothing of a throw until the torch lands, and then its fall, however far', () => {
+    const { duel, run, names, warrior } = there();
+    // Farther than its landing is heard: he hears it because he threw it.
+    const aim: Command = { kind: 'aim', character: WARRIOR, x: warrior.x - 9.5, z: warrior.z };
+
+    run(1, [aim, { kind: 'throw', character: WARRIOR }]);
+    const ticks = Math.round(RULES.throw.seconds * 60);
+    run(ticks - 1);
+    expect(names()).toEqual([]);
+    run(1);
+    expect(names()).toEqual(['torchFall']);
+    run(60);
+    expect(names()).toEqual(['torchFall']);
+    expect(duel.sim.lights[TORCH]?.carriedBy).toBeNull();
+    const landed = duel.sim.lights[TORCH]?.position ?? warrior;
+    expect(Math.hypot(landed.x - warrior.x, landed.z - warrior.z)).toBeGreaterThan(
+      RULES.throw.noise + 0.9,
+    );
+  });
+
+  it('is the fall of another’s torch as far as its landing is heard', () => {
+    const { duel, played, pretend, warrior } = there();
+    const torch = duel.sim.lights[TORCH];
+    if (!torch) throw new Error('There is no torch');
+    /** Heard of a torch of the goblin's that lands now, so far off. */
+    const landing = (far: number): number => {
+      played.length = 0;
+      const lying = {
+        ...torch,
+        position: { x: warrior.x + far, y: 0.1, z: warrior.z },
+        carriedBy: null,
+        lastCarrier: GOBLIN,
+        landedAt: duel.sim.tick,
+      };
+      putLights(duel.sim, [lying]);
+      pretend([], [0, 0]);
+      putLights(duel.sim, [torch]);
+      return played.filter(({ name }) => name === 'torchFall').length;
+    };
+
+    expect(landing(RULES.throw.noise - 0.1)).toBe(1);
+    expect(landing(RULES.throw.noise + 0.1)).toBe(0);
+  });
+
+  it('is the fire that scorches him', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { afflicted } = eventsOf(duel.sim);
+
+    pretend([{ ...afflicted, character: WARRIOR, effect: 'scorched' } as SimEvent]);
+
+    expect(names()).toEqual(['scorch']);
+  });
+});
+
+describe('what is heard of a call', () => {
+  const { reach } = entry(GROUP_RULES, 'rules').call;
+
+  /** Of a call that one of a fight sends from `dx`, `dz` of the Warrior, with no noise of its own. */
+  function called(fight: string, dx: number, dz: number) {
+    const made = rig('duel', withoutBrains(roomOf(entry(FIGHTS, fight))));
+    made.run(1);
+    const warrior = at(made.duel.sim, WARRIOR);
+    const who = made.duel.sim.characters.findIndex(({ skills }) => skills.some(({ call }) => call));
+    made.played.length = 0;
+    const from = { x: warrior.x + dx, y: 0, z: warrior.z + dz };
+    made.pretend([{ kind: 'called', character: who, at: from }], [0, 0, 0]);
+    return made.played;
+  }
+
+  it.each([
+    ['skirmisher-and-archer', 'shout'],
+    ['orc-warrior', 'roar'],
+    ['orc-brute', 'roar'],
+  ])('is, in %s, a %s', (fight, sound) => {
+    expect(called(fight, 3, -3).map(({ name }) => name)).toEqual([sound]);
+  });
+
+  it('carries as far as a call does, and comes from its side', () => {
+    expect(called('orc-warrior', 0, reach - 0.1)).toHaveLength(1);
+    expect(called('orc-warrior', 0, reach + 0.1)).toHaveLength(0);
+    expect(called('orc-warrior', 3, -3)[0]?.pan).toBeGreaterThan(0.2);
+    expect(called('orc-warrior', -3, 3)[0]?.pan).toBeLessThan(-0.2);
   });
 });

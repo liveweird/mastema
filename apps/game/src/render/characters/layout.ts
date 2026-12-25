@@ -74,6 +74,7 @@ const STANDING = {
   alongZ: 0,
   tick: 0,
   jarred: null,
+  torch: false,
 } as const;
 
 /**

@@ -39,6 +39,7 @@ const FREE: Posed = {
   alongZ: 0,
   tick: 100,
   jarred: null,
+  torch: false,
 };
 
 const ticks = (id: string) => {
@@ -192,6 +193,25 @@ describe('each motion', () => {
     expect(middle('overhead-smash', wound).y).toBeGreaterThan(warrior.height);
     expect(middle('overhead-smash', struck).y).toBeLessThan(warrior.height * 0.4);
     expect(middle('overhead-smash', struck).z).toBeGreaterThan(1);
+  });
+
+  // The torch fills the shield hand (docs/design/combat.md).
+  it('has the shield on his back while he holds a torch, whatever else he does', () => {
+    for (const doing of [FREE, attack('cleave', 1)]) {
+      const stance = stanceOf(warrior, { ...doing, torch: true }, createStance());
+
+      expect(stance.shieldZ).toBeLessThan(-warrior.radius);
+      expect(stance.shieldX).toBe(0);
+      expect(stance.shieldYaw).toBe(180);
+      expect(stance.shieldPitch).toBe(0);
+    }
+  });
+
+  it('keeps the arm of one with no shield as it is, torch or none', () => {
+    const bare = { ...warrior, shield: false };
+    const held = stanceOf(bare, { ...FREE, torch: true }, createStance());
+
+    expect(held).toEqual(stanceOf(bare, FREE, createStance()));
   });
 
   it('drives the shield out ahead for a Bash', () => {

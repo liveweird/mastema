@@ -2,12 +2,19 @@ import { type Command, effectsOf, hasNoticed } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
+import { CHARACTERS, entry, FEEL, LIGHT_SOURCES, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
 import { KEYS } from '../src/input/keys';
-import { createHudReader, FLASH_TICKS, keyOf, stateText } from '../src/hud/state';
+import {
+  createHudReader,
+  FLASH_TICKS,
+  keyOf,
+  NOTICE_TICKS,
+  promptFor,
+  stateText,
+} from '../src/hud/state';
 import { createTally, createTallyLine } from '../src/hud/tally';
 import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
@@ -556,6 +563,124 @@ describe('the end screen', () => {
     duel.restart(5);
 
     expect(read()).toMatchObject({ outcome: null, seed: 5, health: 100 });
+  });
+});
+
+describe('the line of the free hand', () => {
+  const catacomb = withoutBrains(entry(ROOMS, 'catacomb'));
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const drop: Command = { kind: 'drop', character: WARRIOR };
+  const toss: Command = { kind: 'throw', character: WARRIOR };
+  const guard: Command = { kind: 'guard', character: WARRIOR, up: true };
+
+  /** The Warrior in the catacomb, with his torch, at a place of it. */
+  function inCatacomb(at = { x: 8, y: 0, z: 0 }, running = true) {
+    const room = {
+      ...catacomb,
+      spawns: catacomb.spawns.map((spawn, i) => (i === 0 ? { ...spawn, position: at } : spawn)),
+    };
+    const world = new FakeWorld(boxesOf(room, PIECES));
+    const duel = createDuel({ room, seed: 1, world });
+    const view = createPlayerView(duel, WARRIOR, NUMBERS);
+    const read = createHudReader(duel, WARRIOR, view, running);
+    duel.tick();
+    return { duel, read, hand: () => ({ ...read().hand }) };
+  }
+
+  it('says nothing while there is nothing for the key to do', () => {
+    const { hand } = inCatacomb();
+
+    expect(hand()).toEqual({ ask: false, text: null });
+  });
+
+  it('names what the key would do, while the Warrior could do it', () => {
+    const { duel, hand } = inCatacomb();
+    run(duel, 1, drop);
+    expect(hand()).toEqual({ ask: true, text: 'Pick up the torch' });
+
+    run(duel, 5, use('cleave'));
+    expect(hand()).toEqual({ ask: false, text: null });
+    run(duel, 100);
+    expect(hand().text).toBe('Pick up the torch');
+
+    // With his guard up he still may.
+    run(duel, 30, guard);
+    expect(hand().text).toBe('Pick up the torch');
+  });
+
+  it('shows nothing while the game is paused', () => {
+    const { duel, hand } = inCatacomb(undefined, false);
+    run(duel, 1, drop);
+    expect(hand()).toEqual({ ask: false, text: null });
+
+    run(duel, 60, interact);
+    run(duel, 1, interact);
+    expect(hand()).toEqual({ ask: false, text: null });
+  });
+
+  it('names a brazier that he can put out', () => {
+    const { duel, hand } = inCatacomb({ x: 4.2, y: 0, z: 4 });
+    run(duel, 60, { kind: 'aim', character: WARRIOR, x: 4.2, z: 5 });
+
+    expect(hand()).toEqual({ ask: true, text: 'Put out the brazier' });
+  });
+
+  it('has a name for every light that a hand can put out or light', () => {
+    for (const { id, putOut, kindle } of Object.values(LIGHT_SOURCES)) {
+      if (putOut) expect(promptFor('quench', id)).toBe(`Put out the ${id}`);
+      if (kindle) expect(promptFor('kindle', id)).toBe(`Light the ${id}`);
+    }
+    expect(promptFor('arrow', undefined)).toBe('Pick up the arrow');
+    expect(promptFor('torch', 'torch')).toBe('Pick up the torch');
+    expect(promptFor('relight', 'brazier')).toBe('Light your torch');
+    expect(promptFor('quench', 'something-new')).toBe('Put out the fire');
+    expect(promptFor('none', undefined)).toBeNull();
+  });
+
+  it.each([
+    ['interact', interact, 'Nothing here'],
+    ['drop', drop, 'No torch in hand'],
+    ['throw', toss, 'No torch in hand'],
+  ])('says for a moment why %s gets nothing', (_name, command, words) => {
+    const { duel, hand } = inCatacomb();
+    // With the torch far behind him, the hand is empty and there is nothing at it.
+    if (command !== interact) {
+      run(duel, 1, drop);
+      run(duel, 120, { kind: 'move', character: WARRIOR, x: -1, z: 0, pace: 'run' });
+      run(duel, 30, { kind: 'move', character: WARRIOR, x: 0, z: 0, pace: 'walk' });
+    }
+
+    run(duel, 1, command);
+
+    expect(hand()).toEqual({ ask: false, text: words });
+    run(duel, NOTICE_TICKS - 1);
+    expect(hand().text).toBe(words);
+    run(duel, 1);
+    expect(hand().text).toBeNull();
+  });
+
+  it('forgets why at a restart, and says nothing once the fight is over', () => {
+    const { duel, hand } = inCatacomb();
+    run(duel, 1, interact);
+    duel.restart();
+    expect(hand().text).toBeNull();
+
+    const { duel: fought, read } = newHud();
+    while (!fought.ending && fought.sim.tick < 2000) fought.tick();
+    expect(read().hand).toEqual({ ask: false, text: null });
+  });
+
+  it('gives the guard no hand while the torch is in it, and flashes when it is raised', () => {
+    const { duel, read } = inCatacomb();
+    expect(slot(read(), 'guard')).toMatchObject({ refusal: 'hands', unusable: true });
+    expect(slot(read(), 'shield-bash')).toMatchObject({ refusal: 'hands', unusable: true });
+
+    run(duel, 1, guard);
+    expect(slot(read(), 'guard')).toMatchObject({ refused: true, inUse: false });
+    expect(stateText(slot(read(), 'guard').refusal, 0)).toBe('no hand free');
+
+    run(duel, FLASH_TICKS, drop, { kind: 'guard', character: WARRIOR, up: false });
+    expect(slot(read(), 'guard')).toMatchObject({ refusal: null, unusable: false });
   });
 });
 

@@ -56,7 +56,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 - **It is picked up** by its own side, in 0.6 s. The other side can only stamp it out.
 - **It fills the hand that the shield needs.** With a torch in the hand, lit or not, there is no guard, no parry and no skill with `needsShield`: they are refused with `hands`. A brain with a shield lets its torch fall once it fights.
 - A light remembers who carried it last, so that a torch on the floor still belongs to a side.
-- The picture draws it between its places before and after the last tick, as it draws its carrier.
+- The picture draws it between its places before and after the last tick, as it draws its carrier. A torch that has left the hand is drawn [lying or turning over](look.md#fire-embers-and-dust).
 
 ## Lighting and putting out
 
