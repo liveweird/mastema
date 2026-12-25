@@ -6,6 +6,7 @@ import {
   describeSenses,
   guardOf,
   lightLevelAt,
+  type Decision,
   type Point,
   type Sim,
   type SimCharacter,
@@ -128,6 +129,69 @@ export function decisionOf(sim: Sim, id: number): DecisionShown | null {
       chosen: name === option,
     })),
     notes,
+  };
+}
+
+/** A call for help that a brain goes by. */
+export interface Heeded {
+  /** Where the call came from. */
+  readonly place: Point;
+  /** For how many more ticks it goes by it. */
+  readonly left: number;
+}
+
+/** What one that a brain moves does among others, and why. */
+export interface GroupShown {
+  /** The id of the enemy that it attends to, or `null` while it knows of none. */
+  readonly foe: number | null;
+  /** Its part in the fight and the reason in words; `null` and '' while it has none or runs. */
+  readonly role: Decision['role'] | null;
+  readonly roleWhy: string;
+  /** How much it fears and how much it bears, from 0 to 1, and whether it runs. */
+  readonly fear: number;
+  readonly courage: number;
+  readonly flees: boolean;
+  /** Where it still has to pass on its way round the walls, at the height it stands. */
+  readonly waypoints: readonly Point[];
+  readonly heeds: Heeded | null;
+}
+
+/**
+ * The call that a character goes by. A call leaves a sign with a time to go by it, and what it then
+ * notices itself takes the place of the sign.
+ */
+function heededBy(sim: Sim, who: SimCharacter): Heeded | null {
+  const { others } = describeSenses(sim, who.id);
+  for (const enemy of enemiesOf(sim, who)) {
+    const known = others[enemy.id];
+    if (known?.sense === 'sign' && known.heeds > sim.tick) {
+      return { place: known.place, left: known.heeds - sim.tick };
+    }
+  }
+  return null;
+}
+
+/** For a living character that a brain moves and that scores its options; else `null`. */
+export function groupOf(sim: Sim, id: number): GroupShown | null {
+  const who = sim.characters[id];
+  if (!who || who.dead || who.control !== 'brain' || who.personality.brain !== 'utility') {
+    return null;
+  }
+  const { decision } = describeBrain(sim, id);
+  if (!decision) return null;
+  const { stage, foe, role, roleWhy, fear, flees, waypoints } = decision;
+  // The brain keeps its last part when it stops fighting.
+  const fights = stage === 'alerted' && !flees && roleWhy !== '';
+  const { y } = who.position;
+  return {
+    foe: foe < 0 || stage === 'unaware' ? null : foe,
+    role: fights ? role : null,
+    roleWhy: fights ? roleWhy : '',
+    fear,
+    courage: who.personality.courage,
+    flees,
+    waypoints: waypoints.map(({ x, z }) => ({ x, y, z })),
+    heeds: heededBy(sim, who),
   };
 }
 

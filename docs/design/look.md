@@ -17,7 +17,7 @@ What makes the picture is content. The code that reads it holds only what is tru
 - **The panel** (`Backquote`) applies a number of an atmosphere or a camera at once, and its folder "Picture" switches the effects of `debug/picture.ts`. Only the field of view, and the place of a camera in a room without a player, wait for a save and a reload.
 - **A shot** (`shot=<name>`) is data in `debug/shots.ts`: a room, a seed, what the Warrior is told and the tick whose picture is held. A tick's picture is always the same, so a shot can be compared before and after a change. To add one, add it there; `apps/game/test/shots.test.ts` plays it.
 - **The gallery** (`make gallery`) draws every shot at 1280x720 on SwiftShader into `reports/gallery/`, with the numbers of each in `stats.json`. It judges nothing and is no part of `make check`.
-- **The benchmark** (`bench=1`) measures as [ADR 0001](../adr/0001-playcanvas-in-the-browser.md) did (`debug/measure.ts`). The budget is for Chrome on the Mac; on SwiftShader the figure says little.
+- **The benchmark** (`bench=1`) measures as [ADR 0001](../adr/0001-playcanvas-in-the-browser.md) did (`debug/measure.ts`). The budget is for Chrome on the Mac; on SwiftShader the figure says little. With `fight=` it times a fight, in which the Warrior only walks. `crowd=8` puts in copies of those who stand against him until there are 8 figures (`debug/crowd.ts`), and counts only with `bench=1`.
 
 ## The camera
 

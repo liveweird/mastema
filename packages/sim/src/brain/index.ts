@@ -171,7 +171,7 @@ export interface Decision {
   /** How many of its attacks in a row have failed. */
   readonly foiled: number;
   readonly resting: boolean;
-  /** The waypoints that it has yet to pass, on its way round the walls. */
+  /** The waypoints that it has yet to pass, on its way round the walls; none while it goes no way. */
   readonly waypoints: readonly Readonly<Waypoint>[];
 }
 
@@ -218,7 +218,11 @@ export function describeBrain(
       lapsed,
       foiled,
       resting,
-      waypoints: route.points.slice(route.next, route.count).map((point) => ({ ...point })),
+      // Of a way that it no longer goes the points stay until it asks for the next.
+      waypoints:
+        sim.tick - route.usedAt > 1
+          ? []
+          : route.points.slice(route.next, route.count).map((point) => ({ ...point })),
     },
   };
 }

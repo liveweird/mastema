@@ -109,6 +109,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - After changing `bones` in a look, write down the strides that `tests/characters.test.ts` measures.
 - Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
 - The debug panel (Backquote) changes content while the game runs. Read a number of `content/feel` where it is used and keep no copy. What is built from a number of the fight is rebuilt at a restart, as `render/markings` is.
+- The overlay reads the copies that `debug/reading.ts` gives it, never a brain's own state. It is a canvas: a browser test reads it by listening to `fillText`, as `e2e/group.spec.ts` does.
+- `bench=1` takes a `fight=`, and `crowd=8` fills it to 8 figures (`debug/crowd.ts`).
 - lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
 - A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
 - A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame (`heedless`). Whatever follows the ticks listens before `boot.ts` plays a shot.

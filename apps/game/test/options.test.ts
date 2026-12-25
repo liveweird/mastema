@@ -18,6 +18,7 @@ describe('readOptions', () => {
       figures: 'models',
       shot: null,
       bench: false,
+      crowd: null,
     });
   });
 
@@ -36,6 +37,7 @@ describe('readOptions', () => {
       figures: 'models',
       shot: null,
       bench: false,
+      crowd: null,
     });
   });
 
@@ -170,4 +172,21 @@ describe('readOptions', () => {
     // A shot holds still, so there is nothing to measure.
     expect(readOptions('?bench=1&shot=still', shots)).toMatchObject({ bench: false, paused: true });
   });
+
+  it('measures a fight, with figures put in to make so many', () => {
+    expect(readOptions('?bench=1&fight=three-skirmishers&crowd=8')).toMatchObject({
+      bench: true,
+      fight: 'three-skirmishers',
+      room: 'duel',
+      crowd: 8,
+    });
+  });
+
+  // Nobody but the benchmark fills a room.
+  it.each(['?crowd=8', '?bench=1&crowd=0', '?bench=1&crowd=few', '?bench=1&crowd=2.5'])(
+    'puts nobody in for %s',
+    (query) => {
+      expect(readOptions(query).crowd).toBeNull();
+    },
+  );
 });

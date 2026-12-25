@@ -278,7 +278,8 @@ const DOOR_READS = [
   // To let everyone know that it took flight, or that its flight is over.
   "tell(sim, self, ran ? 'rallied' : 'fled', rules.groups.call.reach)",
   'sim.events.push({ kind, character: id, at: { x, y, z } })',
-  // To describe what a brain keeps, and how much it fears.
+  // To describe what a brain keeps, how much it fears and whether it still goes its way.
+  'sim.tick',
   '(sim as RunningSim).views[character]?.fear',
   'ofCharacter((sim as RunningSim).brains, character)',
 ];

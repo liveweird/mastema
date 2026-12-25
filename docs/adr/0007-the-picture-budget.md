@@ -114,6 +114,15 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 
+**A fight of several** is measured with `?fight=ambush&bench=1&seed=1&width=2560&height=1440`, which has 4 figures, and with `?fight=lair&crowd=8` and the same rest, which has 8.
+
+| Figures | Median | 99th percentile |
+|---|---|---|
+| 4 | Not measured yet | Not measured yet |
+| 8 | Not measured yet | Not measured yet |
+
+The Warrior only walks, so they kill him before the 13 s are over: with seed 1 after about 9 s. From then on everyone shows, and they stand or go back to their posts.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.

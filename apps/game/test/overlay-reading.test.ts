@@ -1,20 +1,34 @@
 // What the overlay shows of a fight. The drawing itself is seen in the browser test.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import type { Room } from '@mastema/contracts';
-import { type Command, describeSenses, lightLevelAt, sightRange } from '@mastema/sim';
+import {
+  awareness,
+  type Command,
+  describeBrain,
+  describeSenses,
+  hashSim,
+  lightLevelAt,
+  type Sense,
+  sightRange,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
 import {
   createNoises,
   decisionOf,
+  groupOf,
   LINGER,
   memoryOf,
   phasesOf,
   sightOf,
 } from '../src/debug/reading';
-import { createDuel, type Duel } from '../src/duel';
+import { createDuel, type Duel, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
+import { withBot } from './difficulty/batch';
 
 const practice = entry(ROOMS, 'practice');
 /** The practice room with a goblin that thinks in place of the dummy. */
@@ -27,8 +41,8 @@ const thinking: Room = {
 const WARRIOR = 0;
 const GOBLIN = 1;
 
-function fight(room: Room = practice): Duel {
-  return createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+function fight(room: Room = practice, seed = 1): Duel {
+  return createDuel({ room, seed, world: new FakeWorld(boxesOf(room, PIECES)) });
 }
 
 function run(duel: Duel, ticks: number, ...commands: Command[]): void {
@@ -176,6 +190,191 @@ describe('the phases of an action', () => {
     run(duel, 1, { kind: 'guard', character: WARRIOR, up: true });
 
     expect(phasesOf(duel.sim, WARRIOR)).toMatchObject({ name: 'guard, parry window', parts: [] });
+  });
+});
+
+describe('one in a fight of several', () => {
+  const several = roomOf(entry(FIGHTS, 'three-skirmishers'));
+  const GOBLINS = [1, 2, 3];
+  const toSouth: Command = { kind: 'move', character: WARRIOR, x: 0, z: 1, pace: 'walk' };
+  const toWest: Command = { kind: 'move', character: WARRIOR, x: -1, z: 0, pace: 'walk' };
+
+  /**
+   * The Warrior walks south and then west past three goblins, of whom one calls, until one of them
+   * is as `wanted`. Returns its id.
+   */
+  function untilOne(wanted: (duel: Duel, id: number) => boolean): { duel: Duel; id: number } {
+    const duel = fight(several);
+    duel.play([toSouth]);
+    while (!duel.ending && duel.sim.tick < 1200) {
+      if (duel.sim.tick === 120) duel.play([toWest]);
+      duel.tick();
+      const id = GOBLINS.find((each) => wanted(duel, each));
+      if (id !== undefined) return { duel, id };
+    }
+    throw new Error('None of them ever was');
+  }
+
+  const decided = (duel: Duel, id: number) => {
+    const { decision } = describeBrain(duel.sim, id);
+    if (!decision) throw new Error('A goblin decides');
+    return decision;
+  };
+
+  it('attends to a foe, takes a part for a reason and fears against its courage', () => {
+    const { duel, id } = untilOne((each, goblin) => {
+      const { fear, roleWhy } = decided(each, goblin);
+      return fear > 0 && roleWhy !== '';
+    });
+    const { foe, role, roleWhy, fear, flees } = decided(duel, id);
+    const personality = entry(PERSONALITIES, 'goblin-skirmisher');
+    if (personality.brain !== 'utility') throw new Error('It scores its options');
+
+    expect(foe).toBe(WARRIOR);
+    expect(groupOf(duel.sim, id)).toMatchObject({
+      foe: WARRIOR,
+      role,
+      roleWhy,
+      fear,
+      courage: personality.courage,
+      flees,
+    });
+  });
+
+  it('has no foe before its first tick, and no part before it has noticed anyone', () => {
+    const duel = fight(several);
+    expect(groupOf(duel.sim, GOBLIN)?.foe).toBeNull();
+    run(duel, 1);
+
+    expect(groupOf(duel.sim, GOBLIN)).toMatchObject({
+      role: null,
+      roleWhy: '',
+      waypoints: [],
+      heeds: null,
+    });
+  });
+
+  it('has no part any more once it runs or fights no longer', () => {
+    const { duel, id } = untilOne((each, goblin) => decided(each, goblin).roleWhy !== '');
+    const { mind } = (
+      duel.sim as unknown as { brains: { mind: { stage: string; flees: boolean } }[] }
+    ).brains[id] ?? { mind: undefined };
+    if (!mind) throw new Error('It has a mind');
+    expect(groupOf(duel.sim, id)?.role).not.toBeNull();
+
+    mind.flees = true;
+    expect(groupOf(duel.sim, id)).toMatchObject({ foe: WARRIOR, role: null, roleWhy: '' });
+
+    Object.assign(mind, { flees: false, stage: 'searching' });
+    expect(groupOf(duel.sim, id)).toMatchObject({ foe: WARRIOR, role: null, roleWhy: '' });
+
+    mind.stage = 'unaware';
+    expect(groupOf(duel.sim, id)?.foe).toBeNull();
+  });
+
+  it('has the waypoints of its way ahead of it, on the floor that it stands on', () => {
+    const { duel, id } = untilOne((each, goblin) => decided(each, goblin).waypoints.length > 0);
+    const position = duel.sim.characters[id]?.position as { y: number } | undefined;
+    if (!position) throw new Error('It stands somewhere');
+    // Every floor lies at 0 so far: raised here, so that a height that is made up would show.
+    position.y = 2;
+
+    expect(groupOf(duel.sim, id)?.waypoints).toEqual(
+      decided(duel, id).waypoints.map(({ x, z }) => ({ x, y: 2, z })),
+    );
+  });
+
+  it('heeds a call that it has heard, at the place of the caller and for a time', () => {
+    const { duel, id } = untilOne((each, goblin) => {
+      const known = describeSenses(each.sim, goblin).others[WARRIOR];
+      return known?.sense === 'sign' && known.heeds > each.sim.tick;
+    });
+    const known = describeSenses(duel.sim, id).others[WARRIOR];
+    if (!known) throw new Error('It keeps something of the Warrior');
+
+    expect(groupOf(duel.sim, id)?.heeds).toEqual({
+      place: known.place,
+      left: known.heeds - duel.sim.tick,
+    });
+  });
+
+  // Written into the record itself, as no fight holds each of these for sure.
+  it.each<[string, Sense, number, number | null]>([
+    ['heeds a sign that is a call', 'sign', 100, 100],
+    ['heeds no sign that is no call, as that of a light', 'sign', -1, null],
+    ['heeds no call once it has heard the foe itself', 'hearing', 100, null],
+    ['heeds no call whose time is up', 'sign', 0, null],
+  ])('%s', (_, sense, left, shown) => {
+    const duel = fight(several);
+    run(duel, 10);
+    const known = awareness(duel.sim, GOBLIN, WARRIOR) as { sense: Sense; heeds: number };
+    known.sense = sense;
+    // A record that no call has touched holds 0.
+    known.heeds = left < 0 ? 0 : duel.sim.tick + left;
+
+    expect(groupOf(duel.sim, GOBLIN)?.heeds?.left ?? null).toBe(shown);
+  });
+
+  it('is shown for none that does not fight by its own brain, nor for the dead', () => {
+    const practised = fight();
+    run(practised, 1);
+    expect(groupOf(practised.sim, GOBLIN)).toBeNull();
+    const crowd = fight(several);
+    run(crowd, 1);
+    // The player: a brain keeps a mind for him, but moves him not.
+    expect(groupOf(crowd.sim, WARRIOR)).toBeNull();
+
+    // The bot wins most of its duels: the first that it wins leaves a dead goblin.
+    const room = withBot(entry(ROOMS, 'duel'));
+    const won = (seed: number): Duel | null => {
+      const duel = fight(room, seed);
+      run(duel, 1);
+      expect(groupOf(duel.sim, GOBLIN)).not.toBeNull();
+      while (!duel.ending && duel.sim.tick < 5400) duel.tick();
+      return duel.sim.characters[GOBLIN]?.dead ? duel : null;
+    };
+    let duel: Duel | null = null;
+    for (let seed = 1; !duel && seed <= 10; seed++) duel = won(seed);
+    if (!duel) throw new Error('The bot won none of ten duels');
+
+    expect(groupOf(duel.sim, GOBLIN)).toBeNull();
+  });
+
+  it('is read from copies: writing into what was read changes nothing', () => {
+    const { duel, id } = untilOne((each, goblin) => decided(each, goblin).waypoints.length > 0);
+    const hash = hashSim(duel.sim);
+    const read = groupOf(duel.sim, id);
+    const again = structuredClone(read);
+    for (const point of read?.waypoints ?? []) Object.assign(point, { x: 99, y: 99, z: 99 });
+
+    expect(groupOf(duel.sim, id)).toEqual(again);
+    expect(hashSim(duel.sim)).toBe(hash);
+  });
+
+  // `awareness` and `recall` are of the same door, and give what the simulation writes or what only
+  // a brain may read.
+  it('is read from the copies that the folders of the simulation give out, and nothing else', () => {
+    const taken = ['reading.ts', 'overlay.ts'].flatMap((file) => {
+      const source = readFileSync(resolve(import.meta.dirname, '../src/debug', file), 'utf8');
+      expect(source).not.toMatch(/packages\/sim|@mastema\/sim\//);
+      // What is imported for its type alone takes nothing from a run.
+      return [...source.matchAll(/import \{([^}]*)\} from '@mastema\/sim'/g)].flatMap(
+        ([, names = '']) =>
+          names
+            .split(',')
+            .map((name) => name.trim())
+            .filter((name) => name !== '' && !name.startsWith('type ')),
+      );
+    });
+
+    expect([...new Set(taken)].sort()).toEqual([
+      'describeBrain',
+      'describeCombat',
+      'describeSenses',
+      'guardOf',
+      'lightLevelAt',
+      'sightRange',
+    ]);
   });
 });
 
