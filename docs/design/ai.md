@@ -41,7 +41,7 @@ A brain knows everyone it has noticed, friend and foe: of an ally it neither see
 
 ## Options
 
-It scores nine options. The score is what speaks for the option, from 0 to 1, times its weight in the personality. It then picks at random among those within `randomness` of the best.
+It scores eleven options. The score is what speaks for the option, from 0 to 1, times its weight in the personality. It then picks at random among those within `randomness` of the best.
 
 | Option | What it does | What speaks for it |
 |---|---|---|
@@ -49,11 +49,13 @@ It scores nine options. The score is what speaks for the option, from 0 to 1, ti
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. |
 | `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
 | `attack` | Its quickest skill. | An opening, or a long wait. |
-| `heavyAttack` | Its hardest other skill. | The same, but it risks a long recovery less gladly. |
+| `heavyAttack` | Its hardest other skill. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
 | `block` | Raises its guard. | A blow is coming, and it can pay for the block, or it means to parry and still can. |
 | `dodge` | Dodges. | A blow is coming, more so if it would break the guard. |
+| `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
+| `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
 
 A skill is named by what it is for, so a new enemy needs data only. An attack that starts too far away begins by stepping in.
 
@@ -63,8 +65,11 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 - *While a blow is coming at it*: never.
 - *Into a raised guard*: nearly never. That changes when he has hidden for some 3 s, or when a feint has just drawn the guard out, for then he cannot parry.
 - *When his back is turned*, or his guard faces another way: very good.
+- *When he dresses his wounds* or makes ready, and it lands before he is done: very good.
 - *When he staggers*, the harder blow is the better one, if it still lands in time.
 - *Otherwise* it grows with the time since its last attack. So it does not circle for ever.
+
+**A channel of its own.** It stands still from its windup on, whatever it chooses meanwhile, for a step would break it off. Only a dodge or its guard may end it. It breaks off a bandage when an enemy comes near or a blow is coming, and a blow all round itself when nobody is left in it. While it knows of nobody, or has lost him, it dresses its wounds before it does anything else.
 
 **What failure teaches.** An attack that a guard stops, or that meets nothing, counts as a failure, and a parry counts for three. One that breaks the guard changes nothing. One that gets past it, from the side or from behind, is a hit. The more failures, the more it feints and the less it risks a long recovery. A hit wipes them out, a feint takes one off, and so do 3 s.
 
@@ -131,7 +136,7 @@ Roaming has no place that it makes for, and backing away and circling have none 
 | `keepDistance` | How far away it likes to stand. |
 | `roams` | Whether it looks for an enemy it does not know of, or stands at its post. |
 
-The keys of fighting in a group are in content and nothing reads them yet: the weights of `flee`, `call`, `snuff`, `treat`, `buff` and `fetch`, and `waitsTurn`, `emboldened` and `flanks`. The schema says what each is to mean. So far a skill aimed along a line or at oneself is no option to a brain.
+The keys of fighting in a group are in content and nothing reads them yet: the weights of `flee`, `call`, `snuff` and `fetch`, and `waitsTurn`, `emboldened` and `flanks`. The schema says what each is to mean. So far a skill aimed along a line is no option to a brain. One aimed at oneself is no blow: the view lists it among the `cares`, not among the `moves`.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 

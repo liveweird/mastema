@@ -47,8 +47,11 @@ describe('the bindings', () => {
   it('walk with WASD, run with Shift and sneak with C', () => {
     expect(Object.keys(KEYS).sort()).toEqual([
       'Backquote',
+      'Digit1',
+      'Digit2',
       'IntlBackslash',
       'KeyA',
+      'KeyB',
       'KeyC',
       'KeyD',
       'KeyE',
@@ -65,11 +68,14 @@ describe('the bindings', () => {
     ]);
   });
 
-  it('use the three skills, raise the guard, dodge and fight again', () => {
+  it('use the skills, raise the guard, dodge and fight again', () => {
     expect(KEYS.Space).toEqual({ act: 'dodge' });
     expect(KEYS.Mouse0).toEqual({ act: 'use', skill: 'cleave' });
     expect(KEYS.KeyQ).toEqual({ act: 'use', skill: 'shield-bash' });
     expect(KEYS.KeyE).toEqual({ act: 'use', skill: 'overhead-smash' });
+    expect(KEYS.Digit1).toEqual({ act: 'use', skill: 'whirlwind' });
+    expect(KEYS.Digit2).toEqual({ act: 'use', skill: 'hold-ground' });
+    expect(KEYS.KeyB).toEqual({ act: 'use', skill: 'bandage' });
     expect(KEYS.Mouse2).toEqual({ act: 'guard' });
     expect(KEYS.KeyR).toEqual({ act: 'restart', seed: 'same' });
     expect(KEYS.KeyN).toEqual({ act: 'restart', seed: 'new' });

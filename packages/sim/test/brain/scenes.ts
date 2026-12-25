@@ -13,6 +13,7 @@ import {
   type LightPlacement,
   type Option,
   type Sim,
+  type SimRules,
   step,
 } from '../../src';
 import { type Mind, OPTIONS } from '../../src/brain/mind';
@@ -78,6 +79,7 @@ export interface Setting {
   readonly skills?: readonly Skill[];
   /** Whether the goblin is listed first. */
   readonly goblinFirst?: boolean;
+  readonly rules?: SimRules;
 }
 
 /** Light enough to see across any scene here. */
@@ -94,6 +96,7 @@ export function meeting({
   warrior = {},
   goblin = {},
   goblinFirst = false,
+  rules = RULES,
 }: Setting = {}): { sim: Sim; warrior: number; goblin: number } {
   const him: CharacterSpawn = placed({ stats: WARRIOR, x: 5, facing: 180, ...warrior });
   const it: CharacterSpawn = {
@@ -104,7 +107,7 @@ export function meeting({
     seed,
     world,
     lights,
-    rules: RULES,
+    rules,
     characters: goblinFirst ? [it, him] : [him, it],
   });
   return { sim, warrior: goblinFirst ? 1 : 0, goblin: goblinFirst ? 0 : 1 };

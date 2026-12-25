@@ -119,6 +119,36 @@ export function stepEffects(sim: RunningSim): void {
   }
 }
 
+/** Whether anything lies on a character that a bandage takes away. */
+export function isTreatable(sim: RunningSim, rules: SimRules, character: number): boolean {
+  for (const { effect } of ofCharacter(sim.effects, character)) {
+    if (effectOf(rules.effects, effect).bandage) return true;
+  }
+  return false;
+}
+
+/** Takes away every effect that a bandage treats, and no other. */
+export function treat(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
+  const active = ofCharacter(sim.effects, character.id);
+  let kept = 0;
+  for (const one of active) {
+    if (effectOf(rules.effects, one.effect).bandage) {
+      sim.events.push({
+        kind: 'relieved',
+        character: character.id,
+        effect: one.effect,
+        at: placeOf(character),
+      });
+    } else {
+      active[kept] = one;
+      kept += 1;
+    }
+  }
+  if (kept === active.length) return;
+  active.length = kept;
+  workOutStats(character, active, rules.effects);
+}
+
 /** Takes everything off one who has died, without a word. */
 export function endEffects(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
   const active = ofCharacter(sim.effects, character.id);

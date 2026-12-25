@@ -1,15 +1,16 @@
 // What a character is doing: an attack through its windup, active phase and recovery, what a feint
-// leaves behind, a dodge and a stagger, and when what it asks for begins. docs/design/combat.md says
-// the same in words.
+// leaves behind, a dodge and a stagger, and when what it asks for begins. What a channelled skill does
+// while it works is in channel.ts. docs/design/combat.md says the same in words.
 import type { Skill } from '@mastema/contracts';
 
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
-import { give } from '../effects';
+import { give, isTreatable } from '../effects';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { type Area, areaOf, emptyArea } from './areas';
 import { expire, forget } from './buffer';
+import { createHeld, type Held, hold, stepChannel } from './channel';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
 import { spend } from './energy';
 import {
@@ -25,8 +26,8 @@ import {
 
 export type AttackPhase = Exclude<Phase, 'none'>;
 
-/** Why a skill, or a feint, was not done. */
-export type Refusal = 'unknown' | 'cooldown' | 'energy' | 'target' | 'held';
+/** Why a skill, a feint or a dodge was not done. */
+export type Refusal = 'unknown' | 'cooldown' | 'energy' | 'target' | 'held' | 'supplies' | 'unhurt';
 
 /** What one character's fighting has got to. Plain data, for the hash walks it. */
 export interface Fighter {
@@ -38,9 +39,10 @@ export interface Fighter {
   spentAt: number;
   /**
    * What it is busy with. One who only guards is `free`, and so are the dead: `dead` is on the
-   * character.
+   * character. A channelled skill is an `attack` in its windup and its recovery, and a `channel`
+   * while it works.
    */
-  action: 'free' | 'attack' | 'feint' | 'stagger' | 'dodge';
+  action: 'free' | 'attack' | 'channel' | 'feint' | 'stagger' | 'dodge';
   /** The tick on which the action began. */
   since: number;
   /** The first tick on which the action is over. */
@@ -49,7 +51,10 @@ export interface Fighter {
   commitsAt: number;
   /** For an attack: the first tick on which it can hit. For a dodge: the first on which it moves. */
   activeAt: number;
-  /** For an attack or a dodge: the first tick of its recovery. */
+  /**
+   * For an attack or a dodge: the first tick of its recovery. A channel may still work on that tick,
+   * and moves it when it is broken off.
+   */
   recoversAt: number;
   committed: boolean;
   /** The skill of an attack, or of the one a feint dropped, as its place among the skills; or -1. */
@@ -64,6 +69,9 @@ export interface Fighter {
   readonly readyAt: number[];
   readonly guard: GuardState;
   readonly dodge: DodgeState;
+  readonly held: Held;
+  /** What is left of what it carries and can run out of. */
+  readonly supplies: { arrows: number; bandages: number };
 }
 
 export function createFighter({ stats, skills }: SimCharacter): Fighter {
@@ -86,6 +94,8 @@ export function createFighter({ stats, skills }: SimCharacter): Fighter {
     readyAt: skills.map(() => 0),
     guard: createGuard(),
     dodge: createDodge(),
+    held: createHeld(),
+    supplies: { arrows: stats.supplies.arrows, bandages: stats.supplies.bandages },
   };
 }
 
@@ -98,6 +108,7 @@ export function skillAt({ skills }: SimCharacter, place: number): Skill {
 
 /** Which part of its attack or dodge a fighter is in on this tick. */
 export function phaseOf(fighter: Fighter, tick: number): AttackPhase {
+  if (fighter.action === 'channel') return 'active';
   if (tick < fighter.activeAt) return 'windup';
   return tick < fighter.recoversAt ? 'active' : 'recovery';
 }
@@ -154,6 +165,8 @@ function hindrance(
   const fighter = ofCharacter(sim.combat, character.id);
   const skill = skillAt(character, place);
   if (tick < (fighter.readyAt[place] ?? 0)) return 'cooldown';
+  if (skill.treats && fighter.supplies.bandages <= 0) return 'supplies';
+  if (skill.treats && !isTreatable(sim, rules, character.id)) return 'unhurt';
   if (fighter.energy < skill.energy) return 'energy';
   if (skill.aim.kind === 'target' && targetOf(sim, character, rules) < 0) return 'target';
   return null;
@@ -235,6 +248,7 @@ function use(sim: RunningSim, character: RunningCharacter, rules: SimRules, id: 
   fighter.target = skill.aim.kind === 'target' ? targetOf(sim, character, rules) : -1;
   fighter.area = skill.timing === 'delayed' ? areaOf(character, skill) : null;
   fighter.struck.length = 0;
+  hold(fighter.held, character.intent);
   sim.events.push({
     kind: 'skillStarted',
     character: character.id,
@@ -315,6 +329,15 @@ export function stagger(
     fighter.action === 'dodge' ||
     (fighter.action === 'attack' && tick >= fighter.recoversAt);
   const until = tick + 1 + ticks;
+  if (fighter.action === 'channel') {
+    sim.events.push({
+      kind: 'interrupted',
+      character: character.id,
+      by,
+      skill: skillAt(character, fighter.skill).id,
+      at: placeOf(character),
+    });
+  }
   if (fighter.action !== 'stagger') fighter.since = tick;
   const end = recovering ? Math.max(fighter.until, until) : until;
   // The blows of this tick met the guard as it was: it is down from the next.
@@ -383,6 +406,13 @@ function act(
   stepGuard(guard, fighter.action === 'free', tick, rules);
 }
 
+/** Whether it fights so that it is heard: with a skill that harms, until its recovery. */
+function isLoud(character: RunningCharacter, fighter: Fighter, tick: number): boolean {
+  const striking =
+    fighter.action === 'channel' || (fighter.action === 'attack' && tick < fighter.recoversAt);
+  return striking && skillAt(character, fighter.skill).harm !== 'none';
+}
+
 /** Actions and timers, after the commands and before movement. */
 export function stepActions(sim: RunningSim): void {
   const { rules, tick } = sim;
@@ -395,8 +425,14 @@ export function stepActions(sim: RunningSim): void {
       commit(sim, character, fighter);
     }
     giveOnUse(sim, character, rules, fighter);
+    if (fighter.action === 'attack' || fighter.action === 'channel') {
+      const skill = skillAt(character, fighter.skill);
+      const dodges =
+        character.intent.request === 'dodge' && dodgeHindrance(character, fighter) === null;
+      stepChannel(sim, character, rules, fighter, skill, dodges);
+    }
     act(sim, character, rules, fighter);
-    if (fighter.action === 'attack' && tick < fighter.recoversAt) {
+    if (isLoud(character, fighter, tick)) {
       character.noise = Math.max(character.noise, rules.senses.noise.fighting);
     }
   }
@@ -405,9 +441,12 @@ export function stepActions(sim: RunningSim): void {
 /** What a character is doing, as far as another could see. */
 export interface Action {
   kind: Fighter['action'] | 'guard' | 'dead';
-  /** The part of an attack or of a dodge, whose movement is its active part; `null` otherwise. */
+  /**
+   * The part of an attack or of a dodge, whose movement is its active part; `null` otherwise. All of
+   * a channel is active.
+   */
   phase: AttackPhase | null;
-  /** The skill of an attack or of a feint. */
+  /** The skill of an attack, a channel or a feint. */
   skill: string | null;
 }
 
@@ -422,13 +461,14 @@ export function actionOf(
   const fighter = ofCharacter(running.combat, character);
   const guarding = fighter.action === 'free' && fighter.guard.up;
   out.kind = who.dead ? 'dead' : guarding ? 'guard' : fighter.action;
-  const phased = fighter.action === 'attack' || fighter.action === 'dodge';
+  const phased =
+    fighter.action === 'attack' || fighter.action === 'channel' || fighter.action === 'dodge';
   out.phase = phased ? phaseOf(fighter, running.tick) : null;
   out.skill = fighter.skill < 0 ? null : skillAt(who, fighter.skill).id;
   return out;
 }
 
-/** An attack that is running, for the marking, the weapon and the overlay. */
+/** An attack that is running, a channel among them, for the marking, the weapon and the overlay. */
 export interface Attack {
   readonly skill: string;
   readonly phase: AttackPhase;
@@ -443,6 +483,8 @@ export interface Attack {
     readonly commit: number;
     readonly active: number;
     readonly recovery: number;
+    /** For a channelled skill, how long from one time that it works to the next; or 0. */
+    readonly every: number;
   };
   /** The id of the one a target skill turns to. */
   readonly target: number | null;
@@ -458,7 +500,7 @@ const emptyAttack = (): Attack => ({
   committed: false,
   progress: 0,
   elapsed: 0,
-  ticks: { windup: 0, commit: 0, active: 0, recovery: 0 },
+  ticks: { windup: 0, commit: 0, active: 0, recovery: 0, every: 0 },
   target: null,
   area: emptyArea(),
 });
@@ -471,7 +513,7 @@ export function attackOf(sim: Sim, character: number, out?: Attack): Attack | nu
   const running = sim as RunningSim;
   const who = ofCharacter(running.characters, character);
   const fighter = ofCharacter(running.combat, character);
-  if (fighter.action !== 'attack') return null;
+  if (fighter.action !== 'attack' && fighter.action !== 'channel') return null;
   const skill = skillAt(who, fighter.skill);
   const windup = fighter.activeAt - fighter.since;
   const elapsed = running.tick - fighter.since;
@@ -481,6 +523,7 @@ export function attackOf(sim: Sim, character: number, out?: Attack): Attack | nu
   ticks.commit = fighter.commitsAt - fighter.since;
   ticks.active = fighter.recoversAt - fighter.activeAt;
   ticks.recovery = fighter.until - fighter.recoversAt;
+  ticks.every = skill.channel ? secondsToTicks(skill.channel.every) : 0;
   attack.skill = skill.id;
   attack.phase = phaseOf(fighter, running.tick);
   attack.committed = fighter.committed;

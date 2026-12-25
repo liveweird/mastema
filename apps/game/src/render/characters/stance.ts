@@ -6,7 +6,8 @@ import type { Action } from '@mastema/sim';
 
 /** What a character is doing, as far as its stance goes. Times are in ticks. */
 export interface Posed {
-  kind: Action['kind'];
+  /** A channel is an attack whose active part works time after time. */
+  kind: Exclude<Action['kind'], 'channel'>;
   /** The skill of an attack. */
   skill: string | null;
   /** Since its attack, feint, stagger, guard or dodge began, and how long that still lasts. */
@@ -16,6 +17,8 @@ export interface Posed {
   windup: number;
   active: number;
   recovery: number;
+  /** For a channelled skill, how long from one time that it works to the next; or 0. */
+  every: number;
   /** Since it died. */
   fallen: number;
   /** How far the frame is into the next tick, from 0 to 1; 1 is the last tick itself. */
@@ -427,7 +430,8 @@ function between(
 }
 
 function attackStance(character: Character, doing: Posed, out: Stance): void {
-  const motion = MOTIONS[doing.skill ?? ''] ?? THRUST;
+  const blow = MOTIONS[doing.skill ?? ''];
+  const motion = blow ?? THRUST;
   const { windup, active, recovery } = doing;
   // Between ticks he is drawn between what he was and what he is.
   const at = Math.max(0, doing.elapsed - 1 + doing.part);
@@ -440,13 +444,14 @@ function attackStance(character: Character, doing: Posed, out: Stance): void {
   }
   if (struck <= active) {
     between(character, motion.wound, motion.struck, settle(struck / active), out);
-    out.gleam = clamp(struck);
+    // Only what can hit gleams.
+    out.gleam = blow ? clamp(struck) : 0;
     return;
   }
   const after = struck - active;
   const back = clamp((after / recovery - HELD) / (1 - HELD));
   between(character, motion.struck, REST, smooth(back), out);
-  out.gleam = clamp(1 - after / AFTERGLOW);
+  out.gleam = blow ? clamp(1 - after / AFTERGLOW) : 0;
 }
 
 function guardStance(character: Character, doing: Posed, out: Stance): void {

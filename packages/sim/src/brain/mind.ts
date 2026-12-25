@@ -2,7 +2,7 @@
 // chosen and why, and the answer it has planned. Plain data, for the hash walks it.
 import { cosDegrees } from '../angles';
 import { createRoute, type Route } from './path';
-import type { Awareness, Blow, Move, Other, View } from './view';
+import type { Awareness, Blow, Care, Move, Other, View } from './view';
 import { wayTo } from './view';
 
 /** What a brain can choose while it fights. Each has its weight in the personality. */
@@ -16,6 +16,8 @@ export const OPTIONS = [
   'feint',
   'block',
   'dodge',
+  'treat',
+  'buff',
 ] as const;
 
 export type Option = (typeof OPTIONS)[number];
@@ -199,7 +201,22 @@ export function answeredMove(view: View, mind: Mind): Move | null {
 /** How long it takes from the start of an attack to the start of its part. */
 function before(move: Move, phase: Mind['phase']): number {
   if (phase === 'windup') return 0;
-  return phase === 'active' ? move.windup : move.windup + move.active;
+  return phase === 'active' ? move.opens : move.windup + move.active;
+}
+
+/**
+ * The tick until which the enemy it attends to is busy with himself, as far as it can tell, or 0: he
+ * dresses his wounds or makes ready.
+ */
+export function busyWithHimselfUntil({ foe }: View, { doing, phase, since }: Mind): number {
+  for (const care of foe?.cares ?? []) if (care.id === doing) return since + leftOf(care, phase);
+  return 0;
+}
+
+/** How long a skill on oneself still takes from the start of one of its parts. */
+function leftOf({ windup, active, recovery }: Care, phase: Mind['phase']): number {
+  if (phase === 'recovery') return recovery;
+  return phase === 'active' ? active + recovery : windup + active + recovery;
 }
 
 /** Whether the guard of the enemy it sees, if it is up, covers the side on which it stands. */
@@ -252,9 +269,12 @@ function note(
   mark.doing = action;
   mark.phase = phase;
   const move = moveNamed(foe, action);
-  // One seen from its first tick on is known to the tick when it will strike and end.
+  // One seen from its first tick on is known to the tick when it will strike and end. Only a channel
+  // may be over sooner.
   if (!move) mark.since = seenAt;
-  else if (!sameAttack) mark.since = seenAt - before(move, phase);
+  else if (!sameAttack || (move.channelled && phase === 'recovery')) {
+    mark.since = seenAt - before(move, phase);
+  }
   return true;
 }
 
@@ -312,8 +332,9 @@ function takeInFoe(view: View, mind: Mind, foe: Other): void {
     // that broke did not let it through, but did not stop it either.
     else if (met === 'guard') foil(mind, own.action === 'stagger' ? MOST_FOILED : 1, tick);
   }
-  // That a blow of its own has passed and met nobody it knows at once.
-  if (!mind.swung && tick >= own.recoversAt) {
+  // That a blow of its own has passed and met nobody it knows at once. A channel works on its last
+  // tick too.
+  if (!mind.swung && tick >= own.recoversAt && own.action !== 'channel') {
     mind.swung = true;
     if (own.action === 'attack' && !own.landed) foil(mind, 1, tick);
   }

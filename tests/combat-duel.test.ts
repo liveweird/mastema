@@ -57,20 +57,28 @@ function until(sim: Sim, tick: number, ...commands: Command[]): SimEvent[] {
 }
 
 describe('the phases of each skill, in ticks', () => {
-  // Windup, commitment, active phase and recovery, as docs/milestones/m1.md states them.
+  // Windup, commitment, active phase, recovery and interval, as the milestones state them.
   it.each([
-    ['cleave', WARRIOR, [27, 16, 6, 33]],
-    ['shield-bash', WARRIOR, [15, 9, 3, 27]],
-    ['overhead-smash', WARRIOR, [54, 32, 3, 42]],
-    ['goblin-stab', DUMMY, [24, 14, 3, 21]],
-    ['goblin-lunge', DUMMY, [36, 22, 6, 36]],
-  ] as const)('%s', (skill, character, [windup, commit, active, recovery]) => {
+    ['cleave', WARRIOR, [27, 16, 6, 33, 0]],
+    ['shield-bash', WARRIOR, [15, 9, 3, 27, 0]],
+    ['overhead-smash', WARRIOR, [54, 32, 3, 42, 0]],
+    ['whirlwind', WARRIOR, [30, 18, 96, 36, 24]],
+    ['hold-ground', WARRIOR, [12, 7, 3, 12, 0]],
+    ['goblin-stab', DUMMY, [24, 14, 3, 21, 0]],
+    ['goblin-lunge', DUMMY, [36, 22, 6, 36, 0]],
+  ] as const)('%s', (skill, character, [windup, commit, active, recovery, every]) => {
     const sim = practice();
     until(sim, 1);
 
     until(sim, 2, { kind: 'use', character, skill });
 
-    expect(attackOf(sim, character)?.ticks).toEqual({ windup, commit, active, recovery });
+    expect(attackOf(sim, character)?.ticks).toEqual({
+      windup,
+      commit,
+      active,
+      recovery,
+      every,
+    });
   });
 });
 

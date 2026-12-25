@@ -60,6 +60,25 @@ export function chooseFoe(view: View, mind: Mind, tick: number): Other | null {
   return best;
 }
 
+/** How far away the nearest enemy is that it sees or hears; Infinity when there is none. */
+export function nearestFoe(view: View): number {
+  let nearest = Infinity;
+  for (const { hostile, known } of view.others) {
+    if (hostile && inTouch(known)) nearest = Math.min(nearest, farFrom(view, known));
+  }
+  return Math.sqrt(nearest);
+}
+
+/** How many enemies it sees that a blow all round itself would hit, `reach` metres away at most. */
+export function surrounding(view: View, reach: number): number {
+  let count = 0;
+  for (const { hostile, known, radius } of view.others) {
+    const most = reach + radius;
+    if (hostile && known.seen && farFrom(view, known) <= most * most) count += 1;
+  }
+  return count;
+}
+
 // Scratch, made once so that a tick allocates nothing.
 const area: Area = { kind: 'cone', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 360 };
 

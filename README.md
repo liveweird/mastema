@@ -48,6 +48,9 @@ Two more things to add to the address:
 | Left button | Cleave, a sweep in front |
 | `Q` | Shield Bash: he turns to the enemy by the cursor and stops its attack |
 | `E` | Overhead Smash, on the floor by the cursor |
+| `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
+| `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
+| `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints |
 | `Space` | Dodge the way he walks, or backwards when he stands |
 | `R` | On the end screen: the same fight again |
@@ -59,7 +62,7 @@ A skill lands where its marking on the floor is. The marking fills as the windup
 
 You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
 
-Below are your health and energy, and the three skills, the guard and the dodge, with their keys and why one cannot be used.
+Below are your health and energy, and the skills, the guard and the dodge, with their keys and why one cannot be used.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 

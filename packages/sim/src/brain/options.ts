@@ -3,6 +3,7 @@
 import { cosDegrees } from '../angles';
 import {
   bearingOf,
+  busyWithHimselfUntil,
   dangerOf,
   foesMove,
   guardCovers,
@@ -13,9 +14,9 @@ import {
   threatOf,
   wouldReach,
 } from './mind';
-import { caughtBy, middleOfFoes } from './others';
+import { caughtBy, middleOfFoes, nearestFoe, surrounding } from './others';
 import { clearance } from './steer';
-import type { Move, View } from './view';
+import type { Care, Move, View } from './view';
 
 /** How long it takes for a brain that has not attacked to want nothing more, in ticks. */
 const EAGER_AFTER = 150;
@@ -31,6 +32,10 @@ const STEP_IN = 1.5;
 const RESTED = 0.75;
 /** Beyond the distance it keeps, over how many metres backing away loses its use. */
 const FAR_ENOUGH = 1.5;
+/** So many enemies are a crowd: a blow all round is for them. */
+const CROWD = 2;
+/** How far off the nearest enemy must be for it to see to its wounds, beyond the distance it keeps. */
+const AT_PEACE = 1.5;
 /** An enemy that is turned further away than this has its back to it, in degrees. */
 const BACK_TURNED = 110;
 
@@ -43,20 +48,45 @@ export const withinBackingOff = ({ personality }: View): number =>
 // Scratch, made once so that a tick allocates nothing.
 const middle = { x: 0, z: 0 };
 
-/** Its quickest skill that does not interrupt, its hardest one other than that, and one that interrupts. */
-export function moveFor({ own }: View, option: Option): Move | null {
+/** How near its edge an enemy counts as in a blow all round, in metres: he comes in to strike. */
+const COMES_IN = 0.5;
+
+/** Its channelled blow all round itself, if it is ready and two enemies or more stand where it hits. */
+function whirlFor(view: View): Move | null {
+  const { own, tick } = view;
+  for (const move of own.moves) {
+    if (!move.channelled || own.energy < move.energy) continue;
+    if (tick < (own.readyAt[move.place] ?? 0)) continue;
+    if (surrounding(view, move.reach + COMES_IN) >= CROWD) return move;
+  }
+  return null;
+}
+
+/** Whether what strengthens it is on it now: no blow throws it back. */
+const isSteady = ({ own }: View): boolean =>
+  own.cares.some(({ gives }) => gives.some((effect) => own.bears.includes(effect)));
+
+/**
+ * Its quickest skill that does not interrupt, its hardest one other than that, and one that
+ * interrupts. Among several enemies its hardest is the one that strikes all round.
+ */
+export function moveFor(view: View, option: Option): Move | null {
+  const { own } = view;
   let quickest: Move | null = null;
   let interrupting: Move | null = null;
   for (const move of own.moves) {
+    if (move.channelled) continue;
     if (move.interrupts) interrupting ??= move;
     else if (!quickest || move.windup < quickest.windup) quickest = move;
   }
   if (option === 'interrupt') return interrupting;
   if (option === 'attack' || option === 'feint') return quickest ?? interrupting;
   if (option !== 'heavyAttack') return null;
+  const whirl = whirlFor(view);
+  if (whirl) return whirl;
   let hardest: Move | null = null;
   for (const move of own.moves) {
-    if (move === quickest || move.interrupts) continue;
+    if (move === quickest || move.interrupts || move.channelled) continue;
     if (!hardest || move.damage > hardest.damage) hardest = move;
   }
   return hardest;
@@ -139,6 +169,10 @@ function forAll(view: View, move: Move): void {
 /** How good a moment it is for a skill, whatever the distance. */
 function moment(view: View, mind: Mind, move: Move): void {
   const { tick, known } = view;
+  if (move.channelled && isSteady(view)) {
+    say(0.9, 'nothing can throw it back');
+    return;
+  }
   // A blow of an enemy that its own would not meet: that is no time to strike.
   if (!mind.lapsed && threatOf(view, mind) && view.blow.foe !== view.foe) {
     say(0, 'a blow is coming');
@@ -157,6 +191,8 @@ function moment(view: View, mind: Mind, move: Move): void {
   } else if (known.action === 'guard') {
     if (guardCovers(view)) say(0.05 + 0.6 * guardWorn(view, mind), 'the enemy holds its guard');
     else say(0.95, 'its guard faces another way');
+  } else if (landsAt(view, move) < busyWithHimselfUntil(view, mind)) {
+    say(0.95, 'the enemy is busy with himself');
   } else if (bearing < cosDegrees(BACK_TURNED)) {
     say(0.95, 'the enemy looks away');
   } else if (known.action === 'dodge' && known.phase === 'active') {
@@ -285,6 +321,9 @@ export function blocksUntil({ own, lore, blow }: View, theirs: Move): number {
 const canAnswer = ({ own }: View): boolean =>
   own.action === 'free' || (own.action === 'attack' && !own.committed);
 
+/** Whether it could dodge, had it nothing else to do. */
+const mayDodge = ({ own }: View): boolean => own.canDodge && own.energy >= own.dodgeEnergy;
+
 function block(view: View, mind: Mind, threat: Move | null): void {
   const { own, lore, tick, blow, personality } = view;
   const inTime = threat !== null && tick <= blocksUntil(view, threat);
@@ -292,7 +331,7 @@ function block(view: View, mind: Mind, threat: Move | null): void {
   else if (!canAnswer(view)) say(0, 'it is busy');
   else if (own.action === 'attack' && own.energy < lore.feintEnergy) say(0, 'it lacks the energy');
   // Two that it cannot both block it rather dodges. If it cannot, one blocked is better than none.
-  else if (blow.pinched && own.energy >= own.dodgeEnergy && personality.weights.dodge > 0) {
+  else if (blow.pinched && mayDodge(view) && personality.weights.dodge > 0) {
     say(0, 'blows come from two sides');
   } else if (inTime && canPay(view, threat)) {
     if (blow.pinched) say(0.5, 'it can block one of the two');
@@ -311,10 +350,52 @@ function dodge(view: View, threat: Move | null): void {
   const { own } = view;
   if (!threat) say(0, 'no blow is coming');
   else if (!canAnswer(view)) say(0, 'it is busy');
+  else if (!own.canDodge) say(0, 'it holds its ground');
   else if (own.energy < own.dodgeEnergy) say(0, 'it lacks the energy');
   else if (view.blow.pinched) say(0.85, 'blows come from two sides');
   else if (canPay(view, threat)) say(0.65, 'it can dodge the blow');
   else say(0.85, 'the blow would break its guard');
+}
+
+/** Its skill that dresses wounds, or the one that strengthens it. */
+export function careFor({ own }: View, option: 'treat' | 'buff'): Care | null {
+  for (const care of own.cares) if (care.treats === (option === 'treat')) return care;
+  return null;
+}
+
+/** Whether no enemy that it sees or hears is so near that it could not see to its wounds. */
+export const atPeace = (view: View): boolean =>
+  nearestFoe(view) >= view.personality.keepDistance + AT_PEACE;
+
+/** Whether it has a wound that it can dress. */
+export const canTreat = (view: View): boolean =>
+  view.own.wounds > 0 && view.own.bandages > 0 && careFor(view, 'treat') !== null;
+
+function treat(view: View, threat: Move | null): void {
+  if (view.own.wounds === 0) say(0, 'it has no wound');
+  else if (!canTreat(view)) say(0, 'it has no bandage');
+  else if (threat) say(0, 'a blow is coming');
+  else if (!atPeace(view)) say(0, 'the enemy is too near');
+  else say(0.5 + 0.1 * view.own.wounds, 'nobody is near and it is wounded');
+}
+
+function buff(view: View, threat: Move | null): void {
+  const { own, blow, tick } = view;
+  const care = careFor(view, 'buff');
+  const whirl = whirlFor(view);
+  if (!care) say(0, 'it has no such skill');
+  else if (own.action !== 'free') say(0, 'it is busy');
+  else if (isSteady(view)) say(0, 'it still lasts');
+  else if (own.energy < care.energy) say(0, 'it lacks the energy');
+  else if (tick < (own.readyAt[care.place] ?? 0)) say(0, 'the skill is not ready');
+  else if (whirl && own.energy >= care.energy + whirl.energy) {
+    say(0.8, 'it will stand in the midst of them');
+  } else if (threat) {
+    // A blow that it can neither block nor dodge it takes standing.
+    const inTime = tick + care.windup < blow.since + threat.windup;
+    if (inTime && !canPay(view, threat) && !mayDodge(view)) say(0.7, 'it will take the blow');
+    else say(0, 'a blow is coming');
+  } else say(0, 'no blow is coming');
 }
 
 function consider(view: View, mind: Mind, option: Option, threat: Move | null): void {
@@ -342,6 +423,12 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
     case 'dodge':
       dodge(view, threat);
       break;
+    case 'treat':
+      treat(view, threat);
+      break;
+    case 'buff':
+      buff(view, threat);
+      break;
   }
 }
 
@@ -361,6 +448,7 @@ const ANSWERS: readonly Option[] = [
   'interrupt',
   'block',
   'dodge',
+  'buff',
 ];
 
 /** Scores every option. A threat that it lets pass by a lapse is answered by nothing. */

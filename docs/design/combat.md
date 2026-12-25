@@ -22,6 +22,23 @@ All through the attack the attacker walks no faster than the skill's share of it
 
 **A leap.** A skill with a leap, such as the goblin's Lunge, throws the attacker forward along its facing, an equal part on each active tick. It never passes a wall, and it ends at a body that it goes straight at ([simulation](simulation.md)).
 
+## A channelled skill
+
+Whirlwind and the bandage go on working after their windup. Such a skill **works** at its interval, the first time one interval after the windup, until its active time is over. The end of that time counts.
+
+- It is committed and paid for as any skill, and each time that it works costs its own energy on top. Whirlwind costs 15 and then 8 for each of its 4 strikes.
+- **He stands still** for as long as it works, whatever he holds, and does not turn.
+- **What is new breaks it off:** a wish to walk, a press of the guard, or a dodge that he could make. What he held when he began the skill does not, as long as he goes on holding it. Letting go of a key is no new wish, nor is a turn of 45 degrees or less. A key let go and pressed again is new. One pressed in the windup breaks the skill off as soon as that ends.
+- **Any blow that staggers breaks it**, also one that a committed attack would trade.
+- Too little energy for the next time breaks it, before it works.
+- One who breaks it off himself goes through the recovery of the skill. Then the guard that he still holds comes up. A dodge waits for 12 ticks, as always: so it comes after a bandage, whose recovery is that short, and not after Whirlwind, whose recovery is 36.
+
+**Whirlwind** strikes everyone within 2.1 m, all round, 4 times, 0.4 s apart: each time each of them once. Each time is a blow of its own, to block, parry or dodge.
+
+**The bandage** works once, after 2.5 s, and then takes away every effect that says that a bandage treats it. It gives back no health. It is spent when it works, so one that is broken off is kept, and so is one whose bleeding has stopped by itself meanwhile. The Warrior carries 3.
+
+**Hold Ground** is no channel: it gives its user an effect for 4 s, under which no blow staggers him, so none breaks a Whirlwind. He cannot dodge, and a parry or a broken guard still staggers him.
+
 ## What stops what
 
 | The one who is hit is | An ordinary hit | A hit that interrupts |
@@ -29,6 +46,7 @@ All through the attack the attacker walks no faster than the skill's share of it
 | free, dodging or staggered | staggers | staggers |
 | winding up, not committed | staggers | staggers |
 | winding up, committed, or in the active phase | only hurts | staggers |
+| in a channel that works | staggers | staggers |
 | in recovery, or in a feint's recovery | staggers | staggers |
 
 So two committed fighters trade blows. The one who strikes into a windup stops it, the one who strikes too late takes the blow he did not stop. Death stops everything.
@@ -103,7 +121,7 @@ The target of a target skill is the enemy the attacker sees or hears now that is
 
 ## Hits
 
-On each active tick the skill hits every enemy whose body reaches into the area, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most.
+On each active tick the skill hits every enemy whose body reaches into the area, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most, and a channelled one once each time that it works.
 
 The line runs from the middle of one body to the middle of the other. So a parapet 1 m high stops a blow, and a kerb does not.
 
@@ -123,18 +141,18 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 
 | Effect | What it does | Lasts | Stacks | Given by |
 |---|---|---|---|---|
-| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Stab, Lunge or Hew |
+| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Whirlwind, Stab, Lunge or Hew |
 | Head wound | sight cone × 0.6, sight ranges × 0.7 | until treated | no | Overhead Smash and the brute's Slam |
 | Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a goblin arrow, once arrows fly |
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
 | Poison | 1 health a second | 6 s | no | a goblin arrow, once arrows fly |
-| Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground, once it is the Warrior's |
+| Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | fire, once it burns |
 
 - **The numbers.** A character keeps `base`, what content states, and `stats`, worked out from `base` and its effects each time one begins or ends. All multipliers of one number are multiplied. A stack counts once for them. When the last effect ends, the numbers are exactly `base` again. Every rule reads `stats`, so a head wound narrows the [senses](senses.md) by itself.
 - **Given again**, an effect starts its time anew and adds to its stack, up to its most. The beat of its harm runs on: or one given more often than it harms would never harm.
 - **Harm over time** is taken at the effect's interval, the first one interval after it was first given, times its stack. It goes through `damage()`, no resistance scales it, and it can kill. Once the fight is over it takes no more, so that who has won stands.
-- **Treating** an effect comes with the bandage. Until then a wound stays for the rest of the fight.
+- **Treating** takes effects away: the bandage does, for a bleeding and for every wound. A wound stays until then.
 - The dead have no effects.
 
 ## Energy
@@ -152,6 +170,8 @@ A skill or a dodge is refused, and said to be, for one of these reasons.
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
 | `held` | A dodge, while an effect forbids it. |
+| `supplies` | A bandage, and none is left. |
+| `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
 
 ## What the player sees
 
@@ -174,7 +194,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 ## Noise
 
-An attack until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running.
+A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running. A bandage and Hold Ground make no noise.
 
 ## The training dummy
 

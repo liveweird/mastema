@@ -61,7 +61,7 @@ const doing: Action = { kind: 'free', phase: null, skill: null };
  */
 export function writeDoing(sim: RunningSim, other: number, into: Doing): void {
   const { kind, phase, skill } = actionOf(sim, other, doing);
-  if (kind === 'attack' && skill !== null) into.action = skill;
+  if ((kind === 'attack' || kind === 'channel') && skill !== null) into.action = skill;
   else into.action = kind === 'free' ? 'none' : kind;
   into.phase = phase ?? 'none';
 }
