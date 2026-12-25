@@ -43,6 +43,20 @@ describe('the training dummy', () => {
     expect(health(sim)).toBe(999 - 2 * (12 + 22));
   });
 
+  it('passes over a skill that harms nobody', () => {
+    const shout = { ...STAB, id: 'goblin-shout', harm: 'none' as const };
+    const skills = [shout, ...GOBLIN_SKILLS, shout];
+
+    const used = [120, 240, 360].map((tick) => dummyCommand(tick, 120, 1, skills));
+
+    expect(used).toMatchObject([
+      { skill: 'goblin-stab' },
+      { skill: 'goblin-lunge' },
+      { skill: 'goblin-stab' },
+    ]);
+    expect(dummyCommand(120, 120, 1, [shout])).toBeNull();
+  });
+
   it('gives no command when the caller drives it, nor once it is dead', () => {
     expect(run(room(2, 'player'), 600)).toEqual([]);
 
