@@ -1,14 +1,16 @@
 // The markings on the floor, drawn from `attackOf().area`: the very shape that the hit test reads.
 // The player's own is clear. An enemy's is faint, as bright as the light where it lies, and shows as
-// much as the enemy does.
+// much as the enemy does. An archer's draw has no area: a faint line lies along its aim instead.
 import type { Skill } from '@mastema/contracts';
 import type { SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
+import type { Switches } from '../../debug/picture';
 import type { Duel } from '../../duel';
 import { yawDegrees } from '../characters/layout';
 import { meshOf, unlitMaterial } from '../flat';
 import type { PlayerView } from '../view';
+import { type AimLineView, buildAimLine } from './aim-line-view';
 import { createAttackReader } from './attacks';
 import {
   fillGeometry,
@@ -108,13 +110,16 @@ interface Marked {
   /** By the place of the skill. */
   readonly groups: (Group | null)[];
   readonly materials: Paint;
+  /** The line of its draw, for one that aims a skill along a line. */
+  readonly line: AimLineView | null;
 }
 
-function addMarked(app: pc.AppBase, { skills }: SimCharacter): Marked {
+function addMarked(app: pc.AppBase, character: SimCharacter): Marked {
   const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
   return {
-    groups: skills.map((skill) => addGroup(app, skill, materials)),
+    groups: character.skills.map((skill) => addGroup(app, skill, materials)),
     materials,
+    line: buildAimLine(app, character),
   };
 }
 
@@ -140,6 +145,7 @@ export function buildMarkings(
   app: pc.AppBase,
   duel: Duel,
   view: PlayerView,
+  isOn: Switches['isOn'] = () => true,
 ): (part: number) => void {
   const marked = duel.sim.characters.map((character) => addMarked(app, character));
   const look = createLook();
@@ -158,6 +164,7 @@ export function buildMarkings(
   const draw = (id: number, one: Marked, part: number): number => {
     const { sim } = duel;
     const attack = attackBy(id);
+    one.line?.draw(sim, isOn('aim') ? attack : null, id === view.player, view.share(id, part));
     if (!attack) return -1;
     const { area } = attack;
     const at = view.live(id) ? part : 1;

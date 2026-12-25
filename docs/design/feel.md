@@ -6,10 +6,12 @@ How the game answers what happens, so that the player feels it and, in the dark,
 
 | Event | Hit pause, shake, flash | Sound |
 |---|---|---|
-| skill started | | the call of a goblin skill, `bandage` for the bandage, else `windup` |
-| hit | yes | `hit` |
-| blocked | no flash | `block` |
-| parried | no flash | `parry` |
+| skill started | | the call of a goblin skill, `bandage` for the bandage, `bowDraw` for a shot, else `windup` |
+| hit | yes | `hit`, or `arrowBody` for an arrow |
+| blocked | no flash | `block`, or `arrowShield` for an arrow |
+| parried | no flash | `parry`, or `arrowShield` for an arrow |
+| loosed | | `bowLoose` |
+| struck | | `arrowStone`, whether the arrow broke or not |
 | guard broken | yes | `guardBreak` |
 | died | yes | `death` |
 | dodged | | `dodge` |
@@ -17,7 +19,8 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | refused | | `refused`, for the player only |
 | afflicted | | `wound` for any wound, `holdGround` for Hold Ground, else none |
 | committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
-| loosed, struck, took, called, fled, rallied, kindled, quenched, dropped | | none yet: no rule sends them |
+| took | | none |
+| called, fled, rallied, kindled, quenched, dropped | | none yet: no rule sends them |
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
@@ -38,6 +41,7 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 ## Sound
 
 - **Who hears.** The player hears by the rule of the [senses](senses.md): a noise carries its reach times his hearing. What he does, and what is done to him, he always hears.
+- **A bow and its arrows** make no noise in the simulation, so a goblin does not hear them. The player does hear some: the draw and the loosing of an archer that the Warrior sees, and an arrow in stone at a place that he sees. Else the noise rule holds. In a body or on a shield an arrow is as loud as any blow.
 - **Reach.** A sound of an event carries as far as the noise of the one it happened to on that tick. A footfall carries the noise of its pace. A swing carries the noise of fighting.
 - **Loudness and side.** Full up to `sound.fullWithin`, then in inverse proportion to the distance. It leans to the side of the screen it comes from.
 - **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.

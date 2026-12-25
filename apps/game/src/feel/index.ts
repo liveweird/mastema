@@ -2,11 +2,18 @@
 // who flashes and what is heard. The numbers are in content/feel. Which sound an event makes is
 // here. docs/design/feel.md says the same in words. No engine here.
 import type { Feel, SensesRules } from '@mastema/contracts';
-import { secondsToTicks, type Sim, type SimEvent, type SimEventKind } from '@mastema/sim';
+import {
+  awareness,
+  secondsToTicks,
+  seesPlace,
+  type Sim,
+  type SimEvent,
+  type SimEventKind,
+} from '@mastema/sim';
 
 import type { SoundPlayer } from '../audio/engine';
 import type { SoundName } from '../audio/sounds';
-import { EFFECTS, entry } from '../content';
+import { EFFECTS, entry, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import type { HitPause } from './hit-pause';
 import { placeSound, type Source } from './heard';
@@ -28,6 +35,9 @@ const SWINGS: Readonly<Record<string, SoundName>> = {
   whirlwind: 'whirlwind',
 };
 
+/** Whether a skill looses an arrow: it then sounds of a bow, and its blows of an arrow. */
+const shoots = (skill: string): boolean => entry(SKILLS, skill).ammunition !== null;
+
 /** What an effect that is no wound sounds like as it takes hold. Every wound sounds alike. */
 const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
   'hold-ground': 'holdGround',
@@ -39,13 +49,14 @@ type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
 export const SOUND_OF: {
   readonly [K in SimEventKind]: (event: EventOf<K>) => SoundName | null;
 } = {
-  skillStarted: ({ skill }) => STARTS[skill] ?? 'windup',
+  skillStarted: ({ skill }) => STARTS[skill] ?? (shoots(skill) ? 'bowDraw' : 'windup'),
   // Commitment does not show, so it is not heard either.
   committed: () => null,
   feinted: () => 'feint',
-  hit: () => 'hit',
-  blocked: () => 'block',
-  parried: () => 'parry',
+  // An arrow in a body or on a shield is told by the kinds of a blow, in place of the blow's sound.
+  hit: ({ skill }) => (shoots(skill) ? 'arrowBody' : 'hit'),
+  blocked: ({ skill }) => (shoots(skill) ? 'arrowShield' : 'block'),
+  parried: ({ skill }) => (shoots(skill) ? 'arrowShield' : 'parry'),
   guardBroken: () => 'guardBreak',
   dodged: () => 'dodge',
   // The blow or the parry that staggers is heard already.
@@ -59,10 +70,11 @@ export const SOUND_OF: {
   relieved: () => null,
   hurt: () => null,
   interrupted: () => null,
-  // Each gets its sound with its rule, or with its picture: arrows are not drawn yet either.
-  loosed: () => null,
-  struck: () => null,
+  loosed: () => 'bowLoose',
+  struck: () => 'arrowStone',
+  // A hand that picks a thing up is quiet.
   took: () => null,
+  // Each gets its sound with its rule.
   called: () => null,
   fled: () => null,
   rallied: () => null,
@@ -117,10 +129,29 @@ export function createFeel(options: FeelOptions): FightFeel {
     player.play(name, placed);
   };
 
+  const nameOf = (event: SimEvent): SoundName | null =>
+    (SOUND_OF[event.kind] as (of: SimEvent) => SoundName | null)(event);
+
+  // The simulation gives a draw, a loosing and an arrow on stone no noise, or a standing archer's.
+  // So the player hears one that he sees, which tells him nothing that he does not know, and one
+  // that he does not see only by the noise rule.
+  const seesArcher = (sim: Sim, event: SimEvent): boolean =>
+    listener !== undefined &&
+    (event.kind === 'loosed' || (event.kind === 'skillStarted' && shoots(event.skill))) &&
+    awareness(sim, listener, event.character).seen;
+
   const answer = (sim: Sim, event: SimEvent): void => {
     const { pause: seconds, trauma, flash } = feel.events[event.kind];
     if (seconds > 0) pause.hold(seconds);
     if (trauma > 0) shake.add(trauma, sim.tick);
+    // Stone has no noise of its own: the arrow in it is heard by one who sees the place, or shot it.
+    if (event.kind === 'struck') {
+      const own =
+        listener !== undefined && (event.by === listener || seesPlace(sim, listener, event.at));
+      const name = nameOf(event);
+      if (name) sound(sim, name, { from: event.at, reach: 0, own });
+      return;
+    }
     // What has no character has nobody to flash and no place to be heard from.
     if (!('character' in event)) return;
     const { character } = event;
@@ -128,9 +159,10 @@ export function createFeel(options: FeelOptions): FightFeel {
       const until = sim.tick + secondsToTicks(flash);
       flashUntil[character] = Math.max(until, flashUntil[character] ?? 0);
     }
-    const name = (SOUND_OF[event.kind] as (of: SimEvent) => SoundName | null)(event);
+    const name = nameOf(event);
     if (!name || !('at' in event)) return;
-    const own = character === listener || ('by' in event && event.by === listener);
+    const own =
+      character === listener || ('by' in event && event.by === listener) || seesArcher(sim, event);
     // Only the player is told what he cannot do.
     if (event.kind === 'refused' && !own) return;
     sound(sim, name, { from: event.at, reach: sim.characters[character]?.noise ?? 0, own });

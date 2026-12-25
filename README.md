@@ -58,7 +58,7 @@ Two more things to add to the address:
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
-A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none.
+A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. An archer's is a thin line along its aim while it draws. Its arrows show only where the Warrior sees, in the air, in a wall and on the floor.
 
 You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
 

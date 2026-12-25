@@ -104,7 +104,7 @@ async function flameFrom(page: Page, scene: Scene) {
   const { picture: without } = await draw(',flames');
   const { game, picture } = await draw('');
   const torch = await game.evaluate((hook) => hook.torches()?.[0]);
-  if (!torch) throw new Error('He carries no torch');
+  if (!torch) throw new Error('He never had a torch');
   const [light, hand] = await spotsOf(game, [torch.light, torch.hand ?? torch.light]);
   if (!light || !hand) throw new Error('The torch is not in the picture');
 
@@ -120,7 +120,12 @@ async function flameFrom(page: Page, scene: Scene) {
   const mean = (key: 'x' | 'y') => seen.reduce((all, spot) => all + spot[key], 0) / seen.length;
   const to = (spot: { x: number; y: number }) =>
     Math.hypot((mean('x') - spot.x) * 640, (mean('y') - spot.y) * 360);
-  return { pixels: seen.length, light: to(light), hand: torch.hand && to(hand) };
+  return {
+    pixels: seen.length,
+    carriedBy: torch.carriedBy,
+    light: to(light),
+    hand: torch.hand && to(hand),
+  };
 }
 
 test('draws the flame of a torch at the hand that runs with it', async ({ page }) => {
@@ -135,7 +140,7 @@ test('draws the flame of a torch at the hand that runs with it', async ({ page }
   expect(alive.light).toBeGreaterThan(3);
 });
 
-test('draws the flame of a torch at its light when he has died', async ({ page }) => {
+test('draws the flame of a torch at its light on the floor when he has died', async ({ page }) => {
   const dead = await flameFrom(page, async (hook) => {
     for (;;) {
       const [me, other] = hook.state().characters;
@@ -153,6 +158,7 @@ test('draws the flame of a torch at its light when he has died', async ({ page }
   });
   console.table({ dead });
 
+  expect(dead.carriedBy).toBeNull();
   expect(dead.hand).toBeNull();
   expect(dead.pixels).toBeGreaterThan(5);
   expect(dead.light).toBeLessThan(8);

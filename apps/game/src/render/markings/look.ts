@@ -43,6 +43,10 @@ const ENEMY: Record<'windup' | 'active', Stroke> = {
   active: { colour: [0.75, 0.03, 0.01], fill: 0.95, rim: 0.89, teeth: 0, rimWidth: RIM.thin },
 };
 
+/** The colours of a windup, which the line of a draw takes too. */
+export const OWN_WINDUP: Readonly<Colour> = OWN.windup.colour;
+export const ENEMY_WINDUP: Readonly<Colour> = ENEMY.windup.colour;
+
 export function createLook(): MarkingLook {
   return {
     stage: 'windup',

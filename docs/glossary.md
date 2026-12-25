@@ -112,6 +112,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
 | **To read late** | Of a brain: to learn later than its reaction what it sees in poor light. |
 | **At rest** | Of an arrow: stuck in stone or lying on the floor, so that it can be picked up. |
+| **Line of a draw** | The marking of an archer: a faint line on the floor along its aim while it draws. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
 | **Guard** | What a character raises to take a hit on energy instead of health. |

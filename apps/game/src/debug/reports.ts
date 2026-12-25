@@ -29,11 +29,19 @@ export interface Bench {
 
 /** A torch that a character carries, in metres. */
 export interface CarriedTorch {
-  readonly carriedBy: number;
+  /** `null` once it has left the hand. */
+  readonly carriedBy: number | null;
   /** Where its light shines from. */
   readonly light: Point;
   /** Where the hand of the figure has it, or `null` when no hand that is drawn holds it. */
   readonly hand: Point | null;
+}
+
+/** One arrow of the run, as the picture has it. Its place is where the simulation has its head. */
+export interface ShownArrow {
+  readonly state: 'quiver' | 'flight' | 'stuck' | 'lying' | 'broken';
+  readonly drawn: boolean;
+  readonly position: Point;
 }
 
 /** Each answer is `null` while there is nothing yet to tell. */
@@ -42,8 +50,10 @@ export interface PictureReports {
   readonly shown: () => readonly ShownCharacter[] | null;
   /** The bounds of everything that casts a shadow. */
   readonly casting: () => readonly Box[] | null;
-  /** The torches that are carried, in the order of the lights. */
+  /** The torches that are carried or were, in the order of the lights. */
   readonly torches: () => readonly CarriedTorch[] | null;
+  /** All the arrows of the run, in their order. */
+  readonly arrows: () => readonly ShownArrow[] | null;
   /** The last finished measurement. */
   readonly bench: () => Bench | null;
 }
@@ -52,5 +62,6 @@ export const NOTHING_YET: PictureReports = {
   shown: () => null,
   casting: () => null,
   torches: () => null,
+  arrows: () => null,
   bench: () => null,
 };

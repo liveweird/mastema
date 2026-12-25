@@ -82,6 +82,17 @@ What an effect does to the picture. All of it is read from the fight. Two things
 
 The numbers are `view.lostSight` in `content/feel`. No rule gives poison yet, so only tests see the pale figure and the poisoned bar.
 
+## Arrows
+
+Every arrow of a run exists from the start, so the picture makes one thin shape for each and keeps them (`render/arrow-view.ts`). A restart with another number of arrows makes them anew. `off=arrows` draws none.
+
+- **What is drawn** (`render/arrows.ts`): an arrow in flight, stuck or lying. One in a quiver and a broken one are not.
+- **Only where he sees.** An arrow is drawn when `seesPlace` says that the player's character sees the place where it is drawn. In the dark beyond his sight there is nothing, and nothing fades: it is there or it is not. The dead see all, as of the [limited view](senses.md#what-the-player-is-shown).
+- **Where.** The head stands where the simulation has the arrow and the shaft goes back along its `way`. In flight it moves between two ticks, as the figures do. One that has fallen lies flat.
+- **It is lit like anything else,** and casts no shadow.
+
+**The line of a draw** (`render/markings/aim-line.ts`) is the marking of an archer: a faint strip on the floor along its aim, for as long as it draws, up to where stone stops a level shot. It lies in pieces of a metre, and each piece of an enemy's is as strong as the floor under it is light, so it has no part in the dark. It looks the same before and after commitment. `off=aim` leaves it out.
+
 ## Fire, embers and dust
 
 All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.random` or the frame before, so the same tick is always the same picture. The engine's particles draw from `Math.random` and a clock, so they are not used.

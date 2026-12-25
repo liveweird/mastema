@@ -5,6 +5,7 @@ import {
   type SimEvent,
   type SimEventKind,
   awareness,
+  type Point,
   secondsToTicks,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
@@ -12,9 +13,9 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { SoundName } from '../src/audio/sounds';
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SENSES_RULES } from '../src/content';
+import { CHARACTERS, entry, FEEL, FIGHTS, PIECES, ROOMS, SENSES_RULES } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, type DuelListener } from '../src/duel';
+import { createDuel, type DuelListener, roomOf } from '../src/duel';
 import type { Placed } from '../src/audio/engine';
 import { createFeel, SOUND_OF } from '../src/feel';
 import { SCREEN_UP } from '../src/render/camera';
@@ -230,8 +231,6 @@ describe('the table', () => {
     'relieved',
     'hurt',
     'interrupted',
-    'loosed',
-    'struck',
     'took',
     'called',
     'fled',
@@ -268,6 +267,126 @@ describe('the table', () => {
     );
 
     expect(calls).toEqual(['callStab', 'callLunge']);
+  });
+});
+
+describe('what is heard of a bow and its arrows', () => {
+  const room = roomOf(entry(FIGHTS, 'skirmisher-and-archer'));
+  const ARCHER = 2;
+  /** An event of the goblin's shot, as the archer's. `from` is where it happens. */
+  const shot = (kind: 'skillStarted' | 'loosed', from: Point): SimEvent =>
+    kind === 'loosed'
+      ? { kind, character: ARCHER, skill: 'goblin-shot', arrow: 0, at: from }
+      : { kind, character: ARCHER, skill: 'goblin-shot', at: from };
+  const struck = (from: Point, by = ARCHER): SimEvent => ({
+    kind: 'struck',
+    by,
+    arrow: 0,
+    broke: false,
+    at: from,
+  });
+
+  /**
+   * The archer stands `dx`, `dz` from the Warrior, who faces −x, and the fight runs long enough for
+   * the senses to know whether he sees it.
+   */
+  function facing(dx: number, dz: number) {
+    const spawns = room.spawns.map((spawn, id) =>
+      id === ARCHER ? { ...spawn, position: { x: 7 + dx, y: 0, z: dz } } : spawn,
+    );
+    const made = rig('duel', withoutBrains({ ...room, spawns }));
+    made.run(2);
+    const from = at(made.duel.sim, ARCHER);
+    return { ...made, from, seen: () => awareness(made.duel.sim, WARRIOR, ARCHER).seen };
+  }
+  // In front of him in the open, and behind his back, far off.
+  const inSight = () => facing(-5, 1);
+  const behind = () => facing(1.4, 5.5);
+
+  it.each([
+    ['skillStarted', 'bowDraw'],
+    ['loosed', 'bowLoose'],
+  ] as const)('is the %s of an archer whom he sees: %s', (kind, sound) => {
+    const { from, pretend, names, seen, holds } = inSight();
+    expect(seen()).toBe(true);
+
+    // It makes no noise: an archer who stands and shoots is not heard by his noise.
+    pretend([shot(kind, from)], [0, 0, 0]);
+
+    expect(names()).toEqual([sound]);
+    expect(holds).toEqual([]);
+  });
+
+  it.each(['skillStarted', 'loosed'] as const)(
+    'is nothing of the %s of one whom he neither sees nor could hear',
+    (kind) => {
+      const { from, pretend, names, seen } = behind();
+      expect(seen()).toBe(false);
+
+      pretend([shot(kind, from)], [0, 0, 0]);
+
+      expect(names()).toEqual([]);
+    },
+  );
+
+  it('goes by the noise rule for one whom he does not see but who is loud', () => {
+    const { from, pretend, names } = behind();
+
+    pretend([shot('loosed', from)], [0, 0, NOISE.fighting]);
+
+    expect(names()).toEqual(['bowLoose']);
+  });
+
+  it('is an arrow in stone where he sees the place, and nothing where he does not', () => {
+    const { duel, from, pretend, names } = inSight();
+    const warrior = at(duel.sim, WARRIOR);
+
+    pretend([struck({ x: from.x, y: 1, z: from.z })]);
+    expect(names()).toEqual(['arrowStone']);
+    // Behind his back, beyond what is near.
+    pretend([struck({ x: warrior.x + 1.8, y: 1, z: warrior.z + 6 })]);
+    expect(names()).toEqual(['arrowStone']);
+    // His own would be heard anywhere.
+    pretend([struck({ x: warrior.x + 1.8, y: 1, z: warrior.z + 6 }, WARRIOR)]);
+    expect(names()).toEqual(['arrowStone', 'arrowStone']);
+  });
+
+  /** A blow of the shot, or of a skill, on the Warrior. */
+  const blow = (sim: Sim, kind: 'hit' | 'blocked' | 'parried' | 'guardBroken', skill: string) => {
+    const base = { character: WARRIOR, by: ARCHER, skill, at: at(sim, WARRIOR) };
+    if (kind === 'hit') return { kind, ...base, damage: 12, rear: false } as const;
+    if (kind === 'blocked') return { kind, ...base, energy: 8 } as const;
+    return { kind, ...base } as const;
+  };
+
+  it.each([
+    ['hit', 'arrowBody', 'hit'],
+    ['blocked', 'arrowShield', 'block'],
+    ['parried', 'arrowShield', 'parry'],
+    // A guard that breaks is the greater news, whatever broke it.
+    ['guardBroken', 'guardBreak', 'guardBreak'],
+  ] as const)('answers a %s by an arrow with one sound, %s', (kind, ofArrow, ofSkill) => {
+    const arrow = inSight();
+    arrow.pretend([blow(arrow.duel.sim, kind, 'goblin-shot')]);
+    expect(arrow.names()).toEqual([ofArrow]);
+
+    const skill = inSight();
+    skill.pretend([blow(skill.duel.sim, kind, 'goblin-stab')]);
+    expect(skill.names()).toEqual([ofSkill]);
+  });
+
+  // The whole way in one fight: the draw, the loosing and the stone, each once.
+  it('is heard of one shot from the draw to the stone', () => {
+    // At the near face of a pier, within the 6 m that the Warrior sees in the dark.
+    const { run, played, names } = facing(-4, -1.5);
+    played.length = 0;
+
+    run(130, [
+      { kind: 'aim', character: ARCHER, x: 1, z: -1.5 },
+      { kind: 'use', character: ARCHER, skill: 'goblin-shot' },
+    ]);
+
+    expect(names()).toEqual(['bowDraw', 'bowLoose', 'arrowStone']);
   });
 });
 
