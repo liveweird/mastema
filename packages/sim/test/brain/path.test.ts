@@ -356,6 +356,19 @@ describe('one who walks to what it heard', () => {
     expect(near(scene(CUP))).toBeLessThan(2.5);
   });
 
+  it('lists none once it goes no way, though it keeps the last for a while', () => {
+    const sim = scene(CUP);
+    for (let tick = 0; tick < 2 * EVERY; tick += 1) believing(sim, 1, 0, BEYOND);
+    expect(decisionOf(sim, 1).waypoints.length).toBeGreaterThan(1);
+
+    // It stands where it wants to be, so it asks for no way.
+    const { x, z } = placeOf(sim);
+    for (let tick = 0; tick < 3; tick += 1) believing(sim, 1, 0, { x, z });
+
+    expect(mindOf(sim, 1).route.count).toBeGreaterThan(0);
+    expect(decisionOf(sim, 1).waypoints).toEqual([]);
+  });
+
   it('lists the waypoints that it has yet to pass', () => {
     const sim = scene(CUP);
     for (let tick = 0; tick < 2 * EVERY; tick += 1) believing(sim, 1, 0, BEYOND);

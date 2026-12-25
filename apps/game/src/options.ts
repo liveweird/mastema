@@ -35,6 +35,11 @@ export interface Options {
   readonly shot: Shot | null;
   /** Measure the time of a frame while a walk moves the player. The game then runs. */
   readonly bench: boolean;
+  /**
+   * With `bench=1`: how many figures the benchmark is to have, or `null` for those of the room or the
+   * fight. What it lacks are copies of the others (`debug/crowd.ts`).
+   */
+  readonly crowd: number | null;
 }
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
@@ -45,7 +50,8 @@ const DEFAULT_ROOM = 'duel';
 
 export function readOptions(query: string, shots: Readonly<Record<string, Shot>> = SHOTS): Options {
   const params = new URLSearchParams(query);
-  const pixels = <T>(key: string, fallback: T): number | T => {
+  /** A whole number above 0, else the fallback. */
+  const count = <T>(key: string, fallback: T): number | T => {
     const value = Number(params.get(key));
     return Number.isInteger(value) && value > 0 ? value : fallback;
   };
@@ -62,8 +68,8 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
   // A fight names its room.
   const asked = fight === null ? room : entry(FIGHTS, fight).room;
   return {
-    width: pixels('width', 2560),
-    height: pixels('height', 1440),
+    width: count('width', 2560),
+    height: count('height', 1440),
     paused,
     hud: shot ? shot.hud === true : !paused || params.get('hud') === '1',
     seed: shot?.seed ?? (/^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1),
@@ -71,9 +77,10 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
     fight,
     calibration: params.get('calibration') === '1',
     off: shot?.off ? SWITCHES.filter((one) => off.includes(one) || shot.off?.includes(one)) : off,
-    atlas: pixels('atlas', null),
+    atlas: count('atlas', null),
     figures: params.get('figures') === 'shapes' ? 'shapes' : 'models',
     shot,
     bench,
+    crowd: bench ? count('crowd', null) : null,
   };
 }

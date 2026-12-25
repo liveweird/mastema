@@ -6,6 +6,7 @@ import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
+import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
 import { createReadout } from './debug/readout';
 import { heedless, scripted } from './debug/shots';
@@ -195,8 +196,10 @@ function attachDebugTools(options: DebugToolsOptions): (part: number) => void {
 
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
-  const room: Room =
+  const chosen: Room =
     options.fight === null ? entry(ROOMS, options.room) : roomOf(entry(FIGHTS, options.fight));
+  const room =
+    options.crowd === null ? chosen : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES));
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   // Both are needed before the first tick and the first frame.
   const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(boxesOf(room, PIECES))]);

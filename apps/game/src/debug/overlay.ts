@@ -9,6 +9,7 @@ import {
   createNoises,
   decisionOf,
   type DecisionShown,
+  groupOf,
   LINGER,
   memoryOf,
   type Phases,
@@ -139,6 +140,54 @@ export function createOverlay({ duel, view, aspect }: OverlayOptions): Overlay {
     });
   };
 
+  /** How a character is named where there are several of a kind: its id in content and in the run. */
+  const nameOf = (id: number): string =>
+    `${duel.sim.characters[id]?.stats.id ?? ''} #${String(id)}`;
+
+  /** The number of each living one over its head, by which the lines of text speak of it. */
+  const numbers = (part: number): void => {
+    for (const { id, stats, dead } of duel.sim.characters) {
+      if (dead) continue;
+      const { x, y, z } = duel.poseBetween(id, part, pose);
+      label(`#${String(id)}`, { x, y: y + stats.height + 0.2, z }, SIDES[stats.side]);
+    }
+  };
+
+  /** The way round the walls that one has yet to go: from where it stands through each waypoint. */
+  const way = (id: number, part: number, colour: string): void => {
+    const waypoints = groupOf(duel.sim, id)?.waypoints ?? [];
+    if (waypoints.length === 0) return;
+    path([duel.poseBetween(id, part, pose), ...waypoints], { colour, dash: [8, 4] });
+    for (const point of waypoints) path(arc(point, 0.12, 360), { colour });
+  };
+
+  /**
+   * For each that a brain moves: whom it attends to, its part and why, its fear against its courage,
+   * its way and the call it heeds. Returns where the next line goes.
+   */
+  const group = (x: number, top: number): number => {
+    let y = top;
+    const next = (text: string, colour: string, indent = line): void => {
+      write(text, x + indent, y, colour);
+      y += line * 1.2;
+    };
+    for (const { id, stats } of duel.sim.characters) {
+      const shown = groupOf(duel.sim, id);
+      if (!shown) continue;
+      const { foe, role, roleWhy, fear, courage, flees, waypoints, heeds } = shown;
+      const whom = foe === null ? 'nobody' : nameOf(foe);
+      next(`${nameOf(id)} attends to ${whom}`, SIDES[stats.side], 0);
+      next(role === null ? 'no part' : `${role}: ${roleWhy}`, INK);
+      const fled = flees ? ', flees' : '';
+      next(
+        `fear ${fear.toFixed(2)}, courage ${courage.toFixed(2)}${fled} · waypoints: ${String(waypoints.length)}`,
+        fear > courage ? COMMIT : INK,
+      );
+      if (heeds) next(`heeds a call for ${String(heeds.left)} ticks more`, NOISE);
+    }
+    return y === top ? y : y + line;
+  };
+
   /** The sight cone of one that a brain moves, and where it last noticed its enemies. */
   const senses = (id: number, part: number, colour: string): void => {
     const sight = sightOf(duel.sim, id);
@@ -229,12 +278,13 @@ export function createOverlay({ duel, view, aspect }: OverlayOptions): Overlay {
     const x = line;
     // Below the tick and the frame time, which stand in the corner.
     const first = line * 3.5;
-    let y = first;
+    // What they do together stands first: under all the rest it would be off the canvas.
+    let y = group(x, first);
     for (const { id, stats, control } of duel.sim.characters) {
       const decision = control === 'brain' ? decisionOf(duel.sim, id) : null;
       const stages = memoryOf(duel.sim, id).map(({ stage }) => stage);
       const knows = decision ? ` (its brain: ${decision.stage})` : '';
-      write(`${stats.id}: ${stages.join(', ')}${knows}`, x, y, SIDES[stats.side]);
+      write(`${nameOf(id)}: ${stages.join(', ')}${knows}`, x, y, SIDES[stats.side]);
       y += line * 1.3;
       y += phases(phasesOf(duel.sim, id), x, y);
       if (decision) y += scores(decision, x, y);
@@ -274,8 +324,11 @@ export function createOverlay({ duel, view, aspect }: OverlayOptions): Overlay {
       clear();
       rings();
       for (const { id, stats, control } of duel.sim.characters) {
-        if (control === 'brain') senses(id, part, SIDES[stats.side]);
+        if (control !== 'brain') continue;
+        senses(id, part, SIDES[stats.side]);
+        way(id, part, SIDES[stats.side]);
       }
+      numbers(part);
       tale();
     },
   };

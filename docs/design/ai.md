@@ -223,4 +223,11 @@ The goblin and the costs of the skills were tuned together, with three aims in t
 
 ## Seeing what it thinks
 
-`describeBrain(sim, id)` gives plain data: the stage as it knows it, the option chosen, when and why, every score with its reason, the planned answer, its failures, whether it rests or lets a blow pass by a lapse, and the waypoints that it has yet to pass. The overlay of the debug panel (`Backquote`) draws the scores as bars with the choice and its reason. In the browser console it is all in `__mastema.state()`.
+`describeBrain(sim, id)` gives plain data: the stage as it knows it, the enemy it attends to, its part and why, its fear and whether it flees, the option chosen, when and why, every score with its reason, the planned answer, its failures, whether it rests or lets a blow pass by a lapse, and the waypoints that it has yet to pass. In the browser console it is all in `__mastema.state()`.
+
+The overlay of the debug panel (`Backquote`) draws it. It reads only such copies (`debug/reading.ts`), and a test holds it to that.
+
+- **Over each head** stands the number of the character in the run, by which the text speaks of it.
+- **First in the text,** for each that a brain moves: whom it attends to, its part and why, its fear against its courage (in red when the fear is the greater), how many waypoints it has, and the call that it heeds, with the ticks that are left of it.
+- **Below that,** for each character: what it has noticed, what it does, and for a brain its scores as bars with the choice and its reason. With several fighters the last ones run off the canvas.
+- **On the floor** are its sight, where it last noticed its enemies, the noises it hears, and its way round the walls, dashed, with a ring at each waypoint.
