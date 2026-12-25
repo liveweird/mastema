@@ -75,6 +75,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
+- [new] **A recording of a dungeon that names its seed** and does not carry all its boxes.
 - [new] **A grid for the sweep in large rooms** (ADR 0004 expects the need in M4).
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
@@ -93,6 +94,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Secondary resources**, such as mana.
 - [new] **Weapon-specific skills.**
 - [new] **Skill combos.**
+- [new] **Landing on an enemy** as a blow, from a ledge or a gallery.
+- [new] **Stepping off a low ledge** by walking. In M4 every edge stops a walk.
 - [new] **More classes.**
 
 ## Later: world and enemies
@@ -100,6 +103,9 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **More underground locations.** Mines, dungeons, underground temples of dark forces, with their own architecture.
 - [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
+- [new] **Locks and keys** of different kinds, for the doors that M4 brings.
+- [new] **Doors that can be destroyed.**
+- [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**
 - [new] **Bosses.**
 
@@ -108,5 +114,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Deep, complex inventory system.** Many item types, including weapons.
 - [new] **Loot mechanics.** What drops, from whom and how often. Expect a lot of tweaking.
 - [new] **Consumables.** Potions, elixirs and antidotes.
+- [new] **Healing potions as drops.** Defeated enemies sometimes leave one. Until then nothing gives health back: there is no resting at a brazier and no slow healing out of a fight.
 - [new] **Food system.**
 - [new] **Varied loot and treasure.**
