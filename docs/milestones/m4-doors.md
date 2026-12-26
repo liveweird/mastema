@@ -685,6 +685,20 @@ did. `make fights-update` must have nothing to do.
   Hide: it searches, goes home and leaves the door open. The overlay gives its reasons.
 - **Not here:** no new key in a personality; `average-player.json` is not touched. No option and
   no weight for a door.
+- **As built (2026-12-26):**
+  - As planned, with what follows. `RULES_VERSION` went from 19 to 20. Slice 11 had made `makeFor` into `walkBy`, and `openDoor` is called there. `view.own.eyes` was the height of the eyes already. `createViews` is handed, for each character, its `Surroundings`: its world and its `DoorQuery`. All brain worlds share one near grid.
+  - **A place on this side of a door leads through none.** `before` gives no door when the end of the leg is clear of the door's near face. Without that, the body of an orc brute that walks for a Warrior with his back to the door reaches into the door, and the brute would open it behind him. Of a door and a wall that are met at once, the wall counts.
+  - **Two looks had to give way in `decide.ts`.** Who searches or goes home looked at its place after `goTo`, over the look at the handle. A broad body at a door's face is more than 0.5 m from the handle, so it has to face it: it would have stood there for good. A test holds it with the body of the orc brute.
+  - `Deeds` of the measure count `opened`, so that the recorder can choose. `e2e/fights/doors.json` is the bot with seed 15, 572 ticks. The other kept fights and the twelve catacombs differ in `rulesVersion` only.
+  - **Played headless** in the room `doors`, six seeds each, one and two of each kind, the Warrior on the other side of the shut door:
+    - Standing or walking, he is never noticed. Running, the goblins notice him and the orcs do not: with a hearing of 0.8 a run reaches 9.6 m, less than the muffle. A fight they all hear.
+    - From noticing to the door open: 2.4 s a goblin, 2.6 s the orc warrior, 2.9 s the brute, of which 1 s is `investigateAfter`.
+    - No enemy stood against the door, or waited within 1.5 m of it, for more than 2 s without working it.
+    - Shut in its face again and again, it opens it again every time.
+    - Of two, both are through 0.6 to 0.8 s after it opens. Two brutes do not fit abreast and take 4.7 to 6.1 s.
+    - One that flees opens none. It goes along the wall, to the open doorway or until it rallies.
+    - No archer began a shot at a door that had been shut for half a second. Arrows stick in a door that shuts while the bow is drawn or while they fly.
+  - **Cost:** with the machine at a load of 14, the twelve catacombs gave 328 µs a tick and the twelve door rooms 175 µs.
 
 ### 17a. Doors in the picture (after 15c, alongside 16a and 16b; about 3 h; no version)
 

@@ -1,6 +1,6 @@
 # 11. A door is a box that the package puts into the world itself
 
-Date: 2026-12-26. Status: **accepted** with [the plan of doors and sound](../milestones/m4-doors.md) (defaults 16, 17, 20 and 26). The world with doors is built (slice 15b) and so are the ways of sound (26, slice 16a). What a brain knows of a door (20) is decided and not built.
+Date: 2026-12-26. Status: **accepted** with [the plan of doors and sound](../milestones/m4-doors.md) (defaults 16, 17, 20 and 26). The world with doors is built (slice 15b) and so are the ways of sound (26, slice 16a). So is what a brain knows of a door (20, slice 16b): each brain's world is the walls and the doors as that one believes them, and a `DoorQuery` tells it which of those is on its way.
 
 ## Context
 

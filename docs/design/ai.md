@@ -12,7 +12,7 @@ A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 - the nearest arrow at rest that it sees now, if it has a bow and no arrow. It does not move, so this is no news of anybody;
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
 - the skills and the size of each kind of enemy, which every fighter knows before the fight;
-- the world query, for walls, and the ways round them. Neither holds characters.
+- the world query, for walls, and the ways round them. Neither holds characters. Its world has the [doors](#doors) as it believes them.
 
 It acts through the same commands as the player, and pays the same prices.
 
@@ -163,6 +163,16 @@ Roaming has no place that it makes for, and backing away and circling have none 
 - **Pulled straight.** A waypoint is dropped where a body walks straight from the one before it to the one after it, and arrives at that one's height.
 - **Both ways alike.** A way is worked out from the same end whichever way it is asked, so the way back is the same way.
 - **No way** is 0 waypoints: the goal is walled off, or lies on a ledge without a stair. A body that is already at the end of a way gets one waypoint, where it is. A way of more than 16 gives its first 16.
+
+### Doors
+
+A [door](combat.md#doors) is there for a brain as it [believes](senses.md#doors) it to be. Its world has the walls and the doors that it takes to be shut, so it steers round one, is cornered against one, draws no arrow and dodges not through one. Its ways know of no door: a route leads through every doorway, for a brain can open every door.
+
+- **It opens the door that its way leads through** (`doors.ts`). Wherever it walks for a place, it looks 3 m ahead along the leg that it walks. A door there that it takes to be shut, met before any wall, and with the place beyond it, it opens: it looks at the handle, walks straight at it until its hand gets there, stands and asks, once, and waits the time of the work. There is no option and no weight for it.
+- **Who does.** One who comes to his foe, looks into a noise, answers a call, searches, goes to an arrow or a light, or goes back to his post. One who flees or roams does not: to him the door is a wall.
+- **Several** who come each lay a hand on it, if it is in reach. The first that is done opens it, and the others walk on.
+- **No brain shuts one.** The rules see to it: the hand of a character that a brain commands finds no work at an open door.
+- **It does not cheat.** It learns that a door is shut, or open, by seeing it. Unlike all that it learns of characters, this reaches it on the next tick, with no reaction between.
 
 ## A personality
 

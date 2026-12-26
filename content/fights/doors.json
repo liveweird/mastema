@@ -1,0 +1,40 @@
+{
+  "id": "doors",
+  "room": "doors",
+  "timeOut": 150,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": -3
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": 2,
+        "y": 0,
+        "z": -2
+      },
+      "facing": 0
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -2,
+        "y": 0,
+        "z": -3
+      },
+      "facing": 0
+    }
+  ]
+}

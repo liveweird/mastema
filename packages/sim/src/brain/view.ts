@@ -19,7 +19,7 @@ import { ammunitionOf } from '../projectiles/ammunition';
 import type { RunningAwareness } from '../senses/awareness';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
-import type { IWorldQuery, PathQuery, Point } from '../world-query';
+import type { DoorQuery, IWorldQuery, PathQuery, Point } from '../world-query';
 
 export type { Awareness } from '../senses/awareness';
 
@@ -139,6 +139,8 @@ export interface Lore {
   /** Where a hand gets at, and how long it takes to pick something up, in ticks. */
   readonly hand: CombatRules['hand'];
   readonly pickUp: number;
+  /** How long it takes to open a door, in ticks. */
+  readonly door: number;
   /** How near its enemy another counts as at the fight, in metres. */
   readonly near: number;
   /** For how long it keeps to its part in a fight, in ticks. */
@@ -213,8 +215,10 @@ export interface View {
   seenAt: number;
   readonly personality: UtilityPersonality;
   readonly lore: Lore;
-  /** What stands in the way. It holds no characters. */
+  /** What stands in the way, with the doors as it believes them. It holds no characters. */
   world: IWorldQuery;
+  /** The doors that it believes shut, or `null` in a place without a doorway. */
+  readonly doors: DoorQuery | null;
   /** The ways through it, or `null` where nothing is known of them. */
   paths: PathQuery | null;
   readonly own: Own;
@@ -343,6 +347,7 @@ function loreOf({ combat, groups, senses }: SimRules): Lore {
     clearOfAllies: groups.clearOfAllies,
     hand: combat.hand,
     pickUp: secondsToTicks(combat.hand.pickUp),
+    door: secondsToTicks(combat.door.seconds),
     near: groups.near,
     keepsRole: secondsToTicks(groups.keeps.role),
     fear: { ...groups.fear, fallenWithin: secondsToTicks(groups.fear.fallenWithin) },
@@ -362,6 +367,7 @@ export function createView(
   /** Makes an empty record, for `recall` to fill in. */
   record: () => RunningAwareness,
   paths: PathQuery | null = null,
+  doors: DoorQuery | null = null,
 ): View {
   const { stats, position, facing } = self;
   return {
@@ -370,6 +376,7 @@ export function createView(
     personality,
     lore: loreOf(rules),
     world,
+    doors,
     paths,
     own: {
       ...kindOf(self, rules),

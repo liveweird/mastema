@@ -123,3 +123,18 @@ export interface PathQuery {
   /** Whether a place lies in a fire, or so near to one that no way ends there. */
   burnsAt(place: FloorPlace): boolean;
 }
+
+/**
+ * What a brain asks of the doors that it believes shut. Its `IWorldQuery` has them among the walls,
+ * and nothing that a way leads through.
+ */
+export interface DoorQuery {
+  /**
+   * The door that it believes shut and that a level, straight move from `from` to `to` meets, with no
+   * wall met before it: its place among the doorways, or -1. A move to a place on this side of a door
+   * leads through none.
+   */
+  before(body: Body, from: Point, to: Point): number;
+  /** Writes where a hand works that door for one at `from` with its eyes `eye` above its feet. */
+  handle(door: number, from: Point, eye: number, out: { x: number; y: number; z: number }): void;
+}

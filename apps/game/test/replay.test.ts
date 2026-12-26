@@ -120,7 +120,23 @@ it('one fight in the room of the heights is kept, in which he falls and it goes 
   // No brain goes over an edge: the goblin takes the stair down into the pit.
   expect([...landed]).toEqual([0]);
   expect(lowest).toBeLessThan(-1.5);
-  expect(kept).toHaveLength(duels.length + 4);
+  expect(kept).toHaveLength(duels.length + 5);
+});
+
+// So that the browser replays a door in Jolt.
+it('one fight is kept in which the goblin behind the door opens it', async () => {
+  const doors = kept.find(({ name }) => name === 'doors.json');
+  if (!doors) throw new Error('There is none');
+  const world = await createWorld(doors.file.setup.boxes);
+  const sim = simOf(doors.file.setup, world);
+  const given = new Map(doors.file.commands.map(({ tick, given: orders }) => [tick, orders]));
+  const opened: number[] = [];
+  while (sim.tick < doors.file.ticks) {
+    step(sim, given.get(sim.tick + 1));
+    for (const event of sim.events) if (event.kind === 'opened') opened.push(event.character);
+  }
+  world.destroy();
+  expect(opened).toEqual([2]);
 });
 
 describe.each(kept)('the kept fight $name', ({ file }) => {
@@ -154,7 +170,7 @@ it('refuses a file of another version before it builds a world from it', async (
   // It has no setup, so to build one would throw something else.
   const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
 
-  await expect(replayFile(other)).rejects.toThrow(/version 20 of the rules/);
+  await expect(replayFile(other)).rejects.toThrow(/version 21 of the rules/);
 });
 
 describe('recording the fights again', () => {

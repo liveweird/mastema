@@ -16,6 +16,7 @@ const deeds = (
   took: 0,
   fled: 0,
   landed: 0,
+  opened: 0,
   moments: { guardBroken: 0, hitFromBehind: 0, searched: 0 },
 });
 

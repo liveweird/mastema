@@ -232,6 +232,7 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   // Whether its own hand gets at a place.
   'src/brain/shots.ts': { 'src/combat/reach': ['inHand'] },
   'src/brain/decide.ts': { 'src/combat/reach': ['inHand'] },
+  'src/brain/doors.ts': { 'src/combat/reach': ['inHand'] },
   // Whether two heights are no more than a step apart.
   'src/brain/path.ts': { 'src/footing': ['withinStep'] },
   // The door counts the arrows in a brain's own quiver.
@@ -546,6 +547,31 @@ function doorMakerProblems(path: string, text: string): string[] {
   return problems;
 }
 
+/** The one file that may let a character take a door to be otherwise. */
+const BELIEVER = 'packages/sim/src/senses/doors.ts';
+
+/**
+ * Every use of `believeDoor` outside its definition and its one caller, and every write to what
+ * one takes a door to be outside `doors.ts`.
+ */
+function beliefProblems(path: string, text: string): string[] {
+  if (path === 'packages/sim/src/doors.ts') return [];
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const problems: string[] = [];
+  const visit = (node: ts.Node) => {
+    const names = ts.isIdentifier(node) && node.text === 'believeDoor' && path !== BELIEVER;
+    const writes =
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      /(\.known|\.believed|\btakes)\[[^\]]*\](\[[^\]]*\])?$/.test(node.left.getText(file));
+    if (names || writes)
+      problems.push(`${path}: ${node.parent.getText(file).split('\n', 1)[0] ?? ''}`);
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return problems;
+}
+
 /** The questions of a world. */
 const QUESTIONS = ['lineOfSight', 'sweep', 'ray', 'ground'];
 /** The functions that are handed a world to ask it. */
@@ -599,6 +625,20 @@ describe('the doors', () => {
   it('lets only createSim make a world with doors', () => {
     expect(all.map(({ path }) => path)).toContain(DOOR_MAKER);
     expect(all.flatMap(({ path, text }) => doorMakerProblems(path, text))).toEqual([]);
+  });
+
+  it('lets only senses/doors.ts ask for a belief to change', () => {
+    expect(all.map(({ path }) => path)).toContain(BELIEVER);
+    expect(all.flatMap(({ path, text }) => beliefProblems(path, text))).toEqual([]);
+  });
+
+  it.each([
+    ['a brain that asks', 'packages/sim/src/brain/doors.ts', 'believeDoor(doors, 0, 0);'],
+    ['the hand', 'packages/sim/src/combat/hand.ts', "import { believeDoor } from '../doors';"],
+    ['a write past it', 'packages/sim/src/sim.ts', 'doors.known[0][1] = 0;'],
+    ['a box put in', 'packages/sim/src/senses/doors.ts', 'doors.believed[0][1] = box;'],
+  ])('catches %s', (_what, path, text) => {
+    expect(beliefProblems(path, text)).not.toEqual([]);
   });
 
   it("lets the game ask no world but the simulation's", () => {

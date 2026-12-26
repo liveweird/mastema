@@ -37,6 +37,10 @@ A thrown torch is heard where it lands, for 8 m. One who hears it, and neither s
 
 Everyone knows the lights that burn in their places from the start. Any other lit light is a surprise to whoever has a line to it within its `sight.flame`, on any side: a torch in an enemy's hand or on the floor, or a light that was dark. The senses note the tick and the place, and again once that light has moved by more than 1 m or has gone out and burns again. What one's own side carries or lights is no surprise (`senses/lights.ts`). It is a sign, and the senses keep whether the light is still there, for one who would put it out.
 
+## Doors
+
+Each character takes every door to be as it stood at the start, until it sees otherwise. What it sees is the [handle](combat.md#doors) on its own side, by the rule of [sight](#sight): within 2 m whichever way it faces, further in its cone, with a clear line and, further than it sees in the dark, with light on the handle. Then it takes the door to be as it is, on that tick. To hear a door work tells nothing of it, and the dead learn nothing. Only `senses/doors.ts` says when. What one takes a door to be is state, and hashed with the doors. The brain goes by it ([AI](ai.md#doors)). It is kept for the player's character too, though the picture draws every door as it is.
+
 ## Signs
 
 Three things tell a character of a foe that it does not notice itself (`senses/calls.ts`):
