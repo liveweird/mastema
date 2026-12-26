@@ -51,7 +51,7 @@ export type SimEvent =
   | { readonly kind: 'fell'; readonly character: number; readonly at: Point }
   /**
    * It came down. `damage` is the health that the fall took, and `hard` says that it was deeper than
-   * the safe depth, also for one who is dead and loses nothing.
+   * the safe depth, also where it takes none: from the dead, and once the fight is over.
    */
   | {
       readonly kind: 'landed';

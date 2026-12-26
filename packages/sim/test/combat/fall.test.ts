@@ -23,6 +23,7 @@ import {
   type SweepHit,
   vitalsOf,
 } from '../../src';
+import { stagger } from '../../src/combat/actions';
 import { createRng, type Rng } from '../../src/rng';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
@@ -287,13 +288,47 @@ describe('a fall', () => {
 
   // 1.3 less 0.3 comes to a hair over 1 in binary, and that is no harm.
   it('of 1 m from a floor that is not at 0 costs nothing either', () => {
-    const boxes = [slab(-30, 30, -10, 10, 0.3), slab(-10, 0, -10, 10, 1.3)];
-    const sim = simOf(new FakeWorld(boxes), [at({ x: -1, y: 1.3 })]);
+    // 2.2 less 1.2 is a hair over 1.
+    const boxes = [slab(-30, 30, -10, 10, 1.2), block(-10, 0, -10, 10, 2.2)];
+    const sim = simOf(new FakeWorld(boxes), [at({ x: -1, y: 2.2 })]);
 
     const events = over(sim, 120);
 
     expect(ofKind(events, 'landed')).toMatchObject([{ damage: 0, hard: false }]);
     expect(health(sim)).toBe(100);
+  });
+
+  // 1.1 less 0.7 is a hair over the 0.4 m that 12 ticks take.
+  it('takes no tick more for a hair of rounding', () => {
+    const boxes = [slab(-30, 30, -10, 10, 0.7), block(-10, 0, -10, 10, 1.1)];
+    const sim = simOf(new FakeWorld(boxes), [at({ x: -1, y: 1.1 })]);
+
+    const events = over(sim, 60);
+
+    const [fell] = ofKind(events, 'fell');
+    const [landed] = ofKind(events, 'landed');
+    expect((landed?.tick ?? 0) - (fell?.tick ?? 0)).toBe(12);
+  });
+
+  it('takes no health once the fight is over, as harm over time takes none', () => {
+    const sim = simOf(new FakeWorld(platform(3)), [
+      at({ x: -1, y: 3 }),
+      at({ stats: GOBLIN, x: -8, y: 3 }),
+    ]);
+    const running = sim as RunningSim;
+    const [warrior, goblin] = running.combat;
+    if (!warrior || !goblin) throw new Error('There are two');
+    goblin.health = 0;
+    run(sim, 2);
+    // Less than the fall would take.
+    warrior.health = 10;
+
+    const events = over(sim, 80);
+
+    expect(ofKind(events, 'landed')).toMatchObject([{ damage: 0, hard: true }]);
+    expect(ofKind(events, 'died')).toEqual([]);
+    expect(ofKind(events, 'staggered')).toHaveLength(1);
+    expect(health(sim)).toBe(10);
   });
 
   it('costs the more, the deeper it is', () => {
@@ -541,13 +576,53 @@ describe('a fall', () => {
   });
 });
 
+describe('to an ally who sees it', () => {
+  /** A goblin on a platform, another below who sees him, and the Warrior behind that one. */
+  const seen = () => {
+    const sim = simOf(new FakeWorld(platform(3)), [
+      at({ stats: GOBLIN, x: -1, y: 3 }),
+      at({ stats: GOBLIN, x: 5, facing: 180 }),
+      at({ x: 20 }),
+    ]);
+    run(sim, 30);
+    return sim;
+  };
+
+  it('a fall is no sign of a fight, nor is the stagger of its landing', () => {
+    const sim = seen();
+    const stages = new Set<string>();
+
+    for (let tick = 0; tick < 100; tick += 1) {
+      step(sim, tick === 0 ? [move(0, 1, 0), dodge(0)] : [move(0, 0, 0)]);
+      stages.add(awareness(sim, 1, 2).stage);
+    }
+
+    expect(where(sim).y).toBe(0);
+    expect(health(sim)).toBeGreaterThan(0);
+    expect(stages).toEqual(new Set(['unaware']));
+  });
+
+  it('a blow that staggers him is one, also after he has landed', () => {
+    const sim = seen();
+    over(sim, 100);
+    const running = sim as RunningSim;
+    const [faller] = running.characters;
+    if (!faller || !running.rules) throw new Error('There is a goblin, and rules');
+
+    stagger(running, faller, running.rules, 30, 2);
+    run(sim, 2);
+
+    expect(awareness(sim, 1, 2).stage).toBe('suspicious');
+  });
+});
+
 describe('a landing', () => {
   const deaf = { ...GOBLIN, sight: { ...GOBLIN.sight, lit: 0, dark: 0, around: 0 }, hearing: 1 };
 
   /** What one at this distance behind the place where the Warrior comes down hears of it. */
-  const listened = (far: number) => {
+  const listened = (far: number, left = WARRIOR.health) => {
     const sim = simOf(new FakeWorld(platform(3)), [
-      at({ x: -1, y: 3 }),
+      at({ stats: { ...WARRIOR, health: left }, x: -1, y: 3 }),
       at({ stats: deaf, x: 0.42 + far, control: 'brain', everySeconds: 60 }),
     ]);
     step(sim, OVER);
@@ -562,6 +637,11 @@ describe('a landing', () => {
     expect(near.noise).toBe(RULES.combat.fall.noise);
     expect(near.heard).toBe(true);
     expect(far.heard).toBe(false);
+  });
+
+  it('that kills is heard as far as any deep one', () => {
+    expect(listened(13.9, 30).heard).toBe(true);
+    expect(listened(14.1, 30).heard).toBe(false);
   });
 
   it('that is shallow is as loud as a dodge and no more', () => {
@@ -644,6 +724,150 @@ describe('two bodies and height', () => {
     expect([a?.y, b?.y]).toEqual([0, 0]);
     expect(Math.abs((a?.x ?? 0) - (b?.x ?? 0))).toBeLessThan(2 * WARRIOR.radius);
     expect((one.parted[1]?.z ?? 0) - (one.parted[0]?.z ?? 0)).toBeGreaterThan(5);
+  });
+});
+
+describe('two bodies that a fall brought to overlap', () => {
+  /** A pit of 1.2 m square and 2 m deep: the two cannot stand in it without overlapping. */
+  const wall = (minX: number, maxX: number, minZ: number, maxZ: number): Box => ({
+    centre: { x: (minX + maxX) / 2, y: -1, z: (minZ + maxZ) / 2 },
+    size: { x: maxX - minX, y: 2, z: maxZ - minZ },
+  });
+  const pocket = [
+    slab(-10, 10, -10, 10, -2),
+    wall(-10, 0, -10, 10),
+    wall(1.2, 10, -10, 10),
+    wall(0, 1.2, -10, 0),
+    wall(0, 1.2, 1.2, 10),
+  ];
+  const apart = (sim: Sim): number => {
+    const [a, b] = [where(sim, 0), where(sim, 1)];
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  };
+
+  it('can both still walk in a pocket that has no room for two', () => {
+    // The Warrior stands in one corner, and the goblin comes down in the other.
+    const sim = simOf(new FakeWorld(pocket), [
+      at({ x: 0.785, y: -2, z: 0.785 }),
+      at({ stats: GOBLIN, x: -1, z: 0.32 }),
+    ]);
+    step(sim, [move(1, 1, 0), dodge(1)]);
+    run(sim, 100, move(1, 0, 0));
+    expect(where(sim, 1).y).toBe(-2);
+    expect(apart(sim)).toBeLessThan(WARRIOR.radius + GOBLIN.radius);
+
+    for (const id of [0, 1]) {
+      const reached = Array.from({ length: 16 }, (_, way) => {
+        const before = where(sim, id);
+        const angle = (way * Math.PI) / 8 + 0.1;
+        run(sim, 3, move(id, Math.cos(angle), Math.sin(angle)));
+        run(sim, 1, move(id, 0, 0));
+        return Math.hypot(where(sim, id).x - before.x, where(sim, id).z - before.z);
+      });
+      expect(Math.max(...reached), `character ${String(id)}`).toBeGreaterThan(0.1);
+    }
+  });
+
+  it('stop each other again once they have parted', () => {
+    const sim = simOf(new FakeWorld(platform(3)), [
+      at({ x: -1, y: 3 }),
+      at({ stats: GOBLIN, x: 0.5 }),
+    ]);
+    over(sim, 100);
+    expect(apart(sim)).toBeLessThan(WARRIOR.radius + GOBLIN.radius);
+    run(sim, 60, move(1, 1, 0));
+    run(sim, 1, move(1, 0, 0));
+    expect(apart(sim)).toBeGreaterThan(1);
+
+    run(sim, 120, move(1, -1, 0));
+
+    expect(apart(sim)).toBeCloseTo(WARRIOR.radius + GOBLIN.radius + CLEARANCE, 6);
+  });
+});
+
+describe('two that stand one above the other', () => {
+  /** A floor at 0 and a ledge at 2.8 that ends just past x = 0. */
+  const boxes: Box[] = [
+    slab(-10, 10, -10, 10, 0),
+    { centre: { x: -4.99, y: 2.65, z: 0 }, size: { x: 10.02, y: 0.3, z: 20 } },
+  ];
+  const heights = [0, 2.8];
+  const orders = [
+    [0, 1],
+    [1, 0],
+  ] as const;
+
+  it('are told apart by their height when it matters who felled a third', () => {
+    const felledBy = (order: (typeof orders)[number]) => {
+      const goblins = order.map((one) =>
+        at({ stats: GOBLIN, y: heights[one] ?? 0, skills: [STAB] }),
+      );
+      const sim = simOf(new FakeWorld(boxes), [
+        at({ stats: { ...WARRIOR, health: 1 }, x: 1, facing: 180 }),
+        ...goblins,
+      ]);
+      step(sim, [aim(1, 1, 0), aim(2, 1, 0)]);
+      const events = run(sim, 60, use(1, STAB), use(2, STAB));
+      const [died] = ofKind(events, 'died');
+      return where(sim, died?.by ?? 0).y;
+    };
+
+    expect(felledBy(orders[0])).toBe(felledBy(orders[1]));
+  });
+
+  it('are told apart by their height when both reach for one flame', () => {
+    const lights = [{ source: source(), position: { x: 0.8, y: 0.3, z: 0 } }];
+    const takenBy = (order: (typeof orders)[number]) => {
+      const two = order.map((one) => at({ y: heights[one] ?? 0 }));
+      const sim = simOf(new FakeWorld(boxes), two, { lights });
+      const events = run(
+        sim,
+        60,
+        { kind: 'interact', character: 0 },
+        { kind: 'interact', character: 1 },
+      );
+      const done = ofKind(events, 'quenched');
+      expect(done).toHaveLength(1);
+      return where(sim, done[0]?.character ?? 0).y;
+    };
+
+    expect(takenBy(orders[0])).toBe(takenBy(orders[1]));
+  });
+});
+
+// Those that fall move first, so whoever walks under one of them on that tick finds it where it is.
+describe('one who walks to where another comes down', () => {
+  it.each([
+    ['the faller', 0],
+    ['the walker', 1],
+  ])('is stopped on the tick on which their heights meet, with %s listed first', (_, first) => {
+    let atTheBrim = 0;
+    for (let start = 2; start < 3.6; start += 0.01) {
+      const two = [at({ x: -1, y: 3 }), at({ stats: GOBLIN, x: start })];
+      const sim = simOf(new FakeWorld(platform(3)), first === 0 ? two : two.reverse());
+      const [faller, walker] = first === 0 ? [0, 1] : [1, 0];
+      untilFalling(
+        sim,
+        OVER.map((command) => ({ ...command, character: faller })),
+        faller,
+      );
+      const reach = WARRIOR.radius + GOBLIN.radius + CLEARANCE;
+      const far = () => Math.abs(where(sim, faller).x - where(sim, walker).x);
+      const meet = () => where(sim, faller).y < GOBLIN.height;
+      step(sim, [move(walker, -1, 0), move(faller, 0, 0)]);
+      while (falling(sim, faller)) {
+        const [before, met] = [far(), meet()];
+        step(sim);
+        if (met || !meet()) continue;
+        if (before >= reach - 1e-9 && before < reach + 0.1) atTheBrim += 1;
+        // One who was under him already is free to go on.
+        if (before >= reach - 1e-9 && far() < reach - 1e-9) {
+          expect.fail(`from ${String(start)} he went from ${String(before)} to ${String(far())}`);
+        }
+      }
+    }
+    // Some of the starts put him right there.
+    expect(atTheBrim).toBeGreaterThan(3);
   });
 });
 

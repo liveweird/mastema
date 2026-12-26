@@ -2,6 +2,7 @@
 // sees fight, and a light that it does not expect. Each makes it suspicious at the place of the sign,
 // and never tells it where the foe is. docs/design/senses.md says the same in words.
 import { ofCharacter, type SimCharacter } from '../characters';
+import { isFromAFall } from '../combat/actions';
 import { isNearer } from '../projectiles/ammunition';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -12,9 +13,17 @@ import type { NotedLight } from './lights';
 /** By id; `null` for the observer itself. */
 type Records = readonly (RunningAwareness | null)[];
 
-/** Whether an ally is seen to fight: it uses a skill that harms, or staggers. Unseen it does nothing. */
-function fights({ skills }: SimCharacter, { action }: RunningAwareness): boolean {
-  if (action === 'stagger') return true;
+/**
+ * Whether an ally is seen to fight: it uses a skill that harms, or staggers, though not from a fall.
+ * Unseen it does nothing.
+ */
+function fights(
+  sim: RunningSim,
+  { id, skills }: SimCharacter,
+  { action }: RunningAwareness,
+): boolean {
+  // A fall shows as a stagger, so that a foe can be caught in it.
+  if (action === 'stagger') return !isFromAFall(sim, id);
   // A loop, for a tick allocates nothing.
   for (const { id, harm } of skills) if (id === action) return harm !== 'none';
   return false;
@@ -58,7 +67,7 @@ export function readSigns(
     const known = now[ally.id];
     if (!known || ally.stats.side !== stats.side) continue;
     if (known.heard && called(sim, ally.id)) call = nearer(position, call, known.place);
-    if (fights(ally, known)) fight = nearer(position, fight, known.place);
+    if (fights(sim, ally, known)) fight = nearer(position, fight, known.place);
   }
   let light: Point | null = null;
   if (!call && !fight) {

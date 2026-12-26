@@ -126,6 +126,8 @@ export function placeOf({ position: { x, y, z } }: SimCharacter): Point {
 
 const isAlive = ({ dead }: SimCharacter): boolean => !dead;
 
+const isDead = ({ dead }: SimCharacter): boolean => dead;
+
 /** Whether two sides still have someone alive. */
 export function contested(
   characters: readonly SimCharacter[],
@@ -139,3 +141,10 @@ export function contested(
   }
   return false;
 }
+
+/**
+ * Whether the fight is over: someone has died and nobody is left to fight. From then on what is no
+ * blow takes no health, so that who has won stands.
+ */
+export const isOver = (characters: readonly SimCharacter[]): boolean =>
+  !contested(characters) && characters.some(isDead);

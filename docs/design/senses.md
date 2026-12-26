@@ -34,7 +34,7 @@ Everyone knows the lights that burn in their places from the start. Any other li
 Three things tell a character of a foe that it does not notice itself (`senses/calls.ts`):
 
 1. **A call** of an ally that it hears. A shout or a roar carries 25 m, for foes too: to them it is a noise like any other.
-2. **An ally that it sees fight**: one that uses a skill that harms, or staggers.
+2. **An ally that it sees fight**: one that uses a skill that harms, or staggers. A [fall](combat.md#falls) is no sign of a fight, nor is the stagger of its landing, though it shows as a stagger.
 3. **An unexpected light**, on the tick on which it is noticed.
 
 It then grows suspicious of every living foe that it does not see or hear and is not alerted to or suspicious of by its own senses. Of several signs at once the first in this list counts, and of two alike the nearer. **What it learns is the place of the sign**: where the caller stood, never where the foe is. A call is gone by for 10 s (`call.heeded`) before the search begins, or until the foe is found.
@@ -51,7 +51,7 @@ Each character keeps this about each other:
 - while it sees it, the way it faces and what it is doing: the skill and the part of it, `guard`, `dodge` (moving or recovering), `feint` or `stagger`, and one who falls shows as staggered;
 - the stage of its awareness.
 
-A character who is only heard gives its place and nothing more. The dead notice nothing and are not noticed. But whoever sees a body lie, by the rules above, knows from then on that he has fallen. To the one who sees it the fall is as old as that sight: it is what shakes an ally ([the brain](ai.md)).
+A character who is only heard gives its place and nothing more. The dead notice nothing and are not noticed, save that one who dies of a [fall](combat.md#falls) is heard when the body comes down. But whoever sees a body lie, by the rules above, knows from then on that he has fallen. To the one who sees it the fall is as old as that sight: it is what shakes an ally ([the brain](ai.md)).
 
 ## Stages
 

@@ -13,7 +13,7 @@ import { type Footing, footingAt, landingAt } from './footing';
 import type { RunningSim, SimRules } from './sim';
 import { moreThanStep } from './sweep';
 import { TICKS_PER_SECOND } from './time';
-import { CLEARANCE, type SweepHit } from './world-query';
+import { CLEARANCE, type Point, type SweepHit } from './world-query';
 
 /** The most sweeps of one move. Each after the first slides along what the one before met. */
 const SWEEPS = 3;
@@ -96,7 +96,9 @@ export function hasRoom(sim: RunningSim, character: RunningCharacter): boolean {
 
 /**
  * Lowers `hit` to the moment, as a share of the move, at which the body reaches another. It stops
- * only a move that goes nearer, so that two that touch can always part.
+ * only a move that goes nearer, so that two that touch can always part. Two whose middles are already
+ * nearer than their bodies are wide came to overlap by a fall, and neither stops the other until they
+ * are apart: else a small pit could hold both for good.
  */
 function meetBody(
   mover: RunningCharacter,
@@ -107,6 +109,8 @@ function meetBody(
 ): boolean {
   const x = mover.position.x - other.position.x;
   const z = mover.position.z - other.position.z;
+  const width = mover.stats.radius + other.stats.radius;
+  if (x * x + z * z < width * width) return stopped;
   const radius = reach(mover, other);
   const lengthSquared = moveX * moveX + moveZ * moveZ;
   const approach = -(x * moveX + z * moveZ);
@@ -211,6 +215,12 @@ function slide(
   return null;
 }
 
+/** Whether what is under the middle of one who hangs, or else the bottom of the room, is a fall. */
+function isBesideAFall(sim: RunningSim, position: Point): boolean {
+  const under = sim.world.ground(0, position);
+  return moreThanStep(position.y, under === -Infinity ? sim.bottom : under);
+}
+
 /** What came of a try to move: it was `made`, or an `edge` or the want of `room` forbade it. */
 type Try = 'made' | 'edge' | 'room';
 
@@ -245,9 +255,10 @@ function tryMove(
     if (!sim.world.sweep(sweptShape(character), position, position, hit)) return 'made';
     refused = 'room';
   } else {
-    // A dodge and a leap carry over a rim. Over a drop they come here only where there is nothing to
-    // fall to, and then the edge stops them: no body leaves the world.
-    if (thrown && footing === 'hang') return 'made';
+    // A dodge and a leap carry over a rim that has something to fall to beside it. Where a floor just
+    // ends with nothing lower, and over a drop, which `slide` leaves only where there is nothing to
+    // fall to, the edge stops them as it does a walk: no body leaves the world.
+    if (thrown && footing === 'hang' && isBesideAFall(sim, position)) return 'made';
     began.x = x;
     began.z = z;
     // One who already hangs, or is over nothing at all, may go on as far from the ground as that.

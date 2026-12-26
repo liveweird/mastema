@@ -443,24 +443,24 @@ describe('a character at an edge', () => {
   });
 
   // With nothing below it there is nowhere to fall to (`fall.test.ts` has the ledges that there are).
-  it('dodges no further than its disc is held where there is nothing to fall to', () => {
+  it('dodges no further than it, as it walks no further, where there is nothing to fall to', () => {
     const sim = simOf([spawn(WARRIOR, 0, 0)], ledge);
 
     run(sim, 30, move(1, 0), dodge(0));
 
-    expect(place(sim).x).toBeGreaterThan(2);
-    expect(place(sim).x).toBeLessThanOrEqual(2 + WARRIOR.radius + CLEARANCE + 1e-9);
+    expect(place(sim).x).toBeGreaterThan(2 - 0.17);
+    expect(place(sim).x).toBeLessThanOrEqual(2 + 1e-9);
     expect(height(sim)).toBe(0);
   });
 
-  it('leaps no further than its disc is held where there is nothing to fall to', () => {
+  it('leaps no further than it either', () => {
     const sim = fight([placed({ stats: GOBLIN })], new FakeWorld([slab(-10, 1, -10, 10, 0)]));
 
     run(sim, 78, use(0, LUNGE));
 
     // A sixth of 2 m on each of the ticks of the leap.
     expect(place(sim).x).toBeGreaterThan(1 - 2 / 6);
-    expect(place(sim).x).toBeLessThanOrEqual(1 + GOBLIN.radius + CLEARANCE + 1e-9);
+    expect(place(sim).x).toBeLessThanOrEqual(1 + 1e-9);
     expect(height(sim)).toBe(0);
   });
 

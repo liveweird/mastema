@@ -192,6 +192,20 @@ describe('the table', () => {
     expect(names()).toEqual(['landing']);
   });
 
+  it.each([
+    ['a hard one', true, [0.1]],
+    ['a shallow one not at all', false, []],
+  ])('holds still for %s where content gives a landing a pause', (_, hard, held) => {
+    const numbers = structuredClone(NUMBERS);
+    numbers.events.landed.pause = 0.1;
+    const { duel, holds, pretend } = rig('practice', entry(ROOMS, 'practice'), numbers);
+    const { landed } = eventsOf(duel.sim);
+
+    pretend([{ ...landed, hard, damage: hard ? 30 : 0 } as SimEvent]);
+
+    expect(holds).toEqual(held);
+  });
+
   it('answers a shallow landing with a footfall and nothing else', () => {
     const { duel, feel, holds, pretend, offset, names } = rig('practice');
     const { landed } = eventsOf(duel.sim);

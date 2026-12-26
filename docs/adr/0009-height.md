@@ -74,7 +74,7 @@ Now, held by `packages/sim/test/ground.test.ts`:
 Held by `packages/sim/test/{footing,movement}.test.ts` and `apps/game/test/content-invariants.test.ts`:
 
 - **No body ends a tick in a box,** on random stacks, some of them over the head.
-- **No move ends with the middle over a drop,** on random terraces.
+- **No walk ends with the middle over a drop,** on random terraces. A dodge and a leap may, on a rim.
 - **Every stair of a room can be climbed** by every body, and a stair of 25 cm on 30 cm by none.
 - **Every pit of `heights` has a way out,** and each room is stood on at the heights that the test lists and no other.
 - **What can be climbed can be walked down:** a step of exactly 0.3 m is one at every height (`moreThanStep` of `sweep.ts`, the one comparison with `STEP`).
@@ -83,7 +83,7 @@ Held by `packages/sim/test/combat/fall.test.ts`:
 
 - **A body is in no box on any tick of a fall,** and lands on the highest thing under its disc, on random pits and edges.
 - **After every landing the body can move away,** at random radii and angles.
-- **Nobody dodges across a pit** that its body fits into.
+- **Nobody dodges across a pit** that is 1 cm or more wider than its swept body (the body and 1 cm on each side). The way is looked at every 1 cm, so a narrower pit is often crossed.
 
 ## For the slices that build the rest
 

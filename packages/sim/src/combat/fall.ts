@@ -2,7 +2,7 @@
 // (ADR 0009, decision 10). Here a fall begins and ends; the movement moves the body.
 // docs/design/combat.md says the same in words.
 import { letFall } from '../carried';
-import { ofCharacter, placeOf, type RunningCharacter } from '../characters';
+import { isOver, ofCharacter, placeOf, type RunningCharacter } from '../characters';
 import type { RunningSim, SimRules } from '../sim';
 import { TOUCH } from '../sweep';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
@@ -15,9 +15,11 @@ export interface FallState {
   from: number;
   /** The height of what it comes down on. */
   onto: number;
+  /** Whether the stagger that it is in, when it is in one, is that of a landing. */
+  landing: boolean;
 }
 
-export const createFall = (): FallState => ({ from: 0, onto: 0 });
+export const createFall = (): FallState => ({ from: 0, onto: 0, landing: false });
 
 /**
  * How far below the height that it fell from one is after so many ticks, in metres. Worked out anew
@@ -60,16 +62,17 @@ export function heightOfFall(
 }
 
 /**
- * Ends the fall of one who has come down. Deeper than the safe depth it costs health, staggers and is
- * heard further. One who died in the air lets go of its torch here.
+ * Ends the fall of one who has come down. Deeper than the safe depth it costs health, unless the fight
+ * is over, staggers and is heard further. One who died in the air lets go of its torch here.
  */
 export function land(sim: RunningSim, character: RunningCharacter, rules: SimRules): void {
   const fighter = ofCharacter(sim.combat, character.id);
   const { safe, damagePerMetre, stagger: seconds, noise } = rules.combat.fall;
   const depth = fighter.fall.from - fighter.fall.onto;
-  // Rounding makes no harm: 1.3 less 0.3 is a hair over 1.
+  // Rounding makes no harm: 2.2 less 1.2 is a hair over 1.
   const hard = depth > safe + TOUCH;
-  const taken = damage(fighter, hard ? (depth - safe) * damagePerMetre : 0, null);
+  const harms = hard && !isOver(sim.characters);
+  const taken = damage(fighter, harms ? (depth - safe) * damagePerMetre : 0, null);
   release(fighter);
   character.noise = Math.max(character.noise, hard ? noise : rules.senses.noise.running);
   sim.events.push({

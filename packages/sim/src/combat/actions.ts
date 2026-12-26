@@ -356,6 +356,8 @@ export function stagger(
 ): void {
   const fighter = ofCharacter(sim.combat, character.id);
   if (ticks <= 0 || fighter.action === 'fall') return;
+  // Nobody does a landing. A blow that comes on top of one is a fight again.
+  fighter.fall.landing = by === null;
   const { tick } = sim;
   const recovering =
     fighter.action === 'stagger' ||
@@ -543,6 +545,12 @@ export function actionOf(
   out.phase = phased ? phaseOf(fighter, running.tick) : null;
   out.skill = fighter.skill < 0 ? null : skillAt(who, fighter.skill).id;
   return out;
+}
+
+/** Whether what keeps a character busy is a fall: it is in the air, or staggered by its landing. */
+export function isFromAFall(sim: Sim, character: number): boolean {
+  const { action, fall } = ofCharacter((sim as RunningSim).combat, character);
+  return action === 'fall' || (action === 'stagger' && fall.landing);
 }
 
 /** An attack that is running, a channel among them, for the marking, the weapon and the overlay. */

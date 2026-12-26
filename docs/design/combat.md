@@ -87,14 +87,14 @@ It can start when the character is free, when it guards, and in an uncommitted w
 
 ## Falls
 
-A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit, unless its body is wider than the pit.
+A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit that is 1 cm or more wider than its swept body, which is its width and 1 cm on each side. A narrower one is often crossed, for the way is looked at every 1 cm. Where there is nothing lower to come down on, a dodge stops at the edge as a walk does.
 
 - **Straight down.** It is `gravity × t² / 2` below where it began, at 20 m/s², and the tick on which it lands is known from the start: 3 m take 33 ticks. The dodge or the blow that carried it is over, and with a dodge its ticks without harm. What was paid stays paid.
 - **In the air** it cannot turn, walk, guard, use a skill, dodge or work with its hand. A wish to do so waits as [any does](#asking-too-early). A torch stays in the hand, and one to be let go is let go after the landing. It can be hit. A hit on it counts as one on a staggered character, so it is critical, but it does not stagger. Blows know nothing of height until slice 9 of [M4](../milestones/m4.md).
-- **Landing** is on the highest thing under the disc, or with nothing there on the lowest top of the room (`sim.bottom`). A fall of more than 1 m takes 15 health for each metre beyond, through `damage()`, by nobody: no guard, side or resistance has a say. It staggers for 24 ticks, whatever the poise, and is heard 14 m. A shallower one takes nothing, does not stagger and is as loud as a dodge.
-- **Death.** A fall can take the last health: `died` by nobody, and no stagger. One who dies in the air falls on, and lets go of its torch where it lands.
+- **Landing** is on the highest thing under the disc, or with nothing there on the lowest top of the room (`sim.bottom`). A fall of more than 1 m takes 15 health for each metre beyond, through `damage()`, by nobody: no guard, side or resistance has a say. Once the fight is over it takes none, as harm over time takes none. It staggers for 24 ticks, whatever the poise, and is heard 14 m. A shallower one takes nothing, does not stagger and is as loud as a dodge.
+- **Death.** A fall can take the last health: `died` by nobody, and no stagger. One who dies in the air falls on, and lets go of its torch where it lands. A body that comes down is heard, also by those who did not see it, though the dead are otherwise not noticed.
 
-The numbers are `fall` in `content/combat/rules.json`. The events are `fell` and `landed`. A fall hurts also once the fight is over.
+The numbers are `fall` in `content/combat/rules.json`. The events are `fell` and `landed`.
 
 ## Feint
 
@@ -145,7 +145,7 @@ A hit is **critical** when its target could not have guarded it: from the rear, 
 
 Whoever is hit and lives is alerted at once and knows where the blow came from (see [senses](senses.md)). One who is seen shows which skill it uses and which part of it, a feint or a stagger. Commitment does not show.
 
-**All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit counts: a tie goes to the defender. Two who strike each other on one tick both land. Who is listed first makes no difference: the blows on one target are dealt in the order of where their attackers stand, by x and then z, and that says which of two blows took the last health or broke the guard. Health is taken by `damage()` alone (`combat/damage.ts`) and never goes below 0. Whoever is left with none dies when the dead are counted, after the hits and the effects.
+**All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit counts: a tie goes to the defender. Two who strike each other on one tick both land. Who is listed first makes no difference: the blows on one target are dealt in the order of where their attackers stand, by x, then z, then height, and that says which of two blows took the last health or broke the guard. Health is taken by `damage()` alone (`combat/damage.ts`) and never goes below 0. Whoever is left with none dies when the dead are counted, after the hits and the effects.
 
 The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss.
 
