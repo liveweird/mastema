@@ -1,7 +1,8 @@
 // A template from its description (rooms.mjs): the floor, the walls, the corners, the plugs, the
-// doorways and the slabs follow from its footprint and its sockets, and for a stair the landing, the
-// flights and the walls that step with them (docs/milestones/m4-rooms.md, sections 3.1 to 3.4). A
-// description may add boxes of its own, a dais, and name the modules of its walls that differ.
+// doorways and the slabs follow from its footprint and its sockets, and for a stair the landing,
+// the flights and the walls that step with them (docs/milestones/m4-rooms.md, sections 3.1 to 3.4).
+// A description may add boxes of its own, a dais, and, where it is no stair, name the modules of
+// its walls that differ.
 
 import { stairOf } from './stair.mjs';
 import { cornersOf, MODULE, moduleAt, modulesOf, round, SIDES, standing } from './walls.mjs';
@@ -10,25 +11,27 @@ import { cornersOf, MODULE, moduleAt, modulesOf, round, SIDES, standing } from '
 const OVER = 0.05;
 const DEPTH = 0.3;
 /**
- * The box of a doorway: as wide as a module, which leaves it overlapping the walls beside its opening
- * of 1.9 m by 5 cm, and as high as a wall of a storey, its foot with it. It stands in the outer face
- * of the wall, its middle `inside` the border, for it has to reach into the areas of both rooms.
+ * The box of a doorway: as wide as a module, which leaves it overlapping the walls beside its
+ * opening of 1.9 m by 5 cm, and as high as a wall of a storey, its foot with it. It stands in the
+ * outer face of the wall, its middle `inside` the border, for it has to reach into the areas of
+ * both rooms.
  */
 const DOORWAY = { width: 2, height: 2.95, thick: 0.3, inside: 0.1 };
 /** A slab of the floor is 2 m square. */
 const SLAB = 2;
 const SLABS = ['floor-slab-a', 'floor-slab-b', 'floor-slab-a', 'floor-slab-c', 'floor-slab-a'];
 /**
- * The height of the flame of a brazier over the floor that it stands on, whose bowl shades the floor around it: up to 1.1 m each way.
- * And that of a torch on a wall, which hangs before its face.
+ * The height of the flame of a brazier over the floor that it stands on, whose bowl shades the
+ * floor around it: up to 1.1 m each way. And that of a torch on a wall, which hangs before its
+ * face.
  */
 const BRAZIER = 1.7;
 const TORCH = 1.9;
 const FROM_WALL = 0.35;
 /**
- * How far a slab on a box of a room's own lies over the box's top, which is drawn: in one plane with
- * it the two would flicker. A slab's flags dip by 12 mm. And how far the slabs reach past the box
- * towards the camera: past a flush edge the box's lit top would show as a bright line.
+ * How far a slab on a box of a room's own lies over the box's top, which is drawn: in one plane
+ * with it the two would flicker. A slab's flags dip by 12 mm. And how far the slabs reach past the
+ * box towards the camera: past a flush edge the box's lit top would show as a bright line.
  */
 const ON_A_BOX = 0.015;
 const LIP = 0.03;
@@ -49,7 +52,7 @@ const KNOWN = {
   torches: ['side', 'at'],
 };
 
-/** A word that is misspelt would otherwise leave out what it was meant to say. */
+/** A word that is misspelt, or that a stair does not take, would otherwise say nothing. */
 function refuseUnknown(description) {
   const lists = ['sockets', 'boxes', 'braziers', 'torches'].flatMap((list) =>
     (description[list] ?? []).map((each) => [list, each]),
@@ -59,6 +62,10 @@ function refuseUnknown(description) {
     if (unknown.length > 0) {
       throw new Error(`${String(description.id)} has an unknown ${unknown.join()} in its ${name}`);
     }
+  }
+  // The walls of a stair step with its treads: no module of them is another piece.
+  if (description.stair && description.modules) {
+    throw new Error(`${String(description.id)} is a stair, which takes no modules`);
   }
 }
 

@@ -24,12 +24,6 @@ const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
 
 const SEEDS = 1000;
-/** The templates of section 4 of docs/milestones/m4-rooms.md that are built. */
-const BUILT = [
-  ...['crypt-entrance', 'crypt-hall', 'crypt-chamber', 'crypt-side', 'crypt-exit'],
-  ...['ossuary', 'nave', 'chapel', 'collapse', 'vault'],
-  ...['crypt-crossing', 'corridor-x', 'corridor-z', 'crypt-stair-x', 'crypt-stair-z'],
-];
 const started = Date.now();
 const dungeons: readonly Dungeon[] = Array.from({ length: SEEDS }, (_, seed) =>
   generate(seed, KIND, templates),
@@ -202,7 +196,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('268ac1f9ce2eebcf');
+    ).toBe('5da4037442539382');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -350,18 +344,13 @@ describe('the dungeons of the catacombs', () => {
     expect(broken).toEqual([]);
   });
 
-  it.each(BUILT)('use the template %s in some of them', (id) => {
-    expect(uses(id)).toBeGreaterThan(0);
-  });
-
   it('do not all look alike', () => {
     const shapes = plans.map(({ templates: placed }) => JSON.stringify(placed));
-    const used = new Set(plans.flatMap(({ templates: placed }) => placed.map((p) => p.template)));
     const values = (pick: (plan: DungeonPlan) => number): number[] =>
       [...new Set(plans.map(pick))].sort((a, b) => a - b);
 
     expect(new Set(shapes).size).toBe(SEEDS);
-    expect(used.size).toBe(templates.length);
+    expect(templates.map(({ id }) => id).filter((id) => uses(id) === 0)).toEqual([]);
     expect(values((plan) => count(plan, 'stair'))).toEqual([1, 2, 3]);
     expect(values((plan) => count(plan, 'side'))).toEqual([2, 3]);
     expect(values(loops)).toEqual([1, 2]);

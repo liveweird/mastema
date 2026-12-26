@@ -71,7 +71,10 @@ const PARAPETS: Readonly<Record<string, TemplateSocket['side']>> = {
   'crypt-stair-z': '+x',
 };
 const PARAPET = LOW + 5 * 0.125;
-/** The heights at which a body can stand where a template has more than its floor, in metres. */
+/**
+ * The heights at which a body can stand in the templates that are asked for theirs, in metres.
+ * `crypt-hall` and `nave` have a heap of `rubble-a` too, and are stood on at 0.198 as `collapse` is.
+ */
 const STOOD: Readonly<Record<string, readonly number[]>> = {
   // The floor, and the dais of 75 cm with its six treads.
   chapel: Array.from({ length: 7 }, (_, tread) => tread * 0.125),
@@ -86,6 +89,9 @@ const LARGEST = { radius: Math.max(...RADII), height: Math.max(...HEIGHTS) };
 
 const templates = Object.values(TEMPLATES);
 const stairs = templates.filter(({ kind }) => kind === 'stair');
+
+/** The tallest body of the game. */
+const TALLEST = Object.values(CHARACTERS).reduce((a, b) => (b.height > a.height ? b : a));
 
 const top = ({ centre, size }: RoomBox): number => centre.y + size.y / 2;
 const bottom = ({ centre, size }: RoomBox): number => centre.y - size.y / 2;
@@ -542,6 +548,16 @@ function unwalkable(levels: readonly { height: number; run: number }[]): string[
   });
 }
 
+/** Where the floor of a storey that lies over `rise` more of them would begin, from below. */
+const underside = (rise: number): number => (rise + 1) * storey + DEEPEST;
+
+/** How high the head of the tallest body comes, wherever it walks in a template. */
+function headOf(template: Template): number {
+  const world = new FakeWorld(solid(template));
+  const from = template.sockets.map((socket) => inside(template, socket));
+  return Math.max(...walkedFrom(world, TALLEST, from).map(({ y }) => y)) + TALLEST.height;
+}
+
 describe.each(templates)('the template $id', (template) => {
   const { sockets, marks, rise } = template;
   const length = extent(template);
@@ -785,12 +801,17 @@ describe.each(templates)('the template $id', (template) => {
     expect(heightOfCorner(template), 'the corner').toBeLessThanOrEqual(LOW + ROUNDING);
   });
 
+  it('keeps the head of the tallest body under a floor that could lie over it', () => {
+    expect(headOf(template)).toBeLessThan(underside(rise));
+  });
+
   it('has the marks of its kind and roles', () => {
     const count = (mark: string): number => marks.filter((each) => each.mark === mark).length;
     const { kind, roles } = template;
 
     expect(roles.length > 0).toBe(kind === 'room');
-    expect(rise).toBe(kind === 'stair' ? 1 : 0);
+    // A second storey is for a stair, or for a room that is too high for one.
+    expect(rise).toBe(kind === 'stair' || headOf(template) >= underside(0) ? 1 : 0);
     if (kind === 'room') expect(count('middle')).toBe(1);
     expect(count('start')).toBe(roles.includes('entrance') ? 1 : 0);
     expect(count('exit')).toBe(roles.includes('exit') ? 1 : 0);

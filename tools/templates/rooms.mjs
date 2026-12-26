@@ -197,15 +197,18 @@ export const TEMPLATES = [
     cells: [3, 3],
     sockets: [socket('+x', 1), socket('-z', 2), socket('+z', 2)],
     // A dais at the far end, its stair towards the doorway across the room: a tomb against its wall
-    // and the fire before it, where the whole floor around it is the dais's. Past the rim, the bowl
-    // would shade the lower floor at 1.5 m.
+    // and the fire right before it, where the whole floor around it is the dais's. Nobody fits
+    // between them: a tall body stands off from one who has a bowl before him, which stops its blows
+    // while its eyes see over it. The room takes two storeys, for an orc brute on the dais reaches to
+    // 2.85 m, and a floor of the next storey would begin at 2.7 m.
+    rise: 1,
     boxes: [{ from: [0.9, 4], to: [5.9, 7.97], top: 0.75, stone: 'wall' }],
     things: [
       ['stair-flight-1', 6.8, 6],
       ['tomb', 1.55, 6, 0, 0.75],
       ['ledger-b', 9, 6, 90],
     ],
-    braziers: [{ x: 4.1, y: 0.75, z: 6, lit: true }],
+    braziers: [{ x: 2.75, y: 0.75, z: 6, lit: true }],
     marks: [
       ['middle', 9, 6],
       ['post', 3, 4.6, 0.75],
@@ -219,10 +222,11 @@ export const TEMPLATES = [
     roles: ['hall'],
     cells: [3, 2],
     sockets: [socket('-x', 1), socket('+x', 0), socket('-z', 0), socket('+z', 2)],
-    // Every straight way from one doorway to another meets something. All of it is low enough for an
-    // arrow to clear. The heaps of `rubble-a` are walked over.
+    // Every straight way from one doorway to another meets something, low enough for an arrow to
+    // clear, but for the top of the pier stump at 1.2 m, which stops a goblin's. The heaps of
+    // `rubble-a` are walked over.
     things: [
-      ['pier-fallen', 6, 4, 90],
+      ['pier-fallen', 6, 3.75, 90],
       ['pier-fallen', 10, 4.7],
       ['pier-stump', 3.4, 6.35, 90],
       ['rubble-b', 4.6, 1.85],

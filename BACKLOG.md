@@ -22,6 +22,7 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Wounds with consequences.** They slow you down, impair vision, poison you and so on.
 - [new] **Two resources: health and energy.**
 - [new] **Realistic ammunition.** Arrows and bolts are counted and run out. Some can be recovered, some break, and enemy archers run out too.
+- [new] **A brain strikes at what stops the blow.** It takes an enemy that it sees and that is within reach for one that it can hit, but a blow needs a clear line between the middles of the two bodies (`inSight`, `combat/hits.ts`), and its eyes look over a fire's bowl that stands on that line. Where it cannot get round, it stays and swings. To see it: in the chapel of commit `edf0476`, the Warrior stands at (3, 0.75, 6) facing +x, behind the brazier at (4.1, 0.75, 6), and an orc brute starts on the floor at (9.5, 2.5) or one of four other places: in 49 of 100 runs of a minute he is never hit. `tests/dais.test.ts` holds the chapel free of it; other rooms are not asked.
 
 ## Classes (0.1)
 

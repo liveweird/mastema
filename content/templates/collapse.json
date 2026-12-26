@@ -84,7 +84,7 @@
     { "piece": "storey-low-b", "position": { "x": 4, "y": 0, "z": 7.55 }, "turn": 0 },
     { "piece": "storey-low-a", "position": { "x": 6, "y": 0, "z": 7.55 }, "turn": 180 },
     { "piece": "storey-low-b", "position": { "x": 8, "y": 0, "z": 7.55 }, "turn": 0 },
-    { "piece": "pier-fallen", "position": { "x": 6, "y": 0, "z": 4 }, "turn": 90 },
+    { "piece": "pier-fallen", "position": { "x": 6, "y": 0, "z": 3.75 }, "turn": 90 },
     { "piece": "pier-fallen", "position": { "x": 10, "y": 0, "z": 4.7 }, "turn": 0 },
     { "piece": "pier-stump", "position": { "x": 3.4, "y": 0, "z": 6.35 }, "turn": 90 },
     { "piece": "rubble-b", "position": { "x": 4.6, "y": 0, "z": 1.85 }, "turn": 0 },
