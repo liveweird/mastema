@@ -416,8 +416,8 @@ describe('the shots of the dungeon', () => {
 
   it('show him before the shut door of an ossuary', () => {
     const { duel } = play(entry(SHOTS, 'dungeon-door'));
-    const { room, plan } = dungeonOf(26);
-    const door = room.doorways.findIndex(({ centre }) => centre.x === -23.9 && centre.z === 26);
+    const { room, plan } = dungeonOf(12);
+    const door = room.doorways.findIndex(({ centre }) => centre.x === -25.9 && centre.z === 16);
     const behind = room.doorways[door]?.between.map((i) => plan.templates[i]?.template);
 
     expect(behind).toContain('ossuary');
@@ -425,13 +425,19 @@ describe('the shots of the dungeon', () => {
     expect(doorOf(duel.sim, door)?.shut).toBe(true);
   });
 
-  it.each(['chapel', 'nave'])('show him in the %s', (name) => {
-    const { duel, characters } = play(entry(SHOTS, `dungeon-${name}`));
+  it.each([
+    ['chapel', 'chapel', 47],
+    ['nave', 'nave', 1],
+    ['under-gallery', 'gallery-hall', 1],
+    ['rim', 'charnel-pit', 1],
+    ['pit', 'charnel-pit', 1],
+  ])('take their %s shot in the %s', (shot, name, seed) => {
+    const { duel, characters } = play(entry(SHOTS, `dungeon-${shot}`));
     const [warrior] = duel.sim.characters;
     if (!warrior) throw new Error('The dungeon has the Warrior');
-    const { room, plan } = dungeonOf(1);
+    const { room, plan } = dungeonOf(seed);
     const area = room.areas[plan.templates.findIndex(({ template }) => template === name)];
-    if (!area) throw new Error(`The dungeon of seed 1 has a ${name}`);
+    if (!area) throw new Error(`The dungeon of seed ${String(seed)} has no ${name}`);
 
     const { x, z } = warrior.position;
     expect(Math.abs(x - area.centre.x)).toBeLessThan(area.size.x / 2);
@@ -445,7 +451,7 @@ describe('the shots of the dungeon', () => {
     if (!warrior) throw new Error('The dungeon has the Warrior');
 
     const { x, y, z } = warrior.position;
-    expect(Math.hypot(x - 18, z - 32)).toBeLessThan(0.1);
+    expect(Math.hypot(x - 28, z + 10)).toBeLessThan(0.1);
     // Between the storeys at 0 m and at 3 m.
     expect(y).toBeGreaterThan(0.5);
     expect(y).toBeLessThan(2.5);

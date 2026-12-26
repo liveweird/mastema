@@ -403,6 +403,8 @@ Break rule 2a once and see its test fail.
 
 **Could go wrong.** The rim of the pit hides him: `floor-edge` has `fades`, so rule 1 takes it. A slit under a gallery is not seen by `slitsOf`, which takes the highest top over a place: add the rule for each height.
 
+Built. What differs from the plan is under "As built" of step 19 in [m4.md](m4.md).
+
 ## 6. Starting numbers
 
 | Number                                     | Value                                | Home                                     |

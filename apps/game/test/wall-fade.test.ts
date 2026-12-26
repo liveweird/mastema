@@ -26,7 +26,7 @@ const NUMBERS = entry(FEEL, 'standard').view.wallFade;
 /** How much of a piece is gone once it has faded. */
 const LOST = 1 - NUMBERS.opacity;
 /** The middle of the body of a Warrior who stands at the middle of the room. */
-const HIM = { x: 0, y: 0.9, z: 0, radius: 0.4 };
+const HIM = { x: 0, y: 0.9, z: 0, radius: 0.4, feet: 0 };
 const { eye: EYE } = cameraAround({ x: 0, y: 0, z: 0 });
 
 /** A pier of 1 by 1 by 3 m on the floor. */
@@ -92,12 +92,53 @@ describe('what hides somebody', () => {
   });
 });
 
+describe('floor', () => {
+  /** A slab before him, whose top is at this height. */
+  const slab = (top: number): Box => ({
+    centre: { x: 0, y: top - 0.05, z: 1 },
+    size: { x: 2, y: 0.1, z: 2 },
+  });
+  /** As short as a goblin, whose middle is within the margin of the floor. */
+  const short = { x: 0, y: 0.6, z: 0, radius: 0.3, feet: 0 };
+
+  it('hides nobody at or below his feet, however near the line to him it lies', () => {
+    expect(hides(slab(0), EYE, short, NUMBERS.margin)).toBe(false);
+    expect(hides(slab(-0.5), EYE, short, NUMBERS.margin)).toBe(false);
+  });
+
+  it('hides him once it is well over his feet, as the floor round a pit does', () => {
+    expect(hides(slab(0.5), EYE, short, NUMBERS.margin)).toBe(true);
+  });
+});
+
 /** A thing that notes what it is drawn at. */
 function thing(...boxes: Box[]) {
   const drawn: number[] = [];
   const fadeable: Fadeable = { boxes, setOpacity: (share) => void drawn.push(share) };
   return { fadeable, drawn, last: () => drawn.at(-1) ?? 1 };
 }
+
+describe('the floor under the player', () => {
+  /** A slab of a rim, and a goblin in the pit beside it whom it hides. */
+  const slab: Box = { centre: { x: 0, y: -0.05, z: 1 }, size: { x: 2, y: 0.1, z: 2 } };
+  const below = { x: 0, y: -2.4, z: -0.5, radius: 0.3, feet: -3 };
+  const shareWith = (people: readonly Someone[]): number => {
+    const { fadeable, last } = thing(slab);
+    const fade = createWallFade([fadeable], NUMBERS);
+    for (let tick = 0; tick < 12; tick++) fade.step(EYE, people, people.length);
+    fade.draw(1);
+    return last();
+  };
+
+  it('stays for one whom it hides below, and that beside him does not', () => {
+    expect(shareWith([{ ...HIM, z: 1 }, below])).toBe(1);
+    expect(shareWith([{ ...HIM, z: 4 }, below])).toBeCloseTo(NUMBERS.opacity, 9);
+  });
+
+  it('stays for the player alone: that under an enemy above him fades', () => {
+    expect(shareWith([below, { ...HIM, z: 1 }])).toBeCloseTo(NUMBERS.opacity, 9);
+  });
+});
 
 describe('a piece that hides him', () => {
   it('goes to what is left of it over the time of the content, and comes back as fast', () => {
@@ -280,7 +321,7 @@ describe('a door', () => {
     const view = createDoorView(app, duel, doors.doorways, leaves, entry(FEEL, 'standard').door);
     const fade = createWallFade(view.walls, NUMBERS);
     const stand = (x: number): number | undefined => {
-      const him = { x, y: 0.9, z: -3, radius: 0.4 };
+      const him = { x, y: 0.9, z: -3, radius: 0.4, feet: 0 };
       const { eye } = cameraAround(him);
       for (let tick = 0; tick < 20; tick++) fade.step(eye, [him], 1);
       fade.draw(1);

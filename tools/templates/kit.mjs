@@ -2,10 +2,23 @@
 // doorways and the slabs follow from its footprint and its sockets, and for a stair the landing,
 // the flights and the walls that step with them (docs/milestones/m4-rooms.md, sections 3.1 to 3.4).
 // A description may add boxes of its own, a dais, and, where it is no stair, name the modules of
-// its walls that differ.
+// its walls that differ. A room of two storeys may state a floor on storey 1 (decks.mjs) and the
+// stairs up to it.
 
-import { stairOf } from './stair.mjs';
-import { cornersOf, MODULE, moduleAt, modulesOf, round, SIDES, standing } from './walls.mjs';
+import { deckBoxes, deckEdges, deckRects, onRects, pitWalls } from './decks.mjs';
+import { dressed } from './edges.mjs';
+import { climbsOf, stairOf } from './stair.mjs';
+import {
+  cornersOf,
+  fullModuleAt,
+  MODULE,
+  PROUD,
+  moduleAt,
+  modulesOf,
+  round,
+  SIDES,
+  standing,
+} from './walls.mjs';
 
 /** How far the boxes reach past the footprint, and how deep the floor is. */
 const OVER = 0.05;
@@ -35,6 +48,12 @@ const FROM_WALL = 0.35;
  */
 const ON_A_BOX = 0.015;
 const LIP = 0.03;
+/**
+ * How far under the floor of storey 1 its slabs lie, for the highest tread of a stair reaches under
+ * them. And how much further under one that is moved off the grid and overlaps its neighbour.
+ */
+const SUNK = 0.005;
+const UNDER_NEXT = 0.015;
 /** How far in from the border the face of a full wall lies. */
 const FACE = MODULE + 0.5;
 
@@ -45,17 +64,21 @@ const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
     ...['boxes', 'modules', 'things', 'braziers', 'torches', 'open', 'marks'],
+    ...['galleries', 'pit', 'climbs'],
   ],
   sockets: ['side', 'cell', 'storey'],
-  boxes: ['from', 'to', 'top', 'stone'],
+  boxes: ['from', 'to', 'top', 'stone', 'faced'],
+  galleries: ['from', 'to'],
+  pit: ['from', 'to'],
+  climbs: ['top'],
   braziers: ['x', 'y', 'z', 'lit'],
   torches: ['side', 'at'],
 };
 
 /** A word that is misspelt, or that a stair does not take, would otherwise say nothing. */
 function refuseUnknown(description) {
-  const lists = ['sockets', 'boxes', 'braziers', 'torches'].flatMap((list) =>
-    (description[list] ?? []).map((each) => [list, each]),
+  const lists = ['sockets', 'boxes', 'braziers', 'torches', 'galleries', 'pit', 'climbs'].flatMap(
+    (list) => [description[list] ?? []].flat().map((each) => [list, each]),
   );
   for (const [name, said] of [['description', description], ...lists]) {
     const unknown = Object.keys(said).filter((key) => !KNOWN[name].includes(key));
@@ -91,6 +114,28 @@ function slabsOf({ width, depth }, placesAt, open) {
   return slabs;
 }
 
+/**
+ * Where the slab of a square lies on the floor of these rectangles, at the height `y`, if it lies on
+ * them at all. One that lies on them by half is moved off the grid to end with them, and lies a
+ * little under its neighbour, which it overlaps.
+ */
+function squareOn(rects, x, z, y) {
+  const quarter = SLAB / 4;
+  const on = [-1, 1].flatMap((i) =>
+    [-1, 1].map((j) => [i, j, onRects(rects, x + i * quarter, z + j * quarter)]),
+  );
+  const held = on.filter(([, , is]) => is);
+  if (held.length === 0) return undefined;
+  if (held.length === on.length) return { x, y, z };
+  /** Which way the floor lies from the square along an axis: -1, 1 or both ways. */
+  const way = (axis) => Math.sign(held.reduce((sum, each) => sum + each[axis], 0));
+  return {
+    x: x + (way(0) * SLAB) / 2,
+    y: round(y - UNDER_NEXT),
+    z: z + (way(1) * SLAB) / 2,
+  };
+}
+
 /** A box of a room's own: from the floor's foot up to its top, over a rectangle of the plan. */
 function ownBox({ from: [x0, z0], to: [x1, z1], top, stone }) {
   return {
@@ -117,15 +162,18 @@ function slabOn(boxes, x, z) {
   };
 }
 
+/** Which module of a side a plug takes, on which storey. */
+const plugKey = (side, along, storey) => `${side} ${String(along)} ${String(storey)}`;
+
 /**
- * The walls of a room's sides but for its plugs, a module of another piece where the description
- * names one: on a full wall alone, for a piece with a face has to look into the room.
+ * The walls of a room's sides on storey 0 but for its plugs, a module of another piece where the
+ * description names one: on a full wall alone, for a piece with a face has to look into the room.
  */
 function wallsOf(size, plugs, modules) {
   const differs = new Map(modules.map(([side, at, piece]) => [`${side} ${at}`, piece]));
   const walls = Object.keys(SIDES).flatMap((side) =>
     modulesOf(side, size)
-      .filter((s) => !plugs.has(`${side} ${s}`))
+      .filter((s) => !plugs.has(plugKey(side, s, 0)))
       .map((s) => {
         const module = moduleAt(side, s, size);
         const piece = SIDES[side].full ? differs.get(`${side} ${s}`) : undefined;
@@ -136,6 +184,71 @@ function wallsOf(size, plugs, modules) {
   );
   if (differs.size > 0) throw new Error(`No full wall stands at ${[...differs.keys()].join()}`);
   return walls;
+}
+
+/**
+ * Under the floor round a pit, the walls of storey 0 are seen from outside alone, on the sides
+ * towards the camera: full ones there, which close the solid up to that floor.
+ */
+function underPit(size, pit) {
+  if (!pit) return undefined;
+  const walls = ['+x', '+z'].flatMap((side) =>
+    modulesOf(side, size).map((s) => fullModuleAt(side, s, size, 0)),
+  );
+  const corners = cornersOf(size).map(({ piece }) => ({ ...piece, piece: 'storey-corner' }));
+  // The corner where x and z are least is seen from nowhere.
+  return [...corners.slice(1), ...walls, ...pitWalls({ pit })];
+}
+
+/** How far a wall of storey 1 with no floor under it is let down, to stand on the wall below. */
+const ONTO = 0.1;
+
+const clamp = (at, low, high) => Math.min(high, Math.max(low, at));
+
+/**
+ * A wall of storey 1 as it is, where it stands on a floor for all its length. Else it stands `PROUD`
+ * further in, and with no floor under any of it, let down onto the wall of storey 0. A corner block
+ * keeps its place: a body falls right at the rim, and none comes as far as there.
+ */
+function carried(wall, decks, { width, depth }) {
+  const { x, y, z } = wall.position;
+  /** Whether a floor lies under each quarter of it, so far as it stands in the footprint. */
+  const floored = [-0.5, 0.5].flatMap((i) =>
+    [-0.5, 0.5].map((j) =>
+      onRects(decks, clamp(x + i, 0.1, width - 0.1), clamp(z + j, 0.1, depth - 0.1)),
+    ),
+  );
+  if (floored.every(Boolean)) return wall;
+  /** Further in, where the wall stands at a border of the footprint along this axis. */
+  const inwards = (at, length) => {
+    if (wall.piece === 'storey-corner') return at;
+    if (at < MODULE + 0.1) return round(at + PROUD);
+    return at > length - MODULE - 0.1 ? round(at - PROUD) : at;
+  };
+  const down = floored.some(Boolean) ? y : round(y - ONTO);
+  return { ...wall, position: { x: inwards(x, width), y: down, z: inwards(z, depth) } };
+}
+
+/**
+ * The walls of storey 1 of a room that has a floor there: the full sides whole, for the hall is that
+ * high, and a side towards the camera only where the floor reaches it.
+ */
+function upperWalls(size, plugs, decks, storey) {
+  if (decks.length === 0) return [];
+  const reaches = (side) =>
+    decks.some(({ to: [x, z] }) => (side === '+x' ? x === size.width : z === size.depth));
+  const stands = (side) => SIDES[side].full || reaches(side);
+  const walls = Object.keys(SIDES)
+    .filter(stands)
+    .flatMap((side) =>
+      modulesOf(side, size)
+        .filter((s) => !plugs.has(plugKey(side, s, 1)))
+        .map((s) => moduleAt(side, s, size, storey)),
+    );
+  const corners = cornersOf(size)
+    .filter(({ low }) => !low || (stands('+x') && stands('+z')))
+    .map(({ piece }) => ({ ...piece, position: { ...piece.position, y: storey } }));
+  return [...corners, ...walls].map((wall) => carried(wall, decks, size));
 }
 
 /** The plug and the doorway of a socket, and the place along its side that they are at. */
@@ -170,7 +283,7 @@ function socketOf({ side, cell, storey = 0 }, size, kind) {
 
 /** A torch on a full wall: on a module that no plug takes away. */
 function torchAt({ side, at }, size, plugs) {
-  if (!SIDES[side].full || !modulesOf(side, size).includes(at) || plugs.has(`${side} ${at}`)) {
+  if (!SIDES[side].full || !modulesOf(side, size).includes(at) || plugs.has(plugKey(side, at, 0))) {
     throw new Error(`No wall at ${side} ${String(at)} holds a torch`);
   }
   const out = FACE + FROM_WALL;
@@ -204,12 +317,14 @@ export function templateOf(description, kind, pieces) {
     torches = [],
     open = [],
     marks = [],
+    climbs = [],
+    pit,
     stair,
   } = description;
   const size = { width: cellsX * kind.cell, depth: cellsZ * kind.cell };
   const sockets = description.sockets.map((socket) => socketOf(socket, size, kind));
   /** The modules that a plug takes: they are not the template's own. */
-  const plugs = new Set(sockets.map(({ side, along }) => `${side} ${along}`));
+  const plugs = new Set(sockets.map(({ side, along, storey }) => plugKey(side, along, storey)));
   for (const each of sockets) {
     if (!modulesOf(each.side, size).includes(each.along)) {
       throw new Error(`${id} has no module for the socket ${socketName(each)}`);
@@ -221,13 +336,25 @@ export function templateOf(description, kind, pieces) {
     centre: { x: size.width / 2, y: -DEPTH / 2, z: size.depth / 2 },
     size: { x: round(size.width + 2 * OVER), y: DEPTH, z: round(size.depth + 2 * OVER) },
   };
+  const decks = deckRects(description, size);
   const made = stair
     ? stairOf(description, size, { storey: kind.storey, pieces })
     : {
-        boxes: [],
-        pieces: [...cornersOf(size).map(({ piece }) => piece), ...wallsOf(size, plugs, modules)],
+        boxes: deckBoxes(description, size, kind.storey),
+        pieces: [
+          ...(underPit(size, pit) ?? [
+            ...cornersOf(size).map(({ piece }) => piece),
+            ...wallsOf(size, plugs, modules),
+          ]),
+          ...upperWalls(size, plugs, decks, kind.storey),
+          ...deckEdges(description, size, kind.storey),
+          ...climbsOf(climbs, pieces),
+          ...boxes.filter(({ faced }) => faced).flatMap(dressed),
+        ],
         slabAt: () => 0,
       };
+  /** Where the floor of storey 0 is: in a room round a pit, in the pit alone. */
+  const ground = pit ? [pit] : [{ from: [0, 0], to: [size.width, size.depth] }];
 
   return {
     id,
@@ -247,7 +374,11 @@ export function templateOf(description, kind, pieces) {
         // and a gap would show at its foot.
         (x, z) => {
           const y = made.slabAt(x, z);
-          return [y === undefined ? undefined : { x, y, z }, slabOn(boxes, x, z)].filter(Boolean);
+          return [
+            y === undefined ? undefined : squareOn(ground, x, z, y),
+            squareOn(decks, x, z, kind.storey - SUNK),
+            slabOn(boxes, x, z),
+          ].filter(Boolean);
         },
         open,
       ),

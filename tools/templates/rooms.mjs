@@ -9,6 +9,11 @@
 // - `braziers`: each with a light at its fire, at a height `y` where it stands on a dais.
 // - `torches`: unlit, on a full wall, by the side and the place of its module along it.
 // - `open`: the squares of the floor that no slab covers, by their middles.
+// - `galleries`: floors of storey 1 that are open below, each from one corner to the other.
+// - `pit`: the hole in the floor of storey 1, which is then solid round it, down to storey 0.
+// - `climbs`: stairs inside the room, up to storey 1 towards −x: `top` is where the highest tread
+//   begins along x, and the stair's middle along z.
+// - `faced`, of a box: its faces towards the camera are dressed with stone.
 //
 // A wall's face is 0.95 m inside the border. Between two things, or a thing and a wall, that face each
 // other is a lane of 1.5 m or more, or less than 0.6 m, where nobody fits. A thing near a wall stands
@@ -202,7 +207,7 @@ export const TEMPLATES = [
     // while its eyes see over it. The room takes two storeys, for an orc brute on the dais reaches to
     // 2.85 m, and a floor of the next storey would begin at 2.7 m.
     rise: 1,
-    boxes: [{ from: [0.9, 4], to: [5.9, 7.97], top: 0.75, stone: 'wall' }],
+    boxes: [{ from: [0.9, 4], to: [5.9, 7.97], top: 0.75, stone: 'none', faced: true }],
     things: [
       ['stair-flight-1', 6.8, 6],
       ['tomb', 1.55, 6, 0, 0.75],
@@ -266,6 +271,74 @@ export const TEMPLATES = [
       ['middle', 6, 2],
       ['treasure', 2, 2],
       ['post', 8, 2],
+    ],
+  },
+  {
+    id: 'gallery-hall',
+    kind: 'room',
+    roles: ['hall'],
+    cells: [4, 3],
+    rise: 1,
+    sockets: [
+      socket('+x', 1),
+      socket('+z', 2),
+      socket('+z', 3),
+      socket('-z', 2),
+      socket('-z', 1, 1),
+      socket('-x', 0, 1),
+    ],
+    // A gallery of 4 m along the two full sides, its ends open, and a stair up to the one along −x.
+    // The stair stands 1.6 m clear of the other: under the rim of a floor that runs beside a stair, a
+    // goblin strikes at what stops the blow. Under the gallery, piers at the rim, and the dark.
+    galleries: [
+      { from: [0, 0], to: [12, 4] },
+      { from: [0, 0], to: [4, 8] },
+    ],
+    climbs: [{ top: [3.95, 6.6] }],
+    things: [
+      ['storey-corner', 3.3, 3.3],
+      ['storey-corner', 11.4, 3.3],
+      ['storey-corner', 3.35, 7.4],
+      ['ledger-a', 8, 9, 90],
+      ['bones', 2, 2],
+      ['skulls', 1.5, 6],
+    ],
+    // By the low wall, clear of every rim: a body that a dodge carries off one must not come down on
+    // the bowl, nor anybody stand off behind it.
+    braziers: [{ x: 14.4, z: 9, lit: true }],
+    marks: [
+      ['middle', 8, 9],
+      ['post', 2, 2],
+      ['post', 13, 9],
+      ['post', 7, 2, 3],
+      ['post', 2, 6, 3],
+    ],
+  },
+  {
+    id: 'charnel-pit',
+    kind: 'room',
+    roles: ['hall'],
+    cells: [4, 3],
+    rise: 1,
+    sockets: [socket('-x', 0, 1), socket('-z', 2, 1), socket('+x', 0, 1), socket('+z', 0, 1)],
+    // Lanes of 2 m and more round the pit. Its stair stands against the side towards the camera,
+    // which the floor beside it hides anyway.
+    pit: { from: [4, 3], to: [12, 9] },
+    climbs: [{ top: [3.75, 7.95] }],
+    things: [
+      ['bones', 6, 4.5],
+      ['skulls', 10.5, 5.5],
+      ['bones', 9, 3.8, 90],
+      ['skulls', 6.5, 6],
+      ['bones', 14, 9.5, 0, 3],
+    ],
+    // Against the wall that faces the pit: by the rim, a body stands off from one behind the bowl.
+    braziers: [{ x: 1.3, y: 3, z: 4.5, lit: true }],
+    marks: [
+      ['middle', 8, 4.5],
+      ['post', 10, 2, 3],
+      ['post', 14, 6, 3],
+      ['post', 2, 10, 3],
     ],
   },
   {

@@ -4,7 +4,13 @@
 
 /** How far in from the border of the footprint the middle of a module lies, in metres. */
 export const MODULE = 0.45;
-/** The same of a corner block, which is as wide as it is thick. */
+/**
+ * How much further into the room a wall of storey 1 stands where it has no floor before it. With its
+ * face in one plane with that of the wall under it, a body that comes down along it would touch the
+ * top of the lower wall, and hang there in the air.
+ */
+export const PROUD = 0.02;
+/** How far in the middle of a corner block lies, which is as wide as it is thick. */
 const CORNER = 0.5;
 /** A module is 2 m long, and so is the step from one to the next. */
 const STEP = 2;

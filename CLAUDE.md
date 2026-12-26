@@ -107,7 +107,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `content/templates/` is built by `make templates`. Never edit it by hand: change `tools/templates/` and commit both.
 - No box of a template reaches below −0.3 m or above `(rise + 1) × storey − 0.35`.
 - A template holds no light without a shadow, at most one lit light and two unlit.
-- A face of a template that looks towards +x, +z or up and can be seen is drawn.
+- A face of a template that looks towards +x, +z or up and can be seen is drawn. The rim of a floor over a drop has `floor-edge`.
+- A wall over a wall, with no floor between them, stands 2 cm further into the room (`PROUD`, `tools/templates/walls.mjs`). With both faces in one plane, one who falls along them hangs in the air. `tests/two-storeys.test.ts` asks every rim, and `tests/dais.test.ts` whether both orcs reach whoever stands still.
 - `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
 - One template may lie over another. Their areas never overlap, and touch where one lies straight over the other: an area runs from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest (`emit.ts`).
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
@@ -166,7 +167,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.
-- What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. `?room=fade` shows it.
+- What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. A floor fades too, but never the one that the player stands on. `?room=fade` shows it.
 - A browser test that compares pixels around a faded piece turns off fog, bloom and occlusion.
 - Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
 - At most 8 lights cast at once (`render/shadow-budget.ts`). The torch that was in the player's hand when the fight began always keeps its place among them. One that has lost its shadow shines through walls, so keep to 8 lit casters within sight.

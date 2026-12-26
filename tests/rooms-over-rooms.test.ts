@@ -54,23 +54,43 @@ function pairs({ room, plan }: Dungeon): Pair[] {
 
 const stacked = dungeons.filter((dungeon) => pairs(dungeon).length > 0);
 
-const simOf = ({ room }: Dungeon): Sim =>
+const simOf = ({ room }: Dungeon, doorways = room.doorways): Sim =>
   createSim({
     seed: 1,
     world: new FakeWorld(boxesOf(room, PIECES)),
     lights: [],
     areas: room.areas,
-    doorways: room.doorways,
+    doorways,
   });
 
+/**
+ * A room with sockets on two storeys, a gallery hall or a pit: it is open from floor to floor, so a
+ * sound goes up through it, and by a shorter way than a stair gives.
+ */
+const isOpenRoom = (template: string): boolean => {
+  const { kind, sockets } = entry(TEMPLATES, template);
+  return kind === 'room' && sockets.some(({ storey: up }) => up > 0);
+};
+
+/** The dungeon with the doorways of its open rooms walled up: its floors are joined by stairs alone. */
+const byStairs = (dungeon: Dungeon): Sim =>
+  simOf(
+    dungeon,
+    dungeon.room.doorways.filter(({ between }) =>
+      between.every((area) => !isOpenRoom(dungeon.plan.templates[area]?.template ?? '')),
+    ),
+  );
+
 describe('the dungeons with a room over another', () => {
-  // Every way from a floor to the floor over it goes by a stair, and so is longer than one.
+  // A way from a floor to the floor over it goes by a stair, and so is longer than one, or through
+  // the open air of a room of two storeys.
   it('let no sound through the floor between', () => {
     const through: string[] = [];
     let asked = 0;
     for (const dungeon of stacked) {
       const { room, plan } = dungeon;
       const sim = simOf(dungeon);
+      const walled = byStairs(dungeon);
       const areaAt = createAreaAt(room.areas);
       /** The floor of the lowest storey of a template: the plan counts storeys from y = 0. */
       const floorOf = (placed: number): number => (plan.templates[placed]?.storey ?? NaN) * storey;
@@ -80,8 +100,13 @@ describe('the dungeons with a room over another', () => {
         asked += 1;
         const way = soundDistance(sim.world, below, above);
         const back = soundDistance(sim.world, above, below);
+        const joined = room.doorways.some(
+          ({ between }) => between.includes(under) && between.includes(over),
+        );
         // Three cells of 4 m: what the shortest stair runs from doorway to doorway.
-        if (areaAt(below) !== under || areaAt(above) !== over || way < 12 || back !== way) {
+        const stairs = soundDistance(walled.world, below, above);
+        const apart = areaAt(below) === under && areaAt(above) === over && !joined;
+        if (!apart || stairs < 12 || back !== way) {
           through.push(`seed ${String(plan.seed)}: ${String(under)} and ${String(over)}`);
         }
       }

@@ -167,8 +167,20 @@ const facesOf = (boxes: readonly RoomBox[], axis: 'x' | 'z'): number[] =>
 /**
  * The gaps narrower than `SLIT` between two places of a floor that are within a step of each other,
  * along x and along z. `stood` are the heights of the floors. Higher than a step is a wall, not a gap.
+ * It asks at each height, so that a floor overhead hides no gap in the floor under it: what begins
+ * over the head of the smallest body that stands at that height is not there.
  */
 export function slitsOf(boxes: readonly RoomBox[], stood: readonly number[]): string[] {
+  const slits = new Set<string>();
+  for (const height of stood) {
+    const under = boxes.filter((box) => bottom(box) < height + SMALLEST.height);
+    for (const slit of slitsUnder(under, stood)) slits.add(slit);
+  }
+  return [...slits];
+}
+
+/** The gaps by the highest top over each place. */
+function slitsUnder(boxes: readonly RoomBox[], stood: readonly number[]): Set<string> {
   const world = new FakeWorld(boxes);
   const stands = { y: 0 };
   const slits = new Set<string>();
@@ -206,5 +218,5 @@ export function slitsOf(boxes: readonly RoomBox[], stood: readonly number[]): st
       }
     }
   }
-  return [...slits];
+  return slits;
 }
