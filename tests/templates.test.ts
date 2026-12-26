@@ -61,7 +61,7 @@ const CORNER = 1.05;
 /** How far of it no module of the sides beside it reaches into. */
 const OWN_CORNER = 0.9;
 /** The highest that a wall on a side towards the camera ends above its floor, in metres. */
-const LOW = KIND.hides.lowWall;
+const LOW = 1;
 /**
  * The sides of the stairs whose wall climbs with the treads, in flights of six: a flight ends 1 m
  * above its highest tread, and so this far above its lowest.
@@ -870,6 +870,32 @@ describe('two templates side by side', () => {
             ];
             if (loosePairsAcross([p], [q], covers).length > 0) {
               found.add(`${a.id}, then ${b.id} at ${[x, y, z].join()}`);
+            }
+          }
+        }
+      }
+    }
+
+    expect([...found]).toEqual([]);
+  });
+});
+
+/** Every shift along one side at which `b` shares a cell with `a`. */
+const shifts = (a: number, b: number): number[] => range(1 - b, a - 1);
+
+// Boxes that touch are a loose pair, and a box of the floor above must not reach into a wall below.
+describe('two templates one over the other', () => {
+  it('stand 5 cm clear of each other, wherever the upper one lies', () => {
+    const found = new Set<string>();
+    for (const a of templates) {
+      const own = solid(a, a.sockets);
+      for (const b of templates) {
+        const other = solid(b, b.sockets);
+        for (const x of shifts(a.cells.x, b.cells.x)) {
+          for (const z of shifts(a.cells.z, b.cells.z)) {
+            const there = other.map((box) => moved(box, x * cell, (a.rise + 1) * storey, z * cell));
+            if (own.some((low) => there.some((high) => depth(low, high) > -0.05 + ROUNDING))) {
+              found.add(`${b.id} over ${a.id} at ${[x, z].join()}`);
             }
           }
         }

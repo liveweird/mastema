@@ -29,7 +29,7 @@ export interface Room {
    */
   spawns: Spawn[];
   /**
-   * What the ear takes for one room each: a sound goes straight within one, and from one to another through doorways. No two overlap. A room without doorways has none.
+   * What the ear takes for one room each: a sound goes straight within one, and from one to another through doorways. No two overlap: one over another, they touch. A room without doorways has none.
    *
    * @maxItems 64
    */

@@ -32,16 +32,22 @@ const DOORWAY: Readonly<Record<Door['side'], { x: number; z: number }>> = {
 };
 
 /**
- * A template to the ear: its footprint, from the lowest bottom of its boxes to a storey over its
- * highest floor.
+ * How far under a floor an area begins, and ends under the floor above it, in metres: the depth that
+ * no box of a template goes below, so that the areas of templates over one another touch.
+ */
+const UNDER = 0.3;
+
+/**
+ * A template to the ear: its footprint, from under its lowest floor to under the floor above its
+ * highest.
  */
 function areaOf(
-  { cells, rise, boxes }: Template,
+  { cells, rise }: Template,
   corner: Position,
   { cell, storey }: DungeonKind,
 ): RoomArea {
-  const low = Math.min(0, ...boxes.map(({ centre, size }) => centre.y - size.y / 2));
-  const high = (rise + 1) * storey;
+  const low = -UNDER;
+  const high = (rise + 1) * storey - UNDER;
   const size = { x: cells.x * cell, y: high - low, z: cells.z * cell };
   return { centre: moved({ x: size.x / 2, y: (low + high) / 2, z: size.z / 2 }, corner), size };
 }

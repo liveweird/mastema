@@ -109,7 +109,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A template holds no light without a shadow, at most one lit light and two unlit.
 - A face of a template that looks towards +x, +z or up and can be seen is drawn.
 - `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
-- `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
+- One template may lie over another. Their areas then touch and never overlap: an area runs from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest (`emit.ts`).
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
 - The rules of a room's shape are in `apps/game/test/shape-rules.ts`, asked of content and of generated dungeons.
 - A doorway of a dungeon is what the join's −x or −z socket states. Which doorways have a door is `doors.into` of the kind: no chance is drawn.

@@ -342,10 +342,6 @@ const REJECTED: [string, string[]][] = [
     [
       ': must NOT have additional properties {"additionalProperty":"seed"}',
       '/atmosphere: must NOT have fewer than 1 characters {"limit":1}',
-      `/hides: must have required property 'lowWall' {"missingProperty":"lowWall"}`,
-      '/hides: must NOT have additional properties {"additionalProperty":"wall"}',
-      '/hides/x: must be >= 0 {"comparison":">=","limit":0}',
-      '/hides/z: must be <= 10 {"comparison":"<=","limit":10}',
       '/cell: must be >= 2 {"comparison":">=","limit":2}',
       '/storeys: must be integer {"type":"integer"}',
       '/mainRooms/least: must be >= 3 {"comparison":">=","limit":3}',

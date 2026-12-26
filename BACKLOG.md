@@ -70,6 +70,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
 - [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
 - [new] **A door stays whole in a faded wall** and stands there as a dark slab.
+- [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
 
 ## Engineering
 

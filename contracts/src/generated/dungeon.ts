@@ -58,23 +58,6 @@ export interface DungeonKind {
    */
   attempts: number;
   /**
-   * How much of the floor behind it a template can hide from the camera, which looks from +x and +z. Nothing is placed higher where it could hide what lies lower.
-   */
-  hides: {
-    /**
-     * How far towards -x something hides the floor behind it, in metres for each metre that it stands above that floor.
-     */
-    x: number;
-    /**
-     * How far towards -z something hides the floor behind it, in metres for each metre that it stands above that floor.
-     */
-    z: number;
-    /**
-     * How high the walls towards the camera stand above their floor, in metres. It counts on top of the storeys between two floors.
-     */
-    lowWall: number;
-  };
-  /**
    * Which doorways of a dungeon have a door.
    */
   doors: {

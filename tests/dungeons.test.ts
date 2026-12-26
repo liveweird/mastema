@@ -9,14 +9,7 @@ import { type Dungeon, type DungeonPlan, generate } from '@mastema/dungeon-gen';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import {
-  CAMERAS,
-  DUNGEONS,
-  entry,
-  LIGHT_SOURCES,
-  PIECES,
-  TEMPLATES,
-} from '../apps/game/src/content';
+import { DUNGEONS, entry, LIGHT_SOURCES, PIECES, TEMPLATES } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
@@ -86,11 +79,11 @@ function shortest(plan: DungeonPlan): number {
 }
 
 /** How often each value comes, smallest first: `2: 517, 3: 483`. */
-function tally(values: readonly number[]): string {
-  const seen = new Map<number, number>();
+function tally(values: readonly (number | string)[]): string {
+  const seen = new Map<number | string, number>();
   for (const value of values) seen.set(value, (seen.get(value) ?? 0) + 1);
   return [...seen]
-    .sort(([a], [b]) => a - b)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([value, times]) => `${String(value)}: ${String(times)}`)
     .join(', ');
 }
@@ -100,40 +93,39 @@ const spread = (values: readonly number[]): string => {
   return `${String(sorted[0])} / ${String(sorted[Math.floor(sorted.length / 2)])} / ${String(sorted.at(-1))}`;
 };
 
-const { eye, lookAhead } = entry(CAMERAS, 'standard');
-/**
- * How far something hides the floor behind it along x and z, for each metre that it stands above
- * that floor: the line from a point of the floor to the eye, with the camera as far ahead as it
- * looks.
- */
-const HIDDEN = { x: (eye.x + lookAhead) / eye.y, z: (eye.z + lookAhead) / eye.y };
+/** A cell that a template of a plan takes, on one of its storeys. */
+interface Taken {
+  /** The place of the template in the plan. */
+  readonly of: number;
+  readonly kind: string;
+  readonly x: number;
+  readonly z: number;
+  readonly storey: number;
+}
 
-/** Whether some template of a plan lies higher than one that the camera would have it hide. */
-function hidesSomething({ templates: placed }: DungeonPlan): boolean {
-  const cells = placed.flatMap(({ template, cell, storey }, of) => {
-    const { cells: size, rise } = entry(TEMPLATES, template);
-    return Array.from({ length: size.x * size.z }, (_, i) => ({
+const cellsOf = ({ templates: placed }: DungeonPlan): Taken[] =>
+  placed.flatMap(({ template, cell, storey }, of) => {
+    const { cells: size, rise, kind } = entry(TEMPLATES, template);
+    return Array.from({ length: size.x * size.z * (rise + 1) }, (_, i) => ({
       of,
+      kind,
       x: cell.x + (i % size.x),
-      z: cell.z + Math.floor(i / size.x),
-      low: storey,
-      high: storey + rise,
+      z: cell.z + (Math.floor(i / size.x) % size.z),
+      storey: storey + Math.floor(i / (size.x * size.z)),
     }));
   });
-  return cells.some((under) =>
-    cells.some((over) => {
-      const up = over.high - under.low;
-      const height = up * KIND.storey + KIND.hides.lowWall;
-      const [i, j] = [over.x - under.x, over.z - under.z];
-      return (
-        over.of !== under.of &&
-        up > 0 &&
-        i >= 0 &&
-        j >= 0 &&
-        i <= Math.ceil((height * HIDDEN.x) / KIND.cell) &&
-        j <= Math.ceil((height * HIDDEN.z) / KIND.cell)
-      );
-    }),
+
+/** Which kinds of template lie over which in a plan, as `room over stair`. */
+function over(plan: DungeonPlan): Set<string> {
+  const cells = cellsOf(plan);
+  return new Set(
+    cells.flatMap((low) =>
+      cells
+        .filter((high) => high.x === low.x && high.z === low.z && high.storey > low.storey)
+        // A stair has two storeys of its own: that is not one over another.
+        .filter((high) => high.of !== low.of)
+        .map((high) => `${high.kind} over ${low.kind}`),
+    ),
   );
 }
 
@@ -176,7 +168,8 @@ process.stdout.write(
     `  boxes (least / median / most): ${spread(dungeons.map(({ room }) => room.boxes.length))}`,
     `  main rooms that a loop lets one pass by: ${tally(lost)}`,
     `  seeds with a way round the room before the exit: ${String(plans.filter(goesRound).length)}`,
-    `  seeds with a higher template that could hide a lower one: ${String(plans.filter(hidesSomething).length)}`,
+    `  seeds with a template over another: ${String(plans.filter((plan) => over(plan).size > 0).length)}`,
+    `  seeds with each kind over each: ${tally(plans.flatMap((plan) => [...over(plan)]))}`,
     '',
   ].join('\n'),
 );
@@ -196,7 +189,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('5da4037442539382');
+    ).toBe('ee8bdcc58f5005ae');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -224,29 +217,14 @@ describe('the dungeons of the catacombs', () => {
     expect(failing(({ plan }) => plan.templates[plan.beforeExit]?.part === 'main')).toEqual([]);
   });
 
-  // Decision L of docs/milestones/m4.md.
-  it('have nothing higher where the camera would have it hide what lies lower', () => {
-    expect(eye.x).toBeGreaterThan(0);
-    expect(eye.z).toBeGreaterThan(0);
-    expect(failing(({ plan }) => !hidesSomething(plan))).toEqual([]);
+  it('lay a template over another for more than 100 of the seeds', () => {
+    expect(plans.filter((plan) => over(plan).size > 0).length).toBeGreaterThan(100);
   });
 
-  it('are made with numbers that cover what the camera hides', () => {
-    for (const axis of ['x', 'z'] as const) {
-      expect(KIND.hides[axis], axis).toBeGreaterThanOrEqual(HIDDEN[axis]);
-      expect(KIND.hides[axis], axis).toBeLessThan(HIDDEN[axis] + 0.02);
-    }
-  });
-
-  it('have no two templates on one cell', () => {
+  it('have no two templates on one cell of a storey', () => {
     expect(
       failing(({ plan }) => {
-        const cells = plan.templates.flatMap(({ template, cell }) => {
-          const { cells: size } = entry(TEMPLATES, template);
-          return Array.from({ length: size.x * size.z }, (_, i) =>
-            [cell.x + (i % size.x), cell.z + Math.floor(i / size.x)].join(),
-          );
-        });
+        const cells = cellsOf(plan).map(({ x, z, storey }) => [x, z, storey].join());
         return new Set(cells).size === cells.length;
       }),
     ).toEqual([]);

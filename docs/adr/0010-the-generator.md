@@ -23,27 +23,27 @@ Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and temp
 - **No loop leads round the last main room before the exit,** where the brute will stand (the plan's `beforeExit`). Other rooms may be passed by: that is what a loop is for. The loops choose their ends so, and the check asks it again.
 - **Two sockets that face each other and are not joined both get their plug:** a wall of twice the thickness, which overlaps as two walls side by side do.
 - **A template is taken in the order of its id, a socket in the order of its place,** so the order of a list decides nothing.
-- **The room says what the ear and a door need** (version 2, [slice 15a](../milestones/m4-doors.md)). Each placed template is an area: its footprint, from the lowest bottom of its boxes to a storey over its highest floor. Each join is a doorway: the box that its socket towards −x or −z states, moved to the template's place. A socket towards +x or +z states none, and a content test holds both. A plug is then free to be built of several boxes and of pieces ([slice 18b](../milestones/m4-rooms.md); until then the doorway was the plug's one box). A doorway has a door, shut, where the kind's `doors.into` names the part of either side. No chance is drawn, so a kind that names other parts gives the same layouts.
+- **The room says what the ear and a door need** (version 2, [slice 15a](../milestones/m4-doors.md)). Each placed template is an area: its footprint, over the heights that [rooms over rooms](#rooms-over-rooms) states. Each join is a doorway: the box that its socket towards −x or −z states, moved to the template's place. A socket towards +x or +z states none, and a content test holds both. A plug is then free to be built of several boxes and of pieces ([slice 18b](../milestones/m4-rooms.md); until then the doorway was the plug's one box). A doorway has a door, shut, where the kind's `doors.into` names the part of either side. No chance is drawn, so a kind that names other parts gives the same layouts.
 
-## Nothing higher hides what lies lower (decision L)
+## Rooms over rooms
 
-The camera looks from +x and +z, and stands `eye` (10.3, 15.4, 13.6) from what it follows, which may be 2.5 m ahead of the player (`content/cameras/standard.json`). So for each metre that something stands above the player's floor, it can hide 0.83 m of floor towards −x and 1.05 m towards −z. The kind of dungeon states that as `hides` (0.84 and 1.05), with the low walls of 1 m, and a test holds it to the camera. A floor `d` storeys up then hides, in cells of 4 m:
+A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).
 
-| Storeys higher | Height with the wall | Towards −x | Towards −z |
-|---|---|---|---|
-| 1 | 4 m | 1 (3.4 m) | 2 (4.2 m) |
-| 2 | 7 m | 2 (5.9 m) | 2 (7.4 m) |
-| 3 | 10 m | 3 (8.4 m) | 3 (10.5 m) |
+- **The boxes stay clear.** A template reaches from 0.3 m under its lowest floor to 0.35 m under the floor above its highest, at the most. So the walls of a room end 5 cm under the floor of one that lies over it, wherever that lies. `tests/templates.test.ts` asks it of every pair.
+- **The areas touch.** An area reaches from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest. So the areas of templates over one another touch and do not overlap: one who stands on a floor is in the area of that floor alone, and a sound goes from one to the other by the doorways, never through the floor.
+- **The band under the next storey.** Where nothing lies over a template, the 0.3 m from 2.7 m over its highest floor are in no area, and a sound from there goes straight. Nobody stands or listens there: a body's feet and eyes stay under it (`tests/rooms-over-rooms.test.ts`), and a torch or an arrow that flies through it makes no sound until it comes down.
 
-No cell of a template is placed within that reach of a lower one, on the side from which it would hide it. A stair counts by its high end where it could hide and by its low end where it could be hidden. A stair and what it joins pass this as they are, for it goes down towards the camera. The full walls of the higher template are not counted: a wall that hides somebody fades.
+### Until slice 19b (decision L)
+
+The picture could not show what lies under a floor. So no two templates shared a cell on any storey, and none was placed higher where the camera would have had it hide a lower one. The camera looks from +x and +z: for each metre that something stands above a floor, it hides 0.83 m of that floor towards −x and 1.05 m towards −z. The kind of dungeon stated that as `hides`, which is gone with the rule.
 
 ## What it guarantees
 
 - The same seed, kind and templates give the same dungeon on every engine: whole numbers, one seeded generator and no function whose last bits differ.
-- No two templates share a cell, whatever their storey. Boxes overlap by 5 cm or more where they meet, or a third box covers the whole of their contact.
+- No two templates share a cell of a storey. Boxes overlap by 5 cm or more where they meet, or a third box covers the whole of their contact, and the boxes of templates over one another stand 5 cm clear.
 - The footprint is centred on the origin, the lowest floor lies at y = 0 and every coordinate is within the room schema's 100 m: a layout that would be wider than that is not made.
 - No stair goes up towards +x or +z, for no template is turned or mirrored.
-- The exit is reached only through the room before it, and nothing lies higher where the camera would have it hide what lies lower.
+- The exit is reached only through the room before it.
 - Every doorway is held by its walls and floor, is clear of every mark, and could have a door that every body can work from both sides (`apps/game/test/room-rules.ts`, asked of the seeds 0 to 999).
 - With the templates of the catacombs, none of the seeds 0 to 999 needs the fallback.
 
@@ -55,7 +55,6 @@ No cell of a template is placed within that reach of a lower one, on the side fr
 ## What it does not guarantee
 
 - **That a body gets everywhere.** Slice 14 asks the real path query.
-- **That nothing hides an enemy at the top of the picture.** The rule is reckoned for the player, who stays near its middle. Sightlines further up are flatter.
 - **That something lies under a raised floor.** A template on a storey above 0 is its own boxes and no more. The camera always looks down on it, so its underside is never seen, but past a +x or +z edge that no other template borders, there is nothing under it.
 
 ## Measurements
@@ -68,9 +67,10 @@ Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
 
 | Over the seeds 0 to 999, with the templates of the crypt | |
 |---|---|
-| Time, without and under coverage | 1.2 s and 1.8 s |
+| Time, without and under coverage | 0.9 s and 1.7 s |
 | Attempts | 998 seeds took the first, two the second |
 | Rooms | 8 to 10 |
+| A template over another | 124 seeds, a room over a room in 102 |
 | Span along x and along z, median and most | 60 and 116 m, 52 and 140 m |
 | Solid boxes, those of pieces too, median and most | 414 and 545 |
 | Pieces, median and most | 581 and 729 |
@@ -79,6 +79,4 @@ Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
 
 - The handmade rooms (step 6): more templates may need more attempts, or a passage before a side room.
 - Loops that pass too many rooms of the main path spoil the fights that fill them (slice 20).
-- The camera changes its angle or how far it looks ahead: `hides` changes with it.
-- Rooms over rooms, once the camera can cut (slice 19).
 - A span that costs the path grid too much (slice 14).
