@@ -5,6 +5,33 @@ import * as fc from 'fast-check';
 import { type Box, type Command, type Pace, type Point, type Sim, STEP, step } from '../src';
 import { between } from './fixtures';
 
+/** A box by its ends along x and z whose top is at `top`, solid from a metre below it. */
+export function slab(minX: number, maxX: number, minZ: number, maxZ: number, top: number): Box {
+  return {
+    centre: { x: (minX + maxX) / 2, y: top - 0.5, z: (minZ + maxZ) / 2 },
+    size: { x: maxX - minX, y: 1, z: maxZ - minZ },
+  };
+}
+
+/**
+ * A stair along +x from x = 0, between z = -1.5 and 1.5, on a floor at `foot`: `count` treads that
+ * each rise by `rise` on a run of `run` and reach 5 cm into the next, each solid down to the foot.
+ * Past the last is a landing as high as it, 5 m long.
+ */
+export function stair(count: number, rise: number, run: number, foot = 0): Box[] {
+  const tread = (from: number, to: number, top: number): Box => ({
+    centre: { x: (from + to) / 2, y: (foot - 0.1 + top) / 2, z: 0 },
+    size: { x: to - from, y: top - foot + 0.1, z: 3 },
+  });
+  return [
+    slab(-6, count * run + 6, -4, 4, foot),
+    ...Array.from({ length: count }, (_, index) =>
+      tread(index * run, (index + 1) * run + 0.05, foot + (index + 1) * rise),
+    ),
+    tread(count * run, count * run + 5, foot + count * rise),
+  ];
+}
+
 /** A box by its ends along x and z, standing on the floor up to `top`. */
 export function block(minX: number, maxX: number, minZ: number, maxZ: number, top = 3): Box {
   return {

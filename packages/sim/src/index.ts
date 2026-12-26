@@ -64,6 +64,7 @@ export {
   step,
 } from './sim';
 export { putOutOf } from './fires';
+export { type Footing, footingAt } from './footing';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Room",
-  "description": "A place to fight in: what stands in it, what lights it and who starts where. y is up and the floor is at height 0.",
+  "description": "A place to fight in: what stands in it, what lights it and who starts where. y is up. Most floors are at height 0, and a body stands on any top that is under it.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "atmosphere", "boxes", "pieces", "lights", "spawns"],

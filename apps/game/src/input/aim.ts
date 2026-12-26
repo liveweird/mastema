@@ -1,4 +1,4 @@
-// Between the picture and the world: the point of the floor under the cursor, and the spot where a
+// Between the picture and the world: the point of a floor under the cursor, and the spot where a
 // point of the world is seen. Plain geometry, so that tests run it in Node.
 import type { Point } from '@mastema/sim';
 
@@ -10,8 +10,8 @@ export interface Spot {
   v: number;
 }
 
-/** The point of the floor that is seen at a spot of the picture, written into `out`. */
-export type AimAt = (spot: Spot, out: { x: number; z: number }) => boolean;
+/** The point of the floor at this height that is seen at a spot of the picture, written into `out`. */
+export type AimAt = (spot: Spot, out: { x: number; z: number }, height: number) => boolean;
 
 /**
  * Which spot of the picture is at `x`, `y` of a canvas element of this size. The element shows the
@@ -58,8 +58,8 @@ function axesOf(eye: Point, target: Point): typeof axes {
 }
 
 /**
- * Writes into `out` where the ray through a spot of the picture meets the floor, at height 0.
- * Returns false, and leaves `out` as it was, when the ray does not come down.
+ * Writes into `out` where the ray through a spot of the picture meets the floor at `height`, that of
+ * the player's feet. Returns false, and leaves `out` as it was, when the ray does not come down to it.
  */
 export function floorUnder(
   { eye, target }: CameraView,
@@ -67,6 +67,7 @@ export function floorUnder(
   aspect: number,
   { u, v }: Spot,
   out: { x: number; z: number },
+  height = 0,
 ): boolean {
   const { x, y, z, rightX, rightZ, upX, upY, upZ } = axesOf(eye, target);
   // The vertical field of view, as the engine takes it.
@@ -74,8 +75,8 @@ export function floorUnder(
   const across = (2 * u - 1) * half * aspect;
   const rise = (1 - 2 * v) * half;
   const down = y + upY * rise;
-  if (down >= 0) return false;
-  const far = -eye.y / down;
+  if (down >= 0 || eye.y <= height) return false;
+  const far = (height - eye.y) / down;
   out.x = eye.x + (x + rightX * across + upX * rise) * far;
   out.z = eye.z + (z + rightZ * across + upZ * rise) * far;
   return true;
@@ -106,5 +107,5 @@ export function spotOf(
 
 /** The aim through a camera that moves, on a picture of this shape. `view` is where it stands. */
 export function createAim(aspect: number, view: CameraView): AimAt {
-  return (spot, out) => floorUnder(view, CAMERA_FOV, aspect, spot, out);
+  return (spot, out, height) => floorUnder(view, CAMERA_FOV, aspect, spot, out, height);
 }

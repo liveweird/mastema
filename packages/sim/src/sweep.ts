@@ -28,11 +28,20 @@ export const INSIDE = 1e-8;
 export const CLEAR = 1e-3;
 
 /**
+ * Whether `top` is more than a step above `feet`: the one comparison with `STEP` (ADR 0009). What is
+ * exactly a step higher is within the step at every height, whatever the rounding. So feet are over
+ * a drop when they are more than a step above the ground, and what can be climbed can be walked down.
+ */
+export function moreThanStep(top: number, feet: number): boolean {
+  return top > feet + STEP + TOUCH;
+}
+
+/**
  * Whether the top of the box is more than a step above `from`. Only such a box can stop a body there,
  * and only the others can be under its feet (`ground.ts`): no box is ever both.
  */
 export function overStep(from: Point, { centre, size }: Box): boolean {
-  return centre.y + size.y / 2 > from.y + STEP;
+  return moreThanStep(centre.y + size.y / 2, from.y);
 }
 
 /** Whether the box is at a height where a body moving from `from` could meet it. */

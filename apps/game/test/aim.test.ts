@@ -43,7 +43,7 @@ describe('the point under the cursor', () => {
           const at = { x, y: 0, z };
           const out = { x: 0, z: 0 };
 
-          expect(createAim(aspect, cameraAround(at))(spot, out)).toBe(true);
+          expect(createAim(aspect, cameraAround(at))(spot, out, 0)).toBe(true);
 
           const seen = engineSpot(at, new pc.Vec3(out.x, 0, out.z), aspect);
           expect(seen.u).toBeCloseTo(spot.u, 4);
@@ -51,6 +51,31 @@ describe('the point under the cursor', () => {
         },
       ),
     );
+  });
+
+  it('lies at the height of the player’s feet, and the engine sees it there', async () => {
+    const share = fc.double({ min: 0, max: 1, noNaN: true });
+    const height = fc.double({ min: -2, max: 9, noNaN: true });
+    await fc.assert(
+      fc.property(fc.record({ u: share, v: share }), height, (spot, y) => {
+        const at = { x: 1, y, z: -3 };
+        const out = { x: 0, z: 0 };
+
+        expect(createAim(16 / 9, cameraAround(at))(spot, out, y)).toBe(true);
+
+        const seen = engineSpot(at, new pc.Vec3(out.x, y, out.z), 16 / 9);
+        expect(seen.u).toBeCloseTo(spot.u, 4);
+        expect(seen.v).toBeCloseTo(spot.v, 4);
+      }),
+    );
+  });
+
+  it('is nowhere on a floor that is higher than the camera', () => {
+    const view = cameraAround({ x: 0, y: 0, z: 0 });
+    const out = { x: 1, z: 2 };
+
+    expect(floorUnder(view, CAMERA_FOV, 1, { u: 0.5, v: 0.5 }, out, view.eye.y + 1)).toBe(false);
+    expect(out).toEqual({ x: 1, z: 2 });
   });
 
   it('is nowhere for a ray that does not come down', () => {

@@ -83,23 +83,29 @@ describe('the ground', () => {
     expect(under([gallery], 0.55, at(0, 0, 0))).toBe(NONE);
   });
 
-  it('counts a top exactly a step above the feet, and not one a hair higher', () => {
+  it('counts a top exactly a step above the feet, and not one higher', () => {
     expect(under([slab(STEP)], 0, at(0, 0, 0))).toBe(STEP);
-    expect(under([slab(STEP + 2 ** -54)], 0, at(0, 0, 0))).toBe(NONE);
+    expect(under([slab(STEP + 1e-8)], 0, at(0, 0, 0))).toBe(NONE);
     expect(under([slab(1.25)], 0, at(0, 1.25 - STEP, 0))).toBe(1.25);
   });
 
-  // 0.6 + 0.3 is a hair under 0.9 in binary. The sweep says the same of such a box, so it stops a
-  // body and is not under its feet: never both, and never neither.
-  it('judges a step as the sweep does where binary rounding goes against the decimals', () => {
+  // 0.6 + 0.3 is a hair under 0.9 in binary. A step of 30 cm is a step at every height all the same,
+  // and the sweep says the same of such a box: it is under the feet and does not stop the body.
+  it('counts a step of 30 cm at every height, whatever the rounding, as the sweep does', () => {
     const feet = at(0, 0.6, 0);
     const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 
     expect(0.9 > 0.6 + STEP).toBe(true);
-    expect(under([slab(0.9)], 0, feet)).toBe(NONE);
-    expect(createSweep([slab(0.9)])(BODY, feet, feet, hit)).toBe(true);
-    expect(under([slab(0.8)], 0, feet)).toBe(0.8);
-    expect(createSweep([slab(0.8)])(BODY, feet, feet, hit)).toBe(false);
+    expect(under([slab(0.9)], 0, feet)).toBe(0.9);
+    expect(createSweep([slab(0.9)])(BODY, feet, feet, hit)).toBe(false);
+    for (let tenths = -20; tenths <= 100; tenths += 1) {
+      const floor = tenths / 10;
+      const top = (tenths + 3) / 10;
+      const only = box(at(-1, floor - 1, -1), at(1, top, 1));
+      expect(under([only], 0, at(0, floor, 0)), String(floor)).toBeCloseTo(top, 12);
+    }
+    expect(under([slab(0.91)], 0, feet)).toBe(NONE);
+    expect(createSweep([slab(0.91)])(BODY, feet, feet, hit)).toBe(true);
   });
 
   it('gives every tread of a stair of 12.5 cm to the last bit', () => {
@@ -187,7 +193,11 @@ function heights(rng: Rng): { feet: number; top: number } {
   const feet = hundredths / 100;
   const way = rng.next();
   if (way < 0.25) return { feet, top: feet + STEP };
-  if (way < 0.4) return { feet, top: feet + STEP + (rng.next() < 0.5 ? -1 : 1) * 2 ** -50 };
+  if (way < 0.4) {
+    // About the step itself, and about the allowance for rounding past it.
+    const past = rng.next() < 0.5 ? 0 : 1e-9;
+    return { feet, top: feet + STEP + past + (rng.next() < 0.5 ? -1 : 1) * 2 ** -50 };
+  }
   if (way < 0.65) return { feet, top: (hundredths + 30) / 100 };
   return { feet, top: feet + rng.next() * 2 - 1 };
 }

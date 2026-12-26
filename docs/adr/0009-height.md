@@ -2,7 +2,7 @@
 
 Date: 2026-12-26. Status: **accepted** ([M4](../milestones/m4.md), decisions 7 to 18). The user chose the defaults of its decisions F to K the same day. Walking that stops at an edge and a dodge that carries over it (decision C) are **on trial** in `?room=heights`.
 
-Built so far: the ground question (decision 1 below). Nothing asks it yet, so nothing in the game changes. The rest comes with slices 7 to 10.
+Built so far: the ground question and bodies that follow the floor (decisions 1 to 8 below, `?room=heights`). A dodge and a leap still stop at an edge as a walk does. The rest comes with slices 8 to 10.
 
 ## Context
 
@@ -71,12 +71,18 @@ Now, held by `packages/sim/test/ground.test.ts`:
 - **It answers as a loop over all boxes does,** to the last bit.
 - **The tops of a stair of 12.5 cm are exact.**
 
-To be held by the slices that build them: bodies are never in a box, every stair can be climbed, no walk ends over a drop, every pit has a way out.
+Held by `packages/sim/test/{footing,movement}.test.ts` and `apps/game/test/content-invariants.test.ts`:
+
+- **No body ends a tick in a box,** on random stacks, some of them over the head.
+- **No move ends with the middle over a drop,** on random terraces.
+- **Every stair of a room can be climbed** by every body, and a stair of 25 cm on 30 cm by none.
+- **Every pit of `heights` has a way out,** and each room is stood on at the heights that the test lists and no other.
+- **What can be climbed can be walked down:** a step of exactly 0.3 m is one at every height (`moreThanStep` of `sweep.ts`, the one comparison with `STEP`).
 
 ## For the slices that build the rest
 
-- **A step down must be a step up back.** A drop is `feet > ground + STEP`, the test of the sweep from the lower place. `ground < feet − STEP` is not the same in binary: of tops 30 cm apart, some one could climb and not walk down.
-- **A top just a step above a floor that is not at 0** may be a step or a wall, as rounding falls: a box of 30 cm is ground on a floor at 3 m and stops a body on a floor at 6 m.
+- **A step down must be a step up back.** A drop is `moreThanStep(feet, ground)`, the test of the sweep from the lower place. `ground < feet − STEP` is not the same in binary: of tops 30 cm apart, some one could climb and not walk down.
+- **A top just a step above a floor** is a step, by the sweep's allowance for rounding (1 nanometre). Without it a box of 30 cm was ground on a floor at 3 m and stopped a body on one at 6 m.
 - **The movement sweeps a body grown by the clearance** (1 cm). A body that begins to fall as soon as its own disc has left a ledge can still be within that centimetre of it, and would land where every move is stopped. The disc of (9) has to be the swept one.
 
 ## When to look again

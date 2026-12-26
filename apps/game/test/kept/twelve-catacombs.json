@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 11,
+  "rulesVersion": 12,
   "setup": "db08b80ad06f41ee994530dd5a9bede1b299a432f491d357d3c3c2767ac68508",
   "checkpoints": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "tick": 240,
-      "hash": 1700791581
+      "hash": 1458743185
     },
     {
       "tick": 300,

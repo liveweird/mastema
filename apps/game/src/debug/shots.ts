@@ -255,6 +255,9 @@ const CATACOMB: Readonly<Record<string, Shot>> = {
   'catacomb-effects-off': { ...CATACOMB_START, off: SWITCHES },
 };
 
+/** From where the Warrior starts, at the foot of the stair, to its nineteenth tread. */
+const UP_THE_STAIR = way([3.9, -7], [['walk', -2.35, -7]], [-2.35, 0]);
+
 export const SHOTS: Readonly<Record<string, Shot>> = {
   'duel-start': DUEL_START,
   'duel-dark-end': {
@@ -292,6 +295,19 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     places: [floor('floor by the dummy', -1, 1.4)],
   },
   ...CATACOMB,
+  // The stair to the gallery, with him on it.
+  'heights-stair': {
+    room: 'heights',
+    seed: 1,
+    script: UP_THE_STAIR.script,
+    tick: UP_THE_STAIR.there + 30,
+    places: [
+      { name: 'the Warrior', x: -2.35, y: 3.375, z: -7 },
+      { name: 'the gallery floor', x: -5.5, y: 3, z: -4.5 },
+      floor('floor below the gallery', -3, -3.5),
+      floor('floor by the foot of the stair', 3.6, -4.5),
+    ],
+  },
   bay: {
     room: 'bay',
     seed: 1,

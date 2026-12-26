@@ -3,11 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import {
+  CLEARANCE,
   createSim,
+  footingAt,
   type IWorldQuery,
   type LightPlacement,
   lightLevelAt,
   type Point,
+  STEP,
   step,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
@@ -25,6 +28,7 @@ import {
   SKILLS,
 } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
+import { heightsOf, placeKey, walkedFrom } from './standing';
 
 const root = resolve(import.meta.dirname, '../../../content');
 
@@ -86,10 +90,10 @@ const bottom = ({ centre, size }: RoomBox): number => centre.y - size.y / 2;
 const ROUNDING = 1e-9;
 
 /**
- * Whether a box is a floor: its top is at height 0. How it is drawn does not say so, for under
- * slabs of stone the floor itself is not drawn.
+ * Whether the top of a box is at height 0, as the floor of most rooms is. How it is drawn does not
+ * say so, for under slabs of stone the floor itself is not drawn.
  */
-const isFloor = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
+const atNought = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
 
 /** The boxes that do meet, deep enough that nothing slips along the plane between them. */
 const joined = (a: RoomBox, b: RoomBox): boolean => depth(a, b) >= 0.05 - ROUNDING;
@@ -120,20 +124,155 @@ function bodyOf({ character }: Spawn): { radius: number; height: number } {
   return entry(CHARACTERS, character);
 }
 
+/** The body that gets to the most places: it fits wherever another does. */
+const SMALLEST = Object.values(CHARACTERS).reduce((a, b) => (b.radius < a.radius ? b : a));
+const WIDEST = Math.max(...Object.values(CHARACTERS).map(({ radius }) => radius));
+
+/** Where the smallest body gets to from the spawns, or in a room without any from its floor. */
+function stoodIn(room: Room, world: IWorldQuery): Point[] {
+  const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+  const swept = { radius: SMALLEST.radius + CLEARANCE, height: SMALLEST.height };
+  const onTheFloor = steps(-12, 12, 1)
+    .flatMap((x) => steps(-12, 12, 1).map((z) => ({ x, y: 0, z })))
+    .filter((place) => world.ground(0, place) === 0 && !world.sweep(swept, place, place, hit));
+  const from = room.spawns.length > 0 ? room.spawns.map(({ position }) => position) : onTheFloor;
+  return walkedFrom(world, SMALLEST, from);
+}
+
+/**
+ * The boxes of a room's own that a body stands on: a floor is any top that is stood on, at whatever
+ * height.
+ */
+function floorsOf(room: Room, stood: readonly Point[]): RoomBox[] {
+  return room.boxes.filter((box) =>
+    stood.some((place) => Math.abs(place.y - top(box)) < ROUNDING && distanceTo(box, place) === 0),
+  );
+}
+
+/** Whether two boxes are alike along an axis: as long, and in the same place. */
+const alike = (a: RoomBox, b: RoomBox, axis: 'x' | 'z'): boolean =>
+  Math.abs(a.centre[axis] - b.centre[axis]) < ROUNDING &&
+  Math.abs(a.size[axis] - b.size[axis]) < ROUNDING;
+
+/**
+ * The treads of the stairs, as the rise and the run from each to the next: two boxes that meet,
+ * alike across the way that the stair goes and as long along it, the second a step or less higher.
+ */
+function treadsOf(boxes: readonly RoomBox[]): { rise: number; run: number }[] {
+  return boxes.flatMap((low) =>
+    boxes.flatMap((high) =>
+      (['x', 'z'] as const).flatMap((along) => {
+        const across = along === 'x' ? 'z' : 'x';
+        const rise = top(high) - top(low);
+        const run = Math.abs(high.centre[along] - low.centre[along]);
+        const next =
+          alike(low, high, across) &&
+          Math.abs(low.size[along] - high.size[along]) < ROUNDING &&
+          run > ROUNDING &&
+          run < low.size[along] &&
+          rise > ROUNDING &&
+          rise <= STEP + ROUNDING;
+        return next ? [{ rise, run }] : [];
+      }),
+    ),
+  );
+}
+
+/** Those treads that a body of some size cannot climb (decision 11 of docs/milestones/m4.md). */
+const tooSteep = (boxes: readonly RoomBox[]): { rise: number; run: number }[] =>
+  treadsOf(boxes).filter(
+    ({ rise, run }) => Math.floor(STEP / rise + ROUNDING) * run < WIDEST + CLEARANCE - ROUNDING,
+  );
+
+/** The narrowest that a gap in a floor may be, in metres. */
+const SLIT = 0.5;
+
+/** The places along an axis where a box begins or ends. Between two of them nothing changes. */
+const facesOf = (boxes: readonly RoomBox[], axis: 'x' | 'z'): number[] =>
+  [
+    ...new Set(
+      boxes.flatMap(({ centre, size }) => [
+        centre[axis] - size[axis] / 2,
+        centre[axis] + size[axis] / 2,
+      ]),
+    ),
+  ].sort((a, b) => a - b);
+
+/**
+ * The gaps narrower than `SLIT` between two places of a floor that are within a step of each other,
+ * along x and along z. `stood` are the heights of the floors. Higher than a step is a wall, not a gap.
+ */
+function slitsOf(boxes: readonly RoomBox[], stood: readonly number[]): string[] {
+  const world = new FakeWorld(boxes);
+  const stands = { y: 0 };
+  const slits = new Set<string>();
+  for (const [along, across] of [
+    ['x', 'z'],
+    ['z', 'x'],
+  ] as const) {
+    const cells = facesOf(boxes, along);
+    const lines = facesOf(boxes, across);
+    for (let line = 1; line < lines.length; line += 1) {
+      const beside = ((lines[line - 1] ?? 0) + (lines[line] ?? 0)) / 2;
+      /** The height of the floor that was last passed over, and how wide the gap after it is. */
+      let floor: number | null = null;
+      let gap = 0;
+      for (let cell = 1; cell < cells.length; cell += 1) {
+        const [start = 0, end = 0] = [cells[cell - 1], cells[cell]];
+        const place = { x: 0, y: floor ?? 0, z: 0 };
+        place[along] = (start + end) / 2;
+        place[across] = beside;
+        const highest = Math.max(
+          -Infinity,
+          ...boxes.filter((box) => distanceTo(box, place) === 0).map(top),
+        );
+        if (floor !== null && highest <= world.ground(0, place) + ROUNDING) {
+          if (footingAt(world, 0, place, floor, stands) !== 'ground') {
+            gap += end - start;
+            continue;
+          }
+          if (gap > 0 && gap < SLIT - ROUNDING) {
+            slits.add(
+              `along ${along} at ${across} = ${beside.toFixed(2)}, up to ${start.toFixed(2)}`,
+            );
+          }
+        }
+        floor = stood.includes(Math.round(highest * 1000) / 1000 + 0) ? highest : null;
+        gap = 0;
+      }
+    }
+  }
+  return [...slits];
+}
+
 describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
   const { spawns } = room;
   const boxes = solid(room);
-  const floors = boxes.filter(isFloor);
+  const world = new FakeWorld(boxes);
+  const stood = stoodIn(room, world);
+  const floors = floorsOf(room, stood);
 
   // In between, sight would slip along the plane two boxes share.
   it('has boxes that overlap by 5 cm or more where they meet, and stand clear otherwise', () => {
     expect(loosePairs(boxes)).toEqual([]);
   });
 
-  it('has no box of its own that floats: each reaches into the floor', () => {
-    const own = room.boxes.filter((box) => !isFloor(box));
+  it('has no box of its own that floats: each is a floor or reaches into one', () => {
+    const own = room.boxes.filter((box) => !floors.includes(box));
 
     expect(own.filter((box) => !floors.some((floor) => joined(box, floor)))).toEqual([]);
+  });
+
+  // A floor that is higher up hangs on those below it, by a stair or by what it stands on.
+  it('has boxes that all hold to the floor at 0 or below', () => {
+    const ground = floors.filter((floor) => top(floor) < ROUNDING);
+
+    expect(
+      floating(
+        room.boxes.filter((box) => !ground.includes(box)),
+        ground,
+      ),
+    ).toEqual([]);
   });
 
   it('has no piece that floats: its boxes hold together and reach into the floor', () => {
@@ -144,14 +283,9 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
     }
   });
 
-  it('puts every spawn on the floor', () => {
-    for (const spawn of spawns) {
-      const { position } = spawn;
-      expect(position.y, spawn.character).toBe(0);
-      expect(
-        floors.some((floor) => distanceTo(floor, position) === 0),
-        spawn.character,
-      ).toBe(true);
+  it('puts every spawn on the ground under it', () => {
+    for (const { character, position } of spawns) {
+      expect(position.y, character).toBe(world.ground(0, position));
     }
   });
 
@@ -177,7 +311,97 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
       }
     }
   });
+
+  it('has no stair that a body cannot climb', () => {
+    expect(tooSteep(boxes)).toEqual([]);
+  });
+
+  it('has no floor with a slit narrower than half a metre', () => {
+    expect(slitsOf(boxes, heightsOf(stood))).toEqual([]);
+  });
+
+  // So that nothing becomes a stair by accident (decision 12).
+  it('can be stood on at these heights and no other', () => {
+    expect(heightsOf(stood)).toEqual(STOOD[room.id]);
+  });
 });
+
+describe('a stair that a body cannot climb', () => {
+  /** A tread from `x` that is as long as its run and 5 cm, up to `top`. */
+  const tread = (x: number, run: number, top: number): RoomBox => ({
+    stone: 'floor',
+    centre: { x: x + (run + 0.05) / 2, y: top / 2, z: 0 },
+    size: { x: run + 0.05, y: top, z: 2 },
+  });
+  const flight = (rise: number, run: number): RoomBox[] =>
+    Array.from({ length: 4 }, (_, index) => tread(index * run, run, (index + 1) * rise));
+
+  it('would be caught, and one of 12.5 cm on 30 cm is not', () => {
+    expect(tooSteep(flight(0.25, 0.3))).toHaveLength(3);
+    expect(tooSteep(flight(0.125, 0.25))).toHaveLength(3);
+    expect(treadsOf(flight(0.125, 0.3))).toHaveLength(3);
+    expect(tooSteep(flight(0.125, 0.3))).toEqual([]);
+  });
+});
+
+describe('a slit in a floor', () => {
+  const half = (from: number, to: number, top = 0): RoomBox => ({
+    stone: 'floor',
+    centre: { x: (from + to) / 2, y: top - 0.5, z: 0 },
+    size: { x: to - from, y: 1, z: 4 },
+  });
+
+  it('would be caught, and a pit of half a metre or a step down is none', () => {
+    expect(slitsOf([half(-5, 0), half(0.3, 5)], [0])).not.toEqual([]);
+    expect(slitsOf([half(-5, 0), half(0.3, 5), half(-5, 5, -2)], [-2, 0])).not.toEqual([]);
+    expect(slitsOf([half(-5, 0), half(0.5, 5), half(-5, 5, -2)], [-2, 0])).toEqual([]);
+    expect(slitsOf([half(-5, 0), half(0.3, 5), half(-5, 5, -0.25)], [-0.25, 0])).toEqual([]);
+  });
+
+  it('is none where a wall stands in the gap', () => {
+    expect(slitsOf([half(-5, 0), half(0.3, 5), half(-0.05, 0.35, 2)], [0])).toEqual([]);
+  });
+});
+
+describe('the room of the heights', () => {
+  const room = entry(ROOMS, 'heights');
+  const world = new FakeWorld(solid(room));
+  const [player] = room.spawns;
+  if (!player) throw new Error('The room has no player');
+  const walked = walkedFrom(world, entry(CHARACTERS, player.character), [player.position]);
+
+  it('has three stairs: of 24 treads, of 6 and of 16', () => {
+    expect(treadsOf(solid(room))).toHaveLength(23 + 5 + 15);
+  });
+
+  it.each(Object.values(CHARACTERS))('lets the $id walk up and down all of it', (character) => {
+    const reached = walkedFrom(world, character, [player.position]);
+
+    expect(heightsOf(reached)).toEqual(STOOD['heights']);
+  });
+
+  it('has a way out of every pit', () => {
+    const bottom = walked.find(({ y }) => y === -2);
+    if (!bottom) throw new Error('Nobody gets to the floor of the pit');
+    const back = walkedFrom(world, entry(CHARACTERS, player.character), [bottom]);
+
+    expect(new Set(back.map(placeKey))).toEqual(new Set(walked.map(placeKey)));
+  });
+});
+
+/** The heights at which a body can stand in each room, in metres. */
+const STOOD: Readonly<Record<string, readonly number[]>> = {
+  // Up on a heap of `rubble-a`, which was walked through: one here and two in the catacomb.
+  bay: [0, 0.198],
+  catacomb: [0, 0.198],
+  duel: [0],
+  fade: [0],
+  // The pit of 2 m, the floor, the ledge of 75 cm and the gallery at 3 m, by stairs of 12.5 cm.
+  heights: Array.from({ length: 41 }, (_, tread) => -2 + tread * 0.125),
+  'light-kinds': [0],
+  practice: [0],
+  'torch-room': [0],
+};
 
 describe('a room of pieces', () => {
   const floor: RoomBox = {
@@ -401,7 +625,7 @@ function overTheFloor(
   around: number,
   heights: readonly number[],
 ): Point[] {
-  const floors = solid(room).filter(isFloor);
+  const floors = solid(room).filter(atNought);
   const by = 0.2;
   return steps(x - around, x + around, by).flatMap((px) =>
     steps(z - around, z + around, by)
@@ -654,49 +878,27 @@ describe('the catacomb', () => {
     expect(Math.min(...torches.map(({ position }) => angleTo(goblin, position)))).toBeLessThan(2);
   });
 
-  /** Every place of a grid of 10 cm that a body can walk to from its spawn. */
-  function walkedBy({ character, position }: Spawn): Set<string> {
-    const { radius, height } = entry(CHARACTERS, character);
-    const hit = { fraction: 0, normalX: 0, normalZ: 0 };
-    const at = (i: number, j: number): Point => ({ x: i / 10, y: 0, z: j / 10 });
-    const start: [number, number] = [Math.round(position.x * 10), Math.round(position.z * 10)];
-    const found = new Set([start.join()]);
-    const open = [start];
-    for (let next = open.pop(); next; next = open.pop()) {
-      const [i, j] = next;
-      for (const [k, l] of [
-        [i + 1, j],
-        [i - 1, j],
-        [i, j + 1],
-        [i, j - 1],
-      ] as const) {
-        if (found.has([k, l].join()) || Math.abs(k) > 150 || Math.abs(l) > 120) continue;
-        if (world.sweep({ radius, height }, at(i, j), at(k, l), hit)) continue;
-        found.add([k, l].join());
-        open.push([k, l]);
-      }
-    }
-    return found;
-  }
-
   it.each([warrior, goblin])(
     'lets the $character walk to every open place, and to none outside',
     (spawn) => {
       const { radius, height } = entry(CHARACTERS, spawn.character);
-      const walked = walkedBy(spawn);
+      const places = walkedFrom(world, { radius, height }, [spawn.position]);
+      // Seen from above: on a heap of rubble or on the floor.
+      const walked = new Set(
+        places.map(({ x, z }) => [Math.round(x * 10), Math.round(z * 10)].join()),
+      );
+      const swept = { radius: radius + CLEARANCE, height };
       const hit = { fraction: 0, normalX: 0, normalZ: 0 };
       const shut: string[] = [];
       for (let i = -99; i <= 99; i += 1) {
         for (let j = -69; j <= 69; j += 1) {
+          // Open to one who comes along the floor.
           const at = { x: i / 10, y: 0, z: j / 10 };
-          if (world.sweep({ radius, height }, at, at, hit) || walked.has([i, j].join())) continue;
+          if (world.sweep(swept, at, at, hit) || walked.has([i, j].join())) continue;
           shut.push([i, j].join());
         }
       }
-      const outside = [...walked].filter((place) => {
-        const [i = NaN, j = NaN] = place.split(',').map(Number);
-        return Math.abs(i) > 100 || Math.abs(j) > 70;
-      });
+      const outside = places.filter(({ x, z }) => Math.abs(x) > 10 || Math.abs(z) > 7);
 
       expect(shut).toEqual([]);
       expect(outside).toEqual([]);

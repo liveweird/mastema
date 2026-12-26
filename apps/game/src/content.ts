@@ -109,6 +109,7 @@ import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
 import duel from '@mastema/content/rooms/duel.json';
 import fade from '@mastema/content/rooms/fade.json';
+import heights from '@mastema/content/rooms/heights.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
@@ -308,6 +309,7 @@ export const ROOMS = byId([
   duel as Room,
   practice as Room,
   fade as Room,
+  heights as Room,
   torchRoom as Room,
   lightKinds as Room,
 ]);

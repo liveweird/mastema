@@ -30,7 +30,8 @@ export interface SweepHit {
 
 /**
  * The height of the foot of a swept body above the point it moves from, in metres. So the floor,
- * and anything lower than this, never stops a body.
+ * and anything lower than this, never stops a body. What is exactly this high is within it at every
+ * height, whatever the rounding (`moreThanStep` in `sweep.ts`).
  */
 export const STEP = 0.3;
 
