@@ -22,14 +22,22 @@ export const TOUCH = 1e-9;
 export const INSIDE = 1e-8;
 
 /**
- * A box further than this from all that the move could touch is passed over, in metres. Rounding is
- * far less, so that passing it over changes no result.
+ * A box further than this from all that a question could touch is passed over, in metres. Rounding
+ * is far less, so that passing it over changes no result.
  */
-const CLEAR = 1e-3;
+export const CLEAR = 1e-3;
+
+/**
+ * Whether the top of the box is more than a step above `from`. Only such a box can stop a body there,
+ * and only the others can be under its feet (`ground.ts`): no box is ever both.
+ */
+export function overStep(from: Point, { centre, size }: Box): boolean {
+  return centre.y + size.y / 2 > from.y + STEP;
+}
 
 /** Whether the box is at a height where a body moving from `from` could meet it. */
-export function level({ height }: Body, from: Point, { centre, size }: Box): boolean {
-  return centre.y - size.y / 2 < from.y + height && centre.y + size.y / 2 > from.y + STEP;
+export function level({ height }: Body, from: Point, box: Box): boolean {
+  return box.centre.y - box.size.y / 2 < from.y + height && overStep(from, box);
 }
 
 /**

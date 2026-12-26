@@ -1,7 +1,9 @@
-// The sweep and the ray as they were before the near grid: every box, every time. They are the
-// measure that the grid is held to (docs/milestones/m4.md, slice 3). The tests for one box are those
-// of `sweep.ts` and `ray.ts`: only which boxes are looked at, and how a tie is broken, differ.
+// The questions to the world asked of every box, every time: the sweep and the ray as they were
+// before the near grid, and the ground beside them. They are the measure that the grid is held to
+// (docs/milestones/m4.md, slices 3 and 6). The tests for one box are those of `sweep.ts`, `ray.ts`
+// and `ground.ts`: only which boxes are looked at, and how a tie is broken, differ.
 import type { Body, Box, IWorldQuery, Point, SweepHit } from '../../src';
+import { liesUnder } from '../../src/ground';
 import { entersAt } from '../../src/ray';
 import { depth, INSIDE, isBeside, level, meet, TOUCH } from '../../src/sweep';
 
@@ -44,5 +46,15 @@ export function rayAllBoxes(boxes: readonly Box[]): IWorldQuery['ray'] {
     let first = Infinity;
     for (const box of boxes) first = Math.min(first, entersAt(from, to, box));
     return first;
+  };
+}
+
+export function groundAllBoxes(boxes: readonly Box[]): IWorldQuery['ground'] {
+  return (radius: number, at: Point): number => {
+    let highest = -Infinity;
+    for (const box of boxes) {
+      if (liesUnder(box, radius, at)) highest = Math.max(highest, box.centre.y + box.size.y / 2);
+    }
+    return highest;
   };
 }

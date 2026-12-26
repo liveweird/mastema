@@ -399,6 +399,7 @@ describe('turning to a target', () => {
       lineOfSight: () => clear,
       sweep: () => false,
       ray: () => Infinity,
+      ground: () => -Infinity,
     };
     const goblin = placed({ stats: GOBLIN, x: 0, z: 1.4, facing: 180 });
     const sim = fight([placed({}), goblin], world);

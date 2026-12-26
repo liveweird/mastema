@@ -57,6 +57,14 @@ export interface IWorldQuery {
    * starts inside a box gets a fraction of 0 and the shortest level way out, whatever its move.
    */
   sweep(body: Body, from: Point, to: Point, hit: SweepHit): boolean;
+  /**
+   * The height of what lies under a disc of this radius about `at`: the highest top, no more than
+   * `STEP` above `at`, of a box under the disc, however far below `at` it is; -Infinity for none. A
+   * radius of 0 asks under a point. The border counts: a point on a face of a box, and a disc that
+   * only touches an edge, lie over it. A box with a higher top is never under a body's feet: it
+   * stops a sweep from `at`, or hangs over the head.
+   */
+  ground(radius: number, at: Point): number;
 }
 
 /** A place on the floor that a way leads through. */
