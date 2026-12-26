@@ -31,7 +31,7 @@ export interface JoinEnd {
   readonly socket: number;
 }
 
-/** A doorway between two templates, open. */
+/** A doorway between two templates. Whether a door fills it, the room says. */
 export interface Join {
   readonly ends: readonly [JoinEnd, JoinEnd];
   /** The middle of the doorway, at its floor, in the room's coordinates. */

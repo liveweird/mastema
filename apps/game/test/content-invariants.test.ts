@@ -27,7 +27,16 @@ import {
   ROOMS,
   SKILLS,
 } from '../src/content';
-import { boxesOf } from '../src/world/pieces';
+import {
+  DOORWAY_RULES,
+  distanceTo,
+  joined,
+  loosePairs,
+  ROUNDING,
+  solid,
+  top,
+  bottom,
+} from './room-rules';
 import { heightsOf, placeKey, walkedFrom } from './standing';
 
 const root = resolve(import.meta.dirname, '../../../content');
@@ -64,49 +73,11 @@ it('give every character a skill and every room a box', () => {
   for (const room of Object.values(ROOMS)) expect(solid(room), room.id).not.toEqual([]);
 });
 
-/** Every solid box of a room, those of its pieces too. */
-const solid = (room: Room): readonly RoomBox[] => boxesOf(room, PIECES);
-
-/** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
-function depth(a: RoomBox, b: RoomBox): number {
-  return Math.min(
-    ...(['x', 'y', 'z'] as const).map(
-      (axis) => (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]),
-    ),
-  );
-}
-
-/** How far a point on the floor is from the outline of a box seen from above; 0 inside it. */
-function distanceTo({ centre, size }: RoomBox, { x, z }: Point): number {
-  const dx = Math.max(0, Math.abs(x - centre.x) - size.x / 2);
-  const dz = Math.max(0, Math.abs(z - centre.z) - size.z / 2);
-  return Math.sqrt(dx * dx + dz * dz);
-}
-
-const top = ({ centre, size }: RoomBox): number => centre.y + size.y / 2;
-const bottom = ({ centre, size }: RoomBox): number => centre.y - size.y / 2;
-
-/** A rounding error in the content's decimals is not a gap. */
-const ROUNDING = 1e-9;
-
 /**
  * Whether the top of a box is at height 0, as the floor of most rooms is. How it is drawn does not
  * say so, for under slabs of stone the floor itself is not drawn.
  */
 const atNought = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
-
-/** The boxes that do meet, deep enough that nothing slips along the plane between them. */
-const joined = (a: RoomBox, b: RoomBox): boolean => depth(a, b) >= 0.05 - ROUNDING;
-
-/** The pairs that meet by less than 5 cm or stand less than 5 cm apart, by their places. */
-function loosePairs(boxes: readonly RoomBox[]): string[] {
-  return boxes.flatMap((a, i) =>
-    boxes.slice(i + 1).flatMap((b, j) => {
-      const clear = depth(a, b) <= -0.05 + ROUNDING;
-      return clear || joined(a, b) ? [] : [`${String(i)} and ${String(i + j + 1)}`];
-    }),
-  );
-}
 
 /** Those of these boxes that neither reach into the floor nor hang on one that does. */
 function floating(boxes: readonly RoomBox[], floors: readonly RoomBox[]): RoomBox[] {
@@ -312,6 +283,11 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
     }
   });
 
+  // docs/milestones/m4-doors.md, slice 15a.
+  it.each(Object.entries(DOORWAY_RULES))('holds that %s', (_, rule) => {
+    expect(rule(room, [])).toEqual([]);
+  });
+
   it('has no stair that a body cannot climb', () => {
     expect(tooSteep(boxes)).toEqual([]);
   });
@@ -389,11 +365,119 @@ describe('the room of the heights', () => {
   });
 });
 
+/** A rule of doorways, broken in the room of the doors: what it says of that. */
+describe('a room of doorways that breaks a rule', () => {
+  const room = entry(ROOMS, 'doors');
+  const [first, second] = room.doorways;
+  const [near, far] = room.areas;
+  const [warrior] = room.spawns;
+  const [, brazier] = room.lights;
+  if (!first || !second || !near || !far || !warrior || !brazier) {
+    throw new Error('The room of the doors lacks something');
+  }
+  const broken = (rule: string, changed: Partial<Room>, marks: readonly Point[] = []) =>
+    DOORWAY_RULES[rule]?.({ ...room, ...changed }, marks);
+  const doorway = (changed: Partial<typeof first>): Partial<Room> => ({
+    doorways: [{ ...first, ...changed }, second],
+  });
+  const sized = (z: number): Partial<Room> => doorway({ size: { ...first.size, z } });
+
+  it('would be caught with a doorway that does not join two areas', () => {
+    const rule = 'every doorway joins two areas of its room';
+
+    expect(broken(rule, {})).toEqual([]);
+    expect(broken(rule, doorway({ between: [0, 0] }))).toEqual(['doorway 0']);
+    expect(broken(rule, doorway({ between: [0, 2] }))).toEqual(['doorway 0']);
+    // In the low wall towards +x, beside one area only.
+    expect(broken(rule, doorway({ centre: { ...first.centre, x: 4 } }))).toEqual(['doorway 0']);
+  });
+
+  it('would be caught with a doorway as thick one way as the other', () => {
+    const rule = 'a doorway is thicker one way than the other';
+
+    expect(broken(rule, sized(0.3))).toEqual(['doorway 0']);
+  });
+
+  it('would be caught with a doorway that its walls or its floor do not hold', () => {
+    const rule = "a doorway's box overlaps the walls beside it and the floor by 5 cm or more";
+
+    // It only touches the walls, and then stands clear of them.
+    expect(broken(rule, sized(2))).toContain('doorway 0 meets a box loosely');
+    expect(broken(rule, sized(1.9))).toEqual([
+      'doorway 0 has no wall at its least z',
+      'doorway 0 has no wall at its most z',
+    ]);
+    const [, ...walls] = room.boxes;
+    expect(broken(rule, { boxes: walls })).toContain('doorway 0 has no floor');
+    // A wall lower than the doorway is none that holds it.
+    const low = room.boxes.map((box) =>
+      box.centre.z === -5.025
+        ? { ...box, centre: { ...box.centre, y: 0.35 }, size: { ...box.size, y: 1.3 } }
+        : box,
+    );
+    expect(broken(rule, { boxes: low })).toEqual(['doorway 0 has no wall at its least z']);
+  });
+
+  it('would be caught with areas that overlap', () => {
+    const rule = 'no two areas of a room overlap';
+    const wide = { ...far, size: { ...far.size, x: far.size.x + 0.5 } };
+
+    expect(broken(rule, { areas: [near, wide] })).toEqual(['areas 0 and 1']);
+  });
+
+  it('would be caught with an area that no doorway leads to', () => {
+    const rule = 'every area is reached from every other through doorways';
+    const apart = { ...far, centre: { ...far.centre, x: -40 } };
+
+    expect(broken(rule, { areas: [near, far, apart] })).toEqual(['area 2']);
+  });
+
+  it('would be caught with a spawn, a light or a mark in a doorway', () => {
+    const rule = 'nobody starts in a doorway, and no light and no mark stands in one';
+    const beside = { x: first.centre.x + 0.7, y: 0, z: first.centre.z };
+
+    expect(broken(rule, { spawns: [{ ...warrior, position: beside }] })).toEqual([
+      'spawn 0 in doorway 0',
+    ]);
+    expect(broken(rule, { lights: [{ ...brazier, position: { ...beside, y: 1 } }] })).toEqual([
+      'light 0 in doorway 0',
+    ]);
+    expect(broken(rule, {}, [beside, { ...beside, x: beside.x + 0.2 }])).toEqual([
+      'mark 0 in doorway 0',
+    ]);
+  });
+
+  it('would be caught with areas and no doorways', () => {
+    const rule = 'a room without doorways has no areas';
+
+    expect(broken(rule, { doorways: [] })).toEqual(['2 areas']);
+  });
+
+  it('would be caught with a door that no hand gets to from one side', () => {
+    const rule = 'every door can be worked from both sides by every body';
+    // A slab close before the door, on the side of the Warrior.
+    const slab: RoomBox = {
+      stone: 'wall',
+      centre: { x: 0.8, y: 1.35, z: first.centre.z },
+      size: { x: 0.5, y: 3.3, z: 3 },
+    };
+    const smallest = broken(rule, { boxes: [...room.boxes, slab] });
+
+    expect(smallest?.length).toBeGreaterThan(0);
+    expect(smallest?.filter((name) => !name.startsWith('door 0 from +x'))).toEqual([]);
+    // One without a door needs no hand.
+    expect(broken(rule, { ...doorway({ door: 'none' }), boxes: [...room.boxes, slab] })).toEqual(
+      [],
+    );
+  });
+});
+
 /** The heights at which a body can stand in each room, in metres. */
 const STOOD: Readonly<Record<string, readonly number[]>> = {
   // Up on a heap of `rubble-a`, which was walked through: one here and two in the catacomb.
   bay: [0, 0.198],
   catacomb: [0, 0.198],
+  doors: [0],
   duel: [0],
   fade: [0],
   // The pit of 2 m, the floor, the ledge of 75 cm and the gallery at 3 m, by stairs of 12.5 cm.
@@ -772,6 +856,37 @@ describe('the duel room', () => {
       1,
     );
     expect(warrior.facing).toBe(180);
+  });
+});
+
+// docs/milestones/m4-doors.md, slice 15a: what the slices after it build on.
+describe('the room of the doors', () => {
+  const room = entry(ROOMS, 'doors');
+  const [warrior, goblin] = fighters(room);
+  const eyes = (spawn: Spawn): Point => above(spawn, entry(CHARACTERS, spawn.character).eyeHeight);
+  /** The world of the room with the boxes of these doorways in it. */
+  const filled = (...places: number[]): IWorldQuery =>
+    new FakeWorld([
+      ...solid(room),
+      ...room.doorways.flatMap(({ centre, size }, i) =>
+        places.includes(i) ? [{ stone: 'none' as const, centre, size }] : [],
+      ),
+    ]);
+
+  it('lets the two see each other through doorway 0 and by no other way', () => {
+    expect(filled().lineOfSight(eyes(goblin), middle(warrior))).toBe(true);
+    expect(filled(1).lineOfSight(eyes(goblin), middle(warrior))).toBe(true);
+    expect(filled(0).lineOfSight(eyes(goblin), middle(warrior))).toBe(false);
+  });
+
+  it.each([0, 1])('lets the widest body through the gap that is left by doorway %i', (shut) => {
+    const widest = Object.values(CHARACTERS).reduce((a, b) => (b.radius > a.radius ? b : a));
+    const through = walkedFrom(filled(shut), widest, [warrior.position]);
+
+    expect(through.some(({ x }) => x < -1)).toBe(true);
+    expect(walkedFrom(filled(0, 1), widest, [warrior.position]).some(({ x }) => x < -1)).toBe(
+      false,
+    );
   });
 });
 

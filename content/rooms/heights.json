@@ -855,5 +855,7 @@
       },
       "facing": 90
     }
-  ]
+  ],
+  "areas": [],
+  "doorways": []
 }

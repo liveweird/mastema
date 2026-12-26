@@ -16,7 +16,7 @@ import type { Dungeon } from './plan';
 import { createRng, type Rng } from './rng';
 
 /** Raised whenever the same input gives another dungeon. */
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 /** One attempt: the main path, then the side rooms, then the loops. */
 function layOut(board: Board, rng: Rng, kind: DungeonKind, library: Library): boolean {

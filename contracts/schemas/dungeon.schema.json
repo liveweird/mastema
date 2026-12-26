@@ -16,7 +16,8 @@
     "loops",
     "loopCells",
     "attempts",
-    "hides"
+    "hides",
+    "doors"
   ],
   "properties": {
     "id": {
@@ -126,6 +127,23 @@
           "type": "number",
           "minimum": 0,
           "maximum": 6
+        }
+      }
+    },
+    "doors": {
+      "description": "Which doorways of a dungeon have a door.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["into"],
+      "properties": {
+        "into": {
+          "description": "The parts into whose doorways a door is put, shut at the start: a doorway has one where the part of either of its two templates is named here. No chance is drawn.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["entrance", "main", "side", "exit", "passage", "stair", "loop"]
+          }
         }
       }
     }

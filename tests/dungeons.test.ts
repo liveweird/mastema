@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CAMERAS, DUNGEONS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { DOORWAY_RULES } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
@@ -184,7 +185,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('4f7568cbb1b6d710');
+    ).toBe('d78b8aaec456ab02');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -273,6 +274,41 @@ describe('the dungeons of the catacombs', () => {
     });
 
     expect(found).toEqual([]);
+  });
+
+  // A door goes by the doorway of its join, in the full wall 0.1 m beside the border.
+  it('have a doorway for every join and an area for every template', () => {
+    expect(
+      failing(
+        ({ room, plan }) =>
+          room.areas.length === plan.templates.length &&
+          room.doorways.length === plan.joins.length &&
+          room.doorways.every(({ centre, between }, i) => {
+            const join = plan.joins[i];
+            return (
+              join !== undefined &&
+              between.join() === join.ends.map(({ placed }) => placed).join() &&
+              Math.abs(centre.x - join.at.x) <= 0.1 + 1e-9 &&
+              Math.abs(centre.z - join.at.z) <= 0.1 + 1e-9
+            );
+          }),
+      ),
+    ).toEqual([]);
+  });
+
+  // Which doorways have a door is for the kind, and slice 17c changes that: each is asked as if it
+  // had one.
+  it.each(Object.entries(DOORWAY_RULES))('hold that %s', (_, rule) => {
+    const broken = dungeons.flatMap(({ room, plan }) => {
+      const doorways = room.doorways.map((doorway) => ({ ...doorway, door: 'shut' as const }));
+      const [first] = rule(
+        { ...room, doorways },
+        plan.marks.map(({ position }) => position),
+      );
+      return first === undefined ? [] : [`seed ${String(plan.seed)}: ${first}`];
+    });
+
+    expect(broken).toEqual([]);
   });
 
   it('do not all look alike', () => {

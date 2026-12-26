@@ -19,7 +19,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Contract** | A JSON Schema in `contracts/`, with the TypeScript type generated from it. It says what a kind of data looks like. |
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
-| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights and its spawns. |
+| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas and its doorways. |
+| **Area** (of a room) | A room to the ear: a box that a room states. A sound is to go straight within one and through doorways between two. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
 | **Measuring dungeon** | Twelve catacombs side by side in one room, by which tests measure what a tick costs. It is a harness, not a level. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
@@ -175,8 +176,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Template** | A room, a passage or a stair that dungeons are built from, as content in `content/templates/`. It is never turned or mirrored. |
 | **Lattice** | The cells of 4 m and the storeys of 3 m that templates stand on, as its kind of dungeon states them. A template covers a rectangle of cells, its footprint. |
 | **Storey** | One height of the lattice. A stair climbs one. |
-| **Doorway** | The middle 2 m of a cell's side, where one template can be joined to another. |
-| **Socket** | A doorway that a template names: its side, its cell along it and its storey. |
+| **Doorway** | A gap in a wall that a room states: its box and the two areas that it joins. In a dungeon, the middle 2 m of a cell's side where two templates are joined. |
+| **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
+| **Handle** | The point where a hand works a door: the middle of the door, on the worker's side, at the height of its eyes. |
+| **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
 | **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |
 | **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined and where its marks lie. The room is made beside it. |
