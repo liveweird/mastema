@@ -28,6 +28,7 @@ import { setupOf } from '../../apps/game/src/duel';
 import { dungeonOf as playedOf } from '../../apps/game/src/dungeon';
 import { boxesOf } from '../../apps/game/src/world/pieces';
 import { loosePairs } from '../../apps/game/test/room-rules';
+import { withoutBrains } from '../../apps/game/test/rooms';
 import {
   floorsOf,
   ownFloating,
@@ -124,17 +125,41 @@ function broken(seed: number): string[] {
   );
 }
 
-/** How long a run is watched as it begins, with nothing commanded, in ticks. */
+/**
+ * The first seeds of the thousand in which each character stands on each stand that it gets in any of
+ * them: a mark of a template that fits a goblin may be too narrow for the brute.
+ */
+function showingEveryStand(): number[] {
+  const seen = new Set<string>();
+  return seeds(0, 1000).filter((seed) => {
+    const { room, plan } = dungeonOf(seed);
+    const before = seen.size;
+    for (const { placed, spawns } of plan.fights) {
+      const marks = plan.marks.filter((mark) => mark.placed === placed);
+      for (const place of spawns) {
+        const spawn = room.spawns[place];
+        const mark = marks.findIndex(
+          ({ position: { x, y, z } }) =>
+            x === spawn?.position.x && y === spawn.position.y && z === spawn.position.z,
+        );
+        seen.add([plan.templates[placed]?.template, mark, spawn?.character].join());
+      }
+    }
+    return seen.size > before;
+  });
+}
+
+/** How long a run is watched as it begins, with no brain at work, in ticks. */
 const WATCHED = TICKS_PER_SECOND;
 /** How far one who stands may seem to have moved, in metres. */
 const STILL = 0.01;
 
 /**
- * Who is hurt or has left his stand a second into the run of a dungeon, as the game plays it: a post
- * beside a fire would burn whoever stands there, and one over no floor would let him drop.
+ * Who is hurt or has left his stand a second into the run of a dungeon, with the player in it: a post
+ * in a fire that burns would hurt whoever stands there, and one over no floor would let him drop.
  */
 function unsettled(seed: number): string[] {
-  const { room } = playedOf(seed);
+  const room = withoutBrains(playedOf(seed).room);
   const setup = setupOf(room, seed);
   const sim = simOf(setup, new FakeWorld(setup.boxes));
   const health = sim.characters.map(({ id }) => vitalsOf(sim, id).health);
@@ -181,9 +206,13 @@ export function prove(tenth: number): void {
     );
 
     it(
-      `leave all who begin there unhurt on their stands, ${named(2 * tenth, 2)}`,
+      'leave all who begin there unhurt, a tenth of the seeds that show every stand',
       () => {
-        expect(seeds(2 * tenth, 2).flatMap(unsettled)).toEqual([]);
+        const all = showingEveryStand();
+
+        // Far fewer would mean that the stands were not told apart.
+        expect(all.length).toBeGreaterThan(20);
+        expect(all.filter((_, i) => i % 10 === tenth).flatMap(unsettled)).toEqual([]);
       },
       LIMIT,
     );

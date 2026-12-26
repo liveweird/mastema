@@ -7,8 +7,8 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 
 ## Make targets
 - `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over six machines.
-- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
-- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, and the rules of a room about the first 20 (`tests/proof/`). A failure names its seed and its URL.
+- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
+- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and whether everyone can stand where he is put (`tests/proof/`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
@@ -126,7 +126,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
 - A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
-- A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart asks whether a room is a dungeon.
+- A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
 - In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
