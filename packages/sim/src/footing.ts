@@ -7,6 +7,16 @@ import { CLEARANCE, type IWorldQuery, type Point } from './world-query';
 /** `ground` under its middle, to `hang` on a rim, or to `drop` with nothing within a step of it. */
 export type Footing = 'ground' | 'hang' | 'drop';
 
+/** How far off the ground each footing is. No move takes a body further off than it was. */
+export const OFF: Readonly<Record<Footing, number>> = { ground: 0, hang: 1, drop: 2 };
+
+/**
+ * Whether two heights are no more than a step apart, by the test of the sweep from either one.
+ * `NaN`, the height of nowhere, is near nothing.
+ */
+export const withinStep = (a: number, b: number): boolean =>
+  !Number.isNaN(a - b) && !moreThanStep(a, b) && !moreThanStep(b, a);
+
 /** Scratch space, so that a tick allocates nothing. */
 const feet = { x: 0, y: 0, z: 0 };
 
@@ -16,7 +26,7 @@ const feet = { x: 0, y: 0, z: 0 };
  * `y`. To hang and to drop keep `y`. The disc is the body grown by the clearance, as it is swept.
  */
 export function footingAt(
-  world: IWorldQuery,
+  world: Pick<IWorldQuery, 'ground'>,
   radius: number,
   to: Pick<Point, 'x' | 'z'>,
   y: number,

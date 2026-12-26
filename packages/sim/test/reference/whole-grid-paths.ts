@@ -1,33 +1,33 @@
 // The paths as they were before they paid only for what they search: the free cells filled box by
 // box, a search that clears the grid, and a look at every cell for the one nearest to a place where
 // nobody can stand. They are the measure that the paths are held to (docs/milestones/m4.md, slice 4).
-// What the slice did not change they import: the frame, the parts, the pockets and the fires.
+// What no slice changed they import: the sizes of a cell and the fires. The frame, the parts and the
+// pockets are those of `flat-grid.ts`.
 import {
   type Body,
   type Box,
   CLEARANCE,
   type IWorldQuery,
-  type PathQuery,
   type Point,
   type SweepHit,
-  type Waypoint,
   WAYPOINTS,
 } from '../../src';
 import type { Fire } from '../../src/fires';
-import {
-  burnsOn,
-  CELL,
-  type Frame,
-  frameOf,
-  MARGIN,
-  middleOf,
-  partsOf,
-  pocketsOf,
-  sizesOf,
-  untilFire,
-} from '../../src/paths/grid';
+import { burnsOn, CELL, MARGIN, middleOf } from '../../src/paths/grid';
 import { level } from '../../src/sweep';
 import { createClearingSearch } from './clearing-search';
+import { type Frame, frameOf, partsOf, pocketsOf, sizesOf } from './flat-grid';
+
+/** A place on the floor, as a waypoint was before it had a height. */
+export interface FloorPlace {
+  x: number;
+  z: number;
+}
+
+/** What the measure is asked: the way on one floor. */
+export interface FloorPaths {
+  route(radius: number, from: Point, to: Point, out: FloorPlace[]): number;
+}
 
 const FLOOR = { x: 0, y: 0, z: 0 };
 
@@ -111,7 +111,7 @@ export function pathsOverTheWholeGrid(
   boxes: readonly Box[],
   bodies: readonly Body[],
   fires: readonly Fire[] = [],
-): PathQuery {
+): FloorPaths {
   const frame = frameOf(boxes, bodies, fires);
   const { originX, originZ, columns, rows } = frame;
   const search = createClearingSearch(columns, rows);
@@ -268,7 +268,7 @@ export function pathsOverTheWholeGrid(
     at < found - 1 &&
     (cells[at] ?? 0) - (cells[at - 1] ?? 0) === (cells[at + 1] ?? 0) - (cells[at] ?? 0);
 
-  const write = (out: Waypoint[], at: number, x: number, z: number): void => {
+  const write = (out: FloorPlace[], at: number, x: number, z: number): void => {
     const waypoint = out[at];
     if (!waypoint) {
       out[at] = { x, z };
@@ -278,25 +278,14 @@ export function pathsOverTheWholeGrid(
     waypoint.z = z;
   };
 
-  const gridOfRadius = (radius: number): Grid | undefined => {
-    // A loop, for a question makes nothing.
-    for (let at = 0; at < grids.length; at += 1) {
-      const one = grids[at];
-      if (one?.radius === radius) return one;
-    }
-    return undefined;
-  };
   const gridFor = (radius: number): Grid => {
-    const one = gridOfRadius(radius);
+    const one = grids.find((grid) => grid.radius === radius);
     if (!one) throw new Error(`no paths were made for a radius of ${String(radius)}`);
     return one;
   };
 
   return {
-    untilFire: (from, to, hit) => untilFire(fires, from, to, hit),
-    burnsAt: ({ x, z }) => burnsOn(fires, x, z, x, z),
-    holds: (radius: number): boolean => gridOfRadius(radius) !== undefined,
-    route(radius: number, from: Point, to: Point, out: Waypoint[]): number {
+    route(radius: number, from: Point, to: Point, out: FloorPlace[]): number {
       const on = gridFor(radius);
       // The straight way, and one who is there already.
       const there = from.x === to.x && from.z === to.z;

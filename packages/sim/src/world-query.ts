@@ -68,11 +68,15 @@ export interface IWorldQuery {
   ground(radius: number, at: Point): number;
 }
 
-/** A place on the floor that a way leads through. */
+/** A place that a way leads through: on the floor, and at the height of the feet of one who is there. */
 export interface Waypoint {
   x: number;
+  y: number;
   z: number;
 }
+
+/** A place with no height to it. */
+type FloorPlace = Pick<Point, 'x' | 'z'>;
 
 /** The most waypoints that one question gives. */
 export const WAYPOINTS = 16;
@@ -85,11 +89,12 @@ export interface PathQuery {
   /**
    * Writes the way for a body of this radius from `from` to `to` into `out`, from its start, and
    * returns how many waypoints it wrote: at most `WAYPOINTS`, and 0 when there is no way. Points
-   * that `out` already holds are written over. The body stands on the floor, at y = 0: the y of
-   * `from` and `to` counts for nothing.
+   * that `out` already holds are written over. The y of `from` and `to` is the height of the feet
+   * there: a place in the air counts as the one below it.
    *
-   * The waypoints follow `from` and end at `to`. Where the body cannot stand at `from` or `to`, the
-   * way starts or ends at a free cell of the grid near it instead. A longer way gives its first
+   * A way goes only where the movement's own rule goes: up and down by steps, and over no edge. The
+   * waypoints follow `from` and end at `to`. Where the body cannot stand at `from` or `to`, the way
+   * starts or ends at a free cell of the grid near it instead. A longer way gives its first
    * `WAYPOINTS`: ask again from the last. So 0 only ever says that there is no way: a body that is
    * already at the end of one gets 1 waypoint, where it is. A radius that the query was not built
    * for is an error.
@@ -97,12 +102,18 @@ export interface PathQuery {
   route(radius: number, from: Point, to: Point, out: Waypoint[]): number;
 
   /**
+   * Whether this body walks straight from `from`, with its feet at `from.y`, to `to` by the
+   * movement's own rule, and arrives within a step of the height of `to`. Fires do not count.
+   */
+  straight(body: Body, from: Point, to: Point): boolean;
+
+  /**
    * How much of the straight way from `from` to `to` one gets before it leads into a fire, from 0 to
    * 1, with 1 for a way that meets none. Below 1 it writes into `hit` the way out of that fire from
    * there. Whoever stands in a fire is free to leave it.
    */
-  untilFire(from: Waypoint, to: Waypoint, hit: SweepHit): number;
+  untilFire(from: FloorPlace, to: FloorPlace, hit: SweepHit): number;
 
   /** Whether a place lies in a fire, or so near to one that no way ends there. */
-  burnsAt(place: Waypoint): boolean;
+  burnsAt(place: FloorPlace): boolean;
 }

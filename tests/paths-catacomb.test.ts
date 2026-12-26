@@ -7,7 +7,9 @@ import { expect, it } from 'vitest';
 
 import { CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { placeKey, walkedFrom } from '../apps/game/test/standing';
 import { frameOf, freeCells, middleOf } from '../packages/sim/src/paths/grid';
+import { unwalkedLegs, walkedTo } from '../packages/sim/test/paths/on-foot';
 
 const boxes = boxesOf(entry(ROOMS, 'catacomb'), PIECES);
 const world = new FakeWorld(boxes);
@@ -41,28 +43,41 @@ const grown = (body: Body): Body => ({
 });
 const floor = (x: number, z: number): Point => ({ x, y: 0, z });
 
-/** Places on the floor of the room where the body can be. */
+/** A place with the height at which one stands there: on the floor, or on a heap of rubble. */
+const stood = ({ x, z }: Point): Point => ({ x, y: world.ground(0, floor(x, z)), z });
+
+/** Where each body gets to on foot, on a lattice of 10 cm. */
+const WALKED = new Map(
+  BODIES.map((body) => [body, new Set(walkedFrom(world, body, OPEN).map(placeKey))]),
+);
+
+/**
+ * Whether the body gets to the place: from the lattice of places that it has walked to. So the top of
+ * a tomb's plinth is none, where there is room for a body that nobody can get there.
+ */
+function getsTo(body: Body, to: Point): boolean {
+  const near = { x: Math.round(to.x * 10) / 10, y: to.y, z: Math.round(to.z * 10) / 10 };
+  return WALKED.get(body)?.has(placeKey(near)) === true && walkedTo(world, body, near, to) === to.y;
+}
+
+/** Places of the room where the body can be. */
 function free(body: Body) {
   return fc
     .record({
       x: fc.integer({ min: -1000, max: 1000 }).map((cm) => cm / 100),
       z: fc.integer({ min: -700, max: 700 }).map((cm) => cm / 100),
     })
-    .map(({ x, z }) => floor(x, z))
-    .filter((at) => !world.sweep(grown(body), at, at, hit));
+    .map(({ x, z }) => stood(floor(x, z)))
+    .filter((at) => stands(body, at) && getsTo(body, at));
 }
 
-/** Whether there is a way, and movement is stopped nowhere on it. */
+/** Whether there is a way, and a body walks every leg of it to its end. */
 function walkable(body: Body, from: Point, to: Point): boolean {
   const out: Waypoint[] = [];
   const count = paths.route(body.radius, from, to, out);
-  let last = from;
-  for (const { x, z } of out.slice(0, count)) {
-    const next = floor(x, z);
-    if (world.sweep(grown(body), last, next, hit)) return false;
-    last = next;
-  }
-  return count > 0 && last.x === to.x && last.z === to.z;
+  const way = out.slice(0, count);
+  const last = way.at(-1);
+  return unwalkedLegs(world, body, from, way).length === 0 && last?.x === to.x && last.z === to.z;
 }
 
 it.each(BODIES)(
@@ -92,7 +107,7 @@ it.each(BODIES)('has a way from one cell to every free cell of the floor, at $ra
   expect(centres.filter((to) => paths.route(body.radius, start, to, []) === 0)).toEqual([]);
 });
 
-const apart = (a: Waypoint, b: Waypoint) =>
+const apart = (a: { x: number; z: number }, b: { x: number; z: number }) =>
   Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
 const stands = (body: Body, at: Point) => !world.sweep(grown(body), at, at, hit);
 

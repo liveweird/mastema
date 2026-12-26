@@ -1,9 +1,12 @@
-// The floor as cells, and which of them a body of one size can stand in (ADR 0008). The grid is
+// The floors as cells, and which of them a body of one size can stand in (ADR 0008). The grid is
 // worked out from the boxes of the setup, so it is no state of a run.
 import { createNear, type Near } from '../near';
-import { level } from '../sweep';
+import { withinStep } from '../footing';
+import { level, moreThanStep } from '../sweep';
 import type { Fire } from '../fires';
-import type { Body, Box, SweepHit, Waypoint } from '../world-query';
+import type { Body, Box, Point, SweepHit } from '../world-query';
+import { flatLayers, type Layers } from './layers';
+import { ACROSS, DOWN } from './steps';
 
 /** The side of a cell, in metres. A power of 2, so that the middle of every cell is exact. */
 export const CELL = 0.25;
@@ -18,14 +21,14 @@ export interface Frame {
   readonly rows: number;
 }
 
-const FLOOR = { x: 0, y: 0, z: 0 };
 /** The cells to a side of the piece of the floor that the near grid is asked about at once: 2 m. */
 const PIECE = 8;
 
 /**
- * The cells that hold every fire and every box in the way of any of the bodies, with a ring of free cells around
- * them. So a way round the outermost box lies in the grid too. With nothing in the way there is no
- * cell: every way is straight.
+ * The cells that hold every fire and every box whose top is more than a step from the floor at 0, be
+ * it in the way or a floor of its own, with a ring of free cells around them. So a way round the
+ * outermost box lies in the grid too. In a place with no such thing there is no cell: every way is
+ * straight.
  */
 export function frameOf(
   boxes: readonly Box[],
@@ -37,8 +40,9 @@ export function frameOf(
   let maxX = -Infinity;
   let maxZ = -Infinity;
   for (const box of boxes) {
-    if (!bodies.some((body) => level(body, FLOOR, box))) continue;
     const { centre, size } = box;
+    // A box that is in no body's way is one too when it is a floor of its own, above or below.
+    if (withinStep(centre.y + size.y / 2, 0)) continue;
     minX = Math.min(minX, centre.x - size.x / 2);
     minZ = Math.min(minZ, centre.z - size.z / 2);
     maxX = Math.max(maxX, centre.x + size.x / 2);
@@ -73,14 +77,20 @@ interface Cells {
   bottom: number;
 }
 
-/** Closes each of the cells whose middle comes nearer to the box than `reach`. */
+/** Scratch space for the feet of a body at a node. */
+const feet = { x: 0, y: 0, z: 0 };
+
+/** Closes each node of each of the cells whose middle comes nearer to the box than `reach`. */
 function closeAbout(
   free: Uint8Array,
   { originX, originZ, columns }: Frame,
-  { centre, size }: Box,
+  { y, above }: Layers,
+  body: Body,
+  box: Box,
   reach: number,
   cells: Cells,
 ): void {
+  const { centre, size } = box;
   const minX = centre.x - size.x / 2;
   const maxX = centre.x + size.x / 2;
   const minZ = centre.z - size.z / 2;
@@ -96,15 +106,20 @@ function closeAbout(
     for (let column = left; column <= right; column += 1) {
       const x = middleOf(originX, column);
       const dx = Math.max(minX - x, x - maxX, 0);
-      if (dx * dx + dz * dz < reach * reach) free[row * columns + column] = 0;
+      if (dx * dx + dz * dz >= reach * reach) continue;
+      for (let node = row * columns + column; node >= 0; node = above[node] ?? -1) {
+        feet.y = y[node] ?? 0;
+        if (level(body, feet, box)) free[node] = 0;
+      }
     }
   }
 }
 
 /**
- * One byte for each cell: 1 where the body can stand, which is where no box in its way comes nearer
- * to the middle of the cell than its radius and `MARGIN`, and no fire burns it. It takes the floor
- * piece by piece and looks at the boxes that `near`, the grid of the same boxes, finds about each.
+ * One byte for each node: 1 where the body can stand, which is where no box in its way at that height
+ * comes nearer to the middle of the cell than its radius and `MARGIN`, and no fire burns it. It takes
+ * the floor piece by piece and looks at the boxes that `near`, the grid of the same boxes, finds
+ * about each. Without `layers` there is one floor, at 0.
  */
 export function freeCells(
   frame: Frame,
@@ -112,9 +127,10 @@ export function freeCells(
   body: Body,
   fires: readonly Fire[] = [],
   near: Near = createNear(boxes),
+  layers: Layers = flatLayers(frame.columns, frame.rows),
 ): Uint8Array {
   const { originX, originZ, columns, rows } = frame;
-  const free = new Uint8Array(columns * rows).fill(1);
+  const free = new Uint8Array(layers.count).fill(1);
   const reach = body.radius + MARGIN;
   const piece: Cells = { left: 0, right: 0, top: 0, bottom: 0 };
   const from = { x: 0, z: 0 };
@@ -131,14 +147,15 @@ export function freeCells(
       const count = near.find(from, to, reach + CELL);
       for (let at = 0; at < count; at += 1) {
         const box = boxes[near.found[at] ?? 0];
-        if (box && level(body, FLOOR, box)) closeAbout(free, frame, box, reach, piece);
+        if (box) closeAbout(free, frame, layers, body, box, reach, piece);
       }
     }
   }
-  for (let cell = 0; cell < free.length; cell += 1) {
+  for (let node = 0; node < layers.count; node += 1) {
+    const cell = layers.column[node] ?? 0;
     const x = middleOf(originX, cell % columns);
     const z = middleOf(originZ, Math.floor(cell / columns));
-    if (burnsOn(fires, x, z, x, z)) free[cell] = 0;
+    if (burnsOn(fires, x, z, x, z)) free[node] = 0;
   }
   return free;
 }
@@ -167,8 +184,8 @@ export function burnsOn(
 /** `PathQuery.untilFire`, for these fires. It keeps `MARGIN` from each, as a way does. */
 export function untilFire(
   fires: readonly Fire[],
-  from: Waypoint,
-  to: Waypoint,
+  from: Pick<Point, 'x' | 'z'>,
+  to: Pick<Point, 'x' | 'z'>,
   hit: SweepHit,
 ): number {
   const wayX = to.x - from.x;
@@ -198,19 +215,20 @@ export function untilFire(
 }
 
 /**
- * For each cell, which connected part of the floor it is in, and -1 for a closed one. Two cells of
- * one part have a way between them. A step across needs both cells beside it, so parts that touch
- * only at a corner stay two.
+ * For each node, which connected part of the grid it is in, and -1 for a closed one. Two nodes of one
+ * part have a way between them. A step across needs both cells beside it, so the steps along x and z
+ * say which parts there are.
  */
-export function partsOf({ columns, rows }: Frame, free: Uint8Array): Int32Array {
-  const parts = new Int32Array(columns * rows).fill(-1);
-  const open = new Int32Array(columns * rows);
+export function partsOf(layers: Layers, free: Uint8Array, links: Uint8Array): Int32Array {
+  const { columns, column, y, above } = layers;
+  const parts = new Int32Array(layers.count).fill(-1);
+  const open = new Int32Array(layers.count);
   let part = 0;
   let count = 0;
-  const reach = (cell: number): void => {
-    if (free[cell] !== 1 || parts[cell] !== -1) return;
-    parts[cell] = part;
-    open[count] = cell;
+  const reach = (node: number): void => {
+    if (free[node] !== 1 || parts[node] !== -1) return;
+    parts[node] = part;
+    open[count] = node;
     count += 1;
   };
   for (let first = 0; first < parts.length; first += 1) {
@@ -218,19 +236,26 @@ export function partsOf({ columns, rows }: Frame, free: Uint8Array): Int32Array 
     reach(first);
     while (count > 0) {
       count -= 1;
-      const cell = open[count] ?? 0;
-      const column = cell % columns;
-      if (column > 0) reach(cell - 1);
-      if (column < columns - 1) reach(cell + 1);
-      if (cell >= columns) reach(cell - columns);
-      if (cell + columns < parts.length) reach(cell + columns);
+      const node = open[count] ?? 0;
+      const own = y[node] ?? 0;
+      const bits = links[node] ?? 0;
+      for (let step = 0; step < ACROSS.length; step += 1) {
+        const dx = ACROSS[step] ?? 0;
+        const dz = DOWN[step] ?? 0;
+        if ((dx !== 0 && dz !== 0) || (bits & (1 << step)) === 0) continue;
+        let next = (column[node] ?? 0) + dz * columns + dx;
+        while ((above[next] ?? -1) >= 0 && !moreThanStep(y[above[next] ?? 0] ?? 0, own)) {
+          next = above[next] ?? 0;
+        }
+        reach(next);
+      }
     }
     part += 1;
   }
   return parts;
 }
 
-/** How many cells each part holds, by its number. */
+/** How many nodes each part holds, by its number. */
 export function sizesOf(parts: Int32Array): readonly number[] {
   const sizes: number[] = [];
   for (const part of parts) {
@@ -240,37 +265,63 @@ export function sizesOf(parts: Int32Array): readonly number[] {
 }
 
 /**
+ * Marks in `shut` each part but the largest that lies wholly on top of other things, such as the rim
+ * of a tomb. Nobody has to get there, so as with a pocket, no place where nobody can stand is given
+ * to it.
+ */
+export function shutPerched(
+  { raised }: Layers,
+  parts: Int32Array,
+  largest: number,
+  shut: Uint8Array,
+): void {
+  const onFloor = new Uint8Array(shut.length);
+  for (let node = 0; node < parts.length; node += 1) {
+    const part = parts[node] ?? -1;
+    if (part >= 0 && raised[node] !== 1) onFloor[part] = 1;
+  }
+  for (let part = 0; part < shut.length; part += 1) {
+    if (part !== largest && onFloor[part] !== 1) shut[part] = 1;
+  }
+}
+
+/**
  * 1 for each part that is a pocket: a body can leave it, though no step of the grid does. So from
- * one of its cells `leads` to a cell of a larger part, at most `near` cells to each side.
+ * one of its nodes `leads` to a node of a larger part within a step of its height, at most `near`
+ * cells to each side. A part that `shut` marks already is not looked at again, and the marks are
+ * added to it.
  */
 export function pocketsOf(
-  { columns, rows }: Frame,
+  { columns, rows, column: cellOf, y, above }: Layers,
   parts: Int32Array,
   sizes: readonly number[],
   near: number,
   leads: (from: number, to: number) => boolean,
+  shut: Uint8Array = new Uint8Array(sizes.length),
 ): Uint8Array {
-  const pockets = new Uint8Array(sizes.length);
   const largest = Math.max(0, ...sizes);
-  /** Whether the body gets from the cell, of a part of this size, into a larger part. */
-  const leaves = (cell: number, size: number): boolean => {
-    const column = cell % columns;
-    const row = (cell - column) / columns;
+  /** Whether the body gets from the node, of a part of this size, into a larger part. */
+  const leaves = (node: number, size: number): boolean => {
+    const column = (cellOf[node] ?? 0) % columns;
+    const row = ((cellOf[node] ?? 0) - column) / columns;
     for (let z = Math.max(0, row - near); z <= Math.min(rows - 1, row + near); z += 1) {
       for (let x = Math.max(0, column - near); x <= Math.min(columns - 1, column + near); x += 1) {
-        const other = z * columns + x;
-        const beside = parts[other] ?? -1;
-        if ((sizes[beside] ?? 0) > size && leads(cell, other)) return true;
+        for (let other = z * columns + x; other >= 0; other = above[other] ?? -1) {
+          const beside = parts[other] ?? -1;
+          // A pocket is a gap between corners, and lies on the floor that it opens to.
+          if ((sizes[beside] ?? 0) <= size || !withinStep(y[node] ?? 0, y[other] ?? 0)) continue;
+          if (leads(node, other)) return true;
+        }
       }
     }
     return false;
   };
-  for (let cell = 0; cell < parts.length; cell += 1) {
-    const part = parts[cell] ?? -1;
+  for (let node = 0; node < parts.length; node += 1) {
+    const part = parts[node] ?? -1;
     const size = sizes[part] ?? largest;
-    // Nothing is larger than the largest, so its cells need no look.
-    if (size === largest || pockets[part] === 1) continue;
-    if (leaves(cell, size)) pockets[part] = 1;
+    // Nothing is larger than the largest, so its nodes need no look.
+    if (size === largest || shut[part] === 1) continue;
+    if (leaves(node, size)) shut[part] = 1;
   }
-  return pockets;
+  return shut;
 }

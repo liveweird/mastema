@@ -31,6 +31,12 @@ const CUP = [box(2, 2.5, -2.5, 2.5), box(-1, 2.5, -2.5, -2), box(-1, 2.5, 2, 2.5
 const PERSONALITY = { ...GOBLINS, decideEvery: 0.1 };
 const EVERY = 6;
 
+/** How one walks straight in a world of these boxes, as the real paths say. */
+const straightIn = (boxes: readonly Box[]): PathQuery['straight'] => {
+  const paths = createPaths(new FakeWorld(boxes), boxes, [GOBLIN]);
+  return (body, from, to) => paths.straight(body, from, to);
+};
+
 /** Paths that answer with a way round the end of `WALL`, and note each question. */
 function spy(answer: (to: Waypoint, out: Waypoint[]) => number = round) {
   const asked: { tick: number; x: number; z: number }[] = [];
@@ -39,6 +45,7 @@ function spy(answer: (to: Waypoint, out: Waypoint[]) => number = round) {
     holds: () => true,
     untilFire: () => 1,
     burnsAt: () => false,
+    straight: straightIn(WALL),
     route: (_radius, _from, to, out) => {
       asked.push({ tick, x: to.x, z: to.z });
       return answer(to, out);
@@ -66,7 +73,7 @@ function standing(boxes: readonly Box[], paths: PathQuery) {
     RULES,
     new FakeWorld(boxes),
     createAwareness,
-    paths,
+    { ...paths, straight: straightIn(boxes) },
   );
   return { character, view, route: createRoute() };
 }
@@ -90,7 +97,7 @@ function going(
   });
 }
 
-const still = (x: number, z: number) => () => ({ x, z });
+const still = (x: number, z: number) => () => ({ x, y: 0, z });
 
 describe('when it asks for a way', () => {
   it('asks when the straight way is not clear, though it sees the place', () => {
@@ -133,7 +140,7 @@ describe('when it asks for a way', () => {
     const { paths, asked, at } = spy();
     const one = standing(WALL, paths);
 
-    going(one, 3 * ASK_EVERY, (tick) => ({ x: 6, z: tick % 4 < 2 ? 2 : -2 }), { at });
+    going(one, 3 * ASK_EVERY, (tick) => ({ x: 6, y: 0, z: tick % 4 < 2 ? 2 : -2 }), { at });
 
     expect(asked.length).toBeGreaterThan(1);
     for (const { tick } of asked) {
@@ -151,6 +158,7 @@ describe('when it asks for a way', () => {
 
     going(standing(WALL, paths), 4 * ASK_EVERY, (tick) => ({
       x: 6,
+      y: 0,
       z: tick > 2 * ASK_EVERY ? moved : 0,
     }));
 
@@ -160,7 +168,7 @@ describe('when it asks for a way', () => {
   it('never asks more than once in 30 ticks, however its goal jumps about', () => {
     const { paths, asked, at } = spy();
 
-    going(standing(WALL, paths), 600, (tick) => ({ x: 6, z: tick % 4 < 2 ? 2 : -2 }), { at });
+    going(standing(WALL, paths), 600, (tick) => ({ x: 6, y: 0, z: tick % 4 < 2 ? 2 : -2 }), { at });
 
     expect(asked.length).toBeGreaterThan(10);
     const gaps = asked.slice(1).map(({ tick }, index) => tick - (asked[index]?.tick ?? 0));
@@ -199,7 +207,11 @@ describe('what it keeps of the way', () => {
     });
 
     // It does not see the place, so it asks. The place then moves by less than asks for a new way.
-    const made = going(standing([], paths), 2 * ASK_EVERY, (tick) => ({ x: 6, z: tick / 100 }));
+    const made = going(standing([], paths), 2 * ASK_EVERY, (tick) => ({
+      x: 6,
+      y: 0,
+      z: tick / 100,
+    }));
 
     expect(asked).toHaveLength(1);
     expect(made.every((by) => by === null)).toBe(true);
@@ -208,12 +220,12 @@ describe('what it keeps of the way', () => {
   it('makes for each waypoint until it is there, and then for the next', () => {
     const one = standing(WALL, two.paths);
     const [first] = going(one, EVERY, still(6, 0)).slice(-1);
-    expect(first).toEqual({ x: 0, z: 4 });
+    expect(first).toEqual({ x: 0, y: 0, z: 4 });
 
     one.character.position.z = 3.9;
-    expect(going(one, 1, still(6, 0), { from: EVERY + 1 })).toEqual([{ x: 0, z: 4 }]);
+    expect(going(one, 1, still(6, 0), { from: EVERY + 1 })).toEqual([{ x: 0, y: 0, z: 4 }]);
     one.character.position.z = 3.96;
-    expect(going(one, 1, still(6, 0), { from: EVERY + 2 })).toEqual([{ x: 6, z: 0 }]);
+    expect(going(one, 1, still(6, 0), { from: EVERY + 2 })).toEqual([{ x: 6, y: 0, z: 0 }]);
   });
 
   it('leaves out a waypoint once the one after it is straight ahead', () => {
@@ -223,10 +235,10 @@ describe('what it keeps of the way', () => {
     // Past the end of the wall, the last is in the clear, but not the goal that has moved on.
     one.character.position.x = 1;
     one.character.position.z = 5;
-    one.route.points[1] = { x: 4, z: 4 };
+    one.route.points[1] = { x: 4, y: 0, z: 4 };
     const made = going(one, EVERY, still(6, 0), { from: EVERY + 1 });
 
-    expect(made.at(-1)).toEqual({ x: 4, z: 4 });
+    expect(made.at(-1)).toEqual({ x: 4, y: 0, z: 4 });
   });
 
   it('asks again when a wall has come between it and its waypoint', () => {
@@ -314,7 +326,7 @@ function walksTo(sim: Sim, place: Waypoint): number {
 }
 
 describe('one who walks to what it heard', () => {
-  const BEYOND = { x: 5, z: 0 };
+  const BEYOND = { x: 5, y: 0, z: 0 };
 
   it('gets out of a cup that steering alone stays in', () => {
     expect(walksTo(scene(CUP, { withPaths: false }), BEYOND)).toBeNaN();
@@ -331,8 +343,8 @@ describe('one who walks to what it heard', () => {
     [-0.8, 0],
     [0, 0.8],
   ])('gets past an ally who stands %d, %d m from a corner of its way', (dx, dz) => {
-    const corner = { x: 1.625, z: 3.375 };
-    const sim = scene(WALL, { ally: { x: corner.x + dx, z: corner.z + dz } });
+    const corner = { x: 1.625, y: 0, z: 3.375 };
+    const sim = scene(WALL, { ally: { x: corner.x + dx, y: 0, z: corner.z + dz } });
     believing(sim, 1, 0, BEYOND);
     for (let tick = 0; tick < EVERY; tick += 1) believing(sim, 1, 0, BEYOND);
     expect(Math.abs(mindOf(sim, 1).route.points[0]?.z ?? 0)).toBe(corner.z);
@@ -363,7 +375,7 @@ describe('one who walks to what it heard', () => {
 
     // It stands where it wants to be, so it asks for no way.
     const { x, z } = placeOf(sim);
-    for (let tick = 0; tick < 3; tick += 1) believing(sim, 1, 0, { x, z });
+    for (let tick = 0; tick < 3; tick += 1) believing(sim, 1, 0, { x, y: 0, z });
 
     expect(mindOf(sim, 1).route.count).toBeGreaterThan(0);
     expect(decisionOf(sim, 1).waypoints).toEqual([]);
@@ -398,6 +410,7 @@ describe('one who walks to what it heard', () => {
       (): PathQuery => ({
         holds: () => true,
         route: () => 0,
+        straight: straightIn(CUP),
         untilFire: () => 1,
         burnsAt: () => false,
       }),
@@ -476,4 +489,65 @@ it('builds the paths of a recorded fight from its boxes', () => {
   const { paths } = simOf(setup, new FakeWorld(WALL)) as RunningSim;
 
   expect(paths?.holds(WARRIOR.radius)).toBe(true);
+});
+
+describe('over several floors', () => {
+  /** A ledge of 75 cm ahead, on a floor, with no stair. */
+  const LEDGE = [box(-20, 20, -20, 20, -0.3, 0), box(1.5, 4, -2, 2, 0, 0.75)];
+
+  /** The waypoints that a way of one and then one at `to.y` would be: up at `height`. */
+  const above = (height: number) => (to: Waypoint, out: Waypoint[]) => {
+    Object.assign(out[0] ?? {}, { x: 0, y: height, z: 0 });
+    Object.assign(out[1] ?? {}, to);
+    return 2;
+  };
+
+  it('has not passed a waypoint under or over it, further off than a step', () => {
+    const { paths } = spy(above(3));
+    const made = going(standing(WALL, paths), EVERY, still(6, 0));
+
+    expect(made.at(-1)).toEqual({ x: 0, y: 3, z: 0 });
+  });
+
+  it('has passed a waypoint within a step of its height', () => {
+    const { paths } = spy(above(0.3));
+    const made = going(standing(WALL, paths), EVERY, still(6, 0));
+
+    expect(made.at(-1)).toEqual({ x: 6, y: 0, z: 0 });
+  });
+
+  it('asks again at its own height when there is no way to that of what it goes to', () => {
+    const heights: number[] = [];
+    const { paths } = spy((to, out) => {
+      heights.push(to.y);
+      return to.y === 0 ? round(to, out) : 0;
+    });
+    const made = going(standing(WALL, paths), EVERY, () => ({ x: 6, y: 0.75, z: 0 }));
+
+    expect(heights).toEqual([0.75, 0]);
+    expect(made.at(-1)).toEqual({ x: 0, y: 0, z: 4 });
+  });
+
+  it('asks anew when its goal has gone to another floor, though not across', () => {
+    const { paths, asked } = spy();
+    const one = standing(WALL, paths);
+    going(one, 3 * ASK_EVERY, (tick) => ({ x: 6, y: tick > ASK_EVERY ? 3 : 0, z: 0 }));
+
+    expect(asked).toHaveLength(2);
+  });
+
+  it('asks for the way to a thing over its head, though one walks straight to under it', () => {
+    const gallery = [box(-20, 20, -20, 20, -0.3, 0), box(1.5, 4, -2, 2, 2.7, 3)];
+    const { paths, asked } = spy(() => 0);
+    going(standing(gallery, paths), EVERY, () => ({ x: 2, y: 3, z: 0 }), { seen: true });
+
+    expect(asked.length).toBeGreaterThan(0);
+  });
+
+  it('asks for the way to a thing on a ledge, though it sees it close before it', () => {
+    const { paths, asked } = spy(() => 0);
+    going(standing(LEDGE, paths), EVERY, () => ({ x: 2, y: 0.75, z: 0 }), { seen: true });
+
+    expect(asked.length).toBeGreaterThan(0);
+  });
 });

@@ -63,7 +63,10 @@ function room(rng: Rng, lattice: boolean) {
     return at(between(-reach, reach), between(-reach, reach));
   };
 
-  return { boxes, fires, place };
+  // A floor under all of it, and far past every place that is asked of, as the ground of a room is.
+  // Without it a low box would stand in a void, and one who had stepped up on it could not step off
+  // again. No place is chosen by it.
+  return { boxes: [...boxes, box(-50, 50, -50, 50, -0.3, 0)], fires, place };
 }
 
 /** 20,000 questions, in parts that do not run long. */
@@ -73,7 +76,7 @@ const ROOMS = 50;
 const ASKED = 100;
 
 describe('over random rooms, the paths answer as the measure does, to the last bit', () => {
-  it.each(PARTS)('every route is the route it was (part %i)', (part) => {
+  it.each(PARTS)('in a flat room every route is the route it was (part %i)', (part) => {
     const rng = createRng(319 + part);
     const seen = { none: 0, straight: 0, bent: 0, blocked: 0 };
     for (let one = 0; one < ROOMS; one += 1) {

@@ -46,7 +46,7 @@ export function lineOf(
 ): Waypoint[] | null {
   const out: Waypoint[] = [];
   const count = paths.route(radius, from, to, out);
-  return count === 0 ? null : [{ x: from.x, z: from.z }, ...out.slice(0, count)];
+  return count === 0 ? null : [{ x: from.x, y: from.y, z: from.z }, ...out.slice(0, count)];
 }
 
 export function lengthOf(line: readonly Waypoint[]): number {

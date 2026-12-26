@@ -18,7 +18,7 @@ Option 1. How it finds a way is in [ai](../design/ai.md#ways-round-walls). ADR 0
 
 ## What it guarantees
 
-- **No leg is stopped** by the sweep that moves a character. A step between two free cells stays at least 2 cm clear for every radius of 0.3 m or more, and so does a straight run of them. Every leg that cuts across cells is swept before it is taken. One leg is not: the first from a place where the body cannot stand, for nothing can be swept from there.
+- **No leg is stopped** by the sweep that moves a character, nor by an edge. At one height, a step between two free cells stays at least 2 cm clear for every radius of 0.3 m or more, and so does a straight run of them. Every other step of the grid, and every leg that cuts across cells, is walked by the movement's own rule before it is taken. One leg is not: the first from a place where the body cannot stand, for nothing can be swept from there.
 - **A way back is the way there,** reversed.
 - **A wider body never finds a cheaper way over the cells.** The length after pulling straight may still differ: over 5,000 pairs in the catacomb a brute's way was the shorter one in 305, by up to 6 %.
 - **A passage along x or z is found** when it is at least twice the radius and 0.35 m wide: 0.95 m for a goblin, 1.15 m for the Warrior, 1.45 m for a brute. Narrower or slanted gaps may be missed. The level generator of M4 should keep to these widths.
@@ -70,13 +70,37 @@ Added 2026-12-26. Every route is the route it was, to the last bit: the paths of
 - **Building did not get faster.** The grids were filled box by box already. Most of a build in these places is the search for pockets, which sweeps from the cells of every part but the largest: 39 of 47 ms in the twelve, which are closed rooms. With four radii the twelve build in 80 ms and the 45 in 330 ms.
 - **Memory.** A grid holds 132 bytes a cell, 96 of them the heap of the search, and 5 more for each radius. That is 10 MB in the twelve with two radii, and about 40 MB for 120 × 140 m.
 
+## Floors (M4, slice 10)
+
+Added 2026-12-26. Stairs, galleries and pits need no second library: a cell holds every height at which a body can stand, and two cells are neighbours where the movement goes from one to the other. How it works is in [ai](../design/ai.md#ways-round-walls).
+
+- **In a flat room** every route is the route it was, to the last bit, against the same measure (`paths/measure.test.ts`, `tests/paths-twelve.test.ts`). A room with a heap that a body steps onto is not flat: a way may now go over the heap.
+- **A route is walked.** Over random terraces with stairs, every way found is walked in a run by the commands of a player (`paths/floors.test.ts`). In the catacomb and in `heights`, every body of the game finds a way from every place where it can stand to every other (`tests/paths-heights.test.ts`).
+- **A leg over more than one height** is not sampled every 0.125 m, as was planned. The ground is the same between the borders of two boxes, so it is asked once between each two that the line crosses. No edge is too narrow to be seen.
+
+Measured before and after on 2026-12-26, one right after the other, in the arm64 container with other work running: five characters (four radii), 1,000 questions of a goblin between random places, each the fastest of 3. "Dungeon" is a made-up place of the plan's size, 86 × 82 m with 1,145 boxes of the templates on four storeys: the generator does not exist yet.
+
+| | Cells | Nodes | To build the grids | Median | 99th of 100 | The dearest | Memory |
+|---|---|---|---|---|---|---|---|
+| Catacomb | 7,600 | 9,753 | 4 → 38 ms | 14 → 62 µs | 108 → 312 µs | 146 → 360 µs | 1.2 → 1.8 MB |
+| `heights` | 7,680 | 9,774 | 3 → 70 ms | 10 → 46 µs | 137 → 378 µs | 223 → 574 µs | 1.2 → 1.8 MB |
+| Twelve catacombs | 74,256 | 99,964 | 82 → 592 ms | 18 → 47 µs | 138 → 355 µs | 637 → 1,482 µs | 11 → 18 MB |
+| Dungeon | 112,832 | 145,026 | 40 → 543 ms | 589 → 1,006 µs | 17 → 21 ms | 31 → 36 ms | 17 → 27 MB |
+
+With the two radii of its fight the twelve build in about 0.2 s, some five times what they did.
+
+- **What costs.** A question walks where it swept: it asks the ground as well. A build finds out for each step near an edge or a low box whether it can be walked, and the tops of walls are nodes too.
+- **What is saved.** Tiles of 2 m that are level all over are walked at once. A step that one box holds is not walked. A node is paid for only where a cell has a second height.
+- **The bound of 300 µs is missed** by the dearest questions, far above it in the dungeon, where it was missed before: a long way is a search over much of the grid. Questions within 16 m in the dungeon take a median of 149 µs, and the 99th of 100 takes 9 ms.
+- **Memory.** 20 bytes a node, 6 more for each radius, and 140 for the scratch of a question, 96 of them the heap.
+
 ## Doors
 
 The grids are built with every door open and never change, so a route goes through every doorway ([ADR 0011](0011-doors.md)).
 
 ## When to look at Recast again
 
-- Stairs, galleries or pits (M4): one grid has one floor.
+- A route that a body cannot walk.
+- A question over 300 µs in a real dungeon: see the figures above. A search by rooms first (step 5) comes before a mesh.
 - Slopes, or walls that are not square to the axes.
-- Rooms so large that the grid or a search costs too much, with a grid for the sweeps in place.
 - Passages narrower than those above that a level needs.

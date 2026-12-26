@@ -44,10 +44,11 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Pit** | A floor lower than the room's, with a way out. |
 | **Blow height** | 1.2 m, how far above or below the feet of its striker a blow still lands. See [combat](design/combat.md#height). |
 | **Bottom** | The lowest top of a room's boxes, or 0 if that is higher: where what comes down ends that finds nothing under it. |
-| **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
-| **Route** | The way the path grid gives round walls, as waypoints. |
+| **Path grid** | A room as cells of 0.25 m, each with its nodes, free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
+| **Node** | A height at which a body can stand over the middle of a cell of the path grid. |
+| **Route** | The way the path grid gives round walls and up stairs, as waypoints. |
 | **Near grid** | The floor as cells of 2 m, each with the boxes that touch it, by which a sweep, a ray or a question of the ground finds the boxes near it. It changes no answer. See [ADR 0004](adr/0004-physics-engine.md#only-the-boxes-that-are-near). |
-| **Waypoint** | A place on the floor that a route leads through. |
+| **Waypoint** | A place that a route leads through, with the height of the feet there. |
 | **Light source** | Anything that gives light: a torch, a brazier, a pyre, a shaft, glowing fungus, a rune. |
 | **Pyre** | A thing that burns where it lies, as a light source. |
 | **Shaft** | Daylight through a hole in the vault, as a light cone. |

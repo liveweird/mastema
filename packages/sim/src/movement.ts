@@ -9,7 +9,7 @@ import { ofCharacter, type RunningCharacter } from './characters';
 import { beginFall, heightOfFall, land } from './combat/fall';
 import { steer, type Steering } from './combat/steering';
 import type { Pace } from './commands';
-import { type Footing, footingAt, landingAt } from './footing';
+import { footingAt, landingAt, OFF } from './footing';
 import type { RunningSim, SimRules } from './sim';
 import { moreThanStep } from './sweep';
 import { TICKS_PER_SECOND } from './time';
@@ -44,8 +44,6 @@ const footed = { y: 0 };
 const down: number[] = [];
 /** A place on the way of a dodge or a leap. */
 const on = { x: 0, y: 0, z: 0 };
-/** How far off the ground each footing is. No move takes a body further off than it was. */
-const OFF: Record<Footing, number> = { ground: 0, hang: 1, drop: 2 };
 const towards = { x: 0, z: 0 };
 const steering: Steering = {
   turns: false,

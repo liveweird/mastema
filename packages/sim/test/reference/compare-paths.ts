@@ -4,10 +4,10 @@ import { expect } from 'vitest';
 import { type Body, type Box, createPaths, type Point, type Waypoint } from '../../src';
 import type { Fire } from '../../src/fires';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { pathsOverTheWholeGrid } from './whole-grid-paths';
+import { type FloorPlace, pathsOverTheWholeGrid } from './whole-grid-paths';
 
 export interface HeldPaths {
-  /** Asks both and returns how many waypoints they give. */
+  /** Asks both and returns how many waypoints they give. The measure knows no heights. */
   route(radius: number, from: Point, to: Point): number;
 }
 
@@ -21,7 +21,7 @@ export function heldPaths(
   const measure = pathsOverTheWholeGrid(world, boxes, bodies, fires);
   // Both write over what they are handed, as for a brain.
   const got: Waypoint[] = [];
-  const wanted: Waypoint[] = [];
+  const wanted: FloorPlace[] = [];
 
   return {
     route(radius, from, to) {

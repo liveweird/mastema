@@ -222,6 +222,8 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   // Whether its own hand gets at a place.
   'src/brain/shots.ts': { 'src/combat/reach': ['inHand'] },
   'src/brain/decide.ts': { 'src/combat/reach': ['inHand'] },
+  // Whether two heights are no more than a step apart.
+  'src/brain/path.ts': { 'src/footing': ['withinStep'] },
   // What the rules say of an effect that lies on its own body.
   'src/brain/view.ts': {
     'src/effects/stats': ['effectOf'],
