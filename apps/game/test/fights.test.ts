@@ -88,6 +88,7 @@ function start(fight: Fight): void {
 it('has fights', () => {
   expect(Object.keys(FIGHTS).sort()).toEqual([
     'ambush',
+    'doors',
     'lair',
     'line-up',
     'orc-brute',

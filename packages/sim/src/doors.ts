@@ -16,6 +16,7 @@ import {
   type Body,
   type Box,
   CLEARANCE,
+  type DoorQuery,
   type IWorldQuery,
   type Point,
   type SweepHit,
@@ -24,7 +25,10 @@ import {
 /** The tick of the last change of a door that has not changed since the start: long before it. */
 const LONG_AGO = -1000;
 
-/** The doors of a run that has doorways. Only `flipDoor` changes them. */
+/**
+ * The doors of a run that has doorways. Only `flipDoor` changes how they are, and only `believeDoor`
+ * what one takes them to be.
+ */
 export interface Doors {
   /** As content gives them. A door is known by the place of its doorway in this list. */
   readonly doorways: readonly RoomDoorway[];
@@ -37,6 +41,10 @@ export interface Doors {
    * `shut`, so the hash leaves it out.
    */
   readonly live: (Box | undefined)[];
+  /** By character, then by doorway: 1 while that one takes the door to be shut. Hashed. */
+  readonly known: readonly number[][];
+  /** As `live`, but of each character and by what it takes to be so: its brain's world reads it. */
+  readonly believed: readonly (Box | undefined)[][];
   /**
    * The near grid of all doorways, for a hand that looks for a door. The world with doors has one of
    * its own, so that neither writes over what the other found.
@@ -50,23 +58,28 @@ export interface Doors {
 
 /**
  * The doors as content gives them, or `null` for a place without a doorway. It copies them, and the
- * areas, which with the muffle of a shut door say how sound goes.
+ * areas, which with the muffle of a shut door say how sound goes. Each of the `characters` takes
+ * every door to be as it is at the start.
  */
 export function createDoors(
   given: readonly RoomDoorway[] = [],
   areas: readonly RoomArea[] = [],
   muffles = 0,
+  characters = 0,
 ): Doors | null {
   if (given.length === 0) return null;
   const doorways = copyOf(given);
   const shut = doorways.map(({ door }) => (door === 'shut' ? 1 : 0));
   const sound = createSound(copyOf(areas), doorways, muffles);
   sound.work(shut);
+  const live = doorways.map((doorway) => (doorway.door === 'shut' ? doorway : undefined));
   return {
     doorways,
     shut,
     since: doorways.map(() => LONG_AGO),
-    live: doorways.map((doorway) => (doorway.door === 'shut' ? doorway : undefined)),
+    live,
+    known: Array.from({ length: characters }, () => [...shut]),
+    believed: Array.from({ length: characters }, () => [...live]),
     near: createNear(doorways),
     alone: doorways.map((doorway) => createSweep([doorway])),
     sound,
@@ -88,6 +101,63 @@ export function flipDoor(
   since[door] = tick;
   live[door] = shuts ? doorway : undefined;
   sound.work(shut);
+}
+
+/** Lets a character take a door to be as it is now. Only its senses say when. */
+export function believeDoor(
+  { shut, live, known, believed }: Doors,
+  character: number,
+  door: number,
+): void {
+  const takes = known[character];
+  const boxes = believed[character];
+  if (!takes || !boxes) return;
+  takes[door] = shut[door] ?? 0;
+  boxes[door] = live[door];
+}
+
+/** Whether a place is clear of a door on the side of `from`, so that no way to it leads through. */
+function isShortOf({ centre, size }: Box, from: Point, to: Point): boolean {
+  const thin = size.x < size.z ? 'x' : 'z';
+  const side = from[thin] < centre[thin] ? -1 : 1;
+  return (to[thin] - centre[thin]) * side > size[thin] / 2;
+}
+
+/**
+ * What a brain is told of the doors that it takes to be shut, among the walls of `walls`. `near` is
+ * the grid of the boxes of all doorways.
+ */
+export function createDoorQuery(
+  { doorways, alone }: Doors,
+  walls: IWorldQuery,
+  near: Near,
+  believed: readonly (Box | undefined)[],
+): DoorQuery {
+  const door: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+  const wall: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+  return {
+    before: (body, from, to) => {
+      let first = -1;
+      let fraction = Infinity;
+      const count = near.find(from, to, body.radius);
+      for (let at = 0; at < count; at += 1) {
+        const place = near.found[at] ?? 0;
+        if (!believed[place] || !alone[place]?.(body, from, to, door)) continue;
+        // Of two met alike the lower place, for the grid gives them in no order.
+        if (door.fraction > fraction || (door.fraction === fraction && place > first)) continue;
+        first = place;
+        fraction = door.fraction;
+      }
+      const doorway = doorways[first];
+      if (!doorway || isShortOf(doorway, from, to)) return -1;
+      // The wall on a tie, as in the world with doors.
+      return walls.sweep(body, from, to, wall) && wall.fraction <= fraction ? -1 : first;
+    },
+    handle: (place, from, eye, out) => {
+      const doorway = doorways[place];
+      if (doorway) handleOf(doorway, from, eye, out);
+    },
+  };
 }
 
 /**

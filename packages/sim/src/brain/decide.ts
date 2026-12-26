@@ -6,6 +6,7 @@ import { inHand } from '../combat/reach';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
+import { openDoor } from './doors';
 import {
   answeredMove,
   blowAt,
@@ -116,7 +117,7 @@ function aimAt(out: Orders, x: number, z: number): void {
 
 /**
  * Walks for the waypoint `by` of its way, or with none straight along the unit vector `x`, `z`, `far`
- * metres, and round what is in its way.
+ * metres, and round what is in its way. A door on that leg it opens.
  */
 function walkBy(
   view: View,
@@ -127,15 +128,20 @@ function walkBy(
   far: number,
   out: Orders,
 ): void {
-  if (!by) {
-    steer(view, mind, x, z, far, out.move);
-    return;
+  let wayX = x;
+  let wayZ = z;
+  let length = far;
+  if (by) {
+    const { position } = view.own;
+    const dx = by.x - position.x;
+    const dz = by.z - position.z;
+    length = Math.sqrt(dx * dx + dz * dz);
+    if (length === 0) return;
+    wayX = dx / length;
+    wayZ = dz / length;
   }
-  const { position } = view.own;
-  const dx = by.x - position.x;
-  const dz = by.z - position.z;
-  const near = Math.sqrt(dx * dx + dz * dz);
-  if (near > 0) steer(view, mind, dx / near, dz / near, near, out.move);
+  if (openDoor(view, mind, wayX, wayZ, length, out)) return;
+  steer(view, mind, wayX, wayZ, length, out.move);
 }
 
 /** How much of the straight way to a place it can go before a fire burns it. */
@@ -692,12 +698,13 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
       break;
     case 'searching':
       if (snuffs(view, mind, out)) break;
+      aimAt(out, known.place.x, known.place.z);
       if (goTo(view, mind, known.place, known.seen, out)) lookAbout(view, mind, out);
-      else aimAt(out, known.place.x, known.place.z);
       break;
     case 'gaveUp':
       if (personality.roams) lookFor(view, mind, rng, out);
-      else if (!goTo(view, mind, post, false, out)) {
+      else if (!goTo(view, mind, post, false, out) && !out.aims) {
+        // At a door it looks at the handle, and not yet the way that it goes.
         aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
       }
       break;

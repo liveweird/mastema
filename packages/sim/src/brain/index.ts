@@ -15,7 +15,7 @@ import {
 } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import type { IWorldQuery, PathQuery, Waypoint } from '../world-query';
+import type { DoorQuery, IWorldQuery, PathQuery, Waypoint } from '../world-query';
 import { createOrders, decide, type Orders } from './decide';
 import { dummyCommand } from './dummy';
 import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
@@ -43,10 +43,17 @@ export function createBrains(characters: readonly SimCharacter[], seed: number):
   }));
 }
 
+/** The walls and the doors as one brain takes them to be. */
+export interface Surroundings {
+  readonly world: IWorldQuery;
+  /** `null` where there is no doorway. */
+  readonly doors: DoorQuery | null;
+}
+
 /** What each brain is handed. Who else is in the run is fixed here, once, for nobody joins it. */
 export function createViews(
   characters: readonly SimCharacter[],
-  world: IWorldQuery,
+  surroundings: (id: number) => Surroundings,
   rules: SimRules | undefined,
   paths: PathQuery | null,
 ): (View | null)[] {
@@ -54,7 +61,8 @@ export function createViews(
     const { personality } = self;
     if (personality.brain !== 'utility' || !rules) return null;
     const others = characters.filter((other) => other !== self);
-    return createView(self, others, personality, rules, world, createAwareness, paths);
+    const { world, doors } = surroundings(self.id);
+    return createView(self, others, personality, rules, world, createAwareness, paths, doors);
   });
 }
 

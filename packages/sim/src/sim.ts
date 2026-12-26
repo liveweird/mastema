@@ -10,7 +10,14 @@ import type {
   SensesRules,
 } from '@mastema/contracts';
 
-import { type Brain, createBrains, createViews, stepBrains, type View } from './brain';
+import {
+  type Brain,
+  createBrains,
+  createViews,
+  stepBrains,
+  type Surroundings,
+  type View,
+} from './brain';
 import { carryLights, type Throw } from './carried';
 import {
   type CharacterSpawn,
@@ -29,7 +36,7 @@ import {
   stepOutcome,
 } from './combat';
 import { applyCommand, type Command } from './commands';
-import { createDoors, type Doors, withDoors } from './doors';
+import { createDoorQuery, createDoors, type Doors, withDoors } from './doors';
 import { type Active, createEffects, stepEffects } from './effects';
 import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
@@ -198,10 +205,22 @@ export function createSim(options: SimOptions): Sim {
   const paths = boxes ? createPaths(given, boxes, bodies, firesOf(options.lights)) : null;
   // Without a doorway the world is the very one that was given.
   // Without rules nobody hears, and a shut door adds nothing.
-  const doors = createDoors(options.doorways, options.areas, rules?.senses.door.muffles);
+  const muffles = rules?.senses.door.muffles;
+  const doors = createDoors(options.doorways, options.areas, muffles, characters.length);
   const world = doors
     ? withDoors(given, createNear(doors.doorways), doors.live, doors.sound)
     : given;
+  // A brain takes the doors to be as it believes them. No question of one asks another, so all of
+  // their worlds share a grid.
+  const grid = doors && createNear(doors.doorways);
+  const surroundings = (id: number): Surroundings => {
+    const believed = doors?.believed[id];
+    if (!doors || !grid || !believed) return { world, doors: null };
+    return {
+      world: withDoors(given, grid, believed),
+      doors: createDoorQuery(doors, given, grid, believed),
+    };
+  };
   const lights = options.lights.map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
     if (carriedBy !== null && source.shape.kind === 'cone') {
@@ -241,7 +260,7 @@ export function createSim(options: SimOptions): Sim {
     arrows: createArrows(characters, rules),
     arrowHits: [],
     chance: createRng(seed + CHANCE_ROOT),
-    views: createViews(characters, world, rules, paths),
+    views: createViews(characters, surroundings, rules, paths),
     paths,
     doors,
   };

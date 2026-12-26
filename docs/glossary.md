@@ -185,6 +185,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
 | **Way of a sound** | Its length in metres from where it is made to an ear: straight within an area, through the doorways between two, never less than the straight way. |
 | **Muffle** | The metres that a shut door adds to the way of a sound that passes it. |
+| **Belief** (of a door) | Whether a character takes a door to be shut: as it stood at the start, until it sees otherwise. Its brain's world and its way of acting go by it. |
 | **Handle** | The point where a hand works a door: the middle of the door, on the worker's side, at the height of its eyes. |
 | **In the way** | What keeps a door from shutting: a living body, or a torch on the floor or in the air. The refusal is `blocked`. |
 | **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway. |

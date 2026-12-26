@@ -60,6 +60,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
 - Only a hand's work asks for a door, before anyone moves. All doors of a tick are judged, then flipped, and only then does anything come loose or fall. A living body or a torch in the way holds it (`blocked`), and one who falls counts all the way down.
 - Where a hand works a door is `handleOf`, for the hand, the HUD, the senses and the brain. The hand of a character that a brain commands finds no work at an open door.
+- Only `senses/doors.ts` decides what one knows of a door (`believeDoor`), by the sight rule at its handle. A brain's `view.world` has the doors as it believes them, and its routes know none.
+- A brain opens a door only on a leg of `walkBy` (`brain/doors.ts`): what goes by `steer` alone, as flight and roaming do, never does. Whatever aims after `goTo` keeps the aim that a door took (`out.aims`).
+- A change of the doors leaves every checkpoint of `e2e/fights/` but that of `doors.json`: if another moves, stop.
 - Whatever takes a floor away calls `fallThrough` (`combat/fall.ts`), as an opening door does: a body that stands does not fall by itself.
 - A sound goes by areas and doorways (`sound.ts`), never a shorter way than the straight one: `isBeyond` rests on that. A place without doorways is one room to the ear. Ask `soundDistance(sim.world, …)`, never work a way out apart.
 - No list of boxes, no path grid and no body of Jolt holds a door (ADR 0011). `createSim` alone wraps the world that it is given: ask `sim.world`, never the world that the game made.

@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 19;
+export const RULES_VERSION = 20;
 
 // FNV-1a, over bytes.
 const OFFSET = 0x811c9dc5;
@@ -97,6 +97,6 @@ export function hashSim(sim: Sim): number {
   hash = addValue(hash, [characters, combat, senses, brains, effects, arrows, chance]);
   // Only a run with doorways has doors, so one without takes nothing here.
   const { doors } = running;
-  if (doors) hash = addValue(hash, [doors.shut, doors.since]);
+  if (doors) hash = addValue(hash, [doors.shut, doors.since, doors.known]);
   return hash >>> 0;
 }

@@ -18,8 +18,8 @@ import {
   vitalsOf,
 } from '@mastema/sim';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
-import { setupOf } from '../apps/game/src/duel';
+import { CHARACTERS, COMBAT_RULES, entry, FIGHTS, PIECES, ROOMS } from '../apps/game/src/content';
+import { roomOf, setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { beginFall } from '../packages/sim/src/combat/fall';
 import type { RunningSim } from '../packages/sim/src/sim';
@@ -350,5 +350,46 @@ describe('the room doors, played at random', { timeout: 120_000 }, () => {
     expect(often.landedInTheDoorway).toBeGreaterThan(20);
     expect(often.thrown).toBeGreaterThan(50);
     expect(often.overlapped).toBeGreaterThan(20);
+  });
+});
+
+describe('what a brain knows of a door, with the real content', () => {
+  it('everyone sees a door that its hand gets at', () => {
+    const { reach } = entry(COMBAT_RULES, 'rules').hand;
+    for (const { id, sight } of Object.values(CHARACTERS)) {
+      expect(sight.around, id).toBeGreaterThanOrEqual(reach);
+    }
+  });
+
+  it('in the fight doors the goblin behind the door hears the fight, opens it and joins', () => {
+    const fight = roomOf(entry(FIGHTS, 'doors'));
+    const everyone: Room = {
+      ...fight,
+      spawns: fight.spawns.map((spawn) => ({ ...spawn, control: 'brain' as const })),
+    };
+    const behind = 2;
+    for (let seed = 1; seed <= 5; seed += 1) {
+      const sim = createSim({ ...setupOf(everyone, seed), world });
+      const opened: number[] = [];
+      let joined = false;
+      let ended = false;
+      for (let tick = 0; tick < 3600 && !ended; tick += 1) {
+        step(sim);
+        for (const event of sim.events) {
+          if (event.kind === 'opened') opened.push(event.character);
+          if (event.kind === 'ended') ended = true;
+          if (event.kind === 'noticed' && event.character === behind && event.other === 0) {
+            joined ||= event.stage === 'alerted';
+          }
+        }
+      }
+
+      expect({ seed, opened, joined, ended }).toEqual({
+        seed,
+        opened: [behind],
+        joined: true,
+        ended: true,
+      });
+    }
   });
 });

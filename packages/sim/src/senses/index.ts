@@ -16,6 +16,7 @@ import {
   type StageTimes,
 } from './awareness';
 import { readSigns } from './calls';
+import { noteDoors } from './doors';
 import { isBeyond } from './far';
 import { hears, soundDistance } from './hearing';
 import { createNoted, type NotedLight, noteLights, stirLights } from './lights';
@@ -198,7 +199,10 @@ export function stepSenses(sim: RunningSim): void {
     const observer = ofCharacter(characters, id);
     const slot = ring[sim.tick % ring.length];
     const latest = latestOf(observer);
-    if (!observer.dead) noteLights(sim, observer, lights);
+    if (!observer.dead) {
+      noteLights(sim, observer, lights);
+      noteDoors(sim, observer);
+    }
     const sightFar = farthestSight(observer.stats.sight);
     for (const other of characters) {
       const known = now[other.id];

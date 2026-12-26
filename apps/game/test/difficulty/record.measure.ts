@@ -1,9 +1,10 @@
 // `make fights-update`: writes down the fights that the tests replay, in e2e/fights/, and the hashes
 // of the measuring dungeon, in ../kept/. A refusal writes nothing at all.
-import type { Recording } from '@mastema/sim';
+import { type Recording, secondsToTicks } from '@mastema/sim';
 import { expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../../src/content';
+import { entry, FIGHTS, PIECES, ROOMS } from '../../src/content';
+import { roomOf } from '../../src/duel';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './batch';
@@ -108,6 +109,16 @@ const showsArrows = ({ deeds }: FightRecord): boolean =>
   deeds.some(({ took }) => took > 0) &&
   deeds.some(({ skills }) => (skills['goblin-shot']?.hits ?? 0) > 0);
 
+/** The goblin that starts behind the shut door of the fight `doors` opens it. */
+const showsDoors = ({ deeds }: FightRecord): boolean => (deeds[2]?.opened ?? 0) > 0;
+
+/** The fight `doors`, as content has it. */
+function doorsPart(): Part {
+  const fight = entry(FIGHTS, 'doors');
+  const timeOut = secondsToTicks(fight.timeOut);
+  return { room: roomOf(fight), timeOut, seeds: { from: 1, to: SCRIPTED } };
+}
+
 it('records the shortest few fights that together show everything', async () => {
   const before = keptFights();
   await demandNewVersion(before);
@@ -131,6 +142,7 @@ it('records the shortest few fights that together show everything', async () => 
     const group = await recordHalf(skirmishers, showsCrowd);
     const archer = await recordHalf(withArcher, showsArrows);
     const heights = await recordFalls();
+    const doors = await recordHalf(doorsPart(), showsDoors);
     const duels = chosen.map(({ seed, ticks, by }, index) => {
       const file = recordFight(room, seed, world, by === 'the bot' ? undefined : createFugitive());
       expect(file.ticks).toBe(ticks);
@@ -142,6 +154,7 @@ it('records the shortest few fights that together show everything', async () => 
     tell({ name: 'group.json', file: group }, 'the bot against two');
     tell({ name: 'archer.json', file: archer }, 'the bot against an archer and another');
     tell({ name: 'heights.json', file: heights }, 'one who dodges into the pit');
+    tell({ name: 'doors.json', file: doors }, 'the bot against two, one behind a door');
     for (const { by, ...duel } of duels) tell(duel, by);
     keepRun(dungeon);
   } finally {
