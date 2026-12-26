@@ -16,12 +16,12 @@ dev: ## Run the game at http://localhost:5180
 build: ## Build the game into apps/game/dist
 	$(RUN) npm run build
 
-check: ## Run every check, in parallel, in the container
+check: ## Run every check, in parallel but for the timing, in the container
 	$(RUN) npm run check
 
 .PHONY: check-no-browser
 check-no-browser: ## Run every check but the browser tests
-	$(RUN) npx run-p --aggregate-output --continue-on-error 'check:!(e2e)'
+	$(RUN) npm run check-no-browser
 
 test: ## Run the unit tests
 	$(RUN) npm test
