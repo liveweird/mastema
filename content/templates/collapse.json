@@ -1,0 +1,137 @@
+{
+  "id": "collapse",
+  "kind": "room",
+  "roles": ["hall"],
+  "cells": { "x": 3, "z": 2 },
+  "rise": 0,
+  "sockets": [
+    {
+      "side": "-x",
+      "cell": 1,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-wall-a", "position": { "x": 0.45, "y": 0, "z": 6 }, "turn": 270 }
+        ]
+      },
+      "doorway": {
+        "centre": { "x": 0.1, "y": 1.175, "z": 6 },
+        "size": { "x": 0.3, "y": 2.95, "z": 2 }
+      }
+    },
+    {
+      "side": "+x",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 11.55, "y": 0, "z": 2 }, "turn": 270 }
+        ]
+      },
+      "doorway": null
+    },
+    {
+      "side": "-z",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-wall-a", "position": { "x": 2, "y": 0, "z": 0.45 }, "turn": 0 }
+        ]
+      },
+      "doorway": {
+        "centre": { "x": 2, "y": 1.175, "z": 0.1 },
+        "size": { "x": 2, "y": 2.95, "z": 0.3 }
+      }
+    },
+    {
+      "side": "+z",
+      "cell": 2,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 10, "y": 0, "z": 7.55 }, "turn": 180 }
+        ]
+      },
+      "doorway": null
+    }
+  ],
+  "boxes": [
+    {
+      "stone": "none",
+      "centre": { "x": 6, "y": -0.15, "z": 4 },
+      "size": { "x": 12.1, "y": 0.3, "z": 8.1 }
+    }
+  ],
+  "pieces": [
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 11.5, "y": 0, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 7.5 }, "turn": 0 },
+    { "piece": "storey-low-corner", "position": { "x": 11.5, "y": 0, "z": 7.5 }, "turn": 0 },
+    { "piece": "storey-wall-b", "position": { "x": 0.45, "y": 0, "z": 2 }, "turn": 270 },
+    { "piece": "storey-wall-c", "position": { "x": 0.45, "y": 0, "z": 4 }, "turn": 270 },
+    { "piece": "storey-low-b", "position": { "x": 11.55, "y": 0, "z": 4 }, "turn": 90 },
+    { "piece": "storey-low-a", "position": { "x": 11.55, "y": 0, "z": 6 }, "turn": 270 },
+    { "piece": "storey-wall-b", "position": { "x": 4, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-wall-c", "position": { "x": 6, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-wall-a", "position": { "x": 8, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-wall-b", "position": { "x": 10, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-low-a", "position": { "x": 2, "y": 0, "z": 7.55 }, "turn": 180 },
+    { "piece": "storey-low-b", "position": { "x": 4, "y": 0, "z": 7.55 }, "turn": 0 },
+    { "piece": "storey-low-a", "position": { "x": 6, "y": 0, "z": 7.55 }, "turn": 180 },
+    { "piece": "storey-low-b", "position": { "x": 8, "y": 0, "z": 7.55 }, "turn": 0 },
+    { "piece": "pier-fallen", "position": { "x": 6, "y": 0, "z": 4 }, "turn": 90 },
+    { "piece": "pier-fallen", "position": { "x": 10, "y": 0, "z": 4.7 }, "turn": 0 },
+    { "piece": "pier-stump", "position": { "x": 3.4, "y": 0, "z": 6.35 }, "turn": 90 },
+    { "piece": "rubble-b", "position": { "x": 4.6, "y": 0, "z": 1.85 }, "turn": 0 },
+    { "piece": "rubble-b", "position": { "x": 8.75, "y": 0, "z": 1.85 }, "turn": 180 },
+    { "piece": "rubble-a", "position": { "x": 3, "y": 0, "z": 4.6 }, "turn": 0 },
+    { "piece": "rubble-a", "position": { "x": 7.9, "y": 0, "z": 5.6 }, "turn": 90 },
+    { "piece": "rubble-a", "position": { "x": 6.9, "y": 0, "z": 2 }, "turn": 180 },
+    { "piece": "brazier", "position": { "x": 1.45, "y": 0, "z": 2.85 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 5 }, "turn": 180 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 7 }, "turn": 90 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 1 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 5 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 7 }, "turn": 270 },
+    { "piece": "floor-slab-b", "position": { "x": 5, "y": 0, "z": 1 }, "turn": 180 },
+    { "piece": "floor-slab-b", "position": { "x": 5, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-b", "position": { "x": 5, "y": 0, "z": 5 }, "turn": 0 },
+    { "piece": "floor-slab-b", "position": { "x": 5, "y": 0, "z": 7 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 7, "y": 0, "z": 1 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 7, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 7, "y": 0, "z": 5 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 7, "y": 0, "z": 7 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 9, "y": 0, "z": 1 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 9, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 9, "y": 0, "z": 5 }, "turn": 180 },
+    { "piece": "floor-slab-a", "position": { "x": 9, "y": 0, "z": 7 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 11, "y": 0, "z": 1 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 11, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 11, "y": 0, "z": 5 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 11, "y": 0, "z": 7 }, "turn": 270 }
+  ],
+  "lights": [
+    {
+      "source": "brazier",
+      "position": { "x": 1.45, "y": 1.7, "z": 2.85 },
+      "lit": true,
+      "mount": "none",
+      "towards": null,
+      "carriedBy": null
+    }
+  ],
+  "marks": [
+    { "mark": "middle", "position": { "x": 7.6, "y": 0, "z": 4 } },
+    { "mark": "post", "position": { "x": 3, "y": 0, "z": 2 } },
+    { "mark": "post", "position": { "x": 5.6, "y": 0, "z": 6 } },
+    { "mark": "post", "position": { "x": 10.2, "y": 0, "z": 3 } }
+  ]
+}

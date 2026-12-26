@@ -147,6 +147,10 @@ import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
 import whirlwind from '@mastema/content/skills/whirlwind.json';
+import chapel from '@mastema/content/templates/chapel.json';
+import collapse from '@mastema/content/templates/collapse.json';
+import corridorX from '@mastema/content/templates/corridor-x.json';
+import corridorZ from '@mastema/content/templates/corridor-z.json';
 import cryptChamber from '@mastema/content/templates/crypt-chamber.json';
 import cryptCrossing from '@mastema/content/templates/crypt-crossing.json';
 import cryptEntrance from '@mastema/content/templates/crypt-entrance.json';
@@ -155,6 +159,9 @@ import cryptHall from '@mastema/content/templates/crypt-hall.json';
 import cryptSide from '@mastema/content/templates/crypt-side.json';
 import cryptStairX from '@mastema/content/templates/crypt-stair-x.json';
 import cryptStairZ from '@mastema/content/templates/crypt-stair-z.json';
+import nave from '@mastema/content/templates/nave.json';
+import ossuary from '@mastema/content/templates/ossuary.json';
+import vault from '@mastema/content/templates/vault.json';
 import type {
   Ammunition,
   Atmosphere,
@@ -370,6 +377,10 @@ export const SKILLS = byId([
 /** The compiler cannot tell that a list read from JSON has the entry that its schema asks for. */
 const asTemplate = (template: unknown): Template => template as Template;
 export const TEMPLATES = byId([
+  asTemplate(chapel),
+  asTemplate(collapse),
+  asTemplate(corridorX),
+  asTemplate(corridorZ),
   asTemplate(cryptChamber),
   asTemplate(cryptCrossing),
   asTemplate(cryptEntrance),
@@ -378,6 +389,9 @@ export const TEMPLATES = byId([
   asTemplate(cryptSide),
   asTemplate(cryptStairX),
   asTemplate(cryptStairZ),
+  asTemplate(nave),
+  asTemplate(ossuary),
+  asTemplate(vault),
 ]);
 
 /** Every table, under the name of its folder in content/. */

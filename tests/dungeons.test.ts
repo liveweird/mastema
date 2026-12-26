@@ -24,6 +24,12 @@ const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
 
 const SEEDS = 1000;
+/** The templates of section 4 of docs/milestones/m4-rooms.md that are built. */
+const BUILT = [
+  ...['crypt-entrance', 'crypt-hall', 'crypt-chamber', 'crypt-side', 'crypt-exit'],
+  ...['ossuary', 'nave', 'chapel', 'collapse', 'vault'],
+  ...['crypt-crossing', 'corridor-x', 'corridor-z', 'crypt-stair-x', 'crypt-stair-z'],
+];
 const started = Date.now();
 const dungeons: readonly Dungeon[] = Array.from({ length: SEEDS }, (_, seed) =>
   generate(seed, KIND, templates),
@@ -152,6 +158,9 @@ function goesRound({ templates: placed, joins, beforeExit }: DungeonPlan): boole
 }
 
 const plans = dungeons.map(({ plan }) => plan);
+/** In how many dungeons each template lies. */
+const uses = (id: string): number =>
+  plans.filter(({ templates: placed }) => placed.some(({ template }) => template === id)).length;
 const lost = plans.map((plan) => count(plan, 'entrance', 'main', 'exit') - shortest(plan));
 
 process.stdout.write(
@@ -166,6 +175,7 @@ process.stdout.write(
     `  loops: ${tally(plans.map(loops))}`,
     `  cells of loop passages: ${tally(plans.map((plan) => count(plan, 'loop')))}`,
     `  templates placed (least / median / most): ${spread(plans.map(({ templates: placed }) => placed.length))}`,
+    `  dungeons that use each template: ${templates.map(({ id }) => `${id} ${String(uses(id))}`).join(', ')}`,
     `  turns of the main path: ${tally(plans.map(turns))}`,
     `  span along x, m (least / median / most): ${spread(plans.map((plan) => span(plan)[0] * KIND.cell))}`,
     `  span along z, m (least / median / most): ${spread(plans.map((plan) => span(plan)[1] * KIND.cell))}`,
@@ -192,7 +202,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('1b3d55c9d0150144');
+    ).toBe('268ac1f9ce2eebcf');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -338,6 +348,10 @@ describe('the dungeons of the catacombs', () => {
     });
 
     expect(broken).toEqual([]);
+  });
+
+  it.each(BUILT)('use the template %s in some of them', (id) => {
+    expect(uses(id)).toBeGreaterThan(0);
   });
 
   it('do not all look alike', () => {

@@ -1,0 +1,101 @@
+{
+  "id": "vault",
+  "kind": "room",
+  "roles": ["side"],
+  "cells": { "x": 3, "z": 1 },
+  "rise": 0,
+  "sockets": [
+    {
+      "side": "+x",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 11.55, "y": 0, "z": 2 }, "turn": 270 }
+        ]
+      },
+      "doorway": null
+    },
+    {
+      "side": "-z",
+      "cell": 2,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-wall-b", "position": { "x": 10, "y": 0, "z": 0.45 }, "turn": 0 }
+        ]
+      },
+      "doorway": {
+        "centre": { "x": 10, "y": 1.175, "z": 0.1 },
+        "size": { "x": 2, "y": 2.95, "z": 0.3 }
+      }
+    },
+    {
+      "side": "+z",
+      "cell": 2,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 10, "y": 0, "z": 3.55 }, "turn": 180 }
+        ]
+      },
+      "doorway": null
+    }
+  ],
+  "boxes": [
+    {
+      "stone": "none",
+      "centre": { "x": 6, "y": -0.15, "z": 2 },
+      "size": { "x": 12.1, "y": 0.3, "z": 4.1 }
+    }
+  ],
+  "pieces": [
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 11.5, "y": 0, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 3.5 }, "turn": 0 },
+    { "piece": "storey-low-corner", "position": { "x": 11.5, "y": 0, "z": 3.5 }, "turn": 0 },
+    { "piece": "storey-wall-b", "position": { "x": 0.45, "y": 0, "z": 2 }, "turn": 270 },
+    { "piece": "storey-loculus", "position": { "x": 2, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-wall-b", "position": { "x": 4, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-loculus", "position": { "x": 6, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-loculus", "position": { "x": 8, "y": 0, "z": 0.45 }, "turn": 0 },
+    { "piece": "storey-low-a", "position": { "x": 2, "y": 0, "z": 3.55 }, "turn": 180 },
+    { "piece": "storey-low-b", "position": { "x": 4, "y": 0, "z": 3.55 }, "turn": 0 },
+    { "piece": "storey-low-a", "position": { "x": 6, "y": 0, "z": 3.55 }, "turn": 180 },
+    { "piece": "storey-low-b", "position": { "x": 8, "y": 0, "z": 3.55 }, "turn": 0 },
+    { "piece": "skulls", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 },
+    { "piece": "bones", "position": { "x": 4.5, "y": 0, "z": 1.6 }, "turn": 0 },
+    { "piece": "bones", "position": { "x": 7, "y": 0, "z": 2.4 }, "turn": 90 },
+    { "piece": "skulls", "position": { "x": 6.2, "y": 0, "z": 1.3 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 1 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-b", "position": { "x": 5, "y": 0, "z": 1 }, "turn": 180 },
+    { "piece": "floor-slab-b", "position": { "x": 5, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 7, "y": 0, "z": 1 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 7, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 9, "y": 0, "z": 1 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 9, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 11, "y": 0, "z": 1 }, "turn": 270 },
+    { "piece": "floor-slab-a", "position": { "x": 11, "y": 0, "z": 3 }, "turn": 270 }
+  ],
+  "lights": [
+    {
+      "source": "torch",
+      "position": { "x": 1.2999999999999998, "y": 1.9, "z": 2 },
+      "lit": false,
+      "mount": "wall",
+      "towards": null,
+      "carriedBy": null
+    }
+  ],
+  "marks": [
+    { "mark": "middle", "position": { "x": 6, "y": 0, "z": 2 } },
+    { "mark": "treasure", "position": { "x": 2, "y": 0, "z": 2 } },
+    { "mark": "post", "position": { "x": 8, "y": 0, "z": 2 } }
+  ]
+}

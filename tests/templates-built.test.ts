@@ -38,6 +38,19 @@ describe('the template tool', () => {
     expect(of({ torches: [{ side: '-x', at: 2, lit: true }] })).toThrow(/lit/);
   });
 
+  it('refuses a key that it does not know, in a box of its own', () => {
+    const box = { from: [0, 0], to: [4, 4], top: 0.75, stone: 'wall' };
+
+    expect(of({ boxes: [box] })).not.toThrow();
+    expect(of({ boxes: [{ ...box, high: 1 }] })).toThrow(/high/);
+  });
+
+  it('refuses a module that differs where no full wall of its own stands', () => {
+    expect(of({ modules: [['-x', 2, 'storey-loculus']] })).not.toThrow();
+    expect(of({ modules: [['+x', 2, 'storey-loculus']] })).toThrow(/\+x 2/);
+    expect(of({ modules: [['-x', 4, 'storey-loculus']] })).toThrow(/-x 4/);
+  });
+
   it('refuses an open square where no slab would lie', () => {
     expect(of({ open: [[2, 2]] })).toThrow(/2,2/);
   });

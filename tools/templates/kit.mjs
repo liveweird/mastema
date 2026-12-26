@@ -1,6 +1,7 @@
 // A template from its description (rooms.mjs): the floor, the walls, the corners, the plugs, the
 // doorways and the slabs follow from its footprint and its sockets, and for a stair the landing, the
-// flights and the walls that step with them (docs/milestones/m4-rooms.md, sections 3.1 to 3.4).
+// flights and the walls that step with them (docs/milestones/m4-rooms.md, sections 3.1 to 3.4). A
+// description may add boxes of its own, a dais, and name the modules of its walls that differ.
 
 import { stairOf } from './stair.mjs';
 import { cornersOf, MODULE, moduleAt, modulesOf, round, SIDES, standing } from './walls.mjs';
@@ -18,12 +19,19 @@ const DOORWAY = { width: 2, height: 2.95, thick: 0.3, inside: 0.1 };
 const SLAB = 2;
 const SLABS = ['floor-slab-a', 'floor-slab-b', 'floor-slab-a', 'floor-slab-c', 'floor-slab-a'];
 /**
- * The height of the flame of a brazier, whose bowl shades the floor around it: up to 1.1 m each way.
+ * The height of the flame of a brazier over the floor that it stands on, whose bowl shades the floor around it: up to 1.1 m each way.
  * And that of a torch on a wall, which hangs before its face.
  */
 const BRAZIER = 1.7;
 const TORCH = 1.9;
 const FROM_WALL = 0.35;
+/**
+ * How far a slab on a box of a room's own lies over the box's top, which is drawn: in one plane with
+ * it the two would flicker. A slab's flags dip by 12 mm. And how far the slabs reach past the box
+ * towards the camera: past a flush edge the box's lit top would show as a bright line.
+ */
+const ON_A_BOX = 0.015;
+const LIP = 0.03;
 /** How far in from the border the face of a full wall lies. */
 const FACE = MODULE + 0.5;
 
@@ -33,16 +41,17 @@ const socketName = ({ side, cell, storey }) => `${side} ${String(cell)}/${String
 const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
-    ...['things', 'braziers', 'torches', 'open', 'marks'],
+    ...['boxes', 'modules', 'things', 'braziers', 'torches', 'open', 'marks'],
   ],
   sockets: ['side', 'cell', 'storey'],
-  braziers: ['x', 'z', 'lit'],
+  boxes: ['from', 'to', 'top', 'stone'],
+  braziers: ['x', 'y', 'z', 'lit'],
   torches: ['side', 'at'],
 };
 
 /** A word that is misspelt would otherwise leave out what it was meant to say. */
 function refuseUnknown(description) {
-  const lists = ['sockets', 'braziers', 'torches'].flatMap((list) =>
+  const lists = ['sockets', 'boxes', 'braziers', 'torches'].flatMap((list) =>
     (description[list] ?? []).map((each) => [list, each]),
   );
   for (const [name, said] of [['description', description], ...lists]) {
@@ -53,22 +62,73 @@ function refuseUnknown(description) {
   }
 }
 
-/** Where the slabs of a room lie, a variant and a turn by the place of each. */
-function slabsOf({ width, depth }, heightAt, open) {
+/**
+ * Where the slabs of a room lie, a variant and a turn by the place of each. `placesAt` names every
+ * place that a square has one at: none is a square without a slab.
+ */
+function slabsOf({ width, depth }, placesAt, open) {
   const slabs = [];
   const unmatched = new Set(open.map(String));
   for (let i = 0; i < width / SLAB; i++) {
     for (let j = 0; j < depth / SLAB; j++) {
       const [x, z] = [(i + 0.5) * SLAB, (j + 0.5) * SLAB];
       // A stair has slabs at both its levels, and two squares across.
-      const y = heightAt(x, z);
-      if (y === undefined || unmatched.delete(String([x, z]))) continue;
+      const places = placesAt(x, z);
+      if (places.length === 0 || unmatched.delete(String([x, z]))) continue;
       const piece = SLABS[(i * 3 + j * 5) % SLABS.length];
-      slabs.push(standing(piece, { x, y, z }, ((i * 3 + j * 7 + i * j) % 4) * 90));
+      const turn = ((i * 3 + j * 7 + i * j) % 4) * 90;
+      slabs.push(...places.map((place) => standing(piece, place, turn)));
     }
   }
   if (unmatched.size > 0) throw new Error(`No slab lies at ${[...unmatched].join(' and ')}`);
   return slabs;
+}
+
+/** A box of a room's own: from the floor's foot up to its top, over a rectangle of the plan. */
+function ownBox({ from: [x0, z0], to: [x1, z1], top, stone }) {
+  return {
+    stone,
+    centre: { x: round((x0 + x1) / 2), y: round((top - DEPTH) / 2), z: round((z0 + z1) / 2) },
+    size: { x: round(x1 - x0), y: round(top + DEPTH), z: round(z1 - z0) },
+  };
+}
+
+/**
+ * Where the slab of a square lies on the highest box of a room's own under its middle, if there is
+ * one: moved off the grid so that the last slabs end `LIP` past the box's sides towards +x and +z.
+ */
+function slabOn(boxes, x, z) {
+  const [box] = boxes
+    .filter(({ from, to }) => x > from[0] && x < to[0] && z > from[1] && z < to[1])
+    .sort((a, b) => b.top - a.top);
+  if (!box) return undefined;
+  const short = (end) => Math.ceil(end / SLAB) * SLAB - end - LIP;
+  return {
+    x: x - Math.max(0, short(box.to[0])),
+    y: box.top + ON_A_BOX,
+    z: z - Math.max(0, short(box.to[1])),
+  };
+}
+
+/**
+ * The walls of a room's sides but for its plugs, a module of another piece where the description
+ * names one: on a full wall alone, for a piece with a face has to look into the room.
+ */
+function wallsOf(size, plugs, modules) {
+  const differs = new Map(modules.map(([side, at, piece]) => [`${side} ${at}`, piece]));
+  const walls = Object.keys(SIDES).flatMap((side) =>
+    modulesOf(side, size)
+      .filter((s) => !plugs.has(`${side} ${s}`))
+      .map((s) => {
+        const module = moduleAt(side, s, size);
+        const piece = SIDES[side].full ? differs.get(`${side} ${s}`) : undefined;
+        if (piece === undefined) return module;
+        differs.delete(`${side} ${s}`);
+        return { ...module, piece };
+      }),
+  );
+  if (differs.size > 0) throw new Error(`No full wall stands at ${[...differs.keys()].join()}`);
+  return walls;
 }
 
 /** The plug and the doorway of a socket, and the place along its side that they are at. */
@@ -130,6 +190,8 @@ export function templateOf(description, kind, pieces) {
     cells: [cellsX, cellsZ],
     rise = 0,
     roles = [],
+    boxes = [],
+    modules = [],
     things = [],
     braziers = [],
     torches = [],
@@ -156,14 +218,7 @@ export function templateOf(description, kind, pieces) {
     ? stairOf(description, size, { storey: kind.storey, pieces })
     : {
         boxes: [],
-        pieces: [
-          ...cornersOf(size).map(({ piece }) => piece),
-          ...Object.keys(SIDES).flatMap((side) =>
-            modulesOf(side, size)
-              .filter((s) => !plugs.has(`${side} ${s}`))
-              .map((s) => moduleAt(side, s, size)),
-          ),
-        ],
+        pieces: [...cornersOf(size).map(({ piece }) => piece), ...wallsOf(size, plugs, modules)],
         slabAt: () => 0,
       };
 
@@ -174,15 +229,26 @@ export function templateOf(description, kind, pieces) {
     cells: { x: cellsX, z: cellsZ },
     rise,
     sockets: sockets.map(({ socket }) => socket),
-    boxes: [floor, ...made.boxes],
+    boxes: [floor, ...made.boxes, ...boxes.map(ownBox)],
     pieces: [
       ...made.pieces,
       ...things.map(([piece, x, z, turn = 0, y = 0]) => standing(piece, { x, y, z }, turn)),
-      ...braziers.map(({ x, z }) => standing('brazier', { x, z })),
-      ...slabsOf(size, made.slabAt, open),
+      ...braziers.map(({ x, y, z }) => standing('brazier', { x, y, z })),
+      ...slabsOf(
+        size,
+        // The floor under a box of the room's own is drawn too: the box may end short of the grid,
+        // and a gap would show at its foot.
+        (x, z) => {
+          const y = made.slabAt(x, z);
+          return [y === undefined ? undefined : { x, y, z }, slabOn(boxes, x, z)].filter(Boolean);
+        },
+        open,
+      ),
     ],
     lights: [
-      ...braziers.map(({ x, z, lit }) => light('brazier', { x, y: BRAZIER, z }, lit, 'none')),
+      ...braziers.map(({ x, y = 0, z, lit }) =>
+        light('brazier', { x, y: round(y + BRAZIER), z }, lit, 'none'),
+      ),
       ...torches.map((torch) => light('torch', torchAt(torch, size, plugs), false, 'wall')),
     ],
     marks: marks.map(([mark, x, z, y = 0]) => ({ mark, position: { x, y, z } })),
