@@ -591,13 +591,29 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
  * The same fight, in which nobody notices a flame. The scenes of the shots need a goblin that has not
  * seen the Warrior's torch from afar.
  */
-export const heedless = (setup: Setup): Setup => ({
+const heedless = (setup: Setup): Setup => ({
   ...setup,
   characters: setup.characters.map((spawn) => ({
     ...spawn,
     character: { ...spawn.character, sight: { ...spawn.character.sight, flame: 0 } },
   })),
 });
+
+/**
+ * How the run of a shot is set up, so that nothing disturbs the script: nobody notices a flame. In a
+ * dungeon those who stand in it have no brain at work either, for the Warrior is walked past their
+ * posts, and a shot there is of a place.
+ */
+export const setupOfShot =
+  ({ dungeon }: Shot) =>
+  (setup: Setup): Setup => {
+    const quiet = heedless(setup);
+    if (dungeon === undefined) return quiet;
+    return {
+      ...quiet,
+      characters: quiet.characters.map((spawn) => ({ ...spawn, control: 'player' })),
+    };
+  };
 
 /**
  * What runs one tick of a shot: it gives the duel what the script says for this tick, then steps.

@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit, through doors into the side rooms and the last one, as yet in plain stone, with no enemies and no light but your torch. There are no classes or treasure yet.
+**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. Nothing happens at the exit yet, and there are no classes and no treasure.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -57,8 +57,8 @@ Two more things to add to the address:
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |
 | `Space` | Dodge the way he walks, or backwards when he stands |
-| `R` | On the end screen: the same fight again. In a dungeon, which has no enemies yet: the same one, at any time |
-| `N` | On the end screen: a new one, with a new seed (the room or the dungeon stays the same) |
+| `R` | On the end screen: the same fight again. In a dungeon: the same one from its start, at any time |
+| `N` | On the end screen, and in a dungeon at any time: a new fight, with a new seed. The room or the dungeon and its guards stay the same |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 

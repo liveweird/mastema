@@ -206,7 +206,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway, whose box the socket towards −x or −z states. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
 | **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |
-| **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined and where its marks lie. The room is made beside it. |
+| **Group** (of a dungeon) | Those whom the kind of dungeon puts into one room, each a character and its personality. See [ADR 0010](adr/0010-the-generator.md#filling). |
+| **Stand** | A mark where one of a group begins: a post, or the middle of its room where no post is left. |
+| **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined, where its marks lie and who begins in which room. The room is made beside it. |
 | **Part** (of a template in a plan) | What it is in that dungeon: entrance, main, side, exit, passage, stair or loop. |
 | **Main path** | The way from the entrance to the exit that the generator lays first, room by room. |
 | **Side room** | A room off the main path, with treasure. |

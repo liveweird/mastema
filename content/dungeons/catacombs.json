@@ -24,5 +24,21 @@
   "attempts": 64,
   "doors": {
     "into": ["side", "exit"]
+  },
+  "fights": {
+    "halls": [
+      [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }],
+      [{ "character": "goblin-archer", "personality": "goblin-archer" }],
+      [
+        { "character": "goblin-skirmisher", "personality": "goblin-skirmisher" },
+        { "character": "goblin-archer", "personality": "goblin-archer" }
+      ],
+      [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }]
+    ],
+    "beforeExit": [{ "character": "orc-brute", "personality": "orc-brute" }],
+    "side": [
+      [{ "character": "orc-warrior", "personality": "orc-warrior" }],
+      [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }]
+    ]
   }
 }

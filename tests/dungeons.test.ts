@@ -9,7 +9,15 @@ import { type Dungeon, type DungeonPlan, generate } from '@mastema/dungeon-gen';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { DUNGEONS, entry, LIGHT_SOURCES, PIECES, TEMPLATES } from '../apps/game/src/content';
+import {
+  CHARACTERS,
+  DUNGEONS,
+  entry,
+  LIGHT_SOURCES,
+  PERSONALITIES,
+  PIECES,
+  TEMPLATES,
+} from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
@@ -170,6 +178,8 @@ process.stdout.write(
     `  seeds with a way round the room before the exit: ${String(plans.filter(goesRound).length)}`,
     `  seeds with a template over another: ${String(plans.filter((plan) => over(plan).size > 0).length)}`,
     `  seeds with each kind over each: ${tally(plans.flatMap((plan) => [...over(plan)]))}`,
+    `  rooms that begin with someone: ${tally(plans.map(({ fights }) => fights.length))}`,
+    `  enemies: ${tally(dungeons.map(({ room }) => room.spawns.length))}`,
     '',
   ].join('\n'),
 );
@@ -189,7 +199,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('c95b8459391fda56');
+    ).toBe('4ff3e51520d61f14');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -207,11 +217,11 @@ describe('the dungeons of the catacombs', () => {
   });
 
   // The schema also bounds every coordinate to 100 m.
-  it('are rooms by the schema, with nobody in them', () => {
-    expect(failing(({ room }) => isRoom(room) && room.spawns.length === 0)).toEqual([]);
+  it('are rooms by the schema', () => {
+    expect(failing(({ room }) => isRoom(room))).toEqual([]);
   });
 
-  // Slice 20 puts the brute there.
+  // The brute stands there.
   it('lead to the exit only through the room before it', () => {
     expect(failing(({ plan }) => !goesRound(plan))).toEqual([]);
     expect(failing(({ plan }) => plan.templates[plan.beforeExit]?.part === 'main')).toEqual([]);
@@ -339,5 +349,79 @@ describe('the dungeons of the catacombs', () => {
       return Math.sign(height('exit') - height('entrance'));
     });
     expect(new Set(ends)).toEqual(new Set([-1, 0, 1]));
+  });
+});
+
+// Who the kind puts where (slice 20a of docs/milestones/m4-filling.md).
+describe('those who begin in the dungeons of the catacombs', () => {
+  /** How near two of them may stand, in metres. */
+  const APART = 1;
+  /** With the player, whom the game puts in. */
+  const MOST_CHARACTERS = 12;
+
+  it('are named by their kind with characters and personalities that there are', () => {
+    const named = Object.values(DUNGEONS).flatMap(({ fights }) =>
+      [...fights.halls, fights.beforeExit, ...fights.side].flat(),
+    );
+
+    expect(named.length).toBeGreaterThan(0);
+    expect(
+      named.filter(
+        ({ character, personality }) =>
+          !Object.hasOwn(CHARACTERS, character) || !Object.hasOwn(PERSONALITIES, personality),
+      ),
+    ).toEqual([]);
+  });
+
+  it('are in 6 to 8 rooms, 7 to 9 of them, and 12 characters at the most', () => {
+    expect(failing(({ plan }) => plan.fights.length >= 6 && plan.fights.length <= 8)).toEqual([]);
+    expect(failing(({ room }) => room.spawns.length >= 7 && room.spawns.length <= 9)).toEqual([]);
+    expect(failing(({ room }) => room.spawns.length + 1 <= MOST_CHARACTERS)).toEqual([]);
+  });
+
+  it('are the brute alone in the room before the exit', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const found = plan.fights.filter(({ placed }) => placed === plan.beforeExit);
+        const names = found.flatMap(({ spawns }) => spawns.map((i) => room.spawns[i]?.character));
+        return found.length === 1 && names.join() === 'orc-brute';
+      }),
+    ).toEqual([]);
+  });
+
+  it('are in halls and side rooms alone, each of them in one room', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const parts = plan.fights.map(({ placed }) => plan.templates[placed]?.part);
+        const all = plan.fights.flatMap(({ spawns }) => spawns);
+        return (
+          parts.every((part) => part === 'main' || part === 'side') &&
+          all.join() === room.spawns.map((_, i) => i).join()
+        );
+      }),
+    ).toEqual([]);
+  });
+
+  it('stand on a mark of their own room, 1 m or more from one another', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const onMarks = plan.fights.every(({ placed, spawns }) =>
+          spawns.every((i) =>
+            plan.marks.some(
+              ({ mark, position, placed: of }) =>
+                of === placed &&
+                (mark === 'post' || mark === 'middle') &&
+                JSON.stringify(position) === JSON.stringify(room.spawns[i]?.position),
+            ),
+          ),
+        );
+        const apart = room.spawns.every(({ position: a }, i) =>
+          room.spawns
+            .slice(i + 1)
+            .every(({ position: b }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) >= APART),
+        );
+        return onMarks && apart;
+      }),
+    ).toEqual([]);
   });
 });

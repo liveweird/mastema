@@ -16,7 +16,8 @@
     "loops",
     "loopCells",
     "attempts",
-    "doors"
+    "doors",
+    "fights"
   ],
   "properties": {
     "id": {
@@ -119,9 +120,68 @@
           }
         }
       }
+    },
+    "fights": {
+      "description": "Who stands in a dungeon. A group stands on the marks post of its room in a drawn order, and then on its middle: no group may be larger than the stands of the smallest room that can get it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["halls", "beforeExit", "side"],
+      "properties": {
+        "halls": {
+          "description": "The groups of the main rooms, counted from the entrance, without the last one before the exit. Where there are more rooms than groups, the last group stands in the others too. None puts nobody there.",
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/definitions/group"
+          }
+        },
+        "beforeExit": {
+          "description": "The group of the last main room before the exit.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/group"
+            }
+          ]
+        },
+        "side": {
+          "description": "The groups of which each side room draws one. None puts nobody there.",
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/definitions/group"
+          }
+        }
+      }
     }
   },
   "definitions": {
+    "group": {
+      "title": "DungeonGroup",
+      "description": "Those who begin in one room together. It may be empty.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/member"
+      }
+    },
+    "member": {
+      "title": "DungeonMember",
+      "description": "One of a group, as a spawn of a room names it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character", "personality"],
+      "properties": {
+        "character": {
+          "description": "The id of the character.",
+          "type": "string",
+          "minLength": 1
+        },
+        "personality": {
+          "description": "The id of the personality that its brain uses.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "range": {
       "title": "CountRange",
       "description": "A whole number that a layout chooses, from the least to the most, both counted.",

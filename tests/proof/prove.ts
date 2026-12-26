@@ -1,21 +1,34 @@
 // The proof over the dungeons that the seeds give (slice 14 of docs/milestones/m4.md): in each, a
-// body finds a way by the real path query from the mark `start` to every other mark and back, and the
-// rooms hold the rules of a room. `check:dungeons` runs it outside coverage, in files of a tenth
-// each that run side by side. `?dungeon=<seed>` shows a seed that fails.
+// body finds a way by the real path query from the mark `start` to every other mark and back, the
+// rooms hold the rules of a room, and a run begins with everyone at rest. `check:dungeons` runs it
+// outside coverage, in files of a tenth each that run side by side. `?dungeon=<seed>` shows a seed
+// that fails.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { Character, Room } from '@mastema/contracts';
 import { type Dungeon, generate } from '@mastema/dungeon-gen';
-import { createPaths, type PathQuery, type Point, type Waypoint, WAYPOINTS } from '@mastema/sim';
+import {
+  createPaths,
+  type PathQuery,
+  type Point,
+  simOf,
+  step,
+  TICKS_PER_SECOND,
+  vitalsOf,
+  type Waypoint,
+  WAYPOINTS,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
 import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../../apps/game/src/content';
 import { setupOf } from '../../apps/game/src/duel';
+import { dungeonOf as playedOf } from '../../apps/game/src/dungeon';
 import { boxesOf } from '../../apps/game/src/world/pieces';
 import { loosePairs } from '../../apps/game/test/room-rules';
+import { withoutBrains } from '../../apps/game/test/rooms';
 import {
   floorsOf,
   ownFloating,
@@ -112,6 +125,59 @@ function broken(seed: number): string[] {
   );
 }
 
+/**
+ * The first seeds of the thousand in which each character stands on each stand that it gets in any of
+ * them: a mark of a template that fits a goblin may be too narrow for the brute.
+ */
+function showingEveryStand(): number[] {
+  const seen = new Set<string>();
+  return seeds(0, 1000).filter((seed) => {
+    const { room, plan } = dungeonOf(seed);
+    const before = seen.size;
+    for (const { placed, spawns } of plan.fights) {
+      const marks = plan.marks.filter((mark) => mark.placed === placed);
+      for (const place of spawns) {
+        const spawn = room.spawns[place];
+        const mark = marks.findIndex(
+          ({ position: { x, y, z } }) =>
+            x === spawn?.position.x && y === spawn.position.y && z === spawn.position.z,
+        );
+        seen.add([plan.templates[placed]?.template, mark, spawn?.character].join());
+      }
+    }
+    return seen.size > before;
+  });
+}
+
+/** How long a run is watched as it begins, with no brain at work, in ticks. */
+const WATCHED = TICKS_PER_SECOND;
+/** How far one who stands may seem to have moved, in metres. */
+const STILL = 0.01;
+
+/**
+ * Who is hurt or has left his stand a second into the run of a dungeon, with the player in it: a post
+ * in a fire that burns would hurt whoever stands there, and one over no floor would let him drop.
+ */
+function unsettled(seed: number): string[] {
+  const room = withoutBrains(playedOf(seed).room);
+  const setup = setupOf(room, seed);
+  const sim = simOf(setup, new FakeWorld(setup.boxes));
+  const health = sim.characters.map(({ id }) => vitalsOf(sim, id).health);
+  while (sim.tick < WATCHED) step(sim);
+  return sim.characters.flatMap(({ id, stats, position }, i) => {
+    const stand = room.spawns[i]?.position;
+    const moved =
+      !stand ||
+      Math.hypot(position.x - stand.x, position.y - stand.y, position.z - stand.z) > STILL;
+    const hurt = vitalsOf(sim, id).health !== health[i];
+    if (!moved && !hurt) return [];
+    return [
+      `seed ${String(seed)} (?dungeon=${String(seed)}): the ${stats.id} ${String(i)} ` +
+        `${hurt ? 'is hurt' : 'has left his stand'} at ${JSON.stringify(stand)}`,
+    ];
+  });
+}
+
 const seeds = (from: number, count: number): number[] =>
   Array.from({ length: count }, (_, index) => from + index);
 
@@ -135,6 +201,18 @@ export function prove(tenth: number): void {
         const bodies = Object.values(CHARACTERS);
 
         expect(seeds(10 * tenth, 10).flatMap((seed) => cutOff(seed, bodies))).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      'leave all who begin there unhurt, a tenth of the seeds that show every stand',
+      () => {
+        const all = showingEveryStand();
+
+        // Far fewer would mean that the stands were not told apart.
+        expect(all.length).toBeGreaterThan(20);
+        expect(all.filter((_, i) => i % 10 === tenth).flatMap(unsettled)).toEqual([]);
       },
       LIMIT,
     );

@@ -14,6 +14,7 @@ import type {
 } from '@mastema/contracts';
 
 import type { Board } from './board';
+import { fill } from './fill';
 import { type Door, socketAt, type Spot } from './lattice';
 import type { Dungeon, JoinEnd, Position } from './plan';
 
@@ -141,6 +142,15 @@ export function emit(
     }
   });
 
+  const joins = board.joins.map(([a, b]) => {
+    const { x, z, storey, side } = board.doorOf(a);
+    return {
+      ends: [a, b] as const,
+      at: metres(x + DOORWAY[side].x, storey, z + DOORWAY[side].z),
+    };
+  });
+  const { spawns, fights } = fill({ board, cornerOf, joins }, kind, seed, attempt);
+
   return {
     room: {
       id: `${kind.id}-${String(seed)}`,
@@ -148,7 +158,7 @@ export function emit(
       boxes,
       pieces,
       lights,
-      spawns: [],
+      spawns,
       areas,
       doorways: board.joins.map((join) => doorwayOf(board, join, cornerOf, kind)),
     },
@@ -164,11 +174,9 @@ export function emit(
         storey: spot.storey - low.storey,
       })),
       beforeExit: board.beforeExit(),
-      joins: board.joins.map(([a, b]) => {
-        const { x, z, storey, side } = board.doorOf(a);
-        return { ends: [a, b], at: metres(x + DOORWAY[side].x, storey, z + DOORWAY[side].z) };
-      }),
+      joins,
       marks,
+      fights,
     },
   };
 }

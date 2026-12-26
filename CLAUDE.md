@@ -7,8 +7,8 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 
 ## Make targets
 - `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over six machines.
-- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
-- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, and the rules of a room about the first 20 (`tests/proof/`). A failure names its seed and its URL.
+- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
+- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and whether everyone can stand where he is put (`tests/proof/`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
@@ -32,6 +32,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 ## Layout and imports
 - `packages/sim`: the rules of the game. No engine, browser or Node.
 - `packages/dungeon-gen`: makes a dungeon from a seed, a kind of dungeon and room templates. It has a generator of chance of its own: never share the simulation's.
+- Who stands in a dungeon is `fights` of its kind. `fill.ts` places them from a stream of chance of its own, drawn after the layout: a change of the table moves no layout.
 - `apps/game`: the PlayCanvas app. May import packages, contracts and content.
 - `contracts/`: JSON Schemas with generated types.
 - `content/`: JSON data only.
@@ -125,8 +126,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
 - A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
-- A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. Nothing else asks whether a room is a dungeon.
-- Where nobody stands against anybody a fight cannot end, so `R` and `N` do not wait for an end (`restart.ts`).
+- A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
+- In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
@@ -162,7 +163,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `bench=1` takes a `fight=`, and `crowd=8` fills it to 8 figures (`debug/crowd.ts`).
 - lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
 - A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
-- A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame (`heedless`). Whatever follows the ticks listens before `boot.ts` plays a shot.
+- A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame, and in a shot of a dungeon those who stand in it have no brain at work (`setupOfShot`). Whatever follows the ticks listens before `boot.ts` plays a shot.
 - What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It is drawn at a share of 0 through the fade and never by `visible`: its shadow stays.
 - Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.

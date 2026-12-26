@@ -9,7 +9,7 @@ import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
 import { createReadout } from './debug/readout';
-import { heedless, scripted } from './debug/shots';
+import { scripted, setupOfShot } from './debug/shots';
 import { createDuel, type Duel, playerOf, roomOf } from './duel';
 import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
@@ -139,6 +139,7 @@ function createRoomFade(
 /** Restarts that write a new seed into the URL, without a reload. */
 function restartsOf(
   duel: Duel,
+  { dungeon }: Options,
   refused: (reason: string | null) => void,
 ): (kind: Restart, anyTime?: boolean) => void {
   const draw = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
@@ -149,6 +150,7 @@ function restartsOf(
       history.replaceState(history.state, '', withSeed(location.href, seed));
     },
     refused,
+    anyTime: dungeon !== null,
   });
   return (kind, anyTime) => {
     restart(kind, anyTime);
@@ -240,11 +242,11 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     seed: options.seed,
     world,
     input: player?.input,
-    adapt: options.shot ? heedless : undefined,
+    adapt: options.shot ? setupOfShot(options.shot) : undefined,
   });
   /** Why the last restart that was asked for could not be made. */
   let refusal: string | null = null;
-  const restart = restartsOf(duel, (reason) => {
+  const restart = restartsOf(duel, options, (reason) => {
     refusal = reason;
   });
   // Before all that asks it: it has to hear of a tick first.

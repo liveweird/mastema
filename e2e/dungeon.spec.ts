@@ -19,3 +19,14 @@ test('opens a dungeon, with the Warrior drawn at its start', async ({ page }) =>
   expect(doors.length).toBeGreaterThanOrEqual(3);
   expect(doors.every(({ shut }) => shut)).toBe(true);
 });
+
+test('has those of its kind in it, and R starts it over while they live', async ({ page }) => {
+  const game = await openGame(page, 'dungeon=1&width=640&height=360&paused=1&atlas=2048&off=soft');
+  // Those whom its kind puts there, 7 to 9 of them, after him.
+  expect((await game.evaluate((hook) => hook.state().characters)).length).toBeGreaterThan(7);
+  await game.evaluate((hook) => hook.run(30));
+
+  await page.keyboard.press('KeyR');
+
+  expect(await game.evaluate((hook) => hook.tick)).toBe(0);
+});

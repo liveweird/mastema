@@ -14,7 +14,7 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
-import { heedless, scripted, type Shot, SHOTS } from '../src/debug/shots';
+import { scripted, setupOfShot, type Shot, SHOTS } from '../src/debug/shots';
 import { createDuel, playerOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { spotOf } from '../src/input/aim';
@@ -34,7 +34,7 @@ const roomOfShot = (shot: Shot) =>
 function play(shot: Shot) {
   const room = roomOfShot(shot);
   const world = new FakeWorld(boxesOf(room, PIECES));
-  const duel = createDuel({ room, seed: shot.seed, world, adapt: heedless });
+  const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
   // What the hook's `shown()` is made of, with a figure of nothing for each character.
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
   // A shot has no cursor, so the camera only follows him. Without a player it stands still.

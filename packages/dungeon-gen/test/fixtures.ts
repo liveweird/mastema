@@ -24,6 +24,23 @@ export const KIND: DungeonKind = {
   loopCells: 6,
   attempts: 64,
   doors: { into: [] },
+  fights: { halls: [], beforeExit: [], side: [] },
+};
+
+/** One of a group, named so that a test can tell which group stands where. */
+export const member = (character: string): DungeonKind['fights']['beforeExit'][number] => ({
+  character,
+  personality: `${character}-mind`,
+});
+
+/** The test kind with someone in it: no group is larger than the stands of a room that can get it. */
+export const FILLED: DungeonKind = {
+  ...KIND,
+  fights: {
+    halls: [[member('first')], [member('second')], [member('third'), member('fourth')]],
+    beforeExit: [member('last')],
+    side: [[member('side-one')], [member('side-two')]],
+  },
 };
 
 type Side = TemplateSocket['side'];
@@ -122,6 +139,8 @@ export const BIG = template({
   marks: [
     ['middle', 6, 0, 6],
     ['post', 3, 0, 3],
+    ['post', 9, 0, 3],
+    ['post', 3, 0, 9],
   ],
 });
 
@@ -136,7 +155,10 @@ export const LONG = template({
     ['-z', 2],
     ['+z', 0],
   ],
-  marks: [['middle', 6, 0, 4]],
+  marks: [
+    ['middle', 6, 0, 4],
+    ['post', 3, 0, 2],
+  ],
 });
 
 export const DEN = template({
@@ -148,6 +170,7 @@ export const DEN = template({
   marks: [
     ['middle', 4, 0, 4],
     ['treasure', 6, 0, 6],
+    ['post', 2, 0, 6],
   ],
 });
 

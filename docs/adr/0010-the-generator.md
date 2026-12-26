@@ -15,7 +15,7 @@ Each seed gives another dungeon of rooms on several heights, which must all be g
 
 ## Decision
 
-Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and templates, and gives an ordinary `Room` and a plan of what stands where (`src/plan.ts`).
+Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and templates, and gives an ordinary `Room` and a plan of what stands where (`src/plan.ts`). Since version 4 the room has in it those whom the kind puts there ([filling](#filling)).
 
 - **The graph and the places are made in one go:** the entrance, then the main path room by room, each joined by a passage or a stair to the last, going back a room when nothing fits. Then side rooms on free sockets. Then loops, each a passage through free cells, found breadth-first. Then the plugs.
 - **Check, then fall back** (as `grenadiers` does). A layout must have what its kind asks, and a flood over its joins must reach all of it. Attempt `n` of seed `s` draws from a stream of its own, and the first that holds wins. After the last attempt comes a row of `mainRooms.least` rooms along x, and the plan says so. The row has to fit in the 100 m: with cells of 4 m and rooms of 3 cells that is at most 16 rooms. A content test holds that every kind has its row, and `generate` throws where there is none.
@@ -24,6 +24,18 @@ Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and temp
 - **Two sockets that face each other and are not joined both get their plug:** a wall of twice the thickness, which overlaps as two walls side by side do.
 - **A template is taken in the order of its id, a socket in the order of its place,** so the order of a list decides nothing.
 - **The room says what the ear and a door need** (version 2, [slice 15a](../milestones/m4-doors.md)). Each placed template is an area: its footprint, over the heights that [rooms over rooms](#rooms-over-rooms) states. Each join is a doorway: the box that its socket towards −x or −z states, moved to the template's place. A socket towards +x or +z states none, and a content test holds both. A plug is then free to be built of several boxes and of pieces ([slice 18b](../milestones/m4-rooms.md); until then the doorway was the plug's one box). A doorway has a door, shut, where the kind's `doors.into` names the part of either side. No chance is drawn, so a kind that names other parts gives the same layouts.
+
+## Filling
+
+Version 4, [slice 20a](../milestones/m4-filling.md). Who stands where is the generator's, by the table `fights` of the kind, so the same seed gives the same enemies and the tests over 1,000 seeds can ask. The game only puts the player before them.
+
+- **Which group.** The halls are the templates of part `main`, in the order of the plan. The room before the exit gets `fights.beforeExit`. The others get `fights.halls` in turn from the entrance, and the last group again where there are more of them. Each side room draws one of `fights.side`.
+- **Where.** On the marks `post` of its room in a drawn order, then on its `middle`. A group that is larger than these stands is an error, and a content test holds that there is none.
+- **Which way.** To the nearest lit light of its template, or else to the doorway of the first join of its room, to the nearest of eight directions. That is by comparisons, for a package has no `atan2`.
+- **A stream of chance of its own,** `streamSeed(streamSeed(seed, attempt), FILL)`, drawn after the layout: a change of the table moves no layout. Rooms go in the order of the plan, a room's group before its posts.
+- **The plan says who began where** (`fights`), by places in the spawns of the room that the generator made.
+
+The room's schema did not change, for a spawn was there already.
 
 ## Rooms over rooms
 
@@ -78,5 +90,5 @@ Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
 ## When to look again
 
 - The handmade rooms (step 6): more templates may need more attempts, or a passage before a side room.
-- Loops that pass too many rooms of the main path spoil the fights that fill them (slice 20).
+- Loops that pass rooms of the main path let a run spare their fights. Measured for slice 20, that helps the player, who cannot win them all.
 - A span that costs the path grid too much (slice 14).
