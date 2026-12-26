@@ -3,6 +3,7 @@
 import { ofCharacter, placeOf, type RunningCharacter } from './characters';
 import { restOf } from './rest';
 import type { RunningLight, RunningSim, SimRules } from './sim';
+import { TOUCH } from './sweep';
 import { secondsToTicks } from './time';
 import type { Point } from './world-query';
 
@@ -22,6 +23,19 @@ const CLEAR = 0.05;
 export function torchOf(sim: RunningSim, character: number): RunningLight | undefined {
   // A loop, for it is asked on every tick.
   for (const light of sim.lights) if (light.carriedBy === character) return light;
+  return undefined;
+}
+
+/**
+ * Who let go of the light at this place on this tick, or threw it; `undefined` for nobody. The hands
+ * act in the order of the list, so what one asks for must not turn on a torch that another has just
+ * let go of.
+ */
+export function leftBy({ events }: RunningSim, place: number): number | undefined {
+  // A loop, for one who asks on every frame allocates nothing.
+  for (const event of events) {
+    if (event.kind === 'dropped' && event.light === place) return event.character;
+  }
   return undefined;
 }
 
@@ -93,6 +107,28 @@ export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: 
   return true;
 }
 
+/**
+ * Lets a torch that nobody holds come down when nothing holds it up any more, at once as one that is
+ * let go does, and counts that as a landing, so that it is heard. Only a door that opens takes away
+ * what held one.
+ */
+function comeDown(sim: RunningSim, light: RunningLight, rules: SimRules): void {
+  const onto = restOf(sim, light.position) + rules.combat.torch.lies;
+  // Never up: one that had no room to get up lies lower than that.
+  if (onto >= light.position.y - TOUCH) return;
+  light.position.y = onto;
+  light.landedAt = sim.tick;
+}
+
+/** Lets down every torch that lies on nothing now, for a door has just opened. */
+export function letDownTorches(sim: RunningSim, rules: SimRules): void {
+  for (const light of sim.lights) {
+    // A light that nobody ever held is fixed where it is.
+    if (light.lastCarrier === null || light.carriedBy !== null || light.thrown) continue;
+    comeDown(sim, light, rules);
+  }
+}
+
 /** Puts a light that lies on the floor into a hand. */
 export function pickUp(sim: RunningSim, character: RunningCharacter, light: RunningLight): void {
   light.carriedBy = character.id;
@@ -118,9 +154,10 @@ function hold(
 }
 
 /** One tick of a throw. On its last the torch lies, and is heard. */
-function fly(sim: RunningSim, light: RunningLight, thrown: Throw, ticks: number): void {
+function fly(sim: RunningSim, light: RunningLight, thrown: Throw, rules: SimRules): void {
   const { from, stop, to, since } = thrown;
   const { position } = light;
+  const ticks = secondsToTicks(rules.combat.torch.throw.seconds);
   const share = Math.min(1, (sim.tick - since) / ticks);
   const across = lengthOf(from, stop);
   const down = lengthOf(stop, to);
@@ -140,6 +177,8 @@ function fly(sim: RunningSim, light: RunningLight, thrown: Throw, ticks: number)
   position.z = to.z;
   light.thrown = null;
   light.landedAt = sim.tick;
+  // It was to lie on the top of a door, and that may have opened meanwhile.
+  comeDown(sim, light, rules);
 }
 
 /**
@@ -149,8 +188,6 @@ function fly(sim: RunningSim, light: RunningLight, thrown: Throw, ticks: number)
 export function carryLights(sim: RunningSim): void {
   for (const light of sim.lights) {
     if (light.carriedBy !== null) hold(light, ofCharacter(sim.characters, light.carriedBy));
-    else if (light.thrown && sim.rules) {
-      fly(sim, light, light.thrown, secondsToTicks(sim.rules.combat.torch.throw.seconds));
-    }
+    else if (light.thrown && sim.rules) fly(sim, light, light.thrown, sim.rules);
   }
 }

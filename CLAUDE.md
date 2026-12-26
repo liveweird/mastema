@@ -63,7 +63,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Only `senses/doors.ts` decides what one knows of a door (`believeDoor`), by the sight rule at its handle. A brain's `view.world` has the doors as it believes them, and its routes know none.
 - A brain opens a door only on a leg of `walkBy` (`brain/doors.ts`): what goes by `steer` alone, as flight and roaming do, never does. Whatever aims after `goTo` keeps the aim that a door took (`out.aims`).
 - A change of the doors leaves every checkpoint of `e2e/fights/` but that of `doors.json`: if another moves, stop.
-- Whatever takes a floor away calls `fallThrough` (`combat/fall.ts`), as an opening door does: a body that stands does not fall by itself.
+- What a door holds up comes down in `changeDoors` (`combat/hand.ts`): arrows by `shakeLoose`, bodies by `fallThrough`, torches by `letDownTorches`. Whatever else takes a floor away calls `fallThrough` too: a body that stands does not fall by itself.
+- The hands act in the order of the list. What one asks for must not turn on what another did on the same tick: a torch just let go is not there yet (`leftBy`, `carried.ts`).
 - A sound goes by areas and doorways (`sound.ts`), never a shorter way than the straight one: `isBeyond` rests on that. A place without doorways is one room to the ear. Ask `soundDistance(sim.world, …)`, never work a way out apart.
 - No list of boxes, no path grid and no body of Jolt holds a door (ADR 0011). `createSim` alone wraps the world that it is given: ask `sim.world`, never the world that the game made.
 - A new question to the world is a method of `IWorldQuery`, and `withDoors` answers it too. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.

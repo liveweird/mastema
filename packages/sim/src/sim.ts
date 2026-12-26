@@ -131,7 +131,7 @@ export interface RunningLight extends SimLight {
   lastCarrier: number | null;
   /** Its way through the air, or `null`. */
   thrown: Throw | null;
-  /** The tick on which it last came down from a throw, or -1. */
+  /** The tick on which it last came down, from a throw or off a door that opened, or -1. */
   landedAt: number;
   /** The id of the one that lit it last, or `null` for one that has burned from the start. */
   litBy: number | null;

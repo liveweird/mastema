@@ -174,6 +174,7 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light or a door is also dropped by a new wish to walk or to guard, as a channel is.
 - Of two whose hands are done with one thing on the same tick, the nearer has it.
+- A torch that another lets go of is not there for a hand until the next tick, so that it does not matter who is listed first.
 - `handOf` says what the hand would do now, and `workOf` what it is at, for the picture.
 
 ### Doors
@@ -181,11 +182,11 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`.
 
 - **The handle** is where the hand works it, and what it reaches and sees: on the face of the door towards the worker, 1 cm off, in the middle of its long side, at the height of his eyes and no higher or lower than the door (`handleOf`). So one who stands on a door can open it under his own feet.
-- **To shut,** nothing may be in the way: a living body that the door's box would leave no room, or a torch that nobody carries and that lies in the box or flies through it. It is asked when the hand begins and again when it is done, and the refusal is `blocked`. One who falls counts with all the way that he has still to go down, or he would land inside. One who dies in the air holds the door for the torch in his hand until he has landed. The other dead and arrows do not hold it.
-- **Nothing is begun** at a door on the tick on which it changed, so who pressed to open it does not shut it instead.
+- **To shut,** nothing may be in the way: a living body that the door's box would leave no room, or a torch that nobody carries and that lies in the box or flies through it. It is asked when the hand begins and again when it is done, and the refusal is `blocked`. When the hand begins, a torch that was let go or thrown on that very tick does not count yet. One who falls counts with all the way that he has still to go down, or he would land inside. One who dies in the air holds the door for the torch in his hand until he has landed. The other dead and arrows do not hold it.
+- **Nothing is begun** at a door on the tick on which it changed, so who pressed to open it does not shut it instead. A press that finds only such a door is spent without a word: no refusal, for there is something there.
 - **No brain shuts a door:** the hand of a character that a brain commands finds no work at an open one.
-- **What a door held up comes down as it opens.** An arrow stuck in it, or lying on its top, lies at its foot, and no chance is drawn. Who stood on it falls, the dead too, and who was falling onto it falls on from the same height. A torch that lies on top of it stays where it is.
-- **What is on the way meets the new door.** An arrow in the air inside a door that shuts sticks there. A thrown torch keeps the way that the throw gave it.
+- **What a door held up comes down as it opens.** An arrow stuck in it, or lying on its top, lies at its foot, and no chance is drawn. Who stood on it falls, the dead too, and who was falling onto it falls on from the same height. A torch that lies on top of it comes down on what is under it, as one that is let go does, and is [heard to land](light.md#carried-lights) as a thrown one is.
+- **What is on the way meets the new door.** An arrow in the air inside a door that shuts sticks there. A thrown torch keeps the way that the throw gave it. If that ends on the top of a door which is open by then, the torch comes down from there on that tick.
 - Every hand that is done on a tick meets the doors, and what lies in them, as they stood: the doors are judged first and changed last. Of two who are done with one door the nearer to its middle has done it.
 
 ## Effects

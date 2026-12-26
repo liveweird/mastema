@@ -413,7 +413,7 @@ function giveOnUse(
   }
 }
 
-/** Sets its hand to what there is to do within its reach, or says why not. */
+/** Sets its hand to what there is to do within its reach, or says why not where there is a why. */
 function reach(
   sim: RunningSim,
   character: RunningCharacter,
@@ -421,8 +421,8 @@ function reach(
   fighter: Fighter,
 ): void {
   const reason = beginWork(sim, character, rules, fighter);
-  if (reason) refuse(sim, character, 'interact', reason);
-  else lowerGuard(fighter.guard, sim.tick, rules);
+  if (!reason) lowerGuard(fighter.guard, sim.tick, rules);
+  else if (reason !== 'unsaid') refuse(sim, character, 'interact', reason);
 }
 
 /** Whether it is in an attack that can still be dropped. */
