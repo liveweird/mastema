@@ -209,6 +209,8 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
 
 ## Assets
 
+Someone who makes models or textures for the game elsewhere reads [the brief](asset-brief.md).
+
 `assets/` holds the models and textures of the game. `make assets` builds all of it from `tools/assets/`, and the result is committed through Git LFS. Nobody needs to run it to play or to test. `assets/LICENSES.md` is written by the same run. Do not edit anything under `assets/` by hand.
 
 | Folder | What | Made from |
