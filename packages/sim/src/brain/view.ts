@@ -88,7 +88,7 @@ export interface Kind {
   readonly guardHalf: number;
   readonly moves: readonly Move[];
   readonly cares: readonly Care[];
-  /** The skill that calls its allies, or `null`. */
+  /** The skill that calls its company, or `null`. */
   readonly call: Care | null;
 }
 
@@ -97,6 +97,8 @@ export interface Other extends Kind {
   readonly id: number;
   /** Whether it is of another side. */
   readonly hostile: boolean;
+  /** Whether it came with this one: of its side, and begun in its area. Settled at the start. */
+  readonly company: boolean;
   /** The tick as of which it knows this. */
   seenAt: number;
   /** What it knew of it one reaction ago. */
@@ -373,6 +375,8 @@ export function createView(
   paths: PathQuery | null = null,
   doors: DoorQuery | null = null,
   bottom = 0,
+  /** Whether another began in the same area. Left out, all did, as in a room without areas. */
+  together: (other: SimCharacter) => boolean = () => true,
 ): View {
   const { stats, position, facing } = self;
   return {
@@ -425,6 +429,7 @@ export function createView(
       ...kindOf(other, rules),
       id: other.id,
       hostile: other.stats.side !== stats.side,
+      company: other.stats.side === stats.side && together(other),
       seenAt: 0,
       known: record(),
     })),

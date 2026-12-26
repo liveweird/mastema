@@ -1,4 +1,4 @@
-// Fear and flight: what frightens one that fights beside others, when it takes flight and which way.
+// Fear and flight: what frightens one that came with others, when it takes flight and which way.
 // One that came alone never flees, so a duel knows no fear. docs/design/ai.md says the same in words.
 import { secondsToTicks } from '../time';
 import type { Mind } from './mind';
@@ -26,9 +26,9 @@ const WAYS = [
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
-/** Whether anyone else in the run is of its side. */
+/** Whether it came with anyone. */
 export function hasAllies({ others }: View): boolean {
-  for (const { hostile } of others) if (!hostile) return true;
+  for (const { company } of others) if (company) return true;
   return false;
 }
 
@@ -45,7 +45,7 @@ export function fearOf(view: View): number {
   for (const { hostile, known } of others) {
     if (hostile) continue;
     if (known.fell > 0 && tick - known.fell < fear.fallenWithin) fallen += 1;
-    // Nobody sees or hears one that is dead, so he is no company.
+    // Nobody sees or hears one that is dead, so he is no ally near.
     if (!known.seen && !known.heard) continue;
     const x = known.place.x - own.position.x;
     const z = known.place.z - own.position.z;

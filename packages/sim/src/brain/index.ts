@@ -50,13 +50,18 @@ export interface Surroundings {
   readonly doors: DoorQuery | null;
 }
 
-/** What each brain is handed. Who else is in the run is fixed here, once, for nobody joins it. */
+/**
+ * What each brain is handed. Who else is in the run is fixed here, once, for nobody joins it, and so
+ * is whom each came with.
+ */
 export function createViews(
   characters: readonly SimCharacter[],
   surroundings: (id: number) => Surroundings,
   rules: SimRules | undefined,
   paths: PathQuery | null,
   bottom: number,
+  /** By character id: the area in which it began, -1 for none. */
+  areas: readonly number[],
 ): (View | null)[] {
   return characters.map((self) => {
     const { personality } = self;
@@ -73,6 +78,7 @@ export function createViews(
       paths,
       doors,
       bottom,
+      (other) => areas[other.id] === areas[self.id],
     );
   });
 }
