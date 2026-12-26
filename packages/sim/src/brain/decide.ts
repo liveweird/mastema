@@ -32,13 +32,22 @@ import {
   withinBackingOff,
 } from './options';
 import { isTaken, middleOfFoes, surrounding } from './others';
-import { isTurn, waypointTo } from './path';
+import { isTurn, noWayTo, onItsFloor, waypointTo } from './path';
 import { awayFrom, fearOf, hasAllies, runsOn, takeFlight } from './morale';
 import { roam } from './roam';
 import { shutSide, sideToFlank, takePart, waitsTurn } from './roles';
-import { flies, friendInLine, hasInHand, keepsOff, landsOn, strays, wantsArrow } from './shots';
-import { clearance, steer, type Way } from './steer';
-import { type Care, type Move, type View, wayTo } from './view';
+import {
+  flies,
+  friendInLine,
+  hasInHand,
+  isOutOfReach,
+  keepsOff,
+  landsOn,
+  strays,
+  wantsArrow,
+} from './shots';
+import { carriesOff, clearance, dodgeWay, isEdged, leapsOff, steer, type Way } from './steer';
+import { type Care, isLevel, type Move, type View, wayTo } from './view';
 
 /** What a brain wants on this tick. `index.ts` turns it into commands. */
 export interface Orders {
@@ -81,17 +90,13 @@ const fire: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 /** How long it looks one way while it searches, in ticks, and how far it then turns, in degrees. */
 const LOOK_FOR = 45;
 const LOOK_ROUND = 100;
-/** The ways to dodge, as turns from straight back towards the side it circles to, in degrees. */
-const DODGES = [50, 0, -50, 90, -90].map((angle) => ({
-  cos: cosDegrees(angle),
-  sin: sinDegrees(angle),
-}));
 /** How much of a distance off the one it keeps it makes good while it circles. */
 const PULL = 0.8;
 // Scratch, made once so that a tick allocates nothing.
 const middle: Way = { x: 0, z: 0 };
 const toStriker: Way = { x: 0, z: 0 };
 const escape: Way = { x: 0, z: 0 };
+const dodged: Way = { x: 0, z: 0 };
 /** How near it comes to whoever called it, from body to body, in metres. */
 const BESIDE = 0.4;
 /** Below this pull one that has no need to circle stands still. */
@@ -100,6 +105,8 @@ const SETTLED = 0.2;
 const TURN_ROUND = 0.12;
 /** It creeps on in a windup until it is this near, as a share of the reach. */
 const CLOSE_IN = 0.6;
+/** How far ahead one that circles looks for what is in its way, in metres. */
+const ROUND = 0.8;
 
 function aimAt(out: Orders, x: number, z: number): void {
   out.aims = true;
@@ -108,20 +115,18 @@ function aimAt(out: Orders, x: number, z: number): void {
 }
 
 /**
- * Sets out for a place where it believes something is, `far` metres away along the unit vector `x`,
- * `z`: by the waypoints of its way where the walls ask for one, and round what is in its way.
+ * Walks for the waypoint `by` of its way, or with none straight along the unit vector `x`, `z`, `far`
+ * metres, and round what is in its way.
  */
-function makeFor(
+function walkBy(
   view: View,
   mind: Mind,
-  place: Readonly<Waypoint>,
-  seen: boolean,
+  by: Readonly<Waypoint> | null,
   x: number,
   z: number,
   far: number,
   out: Orders,
 ): void {
-  const by = waypointTo(view, mind.route, place, seen);
   if (!by) {
     steer(view, mind, x, z, far, out.move);
     return;
@@ -130,7 +135,7 @@ function makeFor(
   const dx = by.x - position.x;
   const dz = by.z - position.z;
   const near = Math.sqrt(dx * dx + dz * dz);
-  steer(view, mind, dx / near, dz / near, near, out.move);
+  if (near > 0) steer(view, mind, dx / near, dz / near, near, out.move);
 }
 
 /** How much of the straight way to a place it can go before a fire burns it. */
@@ -139,7 +144,8 @@ const beforeFire = ({ paths, own }: View, place: Readonly<Waypoint>): number =>
 
 /**
  * Walks to a place that it does not see, or that `seen` says it does. Returns whether it is there, or
- * as near as a fire lets it: or it would go round that fire until it gave up.
+ * as near as a fire lets it: or it would go round that fire until it gave up. It is not at a place on
+ * another floor while a way leads there.
  */
 function goTo(
   view: View,
@@ -147,15 +153,23 @@ function goTo(
   place: Readonly<Waypoint>,
   seen: boolean,
   out: Orders,
+  forHand = false,
 ): boolean {
   const { position } = view.own;
   const dx = place.x - position.x;
   const dz = place.z - position.z;
   const far = Math.sqrt(dx * dx + dz * dz);
-  if (far <= THERE || (view.paths?.burnsAt(place) && far * beforeFire(view, place) <= NEAR_FIRE)) {
-    return true;
-  }
-  makeFor(view, mind, place, seen, dx / far, dz / far, far, out);
+  const level = onItsFloor(view, place);
+  if (level && far <= THERE) return true;
+  if (view.paths?.burnsAt(place) && far * beforeFire(view, place) <= NEAR_FIRE) return true;
+  // How far above or below the end of a way the place may be, for what it has to do there.
+  const { hand, blowHeight } = view.lore;
+  const above = forHand ? hand.above : blowHeight;
+  const below = forHand ? hand.below : blowHeight;
+  if (!level && noWayTo(view, mind.route, place, above, below)) return true;
+  const by = waypointTo(view, mind.route, place, seen);
+  if (!by && far <= THERE) return true;
+  walkBy(view, mind, by, dx / far, dz / far, far, out);
   return false;
 }
 
@@ -309,10 +323,12 @@ function hasToChoose(view: View, mind: Mind, rng: Rng): boolean {
   return isTurn(view);
 }
 
+/** Comes to within `stopAt` metres of its enemy, and while he is out of reach, all the way. */
 function walkIn(view: View, mind: Mind, stopAt: number, out: Orders): void {
-  if (view.distance <= stopAt) return;
+  if (view.distance <= stopAt && !view.outOfReach) return;
   const { known, towards, distance } = view;
-  makeFor(view, mind, known.place, known.seen, towards.x, towards.z, distance, out);
+  const by = waypointTo(view, mind.route, known.place, known.seen);
+  walkBy(view, mind, by, towards.x, towards.z, distance, out);
 }
 
 /**
@@ -352,25 +368,16 @@ function goRound(view: View, mind: Mind, out: Orders): void {
   const z = towards.x * mind.side + towards.z * pull;
   const length = Math.sqrt(x * x + z * z);
   // Round the other way, if a wall is in this one.
-  if (steer(view, mind, x / length, z / length, 0.8, out.move, false)) return;
+  if (steer(view, mind, x / length, z / length, ROUND, out.move, false)) return;
   if (view.role === 'flank') shutSide(view, mind);
-  mind.side = -mind.side;
-}
-
-/** Writes the way of a dodge: the first that has room for all of it, or the one with the most. */
-function dodgeWay(view: View, { side }: Mind, towards: Readonly<Way>, out: Way): void {
-  const { own } = view;
-  let most = -1;
-  for (const { cos, sin } of DODGES) {
-    const x = -(towards.x * cos - towards.z * sin * side);
-    const z = -(towards.x * sin * side + towards.z * cos);
-    const free = clearance(view, x, z, own.dodgeDistance);
-    if (free <= most) continue;
-    most = free;
-    out.x = x;
-    out.z = z;
-    if (free >= 1) return;
+  // Before an edge it turns round only for a way that is free: a gallery has often neither, and it
+  // would tremble on the spot.
+  if (isEdged(view, x / length, z / length, ROUND)) {
+    const backX = towards.z * mind.side + towards.x * pull;
+    const backZ = -towards.x * mind.side + towards.z * pull;
+    if (clearance(view, backX / length, backZ / length, ROUND) < 1) return;
   }
+  mind.side = -mind.side;
 }
 
 /** Whether a dodge that it asks for now begins now. */
@@ -383,6 +390,41 @@ function using({ own }: View, kind: (move: Move) => boolean): Move | null {
 }
 
 const isChannelled = ({ channelled }: Move): boolean => channelled;
+const isLeap = ({ leap }: Move): boolean => leap > 0;
+
+/**
+ * Whether the leap of the blow that it is making would now carry it over an edge: towards the enemy,
+ * to whom it turns, and just before it is committed also the way that it faces.
+ */
+function leapsAway(view: View, move: Move): boolean {
+  const { own, tick } = view;
+  // For how many ticks it may yet creep on before it leaps.
+  const creeps = Math.max(0, move.opens - (tick - (own.commitsAt - move.commit)));
+  if (leapsOff(view, move, creeps)) return true;
+  if (own.commitsAt - tick > 2) return false;
+  return carriesOff(view, own.facing.x, own.facing.z, move.leap + move.creep * creeps);
+}
+
+/** What it does while the windup of its blow runs. */
+function followThrough(view: View, mind: Mind, move: Move, out: Orders): void {
+  const { own, tick } = view;
+  if (mind.feintAt > 0 && tick >= mind.feintAt) {
+    // A press during a windup that is not committed drops the attack.
+    out.guard = !own.committed;
+    mind.feintAt = 0;
+  }
+  const leap = using(view, isLeap);
+  if (leap && leapsAway(view, leap)) {
+    // It does not creep on. Until it is committed it drops the attack, and turns no further, for it
+    // may lack the energy to drop it.
+    if (!own.committed) {
+      out.guard = true;
+      aimAt(out, own.position.x + own.facing.x, own.position.z + own.facing.z);
+    }
+    return;
+  }
+  walkIn(view, mind, move.reach * CLOSE_IN, out);
+}
 
 /** Goes to the arrow that it knows of and picks it up as soon as its hand gets at it. */
 function fetchArrow(view: View, mind: Mind, out: Orders): void {
@@ -392,7 +434,7 @@ function fetchArrow(view: View, mind: Mind, out: Orders): void {
   aimAt(out, quarry.x, quarry.z);
   if (!hasInHand(view, mind)) {
     out.pace = 'run';
-    goTo(view, mind, quarry, arrow.seen, out);
+    goTo(view, mind, quarry, arrow.seen, out, true);
   } else if (own.ready && tick > mind.bentAt + lore.pickUp) {
     // On the very tick that its hand closes it does not know yet that it has the arrow.
     out.interact = true;
@@ -406,7 +448,7 @@ function snuffLight(view: View, mind: Mind, out: Orders): void {
   const takes = secondsToTicks(light.seconds);
   if (own.action !== 'free' || !light.seen) return;
   aimAt(out, light.x, light.z);
-  if (!inHand(own.position, own.facing, light, lore.hand)) goTo(view, mind, light, true, out);
+  if (!inHand(own.position, own.facing, light, lore.hand)) goTo(view, mind, light, true, out, true);
   else if (own.ready && tick > mind.bentAt + takes + (tick - view.seenAt)) {
     // That it has gone out it sees one reaction later.
     out.interact = true;
@@ -419,7 +461,8 @@ function runAway(view: View, mind: Mind, out: Orders): void {
   const { own } = view;
   if (own.action !== 'free' || !awayFrom(view, escape)) return;
   out.pace = 'run';
-  steer(view, mind, escape.x, escape.z, own.radius * 4, out.move, false);
+  // Never back on its way, or it would tremble in a pocket instead of finding that it is stuck.
+  steer(view, mind, escape.x, escape.z, own.radius * 4, out.move, false, false);
   // Along a wall it looks the way that it goes, for nobody runs sideways.
   aimAt(out, own.position.x + out.move.x, own.position.z + out.move.z);
 }
@@ -457,27 +500,24 @@ function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): 
     return;
   }
   if (own.action === 'attack') {
-    if (mind.feintAt > 0 && tick >= mind.feintAt) {
-      // A press during a windup that is not committed drops the attack.
-      out.guard = !own.committed;
-      mind.feintAt = 0;
-    }
-    walkIn(view, mind, move.reach * CLOSE_IN, out);
+    followThrough(view, mind, move, out);
     return;
   }
   if (own.action !== 'free') {
     backAway(view, mind, out);
     return;
   }
-  if (distance > rangeOf(view, move)) {
+  // Since it chose, he may have gone where no blow of it reaches: it does not strike at the air.
+  const reaches = flies(move) ? !view.outOfReach : isLevel(view, view.known.place);
+  if (!reaches || distance > rangeOf(view, move)) {
     out.pace = 'run';
     walkIn(view, mind, 0, out);
     return;
   }
   // What it cannot pay for it never starts: its energy may have gone since it chose.
   if (!own.ready || own.energy < move.energy) return;
-  // Since it chose, an ally may have been quicker.
-  if (waitsTurn(view, mind)) return;
+  // Since it chose, an ally may have been quicker, or an edge have come to lie within its leap.
+  if (waitsTurn(view, mind) || leapsOff(view, move, move.opens)) return;
   // It is free, so what it asked for was refused: the enemy is not where it thinks.
   if (mind.asked) return;
   mind.asked = true;
@@ -516,7 +556,7 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
       break;
     case 'approach':
       // A long way is run. The simulation lets it run only the way it looks.
-      if (distance > keeps + 1) out.pace = 'run';
+      if (distance > keeps + 1 || view.outOfReach) out.pace = 'run';
       walkIn(view, mind, known.seen ? keeps : THERE, out);
       break;
     case 'circle':
@@ -539,10 +579,14 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
     case 'dodge':
       // Asked for behind a guard that has to stay up, it would wait and then go another way.
       if (answer.kind === 'dodge' && tick >= answer.at && canStart(view)) {
-        out.dodge = true;
         wayTo(view.own, faced.place, toStriker);
-        dodgeWay(view, mind, toStriker, out.move);
-        answer.kind = 'none';
+        // With an edge every way that it could go, it keeps its feet.
+        if (dodgeWay(view, mind.side, toStriker, dodged)) {
+          out.dodge = true;
+          out.move.x = dodged.x;
+          out.move.z = dodged.z;
+          answer.kind = 'none';
+        }
       }
       break;
     case 'treat':
@@ -607,7 +651,7 @@ function tends(view: View, { stage }: Mind, out: Orders): boolean {
 
 /** Puts out a light that it did not expect while it looks for whoever it is. Returns whether it does. */
 function snuffs(view: View, mind: Mind, out: Orders): boolean {
-  if (!maySnuff(view)) return false;
+  if (!maySnuff(view, mind)) return false;
   snuffLight(view, mind, out);
   return true;
 }
@@ -626,6 +670,7 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   const { known, tick, lore, post, own, personality } = view;
   if (!view.foe) return;
   takeIn(view, mind);
+  view.outOfReach = isOutOfReach(view);
   view.role = mind.role;
   if (runs(view, mind, out)) return;
   if (tends(view, mind, out)) return;

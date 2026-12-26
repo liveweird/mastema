@@ -219,17 +219,21 @@ const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
 const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   // Whether a body at a place that it remembers is in the area of a blow.
   'src/brain/others.ts': { 'src/combat/areas': ['overlaps', 'Area'] },
+  // Whether a blow reaches from one height to another.
+  'src/brain/view.ts': {
+    'src/combat/areas': ['withinBlowHeight'],
+    // What the rules say of an effect that lies on its own body.
+    'src/effects/stats': ['effectOf'],
+    // What the rules say of the arrow of a skill.
+    'src/projectiles/ammunition': ['ammunitionOf'],
+  },
+  // What holds a body up, by the movement's own rule, in the world of walls that it is given.
+  'src/brain/floor.ts': { 'src/footing': ['footingAt', 'OFF', 'withinStep'] },
   // Whether its own hand gets at a place.
   'src/brain/shots.ts': { 'src/combat/reach': ['inHand'] },
   'src/brain/decide.ts': { 'src/combat/reach': ['inHand'] },
   // Whether two heights are no more than a step apart.
   'src/brain/path.ts': { 'src/footing': ['withinStep'] },
-  // What the rules say of an effect that lies on its own body.
-  'src/brain/view.ts': {
-    'src/effects/stats': ['effectOf'],
-    // What the rules say of the arrow of a skill.
-    'src/projectiles/ammunition': ['ammunitionOf'],
-  },
   // The door counts the arrows in a brain's own quiver.
   'src/brain/index.ts': { 'src/projectiles': ['arrowsOf'], 'src/carried': ['torchOf'] },
 };

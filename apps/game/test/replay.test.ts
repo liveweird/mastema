@@ -101,8 +101,8 @@ it('one fight of a player against an archer is kept, in which an arrow is picked
   expect(took).toBeGreaterThan(0);
 });
 
-// So that the browser replays falls in Jolt.
-it('one fight in the room of the heights is kept, in which both fall', async () => {
+// So that the browser replays falls, stairs and edges in Jolt.
+it('one fight in the room of the heights is kept, in which he falls and it goes after him', async () => {
   const heights = kept.find(({ name }) => name === 'heights.json');
   if (!heights) throw new Error('There is none');
   expect(heights.file.room).toBe('heights');
@@ -110,12 +110,16 @@ it('one fight in the room of the heights is kept, in which both fall', async () 
   const sim = simOf(heights.file.setup, world);
   const given = new Map(heights.file.commands.map(({ tick, given: orders }) => [tick, orders]));
   const landed = new Set<number>();
+  let lowest = 0;
   while (sim.tick < heights.file.ticks) {
     step(sim, given.get(sim.tick + 1));
     for (const event of sim.events) if (event.kind === 'landed') landed.add(event.character);
+    lowest = Math.min(lowest, sim.characters[1]?.position.y ?? 0);
   }
   world.destroy();
-  expect([...landed].sort()).toEqual([0, 1]);
+  // No brain goes over an edge: the goblin takes the stair down into the pit.
+  expect([...landed]).toEqual([0]);
+  expect(lowest).toBeLessThan(-1.5);
   expect(kept).toHaveLength(duels.length + 4);
 });
 
@@ -150,7 +154,7 @@ it('refuses a file of another version before it builds a world from it', async (
   // It has no setup, so to build one would throw something else.
   const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
 
-  await expect(replayFile(other)).rejects.toThrow(/version 17 of the rules/);
+  await expect(replayFile(other)).rejects.toThrow(/version 18 of the rules/);
 });
 
 describe('recording the fights again', () => {

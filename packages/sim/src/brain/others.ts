@@ -4,7 +4,8 @@
 import { overlaps, type Area } from '../combat/areas';
 import type { SweepHit } from '../world-query';
 import type { Mind } from './mind';
-import type { Awareness, Move, Other, View } from './view';
+import { shoots } from './shots';
+import { type Awareness, isLevel, type Move, type Other, type Own, type View } from './view';
 
 /** The order in which enemies are attended to. */
 const RANK = { alerted: 4, suspicious: 3, searching: 2, gaveUp: 1, unaware: 0 } as const;
@@ -18,9 +19,18 @@ function farFrom({ own }: View, { place }: Awareness): number {
   return x * x + z * z;
 }
 
+/** Whether another could hurt it from where it knows him to be: by a blow, or by a shot. */
+const canHurt = (view: View, other: Other): boolean =>
+  isLevel(view, other.known.place) || shoots(other);
+
+/** Whether another stands so much higher or lower that the two bodies cannot meet. */
+const isClear = ({ position, height }: Own, other: Other): boolean =>
+  other.known.place.y >= position.y + height || position.y >= other.known.place.y + other.height;
+
 /** Whether it sees that one staggered or recovering, within the reach of one of its skills. */
 function isOpen(view: View, { known, radius }: Other): boolean {
   if (!known.seen || (known.action !== 'stagger' && known.phase !== 'recovery')) return false;
+  if (!isLevel(view, known.place)) return false;
   const far = farFrom(view, known);
   // A loop, for a tick allocates nothing.
   for (const { reach, speed } of view.own.moves) {
@@ -64,11 +74,17 @@ export function chooseFoe(view: View, mind: Mind, tick: number): Other | null {
   return best;
 }
 
-/** How far away the nearest enemy is that it sees or hears; Infinity when there is none. */
+/**
+ * How far away the nearest enemy is that it sees or hears and that could hurt it from where he is;
+ * Infinity when there is none.
+ */
 export function nearestFoe(view: View): number {
   let nearest = Infinity;
-  for (const { hostile, known } of view.others) {
-    if (hostile && inTouch(known)) nearest = Math.min(nearest, farFrom(view, known));
+  for (const other of view.others) {
+    const { hostile, known } = other;
+    if (hostile && inTouch(known) && canHurt(view, other)) {
+      nearest = Math.min(nearest, farFrom(view, known));
+    }
   }
   return Math.sqrt(nearest);
 }
@@ -113,7 +129,8 @@ export function surrounding(view: View, reach: number): number {
   let count = 0;
   for (const { hostile, known, radius } of view.others) {
     const most = reach + radius;
-    if (hostile && known.seen && farFrom(view, known) <= most * most) count += 1;
+    if (!hostile || !known.seen || !isLevel(view, known.place)) continue;
+    if (farFrom(view, known) <= most * most) count += 1;
   }
   return count;
 }
@@ -137,6 +154,7 @@ export function caughtBy(view: View, move: Move): number {
   let caught = 1;
   for (const other of view.others) {
     if (!other.hostile || other === view.foe || !other.known.seen) continue;
+    if (!isLevel(view, other.known.place)) continue;
     const { x, z } = other.known.place;
     if (overlaps(area, x, z, other.radius)) caught += 1;
   }
@@ -161,7 +179,7 @@ export function pastBodies(
   let free = most;
   let met = false;
   for (const other of others) {
-    if (other === foe || !inTouch(other.known)) continue;
+    if (other === foe || !inTouch(other.known) || isClear(own, other)) continue;
     const dx = other.known.place.x - own.position.x;
     const dz = other.known.place.z - own.position.z;
     const along = dx * x + dz * z;
@@ -201,7 +219,7 @@ export function isTaken(
 ): boolean {
   const { position } = own;
   for (const other of others) {
-    if (other === foe || !inTouch(other.known)) continue;
+    if (other === foe || !inTouch(other.known) || isClear(own, other)) continue;
     const { place } = other.known;
     const room = own.radius + other.radius;
     const off = (place.x - x) * (place.x - x) + (place.z - z) * (place.z - z);
@@ -227,7 +245,7 @@ export function middleOfFoes(view: View, within: number, out: { x: number; z: nu
   let x = 0;
   let z = 0;
   for (const other of view.others) {
-    if (!other.hostile || !inTouch(other.known)) continue;
+    if (!other.hostile || !inTouch(other.known) || !canHurt(view, other)) continue;
     const dx = other.known.place.x - position.x;
     const dz = other.known.place.z - position.z;
     const far = Math.sqrt(dx * dx + dz * dz);

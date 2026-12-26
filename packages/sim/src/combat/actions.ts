@@ -10,7 +10,7 @@ import { arrowsOf } from '../projectiles';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import { type Area, areaOf, emptyArea } from './areas';
+import { type Area, areaOf, emptyArea, withinBlowHeight } from './areas';
 import { expire, forget } from './buffer';
 import { createHeld, type Held, hold, stepChannel } from './channel';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
@@ -148,9 +148,10 @@ export function release(fighter: Fighter): void {
 }
 
 /**
- * The enemy that a skill with the target aim goes for: of those the character has noticed, the
- * nearest to the point it aims at, within the target radius. Of two as near, the lower id. -1 when
- * there is none. One who has not aimed looks about where it stands.
+ * The enemy that a skill with the target aim goes for: of those the character has noticed and whom a
+ * blow reaches by their height, or who is in a fall and so may come to it, the nearest to the point
+ * it aims at, within the target radius. Of two as near, the lower id. -1 when there is none. One who
+ * has not aimed looks about where it stands.
  */
 function targetOf(sim: RunningSim, character: RunningCharacter, rules: SimRules): number {
   const { id, intent, position, stats } = character;
@@ -160,6 +161,12 @@ function targetOf(sim: RunningSim, character: RunningCharacter, rules: SimRules)
   let nearest = Infinity;
   for (const other of sim.characters) {
     if (other.dead || other.stats.side === stats.side || !hasNoticed(sim, id, other.id)) continue;
+    if (
+      !withinBlowHeight(position.y, other.position.y, rules.combat.blowHeight) &&
+      ofCharacter(sim.combat, other.id).action !== 'fall'
+    ) {
+      continue;
+    }
     const dx = other.position.x - x;
     const dz = other.position.z - z;
     const far = Math.sqrt(dx * dx + dz * dz);

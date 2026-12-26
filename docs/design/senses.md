@@ -15,7 +15,7 @@ How near is near enough goes by the [light level](light.md) on the other, not on
 
 With today's numbers that is 6 m in the dark and 14 m in full light.
 
-**A thing**, such as an arrow, is seen by the same rule at its own place (`seesPlace` in `places.ts`). So an arrow on a dark floor is lost to whoever is not near it, player and archer alike.
+**A thing**, such as an arrow, is seen by the same rule at its own place (`seesPlace` in `places.ts`). So an arrow on a dark floor is lost to whoever is not near it, player and archer alike. One that is stuck so high over all within reach of it that no hand gets there counts for nothing.
 
 ## Hearing
 

@@ -2,7 +2,7 @@
 // the way of its own, how far off an archer keeps, and the arrow that it goes to fetch.
 import { inHand } from '../combat/reach';
 import type { Mind } from './mind';
-import type { Blow, Move, Other, View } from './view';
+import { type Blow, isLevel, type Move, type Other, type View } from './view';
 
 /** An archer whose enemy is nearer than this backs away rather than shoots, in metres. */
 const ROOM_TO_SHOOT = 5;
@@ -19,6 +19,13 @@ const TRIES_FOR = 600;
 
 /** Whether what it hits with flies. */
 export const flies = ({ speed }: Move): boolean => speed > 0;
+
+/** Whether another fights with a bow. That his quiver is empty nobody else can know. */
+export function shoots({ moves }: Other): boolean {
+  // A loop, for a tick allocates nothing.
+  for (const move of moves) if (flies(move)) return true;
+  return false;
+}
 
 /** How many ticks the arrow of a shot flies over a distance; 0 for a blow. */
 export const flightOf = ({ speed }: Move, distance: number): number =>
@@ -42,9 +49,34 @@ export function isEmpty({ own }: View): boolean {
   return false;
 }
 
-/** Whether its enemy is so near that it has no room to shoot. */
+// Scratch, made once so that a tick allocates nothing.
+const eyes = { x: 0, y: 0, z: 0 };
+const middle = { x: 0, y: 0, z: 0 };
+
+/** Whether nothing stands in the way of an arrow from its bow to the middle of its enemy. */
+function hasLine({ own, known, foe, world }: View): boolean {
+  eyes.x = own.position.x;
+  eyes.y = own.position.y + own.eyes;
+  eyes.z = own.position.z;
+  middle.x = known.place.x;
+  middle.y = known.place.y + (foe?.height ?? 0) / 2;
+  middle.z = known.place.z;
+  return world.ray(eyes, middle) > 1;
+}
+
+/**
+ * Whether its enemy stands higher or lower than a blow of its own reaches, and it has no line for a
+ * shot: nothing that it has gets at him from here (decision 33 of docs/milestones/m4.md).
+ */
+export const isOutOfReach = (view: View): boolean =>
+  !isLevel(view, view.known.place) && !(shotOf(view) !== null && hasLine(view));
+
+/** Whether its enemy is so near that it has no room to shoot. One out of a blow's height is not. */
 export const isCrowded = (view: View): boolean =>
-  shotOf(view) !== null && view.known.seen && view.distance < ROOM_TO_SHOOT;
+  shotOf(view) !== null &&
+  view.known.seen &&
+  view.distance < ROOM_TO_SHOOT &&
+  isLevel(view, view.known.place);
 
 /**
  * How far from its enemy it likes to be, in metres. One whose arrows are gone keeps to its blade, and
@@ -71,6 +103,8 @@ export function keepsOff(view: View): number {
 export function strays(view: View): number {
   const off = view.distance - keepsOff(view);
   if (off >= 0 || !shotOf(view)) return off;
+  // From one who cannot strike it there is no need to draw back.
+  if (!isLevel(view, view.known.place)) return 0;
   return Math.min(0, view.distance - ROOM_TO_SHOOT);
 }
 
@@ -89,15 +123,23 @@ function passes(
   return dx * x + dz * z < 0 || Math.abs(dx * z - dz * x) > room;
 }
 
-/** Whether a friend that it knows of stands in or near the line between it and its enemy. */
+/**
+ * Whether a friend that it knows of stands in or near the line between it and its enemy. One on a
+ * floor above or below the line is not in it.
+ */
 export function friendInLine(view: View): boolean {
   const { own, others, towards, distance, lore } = view;
+  const feet = own.position.y;
+  const rise = view.known.place.y - feet;
   for (const { hostile, known, radius } of others) {
     if (hostile || !(known.seen || known.heard)) continue;
     const { x, z } = known.place;
     if (passes(own.position, towards, known.place, radius + lore.clearOfAllies)) continue;
     const along = (x - own.position.x) * towards.x + (z - own.position.z) * towards.z;
-    if (along < distance) return true;
+    if (along >= distance) continue;
+    // Where the feet of one would be who stands in the line.
+    const there = distance > 0 ? feet + rise * Math.max(0, along / distance) : feet;
+    if (Math.abs(known.place.y - there) <= lore.blowHeight) return true;
   }
   return false;
 }

@@ -66,12 +66,18 @@ export function areaOf(character: SimCharacter, skill: Skill, out: Area = emptyA
 const ROUNDING = 1e-9;
 
 /**
- * Whether one whose feet are at `feet` is at a height where the area lands: no more than
- * `blowHeight` above or below it (decision 19 of docs/milestones/m4.md). `overlaps` says whether it
+ * Whether two whose feet are at these heights are near enough for a blow of one to land on the other:
+ * no more than `blowHeight` apart, up or down (decision 19 of docs/milestones/m4.md).
+ */
+export const withinBlowHeight = (one: number, other: number, blowHeight: number): boolean =>
+  Math.abs(other - one) <= blowHeight + ROUNDING;
+
+/**
+ * Whether one whose feet are at `feet` is at a height where the area lands. `overlaps` says whether it
  * lands there on the floor.
  */
 export const atBlowHeight = ({ y }: Area, feet: number, blowHeight: number): boolean =>
-  Math.abs(feet - y) <= blowHeight + ROUNDING;
+  withinBlowHeight(y, feet, blowHeight);
 
 /** Whether a body, a circle about `x`, `z`, reaches into the area. To touch it is enough. */
 export function overlaps(area: Area, x: number, z: number, radius: number): boolean {

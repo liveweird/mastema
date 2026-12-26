@@ -37,6 +37,7 @@ A brain knows everyone it has noticed, friend and foe: of an ally it neither see
 - **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for a while (`keeps.foe` in `content/groups/rules.json`), as long as it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
 - **What it answers.** The blow that would land first, from any enemy, whomever it fights. It keeps what each is seen to do, so it knows each blow from its start. Its guard turns to that blow. It does not strike while another's blow is coming.
 - **Two blows at once.** If a second lands within 0.2 s of the first (the least a guard stays up) from outside the guard's arc, it chooses again, though it had planned to block. A block is then out of the question if it can dodge. If it cannot, a block of one of the two is better than none, and worth less than of one alone.
+- **On other floors.** One who stands more than the height of a blow above or below it ([combat](combat.md#height)) is no opening when he staggers, is in no area of a blow and cannot crowd it. He is no ally at the fight and no company to one who is afraid. An enemy up or down there counts as near only if he fights with a bow. A body is in its way only where the two heights overlap.
 - **A blow that catches several** of those it sees is worth as much as that many chances at what it is worth for one: `1 - (1 - value)ⁿ`.
 - **Where it backs to.** With two or more enemies within `keepDistance` and 1.5 m more, it goes away from their middle and faces it, so that they come into its guard's arc. With one on each side it goes across. `others.ts` answers who is near, who is in an area and who is in the way.
 
@@ -56,7 +57,7 @@ Nobody commands a group. Each brain works out its own part, once a second (`keep
 
 **Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
 
-**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; each ally that it sees or hears within 8 m makes it smaller. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
+**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; each ally that it sees or hears within 8 m makes it smaller. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. Between two that cancel out it goes across, as the place of the nearer says, and never as the order of the list does. It does not turn back on its way, or it would tremble in a pocket instead of finding that it gets no further. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
 
 ## Options
 
@@ -64,15 +65,15 @@ It scores fifteen options. The score is what speaks for the option times its wei
 
 | Option | What it does | What speaks for it |
 |---|---|---|
-| `approach` | Comes to the distance it keeps. | The enemy is far away, or out of sight. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
-| `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. |
+| `approach` | Comes to the distance it keeps, or all the way to one who is [out of reach](#stairs-edges-and-floors). | The enemy is far away, or out of sight, or out of reach and a way leads to him. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
+| `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. Not below or above one to whom a way leads. |
 | `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
 | `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step. | An opening, or a long wait. Never a shot while a friend is in the line. |
 | `heavyAttack` | Its hardest other skill of those that are ready and that it can pay for, or else the hardest of all. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
 | `block` | Raises its guard. | A blow is coming, and it can pay for the block, or it means to parry and still can. |
-| `dodge` | Dodges. | A blow is coming, more so if it would break the guard. |
+| `dodge` | Dodges. | A blow is coming, more so if it would break the guard, and there is floor to dodge to. |
 | `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
 | `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
 | `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
@@ -94,7 +95,7 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 
 **A channel of its own.** It stands still from its windup on, whatever it chooses meanwhile, for a step would break it off. Only a dodge or its guard may end it. It breaks off a bandage when an enemy comes near or a blow is coming, and a blow all round itself when nobody is left in it. While it knows of nobody, or has lost him, it dresses its wounds before it does anything else.
 
-**With a bow** (`shots.ts`). An archer whose enemy is nearer than 5 m backs away rather than draws, unless it has nowhere to go. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When its last arrow is gone it fetches one that it has seen, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
+**With a bow** (`shots.ts`). It shoots up and down wherever the line from its eye to the middle of its enemy is free. An archer whose enemy is nearer than 5 m backs away rather than draws, unless it has nowhere to go. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When its last arrow is gone it fetches one that it has seen, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
 
 **Against a bow.** A brain reckons with a shot as with a blow that lands later, by the time of flight over the distance. It answers with its guard or a dodge, or it goes on circling when that takes it out of the line after the archer can no longer turn. A committed shot whose line passes it by is no threat. To stay away is no way out of a shot, so an archer keeps nobody from coming on. A shot from one it does not see it does not answer.
 
@@ -115,7 +116,7 @@ It learns of a windup one reaction late. As it knows the skill, it then knows to
 
 - **Block**: as soon as it can. A guard raised by a new press parries for its first 12 ticks, and a block is planned so that these are over when the blow lands. If it learns of the blow too late for that, a block is out of the question. A guard that comes up within 45 ticks of the last, or out of a windup, opens no such window and can come up at any time.
 - **Parry**: 2 ticks before the blow. When a blow first shows it draws, by `parryShare`, whether it means to parry it. Only then does it, also when a block would break its guard: a tired one parries no more than a fresh one. A parry that it means to make is worth as much to it as a block, and more than a dodge, unless its guard would break should the parry fail. If it means to and cannot, because its guard has only just come down or it is winding up an attack, it blocks if it still can. After a parry it keeps the guard up until it has seen what came of it, one reaction later.
-- **Dodge**: also 2 ticks before the blow, to the side or back, wherever there is room.
+- **Dodge**: also 2 ticks before the blow, to the side or back, wherever there is room and no edge.
 
 Each is off by up to `timingError`, so some parries and dodges come too late. For a share of the blows, `lapses`, it does nothing. If the enemy drops the attack, it drops the answer.
 
@@ -123,14 +124,24 @@ A windup of its own that is not committed can still be dropped for an answer. Ra
 
 ## Finding its way
 
-It goes straight, or for the next waypoint of its way round the walls. If a wall, or a body that it sees or hears, is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. The enemy it fights is not in its way, nor is a body that stands on the place it walks to. Bodies still block: it goes round only those it knows of, and three can close a ring.
+It goes straight, or for the next waypoint of its way round the walls. If a wall, an edge, or a body that it sees or hears, is less than 1.2 m ahead, it takes the free way nearest to the straight one, and keeps to the side it has begun to go round. The enemy it fights is not in its way, nor is a body that stands on the place it walks to. Bodies still block: it goes round only those it knows of, and three can close a ring.
+
+### Stairs, edges and floors
+
+A brain reckons with its floor (`floor.ts`). It sweeps at one height, as on a flat floor, and asks every 25 cm along what that left free for the ground under its middle, by the movement's own rule.
+
+- **A stair is no wall.** It follows the treads up and down.
+- **An edge is a wall**: where it would leave the ground, unless it hangs on a rim already and gets no further from it. Before an edge one that circles turns round only if the other way is free, or it would tremble on a narrow walk.
+- **It never throws itself over one.** A dodge or a leap carries on where a walk stops, so none is taken whose way, or whose slide along a wall or a body, leads over an edge or ends on a rim. Nor one that comes down more than a step in half a metre, as off the side of a stair. With nowhere to dodge it keeps its feet. A blow that leaps is not chosen, and while its windup is not committed it is dropped. The one it fights counts for nothing in this, for he may step out of the way.
+
+**Out of reach.** An enemy whose feet are more than the height of a blow above or below its own is out of reach, unless it has a bow and a free line. It does not strike at him. It goes by its route to where he is, and does not stop underneath. Where no way leads there, or only one that ends below or above him, it does not wait at the foot: it circles and draws back as before, and looks for him on its own floor once it has lost him. It takes it for 5 s that there is no way, and then tries again. The same holds for an arrow to fetch and a light to put out, with the reach of a hand.
 
 ### Ways round walls
 
 A brain asks for a way when it walks to a place where it believes something is: a noise, the place where it searches, its post, and the enemy that it comes to. Never to where the simulation knows him to be. `path.ts` holds the rules of the asking:
 
 - **When.** Only on its turn, the tick on which it scores (`decideEvery`). Only if a wall or a fire is in the straight way, or it does not see the place and that is more than 3 m off.
-- **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m or to a height more than a step off, when a wall or an edge has come between it and its waypoint, and at the end of a way that was cut short. Where there is no way to a place at its height, as to a thing on a tomb, it asks for the place below at its own height. That there is no way it takes for an answer until the place has moved.
+- **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m or to a height more than a step off, when a wall or an edge has come between it and its waypoint, and at the end of a way that was cut short. Where there is no way to a place at its height, as to a thing on a tomb, it asks for the place below at its own height. That there is no way it takes for an answer until the place has moved, or for 5 s where it goes by it (see above).
 - **Walking it.** A waypoint has a height. It is passed within 5 cm and within a step of its height, or left out once the one after it is straight ahead, or once it has to walk round a body that stands on it. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
 - **What it keeps.** The waypoints are plain numbers in its `Mind`, so the hash counts them.
 - **Without a way** it goes straight and steers, as it does where the paths were not built for its radius or the simulation was given no boxes.

@@ -4,8 +4,8 @@ import { cosDegrees } from '../angles';
 import { createRoute, type Route } from './path';
 import { strikesAtFoe } from './roles';
 import { flies, flightOf, goesPast, landsOn, noteArrow } from './shots';
-import type { Awareness, Blow, Care, Move, Other, Role, View } from './view';
-import { wayTo } from './view';
+import { type Awareness, type Blow, type Care, isLevel, type Move } from './view';
+import { type Other, type Role, type View, wayTo } from './view';
 
 /** What a brain can choose while it fights. Each has its weight in the personality. */
 export const OPTIONS = [
@@ -497,6 +497,8 @@ function threatens(view: View, mind: Mind, foe: Other): boolean {
   const mark = attended ? mind : mind.marks[foe.id];
   const move = mark ? moveNamed(foe, mark.doing) : null;
   if (!mark || !move || !known.seen) return false;
+  // A blow from another floor does not reach it; a shot does.
+  if (!flies(move) && !isLevel(view, known.place)) return false;
   const { towards } = candidate;
   if (attended) {
     candidate.distance = view.distance;
@@ -567,5 +569,6 @@ export function threatOf(view: View, mind: Mind): Move | null {
 export function wouldReach(view: View, mind: Mind, distance: number): boolean {
   const move = foesMove(view, mind);
   if (!move || flies(move) || view.tick >= mind.since + move.windup + move.active) return false;
+  if (!isLevel(view, view.known.place)) return false;
   return distance < dangerOf(view, view.seenAt, move, view.seenAt);
 }
