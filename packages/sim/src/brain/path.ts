@@ -84,9 +84,18 @@ function apart(from: Waypoint, { x, z }: Waypoint): number {
   return Math.sqrt((from.x - x) * (from.x - x) + (from.z - z) * (from.z - z));
 }
 
-/** Whether one with its feet here has passed the waypoint. */
-const isAt = (feet: Point, point: Waypoint): boolean =>
-  apart(feet, point) <= REACHED && withinStep(feet.y, point.y);
+/**
+ * Whether it has passed the waypoint: it is at it. But a few centimetres short of one may be a place
+ * from which there is no room to go on, as beside a stair: while it does not walk straight from where
+ * it is to the one after it, though one at the waypoint would, it goes on to the waypoint first.
+ */
+function isAt({ own, paths }: View, point: Waypoint, after: Waypoint | null): boolean {
+  if (apart(own.position, point) > REACHED || !withinStep(own.position.y, point.y)) return false;
+  if (!after || !paths) return true;
+  body.radius = own.radius;
+  body.height = own.height;
+  return paths.straight(body, own.position, after) || !paths.straight(body, point, after);
+}
 
 /**
  * Whether the floor at the place is within a step of its own. Where there is nothing under the place
@@ -185,8 +194,9 @@ export function waypointTo(view: View, route: Route, goal: Point, seen: boolean)
   if (isTurn(view)) look(view, route, goal, seen);
   for (; route.next < route.count; route.next += 1) {
     const point = route.points[route.next];
+    const after = route.next + 1 < route.count ? (route.points[route.next + 1] ?? null) : null;
     // One that a body stands on it leaves out as soon as it has to walk round that body.
-    if (point && !isAt(view.own.position, point) && !isTaken(view, point, AHEAD)) {
+    if (point && !isAt(view, point, after) && !isTaken(view, point, AHEAD)) {
       return isStraight(route, point) ? null : point;
     }
   }

@@ -8,6 +8,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 ## Make targets
 - `make check`: every check, in parallel. Run it before each commit. CI runs the same checks, shared out over four machines.
 - `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
+- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, and the rules of a room about the first 20 (`tests/proof/`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
@@ -52,6 +53,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - Ways round walls come from `createPaths` (`packages/sim/src/paths`, ADR 0008), behind `PathQuery`. A level keeps a passage at least twice the radius and 0.35 m wide, or a route may miss it.
 - A cell of the path grid is a node for each height at which one can stand, and a waypoint has a height. Ask `PathQuery.straight`, not a sweep, whether a body walks straight to a place. A way goes only where the movement walks: `paths/walk.ts` follows `footing.ts` and `movement.ts`, so change them together.
+- A node of the paths keeps 5 cm from a drop, for a waypoint is passed within 5 cm. `packages/sim/test/paths/walking.test.ts` holds that a body that follows a route comes there.
 - The building of the path grid (`paths/grids.ts`) is held to the last bit to `packages/sim/test/reference/floor-grids.ts`. A change for speed never touches that measure; one that is meant to change routes changes it in the same commit.
 - The paths take a fire by the height of a node, through `reachesHeight` of `fires.ts`, the one rule of whom a fire burns.
 - A test room for paths needs a floor under its boxes: over nothing there is no edge rule to rely on.
@@ -103,6 +105,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
 - `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
+- The rules of a room's shape are in `apps/game/test/shape-rules.ts`, asked of content and of generated dungeons.
 - In a dungeon a doorway is the plug of the join's −x or −z socket, so such a plug is one box and no piece. Which doorways have a door is `doors.into` of the kind: no chance is drawn.
 - The template's schema repeats the room's box, piece and light: change both.
 

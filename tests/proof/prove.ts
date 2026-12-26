@@ -1,0 +1,150 @@
+// The proof over the dungeons that the seeds give (slice 14 of docs/milestones/m4.md): in each, a
+// body finds a way by the real path query from the mark `start` to every other mark and back, and the
+// rooms hold the rules of a room. `check:dungeons` runs it outside coverage, in files of a tenth
+// each that run side by side. `?dungeon=<seed>` shows a seed that fails.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import type { Character, Room } from '@mastema/contracts';
+import { type Dungeon, generate } from '@mastema/dungeon-gen';
+import { createPaths, type PathQuery, type Point, type Waypoint, WAYPOINTS } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { Ajv } from 'ajv';
+import { describe, expect, it } from 'vitest';
+
+import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../../apps/game/src/content';
+import { setupOf } from '../../apps/game/src/duel';
+import { boxesOf } from '../../apps/game/src/world/pieces';
+import { loosePairs } from '../../apps/game/test/room-rules';
+import {
+  floorsOf,
+  ownFloating,
+  piecesFloating,
+  slitsOf,
+  stoodIn,
+  tooSteep,
+} from '../../apps/game/test/shape-rules';
+import { heightsOf } from '../../apps/game/test/standing';
+import { withinStep } from '../../packages/sim/src/footing';
+import { firesOf } from '../../packages/sim/src/fires';
+
+const KIND = entry(DUNGEONS, 'catacombs');
+const templates = Object.values(TEMPLATES);
+const WARRIOR: Character = entry(CHARACTERS, 'warrior');
+/** The slice asks for the whole proof in under this long, in milliseconds. */
+const LIMIT = 90_000;
+/** The most times that a way is asked on from where it was cut short. */
+const ASKED = 32;
+
+const dungeonOf = (seed: number): Dungeon => generate(seed, KIND, templates);
+
+/** Whether the paths lead from one place to the other, asked on where a way is cut short. */
+function leads(paths: PathQuery, radius: number, from: Point, to: Point): boolean {
+  const way: Waypoint[] = [];
+  let here = from;
+  for (let asked = 0; asked < ASKED; asked += 1) {
+    const count = paths.route(radius, here, to, way);
+    const last = way[count - 1];
+    if (count === 0 || !last) return false;
+    if (Math.hypot(last.x - to.x, last.z - to.z) <= 0.01 && withinStep(last.y, to.y)) return true;
+    if (count < WAYPOINTS) return false;
+    here = { x: last.x, y: last.y, z: last.z };
+  }
+  return false;
+}
+
+/** The marks that a body does not get to from the start and back, each as a line that names it. */
+function cutOff(seed: number, bodies: readonly Character[]): string[] {
+  const { room, plan } = dungeonOf(seed);
+  const boxes = boxesOf(room, PIECES);
+  const fires = firesOf(setupOf(room, 1).lights);
+  const paths = createPaths(new FakeWorld(boxes), boxes, bodies, fires);
+  const start = plan.marks.find(({ mark }) => mark === 'start');
+  const lost = (what: string): string => `seed ${String(seed)} (?dungeon=${String(seed)}): ${what}`;
+  if (!start) return [lost('has no start')];
+  return bodies.flatMap(({ id, radius }) =>
+    plan.marks.flatMap(({ mark, position }) => {
+      if (position === start.position) return [];
+      const where = `the ${mark} at ${JSON.stringify(position)}`;
+      return [
+        ...(leads(paths, radius, start.position, position)
+          ? []
+          : [lost(`no way for the ${id} from the start to ${where}`)]),
+        ...(leads(paths, radius, position, start.position)
+          ? []
+          : [lost(`no way for the ${id} back from ${where}`)]),
+      ];
+    }),
+  );
+}
+
+const isRoom = new Ajv({ strict: true }).compile<Room>(
+  JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../contracts/schemas/room.schema.json'), 'utf8'),
+  ) as object,
+);
+
+/** The rules of a room that the dungeon of this seed breaks. */
+function broken(seed: number): string[] {
+  const { room, plan } = dungeonOf(seed);
+  const boxes = boxesOf(room, PIECES);
+  const world = new FakeWorld(boxes);
+  const stood = stoodIn(
+    room,
+    world,
+    plan.marks.filter(({ mark }) => mark === 'start').map(({ position }) => position),
+  );
+  const floors = floorsOf(room, stood);
+  const found: Readonly<Record<string, readonly unknown[]>> = {
+    'the schema': isRoom(room) ? [] : (isRoom.errors ?? []),
+    'boxes that overlap or stand clear': loosePairs(boxes),
+    'no box that floats': ownFloating(room, floors),
+    'no piece that floats': piecesFloating(room, floors),
+    'no stair that a body cannot climb': tooSteep(boxes),
+    'no slit in a floor': slitsOf(boxes, heightsOf(stood)),
+  };
+  return Object.entries(found).flatMap(([rule, what]) =>
+    what.length === 0
+      ? []
+      : [
+          `seed ${String(seed)} (?dungeon=${String(seed)}) breaks ${rule}: ${JSON.stringify(what.slice(0, 3))}`,
+        ],
+  );
+}
+
+const seeds = (from: number, count: number): number[] =>
+  Array.from({ length: count }, (_, index) => from + index);
+
+/** The proof of one file: the tenth `tenth` of each share, counted from 0. */
+export function prove(tenth: number): void {
+  const named = (from: number, count: number): string =>
+    `seeds ${String(from)} to ${String(from + count - 1)}`;
+
+  describe(`the dungeons of the catacombs, tenth ${String(tenth + 1)}`, () => {
+    it(
+      `lead the Warrior to every mark and back, ${named(100 * tenth, 100)}`,
+      () => {
+        expect(seeds(100 * tenth, 100).flatMap((seed) => cutOff(seed, [WARRIOR]))).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `lead every body there, ${named(10 * tenth, 10)}`,
+      () => {
+        const bodies = Object.values(CHARACTERS);
+
+        expect(seeds(10 * tenth, 10).flatMap((seed) => cutOff(seed, bodies))).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `hold the rules of a room, ${named(2 * tenth, 2)}`,
+      () => {
+        expect(seeds(2 * tenth, 2).flatMap(broken)).toEqual([]);
+      },
+      LIMIT,
+    );
+  });
+}

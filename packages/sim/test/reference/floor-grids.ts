@@ -100,6 +100,7 @@ function freeCells(
     }
   }
   for (let node = 0; node < layers.count; node += 1) {
+    if (layers.brink[node] === 1) free[node] = 0;
     const cell = layers.column[node] ?? 0;
     const x = middleOf(originX, cell % columns);
     const z = middleOf(originZ, Math.floor(cell / columns));
@@ -182,23 +183,37 @@ function sizesOf(parts: Int32Array): readonly number[] {
 }
 
 /**
- * Marks in `shut` each part but the largest that lies wholly on top of other things, such as the rim
+ * The part with the most nodes that are neither over nothing nor on top of something, and of those
+ * with as many the largest.
+ */
+function openFloorOf(
+  { bare, raised }: Layers,
+  parts: Int32Array,
+  sizes: readonly number[],
+): number {
+  const floor = sizes.map(() => 0);
+  parts.forEach((part, node) => {
+    if (part >= 0 && bare[node] !== 1 && raised[node] !== 1) floor[part] = (floor[part] ?? 0) + 1;
+  });
+  const byFloor = sizes
+    .map((size, part) => ({ part, size, floor: floor[part] ?? 0 }))
+    .sort((a, b) => b.floor - a.floor || b.size - a.size || a.part - b.part);
+  return byFloor[0]?.part ?? -1;
+}
+
+/**
+ * Marks in `shut` each part but the open floor that lies wholly on top of other things, such as the rim
  * of a tomb. Nobody has to get there, so as with a pocket, no place where nobody can stand is given
  * to it.
  */
-function shutPerched(
-  { raised }: Layers,
-  parts: Int32Array,
-  largest: number,
-  shut: Uint8Array,
-): void {
+function shutPerched({ raised }: Layers, parts: Int32Array, open: number, shut: Uint8Array): void {
   const onFloor = new Uint8Array(shut.length);
   for (let node = 0; node < parts.length; node += 1) {
     const part = parts[node] ?? -1;
     if (part >= 0 && raised[node] !== 1) onFloor[part] = 1;
   }
   for (let part = 0; part < shut.length; part += 1) {
-    if (part !== largest && onFloor[part] !== 1) shut[part] = 1;
+    if (part !== open && onFloor[part] !== 1) shut[part] = 1;
   }
 }
 
@@ -317,7 +332,7 @@ export interface FloorGrid {
   readonly links: Uint8Array;
   readonly parts: Int32Array;
   readonly shut: Uint8Array;
-  readonly largest: number;
+  readonly open: number;
 }
 
 /** The nodes of the floors and the grid for each radius of the bodies, built as they were. */
@@ -351,11 +366,11 @@ export function floorGrids(
     const links = linksOf(layers, free, (from, to) => walks(from, to, true));
     const parts = partsOf(layers, free, links);
     const sizes = sizesOf(parts);
-    const largest = sizes.indexOf(Math.max(...sizes));
+    const open = openFloorOf(layers, parts, sizes);
     const shut = new Uint8Array(sizes.length);
-    shutPerched(layers, parts, largest, shut);
+    shutPerched(layers, parts, open, shut);
     pocketsOf(layers, parts, sizes, NEAR, (from, to) => walks(from, to, false), shut);
-    return { radius, free, links, parts, shut, largest };
+    return { radius, free, links, parts, shut, open };
   };
   return { frame, layers, grids: [...new Set(bodies.map(({ radius }) => radius))].map(gridOf) };
 }

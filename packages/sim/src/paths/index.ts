@@ -41,6 +41,8 @@ interface End {
   cell: number;
   /** Whether the place itself leads straight to the cell, and so belongs to the way. */
   joined: boolean;
+  /** Whether the way ends at this place, so that it is walked from the cell to it. */
+  last: boolean;
 }
 
 /**
@@ -68,8 +70,8 @@ export function createPaths(
   const lineX = new Float64Array(layers.count + 2);
   const lineY = new Float64Array(layers.count + 2);
   const lineZ = new Float64Array(layers.count + 2);
-  const first: End = { cell: -1, joined: false };
-  const second: End = { cell: -1, joined: false };
+  const first: End = { cell: -1, joined: false, last: false };
+  const second: End = { cell: -1, joined: false, last: true };
   const footed = { y: 0 };
   const stood = { x: 0, y: 0, z: 0 };
   const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
@@ -184,6 +186,19 @@ export function createPaths(
   };
 
   /**
+   * Whether the last leg of a way, from the node to the place, is walked too. A step there and back
+   * goes alike on the ground. Only onto a rim, where a body may hang though none walks there, does
+   * the way not lead as the way from it does.
+   */
+  const comesTo = (node: number): boolean => {
+    const { radius, grown } = grid;
+    if (footingAt(world, radius, place, feet, footed) === 'ground') return true;
+    const { x, z } = place;
+    const arrives = walk.to(grown, radius, column(node), row(node), heightOf(node), x, z);
+    return withinStep(arrives, feet);
+  };
+
+  /**
    * Writes into `end` the nearest free node that the place leads straight to, of the given part. A
    * place where the body cannot stand, or would burn, gets the nearest free node of all but the
    * shut parts at its height, when any part will do. Returns false when there is neither.
@@ -207,7 +222,7 @@ export function createPaths(
     }
     // Nothing leads into a fire, though it may be left straight.
     const burning = burns(at.x, at.z, at.x, at.z, y, on.grown.height);
-    end.joined = met >= 0 && !burning;
+    end.joined = met >= 0 && !burning && (!end.last || comesTo(met));
     // Never of one part only: with nothing to lead there, that could be beyond a wall.
     stood.x = at.x;
     stood.y = y;
@@ -230,7 +245,7 @@ export function createPaths(
     if (meet(on, a, ay, first, goalPart)) return true;
     meet(on, a, ay, first, ANY);
     if (meet(on, b, by, second, on.parts[first.cell] ?? ANY)) return true;
-    return meet(on, a, ay, first, on.largest) && meet(on, b, by, second, on.largest);
+    return meet(on, a, ay, first, on.open) && meet(on, b, by, second, on.open);
   };
 
   /** How many places the line holds. */
@@ -339,6 +354,8 @@ export function createPaths(
       const b = swapped ? from : to;
       const ay = swapped ? end : start;
       const by = swapped ? start : end;
+      first.last = swapped;
+      second.last = !swapped;
       if (!meetBoth(on, a, ay, b, by)) return 0;
       const found = search(on.links, first.cell, second.cell, cells);
       if (found === 0) return 0;
