@@ -47,6 +47,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A character's position changes only through the sweep in `movement.ts`. A body left inside a box can never leave it.
 - Health falls only through `damage()` (`combat/damage.ts`). Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - Ways round walls come from `createPaths` (`packages/sim/src/paths`, ADR 0008), behind `PathQuery`. A level keeps a passage at least twice the radius and 0.35 m wide, or a route may miss it.
+- A question to the paths touches only the cells that it comes to: nothing the size of the grid is cleared or walked over for it. `tests/paths-twelve.test.ts` holds the cost.
+- `packages/sim/test/reference/` holds the sweep, the ray and the paths as they were before they were made faster. It is the measure: never change it to make a test pass.
 - A skill aimed at oneself is no blow: a brain finds it among its `cares` and not its `Move`s, so the index of a `Move` is not the skill's place among the character's skills. A shot is a `Move` with a `speed`: ask `landsOn` (`brain/shots.ts`) when it lands, never `since + windup`.
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 - A new question to the world is a method of `IWorldQuery`. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.

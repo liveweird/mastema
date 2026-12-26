@@ -1,5 +1,6 @@
 // The floor as cells, and which of them a body of one size can stand in (ADR 0008). The grid is
 // worked out from the boxes of the setup, so it is no state of a run.
+import { createNear, type Near } from '../near';
 import { level } from '../sweep';
 import type { Fire } from '../fires';
 import type { Body, Box, SweepHit, Waypoint } from '../world-query';
@@ -18,6 +19,8 @@ export interface Frame {
 }
 
 const FLOOR = { x: 0, y: 0, z: 0 };
+/** The cells to a side of the piece of the floor that the near grid is asked about at once: 2 m. */
+const PIECE = 8;
 
 /**
  * The cells that hold every fire and every box in the way of any of the bodies, with a ring of free cells around
@@ -62,38 +65,73 @@ export function frameOf(
 /** The place along one axis of the middle of a column or a row. */
 export const middleOf = (origin: number, index: number): number => origin + (index + 0.5) * CELL;
 
+/** The columns from `left` to `right` of the rows from `top` to `bottom`, both ends counted. */
+interface Cells {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Closes each of the cells whose middle comes nearer to the box than `reach`. */
+function closeAbout(
+  free: Uint8Array,
+  { originX, originZ, columns }: Frame,
+  { centre, size }: Box,
+  reach: number,
+  cells: Cells,
+): void {
+  const minX = centre.x - size.x / 2;
+  const maxX = centre.x + size.x / 2;
+  const minZ = centre.z - size.z / 2;
+  const maxZ = centre.z + size.z / 2;
+  // Only cells about the box can be near it.
+  const left = Math.max(cells.left, Math.floor((minX - reach - originX) / CELL));
+  const right = Math.min(cells.right, Math.floor((maxX + reach - originX) / CELL));
+  const top = Math.max(cells.top, Math.floor((minZ - reach - originZ) / CELL));
+  const bottom = Math.min(cells.bottom, Math.floor((maxZ + reach - originZ) / CELL));
+  for (let row = top; row <= bottom; row += 1) {
+    const z = middleOf(originZ, row);
+    const dz = Math.max(minZ - z, z - maxZ, 0);
+    for (let column = left; column <= right; column += 1) {
+      const x = middleOf(originX, column);
+      const dx = Math.max(minX - x, x - maxX, 0);
+      if (dx * dx + dz * dz < reach * reach) free[row * columns + column] = 0;
+    }
+  }
+}
+
 /**
  * One byte for each cell: 1 where the body can stand, which is where no box in its way comes nearer
- * to the middle of the cell than its radius and `MARGIN`, and no fire burns it.
+ * to the middle of the cell than its radius and `MARGIN`, and no fire burns it. It takes the floor
+ * piece by piece and looks at the boxes that `near`, the grid of the same boxes, finds about each.
  */
 export function freeCells(
   frame: Frame,
   boxes: readonly Box[],
   body: Body,
   fires: readonly Fire[] = [],
+  near: Near = createNear(boxes),
 ): Uint8Array {
   const { originX, originZ, columns, rows } = frame;
   const free = new Uint8Array(columns * rows).fill(1);
   const reach = body.radius + MARGIN;
-  for (const box of boxes) {
-    if (!level(body, FLOOR, box)) continue;
-    const { centre, size } = box;
-    const minX = centre.x - size.x / 2;
-    const maxX = centre.x + size.x / 2;
-    const minZ = centre.z - size.z / 2;
-    const maxZ = centre.z + size.z / 2;
-    // Only cells about the box can be near it.
-    const left = Math.max(0, Math.floor((minX - reach - originX) / CELL));
-    const right = Math.min(columns - 1, Math.floor((maxX + reach - originX) / CELL));
-    const top = Math.max(0, Math.floor((minZ - reach - originZ) / CELL));
-    const bottom = Math.min(rows - 1, Math.floor((maxZ + reach - originZ) / CELL));
-    for (let row = top; row <= bottom; row += 1) {
-      const z = middleOf(originZ, row);
-      const dz = Math.max(minZ - z, z - maxZ, 0);
-      for (let column = left; column <= right; column += 1) {
-        const x = middleOf(originX, column);
-        const dx = Math.max(minX - x, x - maxX, 0);
-        if (dx * dx + dz * dz < reach * reach) free[row * columns + column] = 0;
+  const piece: Cells = { left: 0, right: 0, top: 0, bottom: 0 };
+  const from = { x: 0, z: 0 };
+  const to = { x: 0, z: 0 };
+  for (piece.top = 0; piece.top < rows; piece.top += PIECE) {
+    piece.bottom = Math.min(rows, piece.top + PIECE) - 1;
+    from.z = middleOf(originZ, piece.top);
+    to.z = middleOf(originZ, piece.bottom);
+    for (piece.left = 0; piece.left < columns; piece.left += PIECE) {
+      piece.right = Math.min(columns, piece.left + PIECE) - 1;
+      from.x = middleOf(originX, piece.left);
+      to.x = middleOf(originX, piece.right);
+      // A cell more than the reach, so that no rounding leaves out a box at the very edge of it.
+      const count = near.find(from, to, reach + CELL);
+      for (let at = 0; at < count; at += 1) {
+        const box = boxes[near.found[at] ?? 0];
+        if (box && level(body, FLOOR, box)) closeAbout(free, frame, box, reach, piece);
       }
     }
   }

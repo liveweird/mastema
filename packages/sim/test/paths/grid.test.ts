@@ -1,6 +1,9 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CELL, frameOf, freeCells, MARGIN, partsOf } from '../../src/paths/grid';
+import { between, RUNS } from '../fixtures';
+import { freeCellsBoxByBox } from '../reference/whole-grid-paths';
 import { box, BRUTE, GOBLIN } from './scenes';
 
 const PILLAR = box(-0.5, 0.5, -0.5, 0.5);
@@ -41,6 +44,39 @@ describe('the grid', () => {
     expect(freeAt(near(1.2, 2), 0, 0)).toBe(true);
     expect(freeAt(near(0, 0.31), 0, 0)).toBe(false);
     expect(freeAt(near(1.19, 2), 0, 0)).toBe(false);
+  });
+
+  it('closes what it would close box by box, asking the near grid a block at a time', async () => {
+    // Wide enough for many blocks of the near grid, with boxes and fires across their borders.
+    const blocks = fc.array(
+      fc
+        .record({
+          x: between(-12, 12),
+          z: between(-12, 12),
+          long: between(0.05, 9),
+          wide: between(0.05, 2),
+          high: fc.constantFrom(2, 2, 0.2),
+        })
+        .map(({ x, z, long, wide, high }) => box(x, x + long, z, z + wide, 0, high)),
+      { maxLength: 30 },
+    );
+    const fires = fc.array(
+      fc.record({ x: between(-12, 12), z: between(-12, 12), radius: between(0.2, 2) }),
+      { maxLength: 3 },
+    );
+    const bodies = fc.constantFrom(GOBLIN, BRUTE);
+
+    await fc.assert(
+      fc.property(blocks, fires, bodies, (boxes, burning, body) => {
+        const frame = frameOf(boxes, [GOBLIN, BRUTE], burning);
+        const got = freeCells(frame, boxes, body, burning);
+        const wanted = freeCellsBoxByBox(frame, boxes, body, burning);
+        const differs = got.findIndex((value, cell) => value !== wanted[cell]);
+
+        expect([got.length, differs]).toEqual([wanted.length, -1]);
+      }),
+      RUNS,
+    );
   });
 
   it('counts cells that a step leads between as one part', () => {

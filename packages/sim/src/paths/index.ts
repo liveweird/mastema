@@ -13,6 +13,7 @@ import {
   WAYPOINTS,
 } from '../world-query';
 import type { Fire } from '../fires';
+import { createNear } from '../near';
 import {
   burnsOn,
   CELL,
@@ -68,6 +69,8 @@ export function createPaths(
   const frame = frameOf(boxes, bodies, fires);
   const { originX, originZ, columns, rows } = frame;
   const search = createSearch(columns, rows);
+  // Only the building of the grids asks it: the world has one of its own for the sweeps.
+  const near = createNear(boxes);
 
   // Scratch for one question.
   const cells = new Int32Array(columns * rows);
@@ -101,7 +104,7 @@ export function createPaths(
     const height = Math.max(
       ...bodies.filter((body) => body.radius === radius).map((body) => body.height),
     );
-    const free = freeCells(frame, boxes, { radius, height }, fires);
+    const free = freeCells(frame, boxes, { radius, height }, fires, near);
     const parts = partsOf(frame, free);
     const sizes = sizesOf(parts);
     const grown = { radius: radius + CLEARANCE, height };
@@ -129,17 +132,50 @@ export function createPaths(
   let nearest = Infinity;
   let met = -1;
 
-  /** Takes the cell when it is the nearest yet, is wanted and, if `straight`, leads there. */
-  const offer = (cell: number, straight: boolean): void => {
-    const own = grid.parts[cell] ?? ANY;
-    if (grid.free[cell] !== 1 || (part !== ANY && own !== part)) return;
-    // A cell that need not be led to is never one of a pocket, where no way would go on.
-    if (!straight && grid.pockets[own] === 1) return;
+  /** Takes the cell when it is the nearest yet, is wanted and leads straight from the place. */
+  const offer = (cell: number): void => {
+    if (grid.free[cell] !== 1 || (part !== ANY && grid.parts[cell] !== part)) return;
     const far = squared(cell, place);
     if (far >= nearest) return;
-    if (straight && !clear(grid.grown, place.x, place.z, column(cell), row(cell))) return;
+    if (!clear(grid.grown, place.x, place.z, column(cell), row(cell))) return;
     nearest = far;
     met = cell;
+  };
+
+  /**
+   * As `offer`, for a cell that need not be led to. It is never one of a pocket, where no way would
+   * go on. Of two as near, the one with the lower number counts, but never before one that the place
+   * leads to, which is `led`.
+   */
+  const offerAny = (cell: number, led: number): void => {
+    if (grid.free[cell] !== 1 || grid.pockets[grid.parts[cell] ?? 0] === 1) return;
+    const far = squared(cell, place);
+    if (far > nearest || (far === nearest && (met === led || cell > met))) return;
+    nearest = far;
+    met = cell;
+  };
+
+  /**
+   * Offers the cells outward from one, ring by ring of those about it, until no cell further out can
+   * be as near as the nearest found. So a place where nobody can stand costs by how far the floor is
+   * from it, not by how large the grid is.
+   */
+  const offerOutward = (atColumn: number, atRow: number): void => {
+    const led = met;
+    const rings = Math.max(atColumn, columns - 1 - atColumn, atRow, rows - 1 - atRow);
+    for (let ring = 0; ring <= rings; ring += 1) {
+      // Every cell of this ring and beyond is further from the place than this, with room to spare.
+      const short = (ring - 1) * CELL;
+      if (short > 0 && short * short > nearest) return;
+      const last = Math.min(rows - 1, atRow + ring);
+      for (let down = Math.max(0, atRow - ring); down <= last; down += 1) {
+        // The first and last row of the ring are whole, the others only its two ends.
+        const step = Math.abs(down - atRow) === ring ? 1 : 2 * ring;
+        for (let across = atColumn - ring; across <= atColumn + ring; across += step) {
+          if (across >= 0 && across < columns) offerAny(down * columns + across, led);
+        }
+      }
+    }
   };
 
   /**
@@ -156,18 +192,18 @@ export function createPaths(
     const atColumn = within(Math.floor((at.x - originX) / CELL), columns);
     const atRow = within(Math.floor((at.z - originZ) / CELL), rows);
     // Its own cell first: it is mostly the answer, and then few others need a sweep.
-    offer(atRow * columns + atColumn, true);
+    offer(atRow * columns + atColumn);
     for (let down = atRow - NEAR; down <= atRow + NEAR; down += 1) {
       for (let across = atColumn - NEAR; across <= atColumn + NEAR; across += 1) {
         if (down < 0 || down >= rows || across < 0 || across >= columns) continue;
-        offer(down * columns + across, true);
+        offer(down * columns + across);
       }
     }
     // Nothing leads into a fire, though it may be left straight.
     end.joined = met >= 0 && !burnsOn(fires, at.x, at.z, at.x, at.z);
     // Never of one part only: with nothing to lead there, that could be beyond a wall.
     if (!end.joined && of === ANY && !open(on.grown, at.x, at.z, at.x, at.z)) {
-      for (let cell = 0; cell < on.free.length; cell += 1) offer(cell, false);
+      offerOutward(atColumn, atRow);
     }
     end.cell = met;
     return met >= 0;
