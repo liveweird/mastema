@@ -198,6 +198,16 @@
       "pause": 0,
       "trauma": 0.35,
       "flash": 0.1
+    },
+    "opened": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "shut": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
     }
   }
 }

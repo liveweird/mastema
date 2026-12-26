@@ -43,6 +43,8 @@ export type Refusal =
   | 'supplies'
   | 'unhurt'
   | 'nothing'
+  /** Something is in the way of a door that would shut. */
+  | 'blocked'
   /** The torch is in the hand that the shield needs. */
   | 'hands';
 
@@ -411,15 +413,16 @@ function giveOnUse(
   }
 }
 
-/** Sets its hand to what lies or burns within its reach, or says that there is nothing. */
+/** Sets its hand to what there is to do within its reach, or says why not. */
 function reach(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   fighter: Fighter,
 ): void {
-  if (beginWork(sim, character, rules, fighter)) lowerGuard(fighter.guard, sim.tick, rules);
-  else refuse(sim, character, 'interact', 'nothing');
+  const reason = beginWork(sim, character, rules, fighter);
+  if (reason) refuse(sim, character, 'interact', reason);
+  else lowerGuard(fighter.guard, sim.tick, rules);
 }
 
 /** Whether it is in an attack that can still be dropped. */

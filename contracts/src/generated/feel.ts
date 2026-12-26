@@ -296,6 +296,14 @@ export interface Feel {
      * When a fall ends. Only a landing from deeper than the safe depth holds still, shakes or flashes: it shakes only for the player's own, and flashes one who lost health.
      */
     landed: Answer;
+    /**
+     * When a hand has opened a door.
+     */
+    opened: Answer;
+    /**
+     * When a hand has shut a door.
+     */
+    shut: Answer;
   };
 }
 /**

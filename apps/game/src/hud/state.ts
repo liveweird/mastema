@@ -120,6 +120,9 @@ const NOTICES: ReadonlyMap<string, string> = new Map([
   ['throw', 'No torch in hand'],
 ]);
 
+/** What a press says when a door does not shut for what stands or lies in it. */
+const BLOCKED = 'Something is in the way';
+
 /** What is written of a light that a hand can put out or light, by the kind of its source. */
 const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>> = new Map([
   ['torch', { quench: 'Put out the torch', kindle: 'Light the torch' }],
@@ -141,6 +144,10 @@ export function promptFor(work: Work, source: string | undefined): string | null
       return 'Pick up the torch';
     case 'relight':
       return 'Light your torch';
+    case 'open':
+      return 'Open the door';
+    case 'shut':
+      return 'Shut the door';
     case 'quench':
     case 'kindle':
       return ((source !== undefined && LIGHTS.get(source)) || A_FIRE)[work];
@@ -246,7 +253,7 @@ export function createHudReader(
         if (event?.kind === 'refused' && event.character === player) {
           // Only a dodge is refused without the name of a skill.
           refusedAt.set(event.skill ?? 'dodge', sim.tick);
-          const text = NOTICES.get(event.skill ?? '');
+          const text = event.reason === 'blocked' ? BLOCKED : NOTICES.get(event.skill ?? '');
           if (text !== undefined) notice = { text, at: sim.tick };
         }
         if (event?.kind === 'relieved' && event.character === player) countSupplies(sim);
@@ -325,7 +332,8 @@ export function createHudReader(
     }
     if (action.kind !== 'free' && action.kind !== 'guard') return;
     const { work, thing } = handOf(sim, player);
-    // For an arrow, `thing` is its place among the arrows, and the words do not ask for it.
+    // For an arrow, `thing` is its place among the arrows, and for a door among the doorways; the
+    // words ask for neither.
     hand.text = promptFor(work, sim.lights[thing]?.source.id);
     hand.ask = hand.text !== null;
   };

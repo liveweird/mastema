@@ -127,7 +127,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Shot** | The use of a skill that looses an arrow. |
 | **Fire** | A lit light that burns whoever stands in it. Only the pyre is one. |
-| **Work of the hand** | What `interact` does: to pick up, to light or to put out. |
+| **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
 | **Stirred light** | A light that is not as it was when the run began: lit, put out, carried or thrown since. Only such a light can be unexpected. |
 | **To read late** | Of a brain: to learn later than its reaction what it sees in poor light. |
@@ -183,6 +183,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. It is open or shut and nothing between. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
 | **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
 | **Handle** | The point where a hand works a door: the middle of the door, on the worker's side, at the height of its eyes. |
+| **In the way** | What keeps a door from shutting: a living body, or a torch on the floor or in the air. The refusal is `blocked`. |
 | **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
 | **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |

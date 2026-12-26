@@ -1,11 +1,13 @@
 // Who is listed first decides nothing: a Warrior who guards and dodges, a goblin that lunges and
 // another that stabs, played with the three listed every way round. So are a blow that two share and
-// a meeting of three bodies.
+// a meeting of three bodies. Two hands at one door are played both ways round.
+import type { RoomDoorway } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { type Command, describeCombat, type Sim, type SimEvent, step } from '../../src';
-import { between, RUNS } from '../fixtures';
+import { type Command, createSim, describeCombat, type Sim, type SimEvent, step } from '../../src';
+import { FakeWorld } from '../../src/testing/fake-world';
+import { between, RUNS, source } from '../fixtures';
 import {
   aim,
   BASH,
@@ -18,6 +20,8 @@ import {
   move,
   placed,
   type Placed,
+  play as playScript,
+  RULES,
   SMASH,
   STAB,
   use,
@@ -358,4 +362,72 @@ describe('the order of the list', { timeout: 60_000 }, () => {
       expect(times, `pair ${String(index)}`).toBeGreaterThan(5);
     }
   });
+});
+
+describe('two hands at one door', () => {
+  const DOORWAY: RoomDoorway = {
+    centre: { x: 0, y: 1.5, z: 0 },
+    size: { x: 0.3, y: 3, z: 2 },
+    between: [0, 1],
+    door: 'shut',
+  };
+  /** A brazier beyond the doorway, which a hand takes 48 ticks to put out. */
+  const BRAZIER = { source: source(), position: { x: 0.4, y: 1.5, z: 0 } };
+
+  /**
+   * Plays two Warriors on the two sides of a door, listed this way, and gives what was told of the
+   * door and the brazier, by who of the two it was.
+   */
+  function atTheDoor(
+    listed: readonly number[],
+    { door, lights = [] }: { door: RoomDoorway['door']; lights?: (typeof BRAZIER)[] },
+    script: (idOf: (who: number) => number) => Readonly<Record<number, readonly Command[]>>,
+  ) {
+    const cast: Placed[] = [{ x: -0.8 }, { x: 1.2, facing: 180 }];
+    const sim = createSim({
+      seed: 1,
+      world: new FakeWorld([]),
+      lights,
+      rules: RULES,
+      characters: listed.map((who) => placed(cast[who] ?? {})),
+      doorways: [{ ...DOORWAY, door }],
+    });
+    return playScript(
+      sim,
+      60,
+      script((who) => listed.indexOf(who)),
+    ).flatMap((event) => {
+      if (event.kind !== 'opened' && event.kind !== 'shut' && event.kind !== 'quenched') return [];
+      return [[event.tick, event.kind, listed[event.character]]];
+    });
+  }
+
+  const interact = (character: number): Command => ({ kind: 'interact', character });
+
+  it.each([[[0, 1]], [[1, 0]]])(
+    'are done on one tick: the nearer has opened it, listed %j',
+    (listed) => {
+      const told = atTheDoor(listed, { door: 'shut' }, (idOf) => ({
+        1: [interact(idOf(0)), interact(idOf(1))],
+      }));
+
+      expect(told).toEqual([[31, 'opened', 0]]);
+    },
+  );
+
+  it.each([[[0, 1]], [[1, 0]]])(
+    'meet the door as it stood when one shuts it and one reaches through, %j',
+    (listed) => {
+      // A brazier takes 48 ticks and a door 30, so both are done on tick 49.
+      const told = atTheDoor(listed, { door: 'open', lights: [BRAZIER] }, (idOf) => ({
+        1: [{ kind: 'aim', character: idOf(0), x: 0.4, z: 0 }, interact(idOf(0))],
+        19: [{ kind: 'aim', character: idOf(1), x: 0.16, z: 0 }, interact(idOf(1))],
+      }));
+
+      expect(told.sort()).toEqual([
+        [49, 'quenched', 0],
+        [49, 'shut', 1],
+      ]);
+    },
+  );
 });

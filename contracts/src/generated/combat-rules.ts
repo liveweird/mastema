@@ -111,6 +111,19 @@ export interface CombatRules {
     damage: number;
   };
   /**
+   * Opening or shutting a door with a free hand. It is all or nothing, at the end.
+   */
+  door: {
+    /**
+     * How long it takes, in seconds.
+     */
+    seconds: number;
+    /**
+     * How far it is heard while it lasts, in metres.
+     */
+    noise: number;
+  };
+  /**
    * What a character can do with a free hand.
    */
   hand: {

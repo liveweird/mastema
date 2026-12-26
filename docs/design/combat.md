@@ -87,7 +87,7 @@ It can start when the character is free, when it guards, and in an uncommitted w
 
 ## Falls
 
-A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit that is 1 cm or more wider than its swept body, which is its width and 1 cm on each side. A narrower one is often crossed, for the way is looked at every 1 cm. Where there is nothing lower to come down on, a dodge stops at the edge as a walk does.
+A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. A [door](#doors) that opens takes the floor from whoever stands on it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit that is 1 cm or more wider than its swept body, which is its width and 1 cm on each side. A narrower one is often crossed, for the way is looked at every 1 cm. Where there is nothing lower to come down on, a dodge stops at the edge as a walk does.
 
 - **Straight down.** It is `gravity × t² / 2` below where it began, at 20 m/s², and the tick on which it lands is known from the start: 3 m take 33 ticks. The dodge or the blow that carried it is over, and with a dodge its ticks without harm. What was paid stays paid.
 - **In the air** it cannot turn, walk, guard, use a skill, dodge or work with its hand. A wish to do so waits as [any does](#asking-too-early). A torch stays in the hand, and one to be let go is let go after the landing. It can be hit, by one whose [blow reaches](#height) as high as it is just then. A hit on it counts as one on a staggered character, so it is critical, but it does not stagger.
@@ -169,12 +169,24 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor or a [light](light.md#lighting-and-putting-out). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet, with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out) or a [door](#doors). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet, with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
-- It is done standing still. A stagger or a dodge ends it. Work at a light is also dropped by a new wish to walk or to guard, as a channel is.
+- It is done standing still. A stagger or a dodge ends it. Work at a light or a door is also dropped by a new wish to walk or to guard, as a channel is.
 - Of two whose hands are done with one thing on the same tick, the nearer has it.
-- `handOf` says what the hand would do now, for the picture.
+- `handOf` says what the hand would do now, and `workOf` what it is at, for the picture.
+
+### Doors
+
+Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`.
+
+- **The handle** is where the hand works it, and what it reaches and sees: on the face of the door towards the worker, 1 cm off, in the middle of its long side, at the height of his eyes and no higher or lower than the door (`handleOf`). So one who stands on a door can open it under his own feet.
+- **To shut,** nothing may be in the way: a living body that the door's box would leave no room, or a torch that nobody carries and that lies in the box or flies through it. It is asked when the hand begins and again when it is done, and the refusal is `blocked`. One who falls counts with all the way that he has still to go down, or he would land inside. One who dies in the air holds the door for the torch in his hand until he has landed. The other dead and arrows do not hold it.
+- **Nothing is begun** at a door on the tick on which it changed, so who pressed to open it does not shut it instead.
+- **No brain shuts a door:** the hand of a character that a brain commands finds no work at an open one.
+- **What a door held up comes down as it opens.** An arrow stuck in it, or lying on its top, lies at its foot, and no chance is drawn. Who stood on it falls, the dead too, and who was falling onto it falls on from the same height. A torch that lies on top of it stays where it is.
+- **What is on the way meets the new door.** An arrow in the air inside a door that shuts sticks there. A thrown torch keeps the way that the throw gave it.
+- Every hand that is done on a tick meets the doors, and what lies in them, as they stood: the doors are judged first and changed last. Of two who are done with one door the nearer to its middle has done it.
 
 ## Effects
 
@@ -214,6 +226,7 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `supplies` | A bandage or a shot, and no bandage or no arrow is left. |
 | `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
 | `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
+| `blocked` | A door does not shut: something is in the way. |
 | `hands` | The guard, or a skill that needs the shield, with a torch in that hand. |
 
 ## What the player sees
