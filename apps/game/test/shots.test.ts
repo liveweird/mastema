@@ -412,6 +412,14 @@ describe('the shots of the dungeon', () => {
     expect(duel.sim.characters[0]?.position).toEqual(start?.position);
   });
 
+  it('show him before a shut door', () => {
+    const { duel } = play(entry(SHOTS, 'dungeon-door'));
+    const { doorways } = dungeonOf(1).room;
+    const door = doorways.findIndex(({ centre }) => centre.x === 12.1 && centre.z === -40);
+
+    expect(doorOf(duel.sim, door)?.shut).toBe(true);
+  });
+
   it('show him half way down a stair', () => {
     const { duel, characters } = play(entry(SHOTS, 'dungeon-stair'));
     const [warrior] = duel.sim.characters;

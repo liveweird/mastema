@@ -843,6 +843,11 @@ The leaf itself (the first three files) needs nothing of the rules and can be ma
   check before and after, under 1,000 µs. `make e2e ARGS=e2e/dungeon.spec.ts`. `make difficulty`:
   the same five lines, for no kind fights in a dungeon. In Chrome, `?dungeon=1` and `?dungeon=2`:
   find a side room, open its door, walk in, shut it behind you, press `R`.
+- **As built (2026-12-26):**
+  - **3 to 8 doors a dungeon,** mostly 4. Over the seeds 0 to 999: 3 in 201, 4 in 365, 5 in 299, 6 in 120, 7 in 14 and 8 in 1. The plan had guessed 3 to 5: a room that a loop joins as well has a door there too.
+  - **`content.ts`** says `as DungeonKind`, for the compiler reads the parts as plain strings.
+  - **The Warrior who walks to the exit** (`apps/game/test/walker.ts`) opens each shut door before him with his hand. He gets there in the seeds 1 to 20.
+  - `make difficulty` was not needed: no kind fights in a dungeon.
 
 ## 5. Starting numbers
 

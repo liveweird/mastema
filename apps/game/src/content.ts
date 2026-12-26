@@ -194,7 +194,7 @@ export const CHARACTERS = byId([
   orcBrute as Character,
 ]);
 export const COMBAT_RULES = byId([combatRules satisfies CombatRules]);
-export const DUNGEONS = byId([catacombs satisfies DungeonKind]);
+export const DUNGEONS = byId([catacombs as DungeonKind]);
 export const EFFECTS = byId([
   bleeding,
   poison,

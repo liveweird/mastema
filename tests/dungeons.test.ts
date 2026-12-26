@@ -185,7 +185,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('b2584ae067fd383e');
+    ).toBe('4eba52015ebefbfc');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -296,8 +296,24 @@ describe('the dungeons of the catacombs', () => {
     ).toEqual([]);
   });
 
-  // Which doorways have a door is for the kind, and slice 17c changes that: each is asked as if it
-  // had one.
+  // The exit is reached through a door, and so is every side room with its treasure.
+  it('have a shut door in every doorway into a side room or the exit room, and none elsewhere', () => {
+    const doors: number[] = [];
+    expect(
+      failing(({ room, plan }) => {
+        const holds = plan.joins.map(({ ends }) =>
+          ends.some(({ placed }) => ['side', 'exit'].includes(plan.templates[placed]?.part ?? '')),
+        );
+        doors.push(holds.filter(Boolean).length);
+        return room.doorways.every(({ door }, i) => door === (holds[i] ? 'shut' : 'none'));
+      }),
+    ).toEqual([]);
+    // One for each of the 2 to 3 side rooms and one for the exit, and more where loops come in.
+    expect(Math.min(...doors)).toBe(3);
+    expect(Math.max(...doors)).toBeLessThanOrEqual(8);
+  });
+
+  // Which doorways have a door is for the kind. Each is asked as if it had one.
   it.each(Object.entries(DOORWAY_RULES))('hold that %s', (_, rule) => {
     const broken = dungeons.flatMap(({ room, plan }) => {
       const doorways = room.doorways.map((doorway) => ({ ...doorway, door: 'shut' as const }));

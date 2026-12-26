@@ -14,4 +14,8 @@ test('opens a dungeon, with the Warrior drawn at its start', async ({ page }) =>
   // The mark `start` of this dungeon, on its third storey.
   expect(him).toMatchObject({ character: 'warrior', position: { x: 16, y: 6, z: -38 } });
   expect(await game.evaluate((hook) => hook.shown()?.[0]?.share)).toBe(1);
+  // Every door of it is shut, the way out too.
+  const doors = await game.evaluate((hook) => hook.doors() ?? []);
+  expect(doors.length).toBeGreaterThanOrEqual(3);
+  expect(doors.every(({ shut }) => shut)).toBe(true);
 });
