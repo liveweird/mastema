@@ -4,7 +4,7 @@
   "description": "How the game answers each thing that happens, for the player to feel it. The simulation knows none of this.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "shake", "flash", "sparks", "view", "sound", "events"],
+  "required": ["id", "shake", "flash", "sparks", "view", "door", "sound", "events"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -195,6 +195,20 @@
               "maximum": 1
             }
           }
+        }
+      }
+    },
+    "door": {
+      "description": "How a door is drawn. The simulation opens and shuts it on one tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slide"],
+      "properties": {
+        "slide": {
+          "description": "How long its leaves take to slide into the walls beside it, or out of them, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
         }
       }
     },

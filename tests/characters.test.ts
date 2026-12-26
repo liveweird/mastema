@@ -49,6 +49,7 @@ const FREE: Posed = {
   tick: 0,
   jarred: null,
   torch: false,
+  atDoor: false,
 };
 
 const partsOf = ({ clips }: Look): Part[] => {

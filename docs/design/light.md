@@ -115,4 +115,6 @@ What stands at a light stands on a box: the floor, or what a piece holds. A stai
 - the brightness of the picture, divided by the light level, is the same for every kind and at every place, within a quarter;
 - where the level is 0, the picture is dark.
 
+A shut door stops light in both: in the level by its box, and in the picture by a proxy of that box ([the look](look.md#doors)). `e2e/doors.spec.ts` holds the floor before a door to the level, shut and open.
+
 The light level is that of a point, and a floor gives back less of it the more aslant it falls. So the test also divides by the cosine of that angle: far from a low light, such as fungus, a floor looks darker than its level says.

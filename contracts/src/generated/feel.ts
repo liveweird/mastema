@@ -135,6 +135,15 @@ export interface Feel {
     };
   };
   /**
+   * How a door is drawn. The simulation opens and shuts it on one tick.
+   */
+  door: {
+    /**
+     * How long its leaves take to slide into the walls beside it, or out of them, in seconds.
+     */
+    slide: number;
+  };
+  /**
    * How sounds are placed and played. The shape of each sound is code.
    */
   sound: {

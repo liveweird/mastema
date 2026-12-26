@@ -6,6 +6,7 @@ import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
+import { withoutBrains } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -284,5 +285,24 @@ describe('the torch of a character', () => {
 
     run(duel, 60, { kind: 'interact', character: WARRIOR });
     expect(read(WARRIOR, 1).torch).toBe(true);
+  });
+});
+
+describe('what a hand is at', () => {
+  const doors = withoutBrains(entry(ROOMS, 'doors'));
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+
+  it('is told apart: a door from a thing to pick up', () => {
+    const duel = createDuel({ room: doors, seed: 1, world: new FakeWorld(boxesOf(doors, PIECES)) });
+    const read = createPosedReader(duel, always);
+    run(duel, 5, interact);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true });
+    run(duel, 60);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', atDoor: false });
+
+    // He lets go of his torch, looks at the floor before him and takes it up again.
+    run(duel, 90, { kind: 'drop', character: WARRIOR });
+    run(duel, 5, { kind: 'aim', character: WARRIOR, x: 1.4, z: -4 }, interact);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: false });
   });
 });

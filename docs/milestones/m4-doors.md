@@ -752,6 +752,31 @@ The leaf itself (the first three files) needs nothing of the rules and can be ma
   it opens and shuts; the brazier's light and the door's shadow come and go with it; walk round
   behind the wall and it fades with the wall. The same with `off=soft`.
 - **Not here:** no sound. Nothing in `packages/`. Not the atmosphere `plain`.
+- **As built (2026-12-26):**
+  - As planned, with what follows. Nothing in `packages/` changed, `RULES_VERSION` did not move,
+    `make fights-update` changed no file, and the reference pictures are what they were.
+  - **The line of `F` does not show in a shot.** A paused game leaves it empty, so that text does not
+    end up in kept pictures, and a shot is paused. The shots have `hud: true` and show the bars alone.
+    `e2e/doors.spec.ts` asks for the line in a game that runs.
+  - **The proxy of a door has a core,** 1 cm to either side of its middle. A proxy of the bare box
+    casts by its far face, so light from behind reached the floor and the wall end between a leaf and
+    the near face, and drew a bright frame round a shut door. `proxyGeometry` takes the depth of a
+    core along each axis, for a core 15 cm inside is more than a door is thick.
+  - **The leaves hang 5 mm low.** The head of an outer plank is as high as the wall, and the two
+    would lie in one plane.
+  - **A door on the screen is 4 draws, not 2,** for a leaf has two materials, and 4 more in the depth
+    pass ([ADR 0007](../adr/0007-the-picture-budget.md)).
+  - `scene/doors.ts` draws them: `leafStandings` for the leaves, loaded by `buildPieces`, and
+    `createDoorView` for all that moves. A piece that is drawn now gives the entity that it hangs
+    from (`place`), `createProxy` makes one proxy, and `buildRoom` gives `doors`.
+  - `Posed` has `atDoor`, from `workOf`.
+  - `__mastema.doors()` gives `share` as how far the leaves are drawn back: 0 shut, 1 open.
+  - **The browser test of the floor before the door says little,** for his torch lights that spot
+    too: the level goes from 0.81 to 1 and the picture by 19 % as the door opens.
+  - **Seen in the pictures and left:** the shadow comes and goes at once while the leaves still slide
+    (default 35), so for a quarter of a second a half-open door throws a whole shadow; from behind,
+    `Interact` is a small movement of the arms; his hand does not reach the door, which he may work
+    from 1.5 m; and the faint edges of the sight cone lie past a shut door, as they do past a wall.
 
 ### 17b. Doors in the ear (after 17a and 16a, alongside 16b; about 1.5 h; no version)
 

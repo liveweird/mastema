@@ -41,26 +41,60 @@ const TRIANGLES = [
  * the near side, which would speckle it with shadow. That alone would let light run through the box
  * to the joints on its far side. So a box that its model fills has a core, whose faces look inwards
  * and which therefore casts from its near side. In any other box a core would blacken what is drawn
- * inside, such as a round barrel in its square box.
+ * inside, such as a round barrel in its square box. `inset` is how deep the core lies along each
+ * axis, for what is too thin for a core `CORE_DEPTH` inside it.
  */
 export function proxyGeometry(
   size: Point,
   filled: boolean,
+  inset: Point = { x: CORE_DEPTH, y: CORE_DEPTH, z: CORE_DEPTH },
 ): { positions: number[]; indices: number[] } {
   const positions = CORNERS.flatMap(([x, y, z]) => [x * size.x, y * size.y, z * size.z]);
   const indices = [...TRIANGLES];
   if (filled) {
-    const inside = (length: number): number => length - 2 * CORE_DEPTH;
     positions.push(
       ...CORNERS.flatMap(([x, y, z]) => [
-        x * inside(size.x),
-        y * inside(size.y),
-        z * inside(size.z),
+        x * (size.x - 2 * inset.x),
+        y * (size.y - 2 * inset.y),
+        z * (size.z - 2 * inset.z),
       ]),
     );
     indices.push(...TRIANGLES.map((corner) => corner + CORNERS.length).reverse());
   }
   return { positions, indices };
+}
+
+/** What a proxy is drawn with into the shadows: by its faces that look away from the light. */
+export function proxyMaterial(): pc.StandardMaterial {
+  const material = new pc.StandardMaterial();
+  material.cull = pc.CULLFACE_FRONT;
+  material.update();
+  return material;
+}
+
+/**
+ * A new proxy of this box, not yet in the scene. It casts for as long as it is enabled, once
+ * `addShadowProxies` has made its layer. `inset` is as of `proxyGeometry`.
+ */
+export function createProxy(
+  device: pc.GraphicsDevice,
+  material: pc.Material,
+  { centre, size, filled = false }: Pick<SolidBox, 'centre' | 'size' | 'filled'>,
+  inset?: Point,
+): pc.Entity {
+  const { positions, indices } = proxyGeometry(size, filled, inset);
+  const mesh = new pc.Mesh(device);
+  mesh.setPositions(positions);
+  mesh.setIndices(indices);
+  mesh.update(pc.PRIMITIVE_TRIANGLES);
+  const entity = new pc.Entity('shadow proxy');
+  entity.addComponent('render', {
+    meshInstances: [new pc.MeshInstance(mesh, material)],
+    castShadows: true,
+    layers: [PROXIES],
+  });
+  entity.setLocalPosition(centre.x, centre.y, centre.z);
+  return entity;
 }
 
 /**
@@ -75,24 +109,9 @@ export function addShadowProxies(app: pc.AppBase, boxes: readonly SolidBox[]): v
   ] as const) {
     app.scene.layers.push(new pc.Layer({ id, name }));
   }
-  const material = new pc.StandardMaterial();
-  material.cull = pc.CULLFACE_FRONT;
-  material.update();
-  for (const { stone, centre, size, filled = false } of boxes) {
-    if (stone !== 'none') continue;
-    const { positions, indices } = proxyGeometry(size, filled);
-    const mesh = new pc.Mesh(app.graphicsDevice);
-    mesh.setPositions(positions);
-    mesh.setIndices(indices);
-    mesh.update(pc.PRIMITIVE_TRIANGLES);
-    const entity = new pc.Entity('shadow proxy');
-    entity.addComponent('render', {
-      meshInstances: [new pc.MeshInstance(mesh, material)],
-      castShadows: true,
-      layers: [PROXIES],
-    });
-    entity.setLocalPosition(centre.x, centre.y, centre.z);
-    app.root.addChild(entity);
+  const material = proxyMaterial();
+  for (const box of boxes) {
+    if (box.stone === 'none') app.root.addChild(createProxy(app.graphicsDevice, material, box));
   }
 }
 

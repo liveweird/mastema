@@ -1,6 +1,7 @@
 import type { Room } from '@mastema/contracts';
 import type { Box, Command, Point } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
+import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERAS, entry, FEEL, PIECES, ROOMS } from '../src/content';
@@ -15,7 +16,10 @@ import {
   hides,
   type Someone,
 } from '../src/render/wall-fade';
+import { createDoorView } from '../src/scene/doors';
+import { addShadowProxies } from '../src/scene/shadow-proxies';
 import { boxesOf } from '../src/world/pieces';
+import { headlessApp } from './headless';
 import { withoutBrains } from './rooms';
 
 const NUMBERS = entry(FEEL, 'standard').view.wallFade;
@@ -255,6 +259,39 @@ const turn = (to: 'it' | 'away'): Command => ({
   character: WARRIOR,
   x: to === 'it' ? 9 : -90,
   z: -1.3,
+});
+
+describe('a door', () => {
+  it('fades when it hides him, as a wall does, and not while he stands before it', () => {
+    const app = headlessApp();
+    addShadowProxies(app, []);
+    const doors = withoutBrains(entry(ROOMS, 'doors'));
+    const duel = createDuel({
+      room: doors,
+      seed: 1,
+      world: new FakeWorld(boxesOf(doors, PIECES)),
+    });
+    const drawn: number[][] = [[], []];
+    const leaves = drawn.map((shares) => {
+      const place = new pc.Entity();
+      app.root.addChild(place);
+      return { place, setOpacity: (share: number) => void shares.push(share) };
+    });
+    const view = createDoorView(app, duel, doors.doorways, leaves, entry(FEEL, 'standard').door);
+    const fade = createWallFade(view.walls, NUMBERS);
+    const stand = (x: number): number | undefined => {
+      const him = { x, y: 0.9, z: -3, radius: 0.4 };
+      const { eye } = cameraAround(him);
+      for (let tick = 0; tick < 20; tick++) fade.step(eye, [him], 1);
+      fade.draw(1);
+      return drawn[1]?.at(-1);
+    };
+
+    // The camera looks from +x, so he who is on the far side of the door is behind it.
+    expect(stand(-0.8)).toBeCloseTo(NUMBERS.opacity, 9);
+    expect(drawn[0]).toEqual(drawn[1]);
+    expect(stand(1.4)).toBe(1);
+  });
 });
 
 describe('who the walls fade for', () => {

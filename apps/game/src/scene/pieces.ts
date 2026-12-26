@@ -11,12 +11,17 @@ import { boxesOf } from '../world/pieces';
 /** A piece as it stands in the room. */
 export interface DrawnPiece {
   readonly standing: RoomPiece;
+  /** Where it stands: what is drawn of it hangs from this. */
+  readonly place: pc.Entity;
   /** How much of it is drawn, from 0 (nothing) to 1 (all). */
   readonly setOpacity: (share: number) => void;
 }
 
 /** The pieces that may fade, each with the boxes that it stands for. */
-export function fadeable(room: Room, pieces: readonly DrawnPiece[]): Fadeable[] {
+export function fadeable(
+  room: Room,
+  pieces: readonly Pick<DrawnPiece, 'standing' | 'setOpacity'>[],
+): Fadeable[] {
   return pieces
     .filter(({ standing }) => entry(PIECES, standing.piece).fades)
     .map(({ standing, setOpacity }) => ({
@@ -76,6 +81,7 @@ function addPiece(
     });
   return {
     standing,
+    place,
     setOpacity: (share) => {
       fadeParts(parts, share);
     },
@@ -86,7 +92,7 @@ function addPiece(
 export async function buildPieces(
   app: pc.AppBase,
   assets: Assets,
-  { pieces }: Room,
+  { pieces }: Pick<Room, 'pieces'>,
 ): Promise<DrawnPiece[]> {
   const models = new Map(
     await Promise.all(

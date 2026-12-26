@@ -112,6 +112,16 @@ The time cannot be told from the noise. The price is memory, which a small graph
 
 Chrome on the Mac was not connected. Each arrow and each piece of a line is a draw call of its own.
 
+**A door** adds what is below. It is a thing of the room, so it has no switch.
+
+| What | Cost |
+|---|---|
+| A shut door on the screen: two leaves, each of wood and iron | 4 draws, and 4 more in the depth pass before them. One pair of meshes and materials would make it 2 and 2: our pieces have one mesh for each material, and the atlas of the props holds one gloss and one metalness, so iron would not be iron |
+| Its shadow: a proxy of 24 triangles | 1 draw in each face of the shadow of a light that casts on it: 5 in `doors`, with its two lights |
+| An open door | Nothing |
+
+Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on SwiftShader, one frame at tick 30: 111 with colour and 78 into shadow maps with the door shut, 103 and 73 with it open or with no door there. **The time was not measured.**
+
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 
 **A fight of several** is measured with `?fight=ambush&bench=1&seed=1&width=2560&height=1440`, which has 4 figures, and with `?fight=lair&crowd=8` and the same rest, which has 8.

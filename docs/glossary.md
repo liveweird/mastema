@@ -181,6 +181,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Storey** | One height of the lattice. A stair climbs one. |
 | **Doorway** | A gap in a wall that a room states: its box and the two areas that it joins. In a dungeon, the middle 2 m of a cell's side where two templates are joined. |
 | **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. It is open or shut and nothing between. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
+| **Leaf** | One of the two halves of a door as it is drawn. It has no box of the simulation. |
 | **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
 | **Way of a sound** | Its length in metres from where it is made to an ear: straight within an area, through the doorways between two, never less than the straight way. |
 | **Muffle** | The metres that a shut door adds to the way of a sound that passes it. |

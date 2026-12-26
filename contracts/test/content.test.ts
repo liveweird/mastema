@@ -285,6 +285,7 @@ const REJECTED: [string, string[]][] = [
       '/events/hit/pause: must be >= 0 {"comparison":">=","limit":0}',
       '/view/fadeOut: must be >= 0 {"comparison":">=","limit":0}',
       `/view/ring: must have required property 'every' {"missingProperty":"every"}`,
+      '/door/slide: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
   [

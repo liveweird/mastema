@@ -1,12 +1,16 @@
 import { hashSim, type Sim, type SimEvent } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
+import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDebugHook } from '../src/debug-hook';
 import { createDuel, createFight } from '../src/duel';
 import { cameraPlace } from '../src/render/camera';
+import { createDoorView, leafStandings } from '../src/scene/doors';
+import { addShadowProxies } from '../src/scene/shadow-proxies';
 import { boxesOf } from '../src/world/pieces';
+import { headlessApp } from './headless';
 
 const room = entry(ROOMS, 'duel');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -213,6 +217,7 @@ describe('what the hook says of the picture', () => {
     expect(hook.screenOf(0, 0, 0)).toBeNull();
     expect(hook.shown()).toBeNull();
     expect(hook.casting()).toBeNull();
+    expect(hook.doors()).toBeNull();
     expect(hook.bench()).toBeNull();
   });
 
@@ -243,5 +248,34 @@ describe('recording and replay', () => {
     expect(hook.tick).toBe(100);
     // The first ran without Jolt, in a world of the same boxes: too short a fight to tell them apart.
     expect(result).toEqual({ ticks: 90, hash, differsAt: null });
+  });
+});
+
+describe('the doors, as the hook tells of them', () => {
+  it('tells of each door whether it is shut and how far its leaves are drawn back', () => {
+    const doors = entry(ROOMS, 'doors');
+    const app = headlessApp();
+    addShadowProxies(app, []);
+    const duel = createDuel({ room: doors, seed: 1, world: new FakeWorld(boxesOf(doors, PIECES)) });
+    const leaves = leafStandings(doors.doorways).map(() => {
+      const place = new pc.Entity();
+      app.root.addChild(place);
+      return { place, setOpacity: () => undefined };
+    });
+    const view = createDoorView(app, duel, doors.doorways, leaves, entry(FEEL, 'standard').door);
+    const hook = createDebugHook({
+      backend: 'webgpu',
+      paused: true,
+      duel,
+      draw: () => undefined,
+      renderFrame: () => Promise.resolve(),
+      framesDrawn: () => 0,
+      reports: { doors: view.shown },
+    });
+    view.follow(1);
+
+    expect(hook.doors()).toEqual([{ shut: true, share: 0 }]);
+    // A copy, which the picture does not change later.
+    expect(hook.doors()).not.toBe(hook.doors());
   });
 });
