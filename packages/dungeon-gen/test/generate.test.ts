@@ -395,7 +395,7 @@ function areasExpected(templates: readonly Template[], plan: DungeonPlan): RoomA
   });
 }
 
-/** The doorway that each join of a plan has to have: the plug of the socket that faces -x or -z. */
+/** The doorway that each join of a plan has to have: the one of its socket that faces -x or -z. */
 function doorwaysExpected(templates: readonly Template[], plan: DungeonPlan): RoomDoorway[] {
   return plan.joins.map(({ ends }) => {
     const [a, b] = ends;
@@ -405,14 +405,13 @@ function doorwaysExpected(templates: readonly Template[], plan: DungeonPlan): Ro
     expect(facingBack).toHaveLength(1);
     const { placed, socket } = at(facingBack, 0);
     const template = at(plan.templates, placed);
-    const [box] = at<TemplateSocket>(found(templates, template.template).sockets, socket).plug
-      .boxes;
-    if (!box) throw new Error('a plug without a box');
+    const { doorway } = at<TemplateSocket>(found(templates, template.template).sockets, socket);
+    if (!doorway) throw new Error('a socket without a doorway');
     const corner = cornerOf(templates, plan, template);
-    const { x, y, z } = box.centre;
+    const { x, y, z } = doorway.centre;
     return {
       centre: { x: corner.x + x, y: corner.y + y, z: corner.z + z },
-      size: box.size,
+      size: doorway.size,
       between: [a.placed, b.placed],
       door: 'none',
     };
@@ -454,10 +453,29 @@ describe('the areas of a dungeon', () => {
 describe('the doorways of a dungeon', () => {
   const NAMED: DungeonKind = { ...KIND, doors: { into: ['side', 'exit'] } };
 
-  it('gives a doorway for each join: the plug of its \u2212x or \u2212z socket, between its two templates', () => {
+  it('gives a doorway for each join: what its \u2212x or \u2212z socket states, between its two templates', () => {
     for (const { room, plan } of DUNGEONS) {
       expect(room.doorways).toEqual(doorwaysExpected(TEMPLATES, plan));
     }
+  });
+
+  it('takes it from what the socket states, and not from its plug', () => {
+    // Doorways that are no box of any plug, and plugs with no box to take one from.
+    const own = TEMPLATES.map((each) => ({
+      ...each,
+      sockets: each.sockets.map((socket): TemplateSocket => ({
+        ...socket,
+        plug: { boxes: [], pieces: [] },
+        doorway: socket.doorway && {
+          centre: { ...socket.doorway.centre, y: 1 },
+          size: { ...socket.doorway.size, y: 2 },
+        },
+      })) as Template['sockets'],
+    }));
+    const { room, plan } = generate(1, KIND, own);
+
+    expect(room.doorways).toEqual(doorwaysExpected(own, plan));
+    expect(new Set(room.doorways.map(({ size }) => size.y))).toEqual(new Set([2]));
   });
 
   it('puts a door, shut, into the parts that the kind names, and none elsewhere', () => {

@@ -106,8 +106,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
 - The rules of a room's shape are in `apps/game/test/shape-rules.ts`, asked of content and of generated dungeons.
-- In a dungeon a doorway is the plug of the join's −x or −z socket, so such a plug is one box and no piece. Which doorways have a door is `doors.into` of the kind: no chance is drawn.
-- The template's schema repeats the room's box, piece and light: change both.
+- A doorway of a dungeon is what the join's −x or −z socket states. Which doorways have a door is `doors.into` of the kind: no chance is drawn.
+- The template's schema repeats the room's box, piece, light and doorway: change both.
 
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.

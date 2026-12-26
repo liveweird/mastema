@@ -188,7 +188,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Belief** (of a door) | Whether a character takes a door to be shut: as it stood at the start, until it sees otherwise. Its brain's world and its way of acting go by it. |
 | **Handle** | The point where a hand works a door: the middle of the door, on the worker's side, at the height of its eyes. |
 | **In the way** | What keeps a door from shutting: a living body, or a torch on the floor or in the air. The refusal is `blocked`. |
-| **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway. |
+| **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway, whose box the socket towards −x or −z states. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
 | **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |
 | **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined and where its marks lie. The room is made beside it. |

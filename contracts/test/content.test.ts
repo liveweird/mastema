@@ -330,6 +330,7 @@ const REJECTED: [string, string[]][] = [
       '/sockets/0/side: must be equal to one of the allowed values {"allowedValues":["+x","-x","+z","-z"]}',
       '/sockets/0/cell: must be >= 0 {"comparison":">=","limit":0}',
       `/sockets/0: must have required property 'plug' {"missingProperty":"plug"}`,
+      `/sockets/0: must have required property 'doorway' {"missingProperty":"doorway"}`,
       '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall","none"]}',
       '/boxes/0/size/y: must be >= 0.05 {"comparison":">=","limit":0.05}',
       '/marks/0/mark: must be equal to one of the allowed values {"allowedValues":["start","exit","treasure","post","middle"]}',

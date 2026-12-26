@@ -408,10 +408,10 @@ describe.each(templates)('the template $id', (template) => {
     expect(new Set(places).size).toBe(sockets.length);
   });
 
-  // The generator makes it the box of a doorway.
-  it('the plug of every socket towards −x or −z is one box and no piece', () => {
-    for (const { side, cell: place, plug } of sockets.filter(({ side }) => side.startsWith('-'))) {
-      expect([plug.boxes.length, plug.pieces.length], `${side} ${String(place)}`).toEqual([1, 0]);
+  // The generator takes the doorway of a join from its socket towards −x or −z.
+  it('states a doorway at every socket towards −x or −z, and at no other', () => {
+    for (const { side, cell: place, doorway } of sockets) {
+      expect(doorway !== null, `${side} ${String(place)}`).toBe(side.startsWith('-'));
     }
   });
 
