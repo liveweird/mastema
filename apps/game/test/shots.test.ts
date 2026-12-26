@@ -414,24 +414,41 @@ describe('the shots of the dungeon', () => {
     expect(duel.sim.characters[0]?.position).toEqual(start?.position);
   });
 
-  it('show him before a shut door', () => {
+  it('show him before the shut door of an ossuary', () => {
     const { duel } = play(entry(SHOTS, 'dungeon-door'));
-    const { doorways } = dungeonOf(1).room;
-    const door = doorways.findIndex(({ centre }) => centre.x === 12.1 && centre.z === -40);
+    const { room, plan } = dungeonOf(26);
+    const door = room.doorways.findIndex(({ centre }) => centre.x === -23.9 && centre.z === 26);
+    const behind = room.doorways[door]?.between.map((i) => plan.templates[i]?.template);
+
+    expect(behind).toContain('ossuary');
 
     expect(doorOf(duel.sim, door)?.shut).toBe(true);
   });
 
-  it('show him half way down a stair', () => {
+  it.each(['chapel', 'nave'])('show him in the %s', (name) => {
+    const { duel, characters } = play(entry(SHOTS, `dungeon-${name}`));
+    const [warrior] = duel.sim.characters;
+    if (!warrior) throw new Error('The dungeon has the Warrior');
+    const { room, plan } = dungeonOf(1);
+    const area = room.areas[plan.templates.findIndex(({ template }) => template === name)];
+    if (!area) throw new Error(`The dungeon of seed 1 has a ${name}`);
+
+    const { x, z } = warrior.position;
+    expect(Math.abs(x - area.centre.x)).toBeLessThan(area.size.x / 2);
+    expect(Math.abs(z - area.centre.z)).toBeLessThan(area.size.z / 2);
+    expect(characters.drawn(warrior.id)).toBe(1);
+  });
+
+  it('show him half way up a stair', () => {
     const { duel, characters } = play(entry(SHOTS, 'dungeon-stair'));
     const [warrior] = duel.sim.characters;
     if (!warrior) throw new Error('The dungeon has the Warrior');
 
     const { x, y, z } = warrior.position;
-    expect(Math.hypot(x - 14, z + 28)).toBeLessThan(0.1);
-    // Between the storeys at 3 m and at 6 m.
-    expect(y).toBeGreaterThan(3.5);
-    expect(y).toBeLessThan(5.5);
+    expect(Math.hypot(x - 18, z - 32)).toBeLessThan(0.1);
+    // Between the storeys at 0 m and at 3 m.
+    expect(y).toBeGreaterThan(0.5);
+    expect(y).toBeLessThan(2.5);
     expect(characters.drawn(warrior.id)).toBe(1);
   });
 });

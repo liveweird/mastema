@@ -297,18 +297,34 @@ const offTheGallery = (ticks: number, y: number, z: number): Shot => ({
 });
 
 /** The mark `start` of the dungeon of seed 1. A test holds it to what the generator makes. */
-const DUNGEON_START = [16, -38] as const;
-/** From there to the middle of the first stair, which goes down towards +z. */
-const DUNGEON_STAIR = way(
+const DUNGEON_START = [16, 42] as const;
+/** From there to the foot of the first stair, which climbs towards −z. */
+const TO_THE_STAIR: readonly Leg[] = [
+  ['walk', 16.2, 41],
+  ['walk', 18, 39],
+];
+/** Half way up it. */
+const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', 18, 32]], [18, 26]);
+/** Up into the chapel at its head, before the dais. */
+const TO_THE_CHAPEL: readonly Leg[] = [...TO_THE_STAIR, ['walk', 18, 24.5], ['walk', 16.8, 21]];
+const DUNGEON_CHAPEL = way(DUNGEON_START, TO_THE_CHAPEL, [11, 20]);
+/** On through a passage into the nave, between its rows of piers. */
+const DUNGEON_NAVE = way(
   DUNGEON_START,
-  [
-    ['walk', 14.125, -35.875],
-    ['walk', 14, -28],
-  ],
-  [14, -22],
+  [...TO_THE_CHAPEL, ['walk', 18, 16], ['walk', 18, 8], ['walk', 14, 8.55], ['walk', 9.5, 8.55]],
+  [2, 8],
 );
-/** From there to the door of the side room beside the entrance. */
-const DUNGEON_DOOR = way(DUNGEON_START, [['walk', 14, -40]], [12.1, -40]);
+/** The mark `start` of the dungeon of seed 26, whose entrance has an ossuary beside it. */
+const BY_THE_OSSUARY = [-20, 28] as const;
+/** From there to its door, on the entrance's side towards −x, where the camera sees it. */
+const DUNGEON_DOOR = way(
+  BY_THE_OSSUARY,
+  [
+    ['walk', -21.5, 26.8],
+    ['walk', -22.4, 26],
+  ],
+  [-23.9, 26],
+);
 
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
@@ -317,23 +333,45 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     seed: 1,
     script: [],
     tick: 30,
-    places: [{ name: 'the Warrior', x: 16, y: 7, z: -38 }, at('floor by his torch', 15, 6, -36.6)],
+    places: [{ name: 'the Warrior', x: 16, y: 1, z: 42 }, at('floor by his torch', 15, 0, 43.4)],
   },
   'dungeon-stair': {
     dungeon: 1,
     seed: 1,
     script: DUNGEON_STAIR.script,
     tick: DUNGEON_STAIR.there + 30,
-    places: [{ name: 'the Warrior', x: 14, y: 5.6, z: -28 }, at('the landing below', 14, 3, -22)],
+    places: [{ name: 'the Warrior', x: 18, y: 2.6, z: 32 }, at('the landing above', 18, 3, 27)],
+  },
+  'dungeon-chapel': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_CHAPEL.script,
+    tick: DUNGEON_CHAPEL.there + 30,
+    places: [
+      { name: 'the Warrior', x: 16.8, y: 4, z: 21 },
+      at('the floor of the dais', 11, 3.75, 19),
+      at('the tomb on it', 9.55, 4.6, 20),
+    ],
+  },
+  'dungeon-nave': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_NAVE.script,
+    tick: DUNGEON_NAVE.there + 30,
+    places: [
+      { name: 'the Warrior', x: 9.5, y: 4, z: 8.55 },
+      at('a pier of the far row', 4, 4.5, 5.5),
+      at('floor down the middle', 5, 3, 8),
+    ],
   },
   'dungeon-door': {
-    dungeon: 1,
+    dungeon: 26,
     seed: 1,
     script: DUNGEON_DOOR.script,
     tick: DUNGEON_DOOR.there + 30,
     places: [
-      { name: 'the Warrior', x: 14, y: 7, z: -40 },
-      { name: 'the door', x: 12.1, y: 7.5, z: -40 },
+      { name: 'the Warrior', x: -22.4, y: 1, z: 26 },
+      { name: 'the door', x: -23.9, y: 1.5, z: 26 },
     ],
   },
 };

@@ -1,7 +1,7 @@
 // What must hold in content/templates/ and content/dungeons/, beyond what their schemas can say. A
 // dungeon is put together from these by their sockets, so what does not fit here does not fit there.
 import type { RoomBox, RoomPiece, Template, TemplateSocket } from '@mastema/contracts';
-import { CLEARANCE, createSim, lightLevelAt, STEP } from '@mastema/sim';
+import { CLEARANCE, createSim, footingAt, lightLevelAt, STEP } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -14,8 +14,10 @@ import {
   SENSES_RULES,
   TEMPLATES,
 } from '../apps/game/src/content';
+import { FLOOR_WIDTH, groundAt } from '../apps/game/src/scene/wall';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
+import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -69,6 +71,13 @@ const PARAPETS: Readonly<Record<string, TemplateSocket['side']>> = {
   'crypt-stair-z': '+x',
 };
 const PARAPET = LOW + 5 * 0.125;
+/** The heights at which a body can stand where a template has more than its floor, in metres. */
+const STOOD: Readonly<Record<string, readonly number[]>> = {
+  // The floor, and the dais of 75 cm with its six treads.
+  chapel: Array.from({ length: 7 }, (_, tread) => tread * 0.125),
+  // The floor, and up on a heap of `rubble-a`.
+  collapse: [0, 0.198],
+};
 
 const RADII = Object.values(CHARACTERS).map(({ radius }) => radius);
 const HEIGHTS = Object.values(CHARACTERS).map(({ height }) => height);
@@ -130,12 +139,16 @@ function standingOn(template: Template): readonly Standing[] {
 
 /**
  * The lanes of a template that are neither wide enough nor closed: along x and along z, the gaps
- * between what stands in the way on one line of the floor plan. A stair is asked across only, for
- * along it the floor climbs.
+ * between what stands in the way on one line of the floor plan, seen from each height that the line
+ * has a floor at, so that a dais is in the way of one who walks beside it. A stair is asked across
+ * only, for along it the floor climbs.
  */
 function narrowLanes(template: Template): string[] {
   const floors = floorsUnder(template);
-  const standing = standingOn(template);
+  const standing = [
+    ...standingOn(template),
+    ...template.boxes.map((box) => ({ box, piece: 'a box of its own' })),
+  ];
   const length = extent(template);
   const across = length.x > length.z ? 'z' : 'x';
   const ways: readonly ('x' | 'z')[] = template.kind === 'stair' ? [across] : ['x', 'z'];
@@ -145,28 +158,33 @@ function narrowLanes(template: Template): string[] {
     const begins = ({ box }: Standing): number => box.centre[way] - box.size[way] / 2;
     const ends = ({ box }: Standing): number => box.centre[way] + box.size[way] / 2;
     for (let s = GRID / 2; s < length[side]; s += GRID) {
-      const [x, z] = way === 'x' ? [length.x / 2, s] : [s, length.z / 2];
-      const floor = ground(column(floors, x, z), Infinity);
-      const inTheLine = standing
-        .filter(
-          ({ box }) =>
-            Math.abs(s - box.centre[side]) <= box.size[side] / 2 &&
-            top(box) > floor + STEP + ROUNDING &&
-            bottom(box) < floor + LARGEST.height,
-        )
-        .sort((a, b) => begins(a) - begins(b));
-      // The one of those passed that reaches farthest.
-      let last: Standing | undefined;
-      for (const next of inTheLine) {
-        const gap = last ? begins(next) - ends(last) : 0;
-        const inWell = last?.piece === WELL && next.piece === WELL;
-        if (last && !inWell && gap >= CLOSED - ROUNDING && gap < LANE - ROUNDING) {
-          found.add(
-            `along ${way}: ${gap.toFixed(2)} m from ${last.piece} to ${next.piece}, ` +
-              `${way} = ${ends(last).toFixed(2)}`,
-          );
+      const heights = new Set<number>();
+      for (let t = GRID / 2; t < length[way]; t += GRID) {
+        const [x, z] = way === 'x' ? [t, s] : [s, t];
+        heights.add(ground(column(floors, x, z), Infinity));
+      }
+      for (const floor of heights) {
+        const inTheLine = standing
+          .filter(
+            ({ box }) =>
+              Math.abs(s - box.centre[side]) <= box.size[side] / 2 &&
+              top(box) > floor + STEP + ROUNDING &&
+              bottom(box) < floor + LARGEST.height,
+          )
+          .sort((a, b) => begins(a) - begins(b));
+        // The one of those passed that reaches farthest.
+        let last: Standing | undefined;
+        for (const next of inTheLine) {
+          const gap = last ? begins(next) - ends(last) : 0;
+          const inWell = last?.piece === WELL && next.piece === WELL;
+          if (last && !inWell && gap >= CLOSED - ROUNDING && gap < LANE - ROUNDING) {
+            found.add(
+              `along ${way}: ${gap.toFixed(2)} m from ${last.piece} to ${next.piece}, ` +
+                `${way} = ${ends(last).toFixed(2)}`,
+            );
+          }
+          if (!last || ends(next) > ends(last)) last = next;
         }
-        if (!last || ends(next) > ends(last)) last = next;
       }
     }
   }
@@ -607,7 +625,8 @@ describe.each(templates)('the template $id', (template) => {
 
   // Every plug out, for a way goes through a doorway and not only up to it.
   it('lets the largest body walk from each socket to every other and to every mark', () => {
-    const from = walk(template, solid(template), template.kind === 'stair' ? 0.02 : GRID);
+    // Finer where there is a stair: on a tread the largest body has only 4 cm to spare.
+    const from = walk(template, solid(template), template.pieces.some(isFlight) ? 0.02 : GRID);
     const goals = [
       ...sockets.map((socket) => ({
         name: `socket ${socket.side} ${String(socket.cell)}`,
@@ -653,19 +672,86 @@ describe.each(templates)('the template $id', (template) => {
           })),
       });
       const [{ position: fire } = expect.fail()] = template.lights.filter(({ lit }) => lit);
+      const floors = floorsUnder(template);
+      const floorAt = (x: number, z: number): number => ground(column(floors, x, z), Infinity);
+      // The floor that the fire stands on, a dais where it has one.
+      const its = floorAt(fire.x, fire.z);
       const around = [
         [BESIDE, 0],
         [-BESIDE, 0],
         [0, BESIDE],
         [0, -BESIDE],
       ]
-        .map(([x = 0, z = 0]) => ({ x: fire.x + x, y: SKIN, z: fire.z + z }))
-        // Where the floor is free: no wall and nothing that stands on it.
-        .filter(({ x, z }) => ground(column(boxes, x, z), Infinity) === 0);
+        .map(([x = 0, z = 0]) => ({ x: fire.x + x, z: fire.z + z }))
+        // Where the floor is free and no higher than the fire's: no wall, nothing that stands on it.
+        .filter(
+          ({ x, z }) =>
+            floorAt(x, z) <= its && floorAt(x, z) === ground(column(boxes, x, z), Infinity),
+        )
+        .map(({ x, z }) => ({ x, y: floorAt(x, z) + SKIN, z }));
 
       expect(around.length).toBeGreaterThanOrEqual(3);
       for (const point of around) {
         expect(lightLevelAt(sim, point), JSON.stringify(point)).toBeGreaterThan(SEEN);
+      }
+    },
+  );
+
+  // What a fire stands on is the box under it that is wide enough (`scene/wall.ts`): over treads or
+  // a narrow box it would be drawn as coals alone.
+  it.runIf(template.lights.some(({ mount }) => mount === 'none'))(
+    'stands each brazier on a floor that is wide enough to be taken for one',
+    () => {
+      const boxes = solid(template, template.sockets);
+      for (const { position, mount } of template.lights) {
+        if (mount !== 'none') continue;
+        const bowl = template.pieces.find(
+          ({ piece, position: at }) =>
+            piece === 'brazier' && at.x === position.x && at.z === position.z,
+        );
+
+        expect(groundAt(boxes, position, FLOOR_WIDTH)).toBe(bowl?.position.y);
+      }
+    },
+  );
+
+  // The camera sees the sides of what rises over the floor, so it has to be drawn: a box without a
+  // stone is a hole in the picture. A stair's landing is hidden by its flights and its walls.
+  it.runIf(template.kind === 'room')('draws every box of its own that rises over the floor', () => {
+    for (const box of template.boxes) {
+      if (top(box) > ROUNDING) expect(box.stone, JSON.stringify(box.centre)).not.toBe('none');
+    }
+  });
+
+  // After a fall from a rim nobody is left in a corner that he cannot walk out of.
+  it.runIf(template.kind === 'room' && template.boxes.some((box) => top(box) > STEP))(
+    'lets every body walk to every place where it has room',
+    () => {
+      const world = new FakeWorld(solid(template));
+      const floors = floorsUnder(template);
+      const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+      for (const character of Object.values(CHARACTERS)) {
+        // At whatever height: one who walks there may stand a little higher, on rubble.
+        const walked = new Set(
+          walkedFrom(
+            world,
+            character,
+            sockets.map((socket) => inside(template, socket)),
+          ).map(({ x, z }) => [x, z].join()),
+        );
+        const body = { radius: character.radius + CLEARANCE, height: character.height };
+        const lost: string[] = [];
+        for (let i = 1; i < length.x * 10; i++) {
+          for (let j = 1; j < length.z * 10; j++) {
+            const place = { x: i / 10, y: 0, z: j / 10 };
+            place.y = ground(column(floors, place.x, place.z), Infinity);
+            if (world.sweep(body, place, place, hit)) continue;
+            if (footingAt(world, character.radius, place, place.y, { y: 0 }) !== 'ground') continue;
+            if (!walked.has([place.x, place.z].join())) lost.push(placeKey(place));
+          }
+        }
+
+        expect(lost.slice(0, 5), character.id).toEqual([]);
       }
     },
   );
@@ -724,6 +810,22 @@ const parts = (template: Template): readonly (readonly RoomBox[])[] => [
   solid(template),
   ...template.sockets.map((socket) => solid({ ...template, boxes: [], pieces: [] }, [socket])),
 ];
+
+describe('a template with more than its floor', () => {
+  it.each(Object.entries(STOOD))('%s can be stood on at these heights', (id, heights) => {
+    const template = entry(TEMPLATES, id);
+    const world = new FakeWorld(solid(template));
+    for (const character of Object.values(CHARACTERS)) {
+      const walked = walkedFrom(
+        world,
+        character,
+        template.sockets.map((socket) => inside(template, socket)),
+      );
+
+      expect(heightsOf(walked), character.id).toEqual(heights);
+    }
+  });
+});
 
 describe('two templates side by side', () => {
   // A pair of boxes is asked about with as few plugs in as holds them: those that they are of. Any
