@@ -55,6 +55,7 @@ import { createPaths } from './paths';
 import { type Arrow, type ArrowHit, createArrows, stepArrows } from './projectiles';
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
+import { createAreaAt } from './sound';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
 
 /**
@@ -245,6 +246,9 @@ export function createSim(options: SimOptions): Sim {
     };
   });
   const bottom = bottomOf(boxes ?? []);
+  // Whom each came with goes by where they start.
+  const areaAt = createAreaAt(options.areas ?? []);
+  const areas = characters.map(({ position }) => areaAt(position));
   const sim: RunningSim = {
     tick: 0,
     world,
@@ -264,7 +268,7 @@ export function createSim(options: SimOptions): Sim {
     arrows: createArrows(characters, rules),
     arrowHits: [],
     chance: createRng(seed + CHANCE_ROOT),
-    views: createViews(characters, surroundings, rules, paths, bottom),
+    views: createViews(characters, surroundings, rules, paths, bottom, areas),
     paths,
     doors,
   };

@@ -24,7 +24,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 
 ## Doors
 
-`areas` and `doorways` are those of a room, and may be left out. A door is the box of its doorway, there while it is shut ([ADR 0011](../adr/0011-doors.md)). One that content calls `shut` is shut at tick 0.
+`areas` and `doorways` are those of a room, and may be left out. A door is the box of its doorway, there while it is shut ([ADR 0011](../adr/0011-doors.md)). One that content calls `shut` is shut at tick 0. By the areas in which they start, `createSim` settles [whom each came with](ai.md#more-than-two).
 
 - **With a doorway,** `sim.world` is the world that was given with the shut doors in it (`doors.ts`), and it tells the [way of a sound](senses.md#hearing) (`sound`). So a shut door stops a walk, a dodge, an arrow, a line of sight and light, and its top is ground. Everything asks `sim.world`, the brains too, so to them a shut door is a wall. The game never asks the world that it made.
 - **Without one,** `sim.world` is the very world that was given, and the run hashes nothing of doors.
