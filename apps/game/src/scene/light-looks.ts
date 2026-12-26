@@ -6,7 +6,7 @@ import type { Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
 import type { EmberSpace } from '../render/specks';
-import { FLOOR_WIDTH, groundAt, HOLDER, wallBehind } from './wall';
+import { ceilingAt, FLOOR_WIDTH, groundAt, HOLDER, wallBehind } from './wall';
 
 export type Stuff =
   'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'slate' | 'stalk' | 'cap';
@@ -516,6 +516,19 @@ function taller(tongues: readonly Tongue[], more: number): Tongue[] {
 }
 
 /**
+ * The embers of a light that stays where it is, which end under what lies over it: they are drawn
+ * over what is behind them, and would seem to come out of the floor above.
+ */
+function underCeiling(
+  { count, space }: Embers,
+  position: Point,
+  boxes: readonly RoomBox[],
+): Embers {
+  const to = Math.min(space.to, ceilingAt(boxes, position, space.radius) - position.y);
+  return { count, space: { ...space, to } };
+}
+
+/**
  * A fire. Where a piece of the room holds it, that piece draws the bowl or the logs with their dead
  * coals, and only those that glow are left to draw here. All of it then stays within that piece.
  */
@@ -551,7 +564,11 @@ function fire(id: string, position: Point, boxes: readonly RoomBox[]): LightLook
       at: within(tongue.at),
       width: tongue.width * wide,
     })),
-    embers: { count, space: { ...space, radius: space.radius * wide, from: space.from - more } },
+    embers: underCeiling(
+      { count, space: { ...space, radius: space.radius * wide, from: space.from - more } },
+      position,
+      boxes,
+    ),
   };
 }
 
@@ -577,7 +594,8 @@ export function lookOf(
       yaw: 0,
       pieces: torch(light, boxes),
       tongues: TORCH_FLAME,
-      embers: TORCH_EMBERS,
+      embers:
+        light.mount === 'hand' ? TORCH_EMBERS : underCeiling(TORCH_EMBERS, light.position, boxes),
       pivot: light.mount === 'hand' ? RAG : null,
     };
   }

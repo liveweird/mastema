@@ -33,7 +33,8 @@ const DOORWAY: Readonly<Record<Door['side'], { x: number; z: number }>> = {
 
 /**
  * How far under a floor an area begins, and ends under the floor above it, in metres: the depth that
- * no box of a template goes below, so that the areas of templates over one another touch.
+ * no box of a template goes below (`tests/templates.test.ts`), so that the areas of two templates
+ * touch where one lies straight over the other.
  */
 const UNDER = 0.3;
 

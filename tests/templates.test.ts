@@ -22,7 +22,10 @@ import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
 
-/** How far below its floor a box of a template reaches, at the most, in metres. */
+/**
+ * How far below its floor a box of a template reaches, at the most, in metres. The areas of a
+ * dungeon rest on it: `UNDER` in `packages/dungeon-gen/src/emit.ts`.
+ */
 const DEEPEST = -0.3;
 /**
  * How far under the floor above its highest storey a box of a template ends, so that the boxes of

@@ -30,8 +30,8 @@ Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and temp
 A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).
 
 - **The boxes stay clear.** A template reaches from 0.3 m under its lowest floor to 0.35 m under the floor above its highest, at the most. So the walls of a room end 5 cm under the floor of one that lies over it, wherever that lies. `tests/templates.test.ts` asks it of every pair.
-- **The areas touch.** An area reaches from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest. So the areas of templates over one another touch and do not overlap: one who stands on a floor is in the area of that floor alone, and a sound goes from one to the other by the doorways, never through the floor.
-- **The band under the next storey.** Where nothing lies over a template, the 0.3 m from 2.7 m over its highest floor are in no area, and a sound from there goes straight. Nobody stands or listens there: a body's feet and eyes stay under it (`tests/rooms-over-rooms.test.ts`), and a torch or an arrow that flies through it makes no sound until it comes down.
+- **The areas touch.** An area reaches from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest. So the areas of two templates never overlap, and touch where one lies straight over the other: one who stands on a floor is in the area of that floor alone, and a sound goes from one to the other by the doorways, never through the floor.
+- **The band under the next storey.** Where nothing lies straight over a template, what is from 2.7 m over its highest floor is in no area, and a sound from there goes straight. Nobody stands or listens there: a body's feet and eyes stay under it (`tests/rooms-over-rooms.test.ts`), and a torch or an arrow that flies through it makes no sound until it comes down.
 
 ### Until slice 19b (decision L)
 

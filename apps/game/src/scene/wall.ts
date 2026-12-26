@@ -52,3 +52,19 @@ export function groundAt(
   }
   return ground;
 }
+
+/**
+ * The underside of the lowest floor that lies over a point or over a place within `radius` of it, or
+ * Infinity. A beam is no floor: what rises passes beside it.
+ */
+export function ceilingAt(boxes: readonly RoomBox[], { x, y, z }: Point, radius: number): number {
+  let ceiling = Number.POSITIVE_INFINITY;
+  for (const { centre, size } of boxes) {
+    const bottom = centre.y - size.y / 2;
+    if (bottom < y || bottom >= ceiling || Math.min(size.x, size.z) < FLOOR_WIDTH) continue;
+    if (Math.abs(x - centre.x) >= size.x / 2 + radius) continue;
+    if (Math.abs(z - centre.z) >= size.z / 2 + radius) continue;
+    ceiling = bottom;
+  }
+  return ceiling;
+}

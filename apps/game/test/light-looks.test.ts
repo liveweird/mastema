@@ -244,6 +244,33 @@ describe('what each light is drawn as', () => {
     expect(rounded(onDais)).toEqual(rounded(onFloor));
   });
 
+  // They are drawn over whatever is behind them, so one that rose through a floor would be seen on it.
+  it.each([
+    ['brazier', 'none', 1.7],
+    ['torch', 'wall', 1.9],
+  ] as const)('ends the embers of a %s under the floor of a room over it', (source, mount, y) => {
+    const { light } = moved('rune', {}, []);
+    const wall = boxAt(-0.6, 0, 2.65, 1);
+    const above = (x: number): RoomBox => ({
+      stone: 'floor',
+      centre: { x, y: 2.85, z: 0 },
+      size: { x: 4, y: 0.3, z: 4 },
+    });
+    const topUnder = (...boxes: RoomBox[]): number =>
+      y +
+      (lookOf({ ...light, mount, position: { x: 0, y, z: 0 } }, entry(LIGHT_SOURCES, source), [
+        FLOOR,
+        wall,
+        ...boxes,
+      ]).embers?.space.to ?? NaN);
+
+    expect(topUnder()).toBeGreaterThan(3);
+    expect(topUnder(above(0))).toBeCloseTo(2.7);
+    // Over a part of where they fly, and beside it.
+    expect(topUnder(above(2.1))).toBeCloseTo(2.7);
+    expect(topUnder(above(4))).toBe(topUnder());
+  });
+
   it('lays a rune flat by its height over what is under it', () => {
     const onFloor = moved('rune', { x: 0, y: 0.15, z: 0 }, []).look;
     const onDais = moved('rune', { x: 0, y: 0.9, z: 0 }, [DAIS]).look;
