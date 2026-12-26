@@ -112,6 +112,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
 - What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.
+- A floor under a fire is a box 1.5 m or more wide along x and along z (`FLOOR_WIDTH`, `scene/wall.ts`). A narrower box over it holds the fire, of which only the coals are then drawn.
 - A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.

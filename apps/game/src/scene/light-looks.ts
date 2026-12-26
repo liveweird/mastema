@@ -6,7 +6,7 @@ import type { Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
 import type { EmberSpace } from '../render/specks';
-import { groundAt, HOLDER, wallBehind } from './wall';
+import { FLOOR_WIDTH, groundAt, HOLDER, wallBehind } from './wall';
 
 export type Stuff =
   'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'slate' | 'stalk' | 'cap';
@@ -95,6 +95,19 @@ function upright(
   };
 }
 
+/**
+ * Heights that differ by less than this, in metres, are one: in a room that stands higher or lower
+ * they add up to other last bits.
+ */
+const SLACK = 0.001;
+
+/** The height of what a light stands on: `groundAt`, where something must be. */
+function standsOn(boxes: readonly RoomBox[], light: Point, width?: number): number {
+  const ground = groundAt(boxes, light, width);
+  if (ground === undefined) throw new Error('What stands at a light needs a floor under it');
+  return ground;
+}
+
 /** The nearest wall to a light that hangs on one. */
 function wallOf(light: Point, boxes: readonly RoomBox[]): Point {
   const wall = wallBehind(boxes, light);
@@ -125,14 +138,13 @@ function torch({ mount, position }: RoomLight, boxes: readonly RoomBox[]): Light
   ];
   // The hand hides nothing of it: the stick runs on as far as the holder would.
   if (mount === 'hand') return stick(HOLDER.bottom);
+  /** A stand on what is under the light: from the pole up, its parts hang from the flame. */
+  const stand = (height: number): LightPiece[] => [
+    upright('box', 'iron', 0.5, -height, 0.08 - height),
+    upright('cylinder', 'iron', 0.09, 0.08 - height, -HOLDER.bottom),
+  ];
   const holder =
-    mount === 'wall'
-      ? [wallArm(position, boxes)]
-      : [
-          // From the pole up, the parts hang from the flame.
-          upright('box', 'iron', 0.5, -position.y, 0.08 - position.y),
-          upright('cylinder', 'iron', 0.09, 0.08 - position.y, -HOLDER.bottom),
-        ];
+    mount === 'wall' ? [wallArm(position, boxes)] : stand(position.y - standsOn(boxes, position));
   return [
     ...holder,
     upright('cylinder', 'iron', 0.22, -HOLDER.bottom, -HOLDER.top),
@@ -434,18 +446,25 @@ function rune({ mount, position }: RoomLight, boxes: readonly RoomBox[]): LightL
       pieces: wallRune(Math.hypot(x, z)),
     };
   }
-  const pieces = position.y < STANDS ? floorRune(position.y) : standingRune(position.y);
+  const height = position.y - standsOn(boxes, position);
+  const pieces = height < STANDS - SLACK ? floorRune(height) : standingRune(height);
   return { ...PLAIN, yaw: TO_CAMERA, pieces };
 }
 
-/** The shapes that stand on what is under the light, without those that would hang over its edge. */
+/**
+ * The shapes that `standing` gives for what is under the light, so far below it, without those that
+ * would hang over its edge.
+ */
 function onItsGround(
-  pieces: readonly LightPiece[],
+  standing: (height: number) => LightPiece[],
   { position: { x, y, z } }: RoomLight,
   boxes: readonly RoomBox[],
 ): LightPiece[] {
-  const ground = groundAt(boxes, { x, y, z });
-  return pieces.filter(({ at }) => groundAt(boxes, { x: x + at.x, y, z: z + at.z }) === ground);
+  const ground = standsOn(boxes, { x, y, z });
+  return standing(y - ground).filter(({ at }) => {
+    const under = groundAt(boxes, { x: x + at.x, y, z: z + at.z });
+    return under !== undefined && Math.abs(under - ground) < SLACK;
+  });
 }
 
 /** A fire that nothing holds in the hand or on a wall. */
@@ -497,17 +516,23 @@ function taller(tongues: readonly Tongue[], more: number): Tongue[] {
 }
 
 /**
- * A fire. Where a piece of the room holds it, whose top is at `ground`, that piece draws the bowl or
- * the logs with their dead coals, and only those that glow are left to draw here. All of it then stays within that piece.
+ * A fire. Where a piece of the room holds it, that piece draws the bowl or the logs with their dead
+ * coals, and only those that glow are left to draw here. All of it then stays within that piece.
  */
-function fire(id: string, { height, ground }: { height: number; ground: number }): LightLook {
+function fire(id: string, position: Point, boxes: readonly RoomBox[]): LightLook {
   const kind = Object.hasOwn(FIRES, id) ? FIRES[id] : undefined;
   if (!kind) throw new Error(`There is no look for a '${id}' that nothing holds`);
-  const held = ground > 0;
-  const lowest = (held ? ground - kind.held.sunk : kind.bed) + kind.under;
+  const floor = standsOn(boxes, position, FLOOR_WIDTH);
+  const height = position.y - floor;
+  // How high what holds it reaches over that floor.
+  const top = standsOn(boxes, position) - floor;
+  const held = top > SLACK;
+  const lowest = (held ? top - kind.held.sunk : kind.bed) + kind.under;
   const more = height - lowest;
   // The flames would be shorter than nothing, or start under the coals.
-  if (more < -0.001) throw new Error(`Light the ${id} at ${lowest.toFixed(2)} m or higher`);
+  if (more < -SLACK) {
+    throw new Error(`Light the ${id} at ${lowest.toFixed(2)} m over its floor or higher`);
+  }
   const wide = held ? kind.held.wide : 1;
   const within = ({ x, y, z }: Point): Point => ({ x: x * wide, y, z: z * wide });
   const { count, space } = kind.embers;
@@ -530,19 +555,17 @@ function fire(id: string, { height, ground }: { height: number; ground: number }
   };
 }
 
-/** What is drawn at a light of a room. The floor is at height 0. */
+/** What is drawn at a light of a room. What stands, stands on what is under it, however high. */
 export function lookOf(
   light: RoomLight,
   source: LightSource,
   boxes: readonly RoomBox[],
 ): LightLook {
-  const height = light.position.y;
-  const ground = groundAt(boxes, light.position);
   switch (source.drawnAs) {
     case 'shaft':
       return { ...PLAIN };
     case 'fungus':
-      return { ...PLAIN, pieces: onItsGround(fungus(height - ground), light, boxes) };
+      return { ...PLAIN, pieces: onItsGround(fungus, light, boxes) };
     case 'rune':
       return rune(light, boxes);
     case 'flame':
@@ -558,5 +581,5 @@ export function lookOf(
       pivot: light.mount === 'hand' ? RAG : null,
     };
   }
-  return fire(source.id, { height, ground });
+  return fire(source.id, light.position, boxes);
 }

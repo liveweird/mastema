@@ -43,3 +43,19 @@ export function strikeUntil(duel: Duel, by: 0 | 1, skill: string, effect: string
   }
   if (!found()) throw new Error(`The ${skill} never gave a ${effect}`);
 }
+
+/** The room with all that is in it `by` metres higher, or lower where that is less than 0. */
+export function raised(room: Room, by: number): Room {
+  const up = <T extends { readonly y: number }>(at: T): T => ({ ...at, y: at.y + by });
+  return {
+    ...room,
+    boxes: room.boxes.map((box) => ({ ...box, centre: up(box.centre) })),
+    pieces: room.pieces.map((piece) => ({ ...piece, position: up(piece.position) })),
+    spawns: room.spawns.map((spawn) => ({ ...spawn, position: up(spawn.position) })),
+    lights: room.lights.map((light) => ({
+      ...light,
+      position: up(light.position),
+      towards: light.towards && up(light.towards),
+    })),
+  };
+}

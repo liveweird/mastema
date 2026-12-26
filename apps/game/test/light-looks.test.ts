@@ -1,4 +1,4 @@
-import type { RoomBox } from '@mastema/contracts';
+import type { Room, RoomBox } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +6,7 @@ import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { capGeometry } from '../src/scene/cap';
 import { type LightLook, lookOf, LYING } from '../src/scene/light-looks';
+import { raised } from './rooms';
 
 const lights = Object.values(ROOMS).flatMap((room) =>
   room.lights.map((light) => ({
@@ -102,12 +103,18 @@ describe('what each light is drawn as', () => {
   /** Where the foot of each flame is above the floor. */
   const feetOf = ({ look, height }: { look: LightLook; height: number }): number[] =>
     look.tongues.map((tongue) => height + tongue.at.y - tongue.height / 2);
-  /** A light of the light-kinds room, moved, over these boxes. */
+  /** A floor at height 0, wide enough for all of the light-kinds room. */
+  const FLOOR: RoomBox = {
+    stone: 'floor',
+    centre: { x: 0, y: -0.15, z: 0 },
+    size: { x: 40, y: 0.3, z: 40 },
+  };
+  /** A light of the light-kinds room, moved, over that floor and these boxes. */
   const moved = (source: string, to: Partial<Point>, boxes: readonly RoomBox[]) => {
     const light = entry(ROOMS, 'light-kinds').lights.find((one) => one.source === source);
     if (!light) throw new Error(`light-kinds has no ${source}`);
     const position = { ...light.position, ...to };
-    const look = lookOf({ ...light, position }, entry(LIGHT_SOURCES, source), boxes);
+    const look = lookOf({ ...light, position }, entry(LIGHT_SOURCES, source), [FLOOR, ...boxes]);
     return { look, height: position.y, light };
   };
 
@@ -215,6 +222,48 @@ describe('what each light is drawn as', () => {
     expect(iron([boxAt(0, 0, 1.1, 0.8)])).toBe(0);
   });
 
+  /** A dais of 0.75 m on the floor, broad enough to stand on. */
+  const DAIS: RoomBox = {
+    stone: 'none',
+    centre: { x: 0, y: 0.35, z: 0 },
+    size: { x: 2, y: 0.8, z: 2 },
+  };
+
+  it.each(['brazier', 'pyre'])('stands a whole %s on a raised floor', (kind) => {
+    const { height } = moved(kind, {}, []);
+    const onFloor = moved(kind, { x: 0, z: 0 }, []).look;
+    const onDais = moved(kind, { x: 0, y: height + 0.75, z: 0 }, [DAIS]).look;
+
+    expect(rounded(onDais)).toEqual(rounded(onFloor));
+  });
+
+  it('seats a fire on the piece that holds it, on a raised floor as on the floor', () => {
+    const onFloor = moved('brazier', { x: 0, y: 1.6, z: 0 }, [boxAt(0, 0, 0.7, 1)]).look;
+    const onDais = moved('brazier', { x: 0, y: 2.35, z: 0 }, [DAIS, boxAt(0, 0, 1.45, 1)]).look;
+
+    expect(rounded(onDais)).toEqual(rounded(onFloor));
+  });
+
+  it('lays a rune flat by its height over what is under it', () => {
+    const onFloor = moved('rune', { x: 0, y: 0.15, z: 0 }, []).look;
+    const onDais = moved('rune', { x: 0, y: 0.9, z: 0 }, [DAIS]).look;
+
+    expect(rounded(onDais)).toEqual(rounded(onFloor));
+  });
+
+  it.each([
+    ['torch', 'stand'],
+    ['brazier', 'none'],
+    ['pyre', 'none'],
+    ['fungus', 'none'],
+    ['rune', 'none'],
+  ] as const)('refuses a %s with nothing under it', (source, mount) => {
+    const { light } = moved('rune', {}, []);
+    const lone = { ...light, mount, position: { x: 0, y: 3, z: 0 } };
+
+    expect(() => lookOf(lone, entry(LIGHT_SOURCES, source), [])).toThrow('floor under it');
+  });
+
   it('grows fungus on the sill under its light, and none beyond the edge', () => {
     const at = { x: 0, y: 1, z: 0 };
     const sill = boxAt(0, -0.5, 0.8, 1);
@@ -290,6 +339,57 @@ describe('what each light is drawn as', () => {
       expect(from).toBeLessThan(flame.at.y + flame.height / 2);
       expect(to).toBeGreaterThan(flame.at.y + flame.height / 2);
     }
+  });
+});
+
+/** A look with its numbers rounded, for a room that is moved adds up to other last bits. */
+const rounded = (look: LightLook): unknown =>
+  JSON.parse(
+    JSON.stringify(look, (_, value: unknown) =>
+      typeof value === 'number' ? Math.round(value * 1e6) / 1e6 : value,
+    ),
+  ) as unknown;
+
+/** The looks of a room's lights, in their order. */
+function looksOf(room: Room): unknown[] {
+  const boxes = boxesOf(room, PIECES);
+  return room.lights.map((light) =>
+    rounded(lookOf(light, entry(LIGHT_SOURCES, light.source), boxes)),
+  );
+}
+
+describe.each([6, -3])('a room moved %i m up', (by) => {
+  it.each(Object.values(ROOMS).map(({ id }) => id))('has the same looks in %s', (id) => {
+    const room = entry(ROOMS, id);
+
+    expect(looksOf(raised(room, by))).toEqual(looksOf(room));
+  });
+
+  // What the rooms of content may not hold, on the lowest and the highest that it counts.
+  it('has the same looks at the height where a rune still stands', () => {
+    const kinds = entry(ROOMS, 'light-kinds');
+    const low: Room = {
+      ...kinds,
+      lights: kinds.lights
+        .filter(({ source }) => source === 'rune')
+        .map((light) => ({ ...light, position: { ...light.position, y: 0.3 } })),
+    };
+
+    expect(looksOf(raised(low, by))).toEqual(looksOf(low));
+  });
+});
+
+describe('the rooms that are moved', () => {
+  it('have a light of every mount, and a fire that a piece holds', () => {
+    expect(new Set(lights.map(({ light }) => light.mount))).toEqual(
+      new Set(['stand', 'wall', 'hand', 'none']),
+    );
+    // A held fire draws no iron.
+    const held = lights.filter(
+      ({ light, look }) =>
+        light.source === 'brazier' && look.pieces.every(({ stuff }) => stuff !== 'iron'),
+    );
+    expect(held.length).toBeGreaterThan(0);
   });
 });
 
