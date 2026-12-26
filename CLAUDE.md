@@ -163,6 +163,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.
 - Hit pause is held by the loop (`feel/hit-pause.ts`), never by the simulation, and `frame` and `run` ignore it.
 - A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
+- A door sounds `doorOpen` by the player's own hand, `doorForced` by another's and `doorShut` as it shuts. Each carries `combat.door.noise` from where the worker stands. The thud of `doorShut` is at `door.slide` of the feel, in `audio/sounds.ts`: change both.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 - A struck figure gets another material for a moment and then its own back. So a cue changes the properties of a figure's material and never swaps it.
 

@@ -354,6 +354,51 @@ export const SOUNDS = {
       dull(1000, flutter(noise(0.14, 0.004, 0.3, 1.1, band(620, 420, 1.2)), 23, 1)),
     ],
   },
+  // His own door opens: the iron latch clacks, and stone grinds as the leaves of old wood slide
+  // into the walls, where they stop with a knock.
+  doorOpen: {
+    priority: 1,
+    layers: [
+      dull(1500, noise(0, 0.001, 0.05, 1, band(950, 880, 3))),
+      tone('triangle', [330, 316], 0, 0.002, 0.18, 0.09),
+      flutter(tone('sawtooth', [62, 45], 0.02, 0.1, 0.34, 0.7, band(220, 170, 4)), 23, 0.9),
+      dull(800, flutter(noise(0.02, 0.15, 0.34, 1.9, band(420, 300, 1.6)), 34, 0.9)),
+      dull(450, noise(0.03, 0.12, 0.36, 1.3, low(300, 160))),
+      dull(700, noise(0.27, 0.002, 0.16, 2.1, band(260, 230, 5))),
+    ],
+  },
+  // A door shuts: the same grinding, and as the leaves meet, a deep thud of wood and a clank of
+  // iron, and one settles against the other.
+  doorShut: {
+    priority: 1,
+    layers: [
+      dull(1200, flutter(noise(0, 0.1, 0.23, 2.4, band(440, 620, 1.4)), 34, 0.9)),
+      dull(600, noise(0, 0.1, 0.23, 1.4, low(240, 340))),
+      tone('sine', [105, 40], 0.25, 0.003, 0.42, 0.6),
+      dull(600, noise(0.25, 0.002, 0.22, 1.1, low(450, 110))),
+      dull(1100, noise(0.25, 0.001, 0.16, 1.4, band(300, 260, 6))),
+      tone('triangle', [415, 404], 0.25, 0.002, 0.36, 0.08),
+      tone('sine', [1130, 1118], 0.25, 0.002, 0.26, 0.02),
+      // One leaf settles against the other.
+      tone('sine', [180, 140], 0.41, 0.002, 0.1, 0.3),
+      dull(1100, noise(0.41, 0.001, 0.1, 1.5, band(340, 320, 5))),
+    ],
+  },
+  // Another heaves a door open: a blow on its iron that rings, then the leaves dragged in two rough
+  // jerks, and the fittings rattle.
+  doorForced: {
+    priority: 2,
+    layers: [
+      dull(4000, noise(0, 0.001, 0.07, 1.4, band(1900, 1300, 2))),
+      tone('triangle', [292, 276], 0, 0.002, 0.34, 0.26),
+      tone('sine', [786, 772], 0, 0.002, 0.3, 0.13),
+      tone('sine', [2210, 2180], 0, 0.002, 0.22, 0.05),
+      dull(2600, flutter(noise(0.13, 0.03, 0.14, 2.1, band(1100, 800, 1.6)), 47, 1)),
+      dull(2600, flutter(noise(0.3, 0.03, 0.16, 2.1, band(950, 620, 1.6)), 43, 1)),
+      dull(700, noise(0.13, 0.08, 0.4, 0.9, low(320, 150))),
+      dull(3600, flutter(noise(0.47, 0.004, 0.15, 1, band(2300, 2100, 4)), 29, 1)),
+    ],
+  },
   // Armour rattles, a body meets the stone and the last breath goes out.
   death: {
     priority: 2,

@@ -28,6 +28,10 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | rallied | | none |
 | fell | | none: the dodge or the leap is heard |
 | landed | from more than 1 m: a shake for the player's own, a flash of one who lost health | `landing`, or `stepRun` from 1 m or less |
+| opened | | `doorOpen` for the player's own, `doorForced` for another's |
+| shut | | `doorShut` |
+
+A door is iron, old wood and stone: the latch and the grinding of the leaves as it opens, the grinding and a thud as the leaves meet, `door.slide` after it began. A door that another heaves open is rougher, with a blow on its iron and two jerks: so the ear tells it from the player's own where the side and the loudness cannot.
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
@@ -51,6 +55,7 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 - **A bow and its arrows** make no noise in the simulation, so a goblin does not hear them. The player does hear some: the draw and the loosing of an archer that the Warrior sees, and an arrow in stone at a place that he sees. Else the noise rule holds. In a body or on a shield an arrow is as loud as any blow.
 - **Reach.** A sound of an event carries as far as the noise of the one it happened to on that tick. A footfall carries the noise of its pace. A swing carries the noise of fighting.
 - **What no character's noise tells of** has its reach by the rules, as the fight began. Lighting and putting out carry the noise of that work, which is over on the tick of the sound. A thrown torch lands with the noise of a throw. A call carries its own reach.
+- **A door** carries the noise of the work at it, from where the worker stood, and goes by the way of the sound as the door then stands: an opening passes its own doorway, a shutting is muffled for one on the other side, and any other shut door on the way muffles both. So the ear is told nothing of a door that the noise rule keeps from him, though the picture draws every door as it is.
 - **Loudness and side.** Full up to `sound.fullWithin`, then in inverse proportion to the way of the sound. It leans to the side of the screen it comes from.
 - **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.
 - **Audio** starts on the first key or click. `M` mutes. Without audio the game goes on in silence.

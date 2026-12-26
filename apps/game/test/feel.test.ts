@@ -7,6 +7,7 @@ import {
   awareness,
   type Point,
   secondsToTicks,
+  soundDistance,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
@@ -268,6 +269,7 @@ describe('the table', () => {
       SOUND_OF.skillStarted(
         { kind: 'skillStarted', character: 0, skill, at: { x: 0, y: 0, z: 0 } },
         sim,
+        WARRIOR,
       ),
     );
 
@@ -334,6 +336,7 @@ describe('the table', () => {
       SOUND_OF.skillStarted(
         { kind: 'skillStarted', character: 1, skill, at: { x: 0, y: 0, z: 0 } },
         sim,
+        WARRIOR,
       ),
     );
 
@@ -930,5 +933,139 @@ describe('what is heard of a call', () => {
     expect(called('orc-warrior', 0, reach + 0.1)).toHaveLength(0);
     expect(called('orc-warrior', 3, -3)[0]?.pan).toBeGreaterThan(0.2);
     expect(called('orc-warrior', -3, 3)[0]?.pan).toBeLessThan(-0.2);
+  });
+});
+
+describe('what is heard of a door', () => {
+  const RULES = entry(COMBAT_RULES, 'rules').door;
+  const { fullWithin } = NUMBERS.sound;
+  /** The room `doors`, its two moved by commands alone, the goblin beyond the shut door. */
+  const doors = withoutBrains(entry(ROOMS, 'doors'));
+  const beyond = {
+    ...doors,
+    spawns: doors.spawns.map((spawn, id) =>
+      id === GOBLIN ? { ...spawn, position: { x: -0.8, y: 0, z: -3 } } : spawn,
+    ),
+  };
+
+  /** An event of a door that `character` worked, standing `dx`, `dz` from the Warrior. */
+  const worked = (
+    sim: Sim,
+    kind: 'opened' | 'shut',
+    character: number,
+    dx: number,
+    dz: number,
+  ): SimEvent => {
+    const warrior = at(sim, WARRIOR);
+    const where = { x: warrior.x + dx, y: 0, z: warrior.z + dz };
+    return { kind, character, door: 0, at: where };
+  };
+
+  /** Runs with another noise of the work, which the walk of a character does not have too. */
+  function withDoorNoise(noise: number, test: () => void): void {
+    const door = RULES as { noise: number };
+    const { noise: kept } = door;
+    door.noise = noise;
+    try {
+      test();
+    } finally {
+      door.noise = kept;
+    }
+  }
+
+  it.each([
+    ['opened', 'doorForced'],
+    ['shut', 'doorShut'],
+  ] as const)('is as far as its work carries, from where the worker stands: %s', (kind, name) => {
+    const reach = RULES.noise + 3;
+    withDoorNoise(reach, () => {
+      const { duel, played, pretend } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+      /** Heard of the goblin's work there, with no noise of its own left to go by. */
+      const heard = (dx: number, dz: number) => {
+        played.length = 0;
+        pretend([worked(duel.sim, kind, GOBLIN, dx, dz)], [0, 0]);
+        return [...played];
+      };
+
+      expect(heard(0, reach - 0.1)).toMatchObject([{ name, gain: fullWithin / (reach - 0.1) }]);
+      expect(heard(0, reach + 0.1)).toEqual([]);
+      expect(heard(3, -3)[0]?.pan).toBeGreaterThan(0.2);
+      expect(heard(-3, 3)[0]?.pan).toBeLessThan(-0.2);
+    });
+  });
+
+  it('is always heard where it is his own', () => {
+    const { duel, played, pretend, names } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+
+    pretend(
+      [worked(duel.sim, 'opened', WARRIOR, 0, 100), worked(duel.sim, 'shut', WARRIOR, 0, 100)],
+      [0, 0],
+    );
+
+    expect(names()).toEqual(['doorOpen', 'doorShut']);
+    expect(played.every(({ gain }) => gain === fullWithin / 100)).toBe(true);
+  });
+
+  it('is heard once as his hand is done with it, open and shut', () => {
+    const { run, names } = rig('duel', doors);
+    const work: Command = { kind: 'interact', character: WARRIOR };
+
+    run(secondsToTicks(RULES.seconds), [work]);
+    expect(names()).toEqual([]);
+    run(1);
+    expect(names()).toEqual(['doorOpen']);
+    run(2 * secondsToTicks(RULES.seconds), [work]);
+    expect(names()).toEqual(['doorOpen', 'doorShut']);
+  });
+
+  it('sounds unlike his own where another heaves it open', () => {
+    const { run, played } = rig('duel', beyond);
+
+    run(secondsToTicks(RULES.seconds) + 1, [{ kind: 'interact', character: GOBLIN }]);
+
+    // Through the doorway that has just opened, from where it stands.
+    expect(played.map(({ name, gain }) => ({ name, gain }))).toEqual([
+      { name: 'doorForced', gain: 1 },
+    ]);
+  });
+
+  /**
+   * The room `doors`, and what he hears of another's work at a second door, 2 m from him in a
+   * straight line: on his side of the shut door, or past it.
+   */
+  function twoMetresOff() {
+    const made = rig('duel', beyond);
+    const ears = at(made.duel.sim, WARRIOR);
+    const onHisSide = { x: ears.x + 2, y: 0, z: ears.z };
+    const past = { x: ears.x - 2, y: 0, z: ears.z };
+    const heard = (from: Point) => {
+      made.played.length = 0;
+      made.pretend([{ kind: 'opened', character: GOBLIN, door: 1, at: from }], [0, 0]);
+      return made.played.map(({ gain }) => gain);
+    };
+    const way = () => soundDistance(made.duel.sim.world, past, ears);
+    return { ...made, onHisSide, past, heard, way };
+  }
+
+  it('beyond a shut door is heard only as its way allows', () => {
+    const { run, onHisSide, past, heard, way } = twoMetresOff();
+
+    expect(way()).toBeGreaterThan(RULES.noise);
+    expect(heard(onHisSide)).toEqual([1]);
+    expect(heard(past)).toEqual([]);
+
+    run(secondsToTicks(RULES.seconds) + 1, [{ kind: 'interact', character: WARRIOR }]);
+    expect(way()).toBeLessThan(RULES.noise);
+    expect(heard(past)).toEqual([fullWithin / Math.max(fullWithin, way())]);
+  });
+
+  it('is as faint as its way through a shut door is long, for one that carries so far', () => {
+    withDoorNoise(20, () => {
+      const { past, heard, way } = twoMetresOff();
+
+      // The muffle of the door, and not the 2 m of the straight line.
+      expect(way()).toBeGreaterThan(10);
+      expect(heard(past)).toEqual([fullWithin / way()]);
+    });
   });
 });

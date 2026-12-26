@@ -815,6 +815,15 @@ The leaf itself (the first three files) needs nothing of the rules and can be ma
 - **Verify:** `make check`; `make e2e`; then ask for a listener: the files are in
   `test-results/sounds/`.
 - **Not here:** no sound for a door that is refused beyond `refused`, which is there.
+- **As built (2026-12-26):**
+  - As planned, with what follows. Nothing in `packages/` or `content/` changed, `RULES_VERSION` did not move and `make fights-update` changed no file.
+  - **Three sounds, not two** (default 38). An enemy who opens a door behind the player has to be told from the player himself, and nothing else would do it: a sound leans only left or right, and within 3 m it is at its loudest. So `opened` by another is `doorForced`: a blow on the iron, two rough jerks and a rattle. No brain shuts a door, so shutting has one sound.
+  - A row of `SOUND_OF` is now given the listener, to know whose hand it was.
+  - **Muffled is the way, not the sound.** A shut door on the way makes it longer, so fainter or not heard. There is no filter.
+  - **The door is heard as the work left it,** for the sound is placed on the tick on which it changed. An opening passes its own doorway freely, though the simulation heard the work through the shut door until then. A shutting is muffled by the door itself for one on the far side: today only the player shuts, and he always hears his own.
+  - **The thud of `doorShut` is at 0.25 s in code,** which is `door.slide`. `e2e/sounds.spec.ts` holds the two together. A slide changed in the debug panel does not move the thud.
+  - **By numbers** (peak, length, brightness): `doorOpen` 0.41, 0.36 s, 567 Hz; `doorShut` 0.71, 0.52 s, 573 Hz; `doorForced` 0.57, 0.55 s, 1,813 Hz. All three are over before the next work at a door can be done (0.75 s). Every sound is still told from every other in two ways. Nobody has listened yet.
+  - `audio/synth.ts` did not have to change.
 
 ### 17c. Doors in the dungeon (after 16b and 17b; about 1 h; no version)
 

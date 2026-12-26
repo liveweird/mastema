@@ -61,9 +61,16 @@ function callOf(sim: Sim, character: number): SoundName | null {
 
 type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
 
+/** What names the sound of an event. `listener` is the one whose ears the player has. */
+type SoundOf<E extends SimEvent> = (
+  event: E,
+  sim: Sim,
+  listener: number | undefined,
+) => SoundName | null;
+
 /** The sound of each kind of event, or `null` for none. A kind without a row does not compile. */
 export const SOUND_OF: {
-  readonly [K in SimEventKind]: (event: EventOf<K>, sim: Sim) => SoundName | null;
+  readonly [K in SimEventKind]: SoundOf<EventOf<K>>;
 } = {
   skillStarted: ({ skill }) => STARTS[skill] ?? (shoots(skill) ? 'bowDraw' : 'windup'),
   // Commitment does not show, so it is not heard either.
@@ -100,9 +107,10 @@ export const SOUND_OF: {
   fell: () => null,
   // A thud, or for a shallow one no more than a footfall.
   landed: ({ hard }) => (hard ? 'landing' : 'stepRun'),
-  // A door has no sound yet (slice 17b of docs/milestones/m4-doors.md).
-  opened: () => null,
-  shut: () => null,
+  // Another's opening, such as that of an enemy behind him, is told from his own. No brain shuts a
+  // door.
+  opened: ({ character }, _, listener) => (character === listener ? 'doorOpen' : 'doorForced'),
+  shut: () => 'doorShut',
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
     const torch = sim.lights[light];
@@ -115,6 +123,7 @@ function reaches() {
   const combat = entry(COMBAT_RULES, 'rules');
   return {
     combat,
+    door: combat.door.noise,
     landed: combat.torch.throw.noise,
     call: entry(GROUP_RULES, 'rules').call.reach,
   };
@@ -168,14 +177,15 @@ export function createFeel(options: FeelOptions): FightFeel {
   };
 
   const nameOf = (sim: Sim, event: SimEvent): SoundName | null =>
-    (SOUND_OF[event.kind] as (of: SimEvent, sim: Sim) => SoundName | null)(event, sim);
+    (SOUND_OF[event.kind] as SoundOf<SimEvent>)(event, sim, listener);
 
   /**
-   * How far an event of a character carries. A work at a light makes its noise while it lasts, which
-   * is gone on the tick that it is done, and a call carries farther than a fight.
+   * How far an event of a character carries. A work at a light or a door makes its noise while it
+   * lasts, which is gone on the tick that it is done, and a call carries farther than a fight.
    */
   const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
     if (event.kind === 'called') return rules.call;
+    if (event.kind === 'opened' || event.kind === 'shut') return rules.door;
     if (event.kind !== 'quenched' && event.kind !== 'kindled') {
       return sim.characters[event.character]?.noise ?? 0;
     }

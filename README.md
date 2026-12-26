@@ -63,7 +63,7 @@ Two more things to add to the address:
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. An archer's is a thin line along its aim while it draws. Its arrows show only where the Warrior sees, in the air, in a wall and on the floor.
 
-You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds.
+You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds. A door grinds as it opens and thuds as it shuts, and one that somebody else heaves open sounds unlike your own: you hear it as far as its noise carries, by way of the doorways.
 
 Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing. With a torch in the hand the shield is on your back, and there is no guard.
 
