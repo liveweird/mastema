@@ -307,6 +307,8 @@ const DUNGEON_STAIR = way(
   ],
   [14, -22],
 );
+/** From there to the door of the side room beside the entrance. */
+const DUNGEON_DOOR = way(DUNGEON_START, [['walk', 14, -40]], [12.1, -40]);
 
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
@@ -323,6 +325,16 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     script: DUNGEON_STAIR.script,
     tick: DUNGEON_STAIR.there + 30,
     places: [{ name: 'the Warrior', x: 14, y: 5.6, z: -28 }, at('the landing below', 14, 3, -22)],
+  },
+  'dungeon-door': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_DOOR.script,
+    tick: DUNGEON_DOOR.there + 30,
+    places: [
+      { name: 'the Warrior', x: 14, y: 7, z: -40 },
+      { name: 'the door', x: 12.1, y: 7.5, z: -40 },
+    ],
   },
 };
 

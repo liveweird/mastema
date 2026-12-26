@@ -20,12 +20,18 @@ it.each(SEEDS)('walks from the start to the exit of dungeon %d', async (seed) =>
   try {
     const sim = createFight(room, seed, world);
     let fell = 0;
+    let opened = 0;
     const walk = walkTo(sim, exit, ({ events }) => {
-      for (const { kind } of events) if (kind === 'fell') fell += 1;
+      for (const { kind } of events) {
+        if (kind === 'fell') fell += 1;
+        if (kind === 'opened') opened += 1;
+      }
     });
 
     expect(walk.arrived, `?dungeon=${String(seed)} at ${String(sim.tick)}`).toBe(true);
     expect(fell).toBe(0);
+    // The exit room is behind a door.
+    expect(opened).toBeGreaterThan(0);
   } finally {
     world.destroy();
   }

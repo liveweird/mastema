@@ -28,6 +28,6 @@
     "lowWall": 1
   },
   "doors": {
-    "into": []
+    "into": ["side", "exit"]
   }
 }
