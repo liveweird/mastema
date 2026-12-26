@@ -15,6 +15,7 @@ import { expire, forget } from './buffer';
 import { createHeld, type Held, hold, stepChannel } from './channel';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
 import { spend } from './energy';
+import { createFall, type FallState } from './fall';
 import { beginWork, createHand, finishWork, type HandState, leavesOff, needsTorch } from './hand';
 import {
   createGuard,
@@ -58,10 +59,10 @@ export interface Fighter {
    * character. A channelled skill is an `attack` in its windup and its recovery, and a `channel`
    * while it works.
    */
-  action: 'free' | 'attack' | 'channel' | 'feint' | 'stagger' | 'dodge' | 'interact';
+  action: 'free' | 'attack' | 'channel' | 'feint' | 'stagger' | 'dodge' | 'interact' | 'fall';
   /** The tick on which the action began. */
   since: number;
-  /** The first tick on which the action is over. */
+  /** The first tick on which the action is over. For a fall: that on which it lands. */
   until: number;
   /** For an attack: the tick on which it is committed. */
   commitsAt: number;
@@ -85,6 +86,7 @@ export interface Fighter {
   readonly readyAt: number[];
   readonly guard: GuardState;
   readonly dodge: DodgeState;
+  readonly fall: FallState;
   readonly held: Held;
   /** What its hand is at. */
   readonly hand: HandState;
@@ -112,6 +114,7 @@ export function createFighter({ stats, skills }: SimCharacter): Fighter {
     readyAt: skills.map(() => 0),
     guard: createGuard(),
     dodge: createDodge(),
+    fall: createFall(),
     held: createHeld(),
     hand: createHand(),
     supplies: { bandages: stats.supplies.bandages },
@@ -341,17 +344,18 @@ function dodge(
 /**
  * Staggers a character for `ticks` ticks after this one, and drops what it was doing and its guard.
  * A new stagger moves the end later and never adds to it. Nor does a blow free anyone sooner from a
- * recovery or a dodge.
+ * recovery or a dodge. One who falls has nothing to stop: it is not staggered in the air. `by` is
+ * `null` where nobody did it, as with a landing.
  */
 export function stagger(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   ticks: number,
-  by: number,
+  by: number | null,
 ): void {
-  if (ticks <= 0) return;
   const fighter = ofCharacter(sim.combat, character.id);
+  if (ticks <= 0 || fighter.action === 'fall') return;
   const { tick } = sim;
   const recovering =
     fighter.action === 'stagger' ||
@@ -429,7 +433,8 @@ function act(
   const { tick } = sim;
   const press = pressed(guard, intent.guard);
   expire(intent, tick, rules);
-  if (intent.drops) {
+  // In the air no hand is free for that: it lets go once it stands.
+  if (intent.drops && fighter.action !== 'fall') {
     intent.drops = false;
     if (!letFall(sim, character, rules)) refuse(sim, character, 'drop', 'nothing');
     else if (needsTorch(fighter)) release(fighter);
@@ -483,7 +488,10 @@ export function stepActions(sim: RunningSim): void {
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);
-    if (fighter.action !== 'free' && tick >= fighter.until) release(fighter);
+    // A fall ends where the body is moved, in the movement.
+    if (fighter.action !== 'free' && fighter.action !== 'fall' && tick >= fighter.until) {
+      release(fighter);
+    }
     if (leavesOff(fighter, character)) release(fighter);
     if (fighter.action === 'attack' && !fighter.committed && tick >= fighter.commitsAt) {
       commit(sim, character, fighter);

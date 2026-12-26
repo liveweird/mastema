@@ -98,6 +98,8 @@ export interface Sim {
   /** Whole ticks since the start, 60 a second. */
   readonly tick: number;
   readonly world: IWorldQuery;
+  /** Where a fall ends that finds nothing under it: the lowest top of the boxes, or 0 if higher. */
+  readonly bottom: number;
   /** In the order they were given. */
   readonly lights: readonly SimLight[];
   /** In the order they were given: a character's id is its place here. */
@@ -164,6 +166,11 @@ export interface RunningSim extends Sim {
   readonly paths: PathQuery | null;
 }
 
+/** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
+function bottomOf(boxes: readonly Box[]): number {
+  return boxes.reduce((lowest, { centre, size }) => Math.min(lowest, centre.y + size.y / 2), 0);
+}
+
 /**
  * The same seed, setup and commands give the same run, tick for tick. The setup is copied, so that
  * a number changed afterwards waits for the next run. It throws when a character
@@ -202,6 +209,7 @@ export function createSim(options: SimOptions): Sim {
   const sim: RunningSim = {
     tick: 0,
     world,
+    bottom: bottomOf(boxes ?? []),
     rules,
     lights,
     characters,

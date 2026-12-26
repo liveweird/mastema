@@ -1,6 +1,6 @@
 // What fighting lets a character do with its feet and its facing, and where it throws it: a dodge or
-// the leap of a skill. Movement asks this for every living character and does the moving, all of it
-// through its slide.
+// the leap of a skill. One who falls does neither. Movement asks this and does the moving: a fall
+// straight down, and all the rest through its slide.
 import { ofCharacter, type RunningCharacter } from '../characters';
 import { hasNoticed } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
@@ -14,8 +14,8 @@ export interface Steering {
   z: number;
   /** The most it may walk, as a share of its walking speed; `null` leaves it its own pace. */
   walkShare: number | null;
-  /** How it moves on this tick: on its feet, or thrown by a dodge or a leap. */
-  by: 'walk' | 'dodge' | 'leap';
+  /** How it moves on this tick: on its feet, thrown by a dodge or a leap, or falling. */
+  by: 'walk' | 'dodge' | 'leap' | 'fall';
   /** The move of a dodge or a leap on this tick, in metres. */
   readonly thrown: { x: number; z: number };
 }
@@ -74,6 +74,12 @@ export function steer(
       // The feet of one who channels or picks something up stand still, whatever is held.
       out.turns = false;
       out.walkShare = 0;
+      return;
+    case 'fall':
+      // In the air it neither turns nor walks.
+      out.turns = false;
+      out.walkShare = 0;
+      out.by = 'fall';
       return;
     case 'dodge':
       // Committed to it: it neither turns nor walks until it is over.

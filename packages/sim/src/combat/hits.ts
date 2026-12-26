@@ -42,7 +42,7 @@ interface Blow {
   readonly x: number;
   readonly z: number;
   readonly rear: boolean;
-  /** Whether its target could not have guarded it: from behind, or on one who is staggered. */
+  /** Whether its target was staggered, or falling: it could not have guarded then. */
   readonly staggered: boolean;
   /** Whether it stops what the target is doing, if it gets through. */
   readonly stops: boolean;
@@ -166,7 +166,7 @@ function add(
     x,
     z,
     rear,
-    staggered: fighter.action === 'stagger',
+    staggered: fighter.action === 'stagger' || fighter.action === 'fall',
     stops: staggers(sim, fighter, interrupts),
     met: meets(sim, target, round, rear),
   });
@@ -322,9 +322,11 @@ export function countDead(sim: RunningSim): void {
     const fighter = ofCharacter(sim.combat, character.id);
     if (fighter.health > 0) continue;
     character.dead = true;
-    letFall(sim, character, rules);
+    // One who dies in the air falls on, and lets go of its torch where it lands (`fall.ts`).
+    const falls = fighter.action === 'fall';
+    if (!falls) letFall(sim, character, rules);
     lowerGuard(fighter.guard, sim.tick + 1, rules);
-    release(fighter);
+    if (!falls) release(fighter);
     endEffects(sim, rules, character);
     sim.events.push({
       kind: 'died',

@@ -258,6 +258,37 @@ const CATACOMB: Readonly<Record<string, Shot>> = {
 /** From where the Warrior starts, at the foot of the stair, to its nineteenth tread. */
 const UP_THE_STAIR = way([3.9, -7], [['walk', -2.35, -7]], [-2.35, 0]);
 
+/** Up the stair to the gallery and near its open edge, from where he dodges over it. */
+const TO_THE_EDGE = way(
+  [3.9, -7],
+  [
+    ['walk', -5.5, -7],
+    ['walk', -5.5, -3.6],
+  ],
+  [-5.5, 0],
+);
+/** The tick on which he dodges: half a second after he stands at the edge. */
+const OVER_AT = TO_THE_EDGE.there + 30;
+const OVER_THE_EDGE: Shot['script'] = [
+  ...TO_THE_EDGE.script,
+  { at: OVER_AT, command: walk(0, 1) },
+  { at: OVER_AT, command: { kind: 'dodge', character: WARRIOR } },
+  { at: OVER_AT + 1, command: walk(0, 0) },
+];
+
+/** A shot of him on his way down from the gallery, or once he is there. */
+const offTheGallery = (ticks: number, y: number, z: number): Shot => ({
+  room: 'heights',
+  seed: 1,
+  script: OVER_THE_EDGE,
+  tick: OVER_AT + ticks,
+  places: [
+    { name: 'the Warrior', x: -5.5, y, z },
+    { name: 'the gallery floor', x: -5.5, y: 3, z: -4.5 },
+    floor('floor below the gallery', -3, -2),
+  ],
+});
+
 export const SHOTS: Readonly<Record<string, Shot>> = {
   'duel-start': DUEL_START,
   'duel-dark-end': {
@@ -308,6 +339,9 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
       floor('floor by the foot of the stair', 3.6, -4.5),
     ],
   },
+  // In the air, 25 ticks into a dodge off the gallery, and on the floor below it.
+  'heights-fall': offTheGallery(25, 3, -2.58),
+  'heights-landed': offTheGallery(50, 0.9, -2.58),
   bay: {
     room: 'bay',
     seed: 1,

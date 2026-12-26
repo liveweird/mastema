@@ -20,7 +20,7 @@ Before commitment the attacker still turns towards where it aims, at its turning
 
 All through the attack the attacker walks no faster than the skill's share of its walking speed, and no faster than the pace it chose. It cannot run. It has no guard.
 
-**A leap.** A skill with a leap, such as the goblin's Lunge, throws the attacker forward along its facing, an equal part on each active tick. It never passes a wall, and it ends at a body that it goes straight at ([simulation](simulation.md)).
+**A leap.** A skill with a leap, such as the goblin's Lunge, throws the attacker forward along its facing, an equal part on each active tick. It never passes a wall, and it ends at a body that it goes straight at ([simulation](simulation.md)). It goes over an edge ([falls](#falls)).
 
 ## A channelled skill
 
@@ -48,6 +48,7 @@ Whirlwind and the bandage go on working after their windup. Such a skill **works
 | winding up, committed, or in the active phase | only hurts | staggers |
 | in a channel that works | staggers | staggers |
 | in recovery, or in a feint's recovery | staggers | staggers |
+| falling | only hurts, as a hit on one who is staggered | only hurts |
 
 So two committed fighters trade blows. The one who strikes into a windup stops it, the one who strikes too late takes the blow he did not stop. Death stops everything.
 
@@ -78,11 +79,22 @@ So a tap is a parry attempt and a hold is a block. A guard raised on the tick of
 
 ## Dodge
 
-A dodge costs 25 energy, paid at once. It goes 3 m in 18 ticks (a goblin 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls. It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
+A dodge costs 25 energy, paid at once. It goes 3 m in 18 ticks (a goblin 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls and goes over edges ([falls](#falls)). It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
 
 No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery. All 27 ticks are committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves.
 
 It can start when the character is free, when it guards, and in an uncommitted windup, which it drops: nothing is paid but the dodge. So a dodge is the dearer, safer way out of an attack, and a feint the cheaper one.
+
+## Falls
+
+A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit, unless its body is wider than the pit.
+
+- **Straight down.** It is `gravity × t² / 2` below where it began, at 20 m/s², and the tick on which it lands is known from the start: 3 m take 33 ticks. The dodge or the blow that carried it is over, and with a dodge its ticks without harm. What was paid stays paid.
+- **In the air** it cannot turn, walk, guard, use a skill, dodge or work with its hand. A wish to do so waits as [any does](#asking-too-early). A torch stays in the hand, and one to be let go is let go after the landing. It can be hit. A hit on it counts as one on a staggered character, so it is critical, but it does not stagger. Blows know nothing of height until slice 9 of [M4](../milestones/m4.md).
+- **Landing** is on the highest thing under the disc, or with nothing there on the lowest top of the room (`sim.bottom`). A fall of more than 1 m takes 15 health for each metre beyond, through `damage()`, by nobody: no guard, side or resistance has a say. It staggers for 24 ticks, whatever the poise, and is heard 14 m. A shallower one takes nothing, does not stagger and is as loud as a dodge.
+- **Death.** A fall can take the last health: `died` by nobody, and no stagger. One who dies in the air falls on, and lets go of its torch where it lands.
+
+The numbers are `fall` in `content/combat/rules.json`. The events are `fell` and `landed`. A fall hurts also once the fight is over.
 
 ## Feint
 
@@ -103,7 +115,7 @@ A staggered character cannot act, move or turn, and has no guard. It lasts for a
 
 A skill or a dodge that cannot start yet waits for up to 12 ticks and starts on the first tick it can. Only one waits, and a newer one takes its place. It lives in the simulation, so a brain and a replay get the same help as the player.
 
-- Being busy is what makes it wait: an attack, a feint, a dodge, a stagger, or the first 12 ticks of a guard. A dodge does not wait for an uncommitted windup.
+- Being busy is what makes it wait: an attack, a feint, a dodge, a fall, a stagger, or the first 12 ticks of a guard. A dodge does not wait for an uncommitted windup.
 - When it could start and may not, it is refused and gone. It does not wait for energy or a cooldown.
 - Older than 12 ticks, it is dropped without a word.
 - The guard does not wait like this: it is a button that is down or not.
@@ -221,7 +233,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 ## Noise
 
-A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
+A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running, and so does a [landing](#falls) from 1 m or less. A deeper one carries 14 m. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
 
 ## What the numbers keep
 

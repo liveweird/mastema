@@ -47,10 +47,24 @@ export type SimEvent =
       readonly at: Point;
     }
   | { readonly kind: 'dodged'; readonly character: number; readonly at: Point }
+  /** It began to fall. */
+  | { readonly kind: 'fell'; readonly character: number; readonly at: Point }
+  /**
+   * It came down. `damage` is the health that the fall took, and `hard` says that it was deeper than
+   * the safe depth, also for one who is dead and loses nothing.
+   */
+  | {
+      readonly kind: 'landed';
+      readonly character: number;
+      readonly damage: number;
+      readonly hard: boolean;
+      readonly at: Point;
+    }
   | {
       readonly kind: 'staggered';
       readonly character: number;
-      readonly by: number;
+      /** `null` where nobody did it, as with a landing. */
+      readonly by: number | null;
       /** For how many ticks after this one. */
       readonly ticks: number;
       readonly at: Point;

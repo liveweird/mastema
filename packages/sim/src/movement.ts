@@ -1,14 +1,17 @@
 // How a character turns and moves. It goes along a straight line, slides along what it meets and
-// stops at the others. Nobody is pushed. It goes up and down with what is under its middle and stops
-// at an edge (`footing.ts`). What combat allows of this, and when a dodge or a leap takes the place of
-// walking, it says through `steer`.
+// stops at the others. Nobody is pushed. It goes up and down with what is under its middle. A walk
+// stops at an edge, a dodge and a leap carry over it, and what is left with nothing under it falls
+// straight down (`footing.ts`, `combat/fall.ts`). What combat allows of this, and when a dodge, a leap
+// or a fall takes the place of walking, it says through `steer`.
 // docs/design/simulation.md says the same in words.
 import { cosDegrees, sinDegrees, unitOf } from './angles';
-import type { RunningCharacter } from './characters';
+import { ofCharacter, type RunningCharacter } from './characters';
+import { beginFall, heightOfFall, land } from './combat/fall';
 import { steer, type Steering } from './combat/steering';
 import type { Pace } from './commands';
-import { type Footing, footingAt } from './footing';
+import { type Footing, footingAt, landingAt } from './footing';
 import type { RunningSim, SimRules } from './sim';
+import { moreThanStep } from './sweep';
 import { TICKS_PER_SECOND } from './time';
 import { CLEARANCE, type SweepHit } from './world-query';
 
@@ -37,6 +40,10 @@ let metBody = false;
 /** Where a try of a move began, and the height that its footing gives. */
 const began = { x: 0, z: 0 };
 const footed = { y: 0 };
+/** Those that came down on this tick, by id: that was their move. */
+const down: number[] = [];
+/** A place on the way of a dodge or a leap. */
+const on = { x: 0, y: 0, z: 0 };
 /** How far off the ground each footing is. No move takes a body further off than it was. */
 const OFF: Record<Footing, number> = { ground: 0, hang: 1, drop: 2 };
 const towards = { x: 0, z: 0 };
@@ -49,10 +56,11 @@ const steering: Steering = {
   thrown: { x: 0, z: 0 },
 };
 /**
- * The order in which the kinds of move are made. Where two would take the same room, a dodge goes
- * first and a leap last, whoever is listed first: a tie goes to the defender.
+ * The order in which the kinds of move are made. Those that fall go first. Where two would take the
+ * same room, a dodge goes before a walk and a leap last, whoever is listed first: a tie goes to the
+ * defender.
  */
-const MOVES = ['dodge', 'walk', 'leap'] as const;
+const MOVES = ['fall', 'dodge', 'walk', 'leap'] as const;
 
 /**
  * The shape that is swept for a character: its body grown by the clearance. What this shape only
@@ -68,12 +76,17 @@ function sweptShape({ stats }: RunningCharacter): typeof body {
 const reach = (a: RunningCharacter, b: RunningCharacter): number =>
   a.stats.radius + b.stats.radius + CLEARANCE;
 
+/** Whether two bodies are at heights that overlap: only such stop each other. */
+const atOneHeight = (a: RunningCharacter, b: RunningCharacter): boolean =>
+  a.position.y < b.position.y + b.stats.height && b.position.y < a.position.y + a.stats.height;
+
 /** Whether a new character stands clear of the boxes and of everyone before it. */
 export function hasRoom(sim: RunningSim, character: RunningCharacter): boolean {
   const { position } = character;
   return (
     !sim.world.sweep(sweptShape(character), position, position, hit) &&
     sim.characters.slice(0, character.id).every((other) => {
+      if (!atOneHeight(character, other)) return true;
       const x = other.position.x - position.x;
       const z = other.position.z - position.z;
       return Math.sqrt(x * x + z * z) >= reach(character, other);
@@ -126,15 +139,43 @@ function meet(sim: RunningSim, character: RunningCharacter, x: number, z: number
   metBody = false;
   let stopped = sim.world.sweep(sweptShape(character), position, to, hit);
   for (const other of sim.characters) {
-    if (other === character || other.dead) continue;
+    if (other === character || other.dead || !atOneHeight(character, other)) continue;
     stopped = meetBody(character, other, x, z, stopped);
   }
   return stopped;
 }
 
 /**
+ * Looks along a straight part of the way of a dodge or a leap for the first place with nothing within
+ * a step under the body, from which it has a way down. It puts the body there and gives the height
+ * that it falls to, or else `null`. It looks every centimetre: at the ends of the ticks alone, one
+ * could pass over a pit that is a little wider than its body.
+ */
+function overTheEdge(
+  sim: RunningSim,
+  { position, stats }: RunningCharacter,
+  dx: number,
+  dz: number,
+): number | null {
+  const places = Math.ceil(Math.sqrt(dx * dx + dz * dz) / CLEARANCE);
+  for (let place = 1; place <= places; place += 1) {
+    on.x = position.x + (dx * place) / places;
+    on.y = position.y;
+    on.z = position.z + (dz * place) / places;
+    if (footingAt(sim.world, stats.radius, on, on.y, footed) !== 'drop') continue;
+    const onto = landingAt(sim.world, stats.radius, on, sim.bottom);
+    if (!moreThanStep(on.y, onto)) continue;
+    position.x = on.x;
+    position.z = on.z;
+    return onto;
+  }
+  return null;
+}
+
+/**
  * Moves the character by up to `dx`, `dz`, sliding along whatever is in the way. `thrown`: by a
- * dodge or a leap, which does not slide round a body that it goes straight at.
+ * dodge or a leap, which does not slide round a body that it goes straight at, and which ends where
+ * a fall begins: then it gives the height that the body falls to, and else `null`.
  */
 function slide(
   sim: RunningSim,
@@ -142,7 +183,7 @@ function slide(
   dx: number,
   dz: number,
   thrown: boolean,
-): void {
+): number | null {
   const { position } = character;
   // The part of the move still to make.
   let x = dx;
@@ -150,31 +191,37 @@ function slide(
   for (let sweeps = 0; sweeps < SWEEPS; sweeps += 1) {
     const stopped = meet(sim, character, x, z);
     const share = stopped ? hit.fraction : 1;
+    if (thrown) {
+      const onto = overTheEdge(sim, character, x * share, z * share);
+      if (onto !== null) return onto;
+    }
     position.x += x * share;
     position.z += z * share;
-    if (!stopped) return;
+    if (!stopped) return null;
     x *= 1 - share;
     z *= 1 - share;
     // What goes into the surface is lost. A sweep only stops a move that goes into what it met.
     const into = x * hit.normalX + z * hit.normalZ;
-    if (thrown && metBody && -into >= HEAD_ON * Math.sqrt(x * x + z * z)) return;
+    if (thrown && metBody && -into >= HEAD_ON * Math.sqrt(x * x + z * z)) return null;
     x -= into * hit.normalX;
     z -= into * hit.normalZ;
     // A slide never turns back on the move, or a body in a corner would shake from side to side.
-    if (x * dx + z * dz <= 0) return;
+    if (x * dx + z * dz <= 0) return null;
   }
+  return null;
 }
 
 /** What came of a try to move: it was `made`, or an `edge` or the want of `room` forbade it. */
 type Try = 'made' | 'edge' | 'room';
 
 /**
- * Slides the character by up to `dx`, `dz` and then puts it on what is under its middle there. A move
- * that would take it off its ground over a drop is not made, nor one to a height at which it has no
- * room: it stays where it was.
+ * Slides the character by up to `dx`, `dz` and then puts it on what is under its middle there. A walk
+ * that would take it off its ground over a drop is not made, nor any move to a height at which it has
+ * no room: it stays where it was. A dodge or a leap carries over an edge, and may begin a fall.
  */
 function tryMove(
   sim: RunningSim,
+  rules: SimRules,
   character: RunningCharacter,
   dx: number,
   dz: number,
@@ -182,22 +229,31 @@ function tryMove(
 ): Try {
   const { position, stats } = character;
   const { x, y, z } = position;
-  slide(sim, character, dx, dz, thrown);
+  const onto = slide(sim, character, dx, dz, thrown);
+  if (onto !== null) {
+    beginFall(sim, character, rules, onto);
+    return 'made';
+  }
   if (position.x === x && position.z === z) return 'made';
 
   const footing = footingAt(sim.world, stats.radius, position, y, footed);
-  let refused: Try | null = null;
-  if (footing !== 'ground') {
+  let refused: Try;
+  if (footing === 'ground') {
+    if (footed.y === y) return 'made';
+    position.y = footed.y;
+    // At another height other boxes are in the way, and no body may end a move in one.
+    if (!sim.world.sweep(sweptShape(character), position, position, hit)) return 'made';
+    refused = 'room';
+  } else {
+    // A dodge and a leap carry over a rim. Over a drop they come here only where there is nothing to
+    // fall to, and then the edge stops them: no body leaves the world.
+    if (thrown && footing === 'hang') return 'made';
     began.x = x;
     began.z = z;
     // One who already hangs, or is over nothing at all, may go on as far from the ground as that.
-    if (OFF[footing] > OFF[footingAt(sim.world, stats.radius, began, y, footed)]) refused = 'edge';
-  } else if (footed.y !== y) {
-    position.y = footed.y;
-    // At another height other boxes are in the way, and no body may end a move in one.
-    if (sim.world.sweep(sweptShape(character), position, position, hit)) refused = 'room';
+    if (OFF[footing] <= OFF[footingAt(sim.world, stats.radius, began, y, footed)]) return 'made';
+    refused = 'edge';
   }
-  if (refused === null) return 'made';
   position.x = x;
   position.y = y;
   position.z = z;
@@ -210,17 +266,18 @@ function tryMove(
  */
 function stride(
   sim: RunningSim,
+  rules: SimRules,
   character: RunningCharacter,
   dx: number,
   dz: number,
   thrown: boolean,
 ): void {
-  if (tryMove(sim, character, dx, dz, thrown) !== 'edge') return;
+  if (tryMove(sim, rules, character, dx, dz, thrown) !== 'edge') return;
   // A move straight along x or z has no other part.
   if (dx === 0 || dz === 0) return;
   const xFirst = Math.abs(dx) >= Math.abs(dz);
-  if (tryMove(sim, character, xFirst ? dx : 0, xFirst ? 0 : dz, thrown) === 'made') return;
-  tryMove(sim, character, xFirst ? 0 : dx, xFirst ? dz : 0, thrown);
+  if (tryMove(sim, rules, character, xFirst ? dx : 0, xFirst ? 0 : dz, thrown) === 'made') return;
+  tryMove(sim, rules, character, xFirst ? 0 : dx, xFirst ? dz : 0, thrown);
 }
 
 /** Turns the character towards where it is steered, by no more than its turning speed allows. */
@@ -266,7 +323,7 @@ function walk(
     const speed = Math.min(stats.speed[pace], most);
     const length = speed / TICKS_PER_SECOND;
     const { x, z } = position;
-    stride(sim, character, intent.move.x * length, intent.move.z * length, false);
+    stride(sim, rules, character, intent.move.x * length, intent.move.z * length, false);
     // One who is held where it stands makes no noise of walking.
     if (Math.abs(position.x - x) > STILL || Math.abs(position.z - z) > STILL) {
       reachOfNoise = rules.senses.noise[NOISE[pace]];
@@ -285,9 +342,17 @@ function hurl(
   rules: SimRules,
   { by, thrown }: Steering,
 ): void {
-  stride(sim, character, thrown.x, thrown.z, true);
+  stride(sim, rules, character, thrown.x, thrown.z, true);
   const loud = rules.senses.noise[by === 'dodge' ? 'running' : 'standing'];
   character.noise = Math.max(character.noise, loud);
+}
+
+/** One tick of a fall, straight down. On its last the body lands. */
+function plunge(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
+  character.position.y = heightOfFall(sim, character, rules);
+  if (sim.tick < ofCharacter(sim.combat, character.id).until) return;
+  land(sim, character, rules);
+  down.push(character.id);
 }
 
 /**
@@ -303,12 +368,15 @@ export function stepMovement(sim: RunningSim): void {
     steer(sim, rules, character, steering);
     turn(character, steering);
   }
+  down.length = 0;
   for (const by of MOVES) {
     for (const character of sim.characters) {
-      if (character.dead) continue;
+      // The dead do not move, but one who dies in the air falls on.
+      if ((character.dead && by !== 'fall') || down.includes(character.id)) continue;
       steer(sim, rules, character, steering);
       if (steering.by !== by) continue;
-      if (by === 'walk') walk(sim, character, rules, steering);
+      if (by === 'fall') plunge(sim, rules, character);
+      else if (by === 'walk') walk(sim, character, rules, steering);
       else hurl(sim, character, rules, steering);
     }
   }

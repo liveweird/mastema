@@ -36,6 +36,7 @@ const TOLD_APART: readonly SoundName[] = [
   'shout',
   'roar',
   'shriek',
+  'landing',
 ];
 /** As far apart as two numbers have to be to count as different, one as a share of the other. */
 const CLEARLY = 1.3;

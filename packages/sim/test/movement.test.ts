@@ -442,24 +442,25 @@ describe('a character at an edge', () => {
     expect(noise(sim)).toBe(0);
   });
 
-  it('dodges no further than it, as it walks no further', () => {
+  // With nothing below it there is nowhere to fall to (`fall.test.ts` has the ledges that there are).
+  it('dodges no further than its disc is held where there is nothing to fall to', () => {
     const sim = simOf([spawn(WARRIOR, 0, 0)], ledge);
 
     run(sim, 30, move(1, 0), dodge(0));
 
-    expect(place(sim).x).toBeGreaterThan(2 - 0.17);
-    expect(place(sim).x).toBeLessThanOrEqual(2 + 1e-9);
+    expect(place(sim).x).toBeGreaterThan(2);
+    expect(place(sim).x).toBeLessThanOrEqual(2 + WARRIOR.radius + CLEARANCE + 1e-9);
     expect(height(sim)).toBe(0);
   });
 
-  it('leaps no further than it', () => {
+  it('leaps no further than its disc is held where there is nothing to fall to', () => {
     const sim = fight([placed({ stats: GOBLIN })], new FakeWorld([slab(-10, 1, -10, 10, 0)]));
 
     run(sim, 78, use(0, LUNGE));
 
     // A sixth of 2 m on each of the ticks of the leap.
     expect(place(sim).x).toBeGreaterThan(1 - 2 / 6);
-    expect(place(sim).x).toBeLessThanOrEqual(1 + 1e-9);
+    expect(place(sim).x).toBeLessThanOrEqual(1 + GOBLIN.radius + CLEARANCE + 1e-9);
     expect(height(sim)).toBe(0);
   });
 
@@ -579,7 +580,7 @@ function somewhere(rng: Rng, world: IWorldQuery, character: Character): Sim | nu
 }
 
 /**
- * Walks and dodges about at random on random boxes, and shows each tick. Returns how often the body
+ * Walks, and with `dodges` also dodges, about at random on random boxes, and shows each tick. Returns how often the body
  * was told to go where it did not get, for a box or an edge.
  */
 function wander(
@@ -587,6 +588,7 @@ function wander(
   boxes: (rng: Rng) => Box[],
   ticks: number,
   check: (world: IWorldQuery, sim: Sim) => void,
+  dodges = true,
 ): { held: number; climbed: number } {
   let held = 0;
   let climbed = 0;
@@ -601,7 +603,7 @@ function wander(
       const asked: Command[] = [];
       if (tick % 20 === 0) {
         asked.push(move(rng.next() - 0.5, rng.next() - 0.5, 'run'));
-        if (rng.next() < 0.3) asked.push(dodge(0));
+        if (dodges && rng.next() < 0.3) asked.push(dodge(0));
       }
       step(sim, asked);
       walked += 1;
@@ -615,15 +617,22 @@ function wander(
 
 describe('over random walks', () => {
   it('a walk never ends with the middle over a drop', () => {
-    const met = wander(createRng(911), terraces, 100_000, (world, sim) => {
-      const [character] = sim.characters;
-      if (!character) return;
-      const under = world.ground(0, character.position);
-      // `expect` is slow, and there are very many of these.
-      if (character.position.y - under > STEP + 1e-8) {
-        expect.fail(JSON.stringify({ at: character.position, under }));
-      }
-    });
+    const met = wander(
+      createRng(911),
+      terraces,
+      100_000,
+      (world, sim) => {
+        const [character] = sim.characters;
+        if (!character) return;
+        const under = world.ground(0, character.position);
+        // `expect` is slow, and there are very many of these.
+        if (character.position.y - under > STEP + 1e-8) {
+          expect.fail(JSON.stringify({ at: character.position, under }));
+        }
+        // A dodge does, and may hang on a rim: see `fall.test.ts`.
+      },
+      false,
+    );
 
     expect(met.held).toBeGreaterThan(5000);
     expect(met.climbed).toBeGreaterThan(1000);
