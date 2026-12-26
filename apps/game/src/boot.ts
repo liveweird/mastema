@@ -1,4 +1,4 @@
-import type { Feel, Room, RoomBox } from '@mastema/contracts';
+import type { Feel, Room, RoomArea, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
 import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from './content';
@@ -26,6 +26,7 @@ import { type CameraRig, createCameraRig, followWithRig } from './render/camera-
 import { buildCharacters } from './render/characters';
 import { Hands } from './render/characters/torch';
 import { createGpu } from './render/device';
+import { createCut, type Thing } from './render/cut';
 import { createFrame, setUpLighting } from './render/frame';
 import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
@@ -33,7 +34,7 @@ import { isPlaced, type Placing } from './render/markings/placing';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
-import { attachWallFade, createWallFade, type Fadeable } from './render/wall-fade';
+import { attachWallFade, createWallFade } from './render/wall-fade';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
@@ -107,22 +108,29 @@ function createCameraDraw(
 }
 
 /**
- * Fades what hides the player or whom he sees, while `isOn` says so. Not when the picture is for
- * measuring: a faded thing is drawn with a twin of its material, which keeps the grain.
+ * Fades what hides the player or whom he sees, and leaves out what is in the way of his room, each
+ * while its switch is on. Not when the picture is for measuring: a thing drawn in part is drawn with
+ * a twin of its material, which keeps the grain.
  */
 function createRoomFade(
   app: pc.AppBase,
   { calibration }: Options,
-  walls: readonly Fadeable[],
+  { things, areas }: { readonly things: readonly Thing[]; readonly areas: readonly RoomArea[] },
   numbers: Feel['view'],
   duel: Duel,
   view: PlayerView,
   player: Player | undefined,
-  isOn: () => boolean,
+  isOn: (name: Switch) => boolean,
 ): (part: number) => void {
   if (!player || calibration) return () => undefined;
-  const fade = createWallFade(walls, numbers.wallFade, isOn);
-  attachWallFade(fade, { duel, view, rig: player.rig, player: player.id });
+  const fade = createWallFade(
+    things,
+    numbers.wallFade,
+    () => isOn('fade'),
+    () => isOn('cut'),
+  );
+  const cut = createCut(things, areas, numbers);
+  attachWallFade(fade, { duel, view, rig: player.rig, player: player.id, cut });
   // Or the first wall to fade would stall the game, as the first enemy to come into sight would.
   app.once('postrender', fade.warm());
   return fade.draw;
@@ -281,21 +289,21 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   const { shadows } = atmosphere;
   const hands = new Hands();
-  const { followLights, walls, doors } = await buildRoom(app, room, duel, {
+  const { followLights, things, doors } = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,
     door: entry(FEEL, 'standard').door,
   });
-  const fadeWalls = createRoomFade(
+  const fadeRoom = createRoomFade(
     app,
     options,
-    walls,
+    { things, areas: room.areas },
     entry(FEEL, 'standard').view,
     duel,
     limited,
     player,
-    () => switches.isOn('fade'),
+    switches.isOn,
   );
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
@@ -368,14 +376,16 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
   const draw = (part: number): void => {
     characters.draw(part);
+    // Before the lights: what is cut of them has no flame.
+    fadeRoom(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);
     followAttacks(part);
     arrows.draw(part);
     sight.draw(part);
-    fadeWalls(part);
     followCamera(part);
+    frame.fogBase(view.target.y);
     // By where the camera now stands.
     followHead(part);
     feel.draw(part);

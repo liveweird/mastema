@@ -67,6 +67,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Very good physics** and a realistic feel.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 - [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
+- [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
+- [new] **A door stays whole in a faded wall** and stands there as a dark slab.
 
 ## Engineering
 

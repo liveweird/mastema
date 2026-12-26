@@ -21,7 +21,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Physics:** Jolt, a WebAssembly engine (`docs/adr/0004-physics-engine.md`), for line of sight and, later, breakable props. The simulation's own sweep moves the characters. Combat timing and damage never depend on Jolt.
 - **Assets:** glTF in Git LFS. KayKit (adventurers with their clips) and Poly Haven textures are CC0, as every source must be. Record each source in `assets/LICENSES.md`.
 - **Containers:** Node and Playwright run only in containers, as Blender would if we came to need it, driven by `make dev|build|test|check`. Nothing is installed on the Mac; the game runs in the browser you already have.
-- **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images, with the browser tests shared out over three machines.
+- **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images, with the browser tests shared out over four machines.
 - **Saves** live in browser storage, with export and import to a file, because clearing browser data deletes them.
 
 ## Architecture

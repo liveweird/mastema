@@ -1,0 +1,43 @@
+# 12. What is in the way of the player's room is not drawn
+
+Date: 2026-12-26. Status: **accepted** with [the plan of rooms over rooms](../milestones/m4-rooms.md) (slice 19a). Built.
+
+## Context
+
+The camera looks down towards -x and -z. So a full wall of a neighbour towards +x or +z stands as a black slab before a room, and a floor that lies over another hides it. The wall fade does not help: it asks only whether something hides a person. Rooms may not lie over rooms until the picture can show what is under one.
+
+## Decision
+
+**What is drawn goes by the player's area and feet alone.** The simulation, the light level, the shadows and every rule are the same with the cut on and off.
+
+1. **A thing** is what is drawn as one and fades as one: a stone box, a piece, a door, and what is at a light that stays where it is. When the room is built each learns its boxes (or the box about what is drawn of it), its **floor** and its **area** (`render/cut.ts`).
+2. **The floor of a thing** is the highest top of a solid box under its middle, at most 0.4 m above its lowest point. A slab of a storey is 0.4 m thick, so that its top is its own floor. A thing with nothing there stands on its lowest point.
+3. **Above him** is a floor `view.cut.above` (2.3 m) or more over his feet. **In the way** is what hides the inside of his area, `view.cut.inset` (1 m) in from its border, by the slopes of the camera (`hiddenPerMetre`, `render/camera.ts`): 0.83 m of floor towards -x and 1.05 m towards -z for each metre of height.
+4. **The rules**, of which the lowest share wins:
+
+| A thing | Is drawn at |
+|---|---|
+| Of another area that stands above him and is in the way as a whole | Nothing |
+| Of another area, not above him, no door, whose own box is in the way | The share of a faded wall (`view.wallFade.opacity`) |
+| Of his own area, above him, while some such thing of his area lies over his place | Nothing |
+
+5. **It is the wall fade at another share** (`render/wall-fade.ts`): dithered, over the same time, by ticks, and there at once with the first tick of a fight. It is never `visible`, so a box casts its shadow as before. The flame, embers and dust of what stands at a light give the share of their light that is drawn of it: none at nothing. Its light burns on.
+6. **What hides somebody fades as before.** A door fades only for that: it stays whole in a faded wall.
+7. **The fog thins from the height of what the camera looks at** (`render/frame.ts`), so that a higher storey is as hazy as the lowest.
+8. `off=cut` draws everything, and so does `calibration=1`.
+
+## Options that were not taken
+
+- **Hide what is cut** (`visible`, or leave it out of the camera's layer). A box of stone casts by what is drawn of it, so the light would no longer agree with the light level.
+- **Cut everything higher than his floor.** A higher room away from the camera hides nothing, and it shows where a stair leads.
+- **A clip plane in the shaders.** It would cut through every material and the shadow pass, and each shader of the engine that we replace already stops the game after an upgrade.
+
+## Consequences
+
+- A whole thing goes at once, so a long wall fades from end to end.
+- The border between two areas is a line: a step over it changes whose room he is in. The fade smooths it. Nothing keeps a player who stands on it from going to and fro.
+- A torch that a hand can carry is no thing: its place is not known when the room is built.
+- On a cut floor, what is no thing of the room stays drawn: characters, arrows, dropped torches with their flames, and markings.
+- What stands at a light has its floor from the boxes, so a flame on a tall brazier may count as higher than the bowl under it.
+- Characters are drawn as the player's view says. So one on a cut floor stands in the air, and an arrow or a dropped torch lies in it.
+- The aim stays on the plane at his feet.

@@ -43,6 +43,24 @@ const holds = ({ centre, size }: RoomArea, { x, y, z }: Point): boolean =>
   z <= centre.z + size.z / 2;
 
 /**
+ * Which of these areas a point is in: the place of the first of the list that holds it, its border
+ * counted, or -1. It reads the list for as long as it lives, and a question allocates nothing.
+ */
+export function createAreaAt(areas: readonly RoomArea[]): (point: Point) => number {
+  const near = createNear(areas);
+  return (point) => {
+    const found = near.find(point, point, 0);
+    let first = -1;
+    for (let k = 0; k < found; k += 1) {
+      const place = near.found[k] ?? 0;
+      const area = areas[place];
+      if ((first < 0 || place < first) && area && holds(area, point)) first = place;
+    }
+    return first;
+  };
+}
+
+/**
  * The ways of sound of these areas and doorways, with every door open until `work` is asked. It
  * reads both lists for as long as it lives. All that it needs is made here, once.
  */
@@ -52,7 +70,7 @@ export function createSound(
   muffles: number,
 ): Sound {
   const count = doorways.length;
-  const near = createNear(areas);
+  const areaAt = createAreaAt(areas);
   /** By area: the places of the doorways that join it. */
   const joining: number[][] = areas.map(() => []);
   for (const [place, { between }] of doorways.entries()) {
@@ -96,18 +114,6 @@ export function createSound(
         }
       }
     }
-  };
-
-  /** The first area of the list that holds a point, or -1. */
-  const areaAt = (point: Point): number => {
-    const found = near.find(point, point, 0);
-    let first = -1;
-    for (let k = 0; k < found; k += 1) {
-      const place = near.found[k] ?? 0;
-      const area = areas[place];
-      if ((first < 0 || place < first) && area && holds(area, point)) first = place;
-    }
-    return first;
   };
 
   /** The shortest way from a point in one area to a point in another, through the doorways. */

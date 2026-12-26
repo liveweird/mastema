@@ -197,6 +197,11 @@ export interface Frame {
   readonly wounded: (hurt: boolean) => void;
   /** While it does: how far from the camera he stands, in metres. It allocates nothing. */
   readonly focus: (depth: number) => void;
+  /**
+   * The height from which the fog thins upwards, in metres: that of what the camera looks at, so
+   * that a higher storey is as hazy as the lowest. It allocates nothing.
+   */
+  readonly fogBase: (height: number) => void;
 }
 
 /** Makes the frame that the camera draws. `wound` is what a head wound adds to it. */
@@ -277,6 +282,12 @@ export function createFrame(
       dof.focusRange = wound.sharp;
       dof.blurRadius = wound.blur;
       dof.update();
+    },
+    // The effect alone, as for the focus. While it is off, `frame.update` hands the height on.
+    fogBase: (height) => {
+      if (fog.heightBase === height) return;
+      fog.heightBase = height;
+      if (fog.enabled) fog.update();
     },
   };
 }

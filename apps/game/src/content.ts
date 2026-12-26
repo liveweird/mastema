@@ -121,6 +121,7 @@ import wallLowC from '@mastema/content/pieces/wall-low-c.json';
 import wallRuin from '@mastema/content/pieces/wall-ruin.json';
 import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
+import cutRoom from '@mastema/content/rooms/cut.json';
 import doorsRoom from '@mastema/content/rooms/doors.json';
 import duel from '@mastema/content/rooms/duel.json';
 import fade from '@mastema/content/rooms/fade.json';
@@ -344,6 +345,7 @@ export const ROOMS = byId([
   lightKinds as Room,
   doorsRoom as Room,
   storey as Room,
+  cutRoom as Room,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

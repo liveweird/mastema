@@ -1,12 +1,14 @@
-import type { Material, Piece, RoomPiece } from '@mastema/contracts';
+import type { Material, Piece, RoomBox, RoomPiece } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import type { Assets } from '../src/assets';
 import { entry, MATERIALS, PIECES, ROOMS } from '../src/content';
 import { loadSurface } from '../src/render/materials';
-import { fadeable, fadeParts, type Part, placeAt } from '../src/scene/pieces';
+import { fadeParts, type Part, placeAt, thingsOfPieces } from '../src/scene/pieces';
 import { boxesOf } from '../src/world/pieces';
+import { addBoxes } from '../src/scene/boxes';
+import { headlessApp } from './headless';
 
 describe('the place of a drawn piece', () => {
   /** One box, off the middle along both axes, so that a wrong turn would show. */
@@ -66,25 +68,64 @@ describe('a piece that fades', () => {
   });
 });
 
-describe('what of a room may fade', () => {
-  it('is the pieces that content says so of, each with its boxes where it stands', () => {
-    const at = (piece: string, x: number): RoomPiece => ({
-      piece,
-      position: { x, y: 0, z: 0 },
-      turn: 0,
-    });
-    const room = entry(ROOMS, 'torch-room');
-    const drawn = [at('pier-a', 3), at('sarcophagus-a', 6)].map((standing) => ({
-      standing,
-      setOpacity: () => undefined,
-    }));
+describe('the pieces of a room as things', () => {
+  /** A piece as it stands, with a mesh of 1 by 0.2 by 1 m under its place. */
+  const drawn = (piece: string, x: number) => {
+    const standing: RoomPiece = { piece, position: { x, y: 0, z: 0 }, turn: 0 };
+    const place = new pc.Entity();
+    place.setLocalPosition(x, 0, 0);
+    const body = new pc.Entity();
+    body.addComponent('render', { type: 'box' });
+    body.setLocalScale(1, 0.2, 1);
+    place.addChild(body);
+    return { standing, place, setOpacity: () => undefined };
+  };
+  const room = entry(ROOMS, 'torch-room');
 
-    const [pier, ...others] = fadeable(room, drawn);
+  it('may fade where content says so, each with its boxes where it stands', () => {
+    headlessApp();
+    const all = [drawn('pier-a', 3), drawn('sarcophagus-a', 6)];
+
+    const [pier, tomb, ...others] = thingsOfPieces(room, all);
 
     expect(others).toEqual([]);
-    expect(pier?.setOpacity).toBe(drawn[0]?.setOpacity);
+    expect([pier?.mayHide, tomb?.mayHide]).toEqual([true, false]);
+    expect(pier?.setOpacity).toBe(all[0]?.setOpacity);
     expect(pier?.boxes).toHaveLength(entry(PIECES, 'pier-a').boxes.length);
     expect(pier?.boxes[0]?.centre.x).toBe(3);
+  });
+
+  it('has for one without boxes the box about what is drawn of it', () => {
+    headlessApp();
+
+    const [bones] = thingsOfPieces(room, [drawn('bones', 6)]);
+
+    expect(bones?.boxes).toEqual([
+      {
+        centre: { x: 6, y: expect.closeTo(0, 6) as number, z: 0 },
+        size: { x: 1, y: expect.closeTo(0.2, 6) as number, z: 1 },
+      },
+    ]);
+  });
+});
+
+describe('the stone boxes of a room as things', () => {
+  it('may fade for hiding somebody when they are walls, and a floor may not', () => {
+    const box = (stone: RoomBox['stone']): RoomBox => ({
+      stone,
+      centre: { x: 0, y: 0, z: 0 },
+      size: { x: 1, y: 1, z: 1 },
+    });
+
+    const [floor, wall, ...others] = addBoxes(
+      headlessApp(),
+      [box('floor'), box('wall'), box('none')],
+      () => new pc.StandardMaterial(),
+    );
+
+    expect([floor?.mayHide, wall?.mayHide]).toEqual([false, true]);
+    // What is not drawn is no thing.
+    expect(others).toEqual([]);
   });
 });
 

@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   # Together these are `make check`. The browser tests draw without a GPU and take the longest, so
-  # they are shared out over three machines. The thousand dungeons keep every core of one busy.
+  # they are shared out over four machines. The thousand dungeons keep every core of one busy.
   check:
     name: ${{ matrix.name }}
     strategy:
@@ -22,11 +22,13 @@ jobs:
           - name: dungeons
             run: make check-dungeons
           - name: browser-1
-            run: make e2e ARGS=--shard=1/3
+            run: make e2e ARGS=--shard=1/4
           - name: browser-2
-            run: make e2e ARGS=--shard=2/3
+            run: make e2e ARGS=--shard=2/4
           - name: browser-3
-            run: make e2e ARGS=--shard=3/3
+            run: make e2e ARGS=--shard=3/4
+          - name: browser-4
+            run: make e2e ARGS=--shard=4/4
     # The same architecture as the containers on the Mac.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15

@@ -44,7 +44,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
   const boxes = boxesOf(room, PIECES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
   const hands = new Hands();
-  const follow = buildLights(app, room, boxes, duel, {
+  const { follow, looks } = buildLights(app, room, boxes, duel, {
     shadows,
     hands,
     isOn: (name) => !off.includes(name),
@@ -60,6 +60,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
     hands,
     duel,
     follow,
+    looks,
     strengths,
     casting: (): number[] => strengths().flatMap((strength, i) => (strength > 0 ? [i] : [])),
   };
@@ -340,5 +341,102 @@ describe('the lights of a room', () => {
     follow(1);
     expect(shown('flames')).toBe(one);
     expect(shown('specks')).toBe(embers);
+  });
+
+  it('are things that can be drawn in part, but for what a hand can carry', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const { looks } = draw([own, ...row(1)]);
+
+    const [stand, ...others] = looks;
+
+    expect(others).toEqual([]);
+    expect(stand?.mayHide).toBe(false);
+    // From the foot of its stand, on the floor, to the tip of its flame.
+    const [box] = stand?.boxes ?? [];
+    expect((box?.centre.y ?? NaN) - (box?.size.y ?? NaN) / 2).toBeCloseTo(0, 6);
+    expect((box?.centre.y ?? NaN) + (box?.size.y ?? NaN) / 2).toBeGreaterThan(1.9);
+  });
+
+  it('show neither flame nor ember over one that is drawn at nothing, and shine on', () => {
+    const { app, follow, looks } = draw(row(2), []);
+    const shown = (name: string): number => {
+      const instance = (app.root.findByName(name) as pc.Entity).render?.meshInstances[0];
+      return instance?.visible ? instance.instancingCount : 0;
+    };
+    follow(1);
+    const [flames, embers] = [shown('flames'), shown('specks')];
+    const lit = (): boolean[] => app.root.findComponents('light').map(({ enabled }) => enabled);
+    const before = lit();
+
+    looks[1]?.setOpacity(0.5);
+    follow(1);
+    expect(shown('flames')).toBe(flames);
+
+    looks[1]?.setOpacity(0);
+    follow(1);
+    expect(shown('flames')).toBe(flames / 2);
+    expect(shown('specks')).toBeLessThan(embers);
+    expect(lit()).toEqual(before);
+
+    looks[1]?.setOpacity(1);
+    follow(1);
+    expect(shown('flames')).toBe(flames);
+  });
+
+  it('show a flame and embers as faint as what they burn on', () => {
+    const { app, follow, looks } = draw(row(1), []);
+    /** The numbers of each card of a kind. */
+    const cards = (name: string): number[][] => {
+      const instance = (app.root.findByName(name) as pc.Entity).render?.meshInstances[0];
+      const numbers = instance?.instancingData?.vertexBuffer?.lock();
+      if (!instance || !(numbers instanceof Float32Array)) throw new Error(`There are no ${name}`);
+      return Array.from({ length: instance.instancingCount }, (_, card) => [
+        ...numbers.slice(card * NUMBERS, (card + 1) * NUMBERS),
+      ]);
+    };
+    /** How much light each gives: a flame by its glow, a speck by its colour. */
+    const given = (): number[] => [
+      ...cards('flames').map((card) => card[7] ?? 0),
+      ...cards('specks').flatMap((card) => card.slice(4, 7)),
+    ];
+    follow(1);
+    const whole = given();
+    expect(cards('specks')).not.toEqual([]);
+
+    looks[0]?.setOpacity(0.25);
+    follow(1);
+
+    const faint = given();
+    expect(faint).toHaveLength(whole.length);
+    faint.forEach((light, i) => {
+      expect(light).toBeCloseTo((whole[i] ?? NaN) / 4, 5);
+    });
+  });
+
+  it('stay drawn in part while their light burns and once it is out', () => {
+    const { app, duel, follow, looks } = draw(row(1));
+    const renders = app.root.findComponent('light')?.entity.findComponents('render') ?? [];
+    const meshes = renders.flatMap((render) => render.meshInstances);
+    const drawn = () =>
+      meshes.map((mesh) => ({
+        dither: (mesh.material as pc.StandardMaterial).opacityDither,
+        opacity: (mesh.getParameter('material_opacity') as { data: number } | undefined)?.data,
+      }));
+    const half = meshes.map(() => ({ dither: pc.DITHER_BAYER8, opacity: 0.5 }));
+    expect(meshes).not.toEqual([]);
+
+    looks[0]?.setOpacity(0.5);
+    follow(1);
+    expect(drawn()).toEqual(half);
+    const burning = meshes.map((mesh) => mesh.material);
+
+    const torch = duel.sim.lights[0] as { lit: boolean; brightness: number };
+    torch.lit = false;
+    torch.brightness = 0;
+    follow(1);
+
+    expect(drawn()).toEqual(half);
+    // Something of it wears what is left of it now.
+    expect(meshes.filter((mesh, i) => mesh.material !== burning[i])).not.toEqual([]);
   });
 });

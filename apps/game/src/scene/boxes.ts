@@ -1,31 +1,32 @@
 import type { RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
-import { stoneMaterial } from '../render/stone';
+import { dithered } from '../render/materials';
 import type { Fadeable } from '../render/wall-fade';
 import { fadeParts } from './pieces';
 
 /** How much wall or floor one copy of the stone texture covers. */
 const METRES_PER_TEXTURE = 2.5;
 
-/** A material that leaves out dots of the box, so that nothing has to be sorted. */
-function dithered(whole: pc.StandardMaterial): pc.StandardMaterial {
-  const material = whole.clone();
-  material.opacityDither = pc.DITHER_BAYER8;
-  material.update();
-  return material;
-}
+/** Makes a material of stone of a tint, with the grain of a seed (`render/stone.ts`). */
+type Stone = (
+  device: pc.GraphicsDevice,
+  tint: readonly [number, number, number],
+  seed: number,
+) => pc.StandardMaterial;
 
 /**
- * Draws the boxes of a room that are drawn as stone. Gives its walls, which may fade. A faded one
- * keeps its whole shadow, for the dither is not asked of the shadow.
+ * Draws the boxes of a room that are drawn as stone, which `stone` makes: it needs a canvas, which
+ * a test has not. Gives each as a thing that can be drawn in part:
+ * a wall may fade for hiding somebody, and a floor only be cut. A faded one keeps its whole shadow,
+ * for the dither is not asked of the shadow.
  */
-export function addBoxes(app: pc.AppBase, boxes: readonly RoomBox[]): Fadeable[] {
+export function addBoxes(app: pc.AppBase, boxes: readonly RoomBox[], stone: Stone): Fadeable[] {
   const stones = {
-    floor: stoneMaterial(app.graphicsDevice, [0.82, 0.8, 0.78], 11),
-    wall: stoneMaterial(app.graphicsDevice, [0.74, 0.72, 0.74], 23),
+    floor: stone(app.graphicsDevice, [0.82, 0.8, 0.78], 11),
+    wall: stone(app.graphicsDevice, [0.74, 0.72, 0.74], 23),
   };
-  const walls: Fadeable[] = [];
+  const drawn: Fadeable[] = [];
   for (const box of boxes) {
     if (box.stone === 'none') continue;
     const { x, y, z } = box.size;
@@ -43,16 +44,16 @@ export function addBoxes(app: pc.AppBase, boxes: readonly RoomBox[]): Fadeable[]
     entity.setLocalScale(x, y, z);
     app.root.addChild(entity);
 
-    if (box.stone !== 'wall') continue;
     const mesh = entity.render?.meshInstances[0];
     if (!mesh) throw new Error('The engine made no box');
     const parts = [{ mesh, surface: { whole: material, dithered: dithered(material) } }];
-    walls.push({
+    drawn.push({
       boxes: [box],
+      mayHide: box.stone === 'wall',
       setOpacity: (share) => {
         fadeParts(parts, share);
       },
     });
   }
-  return walls;
+  return drawn;
 }

@@ -338,6 +338,35 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
   },
 };
 
+/** Where the Warrior starts in the room of the cut, in its hall. */
+const CUT_START = [-4.5, -2] as const;
+/** From there to under the gallery of the hall. */
+const UNDER_THE_GALLERY = way(CUT_START, [['walk', -10.4, -3]], [-12, -3]);
+
+/** What the camera leaves out (slice 19a of docs/milestones/m4-rooms.md, ADR 0012). */
+const CUT: Readonly<Record<string, Shot>> = {
+  // From the hall: its gallery is whole, and what is across the wall towards the camera is not.
+  'cut-hall': {
+    room: 'cut',
+    seed: 1,
+    script: [],
+    tick: 30,
+    places: [
+      { name: 'the Warrior', x: -4.5, y: 1, z: -2 },
+      at('the gallery of the hall', -10, 3, -1),
+      at('the floor past the wall', 2, 0, -2),
+    ],
+  },
+  // Under the gallery: it is cut, and its walls and its torch with it.
+  'cut-under': {
+    room: 'cut',
+    seed: 1,
+    script: UNDER_THE_GALLERY.script,
+    tick: UNDER_THE_GALLERY.there + 30,
+    places: [{ name: 'the Warrior', x: -10.4, y: 1, z: -3 }, floor('floor beside him', -7, -2)],
+  },
+};
+
 /** A shot of the room of the doors, where the Warrior starts with the door in his hand. */
 const atTheDoor = (script: Shot['script'], tick: number): Shot => ({
   room: 'doors',
@@ -366,6 +395,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
       floor('floor beside the loculus', -2, -3),
     ],
   },
+  ...CUT,
   'duel-start': DUEL_START,
   'duel-dark-end': {
     room: 'duel',

@@ -1,7 +1,8 @@
-// What of a room fades because it hides somebody from the camera. Who is seen is asked of the
-// player's view: a wall that faded for an enemy he does not see would show where that one is. The
-// boxes that stop light are not touched, so no light comes through (docs/design/look.md). No engine
-// here, so that tests run it in Node.
+// What of a room fades because it hides somebody from the camera, and how all of it goes to the
+// share that is drawn of it, for that and for the cut (cut.ts). Who is seen is asked of the player's
+// view: a wall that faded for an enemy he does not see would show where that one is. The boxes that
+// stop light are not touched, so no light comes through (docs/design/look.md). No engine here, so
+// that tests run it in Node.
 import type { Feel } from '@mastema/contracts';
 import { type Box, type Point, secondsToTicks } from '@mastema/sim';
 
@@ -12,6 +13,8 @@ import type { PlayerView } from './view';
 /** A thing of a room that can be drawn in part. */
 export interface Fadeable {
   readonly boxes: readonly Box[];
+  /** `false` for what never fades for hiding somebody, such as a floor. It can still be cut. */
+  readonly mayHide?: boolean;
   /** Draws so much of it, from 0 (nothing) to 1 (all). */
   readonly setOpacity: (share: number) => void;
 }
@@ -68,9 +71,13 @@ export function hides({ centre, size }: Box, eye: Point, him: Someone, margin: n
 }
 
 export interface WallFade {
-  /** Moves every fade on by one tick. Of `people`, the first `count` stand for somebody. */
-  step(eye: Point, people: readonly Someone[], count: number): void;
-  /** Everything is whole again. */
+  /**
+   * Moves every fade on by one tick. Of `people`, the first `count` stand for somebody. `cut` is by
+   * thing the share that the cut wants of it: 0 for none, below 1 for what the feel leaves of a
+   * faded one, and 1, or none given, for all.
+   */
+  step(eye: Point, people: readonly Someone[], count: number, cut?: ArrayLike<number>): void;
+  /** Everything is whole again, and what the next step asks for is there at once. */
   reset(): void;
   /** Draws each thing as it is `part` of the way through the last tick. */
   readonly draw: (part: number) => void;
@@ -85,49 +92,95 @@ export interface WallFade {
 /** So near to all of a thing that the dither leaves out no dot of it. */
 const ALL_BUT = 0.999;
 
-interface Faded {
-  readonly thing: Fadeable;
-  /** How many ticks of the way to faded it is, after the last tick and after the one before. */
+/** How many ticks of a way are gone, after the last tick and after the one before it. */
+interface Way {
   now: number;
   before: number;
+}
+
+interface Faded {
+  readonly thing: Fadeable;
+  /** To faded, for hiding somebody. */
+  readonly hiding: Way;
+  /** To faded, and to nothing, for the cut. */
+  readonly faint: Way;
+  readonly gone: Way;
   /** What it was last told to draw. */
   drawn: number;
 }
 
+/** Moves a way on by a tick, to its end or back to its start. */
+function go(way: Way, on: boolean, ticks: number): void {
+  way.before = way.now;
+  way.now = on ? Math.min(ticks, way.now + 1) : Math.max(0, way.now - 1);
+}
+
+/** Puts a way at its end or at its start, with no way to go. */
+function put(way: Way, on: boolean, ticks: number): void {
+  way.now = on ? ticks : 0;
+  way.before = way.now;
+}
+
+/** Moves the two ways of the cut on by a tick, towards this share. */
+function goToCut({ faint, gone }: Faded, share: number, ticks: number): void {
+  const none = share <= 0;
+  const unseen = gone.now === ticks;
+  go(gone, none, ticks);
+  // What goes to nothing keeps to its other way: from whole it goes there evenly.
+  if (none) faint.before = faint.now;
+  // While nothing of it is drawn, the other way can be where it will come out. Walked there, it
+  // would show more of a faint thing on the way back than of the faint thing itself.
+  else if (unseen) put(faint, share < 1, ticks);
+  else go(faint, share < 1, ticks);
+}
+
 /**
  * `numbers` are read where they are used: the debug panel changes them while the game runs. While
- * `isOn` says no, everything is drawn whole.
+ * `isOn` says no, nothing is faded for hiding somebody, and while `isCutOn` says no, nothing for
+ * the cut.
  */
 export function createWallFade(
   things: readonly Fadeable[],
   numbers: Feel['view']['wallFade'],
   isOn: () => boolean = () => true,
+  isCutOn: () => boolean = () => true,
 ): WallFade {
   // Whole ticks, so that a fade ends on its tick and not a rounding error later.
   const whole = (): number => Math.max(1, secondsToTicks(numbers.duration));
-  /** How many ticks `now` and `before` count to. */
+  /** How many ticks a way counts to. */
   let ticks = whole();
   /** The most of a thing that is drawn. */
   let most = 1;
-  const all: Faded[] = things.map((thing) => ({ thing, now: 0, before: 0, drawn: 1 }));
+  const start = (): Way => ({ now: 0, before: 0 });
+  const all: Faded[] = things.map((thing) => ({
+    thing,
+    hiding: start(),
+    faint: start(),
+    gone: start(),
+    drawn: 1,
+  }));
+  const ways: readonly Way[] = all.flatMap(({ hiding, faint, gone }) => [hiding, faint, gone]);
+  /** Whether the next step begins a fight: there is nothing yet to fade from. */
+  let fresh = false;
 
   /** Counts in the ticks of a changed duration, so that each thing stays as faded as it is. */
   const recount = (): void => {
     const next = whole();
     if (next === ticks) return;
-    for (const faded of all) {
-      faded.now = Math.round((faded.now * next) / ticks);
-      faded.before = Math.round((faded.before * next) / ticks);
+    for (const way of ways) {
+      way.now = Math.round((way.now * next) / ticks);
+      way.before = Math.round((way.before * next) / ticks);
     }
     ticks = next;
   };
 
-  const hiding = (
-    { boxes }: Fadeable,
+  const hidesOne = (
+    { boxes, mayHide }: Fadeable,
     eye: Point,
     people: readonly Someone[],
     count: number,
   ): boolean => {
+    if (mayHide === false) return false;
     for (let b = 0; b < boxes.length; b++) {
       const box = boxes[b];
       for (let p = 0; p < count; p++) {
@@ -138,23 +191,35 @@ export function createWallFade(
     return false;
   };
 
+  /** How far along a way is, `part` of the way through the last tick. */
+  const along = ({ now, before }: Way, part: number): number =>
+    (before + (now - before) * part) / ticks;
+
+  /** What is to be drawn of a thing then. */
+  const shareOf = ({ hiding, faint, gone }: Faded, part: number, on: boolean, cut: boolean) => {
+    const lost = 1 - numbers.opacity;
+    const hidden = on ? 1 - lost * along(hiding, part) : 1;
+    const inTheWay = cut ? (1 - lost * along(faint, part)) * (1 - along(gone, part)) : 1;
+    return Math.min(most, hidden, inTheWay);
+  };
+
   return {
-    step: (eye, people, count) => {
+    step: (eye, people, count, cut) => {
       recount();
       for (let i = 0; i < all.length; i++) {
         const faded = all[i];
         if (!faded) continue;
-        faded.before = faded.now;
-        faded.now = hiding(faded.thing, eye, people, count)
-          ? Math.min(ticks, faded.now + 1)
-          : Math.max(0, faded.now - 1);
+        go(faded.hiding, hidesOne(faded.thing, eye, people, count), ticks);
+        goToCut(faded, cut?.[i] ?? 1, ticks);
       }
+      if (!fresh) return;
+      fresh = false;
+      // From all whole, the step has begun just the ways that lead somewhere.
+      for (const way of ways) put(way, way.now > 0, ticks);
     },
     reset: () => {
-      for (const faded of all) {
-        faded.now = 0;
-        faded.before = 0;
-      }
+      for (const way of ways) put(way, false, ticks);
+      fresh = true;
     },
     warm: () => {
       most = ALL_BUT;
@@ -164,11 +229,11 @@ export function createWallFade(
     },
     draw: (part) => {
       const on = isOn();
+      const cut = isCutOn();
       for (let i = 0; i < all.length; i++) {
         const faded = all[i];
         if (!faded) continue;
-        const way = (faded.before + (faded.now - faded.before) * part) / ticks;
-        const share = Math.min(most, on ? 1 - (1 - numbers.opacity) * way : 1);
+        const share = shareOf(faded, part, on, cut);
         if (share === faded.drawn) continue;
         faded.drawn = share;
         faded.thing.setOpacity(share);
@@ -185,13 +250,18 @@ export interface Watched {
   readonly rig: Pick<CameraRig, 'now'>;
   /** The id of the player's character. */
   readonly player: number;
+  /** The share that the cut wants of each thing, asked with where the player's feet are. */
+  readonly cut?: (feet: Point) => ArrayLike<number>;
 }
 
 /** Steps the fades with the fight: for the player's character, and for the living that he sees. */
-export function attachWallFade(fade: WallFade, { duel, view, rig, player }: Watched): void {
+export function attachWallFade(fade: WallFade, watched: Watched): void {
+  const { duel, view, rig, player, cut } = watched;
   /** Each of them, filled again on every tick. */
   const people: { x: number; y: number; z: number; radius: number }[] = [];
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
+  // The fight begins: what hides him or is in the way does so from its first tick.
+  fade.reset();
   duel.listen({
     ticked: (sim) => {
       let count = 0;
@@ -207,7 +277,9 @@ export function attachWallFade(fade: WallFade, { duel, view, rig, player }: Watc
         someone.radius = character.stats.radius;
         count++;
       }
-      fade.step(rig.now.eye, people, count);
+      // By where he is after the tick, dead or alive: the camera stays on him.
+      const him = sim.characters[player];
+      fade.step(rig.now.eye, people, count, him && cut?.(him.position));
     },
     restarted: () => {
       fade.reset();

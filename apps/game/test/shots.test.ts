@@ -187,6 +187,7 @@ describe('the shots', () => {
       expect.arrayContaining([
         'bay',
         'catacomb',
+        'cut',
         'doors',
         'duel',
         'heights',
