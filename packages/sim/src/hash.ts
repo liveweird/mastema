@@ -94,5 +94,9 @@ export function hashSim(sim: Sim): number {
     hash = addValue(hash, [position, lit, brightness, flicker]);
     hash = addValue(hash, [carriedBy, lastCarrier, thrown, landedAt, litBy]);
   }
-  return addValue(hash, [characters, combat, senses, brains, effects, arrows, chance]) >>> 0;
+  hash = addValue(hash, [characters, combat, senses, brains, effects, arrows, chance]);
+  // Only a run with doorways has doors, so one without takes nothing here.
+  const { doors } = running;
+  if (doors) hash = addValue(hash, [doors.shut, doors.since]);
+  return hash >>> 0;
 }

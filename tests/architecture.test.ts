@@ -516,6 +516,118 @@ describe('the boundary of the brains', () => {
   });
 });
 
+/** The one place besides its own that may make a world with doors. */
+const DOOR_MAKER = 'packages/sim/src/sim.ts';
+
+/** Every use of `withDoors` that is not its definition or a call in `createSim`. */
+function doorMakerProblems(path: string, text: string): string[] {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  if (path === 'packages/sim/src/doors.ts') return [];
+  const problems: string[] = [];
+  const visit = (node: ts.Node, inMaker: boolean) => {
+    const within =
+      inMaker ||
+      (path === DOOR_MAKER && ts.isFunctionDeclaration(node) && node.name?.text === 'createSim');
+    if (ts.isIdentifier(node) && node.text === 'withDoors' && !within) {
+      const imported = path === DOOR_MAKER && ts.isImportSpecifier(node.parent);
+      if (!imported) problems.push(`${path}: ${node.parent.getText(file)}`);
+    }
+    ts.forEachChild(node, (child) => {
+      visit(child, within);
+    });
+  };
+  visit(file, false);
+  return problems;
+}
+
+/** The questions of a world. */
+const QUESTIONS = ['lineOfSight', 'sweep', 'ray', 'ground'];
+/** The functions that are handed a world to ask it. */
+const ASKERS = ['soundDistance', 'placeSound', 'footingAt'];
+/** It passes on the world that `placeSound` was handed. */
+const PASSES_ON = 'apps/game/src/feel/heard.ts';
+
+/**
+ * Every question that a file of the game puts to a world which is not the simulation's: the world
+ * that the game made knows nothing of the doors.
+ */
+function askedProblems(path: string, text: string): string[] {
+  // There the world is made.
+  if (path.startsWith('apps/game/src/world/')) return [];
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const ofSim = (node: ts.Node | undefined) => /(^|\.)sim\.world$/.test(node?.getText(file) ?? '');
+  const problems: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const asks =
+        ts.isPropertyAccessExpression(callee) &&
+        QUESTIONS.includes(callee.name.text) &&
+        !ofSim(callee.expression);
+      const hands =
+        ts.isIdentifier(callee) &&
+        ASKERS.includes(callee.text) &&
+        path !== PASSES_ON &&
+        !ofSim(node.arguments[0]);
+      if (asks || hands) problems.push(`${path}: ${node.getText(file)}`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return problems;
+}
+
+/** The source files under a folder of the repository, each by its path from the root. */
+function sourcesOf(folder: string): { path: string; text: string }[] {
+  const root = resolve(import.meta.dirname, '..');
+  return filesOf(join(root, folder)).map(({ path }) => ({
+    path: relative(root, path).split(sep).join('/'),
+    text: readFileSync(path, 'utf8'),
+  }));
+}
+
+describe('the doors', () => {
+  const game = sourcesOf('apps/game/src');
+  const all = [...game, ...packages.flatMap((name) => sourcesOf(`packages/${name}/src`))];
+
+  it('lets only createSim make a world with doors', () => {
+    expect(all.map(({ path }) => path)).toContain(DOOR_MAKER);
+    expect(all.flatMap(({ path, text }) => doorMakerProblems(path, text))).toEqual([]);
+  });
+
+  it("lets the game ask no world but the simulation's", () => {
+    expect(game.map(({ path }) => path)).toContain(PASSES_ON);
+    expect(game.flatMap(({ path, text }) => askedProblems(path, text))).toEqual([]);
+  });
+
+  // The rules prove on samples that they can fail.
+  it.each([
+    ['another file of the simulation', 'packages/sim/src/replay.ts', 'withDoors(a, b, c);'],
+    ['the game', 'apps/game/src/duel.ts', "import { withDoors } from '../../sim/src/doors';"],
+    ['the index', 'packages/sim/src/index.ts', "export { withDoors } from './doors';"],
+    ['the simulation outside createSim', DOOR_MAKER, 'export function step() { withDoors(a); }'],
+  ])('catches a world with doors made in %s', (_what, path, text) => {
+    expect(doorMakerProblems(path, text)).not.toEqual([]);
+  });
+
+  it.each([
+    ['a line of the world that was made', 'world.lineOfSight(a, b);'],
+    ['a sweep of it', 'this.world.sweep(body, a, b, hit);'],
+    ['a ray', 'createWorld(boxes).ray(a, b);'],
+    ['the ground', 'options.world.ground(0, a);'],
+    ['a sound by it', 'soundDistance(world, a, b);'],
+  ])('catches %s', (_what, text) => {
+    expect(askedProblems('apps/game/src/boot.ts', text)).toHaveLength(1);
+  });
+
+  it('lets the game ask the world of the simulation', () => {
+    const text =
+      'sim.world.ray(a, b); duel.sim.world.lineOfSight(a, b); soundDistance(sim.world, a, b);';
+
+    expect(askedProblems('apps/game/src/boot.ts', text)).toEqual([]);
+  });
+});
+
 // The checks prove on samples that they can fail.
 describe.each(['ts', 'tsx', 'mts', 'cts'])('the scanner, on a .%s file', (extension) => {
   const inSource = `src/sample.${extension}`;

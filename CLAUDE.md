@@ -7,7 +7,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 
 ## Make targets
 - `make check`: every check, in parallel. Run it before each commit. CI runs the same checks, shared out over four machines.
-- `check:cost`, a part of `make check`, times the measuring dungeon without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
+- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
 - `make check-no-browser`: all but the browser tests.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
@@ -55,7 +55,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - `packages/sim/test/reference/` holds the sweep, the ray and the paths as they were before they were made faster. It is the measure: never change it to make a test pass.
 - A skill aimed at oneself is no blow: a brain finds it among its `cares` and not its `Move`s, so the index of a `Move` is not the skill's place among the character's skills. A shot is a `Move` with a `speed`: ask `landsOn` (`brain/shots.ts`) when it lands, never `since + windup`.
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
-- A new question to the world is a method of `IWorldQuery`. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.
+- A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and `hashSim` takes the doors only where a run has doorways.
+- No list of boxes, no path grid and no body of Jolt holds a door (ADR 0011). `createSim` alone wraps the world that it is given: ask `sim.world`, never the world that the game made.
+- A new question to the world is a method of `IWorldQuery`, and `withDoors` answers it too. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.
 - What holds a body up is `footingAt` (`footing.ts`, ADR 0009): it stands on what is under its middle. Ask it rather than `world.ground`. `moreThanStep` in `sweep.ts` is the one comparison with `STEP`: write no other. No move takes a body further off its ground, and none ends with it in a box.
 - What asks the world about boxes asks the near grid (`near.ts`) and never loops over all of them. It gives them in no order: test each, and let the lower index win a tie.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).

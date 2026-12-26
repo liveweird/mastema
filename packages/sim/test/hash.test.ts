@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { type Command, createSim, hashSim, type Sim, step } from '../src';
+import { flipDoor } from '../src/doors';
+import type { RunningSim } from '../src/sim';
 import { flickering, GOBLIN, open, RULES, spawn, WARRIOR } from './fixtures';
 
 function simOf(seed = 1, ...commands: Command[]): Sim {
@@ -146,5 +148,39 @@ describe('the hash', () => {
     if (first) first['kept'] = value;
 
     expect(() => hashSim(sim)).toThrow('cannot hash');
+  });
+});
+
+describe('the hash and the doors', () => {
+  const bare = (extra: Partial<Parameters<typeof createSim>[0]> = {}) =>
+    createSim({ seed: 1, world: open, lights: [], ...extra } as Parameters<typeof createSim>[0]);
+  const doorway = (door: 'open' | 'shut') => ({
+    centre: { x: 20, y: 1.5, z: 0 },
+    size: { x: 0.3, y: 3, z: 2 },
+    between: [0, 1] as [number, number],
+    door,
+  });
+
+  it('takes nothing new of a run without doorways', () => {
+    // As it was before there were doors. Only a change of what every run hashes may change this, and
+    // such a change raises the rules version.
+    const before = 2017014883;
+
+    expect(hashSim(bare())).toBe(before);
+    expect(hashSim(bare({ areas: [], doorways: [] }))).toBe(before);
+  });
+
+  it('tells a shut door from an open one, and when it changed', () => {
+    const shut = bare({ doorways: [doorway('shut')] });
+    const hashes = [bare(), shut, bare({ doorways: [doorway('open')] })].map(hashSim);
+    const { doors } = shut as RunningSim;
+    if (!doors) throw new Error('This run has no doors');
+    // Open and shut again: it stands as it did, and has changed since.
+    flipDoor(doors, 0, 5);
+    hashes.push(hashSim(shut));
+    flipDoor(doors, 0, 9);
+    hashes.push(hashSim(shut));
+
+    expect(new Set(hashes).size).toBe(hashes.length);
   });
 });

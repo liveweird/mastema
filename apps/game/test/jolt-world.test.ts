@@ -1,11 +1,13 @@
-import type { Box, IWorldQuery, Point } from '@mastema/sim';
+import { type Box, type IWorldQuery, type Point, simOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS } from '../src/content';
+import { setupOf } from '../src/duel';
 import { createJoltWorld, type JoltWorld, loadJolt } from '../src/world/jolt-world';
 import { boxesOf } from '../src/world/pieces';
+import { createWorld, type World } from '../src/world/world';
 
 const at = (x: number, y: number, z: number): Point => ({ x, y, z });
 
@@ -187,6 +189,85 @@ describe('over random lines in the room', () => {
     // Proof that the lines were a real mix.
     expect(answers.clear).toBeGreaterThan(1000);
     expect(answers.blocked).toBeGreaterThan(1000);
+  });
+});
+
+describe('a door in Jolt and in the plain world', () => {
+  const room = entry(ROOMS, 'doors');
+  const boxes = boxesOf(room, PIECES);
+  const [first, ...others] = room.doorways;
+  if (!first) throw new Error('The room doors has no doorway');
+
+  const games: World[] = [];
+
+  /** The game's world of the room, with Jolt in it. Destroyed after its test, as `worldOf`'s are. */
+  async function gameWorld(): Promise<World> {
+    const world = await createWorld(boxes);
+    games.push(world);
+    return world;
+  }
+
+  afterEach(() => {
+    for (const world of games.splice(0)) world.destroy();
+  });
+
+  /** The world of a run in the room, over `base`, with its first door as said. */
+  const doored = (base: IWorldQuery, door: 'open' | 'shut') =>
+    simOf({ ...setupOf(room, 1), doorways: [{ ...first, door }, ...others] }, base).world;
+
+  /** Lines about the first doorway, each with whether the shut door stands in them. */
+  const LINES: [string, Point, Point, boolean][] = [
+    ['from the Warrior to the brazier', at(1.4, 1.6, -3), at(-4, 1.3, -3), true],
+    ['from the goblin to the Warrior', at(-4, 1.05, -1), at(1.4, 1.6, -3), true],
+    ['low, through the middle', at(3, 0.1, -3), at(-3, 0.1, -3), true],
+    ['aslant, near the end of the doorway', at(1, 1, -4.2), at(-1, 1, -3.2), true],
+    ['over the door and the walls', at(3, 3.5, -3), at(-3, 3.5, -3), false],
+    ['through the gap without a door', at(3, 1, 4), at(-3, 1, 4), false],
+    ['along the near side of the door', at(0.4, 1, -5), at(0.4, 1, -1), false],
+  ];
+
+  it.each(LINES)('say the same of a line %s', async (_what, from, to, crosses) => {
+    const jolt = await gameWorld();
+    for (const door of ['shut', 'open'] as const) {
+      const clear = door === 'open' || !crosses;
+      for (const world of [doored(jolt, door), doored(new FakeWorld(boxes), door)]) {
+        expect([world.lineOfSight(from, to), world.lineOfSight(to, from)], door).toEqual([
+          clear,
+          clear,
+        ]);
+      }
+    }
+  });
+
+  it('say the same of random lines past a shut door and through an open one', async () => {
+    const jolt = await gameWorld();
+    const fake = new FakeWorld(boxes);
+    const grow = (by: number) =>
+      new FakeWorld(
+        boxes.map(({ centre, size }) => ({
+          centre,
+          size: at(size.x + 2 * by, size.y + 2 * by, size.z + 2 * by),
+        })),
+      );
+    const [grown, shrunk] = [grow(0.01), grow(-0.01)];
+    const near = fc.record({ x: metres(-3, 3), y: metres(0, 3), z: metres(-5, -1) });
+    const shut = [doored(jolt, 'shut'), doored(fake, 'shut')] as const;
+    const open = [doored(jolt, 'open'), doored(fake, 'open')] as const;
+    let held = 0;
+
+    await fc.assert(
+      fc.property(near, near, (from, to) => {
+        fc.pre(grown.lineOfSight(from, to) === shrunk.lineOfSight(from, to));
+        for (const [ofJolt, ofFake] of [shut, open]) {
+          expect(ofJolt.lineOfSight(from, to)).toBe(ofFake.lineOfSight(from, to));
+        }
+        held += Number(open[1].lineOfSight(from, to) !== shut[1].lineOfSight(from, to));
+      }),
+      { seed: 319, numRuns: 5000 },
+    );
+
+    // Proof that the door decided some of them.
+    expect(held).toBeGreaterThan(100);
   });
 });
 

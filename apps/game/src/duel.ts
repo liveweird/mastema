@@ -79,6 +79,8 @@ export function setupOf(room: Room, seed: number, content: FightContent = CONTEN
     lights: lightsOf(room, content),
     rules: rulesOf(content),
     characters: spawnsOf(room, content),
+    // A room without doorways has neither key, so that its setup, and what is kept of it, are as before.
+    ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
   };
 }
 

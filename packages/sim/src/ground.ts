@@ -21,9 +21,15 @@ export function liesUnder(box: Box, radius: number, at: Point): boolean {
  * The `ground` of a world made of these boxes. It looks at those that `near` finds about the place,
  * which has to be the grid of the same boxes.
  */
+export function createGround(boxes: readonly Box[], near?: Near): IWorldQuery['ground'];
+/** A list with gaps, as for `createSweep`. */
 export function createGround(
-  boxes: readonly Box[],
-  near: Near = createNear(boxes),
+  boxes: readonly (Box | undefined)[],
+  near: Near,
+): IWorldQuery['ground'];
+export function createGround(
+  boxes: readonly (Box | undefined)[],
+  near: Near = createNear(boxes as readonly Box[]),
 ): IWorldQuery['ground'] {
   return (radius: number, at: Point): number => {
     const count = near.find(at, at, radius + CLEAR);

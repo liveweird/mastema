@@ -1,5 +1,7 @@
 // A fight written down: what it was made from, the commands it was given and what came of them. The
 // same rules run it again, tick for tick. docs/design/simulation.md says the same in words.
+import type { RoomArea, RoomDoorway } from '@mastema/contracts';
+
 import { type CharacterSpawn, copyOf } from './characters';
 import type { Command } from './commands';
 import { hashSim, RULES_VERSION } from './hash';
@@ -22,6 +24,9 @@ export interface Setup {
   readonly lights: readonly LightPlacement[];
   readonly rules: SimRules;
   readonly characters: readonly CharacterSpawn[];
+  /** Only a place with doorways has these two. */
+  readonly areas?: readonly RoomArea[];
+  readonly doorways?: readonly RoomDoorway[];
 }
 
 /** The commands given for one tick, in their order. */
@@ -64,8 +69,7 @@ const CHECK_EVERY = 60;
 
 /** The simulation of a setup, at tick 0. `world` has to be that of its boxes. */
 export function simOf(setup: Setup, world: IWorldQuery): Sim {
-  const { seed, boxes, lights, rules, characters } = setup;
-  return createSim({ seed, world, boxes, lights, rules, characters });
+  return createSim({ ...setup, world });
 }
 
 export interface Recorder {

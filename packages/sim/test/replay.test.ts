@@ -8,6 +8,7 @@ import {
   createRecorder,
   describeCombat,
   describeSenses,
+  doorOf,
   hashSim,
   type Recording,
   RECORDING_FORMAT,
@@ -288,5 +289,57 @@ describe('the commands of a brain', () => {
 
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every(({ character }) => character === WARRIOR)).toBe(true);
+  });
+});
+
+describe('a fight with doors', () => {
+  /** A wall with a shut door between the Warrior and the goblin that thinks. */
+  const doored = (seed: number): Setup => ({
+    ...setupOf(seed),
+    areas: [
+      { centre: { x: 6, y: 1.5, z: 0 }, size: { x: 8, y: 3, z: 8 } },
+      { centre: { x: -2, y: 1.5, z: 0 }, size: { x: 8, y: 3, z: 8 } },
+    ],
+    doorways: [
+      {
+        centre: { x: 2, y: 1.5, z: 0 },
+        size: { x: 0.3, y: 3, z: 2 },
+        between: [0, 1],
+        door: 'shut',
+      },
+    ],
+  });
+  const west = givenTo(WARRIOR, [walk]);
+
+  it('replays to the same hashes from its recording', () => {
+    const setup = doored(7);
+    const sim = simOf(setup, world);
+    const recorder = createRecorder('hall', setup);
+    const hashes: number[] = [];
+    for (let tick = 0; tick < 200; tick += 1) {
+      step(sim, west);
+      recorder.note(sim, west);
+      hashes.push(hashSim(sim));
+    }
+    const file = throughAFile(recorder.file(sim));
+    const again: number[] = [];
+
+    const { sim: replayed, differsAt } = replay(file, world, (at) => again.push(hashSim(at)));
+
+    expect(differsAt).toBeNull();
+    expect(again).toEqual(hashes);
+    // The door held him: without it he would be past x = 2.
+    expect(replayed.characters[WARRIOR]?.position.x).toBeCloseTo(2.15 + 0.4 + 0.01, 9);
+    expect(doorOf(replayed, 0)?.shut).toBe(true);
+  });
+
+  it('leaves a recording without doorways as it was, which still reads', () => {
+    const { file } = recorded(7, [[walk], ...Array<[]>(19).fill([])]);
+
+    expect(file.format).toBe(1);
+    expect(Object.keys(file.setup)).toEqual(['seed', 'boxes', 'lights', 'rules', 'characters']);
+    const { sim, differsAt } = replay(file, world);
+    expect(differsAt).toBeNull();
+    expect(sim.world).toBe(world);
   });
 });

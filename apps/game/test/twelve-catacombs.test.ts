@@ -9,7 +9,39 @@ import roomSchema from '../../../contracts/schemas/room.schema.json';
 import { entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { demandNewRun, faultOf, keptRun } from './difficulty/kept';
-import { measuringDungeon, runDungeon } from './tiles';
+import { doorRooms, measuringDungeon, runDungeon, tiled } from './tiles';
+
+it('a tiled room keeps each doorway between the areas of its own copy', () => {
+  const room = entry(ROOMS, 'doors');
+  const two = tiled(room, 2, 1);
+
+  expect(two.areas).toHaveLength(2 * room.areas.length);
+  expect(two.doorways.map(({ between }) => between)).toEqual([
+    [0, 1],
+    [0, 1],
+    [2, 3],
+    [2, 3],
+  ]);
+  // Each doorway lies where its copy does: 11 m to either side of where the room has it.
+  for (const [place, { centre, size, between, door }] of two.doorways.entries()) {
+    const copy = Math.floor(place / room.doorways.length);
+    const given = room.doorways[place % room.doorways.length];
+    expect({ size, door }).toEqual({ size: given?.size, door: given?.door });
+    expect(centre.x).toBeCloseTo((given?.centre.x ?? 0) + (copy === 0 ? -11 : 11), 9);
+    for (const side of between) {
+      expect(Math.abs((two.areas[side]?.centre.x ?? 0) - centre.x)).toBeLessThan(5);
+    }
+  }
+});
+
+it('twelve door rooms are one room of 25 characters and 12 shut doors that holds its schema', () => {
+  const rooms = doorRooms();
+  const validate = new Ajv().compile(roomSchema);
+
+  expect(validate(rooms), JSON.stringify(validate.errors?.[0])).toBe(true);
+  expect(rooms.spawns).toHaveLength(25);
+  expect(rooms.doorways.filter(({ door }) => door === 'shut')).toHaveLength(12);
+});
 
 it('twelve catacombs are one room of 25 characters that holds its schema', () => {
   const dungeon = measuringDungeon();
