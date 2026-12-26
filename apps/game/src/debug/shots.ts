@@ -351,6 +351,21 @@ const atTheDoor = (script: Shot['script'], tick: number): Shot => ({
 
 export const SHOTS: Readonly<Record<string, Shot>> = {
   ...DUNGEON,
+  // The pieces of a storey beside a wall of 4 m, by which the height of the new walls is judged.
+  storey: {
+    room: 'storey',
+    seed: 1,
+    script: [],
+    tick: 30,
+    places: [
+      { name: 'the Warrior', x: 0, y: 1, z: 0 },
+      at('head of a wall of a storey', 0, 2.65, -4),
+      at('head of the wall of 4 m', 4, 4.05, -4),
+      at('head of a low wall', 0, 1, 4),
+      at('head of the stair', -3.9, 3, 2.2),
+      floor('floor beside the loculus', -2, -3),
+    ],
+  },
   'duel-start': DUEL_START,
   'duel-dark-end': {
     room: 'duel',

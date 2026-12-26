@@ -161,6 +161,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Spark** | The star drawn where a blow meets a guard. |
 | **Asset** | A model or a texture under `assets/`, built by `make assets`. See [look](design/look.md). |
 | **Piece** | A model of part of a room, such as a wall or a sarcophagus, with the boxes that belong to it. |
+| **Kit of a storey** | The pieces that a dungeon is built from: walls of one storey, corners, low walls and the flights of a stair. See [look](design/look.md#the-pieces-of-a-storey). |
+| **Coping** | The flat stones that close the top of a wall of a storey. |
+| **Flight** | One of the four pieces of a stair: six treads that rise 0.75 m on 1.8 m. |
 | **Turn** | How far a piece is turned in its room: 0, 90, 180 or 270 degrees, counted as a facing is. |
 | **Material** | What a surface is made of, as content. A model names its materials. |
 | **Atmosphere** | What makes the picture of a room beyond its lights, as content: fog, bloom, tone, shadows. |

@@ -1,0 +1,37 @@
+{
+  "id": "stair-flight-4",
+  "model": "pieces/stair-flight-4.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": { "x": 0.725, "y": 1.0375, "z": 0 },
+      "size": { "x": 0.35, "y": 2.675, "z": 2.2 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0.425, "y": 1.1, "z": 0 },
+      "size": { "x": 0.35, "y": 2.8, "z": 2.2 },
+      "filled": false
+    },
+    {
+      "centre": { "x": 0.125, "y": 1.1625, "z": 0 },
+      "size": { "x": 0.35, "y": 2.925, "z": 2.2 },
+      "filled": false
+    },
+    {
+      "centre": { "x": -0.175, "y": 1.225, "z": 0 },
+      "size": { "x": 0.35, "y": 3.05, "z": 2.2 },
+      "filled": false
+    },
+    {
+      "centre": { "x": -0.475, "y": 1.2875, "z": 0 },
+      "size": { "x": 0.35, "y": 3.175, "z": 2.2 },
+      "filled": false
+    },
+    {
+      "centre": { "x": -0.775, "y": 1.35, "z": 0 },
+      "size": { "x": 0.35, "y": 3.3, "z": 2.2 },
+      "filled": false
+    }
+  ]
+}
