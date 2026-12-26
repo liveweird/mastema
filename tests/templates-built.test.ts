@@ -1,0 +1,44 @@
+// content/templates/ is what the template tool writes (tools/templates/): `make templates`. Nobody
+// edits it by hand.
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { DUNGEONS, entry } from '../apps/game/src/content';
+import { templateFiles } from '../tools/templates/files.mjs';
+import { templateOf } from '../tools/templates/kit.mjs';
+
+const root = resolve(import.meta.dirname, '../content/templates');
+const built = await templateFiles();
+
+describe('the templates of content/', () => {
+  it('are those that the tool gives, and no other', () => {
+    expect(readdirSync(root).sort()).toEqual(built.map(({ file }) => file).sort());
+  });
+
+  it.each(built)('$file is what the tool gives, to the last byte', ({ file, text }) => {
+    expect(readFileSync(resolve(root, file), 'utf8')).toBe(text);
+  });
+});
+
+describe('the template tool', () => {
+  const passage = { id: 'a', kind: 'passage', cells: [1, 1], sockets: [] };
+  const of = (more: Readonly<Record<string, unknown>>) => () =>
+    templateOf({ ...passage, ...more }, entry(DUNGEONS, 'catacombs'), {});
+
+  it('takes what it knows', () => {
+    expect(of({ open: [[1, 3]], braziers: [{ x: 2, z: 2, lit: true }] })).not.toThrow();
+  });
+
+  // A word that is misspelt would otherwise leave out what it was meant to say.
+  it('refuses a key that it does not know, in a description and in what it lists', () => {
+    expect(of({ thing: [] })).toThrow(/thing/);
+    expect(of({ braziers: [{ x: 2, z: 2, lit: true, height: 1 }] })).toThrow(/height/);
+    expect(of({ torches: [{ side: '-x', at: 2, lit: true }] })).toThrow(/lit/);
+  });
+
+  it('refuses an open square where no slab would lie', () => {
+    expect(of({ open: [[2, 2]] })).toThrow(/2,2/);
+  });
+});

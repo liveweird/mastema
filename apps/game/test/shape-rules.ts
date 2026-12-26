@@ -6,7 +6,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import type { Room, RoomBox } from '@mastema/contracts';
 
 import { CHARACTERS } from '../src/content';
-import { distanceTo, joined, ROUNDING, solid, top } from './room-rules';
+import { bottom, distanceTo, joined, ROUNDING, solid, top } from './room-rules';
 import { walkedFrom } from './standing';
 
 /** Those of these boxes that neither reach into the floor nor hang on one that does. */
@@ -82,13 +82,37 @@ export function ownFloating(room: Room, floors: readonly RoomBox[]): RoomBox[] {
   );
 }
 
-/** The pieces whose boxes do not hold together or do not reach into a floor, by their names. */
+/** How far over the foot of a box what holds it may end, in metres. */
+const NEAR_THE_FOOT = 0.5;
+
+/**
+ * Whether a box of a piece that stands holds another from below: it reaches into it, and ends at or
+ * near its foot. So the flights of a stair hold the walls beside them.
+ */
+const holds = (support: RoomBox, box: RoomBox): boolean =>
+  joined(box, support) && top(support) <= bottom(box) + NEAR_THE_FOOT;
+
+/**
+ * The pieces whose boxes do not hold together, or reach neither into a floor nor from below into a
+ * piece that stands, by their names. A wall of a stair stands higher than any floor, on what reaches
+ * into its foot. What only touches the side of a taller piece hangs in the air.
+ */
 export function piecesFloating(room: Room, floors: readonly RoomBox[]): string[] {
-  return room.pieces.flatMap((piece) =>
-    floating(solid({ ...room, boxes: [], pieces: [piece] }), floors).length > 0
-      ? [`${piece.piece} at ${JSON.stringify(piece.position)}`]
-      : [],
-  );
+  let left = room.pieces.map((piece) => ({
+    piece,
+    boxes: solid({ ...room, boxes: [], pieces: [piece] }),
+  }));
+  const standing: RoomBox[] = [];
+  for (;;) {
+    const held = left.filter(({ boxes }) => {
+      const onPieces = boxes.filter((box) => standing.some((support) => holds(support, box)));
+      return floating(boxes, [...floors, ...onPieces]).length === 0;
+    });
+    if (held.length === 0) break;
+    left = left.filter((each) => !held.includes(each));
+    standing.push(...held.flatMap(({ boxes }) => boxes));
+  }
+  return left.map(({ piece }) => `${piece.piece} at ${JSON.stringify(piece.position)}`);
 }
 
 /** Whether two boxes are alike along an axis: as long, and in the same place. */

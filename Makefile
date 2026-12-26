@@ -58,6 +58,10 @@ format: ## Reformat code, JSON and YAML
 assets: ## Fetch the asset sources and build assets/ from them
 	$(RUN) node tools/assets/build.mjs
 
+.PHONY: templates
+templates: ## Write content/templates/ from tools/templates/
+	$(RUN) node tools/templates/build.mjs
+
 .PHONY: contracts
 contracts: ## Regenerate the types from the schemas
 	$(RUN) npm run contracts

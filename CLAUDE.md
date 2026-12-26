@@ -19,6 +19,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make fights-update`: record `e2e/fights/` and the hashes of the measuring dungeon (`apps/game/test/kept/`) again, after raising `RULES_VERSION`. It refuses while the rules have changed and the version has not. It also refuses to give `duel-1` or `duel-2` other commands or another length: add `DUEL=changed` when that is meant. After a change of `content/` alone, the dungeon's hashes are recorded again without a new version.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
+- `make templates`: rebuild `content/templates/` from `tools/templates/`. Commit the result.
 - `make assets`: rebuild `assets/` from `tools/assets/`. Commit the result.
 - `make install`: bring `package-lock.json` up to date after editing a `package.json`. Add a package with `make install ARGS="-DE name@1.2.3"`.
 - `make shell`: a shell in the container.
@@ -103,6 +104,10 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/schema-of.json`, which the tests, the debug panel and the save endpoint read.
 - A piece of a dungeon ends at 2.65 m over its floor or lower, but for the flights of a stair, which end at the next floor. The pieces of `?room=catacomb` that are higher never stand in a template.
 - A room template (`content/templates/`) is never turned or mirrored: its walls on +x and +z are low. Its floor and outer walls reach 5 cm past its footprint, and what stands between them does not. `tests/templates.test.ts` holds this.
+- `content/templates/` is built by `make templates`. Never edit it by hand: change `tools/templates/` and commit both.
+- No box of a template reaches below −0.3 m or above `(rise + 1) × storey − 0.35`.
+- A template holds no light without a shadow, at most one lit light and two unlit.
+- A face of a template that looks towards +x, +z or up and can be seen is drawn.
 - `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
 - `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
@@ -185,7 +190,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Everything under `assets/` stays below 20 MB. Never raise that without asking.
 - The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
 - The walls on the +x and +z side of a room are ruins, or they hide it from the camera.
-- Light a brazier or a pyre well above its coals: what holds it shades the floor. On the piece `brazier` that is 1.3 m or higher.
+- Light a brazier or a pyre well above its coals: what holds it shades the floor. The piece `brazier` holds flames from 1.3 m up, but there its bowl darkens the floor 2.6 m each way: the templates light it at 1.7 m, where the shade ends at 1.1 m.
 - A stair is treads of 0.125 m on 0.3 m, each solid to the foot and overlapping the next by 5 cm. The heights at which each room can be stood on are listed in `STOOD` of `apps/game/test/content-invariants.test.ts`.
 - After adding a model, restart `make dev`, or the game does not find it.
 - What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.
@@ -195,7 +200,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Files that `apps/game/scripts/physics-probe.mjs` loads run in plain Node: they import no PlayCanvas, and name the `.ts` of a file whose values they import.
 - Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.
 - Jolt's boxes are 1 mm smaller on every side than `FakeWorld`'s, so that a touch does not block sight.
-- Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch.
+- Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch, unless a third solid box holds the whole of their contact and reaches 5 cm past it.
 
 ## TypeScript is installed twice, on purpose
 In `package.json`, `typescript` is an alias for TypeScript 6 and `@typescript/native` is TypeScript 7. `tsc` is TypeScript 7 and compiles. ESLint needs the compiler API, which TypeScript 7 no longer ships, so it parses with TypeScript 6. Do not "fix" the alias, merge the two or upgrade one alone. See ADR 0002.

@@ -22,6 +22,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make fights-update` records the fights in `e2e/fights/` and the hashes of the measuring dungeon again, after a change of the rules
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
+- `make templates` rebuilds the dungeon templates in `content/templates/` from `tools/templates/`
 - `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))
 - `make install` updates the lock file after a dependency change
 - `make shell` opens a shell in the container

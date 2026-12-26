@@ -1,0 +1,82 @@
+{
+  "id": "crypt-crossing",
+  "kind": "passage",
+  "roles": [],
+  "cells": { "x": 1, "z": 1 },
+  "rise": 0,
+  "sockets": [
+    {
+      "side": "-x",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-wall-b", "position": { "x": 0.45, "y": 0, "z": 2 }, "turn": 270 }
+        ]
+      },
+      "doorway": {
+        "centre": { "x": 0.1, "y": 1.175, "z": 2 },
+        "size": { "x": 0.3, "y": 2.95, "z": 2 }
+      }
+    },
+    {
+      "side": "+x",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 3.55, "y": 0, "z": 2 }, "turn": 270 }
+        ]
+      },
+      "doorway": null
+    },
+    {
+      "side": "-z",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-wall-a", "position": { "x": 2, "y": 0, "z": 0.45 }, "turn": 0 }
+        ]
+      },
+      "doorway": {
+        "centre": { "x": 2, "y": 1.175, "z": 0.1 },
+        "size": { "x": 2, "y": 2.95, "z": 0.3 }
+      }
+    },
+    {
+      "side": "+z",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 2, "y": 0, "z": 3.55 }, "turn": 180 }
+        ]
+      },
+      "doorway": null
+    }
+  ],
+  "boxes": [
+    {
+      "stone": "none",
+      "centre": { "x": 2, "y": -0.15, "z": 2 },
+      "size": { "x": 4.1, "y": 0.3, "z": 4.1 }
+    }
+  ],
+  "pieces": [
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 3.5, "y": 0, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 3.5 }, "turn": 0 },
+    { "piece": "storey-low-corner", "position": { "x": 3.5, "y": 0, "z": 3.5 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 3 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 1 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 3 }, "turn": 270 }
+  ],
+  "lights": [],
+  "marks": []
+}

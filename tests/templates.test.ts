@@ -1,24 +1,63 @@
 // What must hold in content/templates/ and content/dungeons/, beyond what their schemas can say. A
 // dungeon is put together from these by their sockets, so what does not fit here does not fit there.
-import type { RoomBox, Template, TemplateSocket } from '@mastema/contracts';
-import { CLEARANCE, STEP } from '@mastema/sim';
+import type { RoomBox, RoomPiece, Template, TemplateSocket } from '@mastema/contracts';
+import { CLEARANCE, createSim, lightLevelAt, STEP } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import {
+  CHARACTERS,
+  DUNGEONS,
+  entry,
+  LIGHT_SOURCES,
+  PIECES,
+  SENSES_RULES,
+  TEMPLATES,
+} from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
 
+/** How far below its floor a box of a template reaches, at the most, in metres. */
+const DEEPEST = -0.3;
+/**
+ * How far under the floor above its highest storey a box of a template ends, so that the boxes of
+ * templates that lie over one another stay 5 cm apart, in metres.
+ */
+const HEADROOM = 0.35;
+
 /** How far the boxes of a template reach past its footprint, in metres. */
 const OVER = 0.05;
-/** The width of a doorway, in the middle of a cell's side, in metres. */
-const DOORWAY = 2;
+/** The opening of a doorway, in the middle of a cell's side, in metres. */
+const DOORWAY = 1.9;
+/**
+ * A lane between two solid things, or between one and a wall, is this wide or wider, for the brute to
+ * be sure of a way (ADR 0008), or it is closed: under this, nobody fits.
+ */
+const LANE = 1.5;
+const CLOSED = 0.6;
+/**
+ * The piece inside which no lane is asked for: the two walls of the head of a stair down stand
+ * 1.42 m apart, over a well that nobody is to walk.
+ */
+const WELL = 'stair-head';
+/** How far from a fire its floor has to be lit, along x and along z, in metres. */
+const BESIDE = 1.5;
+/** The light level from which a brain reads one in full: far above darkness. */
+const SEEN = entry(SENSES_RULES, 'rules').readsFullFrom;
+/** So far above a floor, in metres, a point does not count as inside it. */
+const SKIN = 0.02;
 /** A rounding error in the content's decimals is not a gap. */
 const ROUNDING = 1e-9;
 
 /** How far in from a side of the footprint a wall on it lies, at the most, in metres. */
-const BAND = 0.3;
+const BAND = 1;
+/** How far along a side the block of a corner reaches: 5 cm past the band of the wall beside it. */
+const CORNER = 1.05;
+/** How far of it no module of the sides beside it reaches into. */
+const OWN_CORNER = 0.9;
 /** The highest that a wall on a side towards the camera ends above its floor, in metres. */
 const LOW = KIND.hides.lowWall;
 /**
@@ -26,8 +65,8 @@ const LOW = KIND.hides.lowWall;
  * above its highest tread, and so this far above its lowest.
  */
 const PARAPETS: Readonly<Record<string, TemplateSocket['side']>> = {
-  'plain-stair-x': '+z',
-  'plain-stair-z': '+x',
+  'crypt-stair-x': '+z',
+  'crypt-stair-z': '+x',
 };
 const PARAPET = LOW + 5 * 0.125;
 
@@ -63,6 +102,83 @@ function solid(
 }
 
 const closed = (template: Template): readonly RoomBox[] => solid(template, template.sockets);
+
+const isFlight = ({ piece }: RoomPiece): boolean => piece.startsWith('stair-flight-');
+
+/** What of a template one stands on: its own boxes, and the treads of a stair. */
+const floorsUnder = (template: Template): readonly RoomBox[] =>
+  solid({ ...template, pieces: template.pieces.filter(isFlight) });
+
+/** A box of what stands on the floors of a template, and the piece that it is of. */
+interface Standing {
+  readonly box: RoomBox;
+  readonly piece: string;
+}
+
+/** What stands on them, with every plug in. */
+function standingOn(template: Template): readonly Standing[] {
+  const plugs = template.sockets.flatMap(({ plug }) => plug.pieces);
+  return [...template.pieces, ...plugs]
+    .filter((placed) => !isFlight(placed))
+    .flatMap((placed) =>
+      solid({ ...template, boxes: [], pieces: [placed] }).map((box) => ({
+        box,
+        piece: placed.piece,
+      })),
+    );
+}
+
+/**
+ * The lanes of a template that are neither wide enough nor closed: along x and along z, the gaps
+ * between what stands in the way on one line of the floor plan. A stair is asked across only, for
+ * along it the floor climbs.
+ */
+function narrowLanes(template: Template): string[] {
+  const floors = floorsUnder(template);
+  const standing = standingOn(template);
+  const length = extent(template);
+  const across = length.x > length.z ? 'z' : 'x';
+  const ways: readonly ('x' | 'z')[] = template.kind === 'stair' ? [across] : ['x', 'z'];
+  const found = new Set<string>();
+  for (const way of ways) {
+    const side = way === 'x' ? 'z' : 'x';
+    const begins = ({ box }: Standing): number => box.centre[way] - box.size[way] / 2;
+    const ends = ({ box }: Standing): number => box.centre[way] + box.size[way] / 2;
+    for (let s = GRID / 2; s < length[side]; s += GRID) {
+      const [x, z] = way === 'x' ? [length.x / 2, s] : [s, length.z / 2];
+      const floor = ground(column(floors, x, z), Infinity);
+      const inTheLine = standing
+        .filter(
+          ({ box }) =>
+            Math.abs(s - box.centre[side]) <= box.size[side] / 2 &&
+            top(box) > floor + STEP + ROUNDING &&
+            bottom(box) < floor + LARGEST.height,
+        )
+        .sort((a, b) => begins(a) - begins(b));
+      // The one of those passed that reaches farthest.
+      let last: Standing | undefined;
+      for (const next of inTheLine) {
+        const gap = last ? begins(next) - ends(last) : 0;
+        const inWell = last?.piece === WELL && next.piece === WELL;
+        if (last && !inWell && gap >= CLOSED - ROUNDING && gap < LANE - ROUNDING) {
+          found.add(
+            `along ${way}: ${gap.toFixed(2)} m from ${last.piece} to ${next.piece}, ` +
+              `${way} = ${ends(last).toFixed(2)}`,
+          );
+        }
+        if (!last || ends(next) > ends(last)) last = next;
+      }
+    }
+  }
+  return [...found];
+}
+
+/** Every choice of the sockets whose plugs are in. */
+const choices = (sockets: readonly TemplateSocket[]): readonly (readonly TemplateSocket[])[] =>
+  sockets.reduce<readonly (readonly TemplateSocket[])[]>(
+    (all, socket) => [...all, ...all.map((some) => [...some, socket])],
+    [[]],
+  );
 
 /** The length of a template along x and along z, in metres. */
 const extent = ({ cells }: Template): { x: number; z: number } => ({
@@ -231,16 +347,35 @@ function floating(boxes: readonly RoomBox[]): readonly RoomBox[] {
  */
 function heightOfSide(template: Template, side: '+x' | '+z'): number {
   const boxes = closed(template);
-  const floors = boxes.filter(({ stone }) => stone === 'floor');
+  const floors = floorsUnder(template);
   const length = extent(template);
   const [along, border] = side === '+x' ? [length.z, length.x] : [length.x, length.z];
   const at = (boxes: readonly RoomBox[], s: number, inwards: number): readonly RoomBox[] =>
     side === '+x' ? column(boxes, border - inwards, s) : column(boxes, s, border - inwards);
   let highest = -Infinity;
-  for (let s = BAND + GRID / 2; s < along - BAND; s += GRID) {
+  for (let s = CORNER + GRID / 2; s < along - CORNER; s += GRID) {
+    // A floor or a tread of a stair, and never the top of what stands on it.
     const floor = ground(at(floors, s, BAND + 0.2), Infinity);
     for (let inwards = GRID / 2; inwards < BAND; inwards += GRID) {
       for (const box of at(boxes, s, inwards)) highest = Math.max(highest, top(box) - floor);
+    }
+  }
+  return highest;
+}
+
+/**
+ * The same of the block in the corner where the two sides towards the camera meet, over the floor in
+ * front of it. It is asked where no module of those sides reaches into it.
+ */
+function heightOfCorner(template: Template): number {
+  const boxes = closed(template);
+  const length = extent(template);
+  const inFront = column(floorsUnder(template), length.x - BAND - 0.2, length.z - BAND - 0.2);
+  const floor = ground(inFront, Infinity);
+  let highest = -Infinity;
+  for (let x = length.x - GRID / 2; x > length.x - OWN_CORNER; x -= GRID) {
+    for (let z = length.z - GRID / 2; z > length.z - OWN_CORNER; z -= GRID) {
+      for (const box of column(boxes, x, z)) highest = Math.max(highest, top(box) - floor);
     }
   }
   return highest;
@@ -318,12 +453,6 @@ function depth(a: RoomBox, b: RoomBox): number {
     ),
   );
 }
-
-/** Whether two boxes meet by less than 5 cm or stand less than 5 cm apart. */
-const loose = (a: RoomBox, b: RoomBox): boolean => {
-  const value = depth(a, b);
-  return value < 0.05 - ROUNDING && value > -0.05 + ROUNDING;
-};
 
 const moved = (box: RoomBox, x: number, y: number, z: number): RoomBox => ({
   ...box,
@@ -446,13 +575,19 @@ describe.each(templates)('the template $id', (template) => {
     }
   });
 
-  it('has boxes that overlap by 5 cm or more where they meet, and stand clear otherwise', () => {
-    const boxes = closed(template);
-    const pairs = boxes.flatMap((a, i) =>
-      boxes.slice(i + 1).flatMap((b, j) => (loose(a, b) ? [[i, i + j + 1]] : [])),
+  // A contact that only a plug covers is a slit once its socket is joined.
+  it('has boxes that overlap by 5 cm or more where they meet, whichever plugs are in', () => {
+    const found = choices(sockets).flatMap((plugged) =>
+      loosePairs(solid(template, plugged)).map(
+        (pair) => `${plugged.map(({ side }) => side).join()}: ${pair}`,
+      ),
     );
 
-    expect(pairs).toEqual([]);
+    expect(found).toEqual([]);
+  });
+
+  it('leaves no lane that is too narrow for the brute and open to others', () => {
+    expect(narrowLanes(template)).toEqual([]);
   });
 
   it('marks places that stand on a floor, clear of the walls for every body', () => {
@@ -490,6 +625,62 @@ describe.each(templates)('the template $id', (template) => {
     expect(cut).toEqual([]);
   });
 
+  // The boxes of templates that are stacked stay 5 cm apart, wherever they lie.
+  it('has no box below its foot, or too near the floor above', () => {
+    const boxes = solid(template, template.sockets);
+
+    expect(Math.min(...boxes.map(bottom))).toBeGreaterThanOrEqual(DEEPEST - ROUNDING);
+    expect(Math.max(...boxes.map(top))).toBeLessThanOrEqual(
+      (rise + 1) * storey - HEADROOM + ROUNDING,
+    );
+  });
+
+  // A fire stands in a bowl, which shades the floor around it: the flame is high enough that one who
+  // stands at it does not stand in the dark.
+  it.runIf(template.lights.some(({ lit }) => lit))(
+    'lights the floor beside its own fire, with its own boxes alone',
+    () => {
+      const boxes = closed(template);
+      const sim = createSim({
+        seed: 1,
+        world: new FakeWorld(boxes),
+        lights: template.lights
+          .filter(({ lit }) => lit)
+          .map(({ source, position, towards }) => ({
+            source: entry(LIGHT_SOURCES, source),
+            position,
+            towards,
+          })),
+      });
+      const [{ position: fire } = expect.fail()] = template.lights.filter(({ lit }) => lit);
+      const around = [
+        [BESIDE, 0],
+        [-BESIDE, 0],
+        [0, BESIDE],
+        [0, -BESIDE],
+      ]
+        .map(([x = 0, z = 0]) => ({ x: fire.x + x, y: SKIN, z: fire.z + z }))
+        // Where the floor is free: no wall and nothing that stands on it.
+        .filter(({ x, z }) => ground(column(boxes, x, z), Infinity) === 0);
+
+      expect(around.length).toBeGreaterThanOrEqual(3);
+      for (const point of around) {
+        expect(lightLevelAt(sim, point), JSON.stringify(point)).toBeGreaterThan(SEEN);
+      }
+    },
+  );
+
+  // docs/milestones/m4-rooms.md, section 3.7.
+  it('has no light without a shadow, one lit at the most and two unlit', () => {
+    const { lights } = template;
+
+    for (const { source } of lights) {
+      expect(entry(LIGHT_SOURCES, source).castsShadows, source).toBe(true);
+    }
+    expect(lights.filter(({ lit }) => lit).length).toBeLessThanOrEqual(1);
+    expect(lights.filter(({ lit }) => !lit).length).toBeLessThanOrEqual(2);
+  });
+
   it('has a floor under every place of its footprint', () => {
     expect(holes(template)).toEqual([]);
   });
@@ -505,6 +696,7 @@ describe.each(templates)('the template $id', (template) => {
 
       expect(heightOfSide(template, side), side).toBeLessThanOrEqual(most + ROUNDING);
     }
+    expect(heightOfCorner(template), 'the corner').toBeLessThanOrEqual(LOW + ROUNDING);
   });
 
   it('has the marks of its kind and roles', () => {
@@ -527,24 +719,57 @@ function distance({ centre, size }: RoomBox, x: number, z: number): number {
   return Math.sqrt(dx * dx + dz * dz);
 }
 
+/** The boxes of a template by what holds them: its own, and those of each plug. */
+const parts = (template: Template): readonly (readonly RoomBox[])[] => [
+  solid(template),
+  ...template.sockets.map((socket) => solid({ ...template, boxes: [], pieces: [] }, [socket])),
+];
+
 describe('two templates side by side', () => {
-  // Every plug is in, so that whatever one of them can hold at its border is there.
+  // A pair of boxes is asked about with as few plugs in as holds them: those that they are of. Any
+  // other plug could only cover what they share, and its socket may be joined.
   it('meet in no pair of boxes by less than 5 cm, and leave no slit narrower', () => {
     const found = new Set<string>();
     for (const a of templates) {
-      const own = closed(a);
+      const own = parts(a);
       for (const b of templates) {
-        const other = closed(b);
+        const other = parts(b);
         for (const [x, y, z] of besides(a, b)) {
-          const there = other.map((box) => moved(box, x, y, z));
-          if (there.some((box) => own.some((mine) => loose(mine, box)))) {
-            found.add(`${a.id}, then ${b.id} at ${[x, y, z].join()}`);
+          const there = other.map((boxes) => boxes.map((box) => moved(box, x, y, z)));
+          const held = (all: readonly (readonly RoomBox[])[], box: RoomBox) =>
+            all.find((boxes, i) => i > 0 && boxes.includes(box)) ?? [];
+          for (const [p, q] of loosePairsAcross(own.flat(), there.flat(), [])) {
+            const covers = [
+              ...(own[0] ?? []),
+              ...(there[0] ?? []),
+              ...held(own, p),
+              ...held(there, q),
+            ];
+            if (loosePairsAcross([p], [q], covers).length > 0) {
+              found.add(`${a.id}, then ${b.id} at ${[x, y, z].join()}`);
+            }
           }
         }
       }
     }
 
     expect([...found]).toEqual([]);
+  });
+});
+
+describe('the height of a side towards the camera', () => {
+  // Two piers before a full wall: their tops are no floor.
+  it('is taken from the floor, not from what stands before the wall', () => {
+    const hall = entry(TEMPLATES, 'crypt-hall');
+    const { x, z } = extent(hall);
+    const added: RoomPiece[] = [
+      { piece: 'storey-wall-a', position: { x: x - 0.45, y: 0, z: z / 2 }, turn: 90 },
+      { piece: 'pier-broken', position: { x: x - BAND - 0.2, y: 0, z: z / 2 - 0.5 }, turn: 0 },
+      { piece: 'pier-broken', position: { x: x - BAND - 0.2, y: 0, z: z / 2 + 0.5 }, turn: 0 },
+    ];
+    const doctored = { ...hall, pieces: [...hall.pieces, ...added] };
+
+    expect(heightOfSide(doctored, '+x')).toBeGreaterThan(LOW + ROUNDING);
   });
 });
 
@@ -568,8 +793,12 @@ describe('a stair', () => {
     },
   );
 
-  it.each(stairs)('$id has boxes that each stand on its foot', (template) => {
-    expect(solid(template).filter((box) => top(box) > 0 && bottom(box) > 0)).toEqual([]);
+  it.each(stairs)('$id has flights whose treads each stand on its foot', (template) => {
+    const flights = template.pieces.filter(({ piece }) => piece.startsWith('stair-flight-'));
+    const treads = solid({ ...template, boxes: [], pieces: flights });
+
+    expect(treads).toHaveLength(24);
+    expect(treads.filter((box) => bottom(box) > 0)).toEqual([]);
   });
 
   it('of 25 cm on 30 cm, as the drawn ones are, would be caught', () => {
@@ -591,7 +820,7 @@ describe('the templates of the catacombs', () => {
   });
 
   it('have a passage that turns every way on one cell', () => {
-    const crossing = entry(TEMPLATES, 'plain-crossing');
+    const crossing = entry(TEMPLATES, 'crypt-crossing');
 
     expect(crossing.cells).toEqual({ x: 1, z: 1 });
     expect(crossing.sockets.map(({ side }) => side).sort()).toEqual(['+x', '+z', '-x', '-z']);
