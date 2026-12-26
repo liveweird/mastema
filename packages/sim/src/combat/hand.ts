@@ -1,6 +1,6 @@
 // What a character does with its free hand: it picks up an arrow or a torch, lights a light and puts
 // one out, and opens or shuts a door. docs/design/combat.md says the same in words.
-import { pickUp, torchOf } from '../carried';
+import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
 import { isFire, putOutOf, setLit } from '../fires';
@@ -146,6 +146,9 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   for (let place = 0; place < sim.lights.length; place += 1) {
     const light = sim.lights[place];
     if (!light || (best && !isNearer(towards, light.position, best))) continue;
+    // Not there yet for him, or he who is listed later would find it and no other.
+    const by = leftBy(sim, place);
+    if (by !== undefined && by !== character.id) continue;
     const work = workAt(sim, character, light);
     if (work === 'none' || !reaches(sim, character, rules, light.position)) continue;
     best = light.position;
@@ -201,16 +204,35 @@ function costOf(
   }
 }
 
-/** Sets its hand to what there is to do, or says why it does not. */
+/** Whether its hand gets at a door that opened or shut on this very tick. */
+function atAChangedDoor(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
+  const { doors } = sim;
+  if (!doors) return false;
+  const { position, stats } = character;
+  const count = doors.near.find(position, position, rules.combat.hand.reach + CLEARANCE);
+  for (let at = 0; at < count; at += 1) {
+    const door = doors.near.found[at] ?? 0;
+    const doorway = doors.doorways[door];
+    if (!doorway || doors.since[door] !== sim.tick) continue;
+    handleOf(doorway, position, stats.eyeHeight, handle);
+    if (reaches(sim, character, rules, handle)) return true;
+  }
+  return false;
+}
+
+/**
+ * Sets its hand to what there is to do, or says why it does not. A press that finds only a door which
+ * has changed on this tick is `unsaid`: it is spent, and there is nothing true to tell of it.
+ */
 export function beginWork(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   fighter: Fighter,
-): 'nothing' | 'blocked' | null {
+): 'nothing' | 'blocked' | 'unsaid' | null {
   seek(sim, character, rules);
   const cost = costOf(sim, rules, character, found);
-  if (!cost) return 'nothing';
+  if (!cost) return atAChangedDoor(sim, character, rules) ? 'unsaid' : 'nothing';
   if (found.work === 'shut' && inTheWay(sim, found.thing)) return 'blocked';
   fighter.action = 'interact';
   fighter.since = sim.tick;
@@ -351,8 +373,8 @@ const flips: Flip[] = [];
 
 /**
  * Opens and shuts the doors that hands were at, all of them first, and only then lets down what those
- * that opened held up: what was stuck in one or lay on it, and who stood on it. One who falls lets go
- * of what its hand was at, so nothing is read from a hand any more.
+ * that opened held up: arrows and torches that were stuck in one or lay on it, and who stood on it.
+ * One who falls lets go of what its hand was at, so nothing is read from a hand any more.
  */
 function changeDoors(sim: RunningSim): void {
   const { doors, rules, tick } = sim;
@@ -369,7 +391,9 @@ function changeDoors(sim: RunningSim): void {
     shakeLoose(sim, doorway);
     opened = true;
   }
-  if (opened) fallThrough(sim, rules);
+  if (!opened) return;
+  fallThrough(sim, rules);
+  letDownTorches(sim, rules);
 }
 
 /**

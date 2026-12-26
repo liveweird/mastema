@@ -17,6 +17,6 @@ type Flying = SimLight & { readonly thrown: Thrown | null; readonly landedAt: nu
 /** The way of a light that is in the air, or `null`. */
 export const thrownOf = (light: SimLight): Thrown | null => (light as Flying).thrown;
 
-/** Whether it came down from a throw on this tick. */
+/** Whether it came down on this tick, from a throw or off a door that opened. */
 export const landedOn = (light: SimLight, tick: number): boolean =>
   (light as Flying).landedAt === tick;

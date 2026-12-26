@@ -4,6 +4,7 @@ import type { RoomDoorway } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  awareness,
   type Box,
   type CharacterSpawn,
   type Command,
@@ -79,10 +80,13 @@ interface Options {
   readonly lights?: LightPlacement[];
   readonly boxes?: readonly Box[];
   readonly rules?: typeof RULES;
+  /** Left out, the one doorway of the hall. */
+  readonly doorways?: readonly RoomDoorway[];
 }
 
 function scene(characters: readonly Start[], options: Options = {}): Sim {
   const { door = 'shut', lights = [], boxes = WALLS, rules = RULES } = options;
+  const { doorways = [doorway(door)] } = options;
   return createSim({
     seed: 1,
     world: new FakeWorld(boxes),
@@ -90,7 +94,7 @@ function scene(characters: readonly Start[], options: Options = {}): Sim {
     lights,
     rules,
     characters: characters.map(at),
-    doorways: [doorway(door)],
+    doorways,
   });
 }
 
@@ -130,6 +134,14 @@ const carried = (carriedBy: number): LightPlacement => ({
   position: { x: 0, y: 0, z: 0 },
   carriedBy,
 });
+
+/** The hall with a floor 6 m up beyond the doorway, over the tops of the walls. */
+const LEDGE: Box[] = [...WALLS, slab(2, 6, -1, 1, 6)];
+const UP_THERE: Start = { x: 3, y: 6, facing: 180 };
+const throwAt = (character: number, x: number, z: number): Command[] => [
+  { kind: 'aim', character, x, z },
+  { kind: 'throw', character },
+];
 
 /** An arrow of the run, put where a test wants it. */
 function arrowAt(sim: Sim, state: 'lying' | 'stuck', x: number, y: number, z: number): void {
@@ -271,15 +283,81 @@ describe('a hand', () => {
 
     const events = run(sim, 1, interact(1));
 
-    // Who pressed to open it does not shut it instead.
-    expect(told(events)).toEqual([
-      [WORK + 1, 'opened', 0],
-      [WORK + 1, 'nothing', 1],
-    ]);
+    // Who pressed to open it does not shut it instead, and is not told that there is nothing here.
+    expect(told(events)).toEqual([[WORK + 1, 'opened', 0]]);
+    expect(action(sim, 1)).toBe('free');
     expect(handOf(sim, 1).work).toBe('none');
     step(sim);
     expect(handOf(sim, 1).work).toBe('shut');
     expect(told(run(sim, WORK + 1, interact(1)))).toEqual([[2 * WORK + 3, 'shut', 1]]);
+  });
+
+  it('spends without a word a press that comes due as the door changes', () => {
+    const sim = scene([HERE, THERE, { x: -4, z: 2 }]);
+
+    const events = play(sim, 3 * WORK, {
+      1: [interact(0)],
+      // Again while he works: it waits until his hand is free, on the tick on which the door opens.
+      [WORK - 5]: [interact(0)],
+      // One far from the door on that tick still hears that there is nothing.
+      [WORK + 1]: [interact(2)],
+    });
+
+    expect(told(events)).toEqual([
+      [WORK + 1, 'opened', 0],
+      [WORK + 1, 'nothing', 2],
+    ]);
+    expect(action(sim)).toBe('free');
+    expect(isShut(sim)).toBe(false);
+  });
+
+  it('leaves a door open that a second hand set out to open too', () => {
+    const sim = scene([HERE, THERE]);
+
+    const events = play(sim, 3 * WORK, { 1: [interact(0)], 11: [interact(1)] });
+
+    expect(told(events)).toEqual([[WORK + 1, 'opened', 0]]);
+    expect(isShut(sim)).toBe(false);
+  });
+
+  it('opens nothing whose handle is no longer near when it is done', () => {
+    const sim = scene([HERE]);
+    run(sim, 10, interact(0));
+
+    // No move takes a body along while its hand is at work, so the test puts it elsewhere.
+    Object.assign((running(sim).characters[0] ?? expect.fail()).position, { x: -3 });
+
+    expect(told(run(sim, WORK))).toEqual([]);
+    expect(isShut(sim)).toBe(true);
+  });
+
+  it('opens nothing whose handle is out of sight when it is done', () => {
+    // A second door between him and the handle of the first, which another shuts meanwhile.
+    const second: RoomDoorway = {
+      centre: { x: -0.6, y: 1.5, z: 0 },
+      size: { x: 0.1, y: 3, z: 2 },
+      between: [0, 1],
+      door: 'open',
+    };
+    const sim = scene([{ x: -1.2 }, { x: -1.2, z: 0.9, facing: 300 }], {
+      doorways: [doorway(), second],
+    });
+
+    const events = play(sim, 3 * WORK, {
+      1: [{ kind: 'aim', character: 1, x: -0.66, z: 0 }, interact(1)],
+      5: [{ kind: 'aim', character: 0, x: -0.16, z: 0 }, interact(0)],
+    });
+
+    expect(told(events)).toEqual([[WORK + 1, 'shut', 1]]);
+    expect(isShut(sim)).toBe(true);
+  });
+
+  it('finds a door whose box is not by where he stands, only within his reach', () => {
+    // Two doorways far apart, so that the grid of the doors has many cells.
+    const at = (x: number): RoomDoorway => ({ ...doorway(), centre: { x, y: 1.5, z: 0 } });
+    const sim = scene([{ x: 1.6 }], { doorways: [at(2.6), at(-5)] });
+
+    expect(handOf(sim, 0)).toEqual({ work: 'open', thing: 0 });
   });
 
   it('of a character that a brain commands finds no work at an open door', () => {
@@ -318,6 +396,22 @@ describe('a hand', () => {
     run(sim, 60);
     expect(where(sim, 1)).toEqual({ x: 0, y: 0, z: 0 });
     expect(describeCombat(sim, 1).health).toBeLessThan(WARRIOR.health);
+  });
+
+  it('leaves one who hangs on a rim elsewhere where he is as it opens', () => {
+    const boxes: Box[] = [
+      slab(-6.3, 4.5, -4.3, 4.3, 0),
+      slab(4.5, 6.3, -4.3, 4.3, -3),
+      ...WALLS.slice(1),
+    ];
+    // Its middle is over the drop, and its body still reaches the floor.
+    const sim = scene([HERE, { x: 4.7, z: 2 }], { boxes });
+
+    const events = run(sim, 2 * WORK, interact(0));
+
+    expect(ofKind(events, 'opened')).toHaveLength(1);
+    expect(ofKind(events, 'fell')).toEqual([]);
+    expect(where(sim, 1)).toEqual({ x: 4.7, y: 0, z: 2 });
   });
 
   it('lets the dead on a door fall with it too', () => {
@@ -485,6 +579,37 @@ describe('what is in the way of a door that shuts', () => {
     shuts(sim);
   });
 
+  it('is one who falls past it, with all the way that he has still to go down', () => {
+    // A door a floor up, over a floor to which the faller comes down.
+    const high: RoomDoorway = {
+      ...doorway('open'),
+      centre: { x: 0, y: 4.5, z: 0 },
+    };
+    const sim = scene(
+      [
+        { x: -1, y: 3 },
+        { x: 0, y: 9 },
+      ],
+      {
+        boxes: [FLOOR, slab(-6.3, -0.6, -4.3, 4.3, 3)],
+        doorways: [high],
+      },
+    );
+    drop(sim, 1);
+
+    blocked(sim);
+  });
+
+  it('is a torch that only falls through it, having flown over it', () => {
+    const sim = scene([HERE, UP_THERE], { door: 'open', lights: [carried(1)], boxes: LEDGE });
+    run(sim, 1, ...throwAt(1, 0, 0));
+    const { thrown } = running(sim).lights[0] ?? expect.fail();
+    expect(thrown?.stop.y).toBeGreaterThan(3);
+    expect(thrown?.to.y).toBeLessThan(3);
+
+    blocked(sim);
+  });
+
   it('is a torch that lies in it', () => {
     blocked(scene([HERE], { door: 'open', lights: [lying(0, 0.5)] }));
     shuts(scene([HERE], { door: 'open', lights: [lying(0.2, 0.5)] }));
@@ -519,6 +644,17 @@ describe('what is in the way of a door that shuts', () => {
     expect(sim.characters[1]?.dead).toBe(true);
 
     blocked(sim);
+  });
+
+  it('leaves an arrow that sticks in its frame where it is, as it shuts', () => {
+    const sim = scene([{ ...QUIVERED, x: -1 }], { door: 'open', rules: ARCHERY });
+    arrowAt(sim, 'stuck', -0.16, 1.5, 0.98);
+    step(sim, [{ kind: 'aim', character: 0, x: -0.16, z: 0 }]);
+
+    shuts(sim);
+
+    expect(running(sim).arrows[0]?.state).toBe('stuck');
+    expect(running(sim).arrows[0]?.position).toEqual({ x: -0.16, y: 1.5, z: 0.98 });
   });
 
   it('is not the dead, nor an arrow on the floor', () => {
@@ -580,6 +716,89 @@ describe('a torch that is thrown at a shut door', () => {
     expect(ofKind(events, 'opened')).toHaveLength(1);
     expect(running(sim).lights[0]?.thrown).toBeNull();
     expect(running(sim).lights[0]?.position).toEqual(to);
+  });
+});
+
+describe('a torch on the top of a door', () => {
+  const torchIn = (sim: Sim) => running(sim).lights[0] ?? expect.fail();
+  /** One who opens, one up on the ledge who throws, and more if a test wants them. */
+  const above = (more: readonly Start[] = [], options: Options = {}): Sim =>
+    scene([HERE, UP_THERE, ...more], { lights: [carried(1)], boxes: LEDGE, ...options });
+
+  /** Where the torch of `above` comes down when it is thrown at (0, 0). */
+  const liesAt = (sim: Sim, y: number): void => {
+    const { position, thrown } = torchIn(sim);
+    expect(thrown).toBeNull();
+    expect(position.x).toBeCloseTo(0, 9);
+    expect(position.y).toBeCloseTo(y, 9);
+    expect(position.z).toBeCloseTo(0, 9);
+  };
+
+  it('comes down on what is under it as the door opens, and lands', () => {
+    const sim = above();
+    run(sim, 60, ...throwAt(1, 0, 0));
+    liesAt(sim, 3.3);
+    const landed = torchIn(sim).landedAt;
+
+    run(sim, WORK + 1, interact(0));
+
+    liesAt(sim, 0.3);
+    expect(torchIn(sim).landedAt).toBe(sim.tick);
+    expect(torchIn(sim).landedAt).toBeGreaterThan(landed);
+  });
+
+  it('is heard where it comes to lie', () => {
+    // A goblin beyond the doorway that looks away from it, and from the one who threw.
+    const sim = above([{ stats: GOBLIN, x: -4, z: 2, facing: 180 }]);
+    run(sim, 90, ...throwAt(1, 0, 0));
+
+    run(sim, WORK + 1, interact(0));
+
+    const { heard, seen, sense, place } = awareness(sim, 2, 1);
+    expect([heard, seen, sense]).toEqual([true, false, 'hearing']);
+    expect(place.y).toBeCloseTo(0.3, 9);
+  });
+
+  it('comes down at the end of its way when the door opened while it was in the air', () => {
+    const sim = above();
+    run(sim, 9, interact(0));
+    run(sim, 30, ...throwAt(1, 0, 0));
+    expect(isShut(sim)).toBe(false);
+    expect(torchIn(sim).thrown?.to.y).toBeCloseTo(3.3, 9);
+
+    run(sim, 30);
+
+    liesAt(sim, 0.3);
+    expect(torchIn(sim).landedAt).toBeGreaterThan(WORK + 1);
+  });
+
+  it('lands on top when the door has shut again before it gets there', () => {
+    const rules = { ...RULES, combat: { ...RULES.combat, door: { seconds: 0.1, noise: 6 } } };
+    const sim = above([], { rules });
+
+    const events = play(sim, 90, { 1: throwAt(1, 0, 0), 2: [interact(0)], 10: [interact(0)] });
+
+    expect(told(events).map(([, what]) => what)).toEqual(['opened', 'shut']);
+    liesAt(sim, 3.3);
+  });
+
+  it('leaves every light where it is that something still holds, or that nobody let go', () => {
+    const wall: LightPlacement[] = [
+      carried(1),
+      { source: source(), position: { x: 0, y: 3.5, z: 0 } },
+      { source: source(), position: { x: -4, y: 2, z: 3 } },
+    ];
+    const sim = above([], { lights: wall });
+    // It comes to lie on the floor, short of the doorway.
+    run(sim, 60, ...throwAt(1, 1, -2));
+    const before = running(sim).lights.map(({ position, landedAt }) => ({ ...position, landedAt }));
+
+    run(sim, WORK + 1, interact(0));
+
+    expect(isShut(sim)).toBe(false);
+    expect(
+      running(sim).lights.map(({ position, landedAt }) => ({ ...position, landedAt })),
+    ).toEqual(before);
   });
 });
 

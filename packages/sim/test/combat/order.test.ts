@@ -431,3 +431,144 @@ describe('two hands at one door', () => {
     },
   );
 });
+
+describe('a press to shut a door on a tick on which a torch moves', () => {
+  const DOORWAY: RoomDoorway = {
+    centre: { x: 0, y: 1.5, z: 0 },
+    size: { x: 0.3, y: 3, z: 2 },
+    between: [0, 1],
+    door: 'open',
+  };
+  /** Who shuts, who starts with a torch in his hand, and who picks it up. */
+  const SHUTTER = 0;
+  const BEARER = 1;
+  const TAKER = 2;
+
+  /**
+   * Plays the three, listed every way round, and gives what was told of the door, of refusals and of
+   * what was taken, by who it was. The same must be told of every listing.
+   */
+  function told(
+    bearer: Placed & { readonly y?: number },
+    script: (idOf: (who: number) => number) => Readonly<Record<number, readonly Command[]>>,
+    rules = RULES,
+  ): unknown[] {
+    const cast = [{ x: -0.8 }, bearer, { x: 0.8, facing: 180 }];
+    const [first = [], ...others] = LISTINGS.map((listed) => {
+      const sim = createSim({
+        seed: 1,
+        world: new FakeWorld([]),
+        lights: [
+          { source: source(), position: { x: 0, y: 0, z: 0 }, carriedBy: listed.indexOf(BEARER) },
+        ],
+        rules,
+        characters: listed.map((who) => {
+          const { y = 0, ...here } = cast[who] ?? {};
+          const spawn = placed(here);
+          return { ...spawn, position: { ...spawn.position, y } };
+        }),
+        doorways: [DOORWAY],
+      });
+      return playScript(
+        sim,
+        90,
+        script((who) => listed.indexOf(who)),
+      )
+        .flatMap((event) => {
+          const { tick, kind } = event;
+          if (kind !== 'shut' && kind !== 'took' && kind !== 'refused') return [];
+          const what = kind === 'refused' ? event.reason : kind;
+          return [[tick, what, listed[event.character]]];
+        })
+        .sort();
+    });
+    for (const other of others) expect(other).toEqual(first);
+    return first;
+  }
+
+  const interact = (character: number): Command => ({ kind: 'interact', character });
+  const atHandle = (character: number): Command => ({
+    kind: 'aim',
+    character,
+    x: -0.16,
+    z: 0,
+  });
+
+  it('is judged when the hand is done if one throws through the doorway', () => {
+    expect(
+      told({ x: 1.6, z: 0.6, facing: 180 }, (idOf) => ({
+        2: [
+          atHandle(idOf(SHUTTER)),
+          interact(idOf(SHUTTER)),
+          aim(idOf(BEARER), -3, 0),
+          { kind: 'throw', character: idOf(BEARER) },
+        ],
+      })),
+    ).toEqual([[32, 'blocked', SHUTTER]]);
+  });
+
+  // From above the doorway: no body beside it holds a torch far enough over it.
+  const ABOVE = { x: 0.2, y: 5, facing: 180 };
+  /** Where the torch lies that is let go from there. */
+  const atTorch = (character: number): Command => ({ kind: 'aim', character, x: -0.05, z: 0.25 });
+
+  it('is judged when the hand is done if one lets a torch go into the doorway', () => {
+    expect(
+      told(ABOVE, (idOf) => ({
+        2: [
+          atHandle(idOf(SHUTTER)),
+          interact(idOf(SHUTTER)),
+          { kind: 'drop', character: idOf(BEARER) },
+        ],
+      })),
+    ).toEqual([[32, 'blocked', SHUTTER]]);
+  });
+
+  it('takes the door and not a torch that another lets go on that tick', () => {
+    // He aims where the torch comes to lie, which the later listed would find there already.
+    expect(
+      told(ABOVE, (idOf) => ({
+        2: [
+          atTorch(idOf(SHUTTER)),
+          interact(idOf(SHUTTER)),
+          { kind: 'drop', character: idOf(BEARER) },
+        ],
+      })),
+    ).toEqual([[32, 'blocked', SHUTTER]]);
+  });
+
+  it('is begun if one picks the torch out of the doorway on that tick', () => {
+    // Picking up takes 36 ticks, so the doorway is free from tick 39.
+    expect(
+      told(ABOVE, (idOf) => ({
+        2: [{ kind: 'drop', character: idOf(BEARER) }],
+        3: [atTorch(idOf(TAKER)), interact(idOf(TAKER))],
+        39: [atHandle(idOf(SHUTTER)), interact(idOf(SHUTTER))],
+      })),
+    ).toEqual([
+      [39, 'took', TAKER],
+      [69, 'shut', SHUTTER],
+    ]);
+  });
+
+  it('is blocked when one picks the torch up on the tick on which the hand is done', () => {
+    const quick = {
+      ...RULES,
+      combat: { ...RULES.combat, hand: { ...RULES.combat.hand, pickUp: 0.2 } },
+    };
+    expect(
+      told(
+        ABOVE,
+        (idOf) => ({
+          1: [atHandle(idOf(SHUTTER)), interact(idOf(SHUTTER))],
+          2: [{ kind: 'drop', character: idOf(BEARER) }],
+          19: [atTorch(idOf(TAKER)), interact(idOf(TAKER))],
+        }),
+        quick,
+      ),
+    ).toEqual([
+      [31, 'blocked', SHUTTER],
+      [31, 'took', TAKER],
+    ]);
+  });
+});
