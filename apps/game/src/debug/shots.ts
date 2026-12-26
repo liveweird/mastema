@@ -297,22 +297,22 @@ const offTheGallery = (ticks: number, y: number, z: number): Shot => ({
 });
 
 /** The mark `start` of the dungeon of seed 1. A test holds it to what the generator makes. */
-const DUNGEON_START = [-22, 34] as const;
+const DUNGEON_START = [16, 42] as const;
 /** From there to the foot of the first stair, which climbs towards −z. */
 const TO_THE_STAIR: readonly Leg[] = [
-  ['walk', -21.8, 33],
-  ['walk', -20, 31],
+  ['walk', 16.2, 41],
+  ['walk', 18, 39],
 ];
 /** Half way up it. */
-const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', -20, 24]], [-20, 18]);
+const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', 18, 32]], [18, 26]);
 /** Up into the chapel at its head, before the dais. */
-const TO_THE_CHAPEL: readonly Leg[] = [...TO_THE_STAIR, ['walk', -20, 16.5], ['walk', -21.2, 13]];
-const DUNGEON_CHAPEL = way(DUNGEON_START, TO_THE_CHAPEL, [-27, 12]);
+const TO_THE_CHAPEL: readonly Leg[] = [...TO_THE_STAIR, ['walk', 18, 24.5], ['walk', 16.8, 21]];
+const DUNGEON_CHAPEL = way(DUNGEON_START, TO_THE_CHAPEL, [11, 20]);
 /** On through a passage into the nave, between its rows of piers. */
 const DUNGEON_NAVE = way(
   DUNGEON_START,
-  [...TO_THE_CHAPEL, ['walk', -19, 12], ['walk', -9, 12], ['walk', -4.5, 12]],
-  [3, 12],
+  [...TO_THE_CHAPEL, ['walk', 18, 16], ['walk', 18, 8], ['walk', 14, 8.55], ['walk', 9.5, 8.55]],
+  [2, 8],
 );
 /** The mark `start` of the dungeon of seed 26, whose entrance has an ossuary beside it. */
 const BY_THE_OSSUARY = [-20, 28] as const;
@@ -333,14 +333,14 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     seed: 1,
     script: [],
     tick: 30,
-    places: [{ name: 'the Warrior', x: -22, y: 1, z: 34 }, at('floor by his torch', -23, 0, 35.4)],
+    places: [{ name: 'the Warrior', x: 16, y: 1, z: 42 }, at('floor by his torch', 15, 0, 43.4)],
   },
   'dungeon-stair': {
     dungeon: 1,
     seed: 1,
     script: DUNGEON_STAIR.script,
     tick: DUNGEON_STAIR.there + 30,
-    places: [{ name: 'the Warrior', x: -20, y: 2.6, z: 24 }, at('the landing above', -20, 3, 19)],
+    places: [{ name: 'the Warrior', x: 18, y: 2.6, z: 32 }, at('the landing above', 18, 3, 27)],
   },
   'dungeon-chapel': {
     dungeon: 1,
@@ -348,9 +348,9 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     script: DUNGEON_CHAPEL.script,
     tick: DUNGEON_CHAPEL.there + 30,
     places: [
-      { name: 'the Warrior', x: -21.2, y: 4, z: 13 },
-      at('the floor of the dais', -27, 3.75, 11),
-      at('the tomb on it', -28.45, 4.6, 12),
+      { name: 'the Warrior', x: 16.8, y: 4, z: 21 },
+      at('the floor of the dais', 11, 3.75, 19),
+      at('the tomb on it', 9.55, 4.6, 20),
     ],
   },
   'dungeon-nave': {
@@ -359,9 +359,9 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     script: DUNGEON_NAVE.script,
     tick: DUNGEON_NAVE.there + 30,
     places: [
-      { name: 'the Warrior', x: -4.5, y: 4, z: 12 },
-      at('a pier of the far row', -6, 4.5, 9.5),
-      at('floor down the middle', 0, 3, 12),
+      { name: 'the Warrior', x: 9.5, y: 4, z: 8.55 },
+      at('a pier of the far row', 4, 4.5, 5.5),
+      at('floor down the middle', 5, 3, 8),
     ],
   },
   'dungeon-door': {

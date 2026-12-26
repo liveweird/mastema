@@ -67,13 +67,13 @@ Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
 
 | Over the seeds 0 to 999, with the templates of the crypt | |
 |---|---|
-| Time, without and under coverage | 0.9 s and 1.7 s |
-| Attempts | 998 seeds took the first, two the second |
+| Time, without and under coverage, with the first eight templates | 0.9 s and 1.7 s |
+| Attempts | 996 seeds took the first, four the second |
 | Rooms | 8 to 10 |
-| A template over another | 124 seeds, a room over a room in 102 |
-| Span along x and along z, median and most | 60 and 116 m, 52 and 140 m |
-| Solid boxes, those of pieces too, median and most | 414 and 545 |
-| Pieces, median and most | 581 and 729 |
+| A template over another | 159 seeds, a room over a room in 143 |
+| Span along x and along z, median and most | 56 and 120 m, 64 and 132 m |
+| Solid boxes, those of pieces too, median and most | 450 and 619 |
+| Pieces, median and most | 647 and 851 |
 
 ## When to look again
 

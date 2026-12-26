@@ -445,7 +445,7 @@ describe('the shots of the dungeon', () => {
     if (!warrior) throw new Error('The dungeon has the Warrior');
 
     const { x, y, z } = warrior.position;
-    expect(Math.hypot(x + 20, z - 24)).toBeLessThan(0.1);
+    expect(Math.hypot(x - 18, z - 32)).toBeLessThan(0.1);
     // Between the storeys at 0 m and at 3 m.
     expect(y).toBeGreaterThan(0.5);
     expect(y).toBeLessThan(2.5);
