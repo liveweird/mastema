@@ -344,6 +344,16 @@ export const SOUNDS = {
       dull(4000, noise(0, 0.002, 0.03, 0.12, band(2800, 2800, 1))),
     ],
   },
+  // Boots and weight meet the stone with a deep thud and a grunt of breath, and the armour settles.
+  landing: {
+    priority: 2,
+    layers: [
+      tone('sine', [88, 34], 0, 0.003, 0.26, 0.7),
+      dull(600, noise(0, 0.002, 0.14, 1.3, low(520, 140))),
+      dull(1100, noise(0.05, 0.03, 0.18, 0.5, band(640, 380, 3))),
+      dull(1000, flutter(noise(0.14, 0.004, 0.3, 1.1, band(620, 420, 1.2)), 23, 1)),
+    ],
+  },
   // Armour rattles, a body meets the stone and the last breath goes out.
   death: {
     priority: 2,

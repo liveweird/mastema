@@ -40,3 +40,25 @@ test('walks up the stair, and his figure stands higher on the canvas', async ({ 
   // 2.4 m up, on a picture that is some 16 m high.
   expect(after.raised).toBeGreaterThan(0.1);
 });
+
+test('dodges off the gallery, falls, and lands on the floor below it, hurt', async ({ page }) => {
+  const [falling, landed] = [SHOTS['heights-fall'], SHOTS['heights-landed']];
+  if (!falling || !landed) throw new Error('There are no shots of the fall');
+
+  const game = await openGame(page, 'shot=heights-fall&width=640&height=360');
+  await game.evaluate((hook) => hook.frame(hook.tick));
+  const inTheAir = await figure(game);
+  await game.evaluate((hook, tick) => hook.frame(tick), landed.tick);
+  const down = await figure(game);
+  const health = await game.evaluate(
+    (hook, id) => hook.state().characters[id]?.combat.health,
+    WARRIOR,
+  );
+
+  expect(inTheAir.y).toBeGreaterThan(0.5);
+  expect(inTheAir.y).toBeLessThan(3);
+  expect(inTheAir.raised).toBeGreaterThan(0.02);
+  expect(down).toEqual({ y: 0, raised: 0 });
+  // 3 m are 2 m more than is safe, at 15 health each.
+  expect(health).toBe(70);
+});

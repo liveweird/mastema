@@ -128,6 +128,31 @@ export interface CombatRules {
     pickUp: number;
   };
   /**
+   * A fall: a body with nothing within a step under it goes straight down.
+   */
+  fall: {
+    /**
+     * How much faster it falls in each second, in metres per second.
+     */
+    gravity: number;
+    /**
+     * The deepest fall that does no harm and does not stagger, in metres.
+     */
+    safe: number;
+    /**
+     * The health that each metre beyond the safe depth costs. No unit.
+     */
+    damagePerMetre: number;
+    /**
+     * How long one who lands from deeper than the safe depth is staggered, in seconds.
+     */
+    stagger: number;
+    /**
+     * How far such a landing is heard, in metres. A shallower one is as loud as running.
+     */
+    noise: number;
+  };
+  /**
    * A torch out of the hand.
    */
   torch: {

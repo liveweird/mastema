@@ -33,3 +33,12 @@ export function footingAt(
   out.y = y;
   return moreThanStep(y, world.ground(radius + CLEARANCE, feet)) ? 'drop' : 'hang';
 }
+
+/**
+ * The height that a body of this radius comes down to that falls at `at`: that of the highest thing
+ * under its disc, the same as above, or `bottom` with nothing there.
+ */
+export function landingAt(world: IWorldQuery, radius: number, at: Point, bottom: number): number {
+  const under = world.ground(radius + CLEARANCE, at);
+  return under === -Infinity ? bottom : under;
+}

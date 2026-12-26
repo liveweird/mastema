@@ -38,6 +38,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Stair** | A row of boxes, the treads, each a little higher than the last: 12.5 cm on 30 cm. |
 | **Gallery** | A floor higher up with an open edge, reached by a stair. |
 | **Ledge** | A low platform with an edge, deeper than a step. |
+| **Fall** | The way straight down of a body that a dodge or a leap has carried to where nothing within a step lies under it. It ends with the landing. See [combat](design/combat.md#falls). |
+| **Safe depth** | 1 m, the depth of a fall that takes nothing and does not stagger. |
 | **Pit** | A floor lower than the room's, with a way out. |
 | **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
 | **Route** | The way the path grid gives round walls, as waypoints. |

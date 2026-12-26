@@ -73,6 +73,28 @@ describe('what a character is read to be doing', () => {
     }
   });
 
+  // It has no clip of its own yet.
+  it('shows one who falls as staggered, for as long as he is in the air and after', () => {
+    const heights = entry(ROOMS, 'heights');
+    const [warrior, ...others] = heights.spawns;
+    if (!warrior) throw new Error('The room has no Warrior');
+    // On the gallery, a little way from its open edge.
+    const up = { ...warrior, position: { x: -5.5, y: 3, z: -3.6 } };
+    const duel = createDuel({
+      room: { ...heights, spawns: [up, ...others] },
+      seed: 1,
+      world: new FakeWorld(boxesOf(heights, PIECES)),
+    });
+    const read = createPosedReader(duel, always);
+
+    run(duel, 1, walk(0, 1), dodge);
+    run(duel, 15, walk(0, 0));
+
+    const posed = read(WARRIOR, 1);
+    expect(posed).toMatchObject({ kind: 'stagger', skill: null });
+    expect(posed.elapsed + posed.left).toBe(33);
+  });
+
   it('tells how long the guard has been up, and whether it would parry', () => {
     const duel = newDuel();
     const read = createPosedReader(duel, always);

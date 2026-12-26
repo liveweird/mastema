@@ -298,7 +298,9 @@
         "rallied",
         "kindled",
         "quenched",
-        "dropped"
+        "dropped",
+        "fell",
+        "landed"
       ],
       "properties": {
         "skillStarted": {
@@ -503,6 +505,22 @@
         },
         "dropped": {
           "description": "When a torch leaves a hand.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "fell": {
+          "description": "When a fall begins.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "landed": {
+          "description": "When a fall ends. Only a landing from deeper than the safe depth holds still, shakes or flashes: it shakes only for the player's own, and flashes one who lost health.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

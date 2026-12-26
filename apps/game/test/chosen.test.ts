@@ -23,6 +23,7 @@ const fight = (
       healthLeft: 0,
       took: 0,
       fled: 0,
+      landed: 0,
       moments: { guardBroken: befell, hitFromBehind: befell, searched: befell },
     },
   ],

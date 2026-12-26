@@ -2,7 +2,7 @@
 
 Date: 2026-12-26. Status: **accepted** ([M4](../milestones/m4.md), decisions 7 to 18). The user chose the defaults of its decisions F to K the same day. Walking that stops at an edge and a dodge that carries over it (decision C) are **on trial** in `?room=heights`.
 
-Built so far: the ground question and bodies that follow the floor (decisions 1 to 8 below, `?room=heights`). A dodge and a leap still stop at an edge as a walk does. The rest comes with slices 8 to 10.
+Built so far: the ground question, bodies that follow the floor, edges and falls (decisions 1 to 11 below, `?room=heights`). Every pit of `heights` has a way out (12). Blows, hands, arrows, paths and brains come with slices 9 to 11.
 
 ## Context
 
@@ -74,10 +74,16 @@ Now, held by `packages/sim/test/ground.test.ts`:
 Held by `packages/sim/test/{footing,movement}.test.ts` and `apps/game/test/content-invariants.test.ts`:
 
 - **No body ends a tick in a box,** on random stacks, some of them over the head.
-- **No move ends with the middle over a drop,** on random terraces.
+- **No walk ends with the middle over a drop,** on random terraces. A dodge and a leap may, on a rim.
 - **Every stair of a room can be climbed** by every body, and a stair of 25 cm on 30 cm by none.
 - **Every pit of `heights` has a way out,** and each room is stood on at the heights that the test lists and no other.
 - **What can be climbed can be walked down:** a step of exactly 0.3 m is one at every height (`moreThanStep` of `sweep.ts`, the one comparison with `STEP`).
+
+Held by `packages/sim/test/combat/fall.test.ts`:
+
+- **A body is in no box on any tick of a fall,** and lands on the highest thing under its disc, on random pits and edges.
+- **After every landing the body can move away,** at random radii and angles.
+- **Nobody dodges across a pit** that is 1 cm or more wider than its swept body (the body and 1 cm on each side). The way is looked at every 1 cm, so a narrower pit is often crossed.
 
 ## For the slices that build the rest
 

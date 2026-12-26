@@ -288,6 +288,14 @@ export interface Feel {
      * When a torch leaves a hand.
      */
     dropped: Answer;
+    /**
+     * When a fall begins.
+     */
+    fell: Answer;
+    /**
+     * When a fall ends. Only a landing from deeper than the safe depth holds still, shakes or flashes: it shakes only for the player's own, and flashes one who lost health.
+     */
+    landed: Answer;
   };
 }
 /**

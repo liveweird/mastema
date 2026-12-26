@@ -96,6 +96,10 @@ export const SOUND_OF: {
   rallied: () => null,
   kindled: () => 'kindle',
   quenched: () => 'quench',
+  // The dodge or the leap that carried it over is heard already.
+  fell: () => null,
+  // A thud, or for a shallow one no more than a footfall.
+  landed: ({ hard }) => (hard ? 'landing' : 'stepRun'),
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
     const torch = sim.lights[light];
@@ -195,8 +199,23 @@ export function createFeel(options: FeelOptions): FightFeel {
     (event.kind === 'loosed' || (event.kind === 'skillStarted' && shoots(event.skill))) &&
     awareness(sim, listener, event.character).seen;
 
+  /**
+   * The numbers of the event, as far as they are felt here. A shallow landing is nothing to feel. A
+   * deep one shakes only for the player's own, or the shake would tell of a fall that he cannot see,
+   * and flashes only one whom it cost health.
+   */
+  const feltOf = (event: SimEvent): Feel['events']['landed'] => {
+    const numbers = feel.events[event.kind];
+    if (event.kind !== 'landed') return numbers;
+    return {
+      pause: event.hard ? numbers.pause : 0,
+      trauma: event.hard && event.character === listener ? numbers.trauma : 0,
+      flash: event.damage > 0 ? numbers.flash : 0,
+    };
+  };
+
   const answer = (sim: Sim, event: SimEvent): void => {
-    const { pause: seconds, trauma, flash } = feel.events[event.kind];
+    const { pause: seconds, trauma, flash } = feltOf(event);
     if (seconds > 0) pause.hold(seconds);
     if (trauma > 0) shake.add(trauma, sim.tick);
     // Stone has no noise of its own: the arrow in it is heard by one who sees the place, or shot it.

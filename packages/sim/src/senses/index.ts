@@ -113,6 +113,13 @@ function thudOf(
   return null;
 }
 
+/** Whether a character has landed on this tick. */
+function cameDown(sim: RunningSim, id: number): boolean {
+  for (const event of sim.events)
+    if (event.kind === 'landed' && event.character === id) return true;
+  return false;
+}
+
 /**
  * What the observer sees and hears of one other on this tick, and where that leaves its stage.
  * `landed` says whether a torch came down on this tick.
@@ -124,10 +131,11 @@ function look(
   known: RunningAwareness,
   landed: boolean,
 ): void {
-  // The dead notice nothing, and nobody notices them.
+  // The dead notice nothing, and nobody notices them. But one that a fall kills is heard as it lands.
   const living = !observer.dead && !other.dead;
+  const thumps = other.dead && !observer.dead && cameDown(sim, other.id);
   known.seen = living && sees(sim, observer, other);
-  known.heard = living && hears(sim.world, observer, other);
+  known.heard = (living || thumps) && hears(sim.world, observer, other);
   // A body that lies is found by the sight rule, now or later.
   if (other.dead && !observer.dead && known.fell === 0 && sees(sim, observer, other)) {
     known.fell = sim.tick;

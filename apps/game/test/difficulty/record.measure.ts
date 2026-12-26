@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { entry, PIECES, ROOMS } from '../../src/content';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
-import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './batch';
+import { type FightRecord, fightOut, recordFight, runBatch, TIME_OUT, withBot } from './batch';
 import { chosenOf } from './chosen';
 import { createFugitive } from './fugitive';
 import { FOR_A_CROWD, FOR_ALLIES, type Part, TWO_GOBLINS } from './kinds';
@@ -26,6 +26,8 @@ import {
 /** How many fights of the bot, and of the player who shows what the bot does not, it chooses from. */
 const SEEDS = 1000;
 const SCRIPTED = 50;
+/** How many fights in the room of the heights it looks through for one with falls. */
+const HEIGHTS = 200;
 
 /** Keeps a fight and says so. */
 function tell({ name, file }: Kept, by: string): void {
@@ -81,6 +83,9 @@ const showsCrowd = ({ deeds }: FightRecord): boolean =>
     deeds.some(({ skills }) => (skills[skill]?.uses ?? 0) > 0),
   );
 
+/** Whether each of the two falls and lands. */
+const showsFalls = ({ deeds }: FightRecord): boolean => deeds.every(({ landed }) => landed > 0);
+
 /** Whether an arrow hits and one is picked up again. */
 const showsArrows = ({ deeds }: FightRecord): boolean =>
   deeds.some(({ took }) => took > 0) &&
@@ -108,6 +113,10 @@ it('records the shortest few fights that together show everything', async () => 
     const [skirmishers, withArcher] = TWO_GOBLINS.parts;
     const group = await recordHalf(skirmishers, showsCrowd);
     const archer = await recordHalf(withArcher, showsArrows);
+    const heights = await recordHalf(
+      { room: entry(ROOMS, 'heights'), timeOut: TIME_OUT, seeds: { from: 1, to: HEIGHTS } },
+      showsFalls,
+    );
     const duels = chosen.map(({ seed, ticks, by }, index) => {
       const file = recordFight(room, seed, world, by === 'the bot' ? undefined : createFugitive());
       expect(file.ticks).toBe(ticks);
@@ -118,6 +127,7 @@ it('records the shortest few fights that together show everything', async () => 
     tell({ name: 'catacomb.json', file: both }, 'both brains');
     tell({ name: 'group.json', file: group }, 'the bot against two');
     tell({ name: 'archer.json', file: archer }, 'the bot against an archer and another');
+    tell({ name: 'heights.json', file: heights }, 'the bot and a goblin, who both fall');
     for (const { by, ...duel } of duels) tell(duel, by);
     keepRun(dungeon);
   } finally {

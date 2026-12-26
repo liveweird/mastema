@@ -26,6 +26,8 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | called | | `shout` of a goblin, `roar` of an orc |
 | fled | | `shriek` |
 | rallied | | none |
+| fell | | none: the dodge or the leap is heard |
+| landed | from more than 1 m: a shake for the player's own, a flash of one who lost health | `landing`, or `stepRun` from 1 m or less |
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 

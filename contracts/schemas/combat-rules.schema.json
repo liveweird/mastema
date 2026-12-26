@@ -17,7 +17,8 @@
     "targetRadius",
     "staggered",
     "hand",
-    "torch"
+    "torch",
+    "fall"
   ],
   "properties": {
     "id": {
@@ -204,6 +205,44 @@
           "type": "number",
           "minimum": 0.05,
           "maximum": 10
+        }
+      }
+    },
+    "fall": {
+      "description": "A fall: a body with nothing within a step under it goes straight down.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gravity", "safe", "damagePerMetre", "stagger", "noise"],
+      "properties": {
+        "gravity": {
+          "description": "How much faster it falls in each second, in metres per second.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "safe": {
+          "description": "The deepest fall that does no harm and does not stagger, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "damagePerMetre": {
+          "description": "The health that each metre beyond the safe depth costs. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "stagger": {
+          "description": "How long one who lands from deeper than the safe depth is staggered, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "noise": {
+          "description": "How far such a landing is heard, in metres. A shallower one is as loud as running.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
         }
       }
     },

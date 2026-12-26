@@ -7,7 +7,7 @@ import type { Action } from '@mastema/sim';
 /** What a character is doing, as far as its stance goes. Times are in ticks. */
 export interface Posed {
   /** A channel is an attack whose active part works time after time. */
-  kind: Exclude<Action['kind'], 'channel'>;
+  kind: Exclude<Action['kind'], 'channel' | 'fall'>;
   /** The skill of an attack. */
   skill: string | null;
   /** Since its attack, feint, stagger, guard or dodge began, and how long that still lasts. */

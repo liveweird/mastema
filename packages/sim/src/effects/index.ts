@@ -1,13 +1,7 @@
 // What lies on the characters: wounds, bleeding, poison and the like, as data of content/effects.
 // An effect is given by a skill, works once a tick after the hits, and changes its character's
 // numbers for as long as it lies there. docs/design/combat.md says the same in words.
-import {
-  contested,
-  ofCharacter,
-  placeOf,
-  type RunningCharacter,
-  type SimCharacter,
-} from '../characters';
+import { isOver, ofCharacter, placeOf, type RunningCharacter } from '../characters';
 import { damage } from '../combat/damage';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -122,8 +116,6 @@ function work(sim: RunningSim, rules: SimRules, character: RunningCharacter, har
   workOutStats(character, active, rules.effects);
 }
 
-const fallen = ({ dead }: SimCharacter): boolean => dead;
-
 /**
  * Effects work, once a tick, after the hits and before the dead are counted. Once the fight is over
  * they take no more health, so that who has won stands; their time still runs.
@@ -131,8 +123,8 @@ const fallen = ({ dead }: SimCharacter): boolean => dead;
 export function stepEffects(sim: RunningSim): void {
   const { rules, characters } = sim;
   if (!rules) return;
-  // Over: someone has fallen on an earlier tick, and nobody is left to fight.
-  const harms = contested(characters) || !characters.some(fallen);
+  // As of the dead that were counted on earlier ticks.
+  const harms = !isOver(characters);
   for (const character of characters) {
     if (!character.dead) work(sim, rules, character, harms);
   }

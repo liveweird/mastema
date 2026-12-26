@@ -214,7 +214,8 @@ function isBeaten(
     const by =
       from(other) - from(character) ||
       other.position.x - position.x ||
-      other.position.z - position.z;
+      other.position.z - position.z ||
+      other.position.y - position.y;
     if (by < 0) return true;
   }
   return false;

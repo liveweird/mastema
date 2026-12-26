@@ -40,9 +40,10 @@ interface Blow {
   readonly flies: boolean;
   /** Where it comes from. */
   readonly x: number;
+  readonly y: number;
   readonly z: number;
   readonly rear: boolean;
-  /** Whether its target could not have guarded it: from behind, or on one who is staggered. */
+  /** Whether its target was staggered, or falling: it could not have guarded then. */
   readonly staggered: boolean;
   /** Whether it stops what the target is doing, if it gets through. */
   readonly stops: boolean;
@@ -136,12 +137,12 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
       continue;
     }
     if (!fighter.struck.includes(target.id)) fighter.struck.push(target.id);
-    const { x, z } = attacker.position;
-    add(sim, rules, attacker, target, skill.id, skill, skill.interrupts, false, x, z);
+    const { x, y, z } = attacker.position;
+    add(sim, rules, attacker, target, skill.id, skill, skill.interrupts, false, x, y, z);
   }
 }
 
-/** Adds a blow from `x`, `z` to `blows`, with what it meets. */
+/** Adds a blow from `x`, `y`, `z` to `blows`, with what it meets. */
 function add(
   sim: RunningSim,
   rules: SimRules,
@@ -152,6 +153,7 @@ function add(
   interrupts: boolean,
   flies: boolean,
   x: number,
+  y: number,
   z: number,
 ): void {
   const fighter = ofCharacter(sim.combat, target.id);
@@ -164,9 +166,10 @@ function add(
     does,
     flies,
     x,
+    y,
     z,
     rear,
-    staggered: fighter.action === 'stagger',
+    staggered: fighter.action === 'stagger' || fighter.action === 'fall',
     stops: staggers(sim, fighter, interrupts),
     met: meets(sim, target, round, rear),
   });
@@ -177,9 +180,11 @@ function collectArrows(sim: RunningSim, rules: SimRules): void {
   for (const { arrow, by, target: struck } of sim.arrowHits) {
     const target = ofCharacter(sim.characters, struck);
     const does = ammunitionOf(rules, arrow.ammunition);
+    const attacker = ofCharacter(sim.characters, by);
     const x = target.position.x - arrow.way.x;
+    const y = target.position.y - arrow.way.y;
     const z = target.position.z - arrow.way.z;
-    add(sim, rules, ofCharacter(sim.characters, by), target, arrow.skill, does, false, true, x, z);
+    add(sim, rules, attacker, target, arrow.skill, does, false, true, x, y, z);
   }
 }
 
@@ -270,8 +275,13 @@ function afflict(sim: RunningSim, rules: SimRules, blow: Blow): void {
   }
 }
 
-/** Whether `a` comes from a place before that of `b`. Two living bodies are never at one place. */
-const standsBefore = (a: Blow, b: Blow): boolean => a.x < b.x || (a.x === b.x && a.z < b.z);
+/**
+ * Whether `a` comes from a place before that of `b`: by x, then z, then the height, for one can stand
+ * above another. Two are at one place to the last bit only if a fall let them overlap and both then
+ * walked to the very same spot: between those the list decides.
+ */
+const standsBefore = (a: Blow, b: Blow): boolean =>
+  a.x < b.x || (a.x === b.x && (a.z < b.z || (a.z === b.z && a.y < b.y)));
 
 /**
  * Puts the blows on one target in the order of the places that they come from, so that which of them
@@ -322,9 +332,11 @@ export function countDead(sim: RunningSim): void {
     const fighter = ofCharacter(sim.combat, character.id);
     if (fighter.health > 0) continue;
     character.dead = true;
-    letFall(sim, character, rules);
+    // One who dies in the air falls on, and lets go of its torch where it lands (`fall.ts`).
+    const falls = fighter.action === 'fall';
+    if (!falls) letFall(sim, character, rules);
     lowerGuard(fighter.guard, sim.tick + 1, rules);
-    release(fighter);
+    if (!falls) release(fighter);
     endEffects(sim, rules, character);
     sim.events.push({
       kind: 'died',

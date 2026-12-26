@@ -127,6 +127,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     kindled: { kind: 'kindled', ...who, light: 0 },
     quenched: { kind: 'quenched', ...who, light: 0 },
     dropped: { kind: 'dropped', ...who, light: 0 },
+    fell: { kind: 'fell', ...who },
+    landed: { kind: 'landed', ...who, damage: 30, hard: true },
   };
 }
 
@@ -165,6 +167,56 @@ describe('the table', () => {
       ]);
     },
   );
+
+  it.each([
+    ['his own', WARRIOR, 30, true, true],
+    // The shake would tell of a fall that he cannot see.
+    ['another', GOBLIN, 30, false, true],
+    // The dead lose nothing.
+    ['one who is dead', WARRIOR, 0, true, false],
+  ])('answers the hard landing of %s', (_, character, damage, shakes, flashes) => {
+    const { duel, feel, holds, pretend, offset, names } = rig('practice');
+    duel.tick();
+    duel.tick();
+    const { landed } = eventsOf(duel.sim);
+
+    pretend([{ ...landed, character, damage, at: at(duel.sim, character) } as SimEvent]);
+
+    const { x, z } = offset();
+    expect(Math.sqrt(x * x + z * z)).toBeCloseTo(
+      shakes ? NUMBERS.shake.maxOffset * NUMBERS.events.landed.trauma ** 2 : 0,
+      9,
+    );
+    expect(feel.flashing(character)).toBe(flashes);
+    expect(holds).toEqual([]);
+    expect(names()).toEqual(['landing']);
+  });
+
+  it.each([
+    ['a hard one', true, [0.1]],
+    ['a shallow one not at all', false, []],
+  ])('holds still for %s where content gives a landing a pause', (_, hard, held) => {
+    const numbers = structuredClone(NUMBERS);
+    numbers.events.landed.pause = 0.1;
+    const { duel, holds, pretend } = rig('practice', entry(ROOMS, 'practice'), numbers);
+    const { landed } = eventsOf(duel.sim);
+
+    pretend([{ ...landed, hard, damage: hard ? 30 : 0 } as SimEvent]);
+
+    expect(holds).toEqual(held);
+  });
+
+  it('answers a shallow landing with a footfall and nothing else', () => {
+    const { duel, feel, holds, pretend, offset, names } = rig('practice');
+    const { landed } = eventsOf(duel.sim);
+
+    pretend([{ ...landed, damage: 0, hard: false } as SimEvent]);
+
+    expect(names()).toEqual(['stepRun']);
+    expect(holds).toEqual([]);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+    expect(feel.flashing(GOBLIN)).toBe(false);
+  });
 
   it('flashes for as long as content says', () => {
     const { duel, feel, pretend } = rig('practice');
@@ -244,6 +296,8 @@ describe('the table', () => {
     'interrupted',
     'took',
     'rallied',
+    // The dodge that carried him over is heard already.
+    'fell',
   ] as const)('makes no sound of %s', (kind) => {
     const { duel, pretend, names } = rig('practice');
     pretend([eventsOf(duel.sim)[kind]]);

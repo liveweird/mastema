@@ -150,7 +150,9 @@ export function createPosedReader(
     actionOf(sim, id, action);
     vitalsOf(sim, id, vitals);
     const died = duel.diedAt(id);
-    posed.kind = action.kind === 'channel' ? 'attack' : action.kind;
+    // A fall has no clip of its own yet: it shows as a stagger.
+    const shows = action.kind === 'fall' ? 'stagger' : action.kind;
+    posed.kind = shows === 'channel' ? 'attack' : shows;
     posed.skill = action.skill;
     posed.elapsed = vitals.elapsed;
     posed.left = vitals.left;
