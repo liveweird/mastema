@@ -19,6 +19,7 @@ describe('readOptions', () => {
       shot: null,
       bench: false,
       crowd: null,
+      dungeon: null,
     });
   });
 
@@ -38,6 +39,7 @@ describe('readOptions', () => {
       shot: null,
       bench: false,
       crowd: null,
+      dungeon: null,
     });
   });
 
@@ -161,6 +163,45 @@ describe('readOptions', () => {
       });
     },
   );
+
+  it('opens the dungeon of a seed, and the run has the same seed', () => {
+    expect(readOptions('?dungeon=7')).toMatchObject({ dungeon: 7, seed: 7 });
+    expect(readOptions('?dungeon=0')).toMatchObject({ dungeon: 0, seed: 0 });
+    expect(readOptions('?dungeon=4294967295').dungeon).toBe(4_294_967_295);
+  });
+
+  // `R` and `N` keep the dungeon: the dungeon's seed is not the run's.
+  it('gives the run the seed of seed= over that of the dungeon', () => {
+    expect(readOptions('?dungeon=7&seed=3')).toMatchObject({ dungeon: 7, seed: 3 });
+  });
+
+  it.each(['', '-1', '1.5', '1e3', '0x10', 'deep', '4294967296'])(
+    'ignores a dungeon of "%s"',
+    (dungeon) => {
+      expect(readOptions(`?dungeon=${dungeon}&room=practice`)).toMatchObject({
+        dungeon: null,
+        room: 'practice',
+        seed: 1,
+      });
+    },
+  );
+
+  it('takes a fight over a dungeon, for a fight names its room', () => {
+    expect(readOptions('?dungeon=7&fight=two-skirmishers')).toMatchObject({
+      dungeon: null,
+      fight: 'two-skirmishers',
+      seed: 1,
+    });
+  });
+
+  it('opens the dungeon that a shot names, whatever the URL says', () => {
+    const deep: Record<string, Shot> = {
+      deep: { dungeon: 5, seed: 2, script: [], tick: 1, places: [] },
+    };
+
+    expect(readOptions('?shot=deep&dungeon=9&seed=4', deep)).toMatchObject({ dungeon: 5, seed: 2 });
+    expect(readOptions('?shot=duel-start&dungeon=9')).toMatchObject({ dungeon: null });
+  });
 
   it('knows the shots of the game when it is given none', () => {
     expect(readOptions('?shot=duel-start').shot).toBe(SHOTS['duel-start']);

@@ -7,6 +7,14 @@ export type Restart = 'same' | 'new';
 /** How long after the end the end screen waits, in ticks, so that the fall is seen. */
 export const END_DELAY = 45;
 
+/**
+ * Whether nobody stands against anybody, as in a dungeon with no enemies yet. Such a fight can never
+ * end, so there is no end screen to wait for.
+ */
+function uncontested({ sim }: Duel): boolean {
+  return sim.characters.every(({ stats }) => stats.side === sim.characters[0]?.stats.side);
+}
+
 /** For how many ticks the fight has been over; -1 while it goes on. */
 export function overFor({ ending, sim }: Duel): number {
   return ending ? sim.tick - ending.at : -1;
@@ -24,8 +32,8 @@ export interface RestartOptions {
 
 /**
  * Does nothing until the end screen shows, unless it is told that any time will do, as the debug
- * panel tells it. It returns whether it restarted: content that the panel has changed may make no
- * fight.
+ * panel tells it, or the fight is one that cannot end. It returns whether it restarted: content
+ * that the panel has changed may make no fight.
  */
 export function createRestart({
   duel,
@@ -34,7 +42,7 @@ export function createRestart({
   refused,
 }: RestartOptions): (kind: Restart, anyTime?: boolean) => boolean {
   return (kind, anyTime = false) => {
-    if (!anyTime && overFor(duel) < END_DELAY) return false;
+    if (!anyTime && !uncontested(duel) && overFor(duel) < END_DELAY) return false;
     const seed = kind === 'same' ? duel.seed : newSeed(duel.seed);
     const reason = duel.restart(seed);
     refused(reason);

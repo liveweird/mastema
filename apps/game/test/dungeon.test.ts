@@ -1,0 +1,86 @@
+// The dungeon as the game plays it (`?dungeon=<seed>`, slice 14 of docs/milestones/m4.md).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import type { Room } from '@mastema/contracts';
+import { FakeWorld } from '@mastema/sim/testing';
+import { Ajv } from 'ajv';
+import { describe, expect, it } from 'vitest';
+
+import { PIECES } from '../src/content';
+import { createDuel, playerOf } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
+import { boxesOf } from '../src/world/pieces';
+
+const isRoom = new Ajv({ strict: true }).compile<Room>(
+  JSON.parse(
+    readFileSync(
+      resolve(import.meta.dirname, '../../../contracts/schemas/room.schema.json'),
+      'utf8',
+    ),
+  ) as object,
+);
+
+const startOf = (seed: number) => {
+  const start = dungeonOf(seed).plan.marks.find(({ mark }) => mark === 'start');
+  if (!start) throw new Error('A dungeon has a start');
+  return start.position;
+};
+
+describe('the dungeon of a seed', () => {
+  it.each([0, 1, 2, 3, 4_294_967_295])('is a room by the schema, for seed %d', (seed) => {
+    const { room } = dungeonOf(seed);
+
+    expect(isRoom(room), JSON.stringify(isRoom.errors)).toBe(true);
+  });
+
+  it('has the catacombs’ picture', () => {
+    expect(dungeonOf(1).room.atmosphere).toBe('catacomb');
+  });
+
+  it('has the Warrior at the mark start, with a lit torch in his hand, and nobody else', () => {
+    const { room } = dungeonOf(1);
+    const start = startOf(1);
+
+    expect(room.spawns).toEqual([
+      expect.objectContaining({ character: 'warrior', control: 'player', position: start }),
+    ]);
+    expect(room.lights[0]).toMatchObject({
+      source: 'torch',
+      lit: true,
+      mount: 'hand',
+      carriedBy: 0,
+      position: { x: start.x, z: start.z },
+    });
+    expect(playerOf(room)).toBe(0);
+  });
+
+  it('is the same for the same seed and another for another', () => {
+    expect(dungeonOf(7)).toEqual(dungeonOf(7));
+    expect(dungeonOf(8).room.boxes).not.toEqual(dungeonOf(7).room.boxes);
+  });
+
+  it('keeps the areas and the doorways of the generator, which the run takes', () => {
+    const { room } = dungeonOf(1);
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const { setup } = duel.recording();
+
+    expect(room.doorways.length).toBeGreaterThan(0);
+    expect(setup.areas).toEqual(room.areas);
+    expect(setup.doorways).toEqual(room.doorways);
+  });
+
+  it('is the same again after a restart, with the Warrior back at the start', () => {
+    const { room } = dungeonOf(1);
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const before = structuredClone(duel.recording().setup);
+    duel.play([{ kind: 'move', character: 0, x: 1, z: 0, pace: 'walk' }]);
+    for (let tick = 0; tick < 30; tick++) duel.tick();
+    expect(duel.sim.characters[0]?.position).not.toEqual(startOf(1));
+
+    expect(duel.restart()).toBeNull();
+
+    expect(duel.recording().setup).toEqual(before);
+    expect(duel.sim.characters[0]?.position).toEqual(startOf(1));
+  });
+});

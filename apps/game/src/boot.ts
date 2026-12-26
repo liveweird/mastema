@@ -11,6 +11,7 @@ import { createSwitches, type Switch } from './debug/picture';
 import { createReadout } from './debug/readout';
 import { heedless, scripted } from './debug/shots';
 import { createDuel, type Duel, playerOf, roomOf } from './duel';
+import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
@@ -194,10 +195,15 @@ function attachDebugTools(options: DebugToolsOptions): (part: number) => void {
   };
 }
 
+/** The room that the options ask for: a dungeon of a seed, that of a fight, or one of content. */
+function chosenRoom({ dungeon, fight, room }: Options): Room {
+  if (dungeon !== null) return dungeonOf(dungeon).room;
+  return fight === null ? entry(ROOMS, room) : roomOf(entry(FIGHTS, fight));
+}
+
 /** Starts the game in the canvas. Throws if this browser cannot run it. */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
-  const chosen: Room =
-    options.fight === null ? entry(ROOMS, options.room) : roomOf(entry(FIGHTS, options.fight));
+  const chosen = chosenRoom(options);
   const room =
     options.crowd === null ? chosen : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES));
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);

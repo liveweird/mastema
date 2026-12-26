@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { heedless, scripted, type Shot, SHOTS } from '../src/debug/shots';
 import { createDuel, playerOf } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
 import { spotOf } from '../src/input/aim';
 import { stepTo } from '../src/loop';
 import { CAMERA_FOV, cameraPlace } from '../src/render/camera';
@@ -22,9 +23,13 @@ import { eyeGlint } from '../src/render/characters/glow';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
 
+/** The room that a shot is taken in. */
+const roomOfShot = (shot: Shot) =>
+  shot.dungeon === undefined ? entry(ROOMS, shot.room) : dungeonOf(shot.dungeon).room;
+
 /** A shot played to its tick, with what the simulation refused and what the game would draw. */
 function play(shot: Shot) {
-  const room = entry(ROOMS, shot.room);
+  const room = roomOfShot(shot);
   const world = new FakeWorld(boxesOf(room, PIECES));
   const duel = createDuel({ room, seed: shot.seed, world, adapt: heedless });
   // What the hook's `shown()` is made of, with a figure of nothing for each character.
@@ -73,8 +78,8 @@ const BODIES: Readonly<Record<string, string>> = {
 };
 
 describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
-  it('names a room that exists', () => {
-    expect(Object.keys(ROOMS)).toContain(shot.room);
+  it('names a room that exists, or a dungeon', () => {
+    expect(shot.dungeon === undefined ? Object.keys(ROOMS) : [undefined]).toContain(shot.room);
   });
 
   it('gives each line of its script before its tick, in the order of the ticks', () => {
@@ -86,7 +91,7 @@ describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
 
   // A brain would overwrite what it is told, so only the player is told anything.
   it('tells the player of its room what he can do', () => {
-    const room = entry(ROOMS, shot.room);
+    const room = roomOfShot(shot);
 
     for (const { command } of shot.script) {
       expect(command.character).toBe(playerOf(room));
@@ -361,5 +366,27 @@ describe('the shot of the stair', () => {
     expect(characters.drawn(warrior.id)).toBe(1);
     expect(characters.placeOf(warrior.id)?.y).toBeCloseTo(warrior.position.y, 9);
     expect(awareness(duel.sim, goblin.id, warrior.id).seen).toBe(false);
+  });
+});
+
+describe('the shots of the dungeon', () => {
+  it('start at the mark start of their dungeon', () => {
+    const { duel } = play(entry(SHOTS, 'dungeon-start'));
+    const start = dungeonOf(1).plan.marks.find(({ mark }) => mark === 'start');
+
+    expect(duel.sim.characters[0]?.position).toEqual(start?.position);
+  });
+
+  it('show him half way down a stair', () => {
+    const { duel, characters } = play(entry(SHOTS, 'dungeon-stair'));
+    const [warrior] = duel.sim.characters;
+    if (!warrior) throw new Error('The dungeon has the Warrior');
+
+    const { x, y, z } = warrior.position;
+    expect(Math.hypot(x - 14, z + 28)).toBeLessThan(0.1);
+    // Between the storeys at 3 m and at 6 m.
+    expect(y).toBeGreaterThan(3.5);
+    expect(y).toBeLessThan(5.5);
+    expect(characters.drawn(warrior.id)).toBe(1);
   });
 });

@@ -1,14 +1,16 @@
 // The budget of a tick in the measuring dungeons with a fight in them (decision 6 of
-// docs/milestones/m4.md). It is a check of its own, `check:cost`: coverage makes the same tick some
+// docs/milestones/m4.md), and in a generated dungeon. It is a check of its own, `check:cost`: coverage makes the same tick some
 // four times as dear, so among the unit tests it would measure the coverage and not the game.
 import type { Room } from '@mastema/contracts';
 import { simOf, step, TICKS_PER_SECOND } from '@mastema/sim';
 import { expect, it } from 'vitest';
 
 import { setupOf } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
 import { createWorld } from '../src/world/world';
 import { withBot } from './difficulty/batch';
 import { doorRooms, measuringDungeon } from './tiles';
+import { walkTo } from './walker';
 
 /** In microseconds a tick. */
 const MOST = 1000;
@@ -50,4 +52,29 @@ it('twelve catacombs with a fight cost less than 1,000 µs a tick', async () => 
 
 it('twelve door rooms cost less than 1,000 µs a tick', async () => {
   await timeFight('12 door rooms', doorRooms());
+});
+
+// No kind fights in a dungeon yet, so the Warrior walks it from its start to its exit.
+it('dungeon 1, walked through, costs less than 1,000 µs a tick', async () => {
+  const { room, plan } = dungeonOf(1);
+  const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
+  if (!exit) throw new Error('A dungeon has an exit');
+  const setup = setupOf(room, 1);
+  const world = await createWorld(setup.boxes);
+  try {
+    const run = (): number => {
+      const sim = simOf(setup, world);
+      const start = performance.now();
+      expect(walkTo(sim, exit).arrived).toBe(true);
+      return ((performance.now() - start) * 1000) / sim.tick;
+    };
+    // The first run also pays for the compiling of the code.
+    run();
+    const cost = Math.min(...Array.from({ length: RUNS }, run));
+    process.stdout.write(`\ndungeon 1, walked through: ${cost.toFixed(0)} µs a tick\n`);
+
+    expect(cost).toBeLessThan(MOST);
+  } finally {
+    world.destroy();
+  }
 });

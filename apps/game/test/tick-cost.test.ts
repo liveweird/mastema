@@ -16,10 +16,12 @@ import { expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS } from '../src/content';
 import { setupOf } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { fightOut, withBot } from './difficulty/batch';
 import { measuringDungeon } from './tiles';
+import { walkTo } from './walker';
 
 /** In microseconds a tick. A busy machine, under coverage, stays far below it. */
 const MOST = 1000;
@@ -81,6 +83,16 @@ function timed<A extends unknown[], R>(into: Count, ask: (...asked: A) => R) {
 /** How long a run is timed, in ticks: enough for the goblins to close in, and short under coverage. */
 const TIMED = 10 * TICKS_PER_SECOND;
 
+/** How a run is timed: it steps the simulation and calls `seen` after each tick. */
+type Run = (sim: Sim, seen: (sim: Sim) => void) => void;
+
+const forTimed: Run = (sim, seen) => {
+  while (sim.tick < TIMED) {
+    step(sim);
+    seen(sim);
+  }
+};
+
 /**
  * Runs a new simulation of the setup and prints what a tick of it costs, all of it and each kind of
  * question, a tick on average. To time each question adds a little to the whole. A route asks sweeps
@@ -91,6 +103,7 @@ function printCost(
   setup: Setup,
   world: IWorldQuery,
   seen: (sim: Sim) => void = () => undefined,
+  run: Run = forTimed,
 ): void {
   const tally: Record<(typeof QUESTIONS)[number], Count> = {
     sweep: { count: 0, ms: 0 },
@@ -111,16 +124,14 @@ function printCost(
   for (const one of Object.values(tally)) Object.assign(one, { count: 0, ms: 0 });
 
   const start = performance.now();
-  while (sim.tick < TIMED) {
-    step(sim);
-    seen(sim);
-  }
-  const whole = ((performance.now() - start) * 1000) / TIMED;
+  run(sim, seen);
+  const ticks = sim.tick;
+  const whole = ((performance.now() - start) * 1000) / ticks;
 
   const parts = QUESTIONS.map((name) => {
     const { count, ms } = tally[name];
     const each = count > 0 ? ` of ${((ms * 1000) / count).toFixed(1)} µs` : '';
-    return `${name} ${(count / TIMED).toFixed(2)}${each}, ${((ms * 1000) / TIMED).toFixed(0)} µs`;
+    return `${name} ${(count / ticks).toFixed(2)}${each}, ${((ms * 1000) / ticks).toFixed(0)} µs`;
   });
   process.stdout.write(`\n${what}: ${whole.toFixed(0)} µs a tick\n  ${parts.join('\n  ')}\n`);
 }
@@ -178,6 +189,22 @@ it('prints where a tick goes in the duel room', async () => {
   const world = await createWorld(setup.boxes);
   try {
     printCost('the duel room', setup, world);
+  } finally {
+    world.destroy();
+  }
+});
+
+// The Warrior alone, on his way from the entrance to the exit: no kind fights in a dungeon yet.
+it('prints where a tick goes in dungeon 1', async () => {
+  const { room, plan } = dungeonOf(1);
+  const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
+  if (!exit) throw new Error('A dungeon has an exit');
+  const setup = setupOf(room, 1);
+  const world = await createWorld(setup.boxes);
+  try {
+    printCost('dungeon 1', setup, world, undefined, (sim) => {
+      expect(walkTo(sim, exit).arrived).toBe(true);
+    });
   } finally {
     world.destroy();
   }
