@@ -1,11 +1,10 @@
 // A* over the cells of a grid, with whole-number costs: a step to a neighbour, straight or across,
-// and no step across that cuts the corner of a closed cell. Everything it needs is made once.
+// and no step across that cuts the corner of a closed cell. Everything it needs is made once, and a
+// question touches only the cells that it comes to: none is cleared for the next.
 
 /** What a step along x or z costs, and what one across costs: about the square root of 2 more. */
 export const STRAIGHT = 10;
 export const DIAGONAL = 14;
-/** The cost of a cell that no way has reached. */
-const UNREACHED = 0x7fffffff;
 
 /** The steps to the eight neighbours: along x, and along z. */
 const ACROSS = [-1, 0, 1, -1, 1, -1, 0, 1] as const;
@@ -92,7 +91,11 @@ export function createSearch(columns: number, rows: number): Search {
   const cells = columns * rows;
   const cost = new Int32Array(cells);
   const parent = new Int32Array(cells);
-  const done = new Uint8Array(cells);
+  // What the question of now knows of a cell, and so whether `cost` and `parent` hold for it: its
+  // number where a way has reached the cell, one more once the cell is done with. What an earlier
+  // question left is lower.
+  const marks = new Float64Array(cells);
+  let question = 0;
   // A cell goes in again each time a neighbour finds it a cheaper way, so 8 times at most.
   const open = createHeap(cells * ACROSS.length + 1);
   let goalColumn = 0;
@@ -108,16 +111,18 @@ export function createSearch(columns: number, rows: number): Search {
     goalColumn = goal % columns;
     goalRow = (goal - goalColumn) / columns;
 
-    cost.fill(UNREACHED);
-    done.fill(0);
+    // Two numbers to a question: the cell is reached, and it is done with.
+    question += 2;
+    const done = question + 1;
     open.clear();
+    marks[start] = question;
     cost[start] = 0;
     open.push(0, 0, start);
 
     for (let cell = open.pop(); cell >= 0; cell = open.pop()) {
       if (cell === goal) break;
-      if (done[cell] === 1) continue;
-      done[cell] = 1;
+      if (marks[cell] === done) continue;
+      marks[cell] = done;
       const column = cell % columns;
       const row = (cell - column) / columns;
       for (let step = 0; step < ACROSS.length; step += 1) {
@@ -127,18 +132,19 @@ export function createSearch(columns: number, rows: number): Search {
         const z = row + dz;
         if (x < 0 || x >= columns || z < 0 || z >= rows) continue;
         const next = z * columns + x;
-        if (free[next] !== 1 || done[next] === 1) continue;
+        if (free[next] !== 1 || marks[next] === done) continue;
         const slant = dx !== 0 && dz !== 0;
         // Across only when both cells beside the step are free.
         if (slant && (free[cell + dx] !== 1 || free[cell + dz * columns] !== 1)) continue;
         const through = (cost[cell] ?? 0) + (slant ? DIAGONAL : STRAIGHT);
-        if (through >= (cost[next] ?? 0)) continue;
+        if (marks[next] === question && through >= (cost[next] ?? 0)) continue;
+        marks[next] = question;
         cost[next] = through;
         parent[next] = cell;
         open.push(through + rest(x, z), through, next);
       }
     }
-    if (cost[goal] === UNREACHED) return 0;
+    if ((marks[goal] ?? 0) < question) return 0;
 
     let count = 1;
     for (let cell = goal; cell !== start; cell = parent[cell] ?? start) count += 1;

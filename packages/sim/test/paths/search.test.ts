@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { frameOf, freeCells, partsOf } from '../../src/paths/grid';
 import { createSearch, DIAGONAL, STRAIGHT } from '../../src/paths/search';
 import { between, RUNS } from '../fixtures';
+import { createRng } from '../../src/rng';
+import { createClearingSearch } from '../reference/clearing-search';
 import { box, BRUTE, GOBLIN } from './scenes';
 
 /** A search over a map drawn in rows: `#` is closed, `a` and `b` the ends. */
@@ -67,6 +69,34 @@ describe('the search', () => {
 
     expect(search(free, 3, 96, again)).toBe(count);
     expect([...again.subarray(0, count)]).toEqual([...first.subarray(0, count)]);
+  });
+
+  it('after many questions finds what a search that clears the grid finds', () => {
+    const rng = createRng(319);
+    const search = createSearch(24, 18);
+    const measure = createClearingSearch(24, 18);
+    const free = new Uint8Array(24 * 18);
+    const got = new Int32Array(free.length);
+    const wanted = new Int32Array(free.length);
+    let none = 0;
+    for (let question = 0; question < 3000; question += 1) {
+      // A new map now and then: between two, a search meets what the last one left.
+      if (question % 5 === 0) {
+        for (let cell = 0; cell < free.length; cell += 1) free[cell] = rng.next() < 0.75 ? 1 : 0;
+      }
+      const start = Math.floor(rng.next() * free.length);
+      const goal = Math.floor(rng.next() * free.length);
+      free[start] = free[goal] = 1;
+      const count = measure(free, start, goal, wanted);
+      if (count === 0) none += 1;
+
+      expect(search(free, start, goal, got)).toBe(count);
+      for (let at = 0; at < count; at += 1) {
+        if (got[at] !== wanted[at])
+          expect([question, at, got[at]]).toEqual([question, at, wanted[at]]);
+      }
+    }
+    expect(none).toBeGreaterThan(100);
   });
 
   it('finds a way between two cells exactly when they are of one part', async () => {
