@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { entry, PIECES, ROOMS } from '../src/content';
 import { wallBehind } from '../src/scene/wall';
 import { boxesOf } from '../src/world/pieces';
+import { raised } from './rooms';
 
 const walled = Object.values(ROOMS).flatMap((room) =>
   room.lights
@@ -23,6 +24,16 @@ describe('a wall torch', () => {
     expect(Math.hypot((wall?.x ?? 99) - flame.x, (wall?.z ?? 99) - flame.z)).toBeLessThanOrEqual(
       0.5,
     );
+  });
+
+  it.each([6, -3])('finds the same wall in a room moved %i m up', (by) => {
+    for (const [id, flame, boxes] of walled) {
+      const moved = boxesOf(raised(entry(ROOMS, id), by), PIECES);
+      const wall = wallBehind(moved, { ...flame, y: flame.y + by });
+
+      expect(wall?.x).toBeCloseTo(wallBehind(boxes, flame)?.x ?? NaN);
+      expect(wall?.z).toBeCloseTo(wallBehind(boxes, flame)?.z ?? NaN);
+    }
   });
 
   it('hangs on the wall of a piece as on a wall of the room', () => {
