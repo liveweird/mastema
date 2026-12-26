@@ -1,6 +1,6 @@
 # 11. A door is a box that the package puts into the world itself
 
-Date: 2026-12-26. Status: **accepted** with [the plan of doors and sound](../milestones/m4-doors.md) (defaults 16, 17, 20 and 26). The world with doors is built (slice 15b). What a brain knows of a door (20) and the ways of sound (26) are decided and not built.
+Date: 2026-12-26. Status: **accepted** with [the plan of doors and sound](../milestones/m4-doors.md) (defaults 16, 17, 20 and 26). The world with doors is built (slice 15b) and so are the ways of sound (26, slice 16a). What a brain knows of a door (20) is decided and not built.
 
 ## Context
 
@@ -13,7 +13,7 @@ A door is the box of its doorway, there while it is shut and gone while it is op
 1. **No world holds a door** (default 16). `createSim` wraps the world that it is given (`withDoors`, `packages/sim/src/doors.ts`). The doors' part of every answer is the package's own arithmetic, over a near grid of the doorways alone, in which an open door is a gap in the list. So it is the same code over `FakeWorld` and over Jolt, a restart on the same world and a replay need nothing, and a run without a doorway gets the very world that was given. Each question is the walls' answer and the doors' together: of the two, the first counts, and the wall on a tie. To the last bit it is a world of the walls followed by the shut doors. The one exception is a body that starts inside a wall and a door at once, which gets the way out of the wall, for the walls' world does not say how deep it is. No run can hold such a body.
 2. **The path grids are built with every door open and never change** (default 17). A route goes through every doorway, for a brain can open every door. A flip then costs the grids nothing.
 3. **A brain's world has the doors as it believes them** (default 20). Its routes do not know doors. So steering, being cornered and roaming take a door that it believes shut for a wall, and never read what is true.
-4. **Sound goes by areas and doorways, not by the path grid** (default 26): straight within an area, from one area to another through the doorways, and never shorter than the straight way. So `isBeyond` stays right.
+4. **Sound goes by areas and doorways, not by the path grid** (default 26): straight within an area, from one area to another through the doorways, and never shorter than the straight way. So `isBeyond` stays right. A shut door adds to the way. The ways between all doorways are a table (`packages/sim/src/sound.ts`), made once and worked out again, without new memory, when a door changes.
 
 ## Options that were not taken
 
@@ -42,6 +42,15 @@ Measured on the world as built, the same day: a tick of the fight in the twelve 
 | 32, about three in each copy | 211 and 212 µs |
 
 So doors cost about 5 to 13 µs a tick, less than reckoned. What they cost depends on where they stand: a question far from all of them is put to the outermost cells of their grid. `check:cost` times twelve copies of the room `doors`, 25 characters and 12 shut doors, at 137 to 146 µs a tick, against the 1,000 µs of decision 6.
+
+Measured on the sound as built (2026-12-26), in the `dev` container on a busy machine, the fastest of 300 to 2,000 runs, on dungeons of the kind `catacombs` with doors into the side rooms and the exit. Over 1,000 seeds a dungeon has 14 to 29 doorways, 20 in the middle one:
+
+| Areas and doorways | Building the table and its grid | A flip | One way of a sound |
+|---|---|---|---|
+| 20 and 20 | 31 µs | 9 µs | 45 ns in one area, 69 ns across the dungeon |
+| 28 and 29 | 59 µs | 26 µs | 49 ns in one area, 81 ns across the dungeon |
+
+A tick of the fights of `check:cost`, with and without the sound handed to the world, four turns each in alternation, the fastest of each: the twelve door rooms 166 µs without and 137 µs with, the twelve catacombs, which ask none of it, 238 and 240 µs. The door rooms are not the same fight both ways, for fewer hear through a shut door, so this shows only that the sound costs no more than it saves there.
 
 ## What a lock will need
 

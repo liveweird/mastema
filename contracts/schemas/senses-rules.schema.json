@@ -11,7 +11,8 @@
     "searchAfter",
     "searchFor",
     "investigateAfter",
-    "readsFullFrom"
+    "readsFullFrom",
+    "door"
   ],
   "properties": {
     "id": {
@@ -86,6 +87,20 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1
+    },
+    "door": {
+      "description": "What a door does to hearing.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["muffles"],
+      "properties": {
+        "muffles": {
+          "description": "What a shut door adds to the way of a sound that passes it, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
     }
   }
 }

@@ -66,6 +66,12 @@ export interface IWorldQuery {
    * stops a sweep from `at`, or hangs over the head.
    */
   ground(radius: number, at: Point): number;
+  /**
+   * How far a sound goes from one point to another, in metres, never less than the straight way:
+   * Infinity where no doorway leads. Only a world with doorways has it: elsewhere a sound goes
+   * straight.
+   */
+  readonly sound?: (from: Point, to: Point) => number;
 }
 
 /** A place that a way leads through: on the floor, and at the height of the feet of one who is there. */
