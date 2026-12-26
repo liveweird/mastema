@@ -40,6 +40,7 @@ const FREE: Posed = {
   tick: 100,
   jarred: null,
   torch: false,
+  atDoor: false,
 };
 
 const ticks = (id: string) => {
@@ -490,5 +491,17 @@ describe('the glow of a weapon', () => {
     expect(glowOf(0.2, 1)).toBeGreaterThan(1);
     // An enemy's, which must not show in the dark.
     expect(glowOf(0, 1)).toBe(0);
+  });
+});
+
+describe('a hand at a door', () => {
+  it('leaves him upright, where one that picks up ducks', () => {
+    const work = { ...FREE, kind: 'interact', elapsed: 16, left: 14 } as const;
+    const standing = stance('warrior', FREE);
+    const picking = stance('warrior', work);
+    const atDoor = stance('warrior', { ...work, atDoor: true });
+
+    expect(picking).not.toEqual(standing);
+    expect(atDoor).toEqual(standing);
   });
 });

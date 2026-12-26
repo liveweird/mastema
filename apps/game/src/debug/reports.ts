@@ -44,6 +44,13 @@ export interface ShownArrow {
   readonly position: Point;
 }
 
+/** A door as the picture has it. */
+export interface ShownDoor {
+  readonly shut: boolean;
+  /** How far its leaves are drawn back into the walls, from 0 (shut) to 1 (open). */
+  readonly share: number;
+}
+
 /** Each answer is `null` while there is nothing yet to tell. */
 export interface PictureReports {
   /** The characters, by id. */
@@ -52,6 +59,8 @@ export interface PictureReports {
   readonly casting: () => readonly Box[] | null;
   /** The torches that are carried or were, in the order of the lights. */
   readonly torches: () => readonly CarriedTorch[] | null;
+  /** The doors of the run, in the order of their doorways. */
+  readonly doors: () => readonly ShownDoor[] | null;
   /** All the arrows of the run, in their order. */
   readonly arrows: () => readonly ShownArrow[] | null;
   /** The last finished measurement. */
@@ -62,6 +71,7 @@ export const NOTHING_YET: PictureReports = {
   shown: () => null,
   casting: () => null,
   torches: () => null,
+  doors: () => null,
   arrows: () => null,
   bench: () => null,
 };

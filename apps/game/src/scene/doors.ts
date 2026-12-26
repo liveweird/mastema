@@ -1,0 +1,187 @@
+// The doors as they are drawn: two leaves that slide into the walls beside their doorway, and the
+// shadow proxy of its box while it is shut. The picture draws a door as it is, not as the player's
+// character last saw it (docs/design/look.md).
+import type { Feel, RoomDoorway, RoomPiece } from '@mastema/contracts';
+import { type Box, doorOf, type DoorState, secondsToTicks } from '@mastema/sim';
+import type * as pc from 'playcanvas';
+
+import type { Assets } from '../assets';
+import { entry, PIECES } from '../content';
+import type { ShownDoor } from '../debug/reports';
+import type { Duel } from '../duel';
+import type { Fadeable } from '../render/wall-fade';
+import { buildPieces } from './pieces';
+import { createProxy, proxyMaterial } from './shadow-proxies';
+
+/** One leaf as it is drawn. */
+export interface Leaf {
+  readonly place: pc.Entity;
+  /** How much of it is drawn, from 0 (nothing) to 1 (all). */
+  readonly setOpacity: (share: number) => void;
+}
+
+export interface DoorView {
+  /** Brings the doors up to the simulated ones, `part` of the way through the last tick. */
+  readonly follow: (part: number) => void;
+  /** Each door, which may fade as a wall does. */
+  readonly walls: readonly Fadeable[];
+  /** Each door as it was last drawn, in the order of the doorways. */
+  readonly shown: () => readonly ShownDoor[];
+}
+
+const LEAF = 'door-leaf';
+/**
+ * How far a leaf is drawn below its place, in metres. The head of its outer plank is as high as the
+ * wall beside it: in one plane with the wall's top, the two would shimmer.
+ */
+const SUNK = 0.005;
+/**
+ * How far the core of a door's shadow reaches from the middle of its thickness, in metres: less
+ * than a plank of a leaf, so that the face towards a light stays lit.
+ */
+const CORE = 0.01;
+
+const hasDoor = ({ door }: RoomDoorway): boolean => door !== 'none';
+
+/** The leaves to be drawn: two for each doorway with a door, in the order of the doorways. */
+export const leafStandings = (doorways: readonly RoomDoorway[]): RoomPiece[] =>
+  doorways
+    .filter(hasDoor)
+    .flatMap(({ centre }) => [0, 1].map(() => ({ piece: LEAF, position: centre, turn: 0 })));
+
+/** A leaf of one door, with all that does not change while it slides. */
+interface Hung {
+  readonly leaf: Leaf;
+  /** Towards which end of the doorway it slides: -1 or 1. */
+  readonly side: number;
+}
+
+interface Door {
+  /** Its place among the doorways. */
+  readonly doorway: number;
+  /** The long axis of its box. */
+  readonly along: 'x' | 'z';
+  /** The middle of the doorway along that axis. */
+  readonly middle: number;
+  /** How long its box is, and so how long both leaves are together. */
+  readonly length: number;
+  readonly leaves: readonly Hung[];
+  readonly proxy: pc.Entity;
+  /** How far its leaves are drawn back, from 0 (shut) to 1 (open), as last drawn. */
+  share: number;
+  shut: boolean;
+}
+
+/**
+ * Puts a leaf at its end of the doorway, stretched from the measures of the model to half the box:
+ * in a dungeon that is 1 to 1. The ring of the model is at its +x end, which looks to the middle.
+ */
+function hang(leaf: Leaf, box: Box, along: 'x' | 'z', side: number): Hung {
+  const model = entry(PIECES, LEAF).boxes[0];
+  if (!model) throw new Error(`The piece '${LEAF}' has no box`);
+  const height = box.size.y / model.size.y;
+  const { place } = leaf;
+  // The engine turns the other way round: at -90, what pointed along +x points along +z.
+  const turn = (along === 'x' ? 0 : -90) + (side < 0 ? 0 : 180);
+  place.setLocalEulerAngles(0, turn, 0);
+  place.setLocalScale(box.size[along] / 2 / model.size.x, height, 1);
+  place.setLocalPosition(box.centre.x, box.centre.y - model.centre.y * height - SUNK, box.centre.z);
+  return { leaf, side };
+}
+
+/** Slides the leaves of a door to `share` of the way open. Open and at rest they are not drawn. */
+function slide({ along, middle, length, leaves }: Door, share: number, drawn: boolean): void {
+  for (let i = 0; i < leaves.length; i++) {
+    const hung = leaves[i];
+    if (!hung) continue;
+    const { place } = hung.leaf;
+    place.enabled = drawn;
+    const at = place.getLocalPosition();
+    // A quarter of the doorway from its middle when shut, and its own length further when open.
+    const to = middle + hung.side * length * (0.25 + share / 2);
+    place.setLocalPosition(along === 'x' ? to : at.x, at.y, along === 'z' ? to : at.z);
+  }
+}
+
+/**
+ * Draws the doors of these doorways with these leaves, two for each door in the order of
+ * `leafStandings`. Call it after the layers of the shadow proxies are there. `numbers` are read
+ * where they are used: the debug panel changes them while the game runs.
+ */
+export function createDoorView(
+  app: pc.AppBase,
+  duel: Pick<Duel, 'sim'>,
+  doorways: readonly RoomDoorway[],
+  leaves: readonly Leaf[],
+  numbers: Feel['door'],
+): DoorView {
+  const material = proxyMaterial();
+  const doors: Door[] = [];
+  const walls: Fadeable[] = [];
+  doorways.forEach((box, doorway) => {
+    if (!hasDoor(box)) return;
+    const along = box.size.x < box.size.z ? 'z' : 'x';
+    const across = along === 'x' ? 'z' : 'x';
+    const pair = leaves.slice(doors.length * 2, doors.length * 2 + 2);
+    // A core in the middle of the leaves, or light from behind would come round them.
+    const inset = { x: CORE, y: CORE, z: CORE, [across]: box.size[across] / 2 - CORE };
+    const proxy = createProxy(app.graphicsDevice, material, { ...box, filled: true }, inset);
+    app.root.addChild(proxy);
+    doors.push({
+      doorway,
+      along,
+      middle: box.centre[along],
+      length: box.size[along],
+      leaves: pair.map((leaf, i) => hang(leaf, box, along, i === 0 ? -1 : 1)),
+      proxy,
+      // Nothing is as it is drawn yet.
+      share: Number.NaN,
+      shut: true,
+    });
+    walls.push({
+      boxes: [box],
+      setOpacity: (share) => {
+        for (const leaf of pair) leaf.setOpacity(share);
+      },
+    });
+  });
+
+  /** Room for the simulation to write into. */
+  const state: DoorState = { shut: false, since: 0 };
+  return {
+    follow: (part) => {
+      const { sim } = duel;
+      const ticks = Math.max(1, secondsToTicks(numbers.slide));
+      for (let i = 0; i < doors.length; i++) {
+        const door = doors[i];
+        if (!door || !doorOf(sim, door.doorway, state)) continue;
+        // A door that has stood since the start changed long before it, so it is at rest.
+        const slid = Math.min(1, Math.max(0, (sim.tick - 1 + part - state.since) / ticks));
+        const share = state.shut ? 1 - slid : slid;
+        // The shadow goes by the truth at once, as the light level does.
+        if (door.shut !== state.shut) {
+          door.shut = state.shut;
+          door.proxy.enabled = state.shut;
+        }
+        if (share === door.share) continue;
+        door.share = share;
+        // Only a shut door can be at 1: it is about to slide out of the walls.
+        slide(door, share, state.shut || share < 1);
+      }
+    },
+    walls,
+    shown: () => doors.map(({ shut, share }) => ({ shut, share })),
+  };
+}
+
+/** Loads the leaves of the doors of these doorways, and draws the doors. */
+export async function buildDoors(
+  app: pc.AppBase,
+  assets: Assets,
+  duel: Pick<Duel, 'sim'>,
+  doorways: readonly RoomDoorway[],
+  numbers: Feel['door'],
+): Promise<DoorView> {
+  const leaves = await buildPieces(app, assets, { pieces: leafStandings(doorways) });
+  return createDoorView(app, duel, doorways, leaves, numbers);
+}

@@ -42,6 +42,8 @@ export interface Posed {
   jarred: number | null;
   /** Whether a torch is in its hand, which puts its shield on its back. */
   torch: boolean;
+  /** Whether what its hand is at is a door. */
+  atDoor: boolean;
 }
 
 /**
@@ -514,8 +516,9 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       dodgeStance(character, doing, out);
       break;
     case 'interact': {
+      // He ducks for what lies low or stands on the floor. A door he works upright.
       const share = clamp((at + 1) / ONSET) * clamp((doing.left + 1 - doing.part) / ONSET);
-      between(character, REST, DUCKED, share, out);
+      between(character, REST, doing.atDoor ? REST : DUCKED, share, out);
       break;
     }
     case 'feint': {

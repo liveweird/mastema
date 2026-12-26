@@ -13,6 +13,7 @@ import {
   guardOf,
   type Vitals,
   vitalsOf,
+  workOf,
 } from '@mastema/sim';
 
 import type { Duel } from '../../duel';
@@ -45,6 +46,7 @@ const createPosed = (): Posed => ({
   tick: 0,
   jarred: null,
   torch: false,
+  atDoor: false,
 });
 
 /**
@@ -141,6 +143,11 @@ export function createPosedReader(
     return false;
   };
 
+  const isAtDoor = (id: number): boolean => {
+    const work = workOf(duel.sim, id);
+    return work === 'open' || work === 'shut';
+  };
+
   const readAt = (id: number): void => {
     const { sim } = duel;
     const posed = all[id];
@@ -168,6 +175,7 @@ export function createPosedReader(
     posed.tick = sim.tick;
     posed.jarred = null;
     posed.torch = carries(id);
+    posed.atDoor = action.kind === 'interact' && isAtDoor(id);
     if (posed.kind === 'attack') readAttack(id, room, posed);
     else if (action.kind === 'guard') readGuard(id, posed);
     else if (action.kind === 'dodge') readDodge(id, room, posed);

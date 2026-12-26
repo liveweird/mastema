@@ -326,6 +326,17 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
   },
 };
 
+/** A shot of the room of the doors, where the Warrior starts with the door in his hand. */
+const atTheDoor = (script: Shot['script'], tick: number): Shot => ({
+  room: 'doors',
+  seed: 1,
+  script,
+  tick,
+  // His bars. The line of F stays empty while the game is paused, as a shot is.
+  hud: true,
+  places: [floor('floor beside him', 1.4, -1.8), { name: 'the doorway', x: 0.3, y: 1.5, z: -3.5 }],
+});
+
 export const SHOTS: Readonly<Record<string, Shot>> = {
   ...DUNGEON,
   'duel-start': DUEL_START,
@@ -380,6 +391,9 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // In the air, 25 ticks into a dodge off the gallery, and on the floor below it.
   'heights-fall': offTheGallery(25, 3, -2.58),
   'heights-landed': offTheGallery(50, 0.9, -2.58),
+  // The room of the doors, with the door shut in the player's hand, and then open and at rest.
+  'doors-shut': atTheDoor([], 30),
+  'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),
   bay: {
     room: 'bay',
     seed: 1,

@@ -1,8 +1,11 @@
 import {
   attackOf,
   awareness,
+  doorOf,
+  handOf,
   lightLevelAt,
   type Point,
+  secondsToTicks,
   type SimEvent,
   vitalsOf,
 } from '@mastema/sim';
@@ -181,8 +184,40 @@ describe('the shots', () => {
     const rooms = Object.values(SHOTS).map(({ room }) => room);
 
     expect(rooms).toEqual(
-      expect.arrayContaining(['bay', 'catacomb', 'duel', 'heights', 'light-kinds', 'practice']),
+      expect.arrayContaining([
+        'bay',
+        'catacomb',
+        'doors',
+        'duel',
+        'heights',
+        'light-kinds',
+        'practice',
+      ]),
     );
+  });
+});
+
+describe('a shot of the doors', () => {
+  const door = (name: 'shut' | 'open') => {
+    const { duel } = play(entry(SHOTS, `doors-${name}`));
+    return { duel, state: doorOf(duel.sim, 0), hand: handOf(duel.sim, 0) };
+  };
+
+  it('has the door shut and in his hand, with the bars on the screen', () => {
+    const { state, hand } = door('shut');
+
+    expect(entry(SHOTS, 'doors-shut').hud).toBe(true);
+    expect(state?.shut).toBe(true);
+    expect(hand.work).toBe('open');
+  });
+
+  it('has the door open, and its leaves at rest', () => {
+    const { duel, state } = door('open');
+
+    expect(state?.shut).toBe(false);
+    expect(
+      (state?.since ?? Infinity) + secondsToTicks(entry(FEEL, 'standard').door.slide),
+    ).toBeLessThan(duel.sim.tick);
   });
 });
 

@@ -38,6 +38,9 @@
     "wallFade": { "duration": 0.2, "opacity": 0.05, "margin": 0.6 },
     "lostSight": { "blur": 5, "sharp": 4, "darken": 0.35, "fanReach": 5, "fanOpacity": 0.5 }
   },
+  "door": {
+    "slide": 0.25
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,

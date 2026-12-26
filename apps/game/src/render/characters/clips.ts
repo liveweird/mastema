@@ -114,7 +114,11 @@ export function shownOf(look: Look, doing: Posed, gait: Gait, out: Shown): Shown
       showPart(dodgeOf(look, doing), (doing.elapsed + doing.part) / doing.active, out);
       break;
     case 'interact':
-      showPart(clips.pickUp, at / (doing.elapsed + doing.left), out);
+      showPart(
+        doing.atDoor ? clips.interact : clips.pickUp,
+        at / (doing.elapsed + doing.left),
+        out,
+      );
       break;
     case 'feint':
       showPart(clips.feint, (at + 1) / (doing.elapsed + doing.left), out);

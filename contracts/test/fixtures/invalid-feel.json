@@ -50,6 +50,9 @@
       "fanOpacity": 0.5
     }
   },
+  "door": {
+    "slide": -1
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,

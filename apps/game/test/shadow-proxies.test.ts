@@ -34,6 +34,16 @@ describe('the proxy of a box', () => {
     expect(volume(proxyGeometry(wall, true))).toBeCloseTo(2 * 4 * 1 - 1.7 * 3.7 * 0.7, 9);
   });
 
+  it('can have a core of its own depth along each axis', () => {
+    const door: Point = { x: 0.3, y: 3.3, z: 2.1 };
+    const inset = { x: 0.14, y: 0.01, z: 0.01 };
+
+    expect(volume(proxyGeometry(door, true, inset))).toBeCloseTo(
+      0.3 * 3.3 * 2.1 - 0.02 * 3.28 * 2.08,
+      9,
+    );
+  });
+
   it('reaches as far as the box and no further', () => {
     const { positions } = proxyGeometry({ x: 2, y: 4, z: 1 }, true);
     const reach = (axis: number): number =>

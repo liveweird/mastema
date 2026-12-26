@@ -29,6 +29,7 @@ const FREE: Posed = {
   tick: 100,
   jarred: null,
   torch: false,
+  atDoor: false,
 };
 const STANDS: Gait = { stride: null, time: 0, twist: 0 };
 const WALKS: Gait = { stride: warrior.clips.walk, time: 0.3, twist: 10 };
@@ -196,5 +197,25 @@ describe('the rest of what a character does', () => {
 
   it('says so when a look has no clip for a skill', () => {
     expect(() => show({ kind: 'attack', skill: 'juggle' })).toThrow('juggle');
+  });
+});
+
+describe('a hand at work', () => {
+  const work = { kind: 'interact', elapsed: 16, left: 14 } as const;
+
+  it('shows the clip Interact at a door, and the clip PickUp at a thing to pick up', () => {
+    expect(show({ ...work, atDoor: true }).clip).toBe('Interact');
+    expect(show(work).clip).toBe('PickUp');
+  });
+
+  it.each(Object.values(LOOKS))('goes through its clip in the time of the work, of $id', (look) => {
+    const at = (elapsed: number): number =>
+      show({ kind: 'interact', atDoor: true, elapsed, left: 30 - elapsed }, STANDS, look).time;
+    const { from, to } = look.clips.interact;
+
+    expect(at(0)).toBeCloseTo(from, 9);
+    expect(at(15)).toBeCloseTo((from + to) / 2, 9);
+    expect(at(29)).toBeGreaterThan(at(15));
+    expect(at(30)).toBeLessThanOrEqual(to);
   });
 });

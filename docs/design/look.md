@@ -41,6 +41,18 @@ A wall that hides the player's character, or an enemy he sees, fades (`render/wa
 
 `?room=fade` shows it: the Warrior behind one pier, a goblin that he has not seen behind another. `e2e/camera.spec.ts` holds the picture to these rules.
 
+## Doors
+
+A door is drawn as it is, not as the player's character last saw it, as every light and shadow is (`scene/doors.ts`).
+
+- **Two leaves** (`door-leaf`), each half as long as the doorway's box, stretched to it: 1 to 1 in a dungeon. They hang 5 mm low, or the head of a leaf would lie in one plane with the top of the wall and shimmer. No room or template names the piece, for there it would be solid for ever.
+- **Open and shut.** The simulation changes a door on one tick. The leaves then slide into the walls beside it, or out of them, in `door.slide` seconds of `content/feel`. Open and at rest they are not drawn.
+- **Its shadow** is a proxy of the doorway's box, there exactly while the door is shut. It goes by the truth at once, as the light level does, while the leaves still slide. A proxy casts by the faces that look away from the light, which here would let light from behind reach round a leaf to the near face of the box. So it has a core 1 cm to either side of the middle, inside the planks, that casts from its near side.
+- **It fades** by the doorway's box, as a wall does.
+- **A hand at a door** shows the clip `Interact` and does not duck.
+
+`?room=doors` shows it, and so do the shots `doors-shut` and `doors-open`.
+
 ## Dark and light
 
 Light decides who sees whom. So the picture must never look black where the light level is not 0, or the player stands in what he takes for darkness and is seen.

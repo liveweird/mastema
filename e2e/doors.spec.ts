@@ -1,0 +1,111 @@
+import { expect, type JSHandle, type Page } from '@playwright/test';
+
+import type { DebugHook } from '../apps/game/src/debug-hook';
+import { brightness, openGame, spotsOf } from './game';
+import { test } from './test';
+
+// Doors in the picture (docs/milestones/m4-doors.md, slice 17a): `?room=doors`, where the Warrior
+// starts with the door in his hand. Nothing here is compared with a kept picture.
+
+// Without the soft shadows, which are slow on SwiftShader and say nothing of the door.
+const QUERY = 'width=640&height=360&paused=1&seed=1&off=soft';
+const WARRIOR = 0;
+/** The box of the doorway that has the door, in content/rooms/doors.json. */
+const DOORWAY = { centre: { x: 0.1, y: 1.35, z: -3 }, size: { x: 0.3, y: 3.3, z: 2.1 } };
+/** Before the door, where the brazier's light falls through it. */
+const BEFORE_IT = { x: 2.5, y: 0.01, z: -3 };
+/** After this many ticks the door that he works from the start is open, its leaves at rest. */
+const OPEN_BY = 60;
+
+/** Has the Warrior work the door, from where he stands. */
+const work = (game: JSHandle<DebugHook>): Promise<void> =>
+  game.evaluate((hook, id) => hook.play([{ kind: 'interact', character: id }]), WARRIOR);
+
+const frame = (game: JSHandle<DebugHook>, tick: number): Promise<void> =>
+  game.evaluate((hook, to) => hook.frame(to), tick);
+
+/** Whether the shadow of the door is among all that casts one. */
+const doorCasts = (game: JSHandle<DebugHook>): Promise<boolean> =>
+  game.evaluate(
+    (hook, door) =>
+      (hook.casting() ?? []).some(
+        ({ centre, size }) =>
+          Math.hypot(centre.x - door.centre.x, centre.z - door.centre.z) < 0.01 &&
+          Math.abs(size.x - door.size.x) < 0.01 &&
+          Math.abs(size.y - door.size.y) < 0.01 &&
+          Math.abs(size.z - door.size.z) < 0.01,
+      ),
+    DOORWAY,
+  );
+
+test('a shut door casts and an open one does not', async ({ page }) => {
+  const game = await openGame(page, `room=doors&${QUERY}`);
+  await frame(game, 1);
+  const shut = await doorCasts(game);
+
+  await work(game);
+  await frame(game, OPEN_BY);
+
+  expect(shut).toBe(true);
+  expect(await doorCasts(game)).toBe(false);
+});
+
+/** What the floor before the door shows at tick `OPEN_BY`, and how light it is there. */
+async function beforeTheDoor(page: Page, open: boolean): Promise<{ level: number; shows: number }> {
+  const game = await openGame(page, `room=doors&${QUERY}&calibration=1`);
+  if (open) await work(game);
+  // The same tick either way, on which the flames flicker alike.
+  await frame(game, OPEN_BY);
+  expect(await game.evaluate((hook) => hook.doors())).toEqual([
+    { shut: !open, share: open ? 1 : 0 },
+  ]);
+  const level = await game.evaluate((hook, { x, y, z }) => hook.lightLevelAt(x, y, z), BEFORE_IT);
+  const picture = await page.locator('canvas').screenshot();
+  const [shows = 0] = await brightness(page, picture, await spotsOf(game, [BEFORE_IT]), {
+    side: 3,
+    linear: true,
+  });
+  return { level, shows };
+}
+
+test('the picture before the door follows the light level, shut and open', async ({ page }) => {
+  const shut = await beforeTheDoor(page, false);
+  const open = await beforeTheDoor(page, true);
+  console.log(`before the door: ${JSON.stringify({ shut, open })}`);
+
+  expect(open.level, 'the light level there').toBeGreaterThan(shut.level + 0.03);
+  // His torch lights the spot too, so it is bright either way, and brighter once the door is open.
+  expect(open.shows).toBeGreaterThan(shut.shows * 1.05);
+});
+
+// Not paused: a paused game leaves the line of F empty, for text would end up in kept pictures.
+test('F is offered at the door, and the door opens', async ({ page }) => {
+  const game = await openGame(page, 'room=doors&width=640&height=360&seed=1&off=soft&hud=1');
+  const words = page.locator('#vitals .hand span');
+  await expect(words).toHaveText('Open the door');
+
+  await page.keyboard.press('f');
+
+  await expect(words).toHaveText('Shut the door');
+  await expect
+    .poll(() => game.evaluate((hook) => hook.doors()))
+    .toEqual([{ shut: false, share: 1 }]);
+});
+
+test('the leaves are half drawn back half way through the slide', async ({ page }) => {
+  const game = await openGame(page, `room=doors&${QUERY}`);
+  await work(game);
+  // A work of the hand takes half a second, and the door changes on the tick on which it is done.
+  await frame(game, 31);
+  const since = await game.evaluate(
+    (hook) => hook.events().find(({ kind }) => kind === 'opened')?.tick,
+  );
+  if (since === undefined) throw new Error('The door has not opened');
+
+  // The slide is 15 ticks long.
+  await frame(game, since + 8);
+
+  const [door] = (await game.evaluate((hook) => hook.doors())) ?? [];
+  expect(door?.shut).toBe(false);
+  expect(door?.share).toBeCloseTo(8 / 15, 9);
+});

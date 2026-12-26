@@ -270,10 +270,11 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   const { shadows } = atmosphere;
   const hands = new Hands();
-  const { followLights, walls } = await buildRoom(app, room, duel, {
+  const { followLights, walls, doors } = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,
+    door: entry(FEEL, 'standard').door,
   });
   const fadeWalls = createRoomFade(
     app,
@@ -351,6 +352,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     characters.draw(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
+    doors.follow(part);
     followAttacks(part);
     arrows.draw(part);
     sight.draw(part);
@@ -420,6 +422,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       casting: () => castingBoxes(app),
       shown: sight.shown,
       arrows: arrows.shown,
+      doors: doors.shown,
       torches: () =>
         duel.sim.lights.flatMap(({ carriedBy, lastCarrier, position }) => {
           if (lastCarrier === null) return [];
