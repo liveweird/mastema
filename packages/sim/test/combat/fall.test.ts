@@ -29,7 +29,7 @@ import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { effect, EFFECTS } from '../effects/fixtures';
 import { source } from '../fixtures';
-import { block, distanceTo, slab } from '../walks';
+import { block, distanceTo, pit, platform, slab } from '../walks';
 import {
   aim,
   BASH,
@@ -79,19 +79,6 @@ function simOf(
 ): Sim {
   return createSim({ seed: 1, world, ...(boxes && { boxes }), lights, rules, characters });
 }
-
-/** A floor at 0 with a platform of this height that ends at x = 0. */
-const platform = (height: number): Box[] => [
-  slab(-30, 30, -10, 10, 0),
-  block(-10, 0, -10, 10, height),
-];
-
-/** A floor at 0 with a pit of 2 m between x = 0 and `width`. */
-const pit = (width: number): Box[] => [
-  slab(-10, width + 10, -10, 10, -2),
-  { centre: { x: -5, y: -1, z: 0 }, size: { x: 10, y: 2, z: 20 } },
-  { centre: { x: width + 5, y: -1, z: 0 }, size: { x: 10, y: 2, z: 20 } },
-];
 
 /** One who stands a metre before the edge of a platform, facing it, and dodges over it. */
 function offPlatform(height: number, rest: Start = {}): Sim {
@@ -405,15 +392,16 @@ describe('a fall', () => {
   };
 
   it.each([
-    ['a stab', STAB],
-    ['a bash that interrupts', BASH],
-  ])('can be hit by %s, which does not stagger him in the air', (_, skill) => {
+    ['a stab', STAB, 3],
+    ['a bash that interrupts', BASH, 14],
+  ])('can be hit by %s, which does not stagger him in the air', (_, skill, begins) => {
     const sim = beneath(skill);
-    // Both begin so that the blow lands while he is in the air.
-    const events = play(sim, 60, { 2: [...OVER], 3: [use(1, skill)] });
+    // Each begins so that the blow lands while he is in the air, and low enough to be reached.
+    const events = play(sim, 60, { 2: [...OVER], [begins]: [use(1, skill)] });
 
     const [blow] = ofKind(events, 'hit').filter(({ character }) => character === 0);
     const [landed] = ofKind(events, 'landed');
+    expect(blow?.at.y).toBeGreaterThan(0);
     expect(blow?.tick).toBeGreaterThan(ofKind(events, 'fell')[0]?.tick ?? Infinity);
     expect(blow?.tick).toBeLessThan(landed?.tick ?? 0);
     // Only the landing staggers him.

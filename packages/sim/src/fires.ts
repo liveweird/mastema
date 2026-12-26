@@ -7,7 +7,7 @@ import { give, renew } from './effects';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, SimRules } from './sim';
 
-/** A round place on the floor that burns whoever stands in it. */
+/** A round place that burns whoever stands in it. To the paths it is one on the floor. */
 export interface Fire {
   readonly x: number;
   readonly z: number;
@@ -43,6 +43,21 @@ export const firesOf = (lights: readonly LightPlacement[]): Fire[] =>
     burns && lit ? [{ x, z, radius: burns.radius }] : [],
   );
 
+/**
+ * Whether a body comes within the fire: its middle within the radius of the flame, seen from above,
+ * and some height between its feet and its head within the radius of that of the flame.
+ */
+function isIn(
+  { position, stats }: RunningCharacter,
+  flame: RunningLight['position'],
+  radius: number,
+): boolean {
+  const x = position.x - flame.x;
+  const z = position.z - flame.z;
+  const off = Math.max(position.y - flame.y, flame.y - position.y - stats.height, 0);
+  return off <= radius && x * x + z * z <= radius * radius;
+}
+
 /** Gives whoever stands in a fire what it gives. After the hits, so that its harm is of this tick. */
 export function stepFires(sim: RunningSim): void {
   const { rules } = sim;
@@ -51,9 +66,7 @@ export function stepFires(sim: RunningSim): void {
     const { burns } = source;
     if (!lit || !burns) continue;
     for (const character of sim.characters) {
-      const x = character.position.x - position.x;
-      const z = character.position.z - position.z;
-      if (character.dead || x * x + z * z > burns.radius * burns.radius) continue;
+      if (character.dead || !isIn(character, position, burns.radius)) continue;
       // Told once, and not on every tick that it stands there.
       if (!renew(sim, rules, character, burns.effect)) {
         give(sim, rules, character, burns.effect, null);

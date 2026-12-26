@@ -42,6 +42,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Fall** | The way straight down of a body that a dodge or a leap has carried to where nothing within a step lies under it. It ends with the landing. See [combat](design/combat.md#falls). |
 | **Safe depth** | 1 m, the depth of a fall that takes nothing and does not stagger. |
 | **Pit** | A floor lower than the room's, with a way out. |
+| **Blow height** | 1.2 m, how far above or below the feet of its striker a blow still lands. See [combat](design/combat.md#height). |
+| **Bottom** | The lowest top of a room's boxes, or 0 if that is higher: where what comes down ends that finds nothing under it. |
 | **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
 | **Route** | The way the path grid gives round walls, as waypoints. |
 | **Near grid** | The floor as cells of 2 m, each with the boxes that touch it, by which a sweep, a ray or a question of the ground finds the boxes near it. It changes no answer. See [ADR 0004](adr/0004-physics-engine.md#only-the-boxes-that-are-near). |

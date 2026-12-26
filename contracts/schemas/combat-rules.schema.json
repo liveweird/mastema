@@ -18,7 +18,8 @@
     "staggered",
     "hand",
     "torch",
-    "fall"
+    "fall",
+    "blowHeight"
   ],
   "properties": {
     "id": {
@@ -186,7 +187,7 @@
       "description": "What a character can do with a free hand.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["reach", "arc", "pickUp"],
+      "required": ["reach", "arc", "above", "below", "pickUp"],
       "properties": {
         "reach": {
           "description": "How far from the middle of its body it reaches, seen from above, in metres.",
@@ -200,6 +201,18 @@
           "minimum": 1,
           "maximum": 360
         },
+        "above": {
+          "description": "How far above its feet it reaches, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "below": {
+          "description": "How far below its feet it reaches, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
         "pickUp": {
           "description": "How long it takes to pick a thing up from the floor, in seconds.",
           "type": "number",
@@ -207,6 +220,12 @@
           "maximum": 10
         }
       }
+    },
+    "blowHeight": {
+      "description": "A blow lands only on one whose feet are no more than this above or below those of its striker, in metres. It says nothing of arrows.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
     },
     "fall": {
       "description": "A fall: a body with nothing within a step under it goes straight down.",
