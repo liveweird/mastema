@@ -5,5 +5,6 @@
   "searchAfter": 1.5,
   "searchFor": 8,
   "investigateAfter": 1,
-  "readsFullFrom": 0.5
+  "readsFullFrom": 0.5,
+  "door": { "muffles": 10 }
 }

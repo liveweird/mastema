@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createSim, soundDistance, step } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { between, GOBLIN, open, RULES, RUNS, spawn, WARRIOR } from '../fixtures';
+import { between, GOBLIN, open, RULES, RUNS, source, spawn, WARRIOR } from '../fixtures';
 import { ARENA, block, commandsFor, orders, walk } from '../walks';
-import { inside, known, put, sceneOf, sense } from './scenes';
+import { inside, known, put, sceneOf, sense, split } from './scenes';
 
 const BODIES = [spawn(WARRIOR, -2, -2, 0), spawn(GOBLIN, 2, 2.5, 180, 'brain')];
 const world = new FakeWorld(ARENA.boxes);
@@ -135,5 +135,60 @@ describe('hearing', () => {
     sense(sim, [20]);
 
     expect(known(sim, 1, 0).heard).toBe(false);
+  });
+});
+
+// Both in the line of the doorway, so that the way is as long as they are apart.
+describe('hearing through doorways', () => {
+  it.each([
+    ['open', true],
+    ['shut', false],
+  ] as const)('a goblin hears a walker through a doorway that is %s: %s', (door, heard) => {
+    const sim = sceneOf(split(1.5, door));
+    put(sim, 0, -3, 0);
+    put(sim, 1, 3, 0);
+
+    sense(sim, [RULES.senses.noise.walking]);
+
+    expect(known(sim, 1, 0).heard).toBe(heard);
+  });
+
+  // A walk carries 7.8 m to the goblin, and the shut door adds 10 m.
+  it('hears as far along the way as along the straight one', () => {
+    for (const [far, heard] of [
+      [25.999 - 10, true],
+      [26.001 - 10, false],
+    ] as const) {
+      const sim = sceneOf(split(1.5, 'shut'));
+      put(sim, 0, -3, 0);
+      put(sim, 1, far - 3, 0);
+
+      sense(sim, [RULES.senses.noise.fighting]);
+
+      expect(known(sim, 1, 0).heard).toBe(heard);
+    }
+  });
+
+  // It comes down 10 m from the goblin, and is heard for 8 m times its hearing of 1.3. The door of
+  // the doorway at 15 m is between the two, and not between the thrower and the place.
+  it.each([
+    ['open', true],
+    ['shut', false],
+  ] as const)('a torch that lands behind a doorway that is %s is heard: %s', (door, heard) => {
+    const blind = { ...GOBLIN, sight: { ...GOBLIN.sight, flame: 0 } };
+    const sim = sceneOf({
+      ...split(15, door),
+      lights: [{ source: source(), position: { x: 0, y: 0, z: 0 }, carriedBy: 0 }],
+      characters: [spawn(WARRIOR, 0, 0, 0), spawn(blind, 20, 0, 0, 'brain')],
+    });
+    step(sim, [{ kind: 'aim', character: 0, x: 20, z: 0 }]);
+    step(sim, [{ kind: 'throw', character: 0 }]);
+    const light = inside(sim).lights[0];
+    if (!light) throw new Error('There is no light');
+
+    while (light.landedAt < 0 && sim.tick < 120) step(sim);
+
+    expect(light.position.x).toBeCloseTo(10, 0);
+    expect(known(sim, 1, 0).heard).toBe(heard);
   });
 });

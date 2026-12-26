@@ -617,6 +617,17 @@ did. `make fights-update` must have nothing to do.
   `?room=doors` with the overlay (Backquote): walk about before the shut door and the goblin does
   not stir; run, and it hears you round by the other doorway and makes for the door.
 - **Not here:** no file of `apps/game/src`. No brain learns of a door.
+- **As built (2026-12-26):**
+  - Built beside 15c, not after it, on 15b. So `RULES_VERSION` went from 16 to 19: 17 and 18 are those of two other slices. A test flips a door through `flipDoor`.
+  - **The real content test is `tests/sound-doors.test.ts`,** not `tests/doors.test.ts`, which 15c makes. It opens the door in a copy of the room, for nothing opens one yet.
+  - `createSound(areas, doorways, muffles)` gives `way` and `work(shut)`. It is part of `Doors`: `createDoors` takes the areas and the muffle too, and `flipDoor` asks `work`. A run with doorways and no rules has no one to hear, and a muffle of 0. `withDoors` takes the sound as a fourth argument, so that a brain's world (16b) can leave it out.
+  - **Height** (section 3.5): the straight way counts it. A leg ends at the point's own height held within the doorway's box, and a step between two doorways is straight from the middle of one to that of the other. A point is in an area only within its height, so one above or below every area is heard the straight way. A point above the top of a doorway makes a way whose pieces do not join, so the `max` with the straight way is what holds `isBeyond` there; `hears` asks the straight way first besides.
+  - The far test `one who is beyond …` asks `hears`, which asks the straight way first: it fails only when both that and the `max` are gone.
+  - The chains need a test of three doorways in a row: with two, the steps alone give every way.
+  - **In `?room=doors`,** headless, with commands through the debug hook: walking up and down before the shut door for 270 ticks the goblin heard nothing and did not move. Running it heard him, grew suspicious and went to the door, where it stands until 16b.
+  - **The overlay's noise rings are still circles** of the straight reach, so they show more than is heard through a door.
+  - **Proofs:** after `make fights-update` the six kept fights differ in `rulesVersion` and `door.muffles` only, and the kept dungeon in the version and the fingerprint of its setup. `make difficulty`: one goblin 1,611 of 2,000, the others 110, 0, 992 and 1,353.
+  - **Cost:** see [ADR 0011](../adr/0011-doors.md#measurements).
 
 ### 16b. Enemies and doors (after 16a, alongside 17a and 17b; about 3 h; the next version)
 

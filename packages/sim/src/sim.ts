@@ -197,8 +197,11 @@ export function createSim(options: SimOptions): Sim {
   // A way goes through every doorway, so the paths get the world without its doors.
   const paths = boxes ? createPaths(given, boxes, bodies, firesOf(options.lights)) : null;
   // Without a doorway the world is the very one that was given.
-  const doors = createDoors(options.doorways);
-  const world = doors ? withDoors(given, createNear(doors.doorways), doors.live) : given;
+  // Without rules nobody hears, and a shut door adds nothing.
+  const doors = createDoors(options.doorways, options.areas, rules?.senses.door.muffles);
+  const world = doors
+    ? withDoors(given, createNear(doors.doorways), doors.live, doors.sound)
+    : given;
   const lights = options.lights.map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
     if (carriedBy !== null && source.shape.kind === 'cone') {

@@ -3,14 +3,22 @@
 import type { Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Command, describeSenses, type LightPlacement, type Sim, step } from '../../src';
+import {
+  type Command,
+  createSim,
+  describeSenses,
+  type LightPlacement,
+  type Sim,
+  step,
+} from '../../src';
 import { seesSnuffable, senseHit } from '../../src/senses';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { gather, type Member, ORDERS } from '../brain/casts';
 import { personalityOf } from '../brain/scenes';
-import { CLEAVE, GOBLIN, STAB, use, WARRIOR } from '../combat/fixtures';
+import { CLEAVE, GOBLIN, placed, STAB, use, WARRIOR } from '../combat/fixtures';
 import { RULES, source } from '../fixtures';
+import { split } from './scenes';
 
 const SHOUT: Skill = {
   ...STAB,
@@ -355,5 +363,27 @@ describe('a call is answered', () => {
     senseHit(sim as RunningSim, HEARER, FOE);
 
     expect(known(sim, HEARER, FOE)).toMatchObject({ stage: 'alerted', heeds: 0 });
+  });
+});
+
+// The caller and the one who hears stand in the line of the doorway, between them.
+describe('a call through a doorway', () => {
+  it.each([
+    ['as far as through the air through an open one', 'open', REACH - 0.5, true],
+    ['the muffle less far through a shut one', 'shut', REACH - 10 - 0.5, true],
+    ['no farther through a shut one', 'shut', REACH - 10 + 0.5, false],
+  ] as const)('carries %s', (_what, door, off, heard) => {
+    const sim = createSim({
+      ...split(5, door),
+      seed: 1,
+      world: new FakeWorld([]),
+      lights: [],
+      rules: RULES,
+      characters: band(off).map((member) => placed(member)),
+    });
+
+    run(sim, 12, use(CALLER, SHOUT));
+
+    expect(known(sim, HEARER, FOE).stage).toBe(heard ? 'suspicious' : 'unaware');
   });
 });

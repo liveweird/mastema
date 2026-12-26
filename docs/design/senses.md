@@ -21,7 +21,15 @@ With today's numbers that is 6 m in the dark and 14 m in full light.
 
 A noise has a reach: standing 0 m, sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. One hears another when that reach, times the listener's hearing, covers the distance. A goblin's hearing is 1.3, so it hears a walker at 7.8 m. Hearing works on every side.
 
-The distance is the straight one, through walls too. A later milestone measures it along open passages.
+The distance is the **way of the sound** (`packages/sim/src/sound.ts`).
+
+- **In a place without doorways** it is the straight one, through walls too: the place is one room to the ear.
+- **Within one [area](../glossary.md)** it is the straight one. A point is in the first area of the list that holds it, at its height too, its border counted. To or from a point that no area holds it is straight.
+- **From one area to another** it goes through the doorways, straight from doorway to doorway: from the point to the middle of a doorway of its area, on to the next doorway that shares an area with it, and from the last to the other point. The shortest such chain counts. It is never less than the straight way, and it is as long one way as the other. Where no chain of doorways leads, nothing is heard.
+- **A shut door** adds 10 m to the way of a sound, for each one that the way passes (`door.muffles`). An open one adds nothing. So a walk is never heard through a shut door, a run from 5.6 m of way or less, a fight from 16 m or less, all for a goblin.
+- **Height.** The straight way counts it. A leg to a doorway ends at the height of the point that it starts from, held within the doorway: between floors the legs from doorway to doorway run from middle to middle, so they climb as the doorways do. A [fall](combat.md#falls) is heard by the same way, from where the body comes down.
+
+A call, a fall, a torch that lands and all that the player hears go this way. The ways between the doorways are worked out at the start and again when a door changes, and no light asks for one. Sound does not bend round a corner within an area: a room with a bend that should is written as two areas with a doorway without a door between them.
 
 A thrown torch is heard where it lands, for 8 m. One who hears it, and neither sees nor hears the thrower, takes it for him and notes him at that place.
 

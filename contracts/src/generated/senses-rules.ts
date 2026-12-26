@@ -53,4 +53,13 @@ export interface SensesRules {
    * The light level from which nothing is read late, from 0 (dark) to 1 (fully lit). Below it a character reads late by up to its readsLate, at light level 0.
    */
   readsFullFrom: number;
+  /**
+   * What a door does to hearing.
+   */
+  door: {
+    /**
+     * What a shut door adds to the way of a sound that passes it, in metres.
+     */
+    muffles: number;
+  };
 }

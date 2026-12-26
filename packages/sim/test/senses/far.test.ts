@@ -1,5 +1,6 @@
 // Those who are far off: the senses leave out only work whose result is known, so at the very edge
 // of what reaches anybody, everything is noticed as before (docs/milestones/m4.md, decision 5).
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,12 +9,15 @@ import {
   type LightPlacement,
   recall,
   type Sim,
+  soundDistance,
   step,
 } from '../../src';
 import { createAwareness, recalledAt } from '../../src/senses';
+import { isBeyond } from '../../src/senses/far';
+import { hears } from '../../src/senses/hearing';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { GOBLIN, open, RULES, source, spawn, WARRIOR } from '../fixtures';
-import { inside, known, lightOver, put, sceneOf, sense, sighted, utility } from './scenes';
+import { between, GOBLIN, open, RULES, RUNS, source, spawn, WARRIOR } from '../fixtures';
+import { inside, known, lightOver, put, sceneOf, sense, sighted, split, utility } from './scenes';
 
 /** One that no flame tells anything. */
 const BLIND = { ...GOBLIN, sight: { ...GOBLIN.sight, flame: 0 } };
@@ -215,5 +219,54 @@ describe.each(WAYS)('listed %s', (_way, observerFirst) => {
 
       expect(known(scene, observer, other).fell).toBe(found ? 1 : 0);
     }
+  });
+});
+
+// The senses leave out a pair that is beyond by the straight way, and so do not ask the doorways.
+// That is right only while no way by doorways is shorter.
+describe('along passages', () => {
+  // The way by the doorway goes to it at 3 m and on from the floor: 15.2 m, where the straight way
+  // is 15.7 m and a run carries 15.6 m.
+  it('nor does one above a doorway, where the steps of a way by it would add up to less', () => {
+    const sim = sceneOf(split(5, 'open'));
+    put(sim, 0, 0, 0);
+    put(sim, 1, 15.2, 0);
+    const [other, observer] = inside(sim).characters;
+    if (!other || !observer) throw new Error('There are two');
+    observer.position.y = 3.9;
+    other.noise = RULES.senses.noise.running;
+
+    expect(isBeyond(observer, other, 0)).toBe(true);
+    expect(hears(sim.world, observer, other)).toBe(false);
+    expect(soundDistance(sim.world, other.position, observer.position)).toBeGreaterThan(15.6);
+  });
+
+  it('one who is beyond by the straight way hears nothing along any passage', async () => {
+    let beyond = 0;
+    await fc.assert(
+      fc.property(
+        between(-30, 30),
+        between(0, 6),
+        between(-30, 30),
+        // Clear of where the two start.
+        between(5, 12),
+        fc.constantFrom('open' as const, 'shut' as const),
+        (x, y, z, wall, door) => {
+          const sim = sceneOf(split(wall, door));
+          put(sim, 0, 0, 0);
+          put(sim, 1, x, z);
+          const [other, observer] = inside(sim).characters;
+          if (!other || !observer) throw new Error('There are two');
+          observer.position.y = y;
+          other.noise = RULES.senses.noise.running;
+          if (!isBeyond(observer, other, 0)) return;
+          beyond += 1;
+
+          if (hears(sim.world, observer, other)) expect.unreachable('it is beyond');
+        },
+      ),
+      RUNS,
+    );
+    expect(beyond).toBeGreaterThan(50);
   });
 });

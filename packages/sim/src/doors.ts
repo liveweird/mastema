@@ -1,7 +1,7 @@
 // The doors of a run: which of its doorways are shut, the world that has those doors in it, where a
 // hand works one and what keeps one from shutting. A door is the box of its doorway, there while it
 // is shut and gone while it is open (ADR 0011).
-import type { RoomDoorway } from '@mastema/contracts';
+import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 
 import { torchOf } from './carried';
 import { copyOf, ofCharacter } from './characters';
@@ -10,6 +10,7 @@ import { sweptShape } from './movement';
 import { createNear, type Near } from './near';
 import { createRay, entersAt } from './ray';
 import type { RunningSim, Sim } from './sim';
+import { createSound, type Sound } from './sound';
 import { createSweep } from './sweep';
 import {
   type Body,
@@ -43,24 +44,41 @@ export interface Doors {
   readonly near: Near;
   /** By doorway: the sweep of its box alone, for what is in its way. */
   readonly alone: readonly IWorldQuery['sweep'][];
+  /** The ways of sound. Its table follows `shut` too, so the hash leaves it out. */
+  readonly sound: Sound;
 }
 
-/** The doors as content gives them, or `null` for a place without a doorway. It copies them. */
-export function createDoors(given: readonly RoomDoorway[] = []): Doors | null {
+/**
+ * The doors as content gives them, or `null` for a place without a doorway. It copies them, and the
+ * areas, which with the muffle of a shut door say how sound goes.
+ */
+export function createDoors(
+  given: readonly RoomDoorway[] = [],
+  areas: readonly RoomArea[] = [],
+  muffles = 0,
+): Doors | null {
   if (given.length === 0) return null;
   const doorways = copyOf(given);
+  const shut = doorways.map(({ door }) => (door === 'shut' ? 1 : 0));
+  const sound = createSound(copyOf(areas), doorways, muffles);
+  sound.work(shut);
   return {
     doorways,
-    shut: doorways.map(({ door }) => (door === 'shut' ? 1 : 0)),
+    shut,
     since: doorways.map(() => LONG_AGO),
     live: doorways.map((doorway) => (doorway.door === 'shut' ? doorway : undefined)),
     near: createNear(doorways),
     alone: doorways.map((doorway) => createSweep([doorway])),
+    sound,
   };
 }
 
 /** Opens a shut door and shuts an open one, on this tick. */
-export function flipDoor({ doorways, shut, since, live }: Doors, door: number, tick: number): void {
+export function flipDoor(
+  { doorways, shut, since, live, sound }: Doors,
+  door: number,
+  tick: number,
+): void {
   const doorway = doorways[door];
   if (!doorway || doorway.door === 'none') {
     throw new Error(`There is no door at doorway ${String(door)}`);
@@ -69,6 +87,7 @@ export function flipDoor({ doorways, shut, since, live }: Doors, door: number, t
   shut[door] = shuts ? 1 : 0;
   since[door] = tick;
   live[door] = shuts ? doorway : undefined;
+  sound.work(shut);
 }
 
 /**
@@ -159,12 +178,13 @@ export function doorOf(
  * `near` is the grid of the boxes of all doorways. To the last bit it is a world of the walls
  * followed by the shut doors: of two that stop a move alike, the wall counts. The one exception is a
  * body that starts inside a wall and a door at once, which no run can hold: it gets the way out of
- * the wall, for `base` does not say how deep it is.
+ * the wall, for `base` does not say how deep it is. Given `sound`, it tells the way of a sound too.
  */
 export function withDoors(
   base: IWorldQuery,
   near: Near,
   live: readonly (Box | undefined)[],
+  sound?: Sound,
 ): IWorldQuery {
   const sweep = createSweep(live, near);
   const ray = createRay(live, near);
@@ -181,6 +201,7 @@ export function withDoors(
     sweep(body, from, from, inside) && !base.sweep(body, from, from, inside);
 
   return {
+    ...(sound && { sound: sound.way }),
     // The cheap question first.
     lineOfSight: (from, to) => ray(from, to) === Infinity && base.lineOfSight(from, to),
     ray: (from, to) => Math.min(base.ray(from, to), ray(from, to)),

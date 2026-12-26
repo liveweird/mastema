@@ -20,7 +20,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
 | **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas and its doorways. |
-| **Area** (of a room) | A room to the ear: a box that a room states. A sound is to go straight within one and through doorways between two. |
+| **Area** (of a room) | A room to the ear: a box that a room states. A sound goes straight within one and through doorways between two. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
 | **Measuring dungeon** | Twelve catacombs side by side in one room, by which tests measure what a tick costs. It is a harness, not a level. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
@@ -182,6 +182,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Doorway** | A gap in a wall that a room states: its box and the two areas that it joins. In a dungeon, the middle 2 m of a cell's side where two templates are joined. |
 | **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. It is open or shut and nothing between. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
 | **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
+| **Way of a sound** | Its length in metres from where it is made to an ear: straight within an area, through the doorways between two, never less than the straight way. |
+| **Muffle** | The metres that a shut door adds to the way of a sound that passes it. |
 | **Handle** | The point where a hand works a door: the middle of the door, on the worker's side, at the height of its eyes. |
 | **In the way** | What keeps a door from shutting: a living body, or a torch on the floor or in the air. The refusal is `blocked`. |
 | **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway. |

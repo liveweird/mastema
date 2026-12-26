@@ -101,6 +101,7 @@ export const RULES: SimRules = {
     searchFor: 8,
     investigateAfter: 1,
     readsFullFrom: 0.5,
+    door: { muffles: 10 },
   },
   // No rule reads these yet: a test of one that does brings its own.
   effects: {},
