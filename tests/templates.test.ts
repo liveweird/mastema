@@ -147,15 +147,32 @@ function standingOn(template: Template): readonly Standing[] {
 }
 
 /**
+ * The heights of the floors at a point of the floor plan: the tops of these boxes on which the
+ * largest body has room, so that the floor under a gallery counts as the one on it does.
+ */
+function floorsAt(boxes: readonly RoomBox[], x: number, z: number): readonly number[] {
+  const under = column(boxes, x, z);
+  const tops = new Set(under.map((box) => Math.round(top(box) * 1e6) / 1e6));
+  return [...tops].filter((height) => !inTheWay(under, height, LARGEST.height));
+}
+
+/**
  * The lanes of a template that are neither wide enough nor closed: along x and along z, the gaps
  * between what stands in the way on one line of the floor plan, seen from each height that the line
  * has a floor at, so that a dais is in the way of one who walks beside it. A stair is asked across
- * only, for along it the floor climbs.
+ * only, for along it the floor climbs. In a room the higher treads of a stair are in the way.
  */
 function narrowLanes(template: Template): string[] {
   const floors = floorsUnder(template);
+  const flights = template.kind === 'room' ? template.pieces.filter(isFlight) : [];
   const standing = [
     ...standingOn(template),
+    ...flights.flatMap((placed) =>
+      solid({ ...template, boxes: [], pieces: [placed] }).map((box) => ({
+        box,
+        piece: placed.piece,
+      })),
+    ),
     ...template.boxes.map((box) => ({ box, piece: 'a box of its own' })),
   ];
   const length = extent(template);
@@ -170,7 +187,7 @@ function narrowLanes(template: Template): string[] {
       const heights = new Set<number>();
       for (let t = GRID / 2; t < length[way]; t += GRID) {
         const [x, z] = way === 'x' ? [t, s] : [s, t];
-        heights.add(ground(column(floors, x, z), Infinity));
+        for (const height of floorsAt(floors, x, z)) heights.add(height);
       }
       for (const floor of heights) {
         const inTheLine = standing
@@ -381,10 +398,15 @@ function heightOfSide(template: Template, side: '+x' | '+z'): number {
     side === '+x' ? column(boxes, border - inwards, s) : column(boxes, s, border - inwards);
   let highest = -Infinity;
   for (let s = CORNER + GRID / 2; s < along - CORNER; s += GRID) {
-    // A floor or a tread of a stair, and never the top of what stands on it.
-    const floor = ground(at(floors, s, BAND + 0.2), Infinity);
-    for (let inwards = GRID / 2; inwards < BAND; inwards += GRID) {
-      for (const box of at(boxes, s, inwards)) highest = Math.max(highest, top(box) - floor);
+    // Each floor or tread of a stair there, and never the top of what stands on it. What begins
+    // over the head of one who stands on it is of the storey above.
+    const [x, z] = side === '+x' ? [border - BAND - 0.2, s] : [s, border - BAND - 0.2];
+    for (const floor of floorsAt(floors, x, z)) {
+      for (let inwards = GRID / 2; inwards < BAND; inwards += GRID) {
+        for (const box of at(boxes, s, inwards)) {
+          if (bottom(box) < floor + LARGEST.height) highest = Math.max(highest, top(box) - floor);
+        }
+      }
     }
   }
   return highest;
@@ -551,6 +573,82 @@ function unwalkable(levels: readonly { height: number; run: number }[]): string[
   });
 }
 
+/** How far the model of a floor edge reaches: along, under its floor, over it and across. */
+const EDGE = { half: 1, under: 0.4, over: 0.03, across: 0.15 };
+/** How far apart the points of a face are that are asked whether something covers them. */
+const DOTS = 0.1;
+
+/** How a floor edge is turned that faces each way towards the camera. */
+const FACING = { x: 270, z: 0 };
+
+/** Whether a floor edge covers a point of a face. */
+function edged({ position, turn }: RoomPiece, { x, y, z }: Place): boolean {
+  const alongX = turn % 180 === 0;
+  return (
+    Math.abs(alongX ? x - position.x : z - position.z) <= EDGE.half + ROUNDING &&
+    Math.abs(alongX ? z - position.z : x - position.x) <= EDGE.across &&
+    y >= position.y - EDGE.under - 0.01 &&
+    y <= position.y + EDGE.over
+  );
+}
+
+/** The middles of every `DOTS` between two ends. */
+const dots = (from: number, to: number): number[] =>
+  Array.from({ length: Math.ceil((to - from) / DOTS - ROUNDING) }, (_, i) =>
+    Math.min(to - 0.001, from + (i + 0.5) * DOTS),
+  );
+
+/**
+ * The points of the boxes of a room's own that have no stone, on their faces towards +x and +z over
+ * the floor and on their tops, that no other box, no floor edge and no slab covers.
+ */
+function bare(template: Template): string[] {
+  const all = solid(template);
+  const edges = template.pieces.filter(({ piece }) => piece === 'floor-edge');
+  const slabs = template.pieces.filter(({ piece }) => piece.startsWith('floor-slab'));
+  const within = (box: RoomBox, { x, y, z }: Place): boolean =>
+    covers(box, x, z) && y >= bottom(box) && y <= top(box);
+  const slabbed = ({ x, y, z }: Place, near: number): boolean =>
+    slabs.some(
+      ({ position }) =>
+        Math.abs(x - position.x) <= 1 &&
+        Math.abs(z - position.z) <= 1 &&
+        Math.abs(position.y - y) <= near,
+    );
+  const found: string[] = [];
+  for (const own of template.boxes) {
+    if (own.stone !== 'none' || top(own) <= ROUNDING) continue;
+    const others = all.filter((box) => JSON.stringify(box) !== JSON.stringify(own));
+    const { centre, size } = own;
+    // In the footprint: what reaches past it lies under the border of a neighbour.
+    const length = extent(template);
+    const [x0, x1] = [Math.max(0, centre.x - size.x / 2), centre.x + size.x / 2];
+    const [z0, z1] = [Math.max(0, centre.z - size.z / 2), centre.z + size.z / 2];
+    const low = Math.max(0, bottom(own));
+    const side = (place: Place, axis: 'x' | 'z'): void => {
+      if (others.some((box) => within(box, place))) return;
+      if (edges.some((edge) => edge.turn === FACING[axis] && edged(edge, place))) return;
+      // At the very top, the ends of the slabs stand past the face.
+      if (!slabbed(place, 0.02)) found.push(JSON.stringify(place));
+    };
+    for (const y of dots(low, top(own))) {
+      for (const z of dots(z0, z1)) side({ x: x1 - 0.001, y, z }, 'x');
+      for (const x of dots(x0, x1)) side({ x, y, z: z1 - 0.001 }, 'z');
+    }
+    for (const x of dots(x0, Math.min(x1, length.x))) {
+      for (const z of dots(z0, Math.min(z1, length.z))) {
+        const place = { x, y: top(own), z };
+        const covered =
+          others.some((box) => covers(box, x, z) && top(box) >= top(own)) ||
+          edges.some((edge) => edged(edge, place)) ||
+          slabbed(place, 0.05);
+        if (!covered) found.push(JSON.stringify(place));
+      }
+    }
+  }
+  return found;
+}
+
 /** Where the floor of a storey that lies over `rise` more of them would begin, from below. */
 const underside = (rise: number): number => (rise + 1) * storey + DEEPEST;
 
@@ -692,9 +790,9 @@ describe.each(templates)('the template $id', (template) => {
       });
       const [{ position: fire } = expect.fail()] = template.lights.filter(({ lit }) => lit);
       const floors = floorsUnder(template);
-      const floorAt = (x: number, z: number): number => ground(column(floors, x, z), Infinity);
       // The floor that the fire stands on, a dais where it has one.
-      const its = floorAt(fire.x, fire.z);
+      const its = ground(column(floors, fire.x, fire.z), fire.y);
+      const floorAt = (x: number, z: number): number => ground(column(floors, x, z), its);
       const around = [
         [BESIDE, 0],
         [-BESIDE, 0],
@@ -702,11 +800,18 @@ describe.each(templates)('the template $id', (template) => {
         [0, -BESIDE],
       ]
         .map(([x = 0, z = 0]) => ({ x: fire.x + x, z: fire.z + z }))
-        // Where the floor is free and no higher than the fire's: no wall, nothing that stands on it.
-        .filter(
-          ({ x, z }) =>
-            floorAt(x, z) <= its && floorAt(x, z) === ground(column(boxes, x, z), Infinity),
-        )
+        // Where the floor is free and no higher than the fire's, and of its storey: no wall, nothing
+        // that stands on it, and no pit.
+        .filter(({ x, z }) => {
+          const floor = floorAt(x, z);
+          const there = column(boxes, x, z);
+          return (
+            its - floor < storey / 2 &&
+            floor <= its &&
+            floor === ground(there, floor) &&
+            !inTheWay(there, floor, TALLEST.height)
+          );
+        })
         .map(({ x, z }) => ({ x, y: floorAt(x, z) + SKIN, z }));
 
       expect(around.length).toBeGreaterThanOrEqual(3);
@@ -734,12 +839,11 @@ describe.each(templates)('the template $id', (template) => {
     },
   );
 
-  // The camera sees the sides of what rises over the floor, so it has to be drawn: a box without a
-  // stone is a hole in the picture. A stair's landing is hidden by its flights and its walls.
+  // The camera sees the tops and the sides towards +x and +z of what rises over the floor, so they
+  // have to be drawn: a box without a stone is a hole in the picture. A stair's landing is hidden by
+  // its flights and its walls.
   it.runIf(template.kind === 'room')('draws every box of its own that rises over the floor', () => {
-    for (const box of template.boxes) {
-      if (top(box) > ROUNDING) expect(box.stone, JSON.stringify(box.centre)).not.toBe('none');
-    }
+    expect(bare(template).slice(0, 5)).toEqual([]);
   });
 
   // After a fall from a rim nobody is left in a corner that he cannot walk out of.
@@ -749,6 +853,7 @@ describe.each(templates)('the template $id', (template) => {
       const world = new FakeWorld(solid(template));
       const floors = floorsUnder(template);
       const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+      const at = ({ x, y, z }: Place): string => [x, z, Math.round(y * 1000)].join();
       for (const character of Object.values(CHARACTERS)) {
         // At whatever height: one who walks there may stand a little higher, on rubble.
         const walked = new Set(
@@ -756,17 +861,22 @@ describe.each(templates)('the template $id', (template) => {
             world,
             character,
             sockets.map((socket) => inside(template, socket)),
-          ).map(({ x, z }) => [x, z].join()),
+          ).map(at),
         );
         const body = { radius: character.radius + CLEARANCE, height: character.height };
         const lost: string[] = [];
         for (let i = 1; i < length.x * 10; i++) {
           for (let j = 1; j < length.z * 10; j++) {
-            const place = { x: i / 10, y: 0, z: j / 10 };
-            place.y = ground(column(floors, place.x, place.z), Infinity);
-            if (world.sweep(body, place, place, hit)) continue;
-            if (footingAt(world, character.radius, place, place.y, { y: 0 }) !== 'ground') continue;
-            if (!walked.has([place.x, place.z].join())) lost.push(placeKey(place));
+            const [x, z] = [i / 10, j / 10];
+            for (const y of floorsAt(floors, x, z)) {
+              const place = { x, y, z };
+              const stands = { y: 0 };
+              if (world.sweep(body, place, place, hit)) continue;
+              if (footingAt(world, character.radius, place, y, stands) !== 'ground') continue;
+              // At the border between two treads one stands on the higher.
+              if (Math.abs(stands.y - y) > ROUNDING) continue;
+              if (!walked.has(at(place))) lost.push(placeKey(place));
+            }
           }
         }
 

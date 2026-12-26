@@ -1,6 +1,6 @@
 {
   "id": "floor-slab-c",
   "model": "pieces/floor-slab-c.glb",
-  "fades": false,
+  "fades": true,
   "boxes": []
 }

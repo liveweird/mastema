@@ -13,6 +13,8 @@ const PLAIN = 'width=640&height=360&off=fog,bloom,occlusion';
 /** The shot that stands him under the gallery of the hall. The list of what is off comes last. */
 const UNDER = `shot=cut-under&${PLAIN}`;
 const AT_THE_START = `room=cut&paused=1&seed=1&${PLAIN}`;
+/** A dungeon is slow to draw in software: small shadows, and hard ones. */
+const IN_A_DUNGEON = 'width=640&height=360&atlas=2048&off=soft,fog,bloom,occlusion';
 
 const frame = (game: JSHandle<DebugHook>, tick: number): Promise<void> =>
   game.evaluate((hook, to) => hook.frame(to), tick);
@@ -79,6 +81,28 @@ test('cuts the gallery over him while he stands under it, and leaves its shadow'
   // The torch of the gallery goes with its floor: no flame hangs in the air.
   expect(whole.flame).toBeGreaterThan(100);
   expect(cut.flame).toBeLessThan(30);
+});
+
+// The dungeon of seed 1 has a gallery hall, on its storey 1.
+test('cuts the gallery of a gallery hall from over him, in a dungeon', async ({ page }) => {
+  // His helmet, under the gallery, and floor of the hall before it.
+  const HELMET = { x: 12, y: 4.65, z: -14 };
+  const BEFORE_IT = { x: 12, y: 3, z: -10 };
+  const lookAt = async (more: string) => {
+    const game = await openGame(page, `shot=dungeon-under-gallery&${IN_A_DUNGEON}${more}`);
+    await game.evaluate((hook) => hook.frame(hook.tick));
+    const [helmet = 0, before = 0] = await brightnessAt(page, game, [HELMET, BEFORE_IT]);
+    return { helmet, before, casting: await game.evaluate((hook) => hook.casting()) };
+  };
+
+  const cut = await lookAt('');
+  const whole = await lookAt(',cut');
+  console.table({ cut: { ...cut, casting: 0 }, whole: { ...whole, casting: 0 } });
+
+  expect(Math.abs(cut.helmet - whole.helmet)).toBeGreaterThan(10);
+  expect(Math.abs(cut.before - whole.before)).toBeLessThan(2);
+  // Every box of the gallery still casts.
+  expect(cut.casting).toEqual(whole.casting);
 });
 
 test("shows what is behind the neighbour's wall from the middle of the hall", async ({ page }) => {

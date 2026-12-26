@@ -168,6 +168,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Piece** | A model of part of a room, such as a wall or a sarcophagus, with the boxes that belong to it. |
 | **Kit of a storey** | The pieces that a dungeon is built from: walls of one storey, corners, low walls and the flights of a stair. See [look](design/look.md#the-pieces-of-a-storey). |
 | **Coping** | The flat stones that close the top of a wall of a storey. |
+| **Floor edge** | The piece `floor-edge`: what is drawn along the rim of a floor that ends in the air. It has no box. |
 | **Flight** | One of the four pieces of a stair: six treads that rise 0.75 m on 1.8 m. |
 | **Dais** | A part of a template's floor that a box of its own raises, with a flight as its way up. |
 | **Loculus** | A niche in a wall for one of the dead: `storey-loculus` has two. |

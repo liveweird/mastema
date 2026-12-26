@@ -9,6 +9,7 @@ import { validateBytes } from 'gltf-validator';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { entry, MATERIALS, PIECES } from '../apps/game/src/content';
+import { createPlacing } from '../apps/game/src/render/cut';
 import { CORE_DEPTH } from '../apps/game/src/scene/shadow-proxies';
 import { STEP } from '../packages/sim/src/world-query.ts';
 import { createIO, pieceGlb } from '../tools/assets/gltf.mjs';
@@ -28,6 +29,7 @@ const DRAWN_ONLY = [
   'bones',
   'cinders-a',
   'cinders-b',
+  'floor-edge',
   'floor-slab-a',
   'floor-slab-b',
   'floor-slab-c',
@@ -296,6 +298,24 @@ describe('every piece', () => {
       expect(loose(boxes)).toEqual([]);
     },
   );
+});
+
+describe('the edge of a floor', () => {
+  // Or it would be cut with the floor below its own, and hang in the air when that one stays.
+  it('belongs to the floor that it ends, where it lies lowest too', async () => {
+    const { min, max } = bounds((await trianglesOf(byId('floor-edge').model)).flat());
+    /** The most that a template lets one down, so that no two drawn faces lie in one plane. */
+    const lower = 0.0045;
+    const between = (i: 0 | 1 | 2): number => (min[i] + max[i]) / 2;
+    const edge = {
+      centre: { x: between(0), y: between(1) - lower, z: between(2) },
+      size: { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] },
+    };
+    // It faces +z, and the floor ends at z = 0.
+    const floor = { centre: { x: 0, y: -0.2, z: -2 }, size: { x: 4, y: 0.4, z: 4 } };
+
+    expect(createPlacing([], [floor])([edge]).floor).toBeCloseTo(0, 9);
+  });
 });
 
 describe('the rule of the fit', () => {

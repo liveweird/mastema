@@ -297,33 +297,80 @@ const offTheGallery = (ticks: number, y: number, z: number): Shot => ({
 });
 
 /** The mark `start` of the dungeon of seed 1. A test holds it to what the generator makes. */
-const DUNGEON_START = [16, 42] as const;
-/** From there to the foot of the first stair, which climbs towards −z. */
-const TO_THE_STAIR: readonly Leg[] = [
-  ['walk', 16.2, 41],
-  ['walk', 18, 39],
-];
+const DUNGEON_START = [38, -8] as const;
+/** From there to the foot of the first stair, which climbs towards −x. */
+const TO_THE_STAIR: readonly Leg[] = [['walk', 36.1, -9.6]];
 /** Half way up it. */
-const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', 18, 32]], [18, 26]);
-/** Up into the chapel at its head, before the dais. */
-const TO_THE_CHAPEL: readonly Leg[] = [...TO_THE_STAIR, ['walk', 18, 24.5], ['walk', 16.8, 21]];
-const DUNGEON_CHAPEL = way(DUNGEON_START, TO_THE_CHAPEL, [11, 20]);
-/** On through a passage into the nave, between its rows of piers. */
+const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', 28, -10]], [22, -10]);
+/** Up it into the gallery hall at its head. */
+const UPSTAIRS: readonly Leg[] = [...TO_THE_STAIR, ['walk', 20.6, -10]];
+/** On under the gallery of that hall. */
+const DUNGEON_UNDER_GALLERY = way(
+  DUNGEON_START,
+  [...UPSTAIRS, ['walk', 16.4, -11.6], ['walk', 12, -14]],
+  [12, -8],
+);
+/** Or through two passages and a hall into the room of the pit, a little before its rim. */
+const TO_THE_PIT: readonly Leg[] = [
+  ...UPSTAIRS,
+  ['walk', 19.4, -7.9],
+  ['walk', 19.4, -6.1],
+  ['walk', 20.4, -2.6],
+  ['walk', 23.6, -1.4],
+  ['walk', 23.6, 5.4],
+  ['walk', 22, 5.6],
+];
+const DUNGEON_RIM = way(DUNGEON_START, TO_THE_PIT, [22, 10]);
+/** From the rim to the head of the pit's stair, down it and into the middle of the pit. */
+const DUNGEON_PIT = way(
+  DUNGEON_START,
+  [
+    ...TO_THE_PIT,
+    ['walk', 19.9, 5.6],
+    ['walk', 17.9, 6.9],
+    ['walk', 17.9, 11.1],
+    ['walk', 24.9, 10.9],
+    ['walk', 24.9, 10.4],
+    ['walk', 22, 9],
+  ],
+  [22, 12],
+);
+/** Or from the rim through a passage into the nave, between its rows of piers. */
 const DUNGEON_NAVE = way(
   DUNGEON_START,
-  [...TO_THE_CHAPEL, ['walk', 18, 16], ['walk', 18, 8], ['walk', 14, 8.55], ['walk', 9.5, 8.55]],
-  [2, 8],
+  [
+    ...TO_THE_PIT,
+    ['walk', 20, 6],
+    ['walk', 12.6, 5.6],
+    ['walk', 11.4, 2.4],
+    ['walk', 5.1, 2.6],
+    ['walk', 0, 2],
+  ],
+  [-6, 2],
 );
-/** The mark `start` of the dungeon of seed 26, whose entrance has an ossuary beside it. */
-const BY_THE_OSSUARY = [-20, 28] as const;
+/** The mark `start` of the dungeon of seed 47, which has a chapel at the head of its first stair. */
+const BEFORE_THE_CHAPEL = [16, 26] as const;
+/** Up it into the chapel, before the dais. */
+const DUNGEON_CHAPEL = way(
+  BEFORE_THE_CHAPEL,
+  [
+    ['walk', 16.1, 25.1],
+    ['walk', 17.6, 23.6],
+    ['walk', 17.6, 8.6],
+    ['walk', 14, 8],
+  ],
+  [10.75, 4],
+);
+/** The mark `start` of the dungeon of seed 12, whose entrance has an ossuary beside it. */
+const BY_THE_OSSUARY = [-22, 18] as const;
 /** From there to its door, on the entrance's side towards −x, where the camera sees it. */
 const DUNGEON_DOOR = way(
   BY_THE_OSSUARY,
   [
-    ['walk', -21.5, 26.8],
-    ['walk', -22.4, 26],
+    ['walk', -23.4, 16.8],
+    ['walk', -24.4, 16],
   ],
-  [-23.9, 26],
+  [-25.9, 16],
 );
 
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
@@ -333,24 +380,45 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     seed: 1,
     script: [],
     tick: 30,
-    places: [{ name: 'the Warrior', x: 16, y: 1, z: 42 }, at('floor by his torch', 15, 0, 43.4)],
+    places: [{ name: 'the Warrior', x: 38, y: 1, z: -8 }, at('floor by his torch', 37, 0, -6.6)],
   },
   'dungeon-stair': {
     dungeon: 1,
     seed: 1,
     script: DUNGEON_STAIR.script,
     tick: DUNGEON_STAIR.there + 30,
-    places: [{ name: 'the Warrior', x: 18, y: 2.6, z: 32 }, at('the landing above', 18, 3, 27)],
+    places: [{ name: 'the Warrior', x: 28, y: 2.4, z: -10 }, at('the landing above', 22, 3, -10)],
+  },
+  'dungeon-under-gallery': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_UNDER_GALLERY.script,
+    tick: DUNGEON_UNDER_GALLERY.there + 30,
+    places: [{ name: 'the Warrior', x: 12, y: 4, z: -14 }, at('the floor of the hall', 12, 3, -10)],
+  },
+  'dungeon-rim': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_RIM.script,
+    tick: DUNGEON_RIM.there + 30,
+    places: [{ name: 'the Warrior', x: 22, y: 4, z: 5.6 }, at('the floor of the pit', 22, 0, 9)],
+  },
+  'dungeon-pit': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_PIT.script,
+    tick: DUNGEON_PIT.there + 30,
+    places: [{ name: 'the Warrior', x: 22, y: 1, z: 9 }, at('the floor of the pit', 20.5, 0, 9)],
   },
   'dungeon-chapel': {
-    dungeon: 1,
+    dungeon: 47,
     seed: 1,
     script: DUNGEON_CHAPEL.script,
     tick: DUNGEON_CHAPEL.there + 30,
     places: [
-      { name: 'the Warrior', x: 16.8, y: 4, z: 21 },
-      at('the floor of the dais', 11, 3.75, 19),
-      at('the tomb on it', 9.55, 4.6, 20),
+      { name: 'the Warrior', x: 14, y: 4, z: 8 },
+      at('the floor of the dais', 11, 3.75, 5),
+      at('the side of the dais', 11, 3.4, 5.97),
     ],
   },
   'dungeon-nave': {
@@ -359,19 +427,19 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     script: DUNGEON_NAVE.script,
     tick: DUNGEON_NAVE.there + 30,
     places: [
-      { name: 'the Warrior', x: 9.5, y: 4, z: 8.55 },
-      at('a pier of the far row', 4, 4.5, 5.5),
-      at('floor down the middle', 5, 3, 8),
+      { name: 'the Warrior', x: 0, y: 4, z: 2 },
+      at('a pier of the far row', -2, 4.5, -0.5),
+      at('floor down the middle', -3, 3, 2),
     ],
   },
   'dungeon-door': {
-    dungeon: 26,
+    dungeon: 12,
     seed: 1,
     script: DUNGEON_DOOR.script,
     tick: DUNGEON_DOOR.there + 30,
     places: [
-      { name: 'the Warrior', x: -22.4, y: 1, z: 26 },
-      { name: 'the door', x: -23.9, y: 1.5, z: 26 },
+      { name: 'the Warrior', x: -24.4, y: 1, z: 16 },
+      { name: 'the door', x: -25.9, y: 1.5, z: 16 },
     ],
   },
 };

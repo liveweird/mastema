@@ -196,6 +196,13 @@ describe('a slit in a floor', () => {
     expect(slitsOf([half(-5, 0), half(0.3, 5), half(-5, 5, -0.25)], [-0.25, 0])).toEqual([]);
   });
 
+  it('would be caught under a floor that covers it', () => {
+    const boxes = [half(-5, 0), half(0.3, 5), half(-5, 5, 3)];
+
+    expect(slitsOf(boxes, [0, 3])).not.toEqual([]);
+    expect(slitsOf([half(-5, 0), half(0.5, 5), half(-5, 5, 3)], [0, 3])).toEqual([]);
+  });
+
   it('is none where a wall stands in the gap', () => {
     expect(slitsOf([half(-5, 0), half(0.3, 5), half(-0.05, 0.35, 2)], [0])).toEqual([]);
   });

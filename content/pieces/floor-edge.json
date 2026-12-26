@@ -1,0 +1,6 @@
+{
+  "id": "floor-edge",
+  "model": "pieces/floor-edge.glb",
+  "fades": true,
+  "boxes": []
+}

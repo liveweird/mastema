@@ -330,7 +330,7 @@ describe('a thing that is cut', () => {
       [{ boxes: [before], mayHide: false, setOpacity: (share) => void drawn.push(share) }],
       NUMBERS.wallFade,
     );
-    const him = { x: 0, y: 0.9, z: 0, radius: 0.4 };
+    const him = { x: 0, y: 0.9, z: 0, radius: 0.4, feet: 0 };
     for (let tick = 0; tick < 12; tick++) fade.step(EYE, [him], 1);
     fade.draw(1);
 

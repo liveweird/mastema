@@ -66,6 +66,7 @@ import cindersA from '@mastema/content/pieces/cinders-a.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
+import floorEdge from '@mastema/content/pieces/floor-edge.json';
 import floorSlabA from '@mastema/content/pieces/floor-slab-a.json';
 import floorSlabB from '@mastema/content/pieces/floor-slab-b.json';
 import floorSlabC from '@mastema/content/pieces/floor-slab-c.json';
@@ -148,6 +149,7 @@ import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
 import whirlwind from '@mastema/content/skills/whirlwind.json';
 import chapel from '@mastema/content/templates/chapel.json';
+import charnelPit from '@mastema/content/templates/charnel-pit.json';
 import collapse from '@mastema/content/templates/collapse.json';
 import corridorX from '@mastema/content/templates/corridor-x.json';
 import corridorZ from '@mastema/content/templates/corridor-z.json';
@@ -159,6 +161,7 @@ import cryptHall from '@mastema/content/templates/crypt-hall.json';
 import cryptSide from '@mastema/content/templates/crypt-side.json';
 import cryptStairX from '@mastema/content/templates/crypt-stair-x.json';
 import cryptStairZ from '@mastema/content/templates/crypt-stair-z.json';
+import galleryHall from '@mastema/content/templates/gallery-hall.json';
 import nave from '@mastema/content/templates/nave.json';
 import ossuary from '@mastema/content/templates/ossuary.json';
 import vault from '@mastema/content/templates/vault.json';
@@ -318,6 +321,7 @@ export const PIECES = byId([
   skulls,
   stairDown,
   stairHead,
+  floorEdge,
   stairFlight1,
   stairFlight2,
   stairFlight3,
@@ -377,6 +381,7 @@ export const SKILLS = byId([
 /** The compiler cannot tell that a list read from JSON has the entry that its schema asks for. */
 const asTemplate = (template: unknown): Template => template as Template;
 export const TEMPLATES = byId([
+  asTemplate(charnelPit),
   asTemplate(chapel),
   asTemplate(collapse),
   asTemplate(corridorX),
@@ -389,6 +394,7 @@ export const TEMPLATES = byId([
   asTemplate(cryptSide),
   asTemplate(cryptStairX),
   asTemplate(cryptStairZ),
+  asTemplate(galleryHall),
   asTemplate(nave),
   asTemplate(ossuary),
   asTemplate(vault),

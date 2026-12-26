@@ -19,10 +19,17 @@ export interface Fadeable {
   readonly setOpacity: (share: number) => void;
 }
 
-/** Someone who may be hidden: the middle of its body, and how far the body reaches from it. */
+/**
+ * Someone who may be hidden: the middle of its body, how far the body reaches from it, and the
+ * height of its feet.
+ */
 export interface Someone extends Point {
   readonly radius: number;
+  readonly feet: number;
 }
+
+/** So little over someone's feet may a top be that the box still counts as floor, in metres. */
+const UNDERFOOT = 0.1;
 
 /**
  * How far the box reaches past a point along one axis, towards the eye. Below 0 the whole box is
@@ -52,12 +59,14 @@ function across(from: number, to: number, centre: number, size: number, margin: 
 }
 
 /**
- * Whether the box hides someone from the eye. Two things make it so. It stands on the eye's side of
+ * Whether the box hides someone from the eye. What he could stand on where he is, a top no higher
+ * than his feet, is floor and hides nothing. Else two things make it so. It stands on the eye's side of
  * him, seen from above: past the middle of his body towards the eye along x or z, and along neither
  * further off than his body reaches. So a wall that he leans against from before it does not count.
  * And the line from his middle to the eye passes within `margin` metres of it.
  */
 export function hides({ centre, size }: Box, eye: Point, him: Someone, margin: number): boolean {
+  if (centre.y + size.y / 2 <= him.feet + UNDERFOOT) return false;
   const alongX = reach(him.x, eye.x, centre.x, size.x);
   const alongZ = reach(him.z, eye.z, centre.z, size.z);
   if (Math.min(alongX, alongZ) <= -him.radius || Math.max(alongX, alongZ) <= 0) return false;
@@ -70,9 +79,21 @@ export function hides({ centre, size }: Box, eye: Point, him: Someone, margin: n
   );
 }
 
+/**
+ * Whether the box is floor that someone stands on: his body lies over it, and its top is at his feet.
+ */
+function isUnder({ centre, size }: Box, him: Someone): boolean {
+  return (
+    Math.abs(centre.y + size.y / 2 - him.feet) <= UNDERFOOT &&
+    Math.abs(him.x - centre.x) <= size.x / 2 + him.radius &&
+    Math.abs(him.z - centre.z) <= size.z / 2 + him.radius
+  );
+}
+
 export interface WallFade {
   /**
-   * Moves every fade on by one tick. Of `people`, the first `count` stand for somebody. `cut` is by
+   * Moves every fade on by one tick. Of `people`, the first `count` stand for somebody, and the
+   * first is the player's: what he stands on fades for nobody. `cut` is by
    * thing the share that the cut wants of it: 0 for none, below 1 for what the feel leaves of a
    * faded one, and 1, or none given, for all.
    */
@@ -185,7 +206,9 @@ export function createWallFade(
       const box = boxes[b];
       for (let p = 0; p < count; p++) {
         const person = people[p];
-        if (box && person && hides(box, eye, person, numbers.margin)) return true;
+        if (!box || !person || !hides(box, eye, person, numbers.margin)) continue;
+        const player = people[0];
+        if (!player || !isUnder(box, player)) return true;
       }
     }
     return false;
@@ -258,23 +281,26 @@ export interface Watched {
 export function attachWallFade(fade: WallFade, watched: Watched): void {
   const { duel, view, rig, player, cut } = watched;
   /** Each of them, filled again on every tick. */
-  const people: { x: number; y: number; z: number; radius: number }[] = [];
+  const people: { x: number; y: number; z: number; radius: number; feet: number }[] = [];
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
   // The fight begins: what hides him or is in the way does so from its first tick.
   fade.reset();
   duel.listen({
     ticked: (sim) => {
       let count = 0;
-      for (let id = 0; id < sim.characters.length; id++) {
+      for (let i = 0; i < sim.characters.length; i++) {
+        // The player's first, then the others in their order.
+        const id = i === 0 ? player : i <= player ? i - 1 : i;
         const character = sim.characters[id];
         // The dead are shown to all, seen or not: no wall fades for them.
         if (!character || (id !== player && (character.dead || !view.live(id)))) continue;
         view.poseOf(id, 1, pose);
-        const someone = (people[count] ??= { x: 0, y: 0, z: 0, radius: 0 });
+        const someone = (people[count] ??= { x: 0, y: 0, z: 0, radius: 0, feet: 0 });
         someone.x = pose.x;
         someone.y = pose.y + character.stats.height / 2;
         someone.z = pose.z;
         someone.radius = character.stats.radius;
+        someone.feet = pose.y;
         count++;
       }
       // By where he is after the tick, dead or alive: the camera stays on him.

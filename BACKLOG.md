@@ -22,8 +22,12 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Wounds with consequences.** They slow you down, impair vision, poison you and so on.
 - [new] **Two resources: health and energy.**
 - [new] **Realistic ammunition.** Arrows and bolts are counted and run out. Some can be recovered, some break, and enemy archers run out too.
-- [new] **A brain strikes at what stops the blow.** It takes an enemy that it sees and that is within reach for one that it can hit, but a blow needs a clear line between the middles of the two bodies (`inSight`, `combat/hits.ts`), and its eyes look over a fire's bowl that stands on that line. Where it cannot get round, it stays and swings. To see it: in the chapel of commit `edf0476`, the Warrior stands at (3, 0.75, 6) facing +x, behind the brazier at (4.1, 0.75, 6), and an orc brute starts on the floor at (9.5, 2.5) or one of four other places: in 49 of 100 runs of a minute he is never hit. `tests/dais.test.ts` holds the chapel free of it; other rooms are not asked.
+- [new] **A brain strikes at what stops the blow.** It takes an enemy that it sees and that is within reach for one that it can hit, but a blow needs a clear line between the middles of the two bodies (`inSight`, `combat/hits.ts`), and its eyes look over a fire's bowl that stands on that line. Where it cannot get round, it stays and swings. To see it: in the chapel of commit `edf0476`, the Warrior stands at (3, 0.75, 6) facing +x, behind the brazier at (4.1, 0.75, 6), and an orc brute starts on the floor at (9.5, 2.5) or one of four other places: in 49 of 100 runs of a minute he is never hit. `tests/dais.test.ts` holds the chapel free of it; other rooms are not asked. The side of an open stair does it too: a goblin on the floor beside one lunges at him who stands on it or past it, for it takes its leap to carry it there, and does not walk round (`gallery-hall`, `charnel-pit`).
 - [new] **An arrow takes its mark by the place seen from above** (`markOf`, `packages/sim/src/projectiles/index.ts`): with a room under his, one shot at an enemy on his floor could be aimed at one below. To settle before enemies live in dungeons (slice 20).
+- [new] **Aiming at a place on another floor.** The aim lies on the plane at the player's feet, so a place on another floor is missed by 0.67 m along x and 0.88 m along z for each metre of height.
+- [new] **Markings that follow treads and rims.** They lie level: on a stair they cut into it, and at a rim they hang over it.
+- [new] **A picture of a fall.** It shows the pose of a stagger. The galleries and the pits make falls common.
+- [new] **The sight cone lies over rims.**
 
 ## Classes (0.1)
 
@@ -72,6 +76,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
 - [new] **A door stays whole in a faded wall** and stands there as a dark slab.
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
+- [new] **Rock beyond the outer walls of a dungeon,** so that past a rim there is no black.
+- [new] **Fungus and runes in dungeons.** A light without a shadow shines through a floor, so a room needs a rule for one under and over a floor before it takes such a light.
 
 ## Engineering
 
@@ -109,6 +115,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
 - [new] **Doors that can be destroyed.**
+- [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**
 - [new] **Bosses.**

@@ -29,21 +29,22 @@ function reachOf({ boxes }) {
   };
 }
 
-/** The flights of a stair, from the lowest, and where each tread lies along it. */
-function flightsOf(pieces, { width, depth }, alongX) {
-  const across = (alongX ? depth : width) / 2;
-  let high = LANDING - MEET;
+/**
+ * The flights of a stair whose highest tread begins at `high` along it, with its middle at `across`,
+ * from the lowest, and where each tread lies along it.
+ */
+function flightsOf(pieces, high, across, alongX) {
   const placed = [...FLIGHTS].reverse().map((id) => {
     const piece = pieces[id];
     const { from, to } = reachOf(piece);
     const at = high - from;
     high = at + to - MEET;
+    const position = alongX ? { x: at, z: across } : { x: across, z: at };
     const treads = piece.boxes.map(({ centre, size }) => ({
       from: at + centre.x - size.x / 2,
       to: at + centre.x + size.x / 2,
       top: centre.y + size.y / 2,
     }));
-    const position = alongX ? { x: at, z: across } : { x: across, z: at };
     return { standing: standing(id, position, alongX ? 0 : 90), treads };
   });
   return placed.reverse();
@@ -99,15 +100,24 @@ function fillUnder(side, s, size, y) {
 }
 
 /**
+ * The flights of the stairs inside a room of two storeys, each from storey 0 up to storey 1 towards
+ * −x: `top` is where its highest tread begins along x, and its middle along z.
+ */
+export const climbsOf = (climbs, pieces) =>
+  climbs.flatMap(({ top: [x, z] }) =>
+    flightsOf(pieces, x, z, true).map((flight) => flight.standing),
+  );
+
+/**
  * The boxes and pieces of a stair besides its plugs. `side` names the side of the footprint where
  * the stair's low wall is, and its opposite the side of the full one.
  */
 export function stairOf({ stair }, size, { storey, pieces }) {
   const alongX = stair === 'x';
   const [full, low] = alongX ? ['-z', '+z'] : ['-x', '+x'];
-  const flights = flightsOf(pieces, size, alongX);
-  const treads = flights.flatMap((flight) => flight.treads);
   const across = (alongX ? size.depth : size.width) / 2;
+  const flights = flightsOf(pieces, LANDING - MEET, across, alongX);
+  const treads = flights.flatMap((flight) => flight.treads);
 
   // The landing: solid from the foot, as wide as the flights.
   const wide = pieces[FLIGHTS[0]].boxes[0].size.z;

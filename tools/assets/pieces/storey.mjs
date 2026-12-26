@@ -1,5 +1,5 @@
 // The kit of a storey, from which dungeons are built (docs/design/look.md): walls of six courses
-// under a coping, corners, low walls, and the four flights of a stair. The foot of each wall goes
+// under a coping, corners, low walls, the four flights of a stair and the edge of a floor. The foot of each wall goes
 // down to 0.3 m below the floor and covers the floor's rim from outside. The walls share their
 // courses and the stones across their seams with each other, as the walls of 4 m do.
 
@@ -300,6 +300,53 @@ const flight = (n) => (mesh) => {
   cheekStones(mesh, next, [-end, end], [FOOT, -0.004]);
 };
 
+/**
+ * How high over its floor the coping of a floor edge stands, how deep the edge goes under it, how
+ * far out past the rim its face stands and how far in the coping reaches, over the ends of the slabs.
+ */
+const EDGE = { top: 0.03, foot: -0.4, out: 0.03, in: 0.1, coping: -0.08 };
+
+/** Where the stones of a run of 2 m along x are cut into three or four. */
+const cutsOf = (next, count) =>
+  Array.from({ length: count + 1 }, (_, i) =>
+    i === 0 || i === count ? -1 + (2 * i) / count : -1 + (2 * (i + (next() - 0.5) * 0.3)) / count,
+  );
+
+/**
+ * The edge of a floor that ends in the air, facing +z, from 0.4 m under the floor to 3 cm over it: a
+ * coping of dressed stones on the rim and a course of stones under it, set a little back.
+ */
+function floorEdge(mesh) {
+  const next = random(419);
+  const run = (count, [from, to], [back, front], faces, options) => {
+    const cuts = cutsOf(next, count);
+    for (let i = 0; i < count; i++) {
+      // The ends of the run show at a corner of a floor.
+      const ends = [i === 0 && '-x', i + 1 === count && '+x'].filter(Boolean);
+      const left = i === 0 ? cuts[i] : cuts[i] + GAP / 2;
+      const right = i + 1 === count ? cuts[i + 1] : cuts[i + 1] - GAP / 2;
+      block(mesh, [left, from, back], [right, to, front], next, {
+        faces: [...faces, ...ends],
+        ...options,
+      });
+    }
+  };
+  run(4, [EDGE.coping + GAP / 2, EDGE.top], [-EDGE.in, EDGE.out], ['+z', '+y'], {
+    material: 'dressed',
+    cells: [2, 1, 1],
+    rough: 0,
+    chip: 0.012,
+    bevel: 0.012,
+  });
+  run(3, [EDGE.foot, EDGE.coping - GAP / 2], [-0.06, EDGE.out - 0.012], ['+z'], {
+    cells: [2, 1, 1],
+    chip: 0.02,
+    rough: 0.008,
+  });
+  // Behind the joints.
+  mortar(mesh, [-1 + RECESS, EDGE.foot + 0.01, -0.08], [1 - RECESS, -0.02, -0.005], undefined, ['+z']);
+}
+
 export const STOREY = [
   { id: 'storey-wall-a', build: wall(241) },
   {
@@ -323,4 +370,5 @@ export const STOREY = [
   { id: 'stair-flight-2', build: flight(2) },
   { id: 'stair-flight-3', build: flight(3) },
   { id: 'stair-flight-4', build: flight(4) },
+  { id: 'floor-edge', build: floorEdge },
 ];
