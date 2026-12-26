@@ -96,7 +96,7 @@ describe('play', () => {
     // Without waiting: the first run must not see the commands that follow it.
     await Promise.all([hook.run(10), hook.play([walkWest]), hook.run(20)]);
 
-    expect(duel.sim.characters[0]?.position.x).toBeCloseTo(7 - 10 * (3 / 60), 9);
+    expect(duel.sim.characters[0]?.position.x).toBeCloseTo(7 - 10 * (3.3 / 60), 9);
   });
 
   it('works while the game runs by itself', async () => {
@@ -125,7 +125,7 @@ describe('state, hash and events', () => {
       id: 0,
       character: 'warrior',
       control: 'player',
-      position: { x: 7 - 3 / 60, y: 0, z: 0 },
+      position: { x: 7 - 3.3 / 60, y: 0, z: 0 },
       intent: { move: { x: -1, z: 0 }, pace: 'walk', guard: false },
       noise: 6,
       dead: false,

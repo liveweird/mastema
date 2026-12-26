@@ -147,7 +147,7 @@ describe('the legs of a character', () => {
     seen = true;
     run(duel, 1);
     // One tick further, not the 10 that he walked unseen.
-    const step = (3 / 60 / (clips.walk.metres * scale)) * clips.walk.seconds;
+    const step = (3.3 / 60 / (clips.walk.metres * scale)) * clips.walk.seconds;
     expect(gaitOf(WARRIOR, 1).time).toBeCloseTo(time + step, 6);
   });
 

@@ -2,7 +2,7 @@
 // The player's own is clear. An enemy's is faint, as bright as the light where it lies, and shows as
 // much as the enemy does. An archer's draw has no area: a faint line lies along its aim instead.
 import type { Skill } from '@mastema/contracts';
-import type { SimCharacter } from '@mastema/sim';
+import type { Area, SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { Switches } from '../../debug/picture';
@@ -19,7 +19,8 @@ import {
   type Shape,
   teethGeometry,
 } from './geometry';
-import { createLook, lookOf, type MarkingLook, RIM } from './look';
+import { createLook, lookOf, type MarkingLook, placingLook, RIM } from './look';
+import { createPlacingArea, type Placing } from './placing';
 
 /** The height of each part above the floor, in metres, so that none fights another for a pixel. */
 const HEIGHT = { fill: 0.02, rim: 0.026, teeth: 0.032 };
@@ -139,13 +140,14 @@ function reshape(app: pc.AppBase, { skills }: SimCharacter, { groups, materials 
 /**
  * Builds the markings of every character of the fight. Returns a function that brings them up to
  * the last tick, `part` of the way into the next. It runs every frame and allocates nothing that it
- * can avoid.
+ * can avoid. `placing` is what the player holds a key for: its outline shows before the blow.
  */
 export function buildMarkings(
   app: pc.AppBase,
   duel: Duel,
   view: PlayerView,
   isOn: Switches['isOn'] = () => true,
+  placing: Placing = { skill: () => null, at: () => false },
 ): (part: number) => void {
   const marked = duel.sim.characters.map((character) => addMarked(app, character));
   const look = createLook();
@@ -159,28 +161,49 @@ export function buildMarkings(
     },
   });
   const attackBy = createAttackReader(duel, view.live);
+  const placedAt = createPlacingArea(duel, placing.at);
+  const placed: Area = { kind: 'cone', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 0 };
 
-  /** Draws the marking of one character, if it attacks. Returns the place of its group, or -1. */
-  const draw = (id: number, one: Marked, part: number): number => {
-    const { sim } = duel;
-    const attack = attackBy(id);
-    one.line?.draw(sim, isOn('aim') ? attack : null, id === view.player, view.share(id, part));
-    if (!attack) return -1;
-    const { area } = attack;
-    const at = view.live(id) ? part : 1;
-    lookOf(sim, attack, id === view.player, view.share(id, part), at, look);
-    // In the dark, out of sight, or once nothing more can be hit, there is nothing.
-    if (look.rim <= 0 && look.fill <= 0) return -1;
-    const skills = sim.characters[id]?.skills ?? [];
+  /** Puts the marking of a skill at its area, in the look worked out last. Returns its place, or -1. */
+  const put = (id: number, one: Marked, skill: string, area: Area): number => {
+    const skills = duel.sim.characters[id]?.skills ?? [];
     for (let place = 0; place < skills.length; place++) {
       const group = one.groups[place];
-      if (!group || skills[place]?.id !== attack.skill) continue;
+      if (!group || skills[place]?.id !== skill) continue;
       group.root.setLocalPosition(area.x, area.y, area.z);
       group.root.setLocalEulerAngles(0, yawDegrees(area.dirX, area.dirZ), 0);
       show(group, one.materials, look);
       return place;
     }
     return -1;
+  };
+
+  /** Draws the outline of what the player places. Returns the place of its group, or -1. */
+  const drawPlacing = (id: number, one: Marked, part: number): number => {
+    const wanted = id === view.player ? placing.skill() : null;
+    if (wanted === null || view.share(id, part) <= 0) return -1;
+    const him = duel.sim.characters[id];
+    if (!him || him.dead) return -1;
+    for (let place = 0; place < him.skills.length; place++) {
+      const skill = him.skills[place];
+      if (skill?.id !== wanted) continue;
+      placingLook(look);
+      return put(id, one, wanted, placedAt(id, skill, part, placed));
+    }
+    return -1;
+  };
+
+  /** Draws the marking of one character, if it attacks or is about to. Returns the place of its group, or -1. */
+  const draw = (id: number, one: Marked, part: number): number => {
+    const { sim } = duel;
+    const attack = attackBy(id);
+    one.line?.draw(sim, isOn('aim') ? attack : null, id === view.player, view.share(id, part));
+    if (!attack) return drawPlacing(id, one, part);
+    const at = view.live(id) ? part : 1;
+    lookOf(sim, attack, id === view.player, view.share(id, part), at, look);
+    // In the dark, out of sight, or once nothing more can be hit, there is nothing.
+    if (look.rim <= 0 && look.fill <= 0) return -1;
+    return put(id, one, attack.skill, attack.area);
   };
 
   return (part) => {

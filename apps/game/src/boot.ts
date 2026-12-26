@@ -1,7 +1,7 @@
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
-import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS } from './content';
+import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from './content';
 import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { attachBench } from './debug/bench';
@@ -29,6 +29,7 @@ import { createGpu } from './render/device';
 import { createFrame, setUpLighting } from './render/frame';
 import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
+import { isPlaced, type Placing } from './render/markings/placing';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
@@ -55,6 +56,8 @@ interface Player {
   readonly rig: CameraRig;
   /** The keys and the mouse. A shot and the benchmark walk him by script, which nothing may disturb. */
   readonly input: Input | undefined;
+  /** The skill that he holds a key for, and where he aims it. */
+  readonly placing: Placing;
 }
 
 function createPlayer(
@@ -67,11 +70,19 @@ function createPlayer(
   const spawn = id === undefined ? undefined : room.spawns[id];
   if (id === undefined || !spawn) return undefined;
   const rig = createCameraRig(entry(CAMERAS, 'standard'), spawn.position);
-  if (shot || bench) return { id, rig, input: undefined };
+  if (shot || bench) {
+    return { id, rig, input: undefined, placing: { skill: () => null, at: () => false } };
+  }
   const aimAt = createAim(width / height, rig.now);
-  const input = createInput({ character: id, bindings: KEYS, aimAt, restart });
+  const input = createInput({
+    character: id,
+    bindings: KEYS,
+    aimAt,
+    isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
+    restart,
+  });
   listen(input, { keys: window, canvas, picture: { width, height } });
-  return { id, rig, input };
+  return { id, rig, input, placing: { skill: input.placing, at: input.aimFrom } };
 }
 
 /**
@@ -292,7 +303,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     { app, duel, view: limited, glow, casts: !options.calibration, hands },
     options.figures,
   );
-  const followAttacks = buildMarkings(app, duel, limited, switches.isOn);
+  const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);
   const arrows = buildArrows(app, duel, player?.id, switches.isOn);
   app.once('postrender', arrows.warm());
 
@@ -306,7 +317,14 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const { view, follow: followCamera } = createCameraDraw(camera, room, player);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
-  const feel = attachFeel({ app, camera, duel, view: limited, keys: window });
+  const feel = attachFeel({
+    app,
+    camera,
+    duel,
+    view: limited,
+    keys: window,
+    placing: () => player?.placing.skill() ?? null,
+  });
 
   const { lostSight } = entry(FEEL, 'standard').view;
   const frame = createFrame(app, camera.camera, atmosphere, off, lostSight);
@@ -383,6 +401,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
         },
         draw,
         feel.pause,
+        feel.slowed,
       ),
     );
     showReadout(app, duel);

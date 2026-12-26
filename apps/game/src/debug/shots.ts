@@ -46,7 +46,7 @@ const walk = (x: number, z: number): Command => ({
   pace: 'walk',
 });
 /** How far the Warrior gets in a tick, in metres. A test holds it to his numbers in content. */
-const METRES_PER_TICK = { sneak: 1.5 / 60, walk: 3 / 60 } as const;
+const METRES_PER_TICK = { sneak: 1.5 / 60, walk: 3.3 / 60 } as const;
 
 /** One straight line of a way: how he goes, and where to. */
 type Leg = readonly [pace: keyof typeof METRES_PER_TICK, x: number, z: number];
@@ -208,15 +208,15 @@ const CATACOMB: Readonly<Record<string, Shot>> = {
   // The goblin has heard him and comes round a pier, which keeps the light of his torch off it.
   'catacomb-goblin-eyes': {
     ...inCatacomb(
-      [...PASSAGE, ['walk', -5.7, 5.5]],
+      [...PASSAGE, ['walk', -5.5, 4]],
       [-7, 1],
       [
-        { name: 'the Warrior', x: -5.7, y: 1, z: 5.5 },
-        { name: 'the goblin', x: -5, y: 0.8, z: 0.6 },
+        { name: 'the Warrior', x: -5.5, y: 1, z: 4 },
+        { name: 'the goblin', x: -4.9, y: 0.8, z: 0.9 },
       ],
-      13,
+      72,
     ),
-    seed: 4,
+    seed: 2,
   },
   // His last steps are not quiet. Then he turns his back, and the goblin comes.
   'catacomb-heard': inCatacomb(
@@ -356,7 +356,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     room: 'duel',
     seed: 1,
     script: [{ at: 0, command: walk(0, -1) }],
-    tick: 90,
+    tick: 82,
     places: [floor('floor beside him', 5.2, -4.5), { name: 'the Warrior', x: 7, y: 1, z: -4.5 }],
   },
   'duel-effects-off': { ...DUEL_START, off: SWITCHES },
@@ -376,7 +376,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     room: 'practice',
     seed: 1,
     script: [{ at: 0, command: use('cleave') }],
-    tick: 12,
+    tick: 10,
     places: [floor('floor in the marking', -0.2, 0.7), floor('floor beside it', 2.6, 1.4)],
   },
   'practice-smash': {

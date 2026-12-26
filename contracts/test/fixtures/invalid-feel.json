@@ -5,6 +5,7 @@
     "fade": 0.5,
     "perSecond": 30
   },
+  "slowAim": { "speed": 0.25, "most": 1.5, "refill": 3, "ease": 0.1 },
   "flash": {
     "colour": [1, 0.92, 0.8],
     "glow": 0.8

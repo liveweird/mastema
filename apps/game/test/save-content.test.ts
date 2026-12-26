@@ -83,9 +83,7 @@ describe('the save handler', () => {
     const answer = await save();
 
     expect(answer.status).toBe(200);
-    expect(await read('skills/cleave.json')).toBe(
-      before.replace('"windup": 0.45', '"windup": 0.6'),
-    );
+    expect(await read('skills/cleave.json')).toBe(before.replace('"windup": 0.4', '"windup": 0.6'));
   });
 
   it('moves the new text over the file, so that nobody reads half of it', async () => {

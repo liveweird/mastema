@@ -15,7 +15,7 @@ export {
   refusalOf,
   stepActions,
 } from './actions';
-export { type Area, areaOf } from './areas';
+export { type Area, areaOf, type Striker } from './areas';
 export { type Dodge, dodgeOf } from './dodge';
 export { stepEnergy } from './energy';
 export { type Guard, guardOf } from './guard';

@@ -116,7 +116,7 @@ describe('a tick of a duel', () => {
     duel.tick();
 
     expect(input.log).toEqual(['asked at 0', 'asked at 1']);
-    expect(warriorX(duel)).toBeCloseTo(7 - 2 * (3 / 60), 9);
+    expect(warriorX(duel)).toBeCloseTo(7 - 2 * (3.3 / 60), 9);
   });
 
   it('runs as the simulation alone does with the same commands', () => {
@@ -150,7 +150,7 @@ describe('a tick of a duel', () => {
     // The input says stand. What was played before must not be said again over it.
     duel.tick();
 
-    expect(warriorX(duel)).toBeCloseTo(7 - 3 / 60, 9);
+    expect(warriorX(duel)).toBeCloseTo(7 - 3.3 / 60, 9);
     expect(duel.sim.characters[WARRIOR]?.intent.move).toEqual({ x: 0, z: 0 });
   });
 
@@ -174,9 +174,9 @@ describe('drawing between ticks', () => {
     duel.tick();
     duel.tick();
 
-    expect(duel.poseBetween(WARRIOR, 0, pose()).x).toBeCloseTo(7 - 3 / 60, 9);
-    expect(duel.poseBetween(WARRIOR, 1, pose()).x).toBeCloseTo(7 - 6 / 60, 9);
-    expect(duel.poseBetween(WARRIOR, 0.25, pose()).x).toBeCloseTo(7 - 3.75 / 60, 9);
+    expect(duel.poseBetween(WARRIOR, 0, pose()).x).toBeCloseTo(7 - 3.3 / 60, 9);
+    expect(duel.poseBetween(WARRIOR, 1, pose()).x).toBeCloseTo(7 - 6.6 / 60, 9);
+    expect(duel.poseBetween(WARRIOR, 0.25, pose()).x).toBeCloseTo(7 - (1.25 * 3.3) / 60, 9);
   });
 
   it('turns part of the way, and the facing stays one long', () => {

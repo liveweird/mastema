@@ -553,7 +553,7 @@ describe('footsteps', () => {
     run(60);
 
     expect(warrior.position.z).toBeCloseTo(from.z, 9);
-    expect(from.x - warrior.position.x).toBeCloseTo(3, 6);
+    expect(from.x - warrior.position.x).toBeCloseTo(0.6 * 5.4, 6);
     expect(warrior.noise).toBe(NOISE.running);
     expect(new Set(names())).toEqual(new Set(['stepRun']));
   });
@@ -633,7 +633,7 @@ describe('a fight', () => {
   it('sounds each swing once, at its first active tick', () => {
     const { run, names } = rig('practice');
 
-    run(26, [cleave]);
+    run(23, [cleave]);
     expect(names().filter((name) => name === 'swing')).toEqual([]);
     run(2);
     expect(names().filter((name) => name === 'swing')).toEqual(['swing']);

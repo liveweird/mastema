@@ -174,8 +174,8 @@ describe('the script of a shot', () => {
   it('is given line by line, each on its tick', () => {
     const { duel } = play(shot);
 
-    // He walks 3 m a second for the 30 ticks before he is told to stand.
-    expect(duel.sim.characters[0]?.position.z).toBeCloseTo(1.5, 9);
+    // He walks 3.3 m a second for the 30 ticks before he is told to stand.
+    expect(duel.sim.characters[0]?.position.z).toBeCloseTo(1.65, 9);
   });
 });
 

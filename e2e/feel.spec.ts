@@ -100,8 +100,8 @@ test('draws a struck figure alight and shaken, the same way from run to run', as
   const DUMMY = { x: 0.441, y: 0.42 };
   const pictureOfTheBlow = async () => {
     const game = await openGame(page, query);
-    await cleaveTo(game, 27);
-    await game.evaluate((hook) => hook.frame(28));
+    await cleaveTo(game, 24);
+    await game.evaluate((hook) => hook.frame(25));
     const tick = await game.evaluate(
       (hook) => hook.events().find((event) => event.kind === 'hit')?.tick,
     );
@@ -111,7 +111,7 @@ test('draws a struck figure alight and shaken, the same way from run to run', as
   const first = await pictureOfTheBlow();
   const again = await pictureOfTheBlow();
 
-  expect(first.tick).toBe(28);
+  expect(first.tick).toBe(25);
   expect(again.picture.equals(first.picture)).toBe(true);
 
   await again.game.evaluate((hook) => hook.frame(45));
@@ -123,15 +123,15 @@ test('draws a struck figure alight and shaken, the same way from run to run', as
 
 test('shakes the camera for half a second after a blow', async ({ page }) => {
   const game = await openGame(page, 'room=practice&width=640&height=360&paused=1&seed=1');
-  await cleaveTo(game, 27);
+  await cleaveTo(game, 24);
   const pictureOf = async (tick: number): Promise<Buffer> => {
     await game.evaluate((hook, to) => hook.frame(to), tick);
     return page.locator('canvas').screenshot();
   };
 
-  // The blow lands on tick 28. Nobody walks, so only the shake moves the walls.
+  // The blow lands on tick 25. Nobody walks, so only the shake moves the walls.
   const shaken = [];
-  for (let tick = 28; tick <= 34; tick += 2) shaken.push(await pictureOf(tick));
+  for (let tick = 25; tick <= 31; tick += 2) shaken.push(await pictureOf(tick));
   const still = await pictureOf(60);
   const calm = await moved(page, still, await pictureOf(64));
   const moves = [];
@@ -171,6 +171,40 @@ test('holds still at a blow while it runs by itself, and then goes on', async ({
   expect(sounds).toContain('hit');
   // A hit holds for 0.07 s, which is more than four frames. Without a hold it would be one.
   expect(ticks.filter((at) => at === blow).length).toBeGreaterThanOrEqual(4);
+});
+
+test('runs slower while the Cleave is held to be placed, and strikes once it is let go', async ({
+  page,
+}) => {
+  await page.clock.install({ time: 0 });
+  await page.goto('/?room=duel&width=160&height=90&seed=1');
+  await page.waitForFunction(() => window.__mastema !== undefined);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
+  const ticksIn = async (frames: number): Promise<number> => {
+    const tick = (): Promise<number> => page.evaluate(() => window.__mastema?.tick ?? 0);
+    const from = await tick();
+    for (let i = 0; i < frames; i++) await page.clock.runFor(16);
+    return (await tick()) - from;
+  };
+  const struck = () =>
+    page.evaluate(() => window.__mastema?.events().some(({ kind }) => kind === 'skillStarted'));
+
+  const before = await ticksIn(40);
+  await page.mouse.move(80, 45);
+  await page.mouse.down();
+  await ticksIn(10);
+  const held = await ticksIn(40);
+  expect(await struck()).toBe(false);
+  await page.mouse.up();
+  await ticksIn(10);
+  const after = await ticksIn(40);
+
+  expect(before).toBeGreaterThan(35);
+  // A quarter of the usual speed.
+  expect(held).toBeGreaterThan(7);
+  expect(held).toBeLessThan(13);
+  expect(after).toBeGreaterThan(35);
+  expect(await struck()).toBe(true);
 });
 
 test('holds still longer at a parry, and rings', async ({ page }) => {

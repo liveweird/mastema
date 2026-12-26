@@ -280,16 +280,16 @@ describe('the look of a marking', () => {
   it('fills with the progress of the windup, smoothly between ticks', () => {
     const sim = attacking('cleave', 9);
 
-    expect(look(sim, true).progress).toBeCloseTo(9 / 27, 9);
-    expect(look(sim, true, 1, 0.5).progress).toBeCloseTo(8.5 / 27, 9);
+    expect(look(sim, true).progress).toBeCloseTo(9 / 24, 9);
+    expect(look(sim, true, 1, 0.5).progress).toBeCloseTo(8.5 / 24, 9);
     expect(look(attacking('cleave', 0), true, 1, 0).progress).toBe(0);
-    expect(look(attacking('cleave', 27), true).progress).toBe(1);
+    expect(look(attacking('cleave', 24), true).progress).toBe(1);
     expect(look(attacking('cleave', 30), true).progress).toBe(1);
   });
 
   it('shows commitment plainly on your own', () => {
-    const before = look(attacking('cleave', 15), true);
-    const after = look(attacking('cleave', 16), true);
+    const before = look(attacking('cleave', 13), true);
+    const after = look(attacking('cleave', 14), true);
 
     expect([before.stage, after.stage]).toEqual(['windup', 'committed']);
     expect([before.teeth, after.teeth]).toEqual([0, 1]);
@@ -300,17 +300,17 @@ describe('the look of a marking', () => {
 
   // docs/design/combat.md: commitment does not show to others.
   it('does not show an enemy’s commitment', () => {
-    const before = look(attacking('cleave', 15), false);
-    const after = look(attacking('cleave', 16), false);
+    const before = look(attacking('cleave', 13), false);
+    const after = look(attacking('cleave', 14), false);
 
     expect({ ...after, progress: 0 }).toEqual({ ...before, progress: 0 });
     expect(after.teeth).toBe(0);
   });
 
   it('flashes while it can hit, and is gone in the recovery', () => {
-    const windup = look(attacking('cleave', 26), true);
-    const active = look(attacking('cleave', 27), true);
-    const recovery = look(attacking('cleave', 33), true);
+    const windup = look(attacking('cleave', 23), true);
+    const active = look(attacking('cleave', 24), true);
+    const recovery = look(attacking('cleave', 30), true);
 
     expect(active.stage).toBe('active');
     expect(active.fill).toBeGreaterThan(windup.fill);

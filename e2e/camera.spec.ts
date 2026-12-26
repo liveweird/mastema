@@ -94,7 +94,7 @@ test('fades a pillar of stone that hides him, and leaves its shadow', async ({ p
     await game.evaluate((hook) =>
       hook.play([{ kind: 'move', character: 0, x: -9.9, z: 1.8, pace: 'walk' }]),
     );
-    await run(game, 200);
+    await run(game, 182);
     await game.evaluate((hook) =>
       hook.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]),
     );

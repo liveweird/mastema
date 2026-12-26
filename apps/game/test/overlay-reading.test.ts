@@ -152,17 +152,17 @@ describe('the phases of an action', () => {
     run(duel, 1, cleave);
     run(duel, 9);
 
-    // A Cleave: 27 ticks of windup, committed after 16, 6 active and 33 of recovery.
+    // A Cleave: 24 ticks of windup, committed after 14, 6 active and 27 of recovery.
     expect(phasesOf(duel.sim, WARRIOR)).toEqual({
       name: 'cleave',
       parts: [
-        { phase: 'windup', from: 0, to: 27 / 66 },
-        { phase: 'active', from: 27 / 66, to: 33 / 66 },
-        { phase: 'recovery', from: 33 / 66, to: 1 },
+        { phase: 'windup', from: 0, to: 24 / 57 },
+        { phase: 'active', from: 24 / 57, to: 30 / 57 },
+        { phase: 'recovery', from: 30 / 57, to: 1 },
       ],
-      commit: 16 / 66,
+      commit: 14 / 57,
       committed: false,
-      at: 9 / 66,
+      at: 9 / 57,
     });
     run(duel, 10);
     expect(phasesOf(duel.sim, WARRIOR)).toMatchObject({ committed: true });

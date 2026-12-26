@@ -94,7 +94,7 @@ describe('a number of the panel', () => {
       step: 0.01,
       help: 'How long before it can hit, in seconds.',
     });
-    expect(windup.read()).toBe(0.45);
+    expect(windup.read()).toBe(0.4);
   });
 
   it('takes them through a reference, a choice of shapes and a list', () => {
@@ -128,7 +128,7 @@ describe('a number of the panel', () => {
     windup.write(Number.NaN);
     windup.write(Number.POSITIVE_INFINITY);
 
-    expect(windup.read()).toBe(0.45);
+    expect(windup.read()).toBe(0.4);
   });
 
   it('is whole where the schema asks for a whole number', () => {
@@ -187,10 +187,10 @@ describe('when a number applies', () => {
     const before = running();
     duel.restart();
 
-    expect(before).toBe(0.45);
+    expect(before).toBe(0.4);
     expect(running()).toBe(0.9);
     expect(sections.find(({ kind }) => kind === 'skills')?.when).toBe('restart');
-    windup.write(0.45);
+    windup.write(0.4);
   });
 
   it('is at once for a number of an atmosphere, a tint among them', () => {
@@ -252,7 +252,7 @@ describe('what there is to save', () => {
 
     cleave.saved(body);
     expect(cleave.changed()).toBe(false);
-    windup.write(0.45);
+    windup.write(0.4);
     expect(cleave.changed()).toBe(true);
   });
 });

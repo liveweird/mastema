@@ -79,7 +79,7 @@ test('tunes a number in the panel, which a restart takes, and keeps its keys fro
     await hook.frame(40);
     return hook.events();
   });
-  // 0.9 s are 54 ticks, committed after 32 of them. With 0.45 s it was after 16.
+  // 0.9 s are 54 ticks, committed after 32 of them. With 0.4 s it was after 14.
   expect(events.filter(({ kind }) => kind === 'committed')).toMatchObject([{ tick: 33 }]);
 
   await page.keyboard.press('Backquote');
@@ -157,7 +157,7 @@ test('leaves the numbers alone when the wheel turns over them', async ({ page })
   await slider.hover();
   await wheel(100, 0);
 
-  await expect(windup).toHaveValue('0.45');
+  await expect(windup).toHaveValue('0.4');
 });
 
 test('says why a restart is refused, and keeps the fight and its seed', async ({ page }) => {

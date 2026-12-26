@@ -100,6 +100,24 @@ export function lookAt(
   return out;
 }
 
+/**
+ * The look of the area that the player is still placing, written into `out`: its outline alone, in
+ * the colours of his windup, for no blow has begun.
+ */
+export function placingLook(out: MarkingLook): MarkingLook {
+  const { colour, rim, rimWidth } = OWN.windup;
+  out.stage = 'windup';
+  out.progress = 0;
+  out.fill = 0;
+  out.rim = rim;
+  out.teeth = 0;
+  out.rimWidth = rimWidth;
+  out.colour[0] = colour[0];
+  out.colour[1] = colour[1];
+  out.colour[2] = colour[2];
+  return out;
+}
+
 /** How high above the floor the light of an area is taken, in metres. */
 const ABOVE_THE_FLOOR = 0.05;
 
