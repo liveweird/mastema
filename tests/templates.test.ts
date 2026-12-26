@@ -20,7 +20,7 @@ const ROUNDING = 1e-9;
 /** How far in from a side of the footprint a wall on it lies, at the most, in metres. */
 const BAND = 0.3;
 /** The highest that a wall on a side towards the camera ends above its floor, in metres. */
-const LOW = 1;
+const LOW = KIND.hides.lowWall;
 /**
  * The sides of the stairs whose wall climbs with the treads, in flights of six: a flight ends 1 m
  * above its highest tread, and so this far above its lowest.
