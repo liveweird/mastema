@@ -11,8 +11,9 @@ export default defineConfig({
   plugins: [
     saveContent({ content: folder('../../content'), contracts: folder('../../contracts') }),
   ],
-  // Keeps the dev server's cache in the node_modules volume, off the Mac.
-  cacheDir: '../../node_modules/.vite/game',
+  // In the container alone, off the Mac. Not in the node_modules volume: every container of this
+  // project shares that one, and `npm ci` in another would empty the cache of a running server.
+  cacheDir: '/tmp/mastema-vite',
   server: {
     host: true,
     port: 5180,
