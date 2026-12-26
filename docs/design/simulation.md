@@ -76,6 +76,15 @@ All characters turn first. Then they move one after another: those that dodge, t
 - **Others.** Another living character stops a body just as a box does, 1 cm short. A step slides round it. A dodge or a leap ends there if, where the two touch, it goes within 45 degrees of straight at the other; more to the side it slides past. Nobody is pushed. Where two that move in the same way want the same space, the lower id gets it.
 - **The dead** do not move and are not in anyone's way.
 
+## The ground
+
+`world.ground(radius, at)` says what lies under a body (`ground.ts`, [ADR 0009](../adr/0009-height.md)). Nothing asks it yet: every body still keeps the height that it started at.
+
+- **The answer** is the highest top, no more than a step above `at`, of a box under a disc of that radius about `at`, however far below it is. With nothing there it is `-Infinity`. A radius of 0 asks under a point.
+- **A step** is judged as the sweep judges it, by the same test (`overStep`). So a box that stops a body from a place is never its ground there.
+- **Under** is the sweep's measure of how deep a disc reaches into a footprint. The border counts, whatever the rounding: a point on a face of a box, or a disc that only touches an edge, lies over it.
+- The game and `FakeWorld` use the same code, on the grid that they share with the sweep and the ray.
+
 ## Noise
 
 A character's noise is how far the loudest thing it did this tick carries. Walking sets it from the pace. One who stands, or who is held where it is, makes the noise of standing. Fighting is louder: see [combat](combat.md).

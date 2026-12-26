@@ -63,7 +63,7 @@ it('8 in the catacomb cost less than 1,000 µs a tick', async () => {
 });
 
 /** What a tick asks of its world and of the ways through it. */
-const QUESTIONS = ['sweep', 'ray', 'lineOfSight', 'route'] as const;
+const QUESTIONS = ['sweep', 'ray', 'lineOfSight', 'ground', 'route'] as const;
 type Count = { count: number; ms: number };
 
 /** `ask`, with each call counted and timed. */
@@ -95,12 +95,14 @@ function printCost(
     sweep: { count: 0, ms: 0 },
     ray: { count: 0, ms: 0 },
     lineOfSight: { count: 0, ms: 0 },
+    ground: { count: 0, ms: 0 },
     route: { count: 0, ms: 0 },
   };
   const sim = simOf(setup, {
     sweep: timed(tally.sweep, world.sweep.bind(world)),
     ray: timed(tally.ray, world.ray.bind(world)),
     lineOfSight: timed(tally.lineOfSight, world.lineOfSight.bind(world)),
+    ground: timed(tally.ground, world.ground.bind(world)),
   });
   const { paths } = sim as Sim & { readonly paths: PathQuery };
   paths.route = timed(tally.route, paths.route.bind(paths));
