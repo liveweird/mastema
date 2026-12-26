@@ -48,6 +48,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A skill aimed at oneself is no blow: a brain finds it among its `cares` and not its `Move`s, so the index of a `Move` is not the skill's place among the character's skills. A shot is a `Move` with a `speed`: ask `landsOn` (`brain/shots.ts`) when it lands, never `since + windup`.
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 - A new question to the world is a method of `IWorldQuery`. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.
+- What asks the world about boxes asks the near grid (`near.ts`) and never loops over all of them. It gives them in no order: test each, and let the lower index win a tie.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).

@@ -70,7 +70,7 @@ All characters turn first. Then they move one after another: those that dodge, t
 
 - **Turning.** A character turns towards its aim by no more than its turning speed allows. It turns before it moves.
 - **Pace.** It moves at the speed of its pace. It runs only when the way it moves is within the run angle, 45 degrees, of where it faces. Otherwise it walks.
-- **Sweeping.** The body is swept along the move by the world query, which answers with exact arithmetic (`sweep.ts`, [ADR 0004](../adr/0004-physics-engine.md)). It is swept grown by 1 cm. So it stays 1 cm clear of every box, square to the surface, at whatever angle it comes.
+- **Sweeping.** The body is swept along the move by the world query, which answers with exact arithmetic (`sweep.ts`, [ADR 0004](../adr/0004-physics-engine.md)). It is swept grown by 1 cm. So it stays 1 cm clear of every box, square to the surface, at whatever angle it comes. The sweep looks only at the boxes that the near grid (`near.ts`) finds about the move. Of two boxes that stop a move alike, the one that comes first in the list counts.
 - **Sliding.** What it meets takes away the part of the move that goes into it. The rest goes along the surface. There are at most 3 sweeps in a tick.
 - **Never back.** A slide that would turn back on the move ends it. So a body rests in a corner and does not shake.
 - **Others.** Another living character stops a body just as a box does, 1 cm short. A step slides round it. A dodge or a leap ends there if, where the two touch, it goes within 45 degrees of straight at the other; more to the side it slides past. Nobody is pushed. Where two that move in the same way want the same space, the lower id gets it.

@@ -67,6 +67,7 @@ export { putOutOf } from './fires';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';
+export { createNear, type Near } from './near';
 export { createRay } from './ray';
 export { createSweep } from './sweep';
 export {

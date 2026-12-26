@@ -33,6 +33,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Step** | 0.3 m, the height a body walks over. Nothing lower stops a sweep. |
 | **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
 | **Route** | The way the path grid gives round walls, as waypoints. |
+| **Near grid** | The floor as cells of 2 m, each with the boxes that touch it, by which a sweep or a ray finds the boxes near it. It changes no answer. See [ADR 0004](adr/0004-physics-engine.md#only-the-boxes-that-are-near). |
 | **Waypoint** | A place on the floor that a route leads through. |
 | **Light source** | Anything that gives light: a torch, a brazier, a pyre, a shaft, glowing fungus, a rune. |
 | **Pyre** | A thing that burns where it lies, as a light source. |
