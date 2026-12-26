@@ -34,10 +34,12 @@ The stage too is one reaction old.
 
 A brain knows everyone it has noticed, friend and foe: of an ally it neither sees nor hears it knows nothing. The order of the list decides nothing: ties go by where two stand.
 
+**Company.** It came with those of its side that began in the same [area](../glossary.md) of the room, and in a room without areas with everyone of its side. That is settled at the start, and wherever they go then it stays. It calls only for them, though whoever of its side hears the call [comes](senses.md#signs), and only one that came with others knows fear. Everything else goes by whom it senses: one who joins a fight takes its turn and its part like any ally, and one who is afraid does not feel alone beside it.
+
 - **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for a while (`keeps.foe` in `content/groups/rules.json`), as long as it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
 - **What it answers.** The blow that would land first, from any enemy, whomever it fights. It keeps what each is seen to do, so it knows each blow from its start. Its guard turns to that blow. It does not strike while another's blow is coming.
 - **Two blows at once.** If a second lands within 0.2 s of the first (the least a guard stays up) from outside the guard's arc, it chooses again, though it had planned to block. A block is then out of the question if it can dodge. If it cannot, a block of one of the two is better than none, and worth less than of one alone.
-- **On other floors.** One who stands more than the height of a blow above or below it ([combat](combat.md#height)) is no opening when he staggers, is in no area of a blow and cannot crowd it. He is no ally at the fight and no company to one who is afraid. An enemy up or down there counts as near only if he fights with a bow. A body is in its way only where the two heights overlap.
+- **On other floors.** One who stands more than the height of a blow above or below it ([combat](combat.md#height)) is no opening when he staggers, is in no area of a blow and cannot crowd it. He is no ally at the fight and none beside one who is afraid. An enemy up or down there counts as near only if he fights with a bow. A body is in its way only where the two heights overlap.
 - **A blow that catches several** of those it sees is worth as much as that many chances at what it is worth for one: `1 - (1 - value)ⁿ`.
 - **Where it backs to.** With two or more enemies within `keepDistance` and 1.5 m more, it goes away from their middle and faces it, so that they come into its guard's arc. With one on each side it goes across. `others.ts` answers who is near, who is in an area and who is in the way.
 
@@ -53,11 +55,11 @@ Nobody commands a group. Each brain works out its own part, once a second (`keep
 
 **Turns.** A brain begins no blow, shot or feint while it has seen an ally at the fight begin a skill that harms, turned to the same foe, less than `waitsTurn` ago. Each ally beyond the first shortens that by `emboldened`. It asks again just before the blow. Two that begin within a reaction of each other both strike: neither has seen it yet.
 
-**Calls.** A brain calls when it has a skill for it, an ally that it has not called in this fight or neither sees nor hears, and no enemy within 3 m. It knows with whom it came, but not how they fare: it calls for one who has fallen out of its sight, too. What a call does is a matter of the [senses](senses.md#signs).
+**Calls.** A brain calls when it has a skill for it, one of its company that it has not called in this fight or neither sees nor hears, and no enemy within 3 m. It knows with whom it came, but not how they fare: it calls for one who has fallen out of its sight, too. What a call does is a matter of the [senses](senses.md#signs).
 
 **Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
 
-**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; an ally that it sees or hears within 8 m can make it smaller, by `fear.ally`, which is 0 now. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. Between two that cancel out it goes across, as the place of the nearer says, and never as the order of the list does. It does not turn back on its way, or it would tremble in a pocket instead of finding that it gets no further. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
+**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; any ally that it sees or hears within 8 m, of its company or not, takes that last away and can make it smaller besides, by `fear.ally`, which is 0 now. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. Between two that cancel out it goes across, as the place of the nearer says, and never as the order of the list does. It does not turn back on its way, or it would tremble in a pocket instead of finding that it gets no further. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
 
 ## Options
 
@@ -77,7 +79,7 @@ It scores fifteen options. The score is what speaks for the option times its wei
 | `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
 | `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
 | `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
-| `call` | Calls its allies. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
+| `call` | Calls its company. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
 | `snuff` | Goes to a light and puts it out. | It holds back and knows of one that helps the enemy. |
 | `flee` | Runs away. | Its fear has passed its courage, and there is a way out. |
 
@@ -211,7 +213,7 @@ They are data, and fight by the same brain.
 - **The orc warrior** keeps 2.6 m away, blocks much and means to parry one blow in three. Its Hew is its `attack` and its `feint`, its Shield Punch its `interrupt`.
 - **The orc brute** keeps 3 m away, hardly blocks, never parries and never dodges. Its Backhand is its `attack`, its Slam its `heavyAttack`, and its Sweep the same while the Slam is not ready or costs too much.
 
-Both roar to call their allies, and so never when they are alone.
+Both roar to call their company, and so never when they came alone.
 
 The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. When its Hew still recovered for 36 ticks, about 2 of its blows in 10 found the bot recovering, and 2 more found him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 27, and the orc sees it 18 ticks late.
 
@@ -251,7 +253,7 @@ The groups and the orcs were tuned after it, with numbers that the bot's duel do
 
 - **Goblins take real turns.** One leaves the foe to an ally for 4 s after the ally's blow (`waitsTurn`), however many they are (`emboldened` is 0), and goes round behind him 3 times in 10 (`flanks`). So a fight against several is one duel after another, with a threat at the side. Before, the Lunge did more than half of all harm against two skirmishers, and the late player won 2 fights in 100; now he wins about 12.
 - **A shout is an opening.** It takes 0.4 s and leaves the goblin open for 0.8 s. It is the best moment to run in.
-- **Company does not make them bold** (`fear.ally` is 0): one that is badly hurt runs, though its friends are near. Being alone frightens nobody more than its courage, or an unhurt goblin would run.
+- **Allies do not make them bold** (`fear.ally` is 0): one that is badly hurt runs, though its friends are near. Being alone frightens nobody more than its courage, or an unhurt goblin would run.
 - **Whirlwind reaches 2.6 m,** as far as one that waits its turn comes in. At 2.1 m the bot found use for it in fewer than one fight in ten against two.
 - **The brute's Sweep reaches 2.5 m and not 2.8, and it has 185 health and not 160.** So one who steps back from a blow and then strikes once wins more often (73 % in a trial at 180 health, 51 % before), while the bot stays in its band.
 - **The Hew reaches as far as the Cleave** (2.2 m), and the orc warrior recovers from it sooner.

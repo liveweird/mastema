@@ -112,13 +112,13 @@ export function isBarred(
 }
 
 /**
- * Whether it has an ally to call: anyone, as long as it has not called in this fight, and later one
- * that it neither sees nor hears, unless it saw him fall. Whom it came with it knows, but not how they
- * fare.
+ * Whether it has an ally to call, of those that it came with: any of them, as long as it has not
+ * called in this fight, and later one that it neither sees nor hears, unless it saw him fall. Whom it
+ * came with it knows, but not how they fare.
  */
 export function missesAllies(view: View, { calledAt, stageSince }: Mind): boolean {
-  for (const { hostile, known } of view.others) {
-    if (hostile || known.fell > 0) continue;
+  for (const { company, known } of view.others) {
+    if (!company || known.fell > 0) continue;
     if (calledAt < stageSince || !inTouch(known)) return true;
   }
   return false;

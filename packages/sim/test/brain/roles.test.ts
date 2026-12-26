@@ -1,13 +1,13 @@
 // The parts that goblins take in a fight that they share, their turns, their calls and the lights
 // that they put out. docs/design/ai.md says the same in words.
-import type { Character, Skill, UtilityPersonality } from '@mastema/contracts';
+import type { Character, RoomArea, Skill, UtilityPersonality } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import type { Command, LightPlacement, Sim } from '../../src';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, GOBLIN_SKILLS, STAB, use, WARRIOR } from '../combat/fixtures';
-import { source } from '../fixtures';
+import { RULES, source } from '../fixtures';
 import { ARCHER, SHOT, STRAIGHT } from '../projectiles/fixtures';
 import { gather, type Member, ORDERS, thinker } from './casts';
 import { decisionOf, LIT, mindOf, ordersOf, personalityOf, runFor, viewOf } from './scenes';
@@ -148,6 +148,12 @@ function strikesOf(
   return found;
 }
 
+/** The floor on each side of x = 0. */
+const HALVES: readonly RoomArea[] = [-20, 20].map((x) => ({
+  centre: { x, y: 1.5, z: 0 },
+  size: { x: 40, y: 5, z: 80 },
+}));
+
 describe.each(ORDERS)('listed %i, %i, %i: turns', (...listed) => {
   const cast = (waitsTurn: number): Member[] => {
     // They think at different times, or two so alike would always strike as one.
@@ -169,8 +175,12 @@ describe.each(ORDERS)('listed %i, %i, %i: turns', (...listed) => {
     ];
   };
 
-  it('two allies that see each other do not begin an attack within the wait', () => {
-    const { sim, idOf } = gather(cast(0.9), listed);
+  // Turns and parts go by whom one senses, so also between two who did not come together.
+  it.each([
+    ['that came together', []],
+    ['from two areas', HALVES],
+  ])('two allies %s that see each other do not begin an attack within the wait', (_, areas) => {
+    const { sim, idOf } = gather(cast(0.9), listed, new FakeWorld([]), 1, LIT, RULES, areas);
     const strikes = strikesOf(sim, idOf, 1800);
 
     expect(new Set(strikes.map(({ who }) => who)).size).toBe(2);

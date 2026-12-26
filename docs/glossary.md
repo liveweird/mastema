@@ -64,6 +64,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Light level** | How bright a point is, from 0 (dark) to 1 (fully lit). It decides what can be seen there. See [light](design/light.md). |
 | **Character** | Someone who fights, such as the Warrior or a goblin skirmisher: a body and its skills. |
 | **Side** | Which group a character fights for. Characters of different sides are enemies. |
+| **Company** | Those of its side that began in its area; whom one came with. In a room without areas, all of its side. See [ai](design/ai.md). |
 | **Spawn** | Where a character starts in a room, which way it faces and who controls it: the player or a brain. |
 | **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
 | **Command** | What a character is told to do: move, aim, guard, use a skill or dodge. The player, a brain and the bot act only through these. |

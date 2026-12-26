@@ -1,5 +1,5 @@
 // Scenes with more than two in them, whose list can stand in any order.
-import type { UtilityPersonality } from '@mastema/contracts';
+import type { RoomArea, UtilityPersonality } from '@mastema/contracts';
 
 import {
   type CharacterSpawn,
@@ -41,13 +41,14 @@ export function gather(
   seed = 1,
   lights: readonly LightPlacement[] = LIT,
   rules: SimRules = RULES,
+  areas: readonly RoomArea[] = [],
 ): { sim: Sim; idOf: (who: number) => number } {
   const characters = listed.map((who) => {
     const member = cast[who];
     if (!member) throw new Error(`There is no member ${String(who)}`);
     return spawnOf(member);
   });
-  const sim = createSim({ seed, world, lights, rules, characters });
+  const sim = createSim({ seed, world, lights, rules, characters, areas });
   return { sim, idOf: (who) => listed.indexOf(who) };
 }
 
