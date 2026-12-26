@@ -195,6 +195,8 @@ export interface Own extends Kind {
   readonly guardFactor: number;
   readonly dodgeEnergy: number;
   dodgeDistance: number;
+  /** For how many ticks a dodge of its own moves. */
+  dodgeTicks: number;
   /** Whether no effect on it forbids a dodge. */
   canDodge: boolean;
   bandages: number;
@@ -215,6 +217,8 @@ export interface View {
   seenAt: number;
   readonly personality: UtilityPersonality;
   readonly lore: Lore;
+  /** The lowest top of the room, or 0 if that is higher: what a fall ends on with nothing below. */
+  readonly bottom: number;
   /** What stands in the way, with the doors as it believes them. It holds no characters. */
   world: IWorldQuery;
   /** The doors that it believes shut, or `null` in a place without a doorway. */
@@ -368,6 +372,7 @@ export function createView(
   record: () => RunningAwareness,
   paths: PathQuery | null = null,
   doors: DoorQuery | null = null,
+  bottom = 0,
 ): View {
   const { stats, position, facing } = self;
   return {
@@ -375,6 +380,7 @@ export function createView(
     seenAt: 0,
     personality,
     lore: loreOf(rules),
+    bottom,
     world,
     doors,
     paths,
@@ -405,6 +411,7 @@ export function createView(
       guardFactor: stats.guard.costFactor,
       dodgeEnergy: stats.dodge.energy,
       dodgeDistance: stats.dodge.distance,
+      dodgeTicks: secondsToTicks(stats.dodge.duration),
       canDodge: true,
       bandages: stats.supplies.bandages,
       arrows: stats.supplies.arrows,
@@ -475,6 +482,7 @@ export function lookAtSelf(
   own.walk = self.stats.speed.walk / TICKS_PER_SECOND;
   own.run = self.stats.speed.run / TICKS_PER_SECOND;
   own.dodgeDistance = self.stats.dodge.distance;
+  own.dodgeTicks = secondsToTicks(self.stats.dodge.duration);
   own.canDodge = self.canDodge;
   own.bandages = fighter.supplies.bandages;
   own.arrows = arrows;

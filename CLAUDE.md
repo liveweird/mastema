@@ -45,14 +45,14 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
 - One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently, then run `make fights-update`.
 - `packages/*/src` uses no `**` and no `Math` function whose last bits differ between engines, such as sine, `atan2`, `hypot` or `pow`. Use `angles.ts` and `Math.sqrt`. Lint enforces this.
-- A character's position changes only in `movement.ts`: through the sweep, or straight down in a fall to the height that `landingAt` (`footing.ts`) gave. A body left inside a box can never leave it.
+- A character's position changes only in `movement.ts`, which moves a body by `stride.ts`: through the sweep, or straight down in a fall to the height that `landingAt` (`footing.ts`) gave. A body left inside a box can never leave it.
 - A blow reaches no further up or down than `blowHeight` between the feet (`atBlowHeight`, `combat/areas.ts`); an arrow goes by its flight. A hand's reach has a height too: `isNearHand` and `inHand` take places with a `y`.
 - What is let go comes down by `restOf` (`rest.ts`), never to y = 0. `sim.bottom` is the floor of last resort.
 - A walk stops at an edge; a dodge and a leap go over it. Only characters whose heights overlap stop each other.
 - A fall is the action `fall`, begun and ended by `combat/fall.ts` alone. The dead can be in it: what skips the dead must not skip their fall. What staggers, releases or lets go of a torch asks first whether the character is falling.
 - Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - Ways round walls come from `createPaths` (`packages/sim/src/paths`, ADR 0008), behind `PathQuery`. A level keeps a passage at least twice the radius and 0.35 m wide, or a route may miss it.
-- A cell of the path grid is a node for each height at which one can stand, and a waypoint has a height. Ask `PathQuery.straight`, not a sweep, whether a body walks straight to a place. A way goes only where the movement walks: `paths/walk.ts` follows `footing.ts` and `movement.ts`, so change them together.
+- A cell of the path grid is a node for each height at which one can stand, and a waypoint has a height. Ask `PathQuery.straight`, not a sweep, whether a body walks straight to a place. A way goes only where the movement walks: `paths/walk.ts` follows `footing.ts` and `stride.ts`, so change them together.
 - A node of the paths keeps 5 cm from a drop, for a waypoint is passed within 5 cm. `packages/sim/test/paths/walking.test.ts` holds that a body that follows a route comes there.
 - The building of the path grid (`paths/grids.ts`) is held to the last bit to `packages/sim/test/reference/floor-grids.ts`. A change for speed never touches that measure; one that is meant to change routes changes it in the same commit.
 - The paths take a fire by the height of a node, through `reachesHeight` of `fires.ts`, the one rule of whom a fire burns.
@@ -80,7 +80,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The senses skip only work whose result is known (`senses/far.ts`, `stirLights` in `senses/lights.ts`). A new way to notice another that goes neither by sight nor by his noise needs its case in the skip of `stepSenses`, as a landing torch has. A new way in which a light can change must make `stirLights` count it.
 - A brain knows of each other as of a tick of its own (`Other.seenAt`), later in poor light. Never reckon that tick from its reaction.
 - Nobody commands a group: a brain works out its part from the allies that its own senses show it (`brain/roles.ts`). A sign (`senses/calls.ts`) gives the place of the sign, never that of the foe.
-- A brain asks of its floor through `brain/floor.ts`: an edge is a wall to it. No brain throws itself over one: a new move that carries over rims asks `carriesOff` (`brain/steer.ts`) first.
+- A brain asks of its floor through `brain/floor.ts`: an edge is a wall to it. No brain throws itself over one: a new move that carries over rims asks `carriesOff` (`brain/throw.ts`) first. It goes by `stride.ts`, as the movement does: never write a second walk for a dodge or a leap.
 - Whether a blow reaches from floor to floor is `withinBlowHeight` (`combat/areas.ts`), and a brain asks `isLevel` or `levelBetween`. A new count of others must ask it too.
 - Only one that came with others knows fear (`brain/morale.ts`), so the duel is free of it.
 - Only `packages/sim/src/brain/index.ts` sees the simulation. The other files there get a `View`. A new way of reading the simulation in it needs a line in `DOOR_READS` in `tests/architecture.test.ts`.

@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import { type Box, type Command, createSim, type Sim, type SimRules, step } from '../../src';
 import { createMind } from '../../src/brain/mind';
-import { carriesOff, clearance, dodgeWay, steer } from '../../src/brain/steer';
+import { clearance, dodgeWay, steer } from '../../src/brain/steer';
+import { carriesOff } from '../../src/brain/throw';
 import { createView } from '../../src/brain/view';
 import { createCharacter } from '../../src/characters';
 import { createAwareness, senseHit } from '../../src/senses';
@@ -38,6 +39,19 @@ function standing(boxes: readonly Box[], x: number, y: number, z: number) {
   character.position.y = y;
   const view = createView(character, [], GOBLINS, RULES, new FakeWorld(boxes), createAwareness);
   return { view, mind: createMind() };
+}
+
+/** The same, with its enemy where it is put, whom it sees. */
+function beside(boxes: readonly Box[], x: number, z: number, him: { x: number; z: number }) {
+  const me = createCharacter(placed({ stats: GOBLIN, x, z }), 0);
+  const foe = createCharacter(placed({ stats: WARRIOR, ...him }), 1);
+  const view = createView(me, [foe], GOBLINS, RULES, new FakeWorld(boxes), createAwareness);
+  const [other] = view.others;
+  if (!other) throw new Error('There is no enemy');
+  other.known.seen = true;
+  Object.assign(other.known.place, { x: him.x, y: 0, z: him.z });
+  view.foe = other;
+  return view;
 }
 
 interface Standing extends Member {
@@ -232,6 +246,90 @@ describe('a brain does not dodge over an edge', () => {
     }
   });
 
+  it('nor past the corner of a box, round which the movement goes on', () => {
+    // A pillar stands half in the way. The body slides off its corner and takes up its way again.
+    const pillar: Box = { centre: { x: -0.5, y: 1.25, z: 1 }, size: { x: 1, y: 2.5, z: 0.4 } };
+    const { view } = standing([...island(-5, 5, -5, 1.9), pillar], 0.2, 0, 0);
+
+    expect(carriesOff(view, 0, 1, view.own.dodgeDistance, view.own.dodgeTicks)).toBe(true);
+  });
+
+  it('nor one on which only the one that it fights would stop it: he may be gone', () => {
+    // The floor ends 1 m on, and he stands before the edge, right in the way.
+    const view = beside(island(-4, 1, -4, 4), 0, 0, { x: 0.8, z: 0 });
+
+    expect(carriesOff(view, 1, 0, 2.5, view.own.dodgeTicks)).toBe(true);
+  });
+
+  it('nor one that a body sends aside over an edge', () => {
+    // Along the floor all is well, but it brushes him and slides off to the side.
+    const boxes = island(-6, 6, -6, 0.05);
+    const alone = standing(boxes, 0, 0, 0).view;
+    const view = beside(boxes, 0, 0, { x: 1.2, z: -0.55 });
+
+    expect(carriesOff(alone, 1, 0, 2.5, alone.own.dodgeTicks)).toBe(false);
+    expect(carriesOff(view, 1, 0, 2.5, view.own.dodgeTicks)).toBe(true);
+  });
+
+  /** A goblin whom only its dodge can save, before a Warrior who Cleaves. */
+  const DODGER = personalityOf({
+    weights: only('dodge'),
+    lapses: 0,
+    randomness: 0,
+    parryShare: 0,
+    timingError: 0,
+    decideEvery: 3,
+  });
+  /** Two stones over nothing near: hers is too small to dodge on, his is 40 cm from it. */
+  const STONES: Box[] = [
+    slab(-40, 40, -40, 40, -2),
+    { centre: { x: 30.3, y: -1, z: 0 }, size: { x: 0.6, y: 2, z: 0.6 } },
+    { centre: { x: 32, y: -1, z: 0 }, size: { x: 2, y: 2, z: 2 } },
+  ];
+  const cleave = (tick: number): readonly Command[] =>
+    tick === 30 ? [{ kind: 'use', character: 0, skill: 'cleave' }] : [];
+
+  it('and says that it has nowhere to dodge to', () => {
+    const sim = scene(
+      STONES,
+      [{ stats: TARGET, x: 31.4, facing: 180 }, thinker(DODGER, { x: 30.3, facing: 0 })],
+      1,
+    );
+    const why = new Set<string>();
+    const seen = watch(sim, 120, 1, 0, (tick) => {
+      if (tick > 1) why.add(decisionOf(sim, 1).scores.dodge.why);
+      return cleave(tick);
+    });
+
+    expect(why).toContain('there is nowhere to dodge to');
+    expect(seen.dodges).toBe(0);
+  });
+
+  it('and does not, when the room has gone since it chose to', () => {
+    const sim = scene(
+      [...STONES, slab(-4, 4, -4, 4, 0)],
+      [{ stats: TARGET, x: 1.1, facing: 180 }, thinker(DODGER, { x: 0, facing: 0 })],
+      1,
+    );
+    const [him, it_] = (sim as RunningSim).characters;
+    if (!him || !it_) throw new Error('There are not two');
+    let moved = false;
+    const seen = watch(sim, 120, 1, 0, (tick) => {
+      const chosen = tick > 1 && mindOf(sim, 1).answer.kind === 'dodge';
+      // Both are put over to the stones, as they stand to each other.
+      if (chosen && !moved && mindOf(sim, 1).answer.at > tick + 1) {
+        Object.assign(it_.position, { x: 30.3 });
+        Object.assign(him.position, { x: 31.4 });
+        moved = true;
+      }
+      return cleave(tick);
+    });
+
+    expect(moved).toBe(true);
+    expect(seen.dodges).toBe(0);
+    expect(seen.falls).toBe(0);
+  });
+
   it('nor one that ends on a rim on which it hangs', () => {
     // It hangs already, its middle 5 cm past the edge: thrown along the edge it would fall.
     const { view } = standing(island(-4, 0, -4, 4), 0.05, 0, 0);
@@ -241,16 +339,15 @@ describe('a brain does not dodge over an edge', () => {
     expect(out.x).toBeLessThan(-0.1);
   });
 
-  it('nor slantwise off the side of a stair, where one step at a time it could go', () => {
-    // On the fifth tread, 62 cm up. The way leaves the side of the stair from the second.
-    const { view } = standing(GALLERY, 1.2, 0.625, 0.5);
-    const way = { x: -0.6, z: 0.8 };
-    // On its feet it comes down the treads and steps off the side.
-    expect(clearance(view, way.x, way.z, 2)).toBe(1);
-
-    expect(carriesOff(view, way.x, way.z, 2)).toBe(true);
+  it('nor slantwise off the side of a stair, but where the side is low the body comes down', () => {
+    // On the ninth tread, 1.125 m up: the way leaves the side of the stair from high on it.
+    const high = standing(GALLERY, 2.5, 1.125, 0.5).view;
+    expect(carriesOff(high, -0.6, 0.8, 2, high.own.dodgeTicks)).toBe(true);
     // Straight down the stair it may be thrown.
-    expect(carriesOff(view, -1, 0, 2)).toBe(false);
+    expect(carriesOff(high, -1, 0, 2, high.own.dodgeTicks)).toBe(false);
+    // From the fifth, 62 cm up, the movement takes it down the treads: the last one is a step.
+    const low = standing(GALLERY, 1.2, 0.625, 0.5).view;
+    expect(carriesOff(low, -0.6, 0.8, 2, low.own.dodgeTicks)).toBe(false);
   });
 
   it('so it never falls in a fight on a small floor, though it dodges', () => {
@@ -324,6 +421,95 @@ describe('a goblin does not lunge where the leap would end over an edge', () => 
     expect(seen.uses.filter(({ skill }) => skill === LUNGE.id).length).toBeGreaterThan(0);
   });
 
+  /**
+   * A goblin that has just begun to lunge at one 1.4 m along +x, with a chasm 1.5 m wide to its side.
+   * `aside` puts him across the chasm, and it knows at once.
+   */
+  function lunging() {
+    const sim = scene(
+      [...island(-8, 8, -1, 8), { centre: { x: 0, y: -1, z: -5 }, size: { x: 16, y: 2, z: 5 } }],
+      [
+        { stats: TARGET, x: 0, facing: 180 },
+        thinker(personalityOf({ ...HEAVY, reaction: 0 }), {
+          x: -1.4,
+          facing: 0,
+          skills: [STAB, LUNGE],
+        }),
+      ],
+    ) as RunningSim;
+    const [warrior, goblin] = sim.characters;
+    const fighter = sim.combat[1];
+    if (!warrior || !goblin || !fighter) throw new Error('There are not two');
+    for (let tick = 0; tick < 300 && fighter.action !== 'attack'; tick += 1) step(sim);
+    expect(fighter.action).toBe('attack');
+    const aside = (): void => {
+      Object.assign(warrior.position, { x: goblin.position.x + 0.2, z: -3 });
+      senseHit(sim, 1, 0);
+    };
+    return { sim, warrior, goblin, fighter, aside };
+  }
+
+  it('drops it as soon as the way towards him leads over, long before it is committed', () => {
+    const { sim, goblin, fighter, aside } = lunging();
+    aside();
+    step(sim);
+    step(sim);
+
+    expect(fighter.commitsAt - sim.tick).toBeGreaterThan(2);
+    expect(goblin.intent.guard).toBe(true);
+  });
+
+  it('and turns no further, when it lacks the energy to drop it', () => {
+    const { sim, goblin, fighter, aside } = lunging();
+    // Turned off what it aims at, towards the chasm, and on its way back.
+    Object.assign(goblin.facing, { x: Math.cos(0.55), z: -Math.sin(0.55) });
+    fighter.energy = 0;
+    aside();
+    // What a brain asks for is done a tick later.
+    step(sim);
+    step(sim);
+    const held = goblin.facing.z;
+    // It still has a way to turn to what it aimed at before, and none that leads over the edge.
+    expect(held).toBeLessThan(-0.05);
+    expect(held).toBeGreaterThan(-0.4);
+    for (let tick = 0; tick < 60; tick += 1) {
+      step(sim);
+      expect(goblin.facing.z).toBeCloseTo(held, 6);
+    }
+  });
+
+  it('drops one that faces over the edge just before it is committed', () => {
+    const { sim, goblin, fighter } = lunging();
+    while (sim.tick < fighter.commitsAt - 3) step(sim);
+    expect(goblin.intent.guard).toBe(false);
+    // Its enemy is where he was, and it faces the chasm.
+    Object.assign(goblin.facing, { x: 0, z: -1 });
+    step(sim);
+
+    expect(goblin.intent.guard).toBe(true);
+  });
+
+  it('nor starts one whose way an edge has come to lie in since it chose to', () => {
+    const sim = scene(island(-8, 0.45, -4, 4), [
+      { stats: TARGET, x: 0, facing: 180 },
+      thinker(personalityOf({ ...HEAVY, decideEvery: 4 }), {
+        x: -5,
+        facing: 0,
+        skills: [STAB, LUNGE],
+      }),
+    ]) as RunningSim;
+    const [, goblin] = sim.characters;
+    if (!goblin) throw new Error('It is not there');
+    for (let tick = 0; tick < 600 && mindOf(sim, 1).option !== 'heavyAttack'; tick += 1) step(sim);
+    expect(mindOf(sim, 1).option).toBe('heavyAttack');
+    // Where the leap from here towards him would end past the floor.
+    Object.assign(goblin.position, { x: -1.4, z: 0 });
+    senseHit(sim, 1, 0);
+    const seen = watch(sim, 20);
+
+    expect(seen.uses).toEqual([]);
+  });
+
   it('and drops one whose aim has moved over an edge', () => {
     let lunges = 0;
     for (let seed = 1; seed <= 6; seed += 1) {
@@ -383,6 +569,115 @@ describe('one whose foe stands higher or lower than a blow reaches', () => {
     expect(seen.uses.length).toBeGreaterThan(0);
     expect(seen.uses.filter(({ above }) => Math.abs(above) > RULES.combat.blowHeight)).toEqual([]);
     expect(seen.hits).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['past the side of the gallery', { x: 9, y: 3, z: 1.85 }, { x: 9, z: 3 }],
+    ['past its far end', { x: 12.55, y: 3, z: 0 }, { x: 14, z: 0 }],
+  ])('goes to strike one who hangs %s, further out than its own body would hang', (_, him, it_) => {
+    const sim = scene(GALLERY, [
+      { stats: TARGET, facing: 90, ...him },
+      thinker(GOBLINS, { facing: 180, ...it_ }),
+    ]);
+    step(sim);
+    senseHit(sim as RunningSim, 1, 0);
+    const seen = watch(sim, 1500);
+
+    expect(seen.hits).toBeGreaterThan(0);
+    expect(seen.falls).toBe(0);
+    expect((sim as RunningSim).characters[1]?.position.y).toBe(3);
+  });
+
+  it('keeps the side that it has turned to for a while, where there is no way to him', () => {
+    // He stands on a block that nothing leads up onto, and it in a slot before him, walled on both
+    // sides: neither way round is open.
+    const boxes: Box[] = [
+      slab(-12, 12, -8, 8, 0),
+      { centre: { x: 4, y: 1, z: 0 }, size: { x: 3, y: 2, z: 3 } },
+      { centre: { x: 0, y: 1, z: 0.9 }, size: { x: 2, y: 2, z: 1 } },
+      { centre: { x: 0, y: 1, z: -0.9 }, size: { x: 2, y: 2, z: 1 } },
+    ];
+    const sim = scene(boxes, [
+      { stats: TARGET, x: 3.2, y: 2, facing: 180 },
+      thinker(personalityOf({ weights: only('circle'), lapses: 0, randomness: 0 }), {
+        x: 0,
+        facing: 0,
+      }),
+    ]);
+    step(sim);
+    senseHit(sim as RunningSim, 1, 0);
+    let side = mindOf(sim, 1).side;
+    let turns = 0;
+    let circled = 0;
+    for (let tick = 0; tick < 600; tick += 1) {
+      step(sim);
+      const mind = mindOf(sim, 1);
+      circled += mind.option === 'circle' ? 1 : 0;
+      turns += mind.side === side ? 0 : 1;
+      side = mind.side;
+    }
+
+    expect(circled).toBeGreaterThan(150);
+    expect(turns).toBeGreaterThan(0);
+    expect(turns).toBeLessThanOrEqual(10);
+  });
+
+  it('does not strike at the air when he has gone up since it chose to', () => {
+    const sim = scene(
+      [slab(-20, 20, -8, 8, 0)],
+      [
+        { stats: TARGET, x: 0, facing: 180 },
+        thinker(
+          personalityOf({ weights: only('attack'), lapses: 0, decideEvery: 4, reaction: 0 }),
+          {
+            x: -5,
+            facing: 0,
+          },
+        ),
+      ],
+    ) as RunningSim;
+    const [warrior, goblin] = sim.characters;
+    if (!warrior || !goblin) throw new Error('There are not two');
+    for (let tick = 0; tick < 600 && mindOf(sim, 1).option !== 'attack'; tick += 1) step(sim);
+    expect(mindOf(sim, 1).option).toBe('attack');
+    Object.assign(warrior.position, { x: goblin.position.x + 1, y: 3, z: goblin.position.z });
+    senseHit(sim, 1, 0);
+    const seen = watch(sim, 30);
+
+    expect(seen.uses).toEqual([]);
+  });
+
+  it.each([
+    // The gallery goes on past its stair as a floor in the air, and he is on that.
+    ['the floor in the air that he was on', { x: 14, z: 0 }],
+    ['where he hung past the side of the gallery', { x: 9, z: 1.85 }],
+  ])('does not take it that it is there when it stands under %s', (_, him) => {
+    const boxes: Box[] = [
+      ...GALLERY,
+      { centre: { x: 14, y: 2.9, z: 0 }, size: { x: 4, y: 0.2, z: 3 } },
+    ];
+    const sim = scene(boxes, [
+      { stats: TARGET, ...him, y: 3, facing: 180 },
+      thinker(GOBLINS, { x: 9, z: 3, facing: -90 }),
+    ]) as RunningSim;
+    step(sim);
+    senseHit(sim, 1, 0);
+    const [warrior, goblin] = sim.characters;
+    if (!warrior || !goblin) throw new Error('There are not two');
+    for (let tick = 0; tick < 30; tick += 1) step(sim);
+    Object.assign(warrior.position, { x: -60, y: 0 });
+    for (let tick = 0; tick < 900 && mindOf(sim, 1).stage !== 'searching'; tick += 1) step(sim);
+    expect(mindOf(sim, 1).stage).toBe('searching');
+    const { place } = viewOf(sim, 1).known;
+    expect(place.y).toBe(3);
+    Object.assign(goblin.position, { x: place.x, y: 0, z: place.z });
+    let highest = 0;
+    for (let tick = 0; tick < 900; tick += 1) {
+      step(sim);
+      highest = Math.max(highest, goblin.position.y);
+    }
+
+    expect(highest).toBeGreaterThan(1);
   });
 
   /** A floor with a block of 2 m that nothing leads up onto, and a pit of 2 m with no way out. */

@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { type Box, createSim, refusalOf, type Sim, step } from '../../src';
-import { createMind, threatOf } from '../../src/brain/mind';
+import { createMind, threatOf, wouldReach } from '../../src/brain/mind';
 import { fearOf } from '../../src/brain/morale';
-import { scoreOptions } from '../../src/brain/options';
+import { maySnuff, scoreOptions } from '../../src/brain/options';
+import { createRoute, noWayTo } from '../../src/brain/path';
 import {
   caughtBy,
   chooseFoe,
@@ -16,7 +17,7 @@ import {
   surrounding,
 } from '../../src/brain/others';
 import { takePart } from '../../src/brain/roles';
-import { friendInLine, isCrowded } from '../../src/brain/shots';
+import { friendInLine, isCrowded, strays } from '../../src/brain/shots';
 import { createView, measure, type View } from '../../src/brain/view';
 import { createCharacter } from '../../src/characters';
 import { createRng } from '../../src/rng';
@@ -82,6 +83,30 @@ describe('one on another floor', () => {
     expect(count(-1)).toEqual([2, 2]);
     expect(count(-3)).toEqual([1, 1]);
     expect(count(3)).toEqual([1, 1]);
+  });
+
+  it('has no blow that it could step into', () => {
+    const into = (y: number): boolean => {
+      const view = among([{ ...FOE, y }]);
+      const mind = createMind(2);
+      mind.doing = BASH.id;
+      mind.since = view.tick;
+      return wouldReach(view, mind, 0.5);
+    };
+
+    expect(into(0)).toBe(true);
+    expect(into(3)).toBe(false);
+  });
+
+  it('is nobody to draw back from for a bow, unless he shoots', () => {
+    const off = (y: number): number => {
+      const view = among([{ ...FOE, y }], { stats: ARCHER, skills: [SHOT, STAB] });
+      view.own.arrows = 3;
+      return strays(view);
+    };
+
+    expect(off(0)).toBeLessThan(0);
+    expect(off(-3)).toBe(0);
   });
 
   it('is no opening, though it is seen to stagger', () => {
@@ -224,6 +249,35 @@ describe('a thing that it knows of no way to', () => {
   }
   const PIT = { x: 3, y: -2, z: 0 };
 
+  it('it may try again once it has moved, sideways or up or down', () => {
+    const view = among([{ ...FOE, x: 20 }]);
+    view.tick = 1000;
+    const route = createRoute();
+    Object.assign(route, { asked: true, count: 0, askedAt: view.tick });
+    Object.assign(route.goal, PIT);
+    const at = (x: number, y: number) => noWayTo(view, route, { x, y, z: 0 }, 0, 0);
+
+    expect(at(PIT.x + 1, PIT.y)).toBe(true);
+    expect(at(PIT.x + 1.5, PIT.y)).toBe(false);
+    expect(at(PIT.x, PIT.y + 1)).toBe(false);
+  });
+
+  it('it does not take it that it may put a light out there', () => {
+    const may = (count: number): boolean => {
+      const view = among([{ ...FOE, x: 20 }]);
+      view.light.seen = true;
+      Object.assign(view.light, PIT);
+      view.tick = 1000;
+      const mind = createMind(2);
+      Object.assign(mind.route, { asked: true, count, askedAt: view.tick });
+      Object.assign(mind.route.goal, PIT);
+      return maySnuff(view, mind);
+    };
+
+    expect(may(1)).toBe(true);
+    expect(may(0)).toBe(false);
+  });
+
   it('it neither fetches nor puts out, for 5 s', () => {
     expect(told(PIT, 299)).toEqual({
       fetch: 'it knows of no arrow that it could get',
@@ -286,6 +340,35 @@ function shoots(sim: Sim, ticks = 600): { hits: number; used: Set<string> } {
 }
 
 describe('an archer', () => {
+  it('does not shoot through the floor of a gallery', () => {
+    // He stands in the middle of a block 3 m high, which hides his middle from all near below it.
+    const boxes: Box[] = [
+      slab(-20, 20, -10, 10, 0),
+      { centre: { x: 6, y: 1.5, z: 0 }, size: { x: 4, y: 3, z: 4 } },
+    ];
+    const sim = scene(boxes, [
+      { stats: STURDY, x: 6, y: 3, facing: 180 },
+      { ...archer, x: 3, facing: 0 },
+    ]);
+    step(sim);
+    senseHit(sim as RunningSim, 1, 0);
+    const [him, it_] = (sim as RunningSim).characters;
+    if (!him || !it_) throw new Error('There are not two');
+    let blind = 0;
+    for (let tick = 0; tick < 200; tick += 1) {
+      step(sim);
+      for (const event of sim.events) {
+        if (event.kind !== 'skillStarted' || event.character !== 1) continue;
+        const eyes = { ...it_.position, y: it_.position.y + ARCHER.eyeHeight };
+        const middle = { ...him.position, y: him.position.y + WARRIOR.height / 2 };
+        blind += (sim as RunningSim).world.ray(eyes, middle) <= 1 ? 1 : 0;
+      }
+    }
+
+    expect(viewOf(sim, 1).outOfReach).toBe(true);
+    expect(blind).toBe(0);
+  });
+
   it('shoots up to one on a gallery where its line is free, and stays where it can', () => {
     const sim = scene(GALLERY, [
       { stats: STURDY, x: 9, y: 3, z: 1.3, facing: 90 },

@@ -47,7 +47,7 @@ import {
   strays,
   wantsArrow,
 } from './shots';
-import { carriesOff, clearance, dodgeWay, isEdged, leapsOff, steer, type Way } from './steer';
+import { clearance, dodgeWay, isEdged, leapCarriesOff, leapsOff, steer, type Way } from './steer';
 import { type Care, isLevel, type Move, type View, wayTo } from './view';
 
 /** What a brain wants on this tick. `index.ts` turns it into commands. */
@@ -108,6 +108,8 @@ const TURN_ROUND = 0.12;
 const CLOSE_IN = 0.6;
 /** How far ahead one that circles looks for what is in its way, in metres. */
 const ROUND = 0.8;
+/** For how long it keeps a side that it has turned to where it cannot get at its enemy, in seconds. */
+const KEEPS_ROUND = 1;
 
 function aimAt(out: Orders, x: number, z: number): void {
   out.aims = true;
@@ -357,6 +359,13 @@ function backAway(view: View, mind: Mind, out: Orders): void {
   steer(view, mind, -x, -z, own.radius * 3, out.move, false);
 }
 
+/**
+ * Whether it may turn to circle the other way. Where it cannot get at its enemy both ways are often
+ * shut, and it would turn again on every tick: there it turns on one tick of each `KEEPS_ROUND`.
+ */
+const mayTurnRound = ({ outOfReach, tick, own }: View): boolean =>
+  !outOfReach || (tick + own.id) % secondsToTicks(KEEPS_ROUND) === 0;
+
 function goRound(view: View, mind: Mind, out: Orders): void {
   const { towards } = view;
   const keeps = keepsOff(view);
@@ -383,7 +392,7 @@ function goRound(view: View, mind: Mind, out: Orders): void {
     const backZ = -towards.x * mind.side + towards.z * pull;
     if (clearance(view, backX / length, backZ / length, ROUND) < 1) return;
   }
-  mind.side = -mind.side;
+  if (mayTurnRound(view)) mind.side = -mind.side;
 }
 
 /** Whether a dodge that it asks for now begins now. */
@@ -408,7 +417,7 @@ function leapsAway(view: View, move: Move): boolean {
   const creeps = Math.max(0, move.opens - (tick - (own.commitsAt - move.commit)));
   if (leapsOff(view, move, creeps)) return true;
   if (own.commitsAt - tick > 2) return false;
-  return carriesOff(view, own.facing.x, own.facing.z, move.leap + move.creep * creeps);
+  return leapCarriesOff(view, own.facing.x, own.facing.z, move, creeps);
 }
 
 /** What it does while the windup of its blow runs. */

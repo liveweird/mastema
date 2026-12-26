@@ -85,6 +85,7 @@ All characters turn first. Then they move one after another: those that [fall](c
 - **Never back.** A slide that would turn back on the move ends it. So a body rests in a corner and does not shake.
 - **Others.** Another living character stops a body just as a box does, 1 cm short. Only one whose height overlaps the body's own counts: not one on a floor above or below. A step slides round it. A dodge or a leap ends there if, where the two touch, it goes within 45 degrees of straight at the other; more to the side it slides past. Nobody is pushed. Two whose middles are nearer than their two radii came to overlap by a fall: neither stops the other until they are apart, so that a small pit cannot hold both for good. Until then one can walk through the other. Where two that move in the same way want the same space, the lower id gets it.
 - **The dead** do not move and are not in anyone's way.
+- **One home.** The move of one body in one tick is `stride.ts`: the sweep, the slide, the others, the footing and where a fall begins. The movement makes every move by it, and a brain asks it where a dodge or a leap would take its body ([the brain](ai.md#stairs-edges-and-floors)). It writes nothing but the body that it is given.
 
 ## The ground
 
