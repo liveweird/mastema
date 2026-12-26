@@ -62,7 +62,10 @@ export function template({
 }: Parts): Template {
   const sockets = doors.map((door): TemplateSocket => {
     const [side, cell, storey = 0] = door;
-    return { side, cell, storey, plug: { boxes: [plugBox(x, z, door)], pieces: [] } };
+    const plug = plugBox(x, z, door);
+    // A doorway towards −x or −z is where its plug stands.
+    const doorway = side.startsWith('-') ? { centre: plug.centre, size: plug.size } : null;
+    return { side, cell, storey, plug: { boxes: [plug], pieces: [] }, doorway };
   });
   return {
     id,

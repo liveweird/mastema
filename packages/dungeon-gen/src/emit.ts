@@ -47,9 +47,8 @@ function areaOf(
 }
 
 /**
- * The doorway of a join: the box of the plug of whichever of its sockets faces -x or -z, which lies
- * in a full wall towards the camera. It has a door where the kind names the part of either side. No
- * chance is drawn.
+ * The doorway of a join: what whichever of its sockets faces -x or -z states, the side of the full
+ * wall. It has a door where the kind names the part of either side. No chance is drawn.
  */
 function doorwayOf(
   board: Board,
@@ -59,12 +58,12 @@ function doorwayOf(
 ): RoomDoorway {
   const { placed, socket } = board.doorOf(a).side.startsWith('-') ? a : b;
   const { template, spot } = board.get(placed);
-  const [box] = socketAt(template, socket).plug.boxes;
-  if (!box) throw new Error(`a plug of ${template.id} has no box to be a doorway`);
+  const { doorway } = socketAt(template, socket);
+  if (!doorway) throw new Error(`a socket of ${template.id} states no doorway`);
   const named = [a, b].some((end) => doors.into.includes(board.get(end.placed).part));
   return {
-    centre: moved(box.centre, cornerOf(spot)),
-    size: { ...box.size },
+    centre: moved(doorway.centre, cornerOf(spot)),
+    size: { ...doorway.size },
     between: [a.placed, b.placed],
     door: named ? 'shut' : 'none',
   };

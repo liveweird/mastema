@@ -106,7 +106,7 @@
       "description": "A doorway: the middle 2 m of one cell side on the border of the footprint.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["side", "cell", "storey", "plug"],
+      "required": ["side", "cell", "storey", "plug", "doorway"],
       "properties": {
         "side": {
           "description": "The side of the footprint that it is in, by the way it faces.",
@@ -132,6 +132,17 @@
               "$ref": "#/definitions/plug"
             }
           ]
+        },
+        "doorway": {
+          "description": "The box of the doorway that a join of this socket gives the room, on a socket towards −x or −z; null on one towards +x or +z, whose join takes the box of the socket that faces it.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/doorway"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -154,6 +165,67 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/piece"
+          }
+        }
+      }
+    },
+    "doorway": {
+      "title": "SocketDoorway",
+      "description": "The box of a doorway, as a room states it: not solid of itself, and filled by a door while that is shut. It is thinner along x or along z, the way through it, and it overlaps the walls beside it and the floor under it by 5 cm or more.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["centre", "size"],
+      "properties": {
+        "centre": {
+          "description": "The middle of the box, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "size": {
+          "description": "The whole length of the box along each axis, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "The whole length along x, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "y": {
+              "description": "The whole length along y, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "z": {
+              "description": "The whole length along z, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            }
           }
         }
       }

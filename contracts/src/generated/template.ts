@@ -76,6 +76,10 @@ export interface TemplateSocket {
    * What closes it when nothing joins it.
    */
   plug: Plug;
+  /**
+   * The box of the doorway that a join of this socket gives the room, on a socket towards −x or −z; null on one towards +x or +z, whose join takes the box of the socket that faces it.
+   */
+  doorway: SocketDoorway | null;
 }
 /**
  * What fills a doorway.
@@ -162,6 +166,45 @@ export interface RoomPiece {
    * How far it is turned, in degrees seen from above, counted as `facing` is: at 90 what pointed along +x points along +z.
    */
   turn: 0 | 90 | 180 | 270;
+}
+/**
+ * The box of a doorway, as a room states it: not solid of itself, and filled by a door while that is shut. It is thinner along x or along z, the way through it, and it overlaps the walls beside it and the floor under it by 5 cm or more.
+ */
+export interface SocketDoorway {
+  /**
+   * The middle of the box, in metres.
+   */
+  centre: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * The whole length of the box along each axis, in metres.
+   */
+  size: {
+    /**
+     * The whole length along x, in metres.
+     */
+    x: number;
+    /**
+     * The whole length along y, in metres.
+     */
+    y: number;
+    /**
+     * The whole length along z, in metres.
+     */
+    z: number;
+  };
 }
 /**
  * A light in the room.
