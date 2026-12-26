@@ -63,8 +63,9 @@ const MOVES = ['fall', 'dodge', 'walk', 'leap'] as const;
 /**
  * The shape that is swept for a character: its body grown by the clearance. What this shape only
  * touches, the body stays 1 cm clear of, square to the surface and whatever the angle of the move.
+ * It is the same object on every call, filled again.
  */
-function sweptShape({ stats }: RunningCharacter): typeof body {
+export function sweptShape({ stats }: RunningCharacter): typeof body {
   body.radius = stats.radius + CLEARANCE;
   body.height = stats.height;
   return body;

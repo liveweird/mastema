@@ -129,6 +129,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     dropped: { kind: 'dropped', ...who, light: 0 },
     fell: { kind: 'fell', ...who },
     landed: { kind: 'landed', ...who, damage: 30, hard: true },
+    opened: { kind: 'opened', ...who, door: 0 },
+    shut: { kind: 'shut', ...who, door: 0 },
   };
 }
 

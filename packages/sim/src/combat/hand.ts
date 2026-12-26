@@ -1,26 +1,28 @@
 // What a character does with its free hand: it picks up an arrow or a torch, lights a light and puts
-// one out. docs/design/combat.md says the same in words.
+// one out, and opens or shuts a door. docs/design/combat.md says the same in words.
 import { pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
+import { flipDoor, handleOf, inTheWay } from '../doors';
 import { isFire, putOutOf, setLit } from '../fires';
-import { atRest, isNearer } from '../projectiles';
+import { atRest, isNearer, shakeLoose } from '../projectiles';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import type { Point } from '../world-query';
+import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
+import { fallThrough } from './fall';
 import { inHand, isNearHand } from './reach';
 
 /**
- * To pick up an arrow or a torch, to put out a light or to light one with the torch in the hand, or
- * to light that torch at a fire.
+ * To pick up an arrow or a torch, to put out a light or to light one with the torch in the hand, to
+ * light that torch at a fire, or to open or shut a door.
  */
-export type Work = 'none' | 'arrow' | 'torch' | 'quench' | 'kindle' | 'relight';
+export type Work = 'none' | 'arrow' | 'torch' | 'quench' | 'kindle' | 'relight' | 'open' | 'shut';
 
 /** What a hand is at. Plain data, for the hash walks it. */
 export interface HandState {
   work: Work;
-  /** The place of the thing among the arrows of the run, or among its lights; -1 for none. */
+  /** The place of the thing among the arrows of the run, its lights or its doorways; -1 for none. */
   thing: number;
   /** How far it is heard, in metres. */
   noise: number;
@@ -69,6 +71,17 @@ function workAt(sim: RunningSim, { id, stats }: SimCharacter, light: RunningLigh
   return source.putOut ? 'quench' : 'none';
 }
 
+/** What there is for a character to do at the door of a doorway. */
+function workAtDoor({ doors, tick }: RunningSim, { control }: SimCharacter, door: number): Work {
+  const doorway = doors?.doorways[door];
+  if (!doors || !doorway || doorway.door === 'none') return 'none';
+  // Nothing is begun at one that has just changed: who pressed to open it does not shut it instead.
+  if (doors.since[door] === tick) return 'none';
+  if (doors.shut[door] === 1) return 'open';
+  // No brain shuts a door, or two could open and shut one for ever.
+  return control === 'brain' ? 'none' : 'shut';
+}
+
 interface Found {
   work: Work;
   thing: number;
@@ -77,6 +90,37 @@ interface Found {
 // Scratch, made once so that one who asks on every frame allocates nothing.
 const found: Found = { work: 'none', thing: -1 };
 const towards = { x: 0, y: 0, z: 0 };
+const handle = { x: 0, y: 0, z: 0 };
+const nearestHandle = { x: 0, y: 0, z: 0 };
+
+/**
+ * Takes a door for `found` whose handle the hand can get at and that is nearer to where it aims than
+ * `best`, the place of what was found so far.
+ */
+function seekDoor(
+  sim: RunningSim,
+  character: SimCharacter,
+  rules: SimRules,
+  best: Point | null,
+): void {
+  const { doors } = sim;
+  if (!doors) return;
+  const { position, stats } = character;
+  // Only the doors about it, for this is asked on every frame. A handle is that little off its box.
+  const count = doors.near.find(position, position, rules.combat.hand.reach + CLEARANCE);
+  for (let at = 0; at < count; at += 1) {
+    const door = doors.near.found[at] ?? 0;
+    const doorway = doors.doorways[door];
+    const work = workAtDoor(sim, character, door);
+    if (!doorway || work === 'none') continue;
+    handleOf(doorway, position, stats.eyeHeight, handle);
+    if (best && !isNearer(towards, handle, best)) continue;
+    if (!reaches(sim, character, rules, handle)) continue;
+    best = Object.assign(nearestHandle, handle);
+    found.work = work;
+    found.thing = door;
+  }
+}
 
 /**
  * Writes into `found` what the hand of a character would do now. Of all that it can get at it is the
@@ -108,11 +152,13 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     found.work = work;
     found.thing = place;
   }
+  seekDoor(sim, character, rules, best);
 }
 
 /**
- * What a hand would do if asked now, and at which arrow or light by its place in the run, for the
- * picture. It gives the same object, filled again. It does not say whether the character is free.
+ * What a hand would do if asked now, and at which arrow, light or doorway by its place in the run,
+ * for the picture. It gives the same object, filled again. It does not say whether the character is
+ * free.
  */
 export function handOf(sim: Sim, character: number): Readonly<Found> {
   const running = sim as RunningSim;
@@ -122,6 +168,10 @@ export function handOf(sim: Sim, character: number): Readonly<Found> {
   if (running.rules && !who.dead) seek(running, who, running.rules);
   return found;
 }
+
+/** What the hand of a character is at after the last tick, for the picture; `none` at nothing. */
+export const workOf = (sim: Sim, character: number): Work =>
+  ofCharacter((sim as RunningSim).combat, character).hand.work;
 
 const NO_NOISE = 0;
 
@@ -143,21 +193,25 @@ function costOf(
       return light?.source.kindle ?? null;
     case 'relight':
       return torchOf(sim, character.id)?.source.kindle ?? null;
+    case 'open':
+    case 'shut':
+      return rules.combat.door;
     case 'none':
       return null;
   }
 }
 
-/** Sets its hand to what there is to do. Returns false when there is nothing. */
+/** Sets its hand to what there is to do, or says why it does not. */
 export function beginWork(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   fighter: Fighter,
-): boolean {
+): 'nothing' | 'blocked' | null {
   seek(sim, character, rules);
   const cost = costOf(sim, rules, character, found);
-  if (!cost) return false;
+  if (!cost) return 'nothing';
+  if (found.work === 'shut' && inTheWay(sim, found.thing)) return 'blocked';
   fighter.action = 'interact';
   fighter.since = sim.tick;
   fighter.until = sim.tick + secondsToTicks(cost.seconds);
@@ -165,14 +219,14 @@ export function beginWork(
   fighter.hand.thing = found.thing;
   fighter.hand.noise = cost.noise;
   hold(fighter.held, character.intent);
-  return true;
+  return null;
 }
 
 const picksUp = (work: Work): boolean => work === 'arrow' || work === 'torch';
 
 /**
- * Whether it leaves a light alone after all, for it wants to walk or to guard. To pick something up
- * takes so short a time that nothing but a dodge breaks it off.
+ * Whether it leaves a light or a door alone after all, for it wants to walk or to guard. To pick
+ * something up takes so short a time that nothing but a dodge breaks it off.
  */
 export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharacter): boolean {
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
@@ -186,9 +240,18 @@ export const needsTorch = ({ action, hand }: Fighter): boolean =>
 const isDone = ({ action, until }: Fighter, tick: number): boolean =>
   action === 'interact' && tick >= until;
 
-/** Where the thing is that a hand is at. */
-const placeAt = (sim: RunningSim, { work, thing }: HandState): Point | undefined =>
-  (work === 'arrow' ? sim.arrows : sim.lights)[thing]?.position;
+/** Which list of the run the thing of a work is in. */
+function listOf(work: Work): 'arrows' | 'lights' | 'doorways' {
+  if (work === 'arrow') return 'arrows';
+  return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
+}
+
+/** Where the thing is that a hand is at: of a door the middle. */
+function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined {
+  const list = listOf(work);
+  if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
+  return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
+}
 
 /**
  * Whether another, whose hand is done with the same thing on this tick, is nearer to it. Two as near
@@ -208,7 +271,7 @@ function isBeaten(
     const fighter = ofCharacter(sim.combat, other.id);
     if (other === character || other.dead || !isDone(fighter, sim.tick)) continue;
     const { work, thing: its } = fighter.hand;
-    if (its !== hand.thing || (work === 'arrow') !== (hand.work === 'arrow')) continue;
+    if (its !== hand.thing || listOf(work) !== listOf(hand.work)) continue;
     // A flame that one takes is there for the next.
     if (work === 'relight' && hand.work === 'relight') continue;
     const by =
@@ -249,17 +312,90 @@ function finish(sim: RunningSim, character: RunningCharacter, { work, thing }: H
   } else setLit(sim, character, light, work === 'kindle');
 }
 
+/**
+ * Whether the door that a hand was at gives way to it. The door must still want this work, and its
+ * handle be near and open to the eyes. It says when something is in the way of shutting it.
+ */
+function givesWay(
+  sim: RunningSim,
+  character: RunningCharacter,
+  { work, thing }: HandState,
+): boolean {
+  const doorway = sim.doors?.doorways[thing];
+  if (!doorway || !sim.rules || workAtDoor(sim, character, thing) !== work) return false;
+  const { position, stats } = character;
+  handleOf(doorway, position, stats.eyeHeight, handle);
+  if (!isNearHand(position, handle, sim.rules.combat.hand)) return false;
+  if (!isOpen(sim, position, stats, handle)) return false;
+  if (work === 'open' || !inTheWay(sim, thing)) return true;
+  sim.events.push({
+    kind: 'refused',
+    character: character.id,
+    skill: 'interact',
+    reason: 'blocked',
+    at: placeOf(character),
+  });
+  return false;
+}
+
+/** A door that gives way on this tick, and whose hand did it. */
+interface Flip {
+  readonly character: RunningCharacter;
+  readonly work: Work;
+  readonly door: number;
+}
+
 // Scratch, made once so that a tick in which no hand is done allocates nothing.
 const done: RunningCharacter[] = [];
+const flips: Flip[] = [];
 
-/** What the hands are done with on this tick. Before anyone is let go. */
+/**
+ * Opens and shuts the doors that hands were at, all of them first, and only then lets down what those
+ * that opened held up: what was stuck in one or lay on it, and who stood on it. One who falls lets go
+ * of what its hand was at, so nothing is read from a hand any more.
+ */
+function changeDoors(sim: RunningSim): void {
+  const { doors, rules, tick } = sim;
+  if (!doors || !rules) return;
+  for (const { character, work, door } of flips) {
+    flipDoor(doors, door, tick);
+    const kind = work === 'open' ? 'opened' : 'shut';
+    sim.events.push({ kind, character: character.id, door, at: placeOf(character) });
+  }
+  let opened = false;
+  for (const { work, door } of flips) {
+    const doorway = doors.doorways[door];
+    if (work !== 'open' || !doorway) continue;
+    shakeLoose(sim, doorway);
+    opened = true;
+  }
+  if (opened) fallThrough(sim, rules);
+}
+
+/**
+ * What the hands are done with on this tick. Before anyone is let go. Every door is judged before
+ * anything of this tick is changed, and changed after all the rest: so each hand meets the doors and
+ * what lies in them as they stood, whoever is listed first.
+ */
 export function finishWork(sim: RunningSim): void {
   done.length = 0;
+  flips.length = 0;
   for (const character of sim.characters) {
     const fighter = ofCharacter(sim.combat, character.id);
     if (character.dead || !isDone(fighter, sim.tick)) continue;
     const thing = placeAt(sim, fighter.hand);
     if (thing && !isBeaten(sim, character, fighter.hand, thing)) done.push(character);
   }
-  for (const character of done) finish(sim, character, ofCharacter(sim.combat, character.id).hand);
+  for (const character of done) {
+    const { hand } = ofCharacter(sim.combat, character.id);
+    const { work, thing } = hand;
+    if (listOf(work) === 'doorways' && givesWay(sim, character, hand)) {
+      flips.push({ character, work, door: thing });
+    }
+  }
+  for (const character of done) {
+    const { hand } = ofCharacter(sim.combat, character.id);
+    if (listOf(hand.work) !== 'doorways') finish(sim, character, hand);
+  }
+  if (flips.length > 0) changeDoors(sim);
 }

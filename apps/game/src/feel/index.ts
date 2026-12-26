@@ -100,6 +100,9 @@ export const SOUND_OF: {
   fell: () => null,
   // A thud, or for a shallow one no more than a footfall.
   landed: ({ hard }) => (hard ? 'landing' : 'stepRun'),
+  // A door has no sound yet (slice 17b of docs/milestones/m4-doors.md).
+  opened: () => null,
+  shut: () => null,
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
     const torch = sim.lights[light];

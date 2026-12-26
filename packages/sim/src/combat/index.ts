@@ -19,7 +19,7 @@ export { type Area, areaOf } from './areas';
 export { type Dodge, dodgeOf } from './dodge';
 export { stepEnergy } from './energy';
 export { type Guard, guardOf } from './guard';
-export { handOf, type Work } from './hand';
+export { handOf, type Work, workOf } from './hand';
 export { countDead, resolveHits, stepOutcome } from './hits';
 export { cooldownOf, type Vitals, vitalsOf } from './vitals';
 

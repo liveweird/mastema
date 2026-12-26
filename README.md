@@ -12,7 +12,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit), `?room=doors` (two rooms joined by two doorways, for the doors to come) or `?dungeon=1` (a dungeon made from the seed 1: any whole number up to 4294967295 gives its own)
+- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit), `?room=doors` (two rooms joined by two doorways, one with a door that `F` opens and shuts; it is not drawn yet) or `?dungeon=1` (a dungeon made from the seed 1: any whole number up to 4294967295 gives its own)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
@@ -51,7 +51,7 @@ Two more things to add to the address:
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
-| `F` | Use the free hand: pick up an arrow or a torch, put out a light, or light one with the torch in the hand. A line above the bars names what it would do |
+| `F` | Use the free hand: pick up an arrow or a torch, put out a light, light one with the torch in the hand, or open or shut a door. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints |

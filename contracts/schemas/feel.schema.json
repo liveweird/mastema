@@ -300,7 +300,9 @@
         "quenched",
         "dropped",
         "fell",
-        "landed"
+        "landed",
+        "opened",
+        "shut"
       ],
       "properties": {
         "skillStarted": {
@@ -521,6 +523,22 @@
         },
         "landed": {
           "description": "When a fall ends. Only a landing from deeper than the safe depth holds still, shakes or flashes: it shakes only for the player's own, and flashes one who lost health.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "opened": {
+          "description": "When a hand has opened a door.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "shut": {
+          "description": "When a hand has shut a door.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

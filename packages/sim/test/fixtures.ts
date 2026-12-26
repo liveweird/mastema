@@ -85,6 +85,7 @@ export const RULES: SimRules = {
     hand: { reach: 1.5, arc: 120, above: 2.5, below: 0.5, pickUp: 0.6 },
     fall: { gravity: 20, safe: 1, damagePerMetre: 15, stagger: 0.4, noise: 14 },
     blowHeight: 1.2,
+    door: { seconds: 0.5, noise: 6 },
     torch: {
       lies: 0.3,
       letGoStagger: 0.5,

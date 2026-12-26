@@ -635,6 +635,47 @@ describe('the line of the free hand', () => {
     expect(promptFor('relight', 'brazier')).toBe('Light your torch');
     expect(promptFor('quench', 'something-new')).toBe('Put out the fire');
     expect(promptFor('none', undefined)).toBeNull();
+    // For a door, what the simulation gives as `thing` is a place among the doorways, not a light.
+    expect(promptFor('open', 'torch')).toBe('Open the door');
+    expect(promptFor('shut', undefined)).toBe('Shut the door');
+  });
+
+  /** The Warrior before the door of `doors`, which stands as given, and the goblin where told. */
+  function atTheDoor(door: 'open' | 'shut', goblin?: { x: number; y: number; z: number }) {
+    const doors = withoutBrains(entry(ROOMS, 'doors'));
+    const room = {
+      ...doors,
+      doorways: doors.doorways.map((doorway, i) => (i === 0 ? { ...doorway, door } : doorway)),
+      spawns: doors.spawns.map((spawn, i) =>
+        i === DUMMY && goblin ? { ...spawn, position: goblin } : spawn,
+      ),
+    };
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
+    duel.tick();
+    return { duel, hand: () => ({ ...read().hand }) };
+  }
+
+  it('offers to open a shut door, and then to shut it', () => {
+    const { duel, hand } = atTheDoor('shut');
+    expect(hand()).toEqual({ ask: true, text: 'Open the door' });
+
+    run(duel, 1, interact);
+    expect(hand()).toEqual({ ask: false, text: null });
+    run(duel, 31);
+
+    expect(hand()).toEqual({ ask: true, text: 'Shut the door' });
+  });
+
+  it('says that something is in the way, when a press to shut a door is blocked', () => {
+    const { duel, hand } = atTheDoor('open', { x: 0.1, y: 0, z: -3 });
+    expect(hand()).toEqual({ ask: true, text: 'Shut the door' });
+
+    run(duel, 1, interact);
+
+    expect(hand()).toEqual({ ask: false, text: 'Something is in the way' });
+    run(duel, NOTICE_TICKS);
+    expect(hand().text).toBe('Shut the door');
   });
 
   it.each([

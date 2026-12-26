@@ -2,7 +2,7 @@
 // room of content, and tests/dungeons.test.ts of the rooms that the seeds give. A rule names what
 // breaks it, so it holds where it names nothing. Slice 14 of docs/milestones/m4.md brings the other
 // rules of a room here in the same form.
-import { CLEARANCE, type IWorldQuery, type Point, STEP } from '@mastema/sim';
+import { CLEARANCE, handleOf, type IWorldQuery, type Point, STEP } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import type { Character, Room, RoomBox, RoomDoorway } from '@mastema/contracts';
 
@@ -163,8 +163,7 @@ const TRIED = 0.1;
 
 /**
  * Whether a body finds, on one side of a door, a free place on its floor within its hand's reach of
- * the handle, with an open line from its eyes to it. The handle is where section 3.3 of
- * docs/milestones/m4-doors.md puts it.
+ * the handle, with an open line from its eyes to it.
  */
 function worked(
   world: IWorldQuery,
@@ -189,12 +188,8 @@ function worked(
         if (Math.abs(under - floor) > STEP) continue;
         at.y = under;
         if (world.sweep(body, at, at, hit)) continue;
-        const handle = {
-          x: door.centre.x,
-          y: Math.min(top(door), Math.max(bottom(door), at.y + eyeHeight)),
-          z: door.centre.z,
-        };
-        handle[thin] = face;
+        const handle = { x: 0, y: 0, z: 0 };
+        handleOf(door, at, eyeHeight, handle);
         if (world.lineOfSight({ x: at.x, y: at.y + eyeHeight, z: at.z }, handle)) return true;
       }
     }

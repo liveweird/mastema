@@ -21,9 +21,10 @@ export {
   type Vitals,
   vitalsOf,
   type Work,
+  workOf,
 } from './combat';
 export type { Command, Pace } from './commands';
-export { doorOf, type DoorState } from './doors';
+export { doorOf, type DoorState, handleOf } from './doors';
 export { type Active, type ActiveEffect, describeEffects, effectsOf } from './effects';
 export type { SimEvent, SimEventKind } from './events';
 export { hashSim, RULES_VERSION } from './hash';

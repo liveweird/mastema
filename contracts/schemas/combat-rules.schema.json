@@ -19,7 +19,8 @@
     "hand",
     "torch",
     "fall",
-    "blowHeight"
+    "blowHeight",
+    "door"
   ],
   "properties": {
     "id": {
@@ -180,6 +181,26 @@
           "type": "number",
           "minimum": 1,
           "maximum": 5
+        }
+      }
+    },
+    "door": {
+      "description": "Opening or shutting a door with a free hand. It is all or nothing, at the end.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "noise"],
+      "properties": {
+        "seconds": {
+          "description": "How long it takes, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "noise": {
+          "description": "How far it is heard while it lasts, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
         }
       }
     },

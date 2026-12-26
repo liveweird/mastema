@@ -11,7 +11,7 @@ import { restOf } from '../rest';
 import { hasNoticed } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { TICKS_PER_SECOND } from '../time';
-import type { Point } from '../world-query';
+import type { Box, Point } from '../world-query';
 import { ammunitionOf, atRest, isNearer } from './ammunition';
 import { entersBody } from './flight';
 
@@ -197,6 +197,29 @@ function land(sim: RunningSim, arrow: Arrow, state: 'stuck' | 'lying', survives:
 /** Lets an arrow down to whatever is under it: the top of a box, or the bottom of the room. */
 function fall(sim: RunningSim, { position }: Arrow): void {
   position.y = restOf(sim, position) + CLEAR;
+}
+
+/** How near the box of a door an arrow at rest counts as held by it, in metres. */
+const HELD_BY = 2 * CLEAR;
+/** An arrow exactly that far is held, whatever the rounding. */
+const ROUNDING = 1e-9;
+
+/** Whether a place is no further than `HELD_BY` from a box along any axis. */
+const isBy = ({ x, y, z }: Point, { centre, size }: Box): boolean =>
+  Math.abs(x - centre.x) <= size.x / 2 + HELD_BY + ROUNDING &&
+  Math.abs(y - centre.y) <= size.y / 2 + HELD_BY + ROUNDING &&
+  Math.abs(z - centre.z) <= size.z / 2 + HELD_BY + ROUNDING;
+
+/**
+ * Lets down every arrow at rest that the box of a door held, for the door has gone from there: one
+ * stuck in it, and one that lies on its top. No chance is drawn. One at its foot stays where it is.
+ */
+export function shakeLoose(sim: RunningSim, box: Box): void {
+  for (const arrow of sim.arrows) {
+    if (!atRest(arrow) || !isBy(arrow.position, box)) continue;
+    fall(sim, arrow);
+    arrow.state = 'lying';
+  }
 }
 
 // Scratch, made once so that a tick without arrows allocates nothing.

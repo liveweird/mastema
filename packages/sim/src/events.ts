@@ -151,6 +151,13 @@ export type SimEvent =
       readonly item: 'arrow' | 'torch';
       readonly at: Point;
     }
+  /** Its hand opened a door, or shut it. `door` is the place of its doorway, `at` where it stood. */
+  | {
+      readonly kind: 'opened' | 'shut';
+      readonly character: number;
+      readonly door: number;
+      readonly at: Point;
+    }
   /** It called its allies. */
   | { readonly kind: 'called'; readonly character: number; readonly at: Point }
   /** It took flight, or turned to fight again. */

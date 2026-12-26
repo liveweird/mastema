@@ -1,14 +1,24 @@
-// The doors of a run: which of its doorways are shut, and the world that has those doors in it. A
-// door is the box of its doorway, there while it is shut and gone while it is open (ADR 0011).
+// The doors of a run: which of its doorways are shut, the world that has those doors in it, where a
+// hand works one and what keeps one from shutting. A door is the box of its doorway, there while it
+// is shut and gone while it is open (ADR 0011).
 import type { RoomDoorway } from '@mastema/contracts';
 
-import { copyOf } from './characters';
+import { torchOf } from './carried';
+import { copyOf, ofCharacter } from './characters';
 import { createGround } from './ground';
-import type { Near } from './near';
-import { createRay } from './ray';
+import { sweptShape } from './movement';
+import { createNear, type Near } from './near';
+import { createRay, entersAt } from './ray';
 import type { RunningSim, Sim } from './sim';
 import { createSweep } from './sweep';
-import type { Body, Box, IWorldQuery, Point, SweepHit } from './world-query';
+import {
+  type Body,
+  type Box,
+  CLEARANCE,
+  type IWorldQuery,
+  type Point,
+  type SweepHit,
+} from './world-query';
 
 /** The tick of the last change of a door that has not changed since the start: long before it. */
 const LONG_AGO = -1000;
@@ -26,6 +36,13 @@ export interface Doors {
    * `shut`, so the hash leaves it out.
    */
   readonly live: (Box | undefined)[];
+  /**
+   * The near grid of all doorways, for a hand that looks for a door. The world with doors has one of
+   * its own, so that neither writes over what the other found.
+   */
+  readonly near: Near;
+  /** By doorway: the sweep of its box alone, for what is in its way. */
+  readonly alone: readonly IWorldQuery['sweep'][];
 }
 
 /** The doors as content gives them, or `null` for a place without a doorway. It copies them. */
@@ -37,6 +54,8 @@ export function createDoors(given: readonly RoomDoorway[] = []): Doors | null {
     shut: doorways.map(({ door }) => (door === 'shut' ? 1 : 0)),
     since: doorways.map(() => LONG_AGO),
     live: doorways.map((doorway) => (doorway.door === 'shut' ? doorway : undefined)),
+    near: createNear(doorways),
+    alone: doorways.map((doorway) => createSweep([doorway])),
   };
 }
 
@@ -50,6 +69,68 @@ export function flipDoor({ doorways, shut, since, live }: Doors, door: number, t
   shut[door] = shuts ? 1 : 0;
   since[door] = tick;
   live[door] = shuts ? doorway : undefined;
+}
+
+/**
+ * Writes where a hand works the door of this box, for one who stands at `from` with its eyes `eye`
+ * above its feet: on the face of its thin side that is towards him, 1 cm off it, in the middle of
+ * its long side, at the height of his eyes and no higher or lower than the door.
+ */
+export function handleOf(
+  { centre, size }: Box,
+  from: Point,
+  eye: number,
+  out: { x: number; y: number; z: number },
+): void {
+  const thin = size.x < size.z ? 'x' : 'z';
+  const long = thin === 'x' ? 'z' : 'x';
+  const side = from[thin] < centre[thin] ? -1 : 1;
+  out[thin] = centre[thin] + side * (size[thin] / 2 + CLEARANCE);
+  out[long] = centre[long];
+  out.y = Math.min(centre.y + size.y / 2, Math.max(centre.y - size.y / 2, from.y + eye));
+}
+
+// Scratch, made once so that a tick allocates nothing.
+const feet = { x: 0, y: 0, z: 0 };
+const met: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+
+/** Whether a straight way goes into the box; one of no length, whether its place is inside. */
+const goesInto = (box: Box, from: Point, to: Point): boolean =>
+  entersAt(from, to, box) !== Infinity;
+
+/** Whether a torch that nobody carries lies in the box or flies through it. */
+function holdsALight({ lights }: RunningSim, box: Box): boolean {
+  return lights.some(({ carriedBy, thrown, position }) => {
+    if (carriedBy !== null) return false;
+    if (!thrown) return goesInto(box, position, position);
+    return goesInto(box, thrown.from, thrown.stop) || goesInto(box, thrown.stop, thrown.to);
+  });
+}
+
+/**
+ * Whether something keeps the door of a doorway from shutting: a living body that its box would
+ * leave no room, or a torch that lies in it or flies through it. One who falls counts with all the
+ * way that it has still to go down, or it would land inside the door; and for the torch in its hand
+ * even when it has died in the air. The other dead and arrows do not hold a door.
+ */
+export function inTheWay(sim: RunningSim, door: number): boolean {
+  const doorway = sim.doors?.doorways[door];
+  const sweep = sim.doors?.alone[door];
+  if (!doorway || !sweep) return false;
+  for (const character of sim.characters) {
+    const { action, fall } = ofCharacter(sim.combat, character.id);
+    const falls = action === 'fall';
+    if (character.dead && !(falls && torchOf(sim, character.id))) continue;
+    // What `hasRoom` asks, of this one box.
+    const shape = sweptShape(character);
+    const { x, y, z } = character.position;
+    feet.x = x;
+    feet.y = falls ? fall.onto : y;
+    feet.z = z;
+    shape.height += y - feet.y;
+    if (sweep(shape, feet, feet, met)) return true;
+  }
+  return holdsALight(sim, doorway);
 }
 
 /** A door as the picture reads it. */

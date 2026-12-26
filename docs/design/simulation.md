@@ -30,7 +30,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 - **Without one,** `sim.world` is the very world that was given, and the run hashes nothing of doors.
 - **The paths** get the world as given: a route goes through every doorway.
 - **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start. One function changes it (`flipDoor`). `doorOf` reads it.
-- **Not yet.** Nothing opens or shuts a door during a run ([M4, step 5](../milestones/m4-doors.md), slice 15c).
+- **Who changes it.** Only the work of a hand ([combat](combat.md#doors)). It is done in step 5, so a door opens or shuts before anyone moves, flies, strikes or looks on that tick.
 
 ## The order within a tick
 
@@ -64,7 +64,7 @@ A command states what one character wants.
 | `guard` | Up or down. | Until the next `guard`. |
 | `use` | A skill. | Asks once. |
 | `dodge` | | Asks once. |
-| `interact` | To pick up an arrow or a torch within reach, to put out a light or to light one. | Asks once. |
+| `interact` | To pick up an arrow or a torch within reach, to put out a light or to light one, to open a door or to shut it. | Asks once. |
 | `throw` | To throw the torch at the point aimed at, or straight ahead. | Asks once. |
 | `drop` | To let the torch fall. | At once. |
 

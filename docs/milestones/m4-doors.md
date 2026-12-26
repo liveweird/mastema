@@ -560,6 +560,18 @@ did. `make fights-update` must have nothing to do.
   `F` before the first gap opens the wall that is not drawn yet, the brazier's light falls through,
   `F` again shuts it, and it does not shut while the Warrior stands in the gap.
 - **Known until 16b:** a goblin whose way leads through a shut door walks against it.
+- **As built (2026-12-26):**
+  - As planned, with what follows. `RULES_VERSION` went from 16 to 18 (17 is slice 11's). After `make fights-update` the kept fights differ in `rulesVersion` and the new `door` of the rules, and the twelve catacombs in `rulesVersion` and the digest of their setup.
+  - **Section 6 was wrong about one who stands on a door.** A fall begins only where a move takes a body over an edge, so one who stood still on a door that opened hung in the air, and could walk on it. `fallThrough` (`combat/fall.ts`) now lets down everyone whose floor has gone as a door opens, the dead too. One who was falling onto the door falls on from the height that he fell from.
+  - **No living body is inside a shut door,** for only two things can put one there, a move and a shut. A move asks `sim.world`, which has the door. A shut asks `inTheWay` when the hand begins and again when it is done, of each living body by itself, so two that overlap after a fall hold it each on its own. It is the sweep of no length of `hasRoom`, so one who hangs on a rim counts by his disc. One who falls is asked as a column from `fall.onto` to the top of his head, so where he will land counts too. A fall that begins later finds the door with `landingAt` and lands on it. `tests/doors.test.ts` plays 600 random scenes of the room `doors`, and compares on every tick by plain arithmetic of its own.
+  - **A torch of one who died in the air holds the door** until he has landed, or it would come down inside.
+  - **All doors of a tick are judged before anything is changed and changed after all the rest,** so that neither a hand that reaches through a door that shuts nor a second door depends on who is listed first. The shaking loose and the falling come after all flips: one who falls lets go of what his hand was at.
+  - **`shakeLoose` takes every arrow at rest, not only the stuck ones,** so that one that lies on the top of a door does not stay in the air.
+  - **Left:** a torch that lies on the top of a door stays where it is when the door opens. No room lets anyone onto a wall's top beside a door.
+  - `handOf` finds doors through a near grid of the doors' own (`Doors.near`), and `inTheWay` sweeps each door's box alone (`Doors.alone`), both made once. `movement.ts` exports `sweptShape`.
+  - The hand's work is refused with `blocked`, and `beginWork` gives the reason.
+  - **Cost:** with four other agents on the machine the readings of one tree ran from 241 to 755 µs a tick in the twelve catacombs and from 189 to 467 µs in the twelve door rooms. The quietest gave 241 and 189 µs. Measure the door rooms again on a quiet machine before 16a holds them to 20 µs above this line.
+  - **Difficulty:** the five lines as before: one goblin 1,611, two goblins 110, three 0, the orc warrior 992 and the brute 1,353 of 2,000.
 
 ### 16a. Sound along passages (after 15c, alongside 17a; about 2 h; the next version)
 
