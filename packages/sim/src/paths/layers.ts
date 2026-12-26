@@ -5,7 +5,7 @@
 import { moreThanStep, TOUCH } from '../sweep';
 import type { Box } from '../world-query';
 import { CELL, type Frame, middleOf } from './grid';
-import { ACROSS, DOWN, FORWARD } from './steps';
+import { FORWARD } from './steps';
 
 const FORWARD_BITS = FORWARD.reduce((bits, step) => bits | (1 << step), 0);
 
@@ -82,63 +82,60 @@ const middles = (origin: number, count: number, min: number, max: number) => ({
   last: Math.min(count - 1, Math.floor((max + TOUCH - origin) / CELL - 0.5)),
 });
 
-/** Calls `visit` for every cell whose middle lies over the box, its border counted. */
-function under(
-  { originX, originZ, columns, rows }: Frame,
-  { centre, size }: Box,
-  visit: (cell: number) => void,
-): void {
-  const across = middles(originX, columns, centre.x - size.x / 2, centre.x + size.x / 2);
-  const down = middles(originZ, rows, centre.z - size.z / 2, centre.z + size.z / 2);
-  for (let row = down.first; row <= down.last; row += 1) {
-    for (let column = across.first; column <= across.last; column += 1)
-      visit(row * columns + column);
-  }
-}
-
-/**
- * The tops over the middle of each cell that one can stand on: those with no other top within a step
- * above them, the lowest first. From a lower one the movement would go up at once. `floor` is the
- * lowest top of the cell, stood on or not.
- */
-function standing(
-  frame: Frame,
-  boxes: readonly Box[],
-): (cell: number) => { heights: Float64Array; floor: number } {
-  const cells = frame.columns * frame.rows;
+/** The tops over the middle of each cell: those of cell `n` are from `starts[n]` to `starts[n + 1]`. */
+function topsOf(frame: Frame, boxes: readonly Box[]): { starts: Int32Array; tops: Float64Array } {
+  const { originX, originZ, columns, rows } = frame;
+  const cells = columns * rows;
   const starts = new Int32Array(cells + 1);
-  for (const box of boxes) {
-    under(frame, box, (cell) => {
-      starts[cell + 1] = (starts[cell + 1] ?? 0) + 1;
-    });
+  // Counted first, and then written where each cell's begin.
+  const spans = boxes.map(({ centre, size }) => ({
+    top: centre.y + size.y / 2,
+    across: middles(originX, columns, centre.x - size.x / 2, centre.x + size.x / 2),
+    down: middles(originZ, rows, centre.z - size.z / 2, centre.z + size.z / 2),
+  }));
+  for (const { across, down } of spans) {
+    for (let row = down.first; row <= down.last; row += 1) {
+      const end = row * columns + across.last;
+      for (let cell = row * columns + across.first; cell <= end; cell += 1) {
+        starts[cell + 1] = (starts[cell + 1] ?? 0) + 1;
+      }
+    }
   }
   for (let cell = 1; cell <= cells; cell += 1) {
     starts[cell] = (starts[cell] ?? 0) + (starts[cell - 1] ?? 0);
   }
   const tops = new Float64Array(starts[cells] ?? 0);
   const filled = starts.slice(0, cells);
-  for (const box of boxes) {
-    const top = box.centre.y + box.size.y / 2;
-    under(frame, box, (cell) => {
-      const next = filled[cell] ?? 0;
-      tops[next] = top;
-      filled[cell] = next + 1;
-    });
-  }
-  return (cell) => {
-    const own = tops.subarray(starts[cell] ?? 0, starts[cell + 1] ?? 0).sort();
-    const floor = own[0] ?? Infinity;
-    let kept = 0;
-    for (let at = 0; at < own.length; at += 1) {
-      const top = own[at] ?? 0;
-      const next = own[at + 1];
-      if (next === undefined || moreThanStep(next, top)) {
-        own[kept] = top;
-        kept += 1;
+  for (const { top, across, down } of spans) {
+    for (let row = down.first; row <= down.last; row += 1) {
+      const end = row * columns + across.last;
+      for (let cell = row * columns + across.first; cell <= end; cell += 1) {
+        const next = filled[cell] ?? 0;
+        tops[next] = top;
+        filled[cell] = next + 1;
       }
     }
-    return { heights: own.subarray(0, kept), floor };
-  };
+  }
+  return { starts, tops };
+}
+
+/** Sorts the few tops of one cell, the lowest first, where they stand. */
+function sort(tops: Float64Array, from: number, to: number): void {
+  for (let at = from + 1; at < to; at += 1) {
+    const top = tops[at] ?? 0;
+    let place = at;
+    for (; place > from && (tops[place - 1] ?? 0) > top; place -= 1) {
+      tops[place] = tops[place - 1] ?? 0;
+    }
+    tops[place] = top;
+  }
+}
+
+/** The first of the indices from `first` to `last` that holds, or `last` + 1. */
+function firstOf(first: number, last: number, holds: (index: number) => boolean): number {
+  let index = first;
+  while (index <= last && !holds(index)) index += 1;
+  return index;
 }
 
 /**
@@ -160,16 +157,17 @@ function markLevel(frame: Frame, boxes: readonly Box[], layers: Layers): void {
     const maxZ = centre.z + size.z / 2 + TOUCH;
     const left = Math.max(0, Math.floor((minX - originX) / CELL));
     const right = Math.min(columns - 1, Math.floor((maxX - originX) / CELL));
+    const first = Math.max(0, Math.floor((minZ - originZ) / CELL));
     const last = Math.min(rows - 1, Math.floor((maxZ - originZ) / CELL));
-    for (let row = Math.max(0, Math.floor((minZ - originZ) / CELL)); row <= last; row += 1) {
+    // The squares that the box holds whole are those of one run of columns and one of rows.
+    const holdsFrom = firstOf(left, right, (c) => minX <= middleOf(originX, c) - CELL / 2);
+    const holdsTo =
+      firstOf(holdsFrom, right, (c) => !(maxX >= middleOf(originX, c) + CELL / 2)) - 1;
+    for (let row = first; row <= last; row += 1) {
       const z = middleOf(originZ, row);
+      const holdsRow = minZ <= z - CELL / 2 && maxZ >= z + CELL / 2;
       for (let column = left; column <= right; column += 1) {
-        const x = middleOf(originX, column);
-        const holds =
-          minX <= x - CELL / 2 &&
-          maxX >= x + CELL / 2 &&
-          minZ <= z - CELL / 2 &&
-          maxZ >= z + CELL / 2;
+        const holds = holdsRow && column >= holdsFrom && column <= holdsTo;
         for (let node = row * columns + column; node >= 0; node = above[node] ?? -1) {
           const own = y[node] ?? 0;
           if (moreThanStep(top, own)) continue;
@@ -184,35 +182,58 @@ function markLevel(frame: Frame, boxes: readonly Box[], layers: Layers): void {
   }
 }
 
+/** The bits of the forward steps that stay within the columns and rows about them. */
+const EAST = 1 << 4;
+const SOUTH_WEST = 1 << 5;
+const SOUTH = 1 << 6;
+const SOUTH_EAST = 1 << 7;
+
 /** Writes `firm`, box by box: over the cells whose middles the box holds, and their neighbours. */
 function markFirm(frame: Frame, boxes: readonly Box[], layers: Layers): void {
-  const { columns } = frame;
-  const { level, bare, firm } = layers;
+  const { originX, originZ, columns, rows } = frame;
+  const { bare, firm } = layers;
   for (const { centre, size } of boxes) {
     const top = centre.y + size.y / 2;
-    const across = middles(frame.originX, columns, centre.x - size.x / 2, centre.x + size.x / 2);
-    const down = middles(frame.originZ, frame.rows, centre.z - size.z / 2, centre.z + size.z / 2);
+    const across = middles(originX, columns, centre.x - size.x / 2, centre.x + size.x / 2);
+    const down = middles(originZ, rows, centre.z - size.z / 2, centre.z + size.z / 2);
     for (let row = down.first; row <= down.last; row += 1) {
+      const south = row < down.last;
       for (let column = across.first; column <= across.last; column += 1) {
         const node = nodeAt(layers, row * columns + column, top);
         if (node < 0 || bare[node] === 1) continue;
-        for (const step of FORWARD) {
-          const x = column + ACROSS[step];
-          const z = row + DOWN[step];
-          if (x < across.first || x > across.last || z > down.last) continue;
-          firm[node] = (firm[node] ?? 0) | (1 << step);
+        const east = column < across.last;
+        let bits = east ? EAST : 0;
+        if (south) {
+          bits |= SOUTH;
+          if (column > across.first) bits |= SOUTH_WEST;
+          if (east) bits |= SOUTH_EAST;
         }
+        firm[node] = (firm[node] ?? 0) | bits;
       }
     }
   }
-  for (let node = 0; node < frame.columns * frame.rows; node += 1) {
-    if (bare[node] !== 1 || level[node] !== 1) continue;
-    for (const step of FORWARD) {
-      const x = (node % columns) + ACROSS[step];
-      const z = Math.floor(node / columns) + DOWN[step];
-      const other = z * columns + x;
-      if (x < 0 || x >= columns || z >= frame.rows) continue;
-      if (bare[other] === 1 && level[other] === 1) firm[node] = (firm[node] ?? 0) | (1 << step);
+  markBareFirm(layers);
+}
+
+/** Writes `firm` for two nodes that have nothing under either. */
+function markBareFirm({ columns, rows, bare, level, firm }: Layers): void {
+  const nothing = new Uint8Array(columns * rows);
+  for (let node = 0; node < nothing.length; node += 1) {
+    nothing[node] = bare[node] === 1 && level[node] === 1 ? 1 : 0;
+  }
+  for (let row = 0; row < rows; row += 1) {
+    const south = row < rows - 1;
+    for (let column = 0; column < columns; column += 1) {
+      const node = row * columns + column;
+      if (nothing[node] !== 1) continue;
+      const east = column < columns - 1;
+      let bits = east && nothing[node + 1] === 1 ? EAST : 0;
+      if (south) {
+        if (nothing[node + columns] === 1) bits |= SOUTH;
+        if (column > 0 && nothing[node + columns - 1] === 1) bits |= SOUTH_WEST;
+        if (east && nothing[node + columns + 1] === 1) bits |= SOUTH_EAST;
+      }
+      firm[node] = (firm[node] ?? 0) | bits;
     }
   }
 }
@@ -221,7 +242,7 @@ function markFirm(frame: Frame, boxes: readonly Box[], layers: Layers): void {
 export function layersOf(frame: Frame, boxes: readonly Box[]): Layers {
   const { columns, rows } = frame;
   const cells = columns * rows;
-  const standingOn = standing(frame, boxes);
+  const { starts, tops } = topsOf(frame, boxes);
   /** The nodes above the lowest of their cell: their cells and heights, cell by cell. */
   const extraCells: number[] = [];
   const extraHeights: number[] = [];
@@ -229,15 +250,27 @@ export function layersOf(frame: Frame, boxes: readonly Box[]): Layers {
   const bareCells = new Uint8Array(cells);
   const floors = new Float64Array(cells);
   for (let cell = 0; cell < cells; cell += 1) {
-    const { heights, floor } = standingOn(cell);
+    const from = starts[cell] ?? 0;
+    const to = starts[cell + 1] ?? 0;
+    if (to - from > 1) sort(tops, from, to);
+    /** The lowest top of the cell, stood on or not. */
+    const floor = from < to ? (tops[from] ?? 0) : Infinity;
     floors[cell] = floor;
     // With nothing at 0 or below, a body there is over nothing: a floor is taken to be there.
     const bare = moreThanStep(floor, 0);
     bareCells[cell] = bare ? 1 : 0;
-    lowest[cell] = bare ? 0 : (heights[0] ?? 0);
-    for (let at = bare ? 0 : 1; at < heights.length; at += 1) {
-      extraCells.push(cell);
-      extraHeights.push(heights[at] ?? 0);
+    // One stands on the tops with no other within a step above them: from a lower one the movement
+    // would go up at once. The first of those is the cell's own node, but in a bare cell.
+    let own = !bare;
+    for (let at = from; at < to; at += 1) {
+      const top = tops[at] ?? 0;
+      if (at + 1 < to && !moreThanStep(tops[at + 1] ?? 0, top)) continue;
+      if (own) lowest[cell] = top;
+      else {
+        extraCells.push(cell);
+        extraHeights.push(top);
+      }
+      own = false;
     }
   }
 

@@ -34,10 +34,16 @@ function tilesOf({ columns, rows }: Frame, layers: Layers): Float64Array {
     const left = (tile % across) * TILE;
     const top = Math.floor(tile / across) * TILE;
     let height = layers.y[top * columns + left] ?? NaN;
-    for (let row = top; row < Math.min(rows, top + TILE); row += 1) {
-      for (let column = left; column < Math.min(columns, left + TILE); column += 1) {
+    const right = Math.min(columns, left + TILE);
+    const bottom = Math.min(rows, top + TILE);
+    // Up to the first cell that says it is not so.
+    for (let row = top; row < bottom && !Number.isNaN(height); row += 1) {
+      for (let column = left; column < right; column += 1) {
         const node = nodeAt(layers, row * columns + column, height);
-        if (node < 0 || layers.level[node] !== 1 || layers.bare[node] === 1) height = NaN;
+        if (node < 0 || layers.level[node] !== 1 || layers.bare[node] === 1) {
+          height = NaN;
+          break;
+        }
       }
     }
     heights[tile] = height;
@@ -45,12 +51,22 @@ function tilesOf({ columns, rows }: Frame, layers: Layers): Float64Array {
   return heights;
 }
 
+/** Whether a stretch of a way, gone with the feet at `y` by a body of this height, may not be taken. */
+export type Barred = (
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  y: number,
+  height: number,
+) => boolean;
+
 export interface Walk {
   /**
    * The height at which a body swept as `swept`, of the radius `radius`, arrives when it walks
    * straight from x, z with its feet at `y`, or `NaN` when it does not get there. With `trusted`, a
    * line on which the height never changes is not swept: for one who knows that nothing is in the
-   * way of a body at that height.
+   * way of a body at that height. Each stretch of one height is shown to `barred`.
    */
   to(
     swept: Body,
@@ -61,6 +77,7 @@ export interface Walk {
     toX: number,
     toZ: number,
     trusted?: boolean,
+    barred?: Barred,
   ): number;
 }
 
@@ -199,7 +216,7 @@ export function createWalk(
   };
 
   return {
-    to(swept, radius, x, z, y, toX, toZ, trusted = false) {
+    to(swept, radius, x, z, y, toX, toZ, trusted = false, barred) {
       const wayX = toX - x;
       const wayZ = toZ - z;
       at.x = x;
@@ -251,6 +268,7 @@ export function createWalk(
             const changeX = from === 1 ? toX : x + wayX * from;
             const changeZ = from === 1 ? toZ : z + wayZ * from;
             if (stops(swept, runX, runZ, height, changeX, changeZ)) return NaN;
+            if (barred?.(runX, runZ, changeX, changeZ, height, swept.height)) return NaN;
             height = footed.y;
             runX = changeX;
             runZ = changeZ;
@@ -261,6 +279,7 @@ export function createWalk(
         }
       }
       if ((changed || !trusted) && stops(swept, runX, runZ, height, toX, toZ)) return NaN;
+      if (barred?.(runX, runZ, toX, toZ, height, swept.height)) return NaN;
       return height;
     },
   };

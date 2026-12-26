@@ -112,7 +112,7 @@ it('looks as far ahead as it has room, and no further', async () => {
 });
 
 it('goes round a fire that no wall stands about, and walks out of one', () => {
-  const FIRE = { x: 3, z: 0, radius: 0.9 };
+  const FIRE = { x: 3, y: 1, z: 0, radius: 0.9 };
   const walk = (x: number, z: number) => {
     const { character, view, mind } = standing(new FakeWorld([]), x, z);
     view.paths = createPaths(new FakeWorld([]), [], [GOBLIN], [FIRE]);

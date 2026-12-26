@@ -7,9 +7,11 @@ import { give, renew } from './effects';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, SimRules } from './sim';
 
-/** A round place that burns whoever stands in it. To the paths it is one on the floor. */
+/** A round place that burns whoever stands in it, at the height of its flame. */
 export interface Fire {
   readonly x: number;
+  /** The height of the flame. */
+  readonly y: number;
   readonly z: number;
   /** In metres. */
   readonly radius: number;
@@ -39,13 +41,27 @@ export function setLit(
 
 /** The fires of a new run that the ways have to go round. Those that burn cannot be put out. */
 export const firesOf = (lights: readonly LightPlacement[]): Fire[] =>
-  lights.flatMap(({ source: { burns }, position: { x, z }, lit = true }) =>
-    burns && lit ? [{ x, z, radius: burns.radius }] : [],
+  lights.flatMap(({ source: { burns }, position: { x, y, z }, lit = true }) =>
+    burns && lit ? [{ x, y, z, radius: burns.radius }] : [],
   );
 
 /**
+ * Whether a fire reaches up or down to a body of this height with its feet at `feet`: some height
+ * between its feet and its head within the radius of that of the flame. The one rule of it: it says
+ * whom a fire burns, and which ways lead through one.
+ */
+export function reachesHeight(
+  flame: number,
+  radius: number,
+  feet: number,
+  height: number,
+): boolean {
+  return Math.max(feet - flame, flame - feet - height, 0) <= radius;
+}
+
+/**
  * Whether a body comes within the fire: its middle within the radius of the flame, seen from above,
- * and some height between its feet and its head within the radius of that of the flame.
+ * and the flame near enough to it in height (`reachesHeight`).
  */
 function isIn(
   { position, stats }: RunningCharacter,
@@ -54,8 +70,9 @@ function isIn(
 ): boolean {
   const x = position.x - flame.x;
   const z = position.z - flame.z;
-  const off = Math.max(position.y - flame.y, flame.y - position.y - stats.height, 0);
-  return off <= radius && x * x + z * z <= radius * radius;
+  return (
+    reachesHeight(flame.y, radius, position.y, stats.height) && x * x + z * z <= radius * radius
+  );
 }
 
 /** Gives whoever stands in a fire what it gives. After the hits, so that its harm is of this tick. */
