@@ -26,6 +26,27 @@ export interface Feel {
     perSecond: number;
   };
   /**
+   * How time slows down while the player holds an attack to place it.
+   */
+  slowAim: {
+    /**
+     * How fast the game then runs, as a share of its usual speed. 1 does not slow it.
+     */
+    speed: number;
+    /**
+     * How long it lasts at most, in seconds of the clock.
+     */
+    most: number;
+    /**
+     * How long it takes until all of it is there again, in seconds of the clock.
+     */
+    refill: number;
+    /**
+     * How long time takes to slow down, and to come back, in seconds of the clock.
+     */
+    ease: number;
+  };
+  /**
    * How a flash looks. How long one lasts is said for each kind of event.
    */
   flash: {

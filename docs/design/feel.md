@@ -41,6 +41,16 @@ Two sounds have no event: `swing`, at the first active tick of an attack, and a 
 
 It lives in the loop. While it holds, no tick runs and none is lost, so replays and bots never notice. Of several holds the longest counts. The `frame` and `run` of the debug hook have no loop and no pause.
 
+## Slowed time
+
+While the player holds the key of an attack that he places, the Cleave or the Overhead Smash, the game runs at `slowAim.speed` of its usual speed. The outline of the area lies where the blow would land once he has turned to the cursor. Letting go strikes, at full speed. The guard, a dodge, the hand's work or another skill calls it off, and nothing has begun or been paid.
+
+- **It lives in the loop**, as the hit pause does (`feel/slow-aim.ts`). The simulation hears of nothing until the key is let go, so replays, bots and the difficulty measure never notice.
+- **It runs out** after `most` seconds and is whole again after `refill` more. Once it has run out, only a new press slows time again.
+- **It eases** in and out over `ease` seconds, so a quick click hardly slows anything.
+- **Only while he could strike**: held in a recovery or a stagger, or without the energy for it, it slows nothing. In a recovery there is no outline either.
+- Sounds keep their pitch.
+
 ## Shake
 
 Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. The camera moves by trauma squared times `shake.maxOffset`, in a direction worked out from the tick. So a fight shakes the same way every time, and a paused picture holds still. The camera moves without turning, and the aim is worked out without the shake.

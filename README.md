@@ -45,16 +45,16 @@ Two more things to add to the address:
 | `Shift`, held | Run, towards where the Warrior faces. It does nothing while he sneaks |
 | `C` | Start or stop sneaking |
 | Mouse | He turns towards the point of the floor under the cursor |
-| Left button | Cleave, a sweep in front |
+| Left button | Cleave, a sweep in front. Hold it to place the blow: its outline shows and time slows down. Let go to strike |
 | `Q` | Shield Bash: he turns to the enemy by the cursor and stops its attack |
-| `E` | Overhead Smash, on the floor by the cursor |
+| `E` | Overhead Smash, on the floor by the cursor. Hold and let go, as for the Cleave |
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
 | `F` | Use the free hand: pick up an arrow or a torch, put out a light, light one with the torch in the hand, or open or shut a door. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |
 | `T` | Throw the torch at the point under the cursor |
-| Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints |
+| Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |
 | `Space` | Dodge the way he walks, or backwards when he stands |
 | `R` | On the end screen: the same fight again. In a dungeon, which has no enemies yet: the same one, at any time |
 | `N` | On the end screen: a new one, with a new seed (the room or the dungeon stays the same) |

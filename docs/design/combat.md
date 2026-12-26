@@ -14,7 +14,7 @@ An attack has three parts.
 | **Active phase** | It hits whatever enemy is in its area, and with a reckless skill whoever is. |
 | **Recovery** | It cannot hit, and the attacker is not yet free. |
 
-**Commitment** comes 60 % of the way through the windup, to the nearest tick. A Cleave winds up for 27 ticks and is committed 16 ticks after it starts.
+**Commitment** comes 60 % of the way through the windup, to the nearest tick. A Cleave winds up for 24 ticks and is committed 14 ticks after it starts.
 
 Before commitment the attacker still turns towards where it aims, at its turning speed, and may feint or dodge. On commitment four things happen at once: the energy is paid, the facing is locked until the recovery ends, the cooldown starts, and the attack can no longer be dropped.
 
@@ -79,9 +79,9 @@ So a tap is a parry attempt and a hold is a block. A guard raised on the tick of
 
 ## Dodge
 
-A dodge costs 25 energy, paid at once. It goes 3 m in 18 ticks (a goblin 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls and goes over edges ([falls](#falls)). It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
+A dodge costs 25 energy, paid at once, and a goblin skirmisher 40. It goes 3 m in 18 ticks (the skirmisher 2 m, the archer 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls and goes over edges ([falls](#falls)). It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
 
-No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery. All 27 ticks are committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves.
+No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery, and 18 for the skirmisher. All of it is committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves.
 
 It can start when the character is free, when it guards, and in an uncommitted windup, which it drops: nothing is paid but the dodge. So a dodge is the dearer, safer way out of an attack, and a feint the cheaper one.
 
@@ -127,7 +127,7 @@ When several are due on one tick, the dodge goes first, then a feint, then a ski
 Each skill has an area on the floor, and one function gives it, both to the rules and to the picture.
 
 - **A cone** starts at the attacker and lies along its facing. It follows the attacker as it walks, and its facing until commitment.
-- **A target skill** is a cone too. The attacker turns to its target by itself until commitment, but no faster than it can turn: a Shield Bash turns 81 degrees before it is committed. A target that is no longer seen or heard is not followed.
+- **A target skill** is a cone too. The attacker turns to its target by itself until commitment, but no faster than it can turn: a Shield Bash turns 108 degrees before it is committed. A target that is no longer seen or heard is not followed.
 - **A line** has no area: the skill looses an arrow along it ([arrows](#arrows)).
 - **A circle** lies at the point aimed at, pulled in to the skill's range. A delayed circle is fixed on the first tick. An instant one follows the aim until commitment. One who has not aimed strikes straight ahead, at full range.
 
@@ -236,6 +236,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 **Markings.** While an attack can still hit, its area lies level at the height of its owner's feet, the very shape that the hit test reads. So at an edge it reaches out over the drop and on a stair it cuts into the treads, and it does not show how far up and down the blow goes ([height](#height)). It fills from the attacker, or from the middle of a circle, as the windup runs, flashes while it can hit, and is gone in the recovery.
 
+- What the player holds a key to place shows as a bare outline before anything begins ([feel](feel.md#slowed-time)).
 - The player's own is clear anywhere: bone while it can be taken back, then hot iron with teeth once committed.
 - An enemy's is dried blood, and as strong as the light level half way along its cone, or in the middle of its circle. In the dark there is nothing, nor for an enemy he does not see. It does not change at commitment.
 

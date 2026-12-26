@@ -112,7 +112,7 @@ describe('a throw that a brain calls safe', () => {
   it('is none where it slides off the side of a stair', () => {
     const goblin = bodyInHeights(GOBLIN);
     const way = unit(-1, 1);
-    goblin.put({ x: -2.6, y: -1.75, z: 1.2 });
+    goblin.put({ x: -3.3, y: -1.5, z: 1.2 });
     const safe = goblin.calledSafe('lunge', way.x, way.z);
 
     expect(goblin.falls('lunge', way.x, way.z)).toBe(true);

@@ -120,9 +120,9 @@ describe.each(['FakeWorld', 'Jolt'])('the senses in the duel room, on %s', (kind
     const { noticedAt, sense } = go(duel(world), 'walk', 7.5, [[-4, -3.5]]);
 
     expect(sense).toBe('hearing');
-    // The first step within the reach: a step of walking is 5 cm.
+    // The first step within the reach: a step of walking is 5.5 cm.
     expect(noticedAt).toBeLessThanOrEqual(7.8 + 1e-9);
-    expect(noticedAt).toBeGreaterThan(7.75);
+    expect(noticedAt).toBeGreaterThan(7.745);
   });
 
   it('lets him sneak to 2.7 m behind it', () => {

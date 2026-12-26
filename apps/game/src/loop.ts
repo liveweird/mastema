@@ -43,16 +43,17 @@ export function createAccumulator(): Accumulator {
 /**
  * What to do before each frame: run the ticks that are due, then draw, with the part of a tick
  * left over, so that the picture can stand between the last two ticks. While `pause` holds, no tick
- * runs and none is lost.
+ * runs and none is lost. `slowed` gives how much of the time that it leaves the game gets.
  */
 export function createUpdate(
   tick: () => void,
   draw: (part: number) => void,
   pause: HitPause = createHitPause(),
+  slowed: (seconds: number) => number = (seconds) => seconds,
 ): (seconds: number) => void {
   const ticksDue = createAccumulator();
   return (seconds) => {
-    let ticks = ticksDue(pause.pass(seconds));
+    let ticks = ticksDue(slowed(pause.pass(seconds)));
     // A tick may ask for a hold, and then those after it wait.
     for (; ticks > 0 && !pause.held(); ticks--) tick();
     ticksDue.putBack(ticks);

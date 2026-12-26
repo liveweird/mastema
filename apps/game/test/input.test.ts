@@ -89,6 +89,74 @@ describe('the bindings', () => {
   });
 });
 
+describe('a skill that the player places', () => {
+  const placed = () =>
+    createInput({
+      character: 0,
+      bindings: KEYS,
+      aimAt: () => false,
+      isPlaced: (skill) => skill === 'cleave' || skill === 'overhead-smash',
+    });
+  const use = (skill: string) => ({ kind: 'use', character: 0, skill });
+
+  it('is asked for once its key is let go, and is told of until then', () => {
+    const input = placed();
+    const sim = newSim();
+
+    input.press('Mouse0');
+    expect(input.placing()).toBe('cleave');
+    expect(given(input, sim)).toEqual([]);
+    input.release('Mouse0');
+
+    expect(input.placing()).toBeNull();
+    expect(given(input, sim)).toEqual([use('cleave')]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('is asked for by a tap between two ticks, and any other skill at its press', () => {
+    const input = placed();
+    input.press('Mouse0');
+    input.release('Mouse0');
+    input.press('KeyQ');
+
+    expect(given(input, newSim())).toEqual([use('cleave'), use('shield-bash')]);
+    expect(input.placing()).toBeNull();
+  });
+
+  it.each(['Mouse2', 'Space', 'KeyF', 'KeyQ'])('is called off by %s', (code) => {
+    const input = placed();
+    const sim = newSim();
+    input.press('Mouse0');
+    input.press(code);
+    given(input, sim);
+
+    input.release('Mouse0');
+
+    expect(input.placing()).toBeNull();
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('gives way to another that is placed', () => {
+    const input = placed();
+    input.press('Mouse0');
+    input.press('KeyE');
+    input.release('Mouse0');
+    expect(input.placing()).toBe('overhead-smash');
+    input.release('KeyE');
+
+    expect(given(input, newSim())).toEqual([use('overhead-smash')]);
+  });
+
+  it.each(['releaseAll', 'reset'] as const)('is forgotten by %s', (forget) => {
+    const input = placed();
+    input.press('Mouse0');
+    input[forget]();
+    input.release('Mouse0');
+
+    expect(given(input, newSim())).toEqual([]);
+  });
+});
+
 describe('the commands of a tick', () => {
   it('are none while nothing is touched', () => {
     const input = newInput();

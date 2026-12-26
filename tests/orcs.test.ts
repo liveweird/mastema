@@ -190,7 +190,7 @@ describe('the orc warrior, against the bot', () => {
 
   // A finding of slice 16, not a goal that was met: about 2 blows in 10 find him recovering, 2 find
   // him staggered and the rest find him at something else. The Hew winds up for 36 ticks, the Cleave
-  // recovers for 33 and the orc sees it 18 ticks late. When this passes, make it an `it`.
+  // recovers for 27 and the orc sees it 18 ticks late. When this passes, make it an `it`.
   it.fails("strikes mostly in its foe's recovery", () => {
     expect(inRecovery / blows).toBeGreaterThan(0.5);
   });

@@ -3,7 +3,7 @@
 import type { Skill } from '@mastema/contracts';
 
 import { cosDegrees, sinDegrees, unitOf } from '../angles';
-import type { SimCharacter } from '../characters';
+import type { Point } from '../world-query';
 
 /** A part of a circle, or a whole one, on the floor. Plain data. */
 export interface Area {
@@ -27,14 +27,24 @@ export function emptyArea(): Area {
 
 const towards = { x: 0, z: 0 };
 
+/** What of a character an area goes by. */
+export interface Striker {
+  readonly position: Point;
+  readonly facing: { readonly x: number; readonly z: number };
+  readonly intent: {
+    readonly aiming: boolean;
+    readonly aim: { readonly x: number; readonly z: number };
+  };
+}
+
 /**
  * The area of a skill as the character stands, faces and aims now, written into `out`. A cone starts
  * at the character and lies along its facing. A circle lies at the point aimed at, pulled in to the
  * skill's range; one who has not aimed strikes straight ahead, as far as the range. A skill aimed
  * along a line or at oneself has a cone of no size, which hits nobody.
  */
-export function areaOf(character: SimCharacter, skill: Skill, out: Area = emptyArea()): Area {
-  const { position, facing, intent } = character;
+export function areaOf(striker: Striker, skill: Skill, out: Area = emptyArea()): Area {
+  const { position, facing, intent } = striker;
   const { aim } = skill;
   out.x = position.x;
   out.y = position.y;

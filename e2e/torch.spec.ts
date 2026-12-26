@@ -10,7 +10,7 @@ import { test } from './test';
 const SMALL = 'room=catacomb&width=640&height=360&paused=1&seed=1';
 
 /**
- * The Warrior lets his torch fall and walks this way for half a second, then stands until the tick.
+ * The Warrior lets his torch fall and walks this way for 1.5 m, then stands until the tick.
  * Only that tick is drawn.
  */
 const dropAndStepAway = (game: JSHandle<DebugHook>, x: number, z: number, tick: number) =>
@@ -20,7 +20,7 @@ const dropAndStepAway = (game: JSHandle<DebugHook>, x: number, z: number, tick: 
         { kind: 'drop', character: 0 },
         { kind: 'move', character: 0, x, z, pace: 'walk' },
       ]);
-      await hook.run(30);
+      await hook.run(27);
       await hook.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]);
       await hook.frame(tick);
     },

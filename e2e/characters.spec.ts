@@ -201,7 +201,7 @@ test('shows of a goblin in the dark little but its eyes', async ({ page }) => {
       { x: 6.5, z: 0.5 },
       { x: 5.2, z: 2 },
     ],
-    400,
+    340,
   );
   expect(await game.evaluate((hook, id) => hook.shown()?.[id]?.share, GOBLIN)).toBe(1);
   expect(await game.evaluate((hook, id) => hook.state().characters[id]?.dead, WARRIOR)).toBe(false);

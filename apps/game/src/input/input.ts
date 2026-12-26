@@ -20,7 +20,7 @@ export type Action =
   | { readonly act: 'guard' }
   /** Ask for a dodge, at each press. */
   | { readonly act: 'dodge' }
-  /** Ask for a skill, at each press. */
+  /** Ask for a skill, at each press; for one that the player places, at each release. */
   | { readonly act: 'use'; readonly skill: string }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
   | { readonly act: 'interact' | 'drop' | 'throw' }
@@ -47,6 +47,13 @@ export interface Input extends CommandSource {
   point(u: number, v: number): void;
   /** Where the cursor is, or `null` before it has been seen. Good until it moves. */
   readonly cursor: () => Spot | null;
+  /**
+   * Writes the point of the floor that he aims at from where he stands, as a command would say it.
+   * Returns false, and leaves `out` as it was, while the cursor points nowhere.
+   */
+  readonly aimFrom: (at: Point, out: { x: number; z: number }) => boolean;
+  /** The skill that the player holds to place it, or `null`. Letting go asks for it. */
+  readonly placing: () => string | null;
 }
 
 /**
@@ -60,6 +67,8 @@ export interface InputOptions {
   readonly character: number;
   readonly bindings: Bindings;
   readonly aimAt: AimAt;
+  /** Whether the player places this skill: holds its key to aim and lets go to strike. */
+  readonly isPlaced?: ((skill: string) => boolean) | undefined;
   /** Told when a key that asks to fight again is pressed. */
   readonly restart?: ((kind: Restart) => void) | undefined;
 }
@@ -74,7 +83,13 @@ interface Key {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type CommandOf<K extends Command['kind']> = Extract<Command, { kind: K }>;
 
-export function createInput({ character, bindings, aimAt, restart }: InputOptions): Input {
+export function createInput({
+  character,
+  bindings,
+  aimAt,
+  isPlaced = () => false,
+  restart,
+}: InputOptions): Input {
   const keys = new Map(
     Object.entries(bindings).map(([code, action]) => [
       code,
@@ -86,6 +101,8 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
   let sneaking = false;
   /** What was pressed for since the last tick and is asked once, such as a skill, in order. */
   const asked: Command[] = [];
+  /** The key that is held to place its skill. */
+  let placing: { readonly code: string; readonly skill: string } | null = null;
   const spot: Spot = { u: 0, v: 0 };
   let pointed = false;
 
@@ -102,6 +119,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
   const guard: Mutable<CommandOf<'guard'>> = { kind: 'guard', character, up: false };
   let aimed = false;
   const floor = { x: 0, z: 0 };
+  const under = { x: 0, z: 0 };
   /** From the player to where he was last pointed, no longer than `AT_HIS_FEET`. */
   const ahead = { x: 0, z: 0 };
   const commands: Command[] = [];
@@ -139,20 +157,27 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
     commands.push(move);
   };
 
-  const giveAim = (at: Point): void => {
+  const aimFrom = (at: Point, out: { x: number; z: number }): boolean => {
     // On the floor that he stands on, or he would aim past what the cursor is on.
-    if (!pointed || !aimAt(spot, floor, at.y)) return;
-    const x = floor.x - at.x;
-    const z = floor.z - at.z;
+    if (!pointed || !aimAt(spot, under, at.y)) return false;
+    const x = under.x - at.x;
+    const z = under.z - at.z;
     const far = Math.hypot(x, z);
     if (far >= AT_HIS_FEET) {
       ahead.x = (x / far) * AT_HIS_FEET;
       ahead.z = (z / far) * AT_HIS_FEET;
     } else {
-      if (ahead.x === 0 && ahead.z === 0) return;
-      floor.x = at.x + ahead.x;
-      floor.z = at.z + ahead.z;
+      if (ahead.x === 0 && ahead.z === 0) return false;
+      under.x = at.x + ahead.x;
+      under.z = at.z + ahead.z;
     }
+    out.x = under.x;
+    out.z = under.z;
+    return true;
+  };
+
+  const giveAim = (at: Point): void => {
+    if (!aimFrom(at, floor)) return;
     if (aimed && floor.x === aim.x && floor.z === aim.z) return;
     aimed = true;
     aim.x = floor.x;
@@ -166,6 +191,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
       key.tapped = false;
     }
     asked.length = 0;
+    placing = null;
   };
 
   return {
@@ -179,7 +205,12 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
       key.tapped = true;
       const { action } = key;
       if (action.act === 'sneak') sneaking = !sneaking;
-      else if (action.act === 'use') asked.push({ kind: 'use', character, skill: action.skill });
+      else if (action.act === 'use') {
+        const { skill } = action;
+        // Another skill takes the place of the one that is held.
+        placing = isPlaced(skill) ? { code, skill } : null;
+        if (!placing) asked.push({ kind: 'use', character, skill });
+      } else if (action.act === 'guard') placing = null;
       else if (action.act === 'restart') restart?.(action.seed);
       else if (
         action.act === 'dodge' ||
@@ -187,6 +218,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
         action.act === 'drop' ||
         action.act === 'throw'
       ) {
+        placing = null;
         asked.push({ kind: action.act, character });
       }
       return true;
@@ -194,6 +226,9 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
     release: (code) => {
       const key = keys.get(code);
       if (key) key.down = false;
+      if (placing?.code !== code) return;
+      asked.push({ kind: 'use', character, skill: placing.skill });
+      placing = null;
     },
     releaseAll,
     point: (u, v) => {
@@ -202,6 +237,8 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
       spot.v = v;
     },
     cursor: () => (pointed ? spot : null),
+    aimFrom,
+    placing: () => placing?.skill ?? null,
     commands: (sim) => {
       const player = sim.characters[character];
       commands.length = 0;
@@ -224,6 +261,7 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
       // The keys that are still held stay held, and are given to the new fight.
       for (const key of all) key.tapped = false;
       asked.length = 0;
+      placing = null;
       sneaking = false;
       move.x = 0;
       move.z = 0;

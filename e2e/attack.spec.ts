@@ -75,6 +75,31 @@ test('a Cleave takes 20 health from the dummy, and the bars show it', async ({ p
   await expect(slot(page, 'cleave')).toHaveAttribute('data-in-use', '');
 });
 
+test('a held left button shows where the Cleave would land, and letting go strikes', async ({
+  page,
+}) => {
+  /** The picture of tick 40, with the button held or not. Only the outline can tell them apart. */
+  const at40 = async (holds: boolean) => {
+    const game = await openGame(page, WITH_HUD);
+    await page.mouse.move(AT_THE_DUMMY.x, AT_THE_DUMMY.y);
+    await run(game, 10);
+    if (holds) await page.mouse.down();
+    await frame(game, 40);
+    return { game, picture: await picture(page) };
+  };
+  const without = await at40(false);
+  const again = await at40(false);
+  expect(again.picture.equals(without.picture)).toBe(true);
+
+  const { game, picture: held } = await at40(true);
+  expect(await deeds(game, WARRIOR)).toEqual([]);
+  expect(held.equals(without.picture)).toBe(false);
+
+  await page.mouse.up();
+  await run(game, 80);
+  expect(await deeds(game, WARRIOR)).toContain('committed cleave');
+});
+
 test('the left button cleaves, Q bashes, E smashes and the right button feints', async ({
   page,
 }) => {
@@ -213,7 +238,7 @@ async function brightnessAt(
 
 test('marks the floor where he strikes, and not once nothing can be hit', async ({ page }) => {
   // Committed, then the blow, then late in the recovery, when the blade is up again.
-  const ticks = [26, 30, 55];
+  const ticks = [23, 27, 50];
   const idle = await openGame(page, `${PRACTICE}&seed=1`);
   const bare = await brightnessAt(page, idle, IN_HIS_CLEAVE, ticks);
 
@@ -262,7 +287,7 @@ test('marks an enemy’s stab faintly on a lit floor', async ({ page }) => {
   await game.evaluate((hook) =>
     hook.play([{ kind: 'move', character: 0, x: 1, z: 0, pace: 'walk' }]),
   );
-  await run(game, 36);
+  await run(game, 33);
   await game.evaluate((hook) =>
     hook.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]),
   );

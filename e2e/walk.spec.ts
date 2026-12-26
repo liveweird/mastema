@@ -63,7 +63,7 @@ test('walks by the keys, turns to the cursor and stops when the window loses foc
   const tapped = await at(91);
   const after = await at(120);
 
-  // Up the screen is towards −x and −z, 3 m in a second.
+  // Up the screen is towards −x and −z, 3.3 m in a second.
   expect(walked.position.x).toBeLessThan(7 - 1.7);
   expect(walked.position.z).toBeLessThan(-2.2);
   // The right of the screen is towards +x and −z.

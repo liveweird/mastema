@@ -213,7 +213,7 @@ They are data, and fight by the same brain.
 
 Both roar to call their allies, and so never when they are alone.
 
-The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. About 2 of its blows in 10 find the bot recovering, and 2 more find him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 33, and the orc sees it 18 ticks late.
+The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. About 2 of its blows in 10 find the bot recovering, and 2 more find him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 27, and the orc sees it 18 ticks late.
 
 ## The bot
 
@@ -231,7 +231,7 @@ Its numbers describe a person of average skill who understands the game: he reac
 | `orc-warrior` | One orc warrior, in the duel room. | 90 s | 55 % to 65 % | No, it is watched. |
 | `orc-brute` | One orc brute, in the duel room. | 90 s | 55 % to 65 % | No, it is watched. |
 
-The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. The watched kinds stand outside their bands until slice 18 of M3 tunes them: against two goblins the bot wins some 6 %, and against three next to none.
+The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. The watched kinds stand outside their bands until slice 18 of M3 tunes them: against two goblins the bot wins some 15 %, and against three next to none.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
 - `make check` runs 100 duels and 40 fights of each group kind and of each orc as a net for breakage.
@@ -240,10 +240,11 @@ A change of the brain changes the bot as well as the goblin, so measure after ea
 
 The goblin and the costs of the skills were tuned together, with three aims in this order: one who only Cleaves loses most fights and no other single trick wins more than the bot, each of the goblin's verbs shows in a third of the fights or more, and few fights are very short or very long. What came of it:
 
-- **A block is cheap for it and a Cleave is dear for him.** A blocked Cleave costs the goblin 10 of its 70 energy and him 20 of his 100, and he recovers for 0.55 s. So it blocks and still has the energy to strike back at once: after seven blocks in ten the next blow that lands is its own. With a block at 30 it had nothing left to strike back with, and one who only Cleaved won 78 % of his fights. Now he wins about 7 %.
-- It means to parry two blows in ten (`parryShare`), a little less than the bot, and misses one in twenty (`lapses`). It does not need to parry to live: of the blows that meet its guard it blocks more than it parries.
+- **A block is cheap for it and a Cleave is dear for him.** A blocked Cleave costs the goblin 10 of its 70 energy and him 20 of his 100, and he recovers for 0.45 s. So it blocks and still has the energy to strike back at once: after seven blocks in ten the next blow that lands is its own. With a block at 30 it had nothing left to strike back with, and one who only Cleaved won 78 % of his fights. Now he wins about 10 %.
+- It means to parry three blows in ten (`parryShare`), a little more than the bot, and misses one in twenty (`lapses`). It does not need to parry to live: of the blows that meet its guard it blocks more than it parries.
 - A Stab and a Lunge cost it little, so that it can strike after it has blocked.
 - It chooses twice as often as the bot (`decideEvery`), so it uses openings.
+- **It stands its ground.** The user's first playtest said: "my character is sluggish, while goblins have a further range and keep dashing out of my range immediately". The bot had hidden that, for it times its blows to the tick. One who sees 0.25 s late and strikes at the edge of his reach hit only air with 48 % of his Cleaves. So the goblin now walks slower than the Warrior (2.8 against 3.3 m/s), seldom backs away or dodges, and a dodge costs it 40 energy and 0.3 s on its feet. Its Lunge carries 1.4 m and not 2. It answers with its guard and its parry instead. The same player now hits air with 13 %.
 - It would rather attack than circle, so that a player who waits behind his guard gets no rest.
 
 `apps/game/test/difficulty-smoke.test.ts` holds the first of these for one who only Cleaves.

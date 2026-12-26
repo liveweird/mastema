@@ -156,9 +156,9 @@ describe('what a character is read to be doing', () => {
     expect(read(WARRIOR, 0.5)).toMatchObject({
       kind: 'attack',
       skill: 'cleave',
-      windup: 27,
+      windup: 24,
       active: 6,
-      recovery: 33,
+      recovery: 27,
       part: 0.5,
     });
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();
