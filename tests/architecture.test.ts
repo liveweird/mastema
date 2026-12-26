@@ -219,6 +219,9 @@ const BRAIN_TYPES: Readonly<Record<string, readonly string[]>> = {
 const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   // Whether a body at a place that it remembers is in the area of a blow.
   'src/brain/others.ts': { 'src/combat/areas': ['overlaps', 'Area'] },
+  // Whether the line that a blow needs is clear, by the rule of the hit, in the world of walls that
+  // it is given.
+  'src/brain/options.ts': { 'src/combat/areas': ['middlesSee'] },
   // Whether a blow reaches from one height to another.
   'src/brain/view.ts': {
     'src/combat/areas': ['withinBlowHeight'],

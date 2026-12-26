@@ -1,9 +1,9 @@
 // Where a skill lands. `areaOf` gives the one shape that the hit test reads and the picture draws, so
-// what is drawn is what hits.
+// what is drawn is what hits. And the line that a blow needs, which the hit and a brain both ask.
 import type { Skill } from '@mastema/contracts';
 
 import { cosDegrees, sinDegrees, unitOf } from '../angles';
-import type { Point } from '../world-query';
+import type { IWorldQuery, Point } from '../world-query';
 
 /** A part of a circle, or a whole one, on the floor. Plain data. */
 export interface Area {
@@ -70,6 +70,29 @@ export function areaOf(striker: Striker, skill: Skill, out: Area = emptyArea()):
   out.x += far > aim.range ? towards.x * aim.range : x;
   out.z += far > aim.range ? towards.z * aim.range : z;
   return out;
+}
+
+const from = { x: 0, y: 0, z: 0 };
+const to = { x: 0, y: 0, z: 0 };
+
+/**
+ * Whether nothing solid stands between the middles of two bodies, each given by where its feet are
+ * and how tall it is. No blow lands without it.
+ */
+export function middlesSee(
+  world: Pick<IWorldQuery, 'lineOfSight'>,
+  one: Point,
+  oneHeight: number,
+  other: Point,
+  otherHeight: number,
+): boolean {
+  from.x = one.x;
+  from.y = one.y + oneHeight / 2;
+  from.z = one.z;
+  to.x = other.x;
+  to.y = other.y + otherHeight / 2;
+  to.z = other.z;
+  return world.lineOfSight(from, to);
 }
 
 /** A height of exactly the blow height is within it, whatever the rounding. */
