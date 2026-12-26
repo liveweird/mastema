@@ -29,7 +29,15 @@ export type {
 } from './generated/look';
 export type { DummyPersonality, Personality, UtilityPersonality } from './generated/personality';
 export type { Piece, PieceBox } from './generated/piece';
-export type { Room, RoomBox, RoomLight, RoomPiece, Spawn } from './generated/room';
+export type {
+  Room,
+  RoomArea,
+  RoomBox,
+  RoomDoorway,
+  RoomLight,
+  RoomPiece,
+  Spawn,
+} from './generated/room';
 export type { SensesRules } from './generated/senses-rules';
 export type {
   Channel,

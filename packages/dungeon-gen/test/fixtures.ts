@@ -24,6 +24,7 @@ export const KIND: DungeonKind = {
   loopCells: 6,
   attempts: 64,
   hides: { x: 0.84, z: 1.05, lowWall: 1 },
+  doors: { into: [] },
 };
 
 type Side = TemplateSocket['side'];

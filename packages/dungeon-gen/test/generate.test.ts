@@ -1,6 +1,14 @@
 // What holds of every layout (decisions 38 to 40 of docs/milestones/m4.md), with templates of the
 // tests' own. The same over the real content is in tests/dungeons.test.ts.
-import type { DungeonKind, Room, RoomBox, Template, TemplateSocket } from '@mastema/contracts';
+import type {
+  DungeonKind,
+  Room,
+  RoomArea,
+  RoomBox,
+  RoomDoorway,
+  Template,
+  TemplateSocket,
+} from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -365,6 +373,122 @@ describe('the templates of a layout', () => {
           plan.templates[0]?.part === 'entrance' && reached(plan) === plan.templates.length,
       ),
     ).toEqual([]);
+  });
+});
+
+/** The area that each template of a plan has to have: its footprint, up to a storey over its top. */
+function areasExpected(templates: readonly Template[], plan: DungeonPlan): RoomArea[] {
+  return plan.templates.map((placed) => {
+    const { cells, rise, boxes } = found(templates, placed.template);
+    const corner = cornerOf(templates, plan, placed);
+    const low = Math.min(...boxes.map(({ centre, size }) => centre.y - size.y / 2));
+    const high = (rise + 1) * STOREY;
+    const size = { x: cells.x * CELL, y: high - low, z: cells.z * CELL };
+    return {
+      centre: {
+        x: corner.x + size.x / 2,
+        y: corner.y + (low + high) / 2,
+        z: corner.z + size.z / 2,
+      },
+      size,
+    };
+  });
+}
+
+/** The doorway that each join of a plan has to have: the plug of the socket that faces -x or -z. */
+function doorwaysExpected(templates: readonly Template[], plan: DungeonPlan): RoomDoorway[] {
+  return plan.joins.map(({ ends }) => {
+    const [a, b] = ends;
+    const facingBack = ends.filter(({ placed, socket }) =>
+      ['-x', '-z'].includes(doorOf(templates, at(plan.templates, placed), socket).side),
+    );
+    expect(facingBack).toHaveLength(1);
+    const { placed, socket } = at(facingBack, 0);
+    const template = at(plan.templates, placed);
+    const [box] = at<TemplateSocket>(found(templates, template.template).sockets, socket).plug
+      .boxes;
+    if (!box) throw new Error('a plug without a box');
+    const corner = cornerOf(templates, plan, template);
+    const { x, y, z } = box.centre;
+    return {
+      centre: { x: corner.x + x, y: corner.y + y, z: corner.z + z },
+      size: box.size,
+      between: [a.placed, b.placed],
+      door: 'none',
+    };
+  });
+}
+
+describe('the areas of a dungeon', () => {
+  it('gives an area for each template, in the order of the plan', () => {
+    expect(
+      failing(
+        ({ room, plan }) =>
+          JSON.stringify(room.areas) === JSON.stringify(areasExpected(TEMPLATES, plan)),
+      ),
+    ).toEqual([]);
+  });
+
+  it('reaches down to the lowest box of its template', () => {
+    const deep = TEMPLATES.map((each) =>
+      each === ENTRY
+        ? {
+            ...each,
+            boxes: each.boxes.map((box) => ({
+              ...box,
+              centre: { ...box.centre, y: -1 },
+              size: { ...box.size, y: 2 },
+            })),
+          }
+        : each,
+    );
+    const { room, plan } = generate(1, KIND, deep);
+
+    expect(room.areas).toEqual(areasExpected(deep, plan));
+    expect(at(room.areas, 0).centre.y - at(room.areas, 0).size.y / 2).toBe(
+      at(plan.templates, 0).storey * STOREY - 2,
+    );
+  });
+});
+
+describe('the doorways of a dungeon', () => {
+  const NAMED: DungeonKind = { ...KIND, doors: { into: ['side', 'exit'] } };
+
+  it('gives a doorway for each join: the plug of its \u2212x or \u2212z socket, between its two templates', () => {
+    for (const { room, plan } of DUNGEONS) {
+      expect(room.doorways).toEqual(doorwaysExpected(TEMPLATES, plan));
+    }
+  });
+
+  it('puts a door, shut, into the parts that the kind names, and none elsewhere', () => {
+    const seen = new Set<string>();
+    for (const seed of SEEDS) {
+      const { room, plan } = generate(seed, NAMED, TEMPLATES);
+      const wanted = room.doorways.map(({ between }) =>
+        between.some((placed) => ['side', 'exit'].includes(at(plan.templates, placed).part))
+          ? 'shut'
+          : 'none',
+      );
+      const doors = room.doorways.map(({ door }) => door);
+      for (const door of doors) seen.add(door);
+
+      expect(doors, `seed ${String(seed)}`).toEqual(wanted);
+    }
+    expect(seen).toEqual(new Set(['none', 'shut']));
+  });
+
+  it('draws no chance for its doors', () => {
+    const open = ({ doorways, ...room }: Room): unknown => ({
+      ...room,
+      doorways: doorways.map(({ centre, size, between }) => ({ centre, size, between })),
+    });
+    for (const seed of SEEDS.slice(0, 50)) {
+      const named = generate(seed, NAMED, TEMPLATES);
+      const { room, plan } = at(DUNGEONS, seed);
+
+      expect(named.plan).toEqual(plan);
+      expect(open(named.room)).toEqual(open(room));
+    }
   });
 });
 
@@ -832,10 +956,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 1 of the generator', () => {
+describe('version 2 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(1);
+    expect(GENERATOR_VERSION).toBe(2);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -852,12 +976,12 @@ describe('version 1 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      'f24b359a',
-      'fd84e4ea',
-      '4645d2be',
-      '43eed650',
-      'f5bbd6b7',
-      '3b9d87ff',
+      'aae03f36',
+      'ab55e236',
+      '7df69ad0',
+      '57425fef',
+      '02531834',
+      '1f307daf',
     ]);
   });
 });

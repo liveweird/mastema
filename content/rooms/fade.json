@@ -37,5 +37,7 @@
       "position": { "x": -4.9, "y": 0, "z": -1.2 },
       "facing": 90
     }
-  ]
+  ],
+  "areas": [],
+  "doorways": []
 }

@@ -212,5 +212,7 @@
       "carriedBy": null
     }
   ],
-  "spawns": []
+  "spawns": [],
+  "areas": [],
+  "doorways": []
 }

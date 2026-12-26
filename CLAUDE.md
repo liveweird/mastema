@@ -82,6 +82,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A room template (`content/templates/`) is never turned or mirrored: its walls on +x and +z are low. Its floor and outer walls reach 5 cm past its footprint, and what stands between them does not. `tests/templates.test.ts` holds this.
 - `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
 - `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
+- A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
+- In a dungeon a doorway is the plug of the join's −x or −z socket, so such a plug is one box and no piece. Which doorways have a door is `doors.into` of the kind: no chance is drawn.
 - The template's schema repeats the room's box, piece and light: change both.
 
 ## The game
@@ -149,7 +151,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Everything under `assets/` stays below 20 MB. Never raise that without asking.
 - The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
 - The walls on the +x and +z side of a room are ruins, or they hide it from the camera.
-- Light a brazier or a pyre well above its coals: what holds it shades the floor.
+- Light a brazier or a pyre well above its coals: what holds it shades the floor. On the piece `brazier` that is 1.3 m or higher.
 - A stair is treads of 0.125 m on 0.3 m, each solid to the foot and overlapping the next by 5 cm. The heights at which each room can be stood on are listed in `STOOD` of `apps/game/test/content-invariants.test.ts`.
 - After adding a model, restart `make dev`, or the game does not find it.
 - What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.

@@ -74,6 +74,15 @@ export interface DungeonKind {
      */
     lowWall: number;
   };
+  /**
+   * Which doorways of a dungeon have a door.
+   */
+  doors: {
+    /**
+     * The parts into whose doorways a door is put, shut at the start: a doorway has one where the part of either of its two templates is named here. No chance is drawn.
+     */
+    into: ('entrance' | 'main' | 'side' | 'exit' | 'passage' | 'stair' | 'loop')[];
+  };
 }
 /**
  * A whole number that a layout chooses, from the least to the most, both counted.

@@ -254,6 +254,9 @@ const REJECTED: [string, string[]][] = [
       '/lights/1/carriedBy: must be >= 0 {"comparison":">=","limit":0}',
       '/lights/1/carriedBy: must be null {"type":"null"}',
       '/lights/1/carriedBy: must match exactly one schema in oneOf {"passingSchemas":null}',
+      '/areas/0/size/x: must be >= 0.05 {"comparison":">=","limit":0.05}',
+      '/doorways/0/between/1: must be <= 63 {"comparison":"<=","limit":63}',
+      '/doorways/0/door: must be equal to one of the allowed values {"allowedValues":["none","open","shut"]}',
     ],
   ],
   [
@@ -349,6 +352,8 @@ const REJECTED: [string, string[]][] = [
       '/loops: must NOT have additional properties {"additionalProperty":"typical"}',
       '/loopCells: must be >= 1 {"comparison":">=","limit":1}',
       '/attempts: must be <= 128 {"comparison":"<=","limit":128}',
+      '/doors/into: must NOT have duplicate items (items ## 2 and 0 are identical) {"i":0,"j":2}',
+      '/doors/into/1: must be equal to one of the allowed values {"allowedValues":["entrance","main","side","exit","passage","stair","loop"]}',
     ],
   ],
   // As a personality, a material is one of several shapes, and each of them complains.

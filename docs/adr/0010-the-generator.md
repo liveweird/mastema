@@ -23,6 +23,7 @@ Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and temp
 - **No loop leads round the last main room before the exit,** where the brute will stand (the plan's `beforeExit`). Other rooms may be passed by: that is what a loop is for. The loops choose their ends so, and the check asks it again.
 - **Two sockets that face each other and are not joined both get their plug:** a wall of twice the thickness, which overlaps as two walls side by side do.
 - **A template is taken in the order of its id, a socket in the order of its place,** so the order of a list decides nothing.
+- **The room says what the ear and a door need** (version 2, [slice 15a](../milestones/m4-doors.md)). Each placed template is an area: its footprint, from the lowest bottom of its boxes to a storey over its highest floor. Each join is a doorway: the box of the plug of its socket towards −x or −z, which stands in a full wall. So such a plug is one box and no piece, and a content test holds it. A doorway has a door, shut, where the kind's `doors.into` names the part of either side. No chance is drawn, so a kind that names other parts gives the same layouts.
 
 ## Nothing higher hides what lies lower (decision L)
 
@@ -43,6 +44,7 @@ No cell of a template is placed within that reach of a lower one, on the side fr
 - The footprint is centred on the origin, the lowest floor lies at y = 0 and every coordinate is within the room schema's 100 m: a layout that would be wider than that is not made.
 - No stair goes up towards +x or +z, for no template is turned or mirrored.
 - The exit is reached only through the room before it, and nothing lies higher where the camera would have it hide what lies lower.
+- Every doorway is held by its walls and floor, is clear of every mark, and could have a door that every body can work from both sides (`apps/game/test/room-rules.ts`, asked of the seeds 0 to 999).
 - With the templates of the catacombs, none of the seeds 0 to 999 needs the fallback.
 
 `GENERATOR_VERSION` rises whenever the same input gives another dungeon. Two tests tell a change of the generator from a change of content:
@@ -74,7 +76,7 @@ Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
 
 ## When to look again
 
-- The handmade rooms (step 5): more templates may need more attempts, or a passage before a side room.
+- The handmade rooms (step 5): more templates may need more attempts, or a passage before a side room. A plug of several boxes or with a piece cannot be the box of a door: its socket then has to state that box.
 - Loops that pass too many rooms of the main path spoil the fights that fill them (slice 20).
 - The camera changes its angle or how far it looks ahead: `hides` changes with it.
 - Rooms over rooms, once the camera can cut (slice 19).

@@ -11,5 +11,6 @@
   "loopCells": 0,
   "attempts": 129,
   "hides": { "x": -1, "z": 11, "wall": 1 },
+  "doors": { "into": ["side", "cellar", "side"] },
   "seed": 1
 }

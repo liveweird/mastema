@@ -28,6 +28,18 @@ export interface Room {
    * Who starts in the room. A character's id in a run is its place in this list.
    */
   spawns: Spawn[];
+  /**
+   * What the ear takes for one room each: a sound goes straight within one, and from one to another through doorways. No two overlap. A room without doorways has none.
+   *
+   * @maxItems 64
+   */
+  areas: RoomArea[];
+  /**
+   * The gaps in its walls that join two of its areas. A door is known by the place of its doorway in this list.
+   *
+   * @maxItems 64
+   */
+  doorways: RoomDoorway[];
 }
 /**
  * A solid box.
@@ -198,4 +210,93 @@ export interface Spawn {
    * Where it looks, in degrees seen from above: 0 along +x, 90 along +z, 180 along −x, 270 along −z.
    */
   facing: number;
+}
+/**
+ * A room to the ear: a box that holds a part of the room.
+ */
+export interface RoomArea {
+  /**
+   * The middle of the box, in metres.
+   */
+  centre: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * The whole length of the box along each axis, in metres.
+   */
+  size: {
+    /**
+     * The whole length along x, in metres.
+     */
+    x: number;
+    /**
+     * The whole length along y, in metres.
+     */
+    y: number;
+    /**
+     * The whole length along z, in metres.
+     */
+    z: number;
+  };
+}
+/**
+ * A gap in a wall that joins two areas. Its box is not solid of itself: a door is that very box, there while it is shut and gone while it is open. It is thinner along x or along z, which is the way from one area to the other, and it overlaps the walls beside it and the floor under it by 5 cm or more.
+ */
+export interface RoomDoorway {
+  /**
+   * The middle of the box, in metres.
+   */
+  centre: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * The whole length of the box along each axis, in metres.
+   */
+  size: {
+    /**
+     * The whole length along x, in metres.
+     */
+    x: number;
+    /**
+     * The whole length along y, in metres.
+     */
+    y: number;
+    /**
+     * The whole length along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * The two areas that it joins, as their places in `areas` from 0.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  between: [number, number];
+  /**
+   * Whether it has a door, and how that stands at the start. With none it is a gap for good.
+   */
+  door: 'none' | 'open' | 'shut';
 }

@@ -4,7 +4,7 @@
   "description": "A place to fight in: what stands in it, what lights it and who starts where. y is up. Most floors are at height 0, and a body stands on any top that is under it.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "atmosphere", "boxes", "pieces", "lights", "spawns"],
+  "required": ["id", "atmosphere", "boxes", "pieces", "lights", "spawns", "areas", "doorways"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -43,9 +43,163 @@
       "items": {
         "$ref": "#/definitions/spawn"
       }
+    },
+    "areas": {
+      "description": "What the ear takes for one room each: a sound goes straight within one, and from one to another through doorways. No two overlap. A room without doorways has none.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/area"
+      }
+    },
+    "doorways": {
+      "description": "The gaps in its walls that join two of its areas. A door is known by the place of its doorway in this list.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/doorway"
+      }
     }
   },
   "definitions": {
+    "area": {
+      "title": "RoomArea",
+      "description": "A room to the ear: a box that holds a part of the room.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["centre", "size"],
+      "properties": {
+        "centre": {
+          "description": "The middle of the box, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "size": {
+          "description": "The whole length of the box along each axis, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "The whole length along x, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "y": {
+              "description": "The whole length along y, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "z": {
+              "description": "The whole length along z, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            }
+          }
+        }
+      }
+    },
+    "doorway": {
+      "title": "RoomDoorway",
+      "description": "A gap in a wall that joins two areas. Its box is not solid of itself: a door is that very box, there while it is shut and gone while it is open. It is thinner along x or along z, which is the way from one area to the other, and it overlaps the walls beside it and the floor under it by 5 cm or more.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["centre", "size", "between", "door"],
+      "properties": {
+        "centre": {
+          "description": "The middle of the box, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "size": {
+          "description": "The whole length of the box along each axis, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "The whole length along x, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "y": {
+              "description": "The whole length along y, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            },
+            "z": {
+              "description": "The whole length along z, in metres.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 200
+            }
+          }
+        },
+        "between": {
+          "description": "The two areas that it joins, as their places in `areas` from 0.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
+          }
+        },
+        "door": {
+          "description": "Whether it has a door, and how that stands at the start. With none it is a gap for good.",
+          "type": "string",
+          "enum": ["none", "open", "shut"]
+        }
+      }
+    },
     "box": {
       "title": "RoomBox",
       "description": "A solid box.",
