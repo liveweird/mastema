@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, createFight, type Duel, playerOf } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
 import { createRestart, END_DELAY, otherSeed, withSeed } from '../src/restart';
 import { boxesOf } from '../src/world/pieces';
 
@@ -18,11 +19,12 @@ function lost(seed = 7): Duel {
   return duel;
 }
 
-function newRestart(duel: Duel, next: number) {
+function newRestart(duel: Duel, next: number, inDungeon = false) {
   const shown: number[] = [];
   const reasons: (string | null)[] = [];
   const restart = createRestart({
     duel,
+    anyTime: inDungeon,
     newSeed: () => next,
     showSeed: (seed) => {
       shown.push(seed);
@@ -143,6 +145,38 @@ describe('a restart from the end screen', () => {
   });
 });
 
+// Nobody has to be beaten first: a run is given up where it stands (docs/milestones/m4-filling.md).
+describe('a restart in the middle of a dungeon', () => {
+  const dungeon = dungeonOf(1).room;
+  const running = (): Duel => {
+    const duel = createDuel({
+      room: dungeon,
+      seed: 1,
+      world: new FakeWorld(boxesOf(dungeon, PIECES)),
+    });
+    duel.tick();
+    return duel;
+  };
+
+  it('starts over with its enemies alive', () => {
+    const duel = running();
+    const { restart, shown } = newRestart(duel, 9, true);
+    const { characters } = duel.sim;
+
+    expect(characters.length).toBeGreaterThan(1);
+    expect(duel.ending).toBeNull();
+
+    expect(restart('same')).toBe(true);
+    expect([duel.sim.tick, duel.seed, shown]).toEqual([0, 1, []]);
+  });
+
+  it('waits for the end where it is not told that it is one', () => {
+    const { restart } = newRestart(running(), 9);
+
+    expect([restart('same'), restart('new')]).toEqual([false, false]);
+  });
+});
+
 describe('a new seed', () => {
   it('is what is drawn', () => {
     expect(otherSeed(7, () => 1234)).toBe(1234);
@@ -172,7 +206,7 @@ describe('a room where nobody stands against the player', () => {
   const alone = { ...room, spawns: room.spawns.slice(0, 1) };
 
   // No fight can end there, so there is no end screen to wait for.
-  it('starts over whenever it is asked, as a dungeon with no enemies yet', () => {
+  it('starts over whenever it is asked', () => {
     const duel = createDuel({
       room: alone,
       seed: 7,

@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { Room } from '@mastema/contracts';
+import { generate } from '@mastema/dungeon-gen';
 import { FakeWorld } from '@mastema/sim/testing';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { PIECES } from '../src/content';
+import { DUNGEONS, entry, PIECES, TEMPLATES } from '../src/content';
 import { createDuel, playerOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
@@ -38,13 +39,13 @@ describe('the dungeon of a seed', () => {
     expect(dungeonOf(1).room.atmosphere).toBe('catacomb');
   });
 
-  it('has the Warrior at the mark start, with a lit torch in his hand, and nobody else', () => {
+  it('has the Warrior first, at the mark start, with a lit torch in his hand', () => {
     const { room } = dungeonOf(1);
     const start = startOf(1);
 
-    expect(room.spawns).toEqual([
+    expect(room.spawns[0]).toEqual(
       expect.objectContaining({ character: 'warrior', control: 'player', position: start }),
-    ]);
+    );
     expect(room.lights[0]).toMatchObject({
       source: 'torch',
       lit: true,
@@ -53,6 +54,15 @@ describe('the dungeon of a seed', () => {
       position: { x: start.x, z: start.z },
     });
     expect(playerOf(room)).toBe(0);
+  });
+
+  it('has those of the generator after him, each moved by a brain', () => {
+    const { room } = dungeonOf(1);
+    const made = generate(1, entry(DUNGEONS, 'catacombs'), Object.values(TEMPLATES)).room;
+
+    expect(made.spawns.length).toBeGreaterThan(0);
+    expect(room.spawns.slice(1)).toEqual(made.spawns);
+    expect(room.spawns.slice(1).every(({ control }) => control === 'brain')).toBe(true);
   });
 
   it('is the same for the same seed and another for another', () => {

@@ -24,6 +24,7 @@ import {
   CROSSING,
   DEN,
   ENTRY,
+  FILLED,
   KIND,
   LONG,
   STAIR_X,
@@ -254,7 +255,7 @@ describe('generate', () => {
     }
   });
 
-  it('gives an ordinary room with nobody in it, and a plan that says how it was made', () => {
+  it('gives an ordinary room, empty where the kind puts nobody there, and a plan of it', () => {
     const { room, plan } = generate(12, KIND, TEMPLATES);
 
     expect(room).toMatchObject({ id: 'test-kind-12', atmosphere: 'plain', spawns: [] });
@@ -1026,32 +1027,32 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 3 of the generator', () => {
+describe('version 4 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(3);
+    expect(GENERATOR_VERSION).toBe(4);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
   // The lines above say where the templates stand. A digest holds all the rest: every box, piece,
-  // light and mark of the room, and every field of the plan.
+  // light, mark and spawn of the room, and every field of the plan.
   it('gives the same rooms and plans, to the last number', () => {
     const rich = TEMPLATES.map(detailed);
-    const seeds = [1, 2, 3].map((seed) => generate(seed, KIND, rich));
-    const later = generate(5, { ...KIND, loopCells: 1 }, rich);
+    const seeds = [1, 2, 3].map((seed) => generate(seed, FILLED, rich));
+    const later = generate(5, { ...FILLED, loopCells: 1 }, rich);
     // So many halls that cannot be left that attempts run out of rooms to put down.
-    const dead = generate(1, KIND, [...rich, ...blindHalls(150)]);
-    const row = generate(1, { ...KIND, attempts: 1, stairs: { least: 32, most: 32 } }, rich);
+    const dead = generate(1, FILLED, [...rich, ...blindHalls(150)]);
+    const row = generate(1, { ...FILLED, attempts: 1, stairs: { least: 32, most: 32 } }, rich);
 
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '7deea7ad',
-      '40406370',
-      '575e2003',
-      '5518b9e3',
-      '81cc4c7b',
-      'fb99a777',
+      '160ce68c',
+      'e62313d9',
+      '12c51fbe',
+      '7d2cb303',
+      'accddcff',
+      'c0354085',
     ]);
   });
 });

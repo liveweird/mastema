@@ -11,5 +11,9 @@
   "loopCells": 0,
   "attempts": 129,
   "doors": { "into": ["side", "cellar", "side"] },
+  "fights": {
+    "halls": [[{ "character": "", "personality": "cellar-rat", "facing": 90 }]],
+    "beforeExit": [{ "character": "cellar-rat" }]
+  },
   "seed": 1
 }

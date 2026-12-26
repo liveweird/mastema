@@ -1,6 +1,6 @@
 // A dungeon as the game plays it (`?dungeon=<seed>`): the room that the generator makes from the
-// seed, with the Warrior and his torch at its mark `start`. To all that takes a room it is one. No
-// engine here, so that tests run it in Node.
+// seed, with the Warrior and his torch at its mark `start`, before those whom its kind puts there.
+// To all that takes a room it is one. No engine here, so that tests run it in Node.
 import type { Room } from '@mastema/contracts';
 import { type Dungeon, generate } from '@mastema/dungeon-gen';
 
@@ -13,7 +13,11 @@ const HELD = 1.5;
 /** Which way he faces at the start, in degrees from +x to +z, until the player turns him. */
 const FACING = 180;
 
-/** The dungeon of a seed, with the player in its room, and its plan. */
+/**
+ * The dungeon of a seed, with the player in its room, and its plan. He is the first of its spawns, so
+ * that his torch is carried by 0. The places that the plan gives for the others are the generator's,
+ * one less than theirs here.
+ */
 export function dungeonOf(seed: number): Dungeon {
   const { room, plan } = generate(seed, entry(DUNGEONS, KIND), Object.values(TEMPLATES));
   const start = plan.marks.find(({ mark }) => mark === 'start')?.position;
@@ -27,6 +31,7 @@ export function dungeonOf(seed: number): Dungeon {
       position: start,
       facing: FACING,
     },
+    ...room.spawns,
   ];
   const torch: Room['lights'][number] = {
     source: 'torch',

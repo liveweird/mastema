@@ -47,6 +47,17 @@ export interface PlanMark {
   readonly position: Position;
 }
 
+/** Those who begin in one room together. */
+export interface PlanFight {
+  /** The room, as its place in `templates` of the plan. */
+  readonly placed: number;
+  /**
+   * Who begins there, as places in the `spawns` of the room that was made with this plan. Whoever
+   * puts more into that list, as the game puts the player before them, moves these places.
+   */
+  readonly spawns: readonly number[];
+}
+
 export interface DungeonPlan {
   /** `GENERATOR_VERSION` of the code that made it. */
   readonly version: number;
@@ -64,10 +75,12 @@ export interface DungeonPlan {
   readonly beforeExit: number;
   readonly joins: readonly Join[];
   readonly marks: readonly PlanMark[];
+  /** The rooms that begin with someone, in the order of `templates`. */
+  readonly fights: readonly PlanFight[];
 }
 
 export interface Dungeon {
-  /** With nobody in it: the game puts the player at the mark `start`. */
+  /** With those in it whom its kind puts there. The player is not: the game puts him at `start`. */
   readonly room: Room;
   readonly plan: DungeonPlan;
 }

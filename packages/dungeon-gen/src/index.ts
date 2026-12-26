@@ -6,6 +6,7 @@ export type {
   JoinEnd,
   Part,
   PlacedTemplate,
+  PlanFight,
   PlanMark,
   Position,
 } from './plan';

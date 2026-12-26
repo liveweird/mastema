@@ -1096,4 +1096,27 @@ describe('the kind of dungeon', () => {
     }
     expect(kind.stairs.least).toBeLessThan(kind.mainRooms.least);
   });
+
+  // A group stands on the posts of its room and then on its middle (`fill.ts`).
+  it.each(Object.values(DUNGEONS))(
+    '$id puts no group into a room that has fewer stands than it',
+    ({ fights }) => {
+      const stands = (role: 'hall' | 'side'): number =>
+        Math.min(
+          ...templates
+            .filter(({ roles }) => roles.includes(role))
+            .map(
+              ({ marks }) =>
+                marks.filter(({ mark }) => mark === 'post' || mark === 'middle').length,
+            ),
+        );
+
+      for (const group of [...fights.halls, fights.beforeExit]) {
+        expect(group.length, JSON.stringify(group)).toBeLessThanOrEqual(stands('hall'));
+      }
+      for (const group of fights.side) {
+        expect(group.length, JSON.stringify(group)).toBeLessThanOrEqual(stands('side'));
+      }
+    },
+  );
 });

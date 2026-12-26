@@ -20,6 +20,7 @@ import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { fightOut, withBot } from './difficulty/batch';
+import { withoutBrains } from './rooms';
 import { measuringDungeon } from './tiles';
 import { walkTo } from './walker';
 
@@ -194,12 +195,13 @@ it('prints where a tick goes in the duel room', async () => {
   }
 });
 
-// The Warrior alone, on his way from the entrance to the exit: no kind fights in a dungeon yet.
+// The Warrior on his way from the entrance to the exit, past those who stand there with no brain at
+// work.
 it('prints where a tick goes in dungeon 1', async () => {
   const { room, plan } = dungeonOf(1);
   const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
   if (!exit) throw new Error('A dungeon has an exit');
-  const setup = setupOf(room, 1);
+  const setup = setupOf(withoutBrains(room), 1);
   const world = await createWorld(setup.boxes);
   try {
     printCost('dungeon 1', setup, world, undefined, (sim) => {
