@@ -4,14 +4,22 @@
 import type { UtilityPersonality } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Box, type Command, createSim, type Sim, type SimRules, step } from '../../src';
+import {
+  type Box,
+  type Command,
+  createSim,
+  type Sim,
+  type SimCharacter,
+  type SimRules,
+  step,
+} from '../../src';
 import { createMind } from '../../src/brain/mind';
 import { clearance, dodgeWay, steer } from '../../src/brain/steer';
 import { carriesOff } from '../../src/brain/throw';
-import { createView } from '../../src/brain/view';
+import { createView, type View } from '../../src/brain/view';
 import { createCharacter } from '../../src/characters';
 import { createAwareness, senseHit } from '../../src/senses';
-import type { RunningSim } from '../../src/sim';
+import { bottomOf, type RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, GOBLIN_SKILLS, LUNGE, placed, RULES, STAB, WARRIOR } from '../combat/fixtures';
 import { slab, stair } from '../walks';
@@ -33,19 +41,29 @@ const island = (minX: number, maxX: number, minZ: number, maxZ: number): Box[] =
 /** A stair of 24 treads along +x from x = 0 to a gallery 3 m up, from x = 7.2 to 12.2. */
 const GALLERY = stair(24, 0.125, 0.3);
 
+/** What a goblin sees among these others in a world of these boxes. */
+const viewIn = (
+  boxes: readonly Box[],
+  self: SimCharacter,
+  others: readonly SimCharacter[],
+): View => {
+  const world = new FakeWorld(boxes);
+  const bottom = bottomOf(boxes);
+  return createView(self, others, GOBLINS, RULES, world, createAwareness, null, null, bottom);
+};
+
 /** One who stands at this place in a world of these boxes, with nobody about. */
 function standing(boxes: readonly Box[], x: number, y: number, z: number) {
   const character = createCharacter(placed({ stats: GOBLIN, x, z }), 0);
   character.position.y = y;
-  const view = createView(character, [], GOBLINS, RULES, new FakeWorld(boxes), createAwareness);
-  return { view, mind: createMind() };
+  return { view: viewIn(boxes, character, []), mind: createMind() };
 }
 
 /** The same, with its enemy where it is put, whom it sees. */
 function beside(boxes: readonly Box[], x: number, z: number, him: { x: number; z: number }) {
   const me = createCharacter(placed({ stats: GOBLIN, x, z }), 0);
   const foe = createCharacter(placed({ stats: WARRIOR, ...him }), 1);
-  const view = createView(me, [foe], GOBLINS, RULES, new FakeWorld(boxes), createAwareness);
+  const view = viewIn(boxes, me, [foe]);
   const [other] = view.others;
   if (!other) throw new Error('There is no enemy');
   other.known.seen = true;

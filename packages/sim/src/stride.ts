@@ -139,7 +139,7 @@ function meet(
  * that it falls to, or else `null`. It looks every centimetre: at the ends of the ticks alone, one
  * could pass over a pit that is a little wider than its body. Where there is ground within a step
  * under the middle, that ground lies under the disc of every place a radius on, so none of those is
- * looked at.
+ * looked at. Nor is any for a body within a step of the bottom, for nothing is lower than that.
  */
 function overTheEdge(
   { world, bottom }: Terrain,
@@ -147,6 +147,7 @@ function overTheEdge(
   dx: number,
   dz: number,
 ): number | null {
+  if (!moreThanStep(position.y, bottom)) return null;
   const length = Math.sqrt(dx * dx + dz * dz);
   const places = Math.ceil(length / CLEARANCE);
   // How many places lie within a radius of one of them.

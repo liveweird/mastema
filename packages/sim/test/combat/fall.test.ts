@@ -171,9 +171,10 @@ describe('at an edge', () => {
     ['the Warrior', WARRIOR],
     ['the orc warrior', ORC_WARRIOR],
   ])('a dodge of %s over a pit 1 m wide does not reach the other side', (_, stats) => {
-    const world = new FakeWorld(pit(1));
+    const boxes = pit(1);
+    const world = new FakeWorld(boxes);
     for (const x of starts) {
-      const sim = simOf(world, [at({ stats, x })]);
+      const sim = simOf(world, [at({ stats, x })], { boxes });
 
       over(sim, 90);
 
@@ -184,9 +185,10 @@ describe('at an edge', () => {
   });
 
   it('a leap over a pit 1 m wide does not reach the other side', () => {
-    const world = new FakeWorld(pit(1));
+    const boxes = pit(1);
+    const world = new FakeWorld(boxes);
     for (const x of starts) {
-      const sim = simOf(world, [at({ stats: GOBLIN, x: x + 0.4 })]);
+      const sim = simOf(world, [at({ stats: GOBLIN, x: x + 0.4 })], { boxes });
 
       run(sim, 120, use(0, LUNGE));
 
@@ -199,7 +201,7 @@ describe('at an edge', () => {
   // A body wider than a pit is never over nothing: it is carried across.
   it('a body wider than a pit goes over it', () => {
     const brute = { ...WARRIOR, radius: 0.55, height: 2.1 };
-    const sim = simOf(new FakeWorld(pit(1)), [at({ stats: brute, x: -1 })]);
+    const sim = simOf(new FakeWorld(pit(1)), [at({ stats: brute, x: -1 })], { boxes: pit(1) });
 
     const events = over(sim, 60);
 
@@ -735,10 +737,11 @@ describe('two bodies that a fall brought to overlap', () => {
 
   it('can both still walk in a pocket that has no room for two', () => {
     // The Warrior stands in one corner, and the goblin comes down in the other.
-    const sim = simOf(new FakeWorld(pocket), [
-      at({ x: 0.785, y: -2, z: 0.785 }),
-      at({ stats: GOBLIN, x: -1, z: 0.32 }),
-    ]);
+    const sim = simOf(
+      new FakeWorld(pocket),
+      [at({ x: 0.785, y: -2, z: 0.785 }), at({ stats: GOBLIN, x: -1, z: 0.32 })],
+      { boxes: pocket },
+    );
     step(sim, [move(1, 1, 0), dodge(1)]);
     run(sim, 100, move(1, 0, 0));
     expect(where(sim, 1).y).toBe(-2);

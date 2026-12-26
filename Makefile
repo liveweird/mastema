@@ -20,8 +20,12 @@ check: ## Run every check, in parallel but for the timing, in the container
 	$(RUN) npm run check
 
 .PHONY: check-no-browser
-check-no-browser: ## Run every check but the browser tests
+check-no-browser: ## Run every check but the browser tests and the thousand dungeons
 	$(RUN) npm run check-no-browser
+
+.PHONY: check-dungeons
+check-dungeons: ## Look for the ways through a thousand dungeons
+	$(RUN) npm run check:dungeons
 
 test: ## Run the unit tests
 	$(RUN) npm test

@@ -96,7 +96,10 @@ export interface SimRules {
 export type SimOptions = {
   readonly seed: number;
   readonly world: IWorldQuery;
-  /** What is solid in `world`, for the paths. Left out, brains only steer round what is just ahead. */
+  /**
+   * What is solid in `world`, for the paths and for `bottom`. Left out, brains only steer round what is
+   * just ahead, and nobody dodges or leaps to below 0: a world with a floor down there needs them.
+   */
   readonly boxes?: readonly Box[];
   readonly lights: readonly LightPlacement[];
   /** The rooms to the ear, and the gaps between them, in which the doors are. */
@@ -183,7 +186,7 @@ export interface RunningSim extends Sim {
 }
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
-function bottomOf(boxes: readonly Box[]): number {
+export function bottomOf(boxes: readonly Box[]): number {
   return boxes.reduce((lowest, { centre, size }) => Math.min(lowest, centre.y + size.y / 2), 0);
 }
 
