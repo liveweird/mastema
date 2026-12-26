@@ -57,7 +57,7 @@ Nobody commands a group. Each brain works out its own part, once a second (`keep
 
 **Lights.** One that puts out lights goes to the nearest that it did not expect and that its side did not bring, if no enemy is within 3 m of itself, of the light or of the straight way there. In a fight only one that holds back does so, or one that has lost sight of its foe. While it looks for somebody it does so first.
 
-**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; each ally that it sees or hears within 8 m makes it smaller. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. Between two that cancel out it goes across, as the place of the nearer says, and never as the order of the list does. It does not turn back on its way, or it would tremble in a pocket instead of finding that it gets no further. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
+**Fear.** One that came with others can lose its nerve. Its fear lies between 0 and 1 and is made of the health it has lost, its wounds, each ally that it saw fall within the last 10 s, and being alone; an ally that it sees or hears within 8 m can make it smaller, by `fear.ally`, which is 0 now. The numbers are `fear` and `flight` in `content/groups/rules.json`. When its fear passes its `courage` it takes flight: it shrieks and runs for 4 s, away from the foes that it knows of and most from the nearest. Between two that cancel out it goes across, as the place of the nearer says, and never as the order of the list does. It does not turn back on its way, or it would tremble in a pocket instead of finding that it gets no further. One that has no way out with a foe within 3 m does not flee but fights, and one that is cornered on its way, or gets no further, ends its flight. Then it holds back, whatever part it had, until its fear is no more than its courage. But once it has seen no ally strike for 6 s it goes back, for wounds do not heal and the fight would never end. It runs again only when its fear has grown by 0.1. One that came alone knows no fear, so a duel is as it was.
 
 ## Options
 
@@ -213,7 +213,7 @@ They are data, and fight by the same brain.
 
 Both roar to call their allies, and so never when they are alone.
 
-The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. About 2 of its blows in 10 find the bot recovering, and 2 more find him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 27, and the orc sees it 18 ticks late.
+The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to strike mostly while its foe recovers. When its Hew still recovered for 36 ticks, about 2 of its blows in 10 found the bot recovering, and 2 more found him staggered. Its Hew winds up for 36 ticks, a Cleave recovers for 27, and the orc sees it 18 ticks late.
 
 ## The bot
 
@@ -226,12 +226,12 @@ Its numbers describe a person of average skill who understands the game: he reac
 | Kind | Who | Time-out | The bot is to win | Can fail the run |
 |---|---|---|---|---|
 | `one-goblin` | The duel. | 90 s | 80 % to 90 %, with 3 % at most timed out | Yes. |
-| `two-goblins` | Two skirmishers. | 150 s | 40 % to 50 % | No, it is **watched**. |
-| `three-goblins` | Three skirmishers. | 150 s | 5 % to 15 % | No, it is watched. |
-| `orc-warrior` | One orc warrior, in the duel room. | 90 s | 55 % to 65 % | No, it is watched. |
-| `orc-brute` | One orc brute, in the duel room. | 90 s | 55 % to 65 % | No, it is watched. |
+| `two-goblins` | Two skirmishers. | 150 s | 40 % to 50 % | Yes. |
+| `three-goblins` | Three skirmishers. | 150 s | 5 % to 15 % | Yes. |
+| `orc-warrior` | One orc warrior, in the duel room. | 90 s | 55 % to 65 % | Yes. |
+| `orc-brute` | One orc brute, in the duel room. | 90 s | 55 % to 65 % | Yes. |
 
-The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers. The watched kinds stand outside their bands until slice 18 of M3 tunes them: against two goblins the bot wins some 15 %, and against three next to none.
+The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
 - `make check` runs 100 duels and 40 fights of each group kind and of each orc as a net for breakage.
@@ -246,6 +246,15 @@ The goblin and the costs of the skills were tuned together, with three aims in t
 - It chooses twice as often as the bot (`decideEvery`), so it uses openings.
 - **It stands its ground.** The user's first playtest said: "my character is sluggish, while goblins have a further range and keep dashing out of my range immediately". The bot had hidden that, for it times its blows to the tick. One who sees 0.25 s late and strikes at the edge of his reach hit only air with 48 % of his Cleaves. So the goblin now walks slower than the Warrior (2.8 against 3.3 m/s), seldom backs away or dodges, and a dodge costs it 40 energy and 0.3 s on its feet. Its Lunge carries 1.4 m and not 2. It answers with its guard and its parry instead. The same player now hits air with 13 %.
 - It would rather attack than circle, so that a player who waits behind his guard gets no rest.
+
+The groups and the orcs were tuned after it, with numbers that the bot's duel does not feel: it stayed as it was to the last fight. A person can whirl in a duel, though, and there Whirlwind reaches further too. It is no trick: a script that did nothing else won none of 300 duels. The bot alone misleads, so two scripted players were asked as well: one who sees 0.25 s late and goes at the nearest, and against the brute one who waits out of its reach and strikes only after a blow.
+
+- **Goblins take real turns.** One leaves the foe to an ally for 4 s after the ally's blow (`waitsTurn`), however many they are (`emboldened` is 0), and goes round behind him 3 times in 10 (`flanks`). So a fight against several is one duel after another, with a threat at the side. Before, the Lunge did more than half of all harm against two skirmishers, and the late player won 2 fights in 100; now he wins about 12.
+- **A shout is an opening.** It takes 0.4 s and leaves the goblin open for 0.8 s. It is the best moment to run in.
+- **Company does not make them bold** (`fear.ally` is 0): one that is badly hurt runs, though its friends are near. Being alone frightens nobody more than its courage, or an unhurt goblin would run.
+- **Whirlwind reaches 2.6 m,** as far as one that waits its turn comes in. At 2.1 m the bot found use for it in fewer than one fight in ten against two.
+- **The brute's Sweep reaches 2.5 m and not 2.8, and it has 185 health and not 160.** So one who steps back from a blow and then strikes once wins more often (73 % in a trial at 180 health, 51 % before), while the bot stays in its band.
+- **The Hew reaches as far as the Cleave** (2.2 m), and the orc warrior recovers from it sooner.
 
 `apps/game/test/difficulty-smoke.test.ts` holds the first of these for one who only Cleaves.
 

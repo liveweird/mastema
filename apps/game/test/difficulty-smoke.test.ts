@@ -84,8 +84,10 @@ describe('100 fights of the bot', () => {
 const fightsWith = ({ sides }: ReturnType<typeof reportOn>, skill: string): number =>
   sides.find(({ character }) => character === 'warrior')?.skills[skill]?.fights ?? 0;
 
-// How often the bot wins them is only watched, by `make difficulty`.
-describe.each([TWO_GOBLINS, THREE_GOBLINS])('60 fights of $name', (kind) => {
+describe.each([
+  { ...TWO_GOBLINS, most: 75, least: 15 },
+  { ...THREE_GOBLINS, most: 40, least: 0 },
+])('60 fights of $name', ({ most, least, ...kind }) => {
   it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
     const run = () => runKind(kind, { ofEach: OF_BOTH });
     const fights = await run();
@@ -93,6 +95,8 @@ describe.each([TWO_GOBLINS, THREE_GOBLINS])('60 fights of $name', (kind) => {
     const withFlight = fights.filter(({ deeds }) => deeds.some(({ fled }) => fled > 0));
 
     expect(report.fights).toBe(2 * OF_BOTH);
+    expect(report.rate).toBeGreaterThanOrEqual(least);
+    expect(report.rate).toBeLessThanOrEqual(most);
     expect(report.timedOut).toBeLessThanOrEqual(1);
     expect(fightsWith(report, 'bandage')).toBeGreaterThanOrEqual(5);
     // Goblins run, and no fight ends by time for it.
@@ -123,7 +127,7 @@ it.each([TWO_GOBLINS, THREE_GOBLINS])(
   },
 );
 
-// How often the bot wins them is only watched, by `make difficulty`. An orc alone has nobody to roar
+// An orc alone has nobody to roar
 // to, so its roar is `without`.
 describe.each([
   { kind: ORC_WARRIOR, used: ['orc-hew', 'orc-shield-punch'], without: ['orc-roar'] },
@@ -143,6 +147,8 @@ describe.each([
 
   it('end, but for 1 at most, and give the same report again, byte for byte', async () => {
     expect(report.fights).toBe(ORCS);
+    expect(report.rate).toBeGreaterThanOrEqual(30);
+    expect(report.rate).toBeLessThanOrEqual(90);
     expect(report.timedOut).toBeLessThanOrEqual(1);
     expect(JSON.stringify(await run())).toBe(JSON.stringify(report));
   });

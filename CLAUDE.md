@@ -15,7 +15,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 - `make e2e`: the browser tests, or some of them with `ARGS=e2e/duel.spec.ts`.
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make gallery`: draw every named shot into `reports/gallery/`. Look at the pictures after a change to the look.
-- `make difficulty`: the bot fights 2,000 fights of each kind in `apps/game/test/difficulty/kinds.ts`. It must win 80 % to 90 % of the duels; the other kinds are watched and cannot fail it. Run it before a pull request that changes `content/` or `packages/sim`, and put its lines in the text.
+- `make difficulty`: the bot fights 2,000 fights of each kind in `apps/game/test/difficulty/kinds.ts`. Each kind has a band there, 80 % to 90 % for the duel, and a rate outside its band fails. Run it before a pull request that changes `content/` or `packages/sim`, and put its lines in the text.
 - `make fights-update`: record `e2e/fights/` and the hashes of the measuring dungeon (`apps/game/test/kept/`) again, after raising `RULES_VERSION`. It refuses while the rules have changed and the version has not. It also refuses to give `duel-1` or `duel-2` other commands or another length: add `DUEL=changed` when that is meant. After a change of `content/` alone, the dungeon's hashes are recorded again without a new version.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.

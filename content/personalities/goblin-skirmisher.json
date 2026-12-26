@@ -27,7 +27,7 @@
   "courage": 0.4,
   "keepDistance": 2.8,
   "roams": false,
-  "waitsTurn": 0.9,
-  "emboldened": 0.3,
-  "flanks": 0.7
+  "waitsTurn": 4,
+  "emboldened": 0,
+  "flanks": 0.3
 }

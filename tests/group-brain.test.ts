@@ -41,17 +41,21 @@ describe('two real skirmishers', () => {
 });
 
 describe('a real archer', () => {
-  it('holds back while its comrade engages', () => {
+  it('holds back while its comrade engages, but for when that one is afraid', () => {
     const roles = new Map<number, number>();
     let ticks = 0;
+    let engaged = 0;
     for (let seed = 1; seed <= 5; seed += 1) {
       play('skirmisher-and-archer', seed, 12, (sim) => {
         const parts = [1, 2].map((id) => describeBrain(sim, id).decision);
         const [one, other] = parts;
         if (!one || !other || one.option === 'none' || other.option === 'none') return;
         ticks += 1;
+        if (one.role === 'engage') engaged += 1;
         for (const [place, part] of [one, other].entries()) {
-          if (part.role === 'hold') roles.set(place, (roles.get(place) ?? 0) + 1);
+          if (part.role === 'hold' && part.roleWhy !== 'it is afraid') {
+            roles.set(place, (roles.get(place) ?? 0) + 1);
+          }
         }
       });
     }
@@ -60,5 +64,6 @@ describe('a real archer', () => {
     expect(ticks).toBeGreaterThan(0);
     expect((roles.get(1) ?? 0) / ticks).toBeGreaterThan(0.7);
     expect((roles.get(0) ?? 0) / ticks).toBeLessThan(0.3);
+    expect(engaged / ticks).toBeGreaterThan(0.5);
   });
 });

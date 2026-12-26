@@ -3,13 +3,13 @@
   "name": "Hew",
   "aim": {
     "kind": "cone",
-    "reach": 2.3,
+    "reach": 2.2,
     "arc": 80
   },
   "timing": "instant",
   "windup": 0.6,
   "active": 0.1,
-  "recovery": 0.6,
+  "recovery": 0.53,
   "energy": 22,
   "damage": 28,
   "guardCost": 30,

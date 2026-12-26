@@ -33,7 +33,7 @@ Whirlwind and the bandage go on working after their windup. Such a skill **works
 - Too little energy for the next time breaks it, before it works.
 - One who breaks it off himself goes through the recovery of the skill. Then the guard that he still holds comes up. A dodge waits for 12 ticks, as always: so it comes after a bandage, whose recovery is that short, and not after Whirlwind, whose recovery is 36.
 
-**Whirlwind** strikes everyone within 2.1 m, all round, 4 times, 0.4 s apart: each time each of them once. Each time is a blow of its own, to block, parry or dodge.
+**Whirlwind** strikes everyone within 2.6 m, all round, 4 times, 0.4 s apart: each time each of them once. Each time is a blow of its own, to block, parry or dodge.
 
 **The bandage** works once, after 2.5 s, and then takes away every effect that says that a bandage treats it. It gives back no health. It is spent when it works, so one that is broken off is kept, and so is one whose bleeding has stopped by itself meanwhile. The Warrior carries 3.
 

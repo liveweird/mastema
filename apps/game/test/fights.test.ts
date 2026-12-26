@@ -217,13 +217,13 @@ describe('the table of the measure', () => {
     readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
   ) as { scripts: Record<string, string> };
 
-  it('can fail the run only by the duel', () => {
-    expect(KINDS.map(({ name, gated }) => [name, gated])).toEqual([
-      ['one-goblin', true],
-      ['two-goblins', false],
-      ['three-goblins', false],
-      ['orc-warrior', false],
-      ['orc-brute', false],
+  it('holds every kind to the band that the user gave it', () => {
+    expect(KINDS.map(({ name, band, gated }) => [name, band.from, band.to, gated])).toEqual([
+      ['one-goblin', 80, 90, true],
+      ['two-goblins', 40, 50, true],
+      ['three-goblins', 5, 15, true],
+      ['orc-warrior', 55, 65, true],
+      ['orc-brute', 55, 65, true],
     ]);
   });
 
