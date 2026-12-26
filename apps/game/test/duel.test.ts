@@ -1,4 +1,12 @@
-import { type Command, hashSim, replay, type SimEvent, step } from '@mastema/sim';
+import {
+  type Command,
+  doorOf,
+  hashSim,
+  lightLevelAt,
+  replay,
+  type SimEvent,
+  step,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -10,6 +18,7 @@ import {
   type Duel,
   playerOf,
   type Pose,
+  setupOf,
 } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 
@@ -435,5 +444,34 @@ describe('the recording of a duel', () => {
     expect(file.setup.seed).toBe(8);
     expect(file.ticks).toBe(30);
     expect(replay(file, world).differsAt).toBeNull();
+  });
+});
+
+describe('the setup of a room', () => {
+  it('carries the areas and doorways of one with doorways, and has neither key without', () => {
+    const doors = entry(ROOMS, 'doors');
+
+    const setup = setupOf(doors, 1);
+    expect(setup.areas).toEqual(doors.areas);
+    expect(setup.doorways).toEqual(doors.doorways);
+    expect(doors.doorways.length).toBeGreaterThan(0);
+
+    const without = Object.keys(setupOf(room, 1));
+    expect(without).toEqual(['seed', 'boxes', 'lights', 'rules', 'characters']);
+  });
+
+  it('shuts the door of the room doors from the start, to the light of its torch too', () => {
+    const doors = entry(ROOMS, 'doors');
+    const sim = createFight(doors, 1, new FakeWorld(boxesOf(doors, PIECES)));
+    /** On the floor behind the first gap, as seen from the torch in his hand. */
+    const behind = { x: -0.6, y: 0, z: -3 };
+    const beside = { x: 1.4, y: 0, z: -1.5 };
+
+    expect(doorOf(sim, 0)).toEqual({ shut: true, since: -1000 });
+    expect(doorOf(sim, 1)).toBeNull();
+    expect(lightLevelAt(sim, beside)).toBeGreaterThan(0.3);
+    const torch = sim.lights[0]?.position;
+    if (!torch) throw new Error('The room has no torch');
+    expect(sim.world.lineOfSight(torch, behind)).toBe(false);
   });
 });

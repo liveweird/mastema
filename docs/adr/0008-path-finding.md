@@ -70,6 +70,10 @@ Added 2026-12-26. Every route is the route it was, to the last bit: the paths of
 - **Building did not get faster.** The grids were filled box by box already. Most of a build in these places is the search for pockets, which sweeps from the cells of every part but the largest: 39 of 47 ms in the twelve, which are closed rooms. With four radii the twelve build in 80 ms and the 45 in 330 ms.
 - **Memory.** A grid holds 132 bytes a cell, 96 of them the heap of the search, and 5 more for each radius. That is 10 MB in the twelve with two radii, and about 40 MB for 120 × 140 m.
 
+## Doors
+
+The grids are built with every door open and never change, so a route goes through every doorway ([ADR 0011](0011-doors.md)).
+
 ## When to look at Recast again
 
 - Stairs, galleries or pits (M4): one grid has one floor.

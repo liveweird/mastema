@@ -499,6 +499,16 @@ did. `make fights-update` must have nothing to do.
   `make difficulty`: one goblin 1,611 of 2,000. In `?room=doors` the Warrior cannot pass the first
   gap, and his torch does not light the floor behind it (`__mastema.lightLevelAt`).
 - **Not here:** nobody can open a door yet. Nothing is drawn.
+- **As built (2026-12-26):**
+  - As planned, with what follows. `RULES_VERSION` did not move and `make fights-update` had nothing to do.
+  - **"To the last bit" has one exception.** A body that starts inside a wall and a door at once gets the way out of the wall, though the door may be deeper: `base` does not say how deep it is in a wall. No run can hold such a body, for none is ever inside a shut door or a wall.
+  - **"The wall on a tie" needed one rule more.** A body that starts inside a door and no wall, and touches a wall that it pushes against, gets fraction 0 from both. The door's way out counts then, as in a world of both. `withDoors` asks a sweep of no length of each to tell.
+  - `createSweep`, `createRay` and `createGround` have two signatures each: a list without gaps may leave the near grid out, a list with gaps may not.
+  - `flipDoor(doors, door, tick)` is the one function that changes a door. It refuses a doorway without one. `createDoors` copies the doorways.
+  - `doorOf(sim, door, out)` gives `shut` as a boolean.
+  - `a run without doorways hashes as it did` pins the hash of a run without characters or lights to what it was before this slice, so that it need not move when a character's record does.
+  - The second goblin of each door room of the cost check starts on the Warrior's side, at (4.5, 0, 2), where it sees him and fights.
+  - **Cost:** the twelve catacombs 223 µs a tick before and 198 to 204 µs after, twelve door rooms 137 to 146 µs. Doors alone, hung overhead in the twelve catacombs: 204 to 208 µs with none, 217 to 218 with 4, 211 to 212 with 32 ([ADR 0011](../adr/0011-doors.md#measurements)).
 
 ### 15c. Working a door (after 15b; about 3 h; the next version)
 

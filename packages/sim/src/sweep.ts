@@ -179,9 +179,12 @@ export function isBeside({ centre, size }: Box, from: Point, to: Point, radius: 
  * which has to be the grid of the same boxes. It finds them in no order, so of two that stop a move
  * alike, the one that comes first in `boxes` counts.
  */
+export function createSweep(boxes: readonly Box[], near?: Near): IWorldQuery['sweep'];
+/** A list with gaps, which count for nothing, comes with the grid of all boxes that may fill it. */
+export function createSweep(boxes: readonly (Box | undefined)[], near: Near): IWorldQuery['sweep'];
 export function createSweep(
-  boxes: readonly Box[],
-  near: Near = createNear(boxes),
+  boxes: readonly (Box | undefined)[],
+  near: Near = createNear(boxes as readonly Box[]),
 ): IWorldQuery['sweep'] {
   /** Scratch space, so that a sweep makes no hit of its own. */
   const found: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };

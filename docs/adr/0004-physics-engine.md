@@ -51,7 +51,7 @@ A sweep now costs by how much stands near it, not by how large the place is: abo
 
 Added 2026-12-25. An arrow is stopped by `ray` (`packages/sim/src/ray.ts`), for the reasons of the sweep: a hit has to come out the same on every machine, and in the tests as in the game. `FakeWorld` answers `lineOfSight` with it as well. In the game Jolt still answers that, so a line may be free for the eye and not for an arrow, or the other way round, within the 1 mm above.
 
-Jolt keeps line of sight, and later loose and breakable things.
+Jolt keeps line of sight, and later loose and breakable things. It holds no door: those are the package's own arithmetic over either world ([ADR 0011](0011-doors.md)).
 
 ## Measurements
 

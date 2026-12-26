@@ -177,7 +177,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Lattice** | The cells of 4 m and the storeys of 3 m that templates stand on, as its kind of dungeon states them. A template covers a rectangle of cells, its footprint. |
 | **Storey** | One height of the lattice. A stair climbs one. |
 | **Doorway** | A gap in a wall that a room states: its box and the two areas that it joins. In a dungeon, the middle 2 m of a cell's side where two templates are joined. |
-| **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
+| **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. It is open or shut and nothing between. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
+| **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
 | **Handle** | The point where a hand works a door: the middle of the door, on the worker's side, at the height of its eyes. |
 | **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |

@@ -5,6 +5,8 @@ import type {
   Effect,
   GroupRules,
   LightSource,
+  RoomArea,
+  RoomDoorway,
   SensesRules,
 } from '@mastema/contracts';
 
@@ -27,6 +29,7 @@ import {
   stepOutcome,
 } from './combat';
 import { applyCommand, type Command } from './commands';
+import { createDoors, type Doors, withDoors } from './doors';
 import { type Active, createEffects, stepEffects } from './effects';
 import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
@@ -40,6 +43,7 @@ import {
   type SimLight,
 } from './light';
 import { hasRoom, stepMovement } from './movement';
+import { createNear } from './near';
 import { createPaths } from './paths';
 import { type Arrow, type ArrowHit, createArrows, stepArrows } from './projectiles';
 import { createRng, type Rng, SEED_RANGE } from './rng';
@@ -88,6 +92,9 @@ export type SimOptions = {
   /** What is solid in `world`, for the paths. Left out, brains only steer round what is just ahead. */
   readonly boxes?: readonly Box[];
   readonly lights: readonly LightPlacement[];
+  /** The rooms to the ear, and the gaps between them, in which the doors are. */
+  readonly areas?: readonly RoomArea[];
+  readonly doorways?: readonly RoomDoorway[];
 } & (
   | { readonly characters?: never; readonly rules?: SimRules }
   | { readonly characters: readonly CharacterSpawn[]; readonly rules: SimRules }
@@ -164,6 +171,8 @@ export interface RunningSim extends Sim {
   readonly views: readonly (View | null)[];
   /** The ways through the world. Worked out from the setup, so the hash leaves it out too. */
   readonly paths: PathQuery | null;
+  /** The doors, or `null` in a run without a doorway, which hashes nothing of them. */
+  readonly doors: Doors | null;
 }
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -179,13 +188,17 @@ function bottomOf(boxes: readonly Box[]): number {
  * that there is not, and for arrows in the quiver of one who cannot shoot.
  */
 export function createSim(options: SimOptions): Sim {
-  const { seed, world, boxes } = options;
+  const { seed, world: given, boxes } = options;
   const rules = options.rules && copyOf(options.rules);
   const characters = (options.characters ?? []).map(createCharacter);
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(seed);
   const bodies = characters.map(({ stats }) => stats);
-  const paths = boxes ? createPaths(world, boxes, bodies, firesOf(options.lights)) : null;
+  // A way goes through every doorway, so the paths get the world without its doors.
+  const paths = boxes ? createPaths(given, boxes, bodies, firesOf(options.lights)) : null;
+  // Without a doorway the world is the very one that was given.
+  const doors = createDoors(options.doorways);
+  const world = doors ? withDoors(given, createNear(doors.doorways), doors.live) : given;
   const lights = options.lights.map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
     if (carriedBy !== null && source.shape.kind === 'cone') {
@@ -227,6 +240,7 @@ export function createSim(options: SimOptions): Sim {
     chance: createRng(seed + CHANCE_ROOT),
     views: createViews(characters, world, rules, paths),
     paths,
+    doors,
   };
   for (const character of sim.characters) {
     for (const { gives, ammunition } of character.skills) {

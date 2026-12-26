@@ -35,9 +35,12 @@ export function entersAt(from: Point, to: Point, { centre, size }: Box): number 
  * which has to be the grid of the same boxes. A line enters no box whose footprint keeps out of the
  * rectangle about it, so the rectangle needs no margin.
  */
+export function createRay(boxes: readonly Box[], near?: Near): IWorldQuery['ray'];
+/** A list with gaps, as for `createSweep`. */
+export function createRay(boxes: readonly (Box | undefined)[], near: Near): IWorldQuery['ray'];
 export function createRay(
-  boxes: readonly Box[],
-  near: Near = createNear(boxes),
+  boxes: readonly (Box | undefined)[],
+  near: Near = createNear(boxes as readonly Box[]),
 ): IWorldQuery['ray'] {
   return (from: Point, to: Point): number => {
     const count = near.find(from, to, 0);

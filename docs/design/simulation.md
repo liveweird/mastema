@@ -4,12 +4,12 @@ The rules of the game are in `packages/sim`. It knows nothing of the screen. The
 
 ## Building and stepping
 
-`createSim({ seed, world, boxes, lights, rules, characters })` builds a run. `step(sim, commands)` moves it on by one tick. Only `step` changes it, and it changes it in place.
+`createSim({ seed, world, boxes, lights, rules, characters, areas, doorways })` builds a run. `step(sim, commands)` moves it on by one tick. Only `step` changes it, and it changes it in place.
 
 | Part of a `Sim` | What it holds |
 |---|---|
 | `tick` | Whole ticks since the start. |
-| `world` | The world query it was built with. |
+| `world` | The world query it was built with, with its [doors](#doors) hung in it where there are any. |
 | `lights` | The lights, in the order given. See [light](light.md). |
 | `characters` | The characters, in the order given. A character's id is its place. |
 | `events` | What happened in the last tick. |
@@ -21,6 +21,16 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 `rules` are what is the same for every character: the numbers of `content/combat`, `content/senses` and `content/groups`, and the effects and ammunition of `content/` by id. A simulation with characters needs them, and `createSim` refuses a skill that gives an effect or looses an ammunition which they do not hold. Of the groups a rule reads only how long a brain keeps to its enemy, and how far from the line of its shot an ally must be.
 
 `boxes` are what is solid in `world`. From them `createSim` builds the path grids, one for each radius among the characters, by which brains find their way round walls ([the brain](ai.md#ways-round-walls)). Without boxes they only steer. The grids come from the setup alone, so they are no state of the run.
+
+## Doors
+
+`areas` and `doorways` are those of a room, and may be left out. A door is the box of its doorway, there while it is shut ([ADR 0011](../adr/0011-doors.md)). One that content calls `shut` is shut at tick 0.
+
+- **With a doorway,** `sim.world` is the world that was given with the shut doors in it (`doors.ts`). So a shut door stops a walk, a dodge, an arrow, a line of sight and light, and its top is ground. Everything asks `sim.world`, the brains too, so to them a shut door is a wall. The game never asks the world that it made.
+- **Without one,** `sim.world` is the very world that was given, and the run hashes nothing of doors.
+- **The paths** get the world as given: a route goes through every doorway.
+- **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start. One function changes it (`flipDoor`). `doorOf` reads it.
+- **Not yet.** Nothing opens or shuts a door during a run ([M4, step 5](../milestones/m4-doors.md), slice 15c).
 
 ## The order within a tick
 
@@ -113,7 +123,7 @@ The same build, setup and commands give the same run, tick for tick.
 
 - **Chance.** The seed gives each light a generator of its own. A second root, half the generator's cycle away, gives each character one. So a new character never changes a flame. The rules have a generator of their own, `sim.chance`, a quarter of the cycle away from both, so that no flame and no brain changes what a rule draws. The scatter of a bow and what becomes of an arrow draw from it.
 - **Arithmetic only.** Code in `packages/*/src` adds, subtracts, multiplies, divides and takes `Math.sqrt`. The other functions of `Math`, and `**`, may give different last bits in different engines. Lint refuses them. `angles.ts` gives sines and cosines.
-- **The hash.** `hashSim` turns the state into one number of 32 bits: the tick, the lights, the characters, what combat, senses and brains keep, the effects, the arrows and the generator for rules. It reads every key, so new state is counted without being named. It throws on what it cannot read, such as a `Map`. The world, the paths, the rules and the events are left out. It does not tell -0 from 0, for a command written to a file loses the sign.
+- **The hash.** `hashSim` turns the state into one number of 32 bits: the tick, the lights, the characters, what combat, senses and brains keep, the effects, the arrows and the generator for rules, and the doors in a run that has doorways. It reads every key, so new state is counted without being named. It throws on what it cannot read, such as a `Map`. The world, the paths, the rules and the events are left out. It does not tell -0 from 0, for a command written to a file loses the sign.
 - **The rules version.** `RULES_VERSION` goes up with every change that makes the same setup and commands run differently. A recording of another version is not replayed. Changing `content/` does not raise it: a recording holds its own numbers.
 - **A recording** (`replay.ts`) is plain data: the version of its own format (`RECORDING_FORMAT`), the version of the rules, the id of the room for whoever reads it, all that the fight was made from, its length, the commands of each tick that had any, and a checkpoint each second and at the end: a tick and its hash. The boxes stand for the world, so whoever replays it builds the world from them. `replay` runs it again and names the first checkpoint that comes out otherwise. Before that, `checkRecording` refuses a file of another format or of other rules, one longer than an hour, and one whose ticks are out of order or whose last checkpoint is not on its last tick. Without this a broken file would pass for a perfect one.
 - **The kept fights** are in `e2e/fights/`: two or three duels, of the bot (see [ai](ai.md)) and of a scripted player who does what the bot never does, with their commands written down as a player's. They are the shortest that together show everything: each side wins once, both use every verb and every skill but the two for a crowd, a guard breaks, someone is hit from behind and someone searches. Tests replay them in Node and in the browser. When one no longer reaches its checkpoints, the rules have changed: raise `RULES_VERSION` and run `make fights-update`, which refuses while the version is still the old one. It cannot run a fight of another format, so never change the format and the rules in one step.
