@@ -7,12 +7,14 @@ import { describe, expect, it } from 'vitest';
 import type {
   Ammunition,
   Character,
+  DungeonKind,
   Fight,
   LightSource,
   Look,
   Room,
   RoomLight,
   Skill,
+  Template,
 } from '../src';
 
 const content = resolve(import.meta.dirname, '../../content');
@@ -25,6 +27,7 @@ function lightProblems(
   light: RoomLight,
   spawns: number,
   source: LightSource | undefined,
+  holder: 'room' | 'template' = 'room',
 ): string[] {
   const { mount, towards, carriedBy, position } = light;
   const problems: string[] = [];
@@ -32,7 +35,7 @@ function lightProblems(
     problems.push('is carried exactly when its mount is the hand');
   }
   if (carriedBy !== null && carriedBy >= spawns) {
-    problems.push(`is carried by spawn ${String(carriedBy)}, which the room does not have`);
+    problems.push(`is carried by spawn ${String(carriedBy)}, which the ${holder} does not have`);
   }
   // A source that is not there is told of by its name.
   if (!source) return problems;
@@ -50,6 +53,27 @@ function lightProblems(
     problems.push('points at itself');
   }
   return problems;
+}
+
+/**
+ * The names that a template holds, and its lights: nobody stands in a template to carry one, and a
+ * plug is built as the rest of it is.
+ */
+function templateProblems(
+  { sockets, pieces, lights }: Template,
+  sources: Record<string, LightSource>,
+  known: (folder: string, id: string) => void,
+): string[] {
+  for (const { piece } of [...pieces, ...sockets.flatMap(({ plug }) => plug.pieces)]) {
+    known('pieces', piece);
+  }
+  return lights.flatMap((light, index) => {
+    known('light-sources', light.source);
+    const found = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
+    return lightProblems(light, 0, found, 'template').map(
+      (problem) => `light ${String(index)} ${problem}`,
+    );
+  });
 }
 
 /** Where the looks and the characters do not go together: each has the other, with all its skills. */
@@ -126,6 +150,16 @@ function referenceProblems(files: Content): string[] {
     if (shape.kind === 'cone' && !(shape.inner < shape.outer)) {
       problems.push(`light-sources/${name}.json: its inner angle is not under its outer`);
     }
+  }
+  for (const [name, value] of Object.entries(files['templates'] ?? {})) {
+    const file = `templates/${name}.json`;
+    const found = templateProblems(value as Template, sources, (folder, id) => {
+      known(folder, id, file);
+    });
+    problems.push(...found.map((problem) => `${file}: ${problem}`));
+  }
+  for (const [name, value] of Object.entries(files['dungeons'] ?? {})) {
+    known('atmospheres', (value as DungeonKind).atmosphere, `dungeons/${name}.json`);
   }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
     const { atmosphere, pieces, lights, spawns } = value as Room;
@@ -214,6 +248,29 @@ describe('the names in content', () => {
       "fights/brawl.json: names 'cat', which characters/ does not have",
       "fights/brawl.json: names 'shy', which personalities/ does not have",
       "light-sources/pit.json: names 'singed', which effects/ does not have",
+    ]);
+  });
+
+  it('would be caught standing for nothing in a template or a kind of dungeon', () => {
+    const held = { source: 'candle', mount: 'hand', towards: null, carriedBy: 0 };
+    const broken: Content = {
+      templates: {
+        nook: {
+          id: 'nook',
+          sockets: [{ plug: { boxes: [], pieces: [{ piece: 'hatch' }] } }],
+          pieces: [{ piece: 'arch' }],
+          lights: [held],
+        },
+      },
+      dungeons: { mine: { id: 'mine', atmosphere: 'fair' } },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      "templates/nook.json: names 'arch', which pieces/ does not have",
+      "templates/nook.json: names 'hatch', which pieces/ does not have",
+      "templates/nook.json: names 'candle', which light-sources/ does not have",
+      'templates/nook.json: light 0 is carried by spawn 0, which the template does not have',
+      "dungeons/mine.json: names 'fair', which atmospheres/ does not have",
     ]);
   });
 

@@ -314,6 +314,39 @@ const REJECTED: [string, string[]][] = [
       '/boxes/0/size/z: must be >= 0.05 {"comparison":">=","limit":0.05}',
     ],
   ],
+  [
+    'templates',
+    [
+      ': must NOT have additional properties {"additionalProperty":"weight"}',
+      '/kind: must be equal to one of the allowed values {"allowedValues":["room","passage","stair"]}',
+      '/roles: must NOT have duplicate items (items ## 1 and 0 are identical) {"i":0,"j":1}',
+      '/cells/x: must be >= 1 {"comparison":">=","limit":1}',
+      '/rise: must be <= 1 {"comparison":"<=","limit":1}',
+      '/rise: must be equal to one of the allowed values {"allowedValues":[0,1]}',
+      '/sockets/0/side: must be equal to one of the allowed values {"allowedValues":["+x","-x","+z","-z"]}',
+      '/sockets/0/cell: must be >= 0 {"comparison":">=","limit":0}',
+      `/sockets/0: must have required property 'plug' {"missingProperty":"plug"}`,
+      '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall","none"]}',
+      '/boxes/0/size/y: must be >= 0.05 {"comparison":">=","limit":0.05}',
+      '/marks/0/mark: must be equal to one of the allowed values {"allowedValues":["start","exit","treasure","post","middle"]}',
+      '/marks/0/position/x: must be <= 100 {"comparison":"<=","limit":100}',
+    ],
+  ],
+  [
+    'dungeons',
+    [
+      ': must NOT have additional properties {"additionalProperty":"seed"}',
+      `: must have required property 'attempts' {"missingProperty":"attempts"}`,
+      '/atmosphere: must NOT have fewer than 1 characters {"limit":1}',
+      '/cell: must be >= 2 {"comparison":">=","limit":2}',
+      '/storeys: must be integer {"type":"integer"}',
+      '/mainRooms/least: must be >= 2 {"comparison":">=","limit":2}',
+      `/sideRooms: must have required property 'most' {"missingProperty":"most"}`,
+      '/stairs/most: must be <= 32 {"comparison":"<=","limit":32}',
+      '/loops: must NOT have additional properties {"additionalProperty":"typical"}',
+      '/loopCells: must be >= 1 {"comparison":">=","limit":1}',
+    ],
+  ],
   // As a personality, a material is one of several shapes, and each of them complains.
   [
     'materials',
@@ -357,6 +390,17 @@ describe('content', () => {
     expect(REJECTED.map(([folder]) => folder).sort()).toEqual(Object.keys(SCHEMA_OF).sort());
   });
 
+  // A fixture can show a list that is empty or what is wrong in its entries, not both.
+  it('is rejected for a template without a socket', async () => {
+    const side = await readFile(join(content, 'templates/plain-side.json'), 'utf8');
+    const shut = JSON.stringify({ ...(JSON.parse(side) as object), sockets: [] });
+    const root = await contentWith({ 'templates/bad.json': shut });
+
+    expect(await contentProblems(root)).toEqual([
+      'templates/bad.json/sockets: must NOT have fewer than 1 items {"limit":1}',
+    ]);
+  });
+
   it('cannot have a folder or a file that no schema covers', async () => {
     const root = await contentWith({ 'monsters/rat.json': '{}', 'loose.json': '{}' });
 
@@ -397,6 +441,17 @@ describe('the schemas', () => {
       (schemas.get(name) as { definitions: { spawn: unknown } }).definitions.spawn;
 
     expect(spawnOf('fight')).toEqual(spawnOf('room'));
+  });
+
+  // For the same reason, a template repeats what a room is built from.
+  it('state a box, a piece and a light the same way in a room and in a template', () => {
+    const builtFrom = (name: string) => {
+      const { definitions } = schemas.get(name) as { definitions: Record<string, unknown> };
+      return ['box', 'piece', 'light', 'towards'].map((key) => definitions[key]);
+    };
+
+    expect(builtFrom('template')).toEqual(builtFrom('room'));
+    expect(builtFrom('template')).not.toContain(undefined);
   });
 
   it('would be caught leaving something open', () => {

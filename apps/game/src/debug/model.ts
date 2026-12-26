@@ -32,6 +32,7 @@ const WHEN: Readonly<Record<ContentKind, When>> = {
   cameras: 'now',
   characters: 'restart',
   combat: 'restart',
+  dungeons: 'reload',
   effects: 'restart',
   feel: 'now',
   fights: 'reload',
@@ -44,6 +45,7 @@ const WHEN: Readonly<Record<ContentKind, When>> = {
   rooms: 'reload',
   senses: 'restart',
   skills: 'restart',
+  templates: 'reload',
 };
 
 export interface NumberField {

@@ -10,6 +10,7 @@ import orcBrute from '@mastema/content/characters/orc-brute.json';
 import orcWarrior from '@mastema/content/characters/orc-warrior.json';
 import warrior from '@mastema/content/characters/warrior.json';
 import combatRules from '@mastema/content/combat/rules.json';
+import catacombs from '@mastema/content/dungeons/catacombs.json';
 import armWound from '@mastema/content/effects/arm-wound.json';
 import bleeding from '@mastema/content/effects/bleeding.json';
 import headWound from '@mastema/content/effects/head-wound.json';
@@ -128,12 +129,21 @@ import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
 import whirlwind from '@mastema/content/skills/whirlwind.json';
+import plainChamber from '@mastema/content/templates/plain-chamber.json';
+import plainCrossing from '@mastema/content/templates/plain-crossing.json';
+import plainEntrance from '@mastema/content/templates/plain-entrance.json';
+import plainExit from '@mastema/content/templates/plain-exit.json';
+import plainHall from '@mastema/content/templates/plain-hall.json';
+import plainSide from '@mastema/content/templates/plain-side.json';
+import plainStairX from '@mastema/content/templates/plain-stair-x.json';
+import plainStairZ from '@mastema/content/templates/plain-stair-z.json';
 import type {
   Ammunition,
   Atmosphere,
   Camera,
   Character,
   CombatRules,
+  DungeonKind,
   Effect,
   Feel,
   Fight,
@@ -146,6 +156,7 @@ import type {
   Room,
   SensesRules,
   Skill,
+  Template,
 } from '@mastema/contracts';
 
 /** The content of one kind, by id. */
@@ -179,6 +190,7 @@ export const CHARACTERS = byId([
   orcBrute as Character,
 ]);
 export const COMBAT_RULES = byId([combatRules satisfies CombatRules]);
+export const DUNGEONS = byId([catacombs satisfies DungeonKind]);
 export const EFFECTS = byId([
   bleeding,
   poison,
@@ -319,6 +331,19 @@ export const SKILLS = byId([
   bandage as Skill,
 ]);
 
+/** The compiler cannot tell that a list read from JSON has the entry that its schema asks for. */
+const asTemplate = (template: unknown): Template => template as Template;
+export const TEMPLATES = byId([
+  asTemplate(plainChamber),
+  asTemplate(plainCrossing),
+  asTemplate(plainEntrance),
+  asTemplate(plainExit),
+  asTemplate(plainHall),
+  asTemplate(plainSide),
+  asTemplate(plainStairX),
+  asTemplate(plainStairZ),
+]);
+
 /** Every table, under the name of its folder in content/. */
 export const CONTENT = {
   ammunition: AMMUNITION,
@@ -326,6 +351,7 @@ export const CONTENT = {
   cameras: CAMERAS,
   characters: CHARACTERS,
   combat: COMBAT_RULES,
+  dungeons: DUNGEONS,
   effects: EFFECTS,
   feel: FEEL,
   fights: FIGHTS,
@@ -338,4 +364,5 @@ export const CONTENT = {
   rooms: ROOMS,
   senses: SENSES_RULES,
   skills: SKILLS,
+  templates: TEMPLATES,
 };

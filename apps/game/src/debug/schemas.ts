@@ -6,6 +6,7 @@ import atmosphere from '@mastema/contracts/schemas/atmosphere.schema.json';
 import camera from '@mastema/contracts/schemas/camera.schema.json';
 import character from '@mastema/contracts/schemas/character.schema.json';
 import combatRules from '@mastema/contracts/schemas/combat-rules.schema.json';
+import dungeon from '@mastema/contracts/schemas/dungeon.schema.json';
 import effect from '@mastema/contracts/schemas/effect.schema.json';
 import feel from '@mastema/contracts/schemas/feel.schema.json';
 import fight from '@mastema/contracts/schemas/fight.schema.json';
@@ -18,6 +19,7 @@ import piece from '@mastema/contracts/schemas/piece.schema.json';
 import room from '@mastema/contracts/schemas/room.schema.json';
 import sensesRules from '@mastema/contracts/schemas/senses-rules.schema.json';
 import skill from '@mastema/contracts/schemas/skill.schema.json';
+import template from '@mastema/contracts/schemas/template.schema.json';
 
 import type { Schema } from './model';
 
@@ -27,6 +29,7 @@ const BY_NAME: Readonly<Record<string, Schema>> = {
   camera,
   character,
   'combat-rules': combatRules,
+  dungeon,
   effect,
   feel,
   fight,
@@ -39,6 +42,7 @@ const BY_NAME: Readonly<Record<string, Schema>> = {
   room,
   'senses-rules': sensesRules,
   skill,
+  template,
 };
 
 /** By the folder of content/. */

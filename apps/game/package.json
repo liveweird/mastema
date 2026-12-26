@@ -12,6 +12,7 @@
   "dependencies": {
     "@mastema/content": "0.0.0",
     "@mastema/contracts": "0.0.0",
+    "@mastema/dungeon-gen": "0.0.0",
     "@mastema/sim": "0.0.0",
     "jolt-physics": "1.1.2",
     "lil-gui": "0.21.0",

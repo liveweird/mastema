@@ -28,6 +28,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 
 ## Layout and imports
 - `packages/sim`: the rules of the game. No engine, browser or Node.
+- `packages/dungeon-gen`: makes a dungeon from a seed, a kind of dungeon and room templates. It has a generator of chance of its own: never share the simulation's.
 - `apps/game`: the PlayCanvas app. May import packages, contracts and content.
 - `contracts/`: JSON Schemas with generated types.
 - `content/`: JSON data only.
@@ -73,6 +74,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Every number of the game has one home, in `content/`. Import a new file in `apps/game/src/content.ts`, the one door to content.
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.
 - Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/schema-of.json`, which the tests, the debug panel and the save endpoint read.
+- A room template (`content/templates/`) is never turned or mirrored: its walls on +x and +z are low. Its floor and outer walls reach 5 cm past its footprint, and what stands between them does not. `tests/templates.test.ts` holds this.
+- The template's schema repeats the room's box, piece and light: change both.
 
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
