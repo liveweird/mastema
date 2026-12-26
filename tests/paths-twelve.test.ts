@@ -2,7 +2,15 @@
 // not for the size of the place (docs/milestones/m4.md, decision 4). It is here, and not under
 // packages/sim, because a package may not read content/.
 import type { Room } from '@mastema/contracts';
-import { type Body, createPaths, type PathQuery, type Point, type Waypoint } from '@mastema/sim';
+import {
+  type Body,
+  type Box,
+  createPaths,
+  type PathQuery,
+  type Point,
+  STEP,
+  type Waypoint,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { expect, it } from 'vitest';
 
@@ -11,6 +19,8 @@ import { setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { measuringDungeon } from '../apps/game/test/tiles';
 import { firesOf } from '../packages/sim/src/fires';
+import { flatLayers } from '../packages/sim/src/paths/layers';
+import { linksOf } from '../packages/sim/src/paths/links';
 import { createSearch } from '../packages/sim/src/paths/search';
 import { heldPaths } from '../packages/sim/test/reference/compare-paths';
 import { createRng } from '../packages/sim/src/rng';
@@ -39,11 +49,21 @@ function places(seed: number, count: number): Point[] {
   return Array.from({ length: count }, () => floor(20 * rng.next() - 10, 14 * rng.next() - 7));
 }
 
+/**
+ * The boxes without what a body steps onto, such as a heap of rubble, so that all the floor is at
+ * one height. With them a way may go over a heap, where the measure knows one floor and no more.
+ */
+const flat = (boxes: readonly Box[]): Box[] =>
+  boxes.filter(({ centre, size }) => {
+    const top = centre.y + size.y / 2;
+    return top <= 0 || top > STEP;
+  });
+
 it.each([
   { name: 'the catacomb', scene: ONE, copy: { x: 0, z: 0 }, count: 2000 },
   { name: 'a copy in the twelve', scene: TWELVE, copy: COPY, count: 1000 },
-])('every route in $name is the route it was', ({ scene, copy, count }) => {
-  const paths = heldPaths(scene.boxes, BODIES, scene.fires);
+])('with a flat floor, every route in $name is the route it was', ({ scene, copy, count }) => {
+  const paths = heldPaths(flat(scene.boxes), BODIES, scene.fires);
   const all = places(319, 2 * count).map(({ x, z }) => floor(x + copy.x, z + copy.z));
   let ways = 0;
   for (let one = 0; one < count; one += 1) {
@@ -105,18 +125,21 @@ it.each([
 // a route. So the search alone, over the cells of a large dungeon: cleared for each question, it
 // cost some forty times what it costs in a small grid.
 it('a way of one step costs no more in the grid of a large dungeon than in a small one', () => {
-  const asked = [32, 512].map((side) => ({
-    search: createSearch(side, side),
-    free: new Uint8Array(side * side).fill(1),
-    cells: new Int32Array(side * side),
-    best: Infinity,
-  }));
+  const asked = [32, 512].map((side) => {
+    const layers = flatLayers(side, side);
+    return {
+      search: createSearch(layers),
+      links: linksOf(layers, new Uint8Array(side * side).fill(1)),
+      cells: new Int32Array(side * side),
+      best: Infinity,
+    };
+  });
   for (let batch = 0; batch < BATCHES; batch += 1) {
     for (const each of asked) {
       let found = 0;
       const start = performance.now();
       for (let question = 0; question < 2 * BATCH; question += 1) {
-        found += each.search(each.free, 0, 1, each.cells);
+        found += each.search(each.links, 0, 1, each.cells);
       }
       each.best = Math.min(each.best, performance.now() - start);
       expect(found).toBe(4 * BATCH);

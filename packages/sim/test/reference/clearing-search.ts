@@ -1,7 +1,18 @@
 // The search as it was before it stamped its marks: it clears two arrays of the whole grid for every
 // question. It is the measure that the search is held to (docs/milestones/m4.md, slice 4), so it is a
 // copy and not an import: a change of the search must not change the measure.
-import { DIAGONAL, type Search, STRAIGHT } from '../../src/paths/search';
+import { DIAGONAL, STRAIGHT } from '../../src/paths/search';
+
+/**
+ * Writes the cells of a cheapest way over the cells that are free into `out`, both ends included,
+ * and returns how many: 0 when there is none.
+ */
+export type ClearingSearch = (
+  free: Uint8Array,
+  start: number,
+  goal: number,
+  out: Int32Array,
+) => number;
 
 /** The cost of a cell that no way has reached. */
 const UNREACHED = 0x7fffffff;
@@ -81,7 +92,7 @@ function createHeap(capacity: number) {
   };
 }
 
-export function createClearingSearch(columns: number, rows: number): Search {
+export function createClearingSearch(columns: number, rows: number): ClearingSearch {
   const cells = columns * rows;
   const cost = new Int32Array(cells);
   const parent = new Int32Array(cells);

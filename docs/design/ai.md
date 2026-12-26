@@ -130,8 +130,8 @@ It goes straight, or for the next waypoint of its way round the walls. If a wall
 A brain asks for a way when it walks to a place where it believes something is: a noise, the place where it searches, its post, and the enemy that it comes to. Never to where the simulation knows him to be. `path.ts` holds the rules of the asking:
 
 - **When.** Only on its turn, the tick on which it scores (`decideEvery`). Only if a wall or a fire is in the straight way, or it does not see the place and that is more than 3 m off.
-- **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m, when a wall has come between it and its waypoint, and at the end of a way that was cut short. That there is no way it takes for an answer until the place has moved.
-- **Walking it.** A waypoint is passed within 5 cm, or left out once the one after it is straight ahead, or once it has to walk round a body that stands on it. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
+- **How often.** Once in 30 ticks at most. It asks again when the place has moved 1 m or to a height more than a step off, when a wall or an edge has come between it and its waypoint, and at the end of a way that was cut short. Where there is no way to a place at its height, as to a thing on a tomb, it asks for the place below at its own height. That there is no way it takes for an answer until the place has moved.
+- **Walking it.** A waypoint has a height. It is passed within 5 cm and within a step of its height, or left out once the one after it is straight ahead, or once it has to walk round a body that stands on it. A way that is only the straight one it walks without the waypoint, to where it now believes the place to be. With a clear straight way to a place that it sees, or that is 3 m off or less, it drops the way. So it does with one that it has not gone by for 30 ticks.
 - **What it keeps.** The waypoints are plain numbers in its `Mind`, so the hash counts them.
 - **Without a way** it goes straight and steers, as it does where the paths were not built for its radius or the simulation was given no boxes.
 
@@ -141,14 +141,17 @@ Roaming has no place that it makes for, and backing away and circling have none 
 
 `packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).
 
-- **The grid.** The floor in cells of 0.25 m, one grid for each body radius, built from the boxes of the setup. A cell is free when no box in the body's way comes nearer to its middle than the radius and 5 cm. The grid is no state of a run and is not hashed.
-- **The straight way first.** Where a sweep with 5 cm to spare is clear, the goal is the only waypoint.
-- **The ends.** A place meets the nearest free cell that it can be swept to straight. A place where the body cannot stand meets the nearest free cell of all, pockets left out.
-- **Pockets.** A pocket is a group of free cells that no step leaves, though the body can be swept from it into a larger group. Where the two cells have no way between them, one of the places takes a cell that has, and failing that both take a cell of the largest group, the open floor.
-- **The search.** A* over the cells. A step costs 10, one across 14, and none cuts a corner. The cell that promises the shortest whole way goes first. Ties go by the cost so far, then by the cell number.
-- **Pulled straight.** A waypoint is dropped where the sweep between its neighbours is clear.
+- **The grid.** The room in cells of 0.25 m. A cell holds a **node** for each height at which a body can stand over its middle: each top that has no other within a step above it. Most cells have one. The boxes of the setup give the nodes, the same for every body. A cell with nothing under it has a node at 0. The grid is no state of a run and is not hashed.
+- **Free.** Each body radius has its own grid. A node is free when no box in the way of a body at that height comes nearer to the cell's middle than the radius and 5 cm, and no fire burns there.
+- **Links.** A body steps from a node to one of the eight about it when the movement's own rule takes it there and back: up or down by at most a step, over no edge, and with room at a new height. A step across needs both steps beside it. A stair needs nothing of its own.
+- **The straight way first.** Where a body with 5 cm to spare walks straight to the goal and arrives at its height, the goal is the only waypoint.
+- **The height of a place** is that of the ground that a step reaches from it, and else of the ground below: a thing in the air counts as what lies under it.
+- **The ends.** A place meets the nearest free node that it walks to straight. A place where the body cannot stand meets the nearest free node of all within a step of its height, shut parts left out.
+- **Shut parts.** A part is a group of nodes that links join. A pocket is a part that no link leaves, though the body walks from it into a larger one. A perched part lies wholly on top of other things, such as the rim of a tomb, and is not the largest. Where the two nodes have no way between them, one of the places takes a node that has, and failing that both take a node of the largest part, the open floor.
+- **The search.** A* over the nodes. A step costs 10, one across 14. The node that promises the shortest whole way goes first. Ties go by the cost so far, then by the node number.
+- **Pulled straight.** A waypoint is dropped where a body walks straight from the one before it to the one after it, and arrives at that one's height.
 - **Both ways alike.** A way is worked out from the same end whichever way it is asked, so the way back is the same way.
-- **No way** is 0 waypoints: the goal is walled off. A body that is already at the end of a way gets one waypoint, where it is. A way of more than 16 gives its first 16.
+- **No way** is 0 waypoints: the goal is walled off, or lies on a ledge without a stair. A body that is already at the end of a way gets one waypoint, where it is. A way of more than 16 gives its first 16.
 
 ## A personality
 

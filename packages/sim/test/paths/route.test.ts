@@ -19,25 +19,32 @@ import {
 
 const MANY = { ...RUNS, numRuns: 500 };
 
+/**
+ * A floor far past every place that is asked of, as a room has one. Without it a low box would stand
+ * in a void, and one who was on it could not step off.
+ */
+const FLOOR = box(-48, 48, -48, 48, -0.3, 0);
 /** Boxes of all kinds: thin and broad, overlapping, too low and too high to be in the way. */
-const boxes: fc.Arbitrary<Box[]> = fc.array(
-  fc
-    .record({
-      x: between(-4, 4),
-      z: between(-4, 4),
-      long: between(0.05, 4),
-      wide: between(0.05, 1),
-      across: fc.boolean(),
-      low: fc.constantFrom(0, 0, 0, 0, 1.5),
-      high: fc.constantFrom(2, 2, 2, 2, 0.2),
-    })
-    .map(({ x, z, long, wide, across, low, high }) => {
-      const sizeX = across ? wide : long;
-      const sizeZ = across ? long : wide;
-      return box(x, x + sizeX, z, z + sizeZ, low, low + high);
-    }),
-  { maxLength: 14 },
-);
+const boxes: fc.Arbitrary<Box[]> = fc
+  .array(
+    fc
+      .record({
+        x: between(-4, 4),
+        z: between(-4, 4),
+        long: between(0.05, 4),
+        wide: between(0.05, 1),
+        across: fc.boolean(),
+        low: fc.constantFrom(0, 0, 0, 0, 1.5),
+        high: fc.constantFrom(2, 2, 2, 2, 0.2),
+      })
+      .map(({ x, z, long, wide, across, low, high }) => {
+        const sizeX = across ? wide : long;
+        const sizeZ = across ? long : wide;
+        return box(x, x + sizeX, z, z + sizeZ, low, low + high);
+      }),
+    { maxLength: 14 },
+  )
+  .map((some) => [...some, FLOOR]);
 const points = fc.record({ x: between(-5, 5), z: between(-5, 5) }).map(({ x, z }) => at(x, z));
 const bodies = fc.constantFrom(GOBLIN, BRUTE);
 const questions = fc.record({ boxes, body: bodies, from: points, to: points });
@@ -99,13 +106,13 @@ describe('a route', () => {
   it('ends at the nearest free cell when nobody can stand at the goal', () => {
     const line = lineOf(pathsIn([PILLAR], GOBLIN), GOBLIN, at(-3, 0.1), at(-0.45, 0.1));
 
-    expect(line?.at(-1)).toEqual({ x: -0.875, z: 0.125 });
+    expect(line?.at(-1)).toEqual({ x: -0.875, y: 0, z: 0.125 });
   });
 
   it('leaves a place where nobody can stand by the nearest free cell', () => {
     const line = lineOf(pathsIn([PILLAR], GOBLIN), GOBLIN, at(-0.45, 0.1), at(-3, 0.1));
 
-    expect(line?.[1]).toEqual({ x: -0.875, z: 0.125 });
+    expect(line?.[1]).toEqual({ x: -0.875, y: 0, z: 0.125 });
     expect(line?.at(-1)).toEqual(onFloor(at(-3, 0.1)));
   });
 
@@ -235,12 +242,12 @@ describe('a route', () => {
 
   it('writes over the points that the caller already has', () => {
     const paths = pathsIn([PILLAR], GOBLIN);
-    const first = { x: 9, z: 9 };
+    const first = { x: 9, y: 9, z: 9 };
     const out = [first];
 
     expect(paths.route(GOBLIN.radius, at(-3, 2), at(3, 2), out)).toBe(1);
     expect(out[0]).toBe(first);
-    expect(first).toEqual({ x: 3, z: 2 });
+    expect(first).toEqual({ x: 3, y: 0, z: 2 });
   });
 
   it('is refused for a radius that the paths were not made for', () => {
@@ -373,5 +380,5 @@ function nearestTo({ centre, size }: Box, line: readonly Waypoint[]): number {
 
 /** A place as a waypoint states it. */
 function onFloor({ x, z }: { x: number; z: number }): Waypoint {
-  return { x, z };
+  return { x, y: 0, z };
 }

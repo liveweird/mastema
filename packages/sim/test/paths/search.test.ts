@@ -2,11 +2,21 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { frameOf, freeCells, partsOf } from '../../src/paths/grid';
+import { flatLayers } from '../../src/paths/layers';
+import { linksOf } from '../../src/paths/links';
 import { createSearch, DIAGONAL, STRAIGHT } from '../../src/paths/search';
 import { between, RUNS } from '../fixtures';
 import { createRng } from '../../src/rng';
 import { createClearingSearch } from '../reference/clearing-search';
 import { box, BRUTE, GOBLIN } from './scenes';
+
+/** The search over one floor of cells, asked with the cells that are free. */
+function searcher(columns: number, rows: number) {
+  const layers = flatLayers(columns, rows);
+  const search = createSearch(layers);
+  return (free: Uint8Array, start: number, goal: number, out: Int32Array): number =>
+    search(linksOf(layers, free), start, goal, out);
+}
 
 /** A search over a map drawn in rows: `#` is closed, `a` and `b` the ends. */
 function searched(...rows: string[]): number[] {
@@ -14,7 +24,7 @@ function searched(...rows: string[]): number[] {
   const map = rows.join('');
   const free = Uint8Array.from(map, (sign) => (sign === '#' ? 0 : 1));
   const way = new Int32Array(map.length);
-  const count = createSearch(columns, rows.length)(free, map.indexOf('a'), map.indexOf('b'), way);
+  const count = searcher(columns, rows.length)(free, map.indexOf('a'), map.indexOf('b'), way);
   return [...way.subarray(0, count)];
 }
 
@@ -61,7 +71,7 @@ describe('the search', () => {
 
   it('finds the same way again after other questions', () => {
     const free = new Uint8Array(100).fill(1);
-    const search = createSearch(10, 10);
+    const search = searcher(10, 10);
     const first = new Int32Array(100);
     const again = new Int32Array(100);
     const count = search(free, 3, 96, first);
@@ -73,7 +83,7 @@ describe('the search', () => {
 
   it('after many questions finds what a search that clears the grid finds', () => {
     const rng = createRng(319);
-    const search = createSearch(24, 18);
+    const search = searcher(24, 18);
     const measure = createClearingSearch(24, 18);
     const free = new Uint8Array(24 * 18);
     const got = new Int32Array(free.length);
@@ -105,16 +115,16 @@ describe('the search', () => {
 
     await fc.assert(
       fc.property(maps, picks, (map, [one, other]) => {
-        const frame = { originX: 0, originZ: 0, columns: 8, rows: 6 };
         const free = Uint8Array.from(map, (open) => (open ? 1 : 0));
         const open = [...free.keys()].filter((cell) => free[cell] === 1);
         fc.pre(open.length > 0);
         const start = open[one % open.length] ?? 0;
         const goal = open[other % open.length] ?? 0;
-        const parts = partsOf(frame, free);
+        const layers = flatLayers(8, 6);
+        const parts = partsOf(layers, free, linksOf(layers, free));
         const way = new Int32Array(48);
 
-        expect(createSearch(8, 6)(free, start, goal, way) > 0).toBe(parts[start] === parts[goal]);
+        expect(searcher(8, 6)(free, start, goal, way) > 0).toBe(parts[start] === parts[goal]);
       }),
       { ...RUNS, numRuns: 500 },
     );
@@ -143,7 +153,7 @@ describe('the search', () => {
         const open = [...wide.keys()].filter((cell) => wide[cell] === 1);
         const start = open[one % open.length] ?? 0;
         const goal = open[other % open.length] ?? 0;
-        const search = createSearch(frame.columns, frame.rows);
+        const search = searcher(frame.columns, frame.rows);
         const way = new Int32Array(wide.length);
 
         const count = search(wide, start, goal, way);

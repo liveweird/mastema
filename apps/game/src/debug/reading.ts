@@ -151,7 +151,7 @@ export interface GroupShown {
   readonly fear: number;
   readonly courage: number;
   readonly flees: boolean;
-  /** Where it still has to pass on its way round the walls, at the height it stands. */
+  /** Where it still has to pass on its way, each at the height it has there. */
   readonly waypoints: readonly Point[];
   readonly heeds: Heeded | null;
 }
@@ -182,7 +182,6 @@ export function groupOf(sim: Sim, id: number): GroupShown | null {
   const { stage, foe, role, roleWhy, fear, flees, waypoints } = decision;
   // The brain keeps its last part when it stops fighting.
   const fights = stage === 'alerted' && !flees && roleWhy !== '';
-  const { y } = who.position;
   return {
     foe: foe < 0 || stage === 'unaware' ? null : foe,
     role: fights ? role : null,
@@ -190,7 +189,7 @@ export function groupOf(sim: Sim, id: number): GroupShown | null {
     fear,
     courage: who.personality.courage,
     flees,
-    waypoints: waypoints.map(({ x, z }) => ({ x, y, z })),
+    waypoints,
     heeds: heededBy(sim, who),
   };
 }

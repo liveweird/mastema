@@ -272,16 +272,19 @@ describe('one in a fight of several', () => {
     expect(groupOf(duel.sim, id)?.foe).toBeNull();
   });
 
-  it('has the waypoints of its way ahead of it, on the floor that it stands on', () => {
+  it('has the waypoints of its way ahead of it, each at the height of its own', () => {
     const { duel, id } = untilOne((each, goblin) => decided(each, goblin).waypoints.length > 0);
-    const position = duel.sim.characters[id]?.position as { y: number } | undefined;
-    if (!position) throw new Error('It stands somewhere');
-    // Every floor lies at 0 so far: raised here, so that a height that is made up would show.
-    position.y = 2;
+    const { mind } = (
+      duel.sim as unknown as { brains: { mind: { route: { points: { y: number }[] } } }[] }
+    ).brains[id] ?? { mind: undefined };
+    if (!mind) throw new Error('It has a mind');
+    // The floor of this room lies at 0 all over: raised here, so that a height that is made up
+    // would show.
+    for (const point of mind.route.points) point.y = 2;
 
-    expect(groupOf(duel.sim, id)?.waypoints).toEqual(
-      decided(duel, id).waypoints.map(({ x, z }) => ({ x, y: 2, z })),
-    );
+    const shown = groupOf(duel.sim, id)?.waypoints ?? [];
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.map(({ y }) => y)).toEqual(shown.map(() => 2));
   });
 
   it('heeds a call that it has heard, at the place of the caller and for a time', () => {

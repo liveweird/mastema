@@ -2,7 +2,7 @@
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 
-import { createPaths, type Point } from '../../src';
+import { createPaths, type Point, type Waypoint } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, RUNS } from '../fixtures';
 import { at, box, GOBLIN } from './scenes';
@@ -10,7 +10,7 @@ import { at, box, GOBLIN } from './scenes';
 const FIRE = { x: 0, z: 0, radius: 0.9 };
 
 /** How near to the fire a way comes, in metres. */
-function nearest(from: Point, way: readonly { x: number; z: number }[]): number {
+function nearest(from: Point, way: readonly Waypoint[]): number {
   let least = Infinity;
   let last: { x: number; z: number } = from;
   for (const next of way) {
@@ -25,7 +25,7 @@ function nearest(from: Point, way: readonly { x: number; z: number }[]): number 
 }
 
 const wayThrough = (boxes: Parameters<typeof createPaths>[1], from: Point, to: Point) => {
-  const out: { x: number; z: number }[] = [];
+  const out: Waypoint[] = [];
   const paths = createPaths(new FakeWorld(boxes), boxes, [GOBLIN], [FIRE]);
   out.length = paths.route(GOBLIN.radius, from, to, out);
   return out;
@@ -44,7 +44,7 @@ it('never leads through a fire, in the open and beside a wall', async () => {
       const [from, to] = [on(a), on(b)];
       const way = wayThrough(walled ? [wall] : [], from, to);
 
-      expect(way.at(-1)).toEqual({ x: to.x, z: to.z });
+      expect(way.at(-1)).toEqual({ x: to.x, y: 0, z: to.z });
       expect(nearest(from, way)).toBeGreaterThan(FIRE.radius);
       if (way.length > 1) round += 1;
     }),
@@ -55,7 +55,7 @@ it('never leads through a fire, in the open and beside a wall', async () => {
 
 it('leads out of a fire, and up to its edge for one who stands in it', () => {
   const out = wayThrough([], at(0.2, 0), at(4, 0));
-  expect(out.at(-1)).toEqual({ x: 4, z: 0 });
+  expect(out.at(-1)).toEqual({ x: 4, y: 0, z: 0 });
 
   const to = wayThrough([], at(4, 0), at(0.1, 0)).at(-1);
   expect(Math.sqrt((to?.x ?? 0) ** 2 + (to?.z ?? 0) ** 2)).toBeGreaterThan(FIRE.radius);

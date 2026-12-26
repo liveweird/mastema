@@ -1,20 +1,19 @@
-// A* over the cells of a grid, with whole-number costs: a step to a neighbour, straight or across,
-// and no step across that cuts the corner of a closed cell. Everything it needs is made once, and a
-// question touches only the cells that it comes to: none is cleared for the next.
+// A* over the nodes of a grid, with whole-number costs: a step to a neighbour, straight or across,
+// wherever a link leads (`links.ts`). Everything it needs is made once, and a question touches only
+// the nodes that it comes to: none is cleared for the next.
+import { moreThanStep } from '../sweep';
+import type { Layers } from './layers';
+import { ACROSS, DOWN } from './steps';
 
 /** What a step along x or z costs, and what one across costs: about the square root of 2 more. */
 export const STRAIGHT = 10;
 export const DIAGONAL = 14;
 
-/** The steps to the eight neighbours: along x, and along z. */
-const ACROSS = [-1, 0, 1, -1, 1, -1, 0, 1] as const;
-const DOWN = [-1, -1, -1, 0, 0, 1, 1, 1] as const;
-
 /**
- * Writes the cells of a cheapest way from `start` to `goal` into `out`, both included, and returns
- * how many: 0 when there is none. `free` holds 1 for each cell that may be entered.
+ * Writes the nodes of a cheapest way from `start` to `goal` into `out`, both included, and returns
+ * how many: 0 when there is none. `links` holds for each node the steps that lead from it.
  */
-export type Search = (free: Uint8Array, start: number, goal: number, out: Int32Array) => number;
+export type Search = (links: Uint8Array, start: number, goal: number, out: Int32Array) => number;
 
 /**
  * The open cells, cheapest first: by the estimate of the whole way, then by the cost so far, then by
@@ -87,17 +86,16 @@ function createHeap(capacity: number) {
   };
 }
 
-export function createSearch(columns: number, rows: number): Search {
-  const cells = columns * rows;
-  const cost = new Int32Array(cells);
-  const parent = new Int32Array(cells);
-  // What the question of now knows of a cell, and so whether `cost` and `parent` hold for it: its
-  // number where a way has reached the cell, one more once the cell is done with. What an earlier
+export function createSearch({ columns, count: nodes, column: cellOf, y, above }: Layers): Search {
+  const cost = new Int32Array(nodes);
+  const parent = new Int32Array(nodes);
+  // What the question of now knows of a node, and so whether `cost` and `parent` hold for it: its
+  // number where a way has reached the node, one more once the node is done with. What an earlier
   // question left is lower.
-  const marks = new Float64Array(cells);
+  const marks = new Float64Array(nodes);
   let question = 0;
-  // A cell goes in again each time a neighbour finds it a cheaper way, so 8 times at most.
-  const open = createHeap(cells * ACROSS.length + 1);
+  // A node goes in again each time a neighbour finds it a cheaper way, so 8 times at most.
+  const open = createHeap(nodes * ACROSS.length + 1);
   let goalColumn = 0;
   let goalRow = 0;
   /** The cost of the way to the goal were nothing in it. */
@@ -107,11 +105,12 @@ export function createSearch(columns: number, rows: number): Search {
     return STRAIGHT * Math.max(across, down) + (DIAGONAL - STRAIGHT) * Math.min(across, down);
   };
 
-  return (free, start, goal, out) => {
-    goalColumn = goal % columns;
-    goalRow = (goal - goalColumn) / columns;
+  return (links, start, goal, out) => {
+    const goalCell = cellOf[goal] ?? 0;
+    goalColumn = goalCell % columns;
+    goalRow = (goalCell - goalColumn) / columns;
 
-    // Two numbers to a question: the cell is reached, and it is done with.
+    // Two numbers to a question: the node is reached, and it is done with.
     question += 2;
     const done = question + 1;
     open.clear();
@@ -119,39 +118,45 @@ export function createSearch(columns: number, rows: number): Search {
     cost[start] = 0;
     open.push(0, 0, start);
 
-    for (let cell = open.pop(); cell >= 0; cell = open.pop()) {
-      if (cell === goal) break;
-      if (marks[cell] === done) continue;
-      marks[cell] = done;
+    for (let node = open.pop(); node >= 0; node = open.pop()) {
+      if (node === goal) break;
+      if (marks[node] === done) continue;
+      marks[node] = done;
+      const cell = cellOf[node] ?? 0;
       const column = cell % columns;
       const row = (cell - column) / columns;
-      for (let step = 0; step < ACROSS.length; step += 1) {
+      const bits = links[node] ?? 0;
+      const own = y[node] ?? 0;
+      // The links of the node, the lowest step first. A link leads nowhere outside the grid.
+      for (let left = bits; left !== 0; left &= left - 1) {
+        const step = 31 - Math.clz32(left & -left);
         const dx = ACROSS[step] ?? 0;
         const dz = DOWN[step] ?? 0;
         const x = column + dx;
         const z = row + dz;
-        if (x < 0 || x >= columns || z < 0 || z >= rows) continue;
-        const next = z * columns + x;
-        if (free[next] !== 1 || marks[next] === done) continue;
-        const slant = dx !== 0 && dz !== 0;
-        // Across only when both cells beside the step are free.
-        if (slant && (free[cell + dx] !== 1 || free[cell + dz * columns] !== 1)) continue;
-        const through = (cost[cell] ?? 0) + (slant ? DIAGONAL : STRAIGHT);
+        let next = z * columns + x;
+        // As `reached` does: the highest of that cell that a step up gets to.
+        for (let up = above[next] ?? -1; up >= 0; up = above[up] ?? -1) {
+          if (moreThanStep(y[up] ?? 0, own)) break;
+          next = up;
+        }
+        if (marks[next] === done) continue;
+        const through = (cost[node] ?? 0) + (dx !== 0 && dz !== 0 ? DIAGONAL : STRAIGHT);
         if (marks[next] === question && through >= (cost[next] ?? 0)) continue;
         marks[next] = question;
         cost[next] = through;
-        parent[next] = cell;
+        parent[next] = node;
         open.push(through + rest(x, z), through, next);
       }
     }
     if ((marks[goal] ?? 0) < question) return 0;
 
     let count = 1;
-    for (let cell = goal; cell !== start; cell = parent[cell] ?? start) count += 1;
-    let cell = goal;
+    for (let node = goal; node !== start; node = parent[node] ?? start) count += 1;
+    let node = goal;
     for (let at = count - 1; at >= 0; at -= 1) {
-      out[at] = cell;
-      cell = parent[cell] ?? start;
+      out[at] = node;
+      node = parent[node] ?? start;
     }
     return count;
   };

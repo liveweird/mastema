@@ -2,6 +2,8 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { CELL, frameOf, freeCells, MARGIN, partsOf } from '../../src/paths/grid';
+import { flatLayers } from '../../src/paths/layers';
+import { linksOf } from '../../src/paths/links';
 import { between, RUNS } from '../fixtures';
 import { freeCellsBoxByBox } from '../reference/whole-grid-paths';
 import { box, BRUTE, GOBLIN } from './scenes';
@@ -81,7 +83,8 @@ describe('the grid', () => {
 
   it('counts cells that a step leads between as one part', () => {
     const free = Uint8Array.from('..#..' + '.#..#' + '#..##', (sign) => (sign === '#' ? 0 : 1));
-    const parts = partsOf({ originX: 0, originZ: 0, columns: 5, rows: 3 }, free);
+    const layers = flatLayers(5, 3);
+    const parts = partsOf(layers, free, linksOf(layers, free));
 
     // The two on the left touch the rest only at corners, which no step cuts.
     expect([...parts]).toEqual([0, 0, -1, 1, 1, 0, -1, 1, 1, -1, -1, 1, 1, -1, -1]);
