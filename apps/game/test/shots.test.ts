@@ -192,6 +192,7 @@ describe('the shots', () => {
         'heights',
         'light-kinds',
         'practice',
+        'storey',
       ]),
     );
   });

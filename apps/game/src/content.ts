@@ -96,8 +96,20 @@ import sarcophagusA from '@mastema/content/pieces/sarcophagus-a.json';
 import sarcophagusB from '@mastema/content/pieces/sarcophagus-b.json';
 import skulls from '@mastema/content/pieces/skulls.json';
 import stairDown from '@mastema/content/pieces/stair-down.json';
+import stairFlight1 from '@mastema/content/pieces/stair-flight-1.json';
+import stairFlight2 from '@mastema/content/pieces/stair-flight-2.json';
+import stairFlight3 from '@mastema/content/pieces/stair-flight-3.json';
+import stairFlight4 from '@mastema/content/pieces/stair-flight-4.json';
 import stairHead from '@mastema/content/pieces/stair-head.json';
 import steps from '@mastema/content/pieces/steps.json';
+import storeyCorner from '@mastema/content/pieces/storey-corner.json';
+import storeyLoculus from '@mastema/content/pieces/storey-loculus.json';
+import storeyLowA from '@mastema/content/pieces/storey-low-a.json';
+import storeyLowB from '@mastema/content/pieces/storey-low-b.json';
+import storeyLowCorner from '@mastema/content/pieces/storey-low-corner.json';
+import storeyWallA from '@mastema/content/pieces/storey-wall-a.json';
+import storeyWallB from '@mastema/content/pieces/storey-wall-b.json';
+import storeyWallC from '@mastema/content/pieces/storey-wall-c.json';
 import tombOpen from '@mastema/content/pieces/tomb-open.json';
 import tomb from '@mastema/content/pieces/tomb.json';
 import wallA from '@mastema/content/pieces/wall-a.json';
@@ -115,6 +127,7 @@ import fade from '@mastema/content/rooms/fade.json';
 import heights from '@mastema/content/rooms/heights.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
+import storey from '@mastema/content/rooms/storey.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
 import sensesRules from '@mastema/content/senses/rules.json';
 import bandage from '@mastema/content/skills/bandage.json';
@@ -297,7 +310,19 @@ export const PIECES = byId([
   skulls,
   stairDown,
   stairHead,
+  stairFlight1,
+  stairFlight2,
+  stairFlight3,
+  stairFlight4,
   steps,
+  storeyWallA,
+  storeyWallB,
+  storeyWallC,
+  storeyLoculus,
+  storeyCorner,
+  storeyLowA,
+  storeyLowB,
+  storeyLowCorner,
   tombOpen,
   tomb,
   wallA,
@@ -318,6 +343,7 @@ export const ROOMS = byId([
   torchRoom as Room,
   lightKinds as Room,
   doorsRoom as Room,
+  storey as Room,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

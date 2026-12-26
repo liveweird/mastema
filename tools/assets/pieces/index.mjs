@@ -6,9 +6,10 @@ import { FURNITURE } from './furniture.mjs';
 import { GROUND } from './ground.mjs';
 import { Mesh } from './mesh.mjs';
 import { PIERS } from './piers.mjs';
+import { STOREY } from './storey.mjs';
 import { WALLS } from './walls.mjs';
 
-export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE, ...DOORS];
+export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE, ...DOORS, ...STOREY];
 
 /** A piece's triangles, by material. */
 export function buildPiece({ build }) {

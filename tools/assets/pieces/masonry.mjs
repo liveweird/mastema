@@ -112,7 +112,7 @@ function seamStone(mesh, course, end, length, depth, faces) {
 }
 
 /** A stone of a broken wall, whose top shows the three that lie behind each other in its depth. */
-function rubbleCore(mesh, next, min, max, faces) {
+export function rubbleCore(mesh, next, min, max, faces) {
   const cuts = [min[2], -0.17 + (next() - 0.5) * 0.14, 0.17 + (next() - 0.5) * 0.14, max[2]];
   for (let i = 0; i < 3; i++) {
     const top = max[1] - next() * 0.045;
@@ -209,12 +209,14 @@ export function wallCourses(mesh, next, { split, missing = [], proud = 0.02 } = 
 
 /**
  * The mortar behind the joints: the wall itself, a little inside its stones. `top` is the material of
- * its upper face where that shows, or else its stretched texture would be drawn as streaks.
+ * its upper face where that shows, or else its stretched texture would be drawn as streaks. `faces`
+ * are those to build, all unless said.
  */
-export function mortar(mesh, min, max, top) {
+export function mortar(mesh, min, max, top, faces) {
   stone(mesh, 'blocks', {
     min,
     max,
+    faces,
     bevel: 0.002,
     cells: [1, 1, 1],
     top,

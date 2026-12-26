@@ -137,6 +137,24 @@ A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. Th
 
 The camera looks from +x and +z at every room. So the walls on those sides are ruins (`wall-ruin`, `wall-low-a` to `-c`), low enough to see over and too high to step over.
 
+## The pieces of a storey
+
+A dungeon is built from a kit of its own, whose walls are one storey high ([M4, step 6](../milestones/m4-rooms.md)). The walls of 4 m stay with the rooms that have them. `?room=storey` stands the kit beside one of them, and so does the shot `storey`.
+
+| Piece | Box, from its floor | What |
+|---|---|---|
+| `storey-wall-a`, `-b`, `-c` | 2.1 × 1 m, -0.3 to 2.65 m | Six courses (2.40 m) under a coping |
+| `storey-loculus` | the same | A wall with two burial niches, in its face towards +z |
+| `storey-corner` | 1.1 × 1.1 m, -0.3 to 2.65 m | Stands where two walls meet, its cap 2 cm over their coping |
+| `storey-low-a`, `-b` | 2.1 × 1 m, -0.3 to 1.0 m | For the sides towards the camera. Two courses and a broken top: the camera sees hardly more of them than the top, and a whole coping there looks like a kerb |
+| `storey-low-corner` | 1.1 × 1.1 m, -0.3 to 1.0 m | |
+| `stair-flight-1` to `-4` | six boxes of 0.35 × 2.2 m | Treads of 12.5 cm on 30 cm. They go down towards +x, and turned by 90 towards +z. Flight `n` begins at 0.75 × (n − 1) m, and the four climb a storey of 3 m on 7.2 m |
+
+- Below the floor every wall goes on to 0.3 m, and covers the floor's rim from outside.
+- A niche is 12 cm deep. A deeper one would show the core of the box, which must stay hidden.
+- The coping's stones lie flush. No light reaches the top of a wall, and every open joint there showed as a bright scratch.
+- The boxes of a flight are too short along the stair for a core, so none is `filled`.
+
 ## Shadows
 
 The simulation counts light by the boxes, so the boxes cast the shadows and no model of the room does.

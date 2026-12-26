@@ -9,7 +9,7 @@ import { ALL_FACES, ellipsoid, lathe, stone, tube } from './shapes.mjs';
  * A stone whose longer side may run along z. It is built along x and turned, so that it lies along
  * the courses of its texture.
  */
-function slab(mesh, next, min, max, options = {}) {
+export function slab(mesh, next, min, max, options = {}) {
   const size = [0, 1, 2].map((axis) => max[axis] - min[axis]);
   // Nobody sees the underside.
   options = { faces: ['+x', '-x', '+y', '+z', '-z'], ...options };
