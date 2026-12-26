@@ -25,7 +25,7 @@ export interface DungeonKind {
    */
   storeys: number;
   /**
-   * How many rooms the way from the entrance to the exit passes, those two among them.
+   * How many rooms the way from the entrance to the exit passes, those two among them. Where no attempt holds, the least many are laid in one row along x, which has to fit in the 100 m that a dungeon may span: with cells of 4 m and rooms of 3 cells that is at most 16.
    */
   mainRooms: {
     /**
@@ -54,9 +54,26 @@ export interface DungeonKind {
    */
   loopCells: number;
   /**
-   * How many layouts are tried for a seed before the plain one that always holds is taken.
+   * How many layouts are tried for a seed before the plain row is taken. A kind that no layout can hold costs every one of them.
    */
   attempts: number;
+  /**
+   * How much of the floor behind it a template can hide from the camera, which looks from +x and +z. Nothing is placed higher where it could hide what lies lower.
+   */
+  hides: {
+    /**
+     * How far towards -x something hides the floor behind it, in metres for each metre that it stands above that floor.
+     */
+    x: number;
+    /**
+     * How far towards -z something hides the floor behind it, in metres for each metre that it stands above that floor.
+     */
+    z: number;
+    /**
+     * How high the walls towards the camera stand above their floor, in metres. It counts on top of the storeys between two floors.
+     */
+    lowWall: number;
+  };
 }
 /**
  * A whole number that a layout chooses, from the least to the most, both counted.

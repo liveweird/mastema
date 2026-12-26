@@ -80,6 +80,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.
 - Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/schema-of.json`, which the tests, the debug panel and the save endpoint read.
 - A room template (`content/templates/`) is never turned or mirrored: its walls on +x and +z are low. Its floor and outer walls reach 5 cm past its footprint, and what stands between them does not. `tests/templates.test.ts` holds this.
+- `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
+- `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
 - The template's schema repeats the room's box, piece and light: change both.
 
 ## The game

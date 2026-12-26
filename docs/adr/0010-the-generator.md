@@ -1,0 +1,81 @@
+# 10. Dungeons are handmade templates on a lattice
+
+Date: 2026-12-26. Status: **accepted** with the plan of [M4](../milestones/m4.md) (decisions 35 to 42 and L).
+
+## Context
+
+Each seed gives another dungeon of rooms on several heights, which must all be got to. It has to be the same in tests, in the game and in a replay, and the camera must see into it.
+
+## Options
+
+1. **Handmade templates on a lattice,** of 4 m cells and 3 m storeys, joined by doorways at set places. What a template looks like and whether it can be walked is tested once. A dungeon is only the question which stands where. Rooms sit on a grid, and it takes many templates before they stop repeating.
+2. **Templates at free places, with corridors cut between them.** Less regular. Each corridor would be boxes made at run time, which no test of content has seen, with slits and overlaps to rule out for every seed.
+3. **Rooms made from boxes by rule** (cells, splits or caves). Endless variety, and nothing that reads as built by hand. The pieces we have do not fit it.
+4. **A graph of rooms first, fitted into space after.** It gives control of the shape, but the fitting can fail, and then the graph has to change anyway.
+
+## Decision
+
+Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and templates, and gives an ordinary `Room` and a plan of what stands where (`src/plan.ts`).
+
+- **The graph and the places are made in one go:** the entrance, then the main path room by room, each joined by a passage or a stair to the last, going back a room when nothing fits. Then side rooms on free sockets. Then loops, each a passage through free cells, found breadth-first. Then the plugs.
+- **Check, then fall back** (as `grenadiers` does). A layout must have what its kind asks, and a flood over its joins must reach all of it. Attempt `n` of seed `s` draws from a stream of its own, and the first that holds wins. After the last attempt comes a row of `mainRooms.least` rooms along x, and the plan says so. The row has to fit in the 100 m: with cells of 4 m and rooms of 3 cells that is at most 16 rooms. A content test holds that every kind has its row, and `generate` throws where there is none.
+- **A loop joins two templates that have no doorway between them yet.** A second doorway beside the first is no loop. Nor does it join two loop passages: it would lie wholly on the loops that they are of. The check asks that again too.
+- **No loop leads round the last main room before the exit,** where the brute will stand (the plan's `beforeExit`). Other rooms may be passed by: that is what a loop is for. The loops choose their ends so, and the check asks it again.
+- **Two sockets that face each other and are not joined both get their plug:** a wall of twice the thickness, which overlaps as two walls side by side do.
+- **A template is taken in the order of its id, a socket in the order of its place,** so the order of a list decides nothing.
+
+## Nothing higher hides what lies lower (decision L)
+
+The camera looks from +x and +z, and stands `eye` (10.3, 15.4, 13.6) from what it follows, which may be 2.5 m ahead of the player (`content/cameras/standard.json`). So for each metre that something stands above the player's floor, it can hide 0.83 m of floor towards −x and 1.05 m towards −z. The kind of dungeon states that as `hides` (0.84 and 1.05), with the low walls of 1 m, and a test holds it to the camera. A floor `d` storeys up then hides, in cells of 4 m:
+
+| Storeys higher | Height with the wall | Towards −x | Towards −z |
+|---|---|---|---|
+| 1 | 4 m | 1 (3.4 m) | 2 (4.2 m) |
+| 2 | 7 m | 2 (5.9 m) | 2 (7.4 m) |
+| 3 | 10 m | 3 (8.4 m) | 3 (10.5 m) |
+
+No cell of a template is placed within that reach of a lower one, on the side from which it would hide it. A stair counts by its high end where it could hide and by its low end where it could be hidden. A stair and what it joins pass this as they are, for it goes down towards the camera. The full walls of the higher template are not counted: a wall that hides somebody fades.
+
+## What it guarantees
+
+- The same seed, kind and templates give the same dungeon on every engine: whole numbers, one seeded generator and no function whose last bits differ.
+- No two templates share a cell, whatever their storey. Boxes overlap by 5 cm or more where they meet.
+- The footprint is centred on the origin, the lowest floor lies at y = 0 and every coordinate is within the room schema's 100 m: a layout that would be wider than that is not made.
+- No stair goes up towards +x or +z, for no template is turned or mirrored.
+- The exit is reached only through the room before it, and nothing lies higher where the camera would have it hide what lies lower.
+- With the templates of the catacombs, none of the seeds 0 to 999 needs the fallback.
+
+`GENERATOR_VERSION` rises whenever the same input gives another dungeon. Two tests tell a change of the generator from a change of content:
+
+- `packages/dungeon-gen/test/generate.test.ts` pins plans, and digests of whole rooms and plans, with templates of the package's own. A change of content does not trip it.
+- `tests/dungeons.test.ts` holds one digest over the seeds 0 to 999 with the real templates and kind. Where it alone fails, content changed.
+
+## What it does not guarantee
+
+- **That a body gets everywhere.** Slice 14 asks the real path query.
+- **That nothing hides an enemy at the top of the picture.** The rule is reckoned for the player, who stays near its middle. Sightlines further up are flatter.
+- **That something lies under a raised floor.** A template on a storey above 0 is its own boxes and no more. The camera always looks down on it, so its underside is never seen, but past a +x or +z edge that no other template borders, there is nothing under it.
+
+## Measurements
+
+`tests/dungeons.test.ts` prints them:
+
+    docker compose run --build --rm dev npx vitest run tests/dungeons.test.ts
+
+Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
+
+| Over the seeds 0 to 999, with the plain templates | |
+|---|---|
+| Time, without and under coverage | 1.6 s and 1.9 s |
+| Attempts | 998 seeds took the first, two the second |
+| Rooms | 8 to 10 |
+| Span along x and along z, median and most | 60 and 116 m, 52 and 140 m |
+| Boxes, median and most | 270 and 381 |
+
+## When to look again
+
+- The handmade rooms (step 5): more templates may need more attempts, or a passage before a side room.
+- Loops that pass too many rooms of the main path spoil the fights that fill them (slice 20).
+- The camera changes its angle or how far it looks ahead: `hides` changes with it.
+- Rooms over rooms, once the camera can cut (slice 19).
+- A span that costs the path grid too much (slice 14).

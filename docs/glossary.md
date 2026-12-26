@@ -177,3 +177,12 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Socket** | A doorway that a template names: its side, its cell along it and its storey. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
 | **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |
+| **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined and where its marks lie. The room is made beside it. |
+| **Part** (of a template in a plan) | What it is in that dungeon: entrance, main, side, exit, passage, stair or loop. |
+| **Main path** | The way from the entrance to the exit that the generator lays first, room by room. |
+| **Side room** | A room off the main path, with treasure. |
+| **Loop** | A passage that joins two places that are already joined. |
+| **Room before the exit** | The last main room of a dungeon before its exit. No loop leads round it. |
+| **Attempt** | One try at laying out a dungeon for a seed. The first that holds wins. |
+| **Fallback** | The plain row of rooms that a seed gets when no attempt holds. |
+| **Generator version** | A number that rises whenever the same input gives another dungeon. |

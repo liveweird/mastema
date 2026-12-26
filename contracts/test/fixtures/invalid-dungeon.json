@@ -9,5 +9,7 @@
   "stairs": { "least": 1, "most": 33 },
   "loops": { "least": 1, "most": 2, "typical": 1 },
   "loopCells": 0,
+  "attempts": 129,
+  "hides": { "x": -1, "z": 11, "wall": 1 },
   "seed": 1
 }
