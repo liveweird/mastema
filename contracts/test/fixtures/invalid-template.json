@@ -1,0 +1,19 @@
+{
+  "id": "broken-template",
+  "kind": "cave",
+  "roles": ["hall", "hall"],
+  "cells": { "x": 0, "z": 1 },
+  "rise": 2,
+  "sockets": [{ "side": "up", "cell": -1, "storey": 0 }],
+  "boxes": [
+    {
+      "stone": "moss",
+      "centre": { "x": 2, "y": 0, "z": 2 },
+      "size": { "x": 4, "y": 0, "z": 4 }
+    }
+  ],
+  "pieces": [],
+  "lights": [],
+  "marks": [{ "mark": "shop", "position": { "x": 101, "y": 0, "z": 0 } }],
+  "weight": 3
+}

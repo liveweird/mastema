@@ -1,0 +1,13 @@
+{
+  "id": "broken-dungeon",
+  "atmosphere": "",
+  "cell": 1,
+  "storey": 3,
+  "storeys": 2.5,
+  "mainRooms": { "least": 1, "most": 7 },
+  "sideRooms": { "least": 2 },
+  "stairs": { "least": 1, "most": 33 },
+  "loops": { "least": 1, "most": 2, "typical": 1 },
+  "loopCells": 0,
+  "seed": 1
+}

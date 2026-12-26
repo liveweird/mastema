@@ -4,6 +4,7 @@
   "cameras": "camera",
   "characters": "character",
   "combat": "combat-rules",
+  "dungeons": "dungeon",
   "effects": "effect",
   "feel": "feel",
   "fights": "fight",
@@ -15,5 +16,6 @@
   "pieces": "piece",
   "rooms": "room",
   "senses": "senses-rules",
-  "skills": "skill"
+  "skills": "skill",
+  "templates": "template"
 }

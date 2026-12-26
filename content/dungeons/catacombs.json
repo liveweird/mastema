@@ -1,0 +1,25 @@
+{
+  "id": "catacombs",
+  "atmosphere": "plain",
+  "cell": 4,
+  "storey": 3,
+  "storeys": 4,
+  "mainRooms": {
+    "least": 6,
+    "most": 7
+  },
+  "sideRooms": {
+    "least": 2,
+    "most": 3
+  },
+  "stairs": {
+    "least": 1,
+    "most": 3
+  },
+  "loops": {
+    "least": 1,
+    "most": 2
+  },
+  "loopCells": 6,
+  "attempts": 64
+}
