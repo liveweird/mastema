@@ -74,6 +74,7 @@ export { createGround } from './ground';
 export { createNear, type Near } from './near';
 export { createRay } from './ray';
 export { createSweep } from './sweep';
+export { createAreaAt } from './sound';
 export {
   type Body,
   type Box,

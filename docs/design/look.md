@@ -36,10 +36,24 @@ A wall that hides the player's character, or an enemy he sees, fades (`render/wa
 - **What fades:** a piece with `fades` in `content/pieces/`, and a box of the room drawn as `stone` `wall`. A whole piece or box goes at once, so a long wall fades from end to end.
 - **Who:** who is seen is asked of the [limited view](senses.md#what-the-player-is-shown). A wall that faded for an enemy he does not see would show where that one is. None fades for the dead.
 - **No light comes through.** Only the drawing is dithered. The shadow proxy stays, and a box of stone casts its whole shadow.
-- **The first frame** draws every wall with its dithered twin, at a share that leaves no dot out. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
-- `off=fade` keeps everything whole, and so does `calibration=1`: the twins keep the grain of the stone.
+- **The first frame** draws every thing that can be drawn in part with its dithered twin, at a share that leaves no dot out. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
+- **At the start of a fight**, and after `R`, what is faded or cut is so from the first tick, with no way there.
+- `off=fade` stops the fading for hiding somebody. The cut [below](#what-is-in-the-way) has a switch of its own. `calibration=1` does neither: the twins keep the grain of the stone.
 
 `?room=fade` shows it: the Warrior behind one pier, a goblin that he has not seen behind another. `e2e/camera.spec.ts` holds the picture to these rules.
+
+## What is in the way
+
+What hides the room that the player is in is not drawn (`render/cut.ts`, [ADR 0012](../adr/0012-the-cut.md)). It goes by his area and his feet, and nothing but the picture changes.
+
+- **A neighbour's wall** towards the camera fades to what is left of a faded wall.
+- **A storey above** that is in the way of his area is not drawn at all, and no part of it is left standing.
+- **A gallery over his own head** is not drawn while he stands under it, with the walls and the torches on it.
+- **The shadows stay**, for it is the same fade, and nothing is ever hidden. The floor under a cut gallery is as dark as under a whole one.
+- The fog thins upwards from the height of what the camera looks at, so that a gallery is as hazy as the floor below it.
+- `off=cut` draws everything, and so does `calibration=1`.
+
+`?room=cut` shows it: a hall with a gallery, and behind a full wall with a door a second room with a gallery of its own. `shot=cut-hall` and `shot=cut-under` are its pictures, and `e2e/cut.spec.ts` holds them to these rules.
 
 ## Doors
 

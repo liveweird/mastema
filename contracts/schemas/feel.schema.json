@@ -118,7 +118,7 @@
       "description": "How the player is shown what the Warrior sees, hears and remembers.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["fadeIn", "fadeOut", "lastSeen", "ring", "glow", "wallFade", "lostSight"],
+      "required": ["fadeIn", "fadeOut", "lastSeen", "ring", "glow", "wallFade", "cut", "lostSight"],
       "properties": {
         "fadeIn": {
           "description": "How long a body takes to appear when it is first seen, in seconds.",
@@ -184,6 +184,26 @@
             },
             "margin": {
               "description": "How near a box of the piece the line from the camera may pass before the piece counts as hiding, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            }
+          }
+        },
+        "cut": {
+          "description": "What is not drawn for being in the way of the room that the Warrior is in. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["above", "inset"],
+          "properties": {
+            "above": {
+              "description": "How far over the Warrior's feet the floor of a thing is at the least for the thing to stand above him, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "inset": {
+              "description": "How far in from the border of his area something must hide the floor to be in the way, in metres.",
               "type": "number",
               "minimum": 0,
               "maximum": 5

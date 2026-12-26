@@ -122,6 +122,14 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 
 Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on SwiftShader, one frame at tick 30: 111 with colour and 78 into shadow maps with the door shut, 103 and 73 with it open or with no door there. **The time was not measured.**
 
+**The cut** ([ADR 0012](0012-the-cut.md)) is what is not drawn for being in the way.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=cut` | A step over every thing of the room. What is cut or faint is drawn with its dithered twin, and still drawn: no draw call is saved | A step: 2.2 to 2.6 µs over the 240 things of the dungeon of seed 1. **The frame was not measured** |
+
+The step was timed on 2026-12-26 in Node in the `dev` container, at a load of about 3.5, the fastest of 40 rounds of 500 steps, over 17 places of the dungeon. The wall fade's own step took 5.3 to 5.8 µs without it and 7.0 to 7.8 µs with it.
+
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 
 **A fight of several** is measured with `?fight=ambush&bench=1&seed=1&width=2560&height=1440`, which has 4 figures, and with `?fight=lair&crowd=8` and the same rest, which has 8.

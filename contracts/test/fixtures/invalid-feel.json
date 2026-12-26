@@ -43,6 +43,10 @@
       "opacity": 0.15,
       "margin": 0.6
     },
+    "cut": {
+      "above": 2.3,
+      "inset": 1
+    },
     "lostSight": {
       "blur": 5,
       "sharp": 4,

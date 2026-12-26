@@ -7,6 +7,7 @@ import { entry, MATERIALS, PIECES } from '../content';
 import { loadSurface, type Surface } from '../render/materials';
 import type { Fadeable } from '../render/wall-fade';
 import { boxesOf } from '../world/pieces';
+import { drawnBounds } from './bounds';
 
 /** A piece as it stands in the room. */
 export interface DrawnPiece {
@@ -17,17 +18,22 @@ export interface DrawnPiece {
   readonly setOpacity: (share: number) => void;
 }
 
-/** The pieces that may fade, each with the boxes that it stands for. */
-export function fadeable(
+/**
+ * Each piece as a thing that can be drawn in part, with the boxes that it stands for, or with what
+ * is drawn of it where it has none. One that content says so of may fade for hiding somebody.
+ */
+export function thingsOfPieces(
   room: Room,
-  pieces: readonly Pick<DrawnPiece, 'standing' | 'setOpacity'>[],
+  pieces: readonly Pick<DrawnPiece, 'standing' | 'place' | 'setOpacity'>[],
 ): Fadeable[] {
-  return pieces
-    .filter(({ standing }) => entry(PIECES, standing.piece).fades)
-    .map(({ standing, setOpacity }) => ({
-      boxes: boxesOf({ ...room, boxes: [], pieces: [standing] }, PIECES),
+  return pieces.map(({ standing, place, setOpacity }) => {
+    const boxes = boxesOf({ ...room, boxes: [], pieces: [standing] }, PIECES);
+    return {
+      boxes: boxes.length > 0 ? boxes : [drawnBounds(place)],
+      mayHide: entry(PIECES, standing.piece).fades,
       setOpacity,
-    }));
+    };
+  });
 }
 
 /** The materials that a model names. */

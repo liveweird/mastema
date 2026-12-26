@@ -4,12 +4,13 @@ import type * as pc from 'playcanvas';
 import { createAssets } from '../assets';
 import { PIECES } from '../content';
 import type { Duel } from '../duel';
-import type { Fadeable } from '../render/wall-fade';
+import { createPlacing, type Thing } from '../render/cut';
+import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
 import { addBoxes } from './boxes';
 import { buildDoors, type DoorView } from './doors';
 import { buildLights, type LightOptions } from './lights';
-import { buildPieces, fadeable } from './pieces';
+import { buildPieces, thingsOfPieces } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
 
 export interface BuiltRoom {
@@ -18,8 +19,11 @@ export interface BuiltRoom {
    * before a frame is drawn.
    */
   readonly followLights: (part: number) => void;
-  /** What of the room may fade when it hides somebody. */
-  readonly walls: readonly Fadeable[];
+  /**
+   * All of the room that can be drawn in part: every stone box, piece and door, and what is at every
+   * light that stays where it is. Each with its floor and its area, for the cut.
+   */
+  readonly things: readonly Thing[];
   /** The doors. Call `follow` as `followLights`. */
   readonly doors: DoorView;
 }
@@ -32,15 +36,21 @@ export async function buildRoom(
   options: LightOptions & { readonly door: Feel['door'] },
 ): Promise<BuiltRoom> {
   const boxes = boxesOf(room, PIECES);
-  const stone = addBoxes(app, boxes);
+  const stone = addBoxes(app, boxes, stoneMaterial);
   const assets = createAssets(app);
   const pieces = await buildPieces(app, assets, room);
   addShadowProxies(app, boxes);
   // After the layers of the proxies, one of which a shut door casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door);
+  const lights = buildLights(app, room, boxes, duel, options);
+  const place = createPlacing(room.areas, boxes);
+  const fixed = [...stone, ...thingsOfPieces(room, pieces), ...lights.looks];
   return {
-    followLights: buildLights(app, room, boxes, duel, options),
-    walls: [...stone, ...fadeable(room, pieces), ...doors.walls],
+    followLights: lights.follow,
+    things: [
+      ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),
+      ...doors.walls.map((part) => ({ ...part, ...place(part.boxes), door: true })),
+    ],
     doors,
   };
 }

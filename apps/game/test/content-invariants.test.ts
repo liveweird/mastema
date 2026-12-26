@@ -339,6 +339,8 @@ const STOOD: Readonly<Record<string, readonly number[]>> = {
   // Up on a heap of `rubble-a`, which was walked through: one here and two in the catacomb.
   bay: [0, 0.198],
   catacomb: [0, 0.198],
+  // The floor, and two galleries at 3 m by stairs of 12.5 cm.
+  cut: Array.from({ length: 25 }, (_, tread) => tread * 0.125),
   doors: [0],
   duel: [0],
   fade: [0],

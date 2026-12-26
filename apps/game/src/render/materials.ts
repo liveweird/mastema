@@ -18,11 +18,19 @@ export function plainMaterial(
   return material;
 }
 
-/** A material of content/, in the two ways that a piece needs it. */
+/** A material in the two ways that what may be drawn in part needs it. */
 export interface Surface {
   readonly whole: pc.StandardMaterial;
   /** For a mesh drawn in part. Dithered, so nothing has to be sorted. */
   readonly dithered: pc.StandardMaterial;
+}
+
+/** A twin of a material that leaves out dots of what it draws, so that nothing has to be sorted. */
+export function dithered(whole: pc.StandardMaterial): pc.StandardMaterial {
+  const material = whole.clone();
+  material.opacityDither = pc.DITHER_BAYER8;
+  material.update();
+  return material;
 }
 
 async function readMaterial(assets: Assets, from: Material): Promise<pc.StandardMaterial> {
@@ -77,8 +85,5 @@ async function readMaterial(assets: Assets, from: Material): Promise<pc.Standard
 /** Makes the material that a model names, with its textures. */
 export async function loadSurface(assets: Assets, from: Material): Promise<Surface> {
   const whole = await readMaterial(assets, from);
-  const dithered = whole.clone();
-  dithered.opacityDither = pc.DITHER_BAYER8;
-  dithered.update();
-  return { whole, dithered };
+  return { whole, dithered: dithered(whole) };
 }

@@ -156,6 +156,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
 - A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
 - A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame (`heedless`). Whatever follows the ticks listens before `boot.ts` plays a shot.
+- What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It is drawn at a share of 0 through the fade and never by `visible`: its shadow stays.
+- Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them.
+- The slopes of what the camera hides come from one function of `render/camera.ts`.
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.
 - What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. `?room=fade` shows it.
 - A browser test that compares pixels around a faded piece turns off fog, bloom and occlusion.

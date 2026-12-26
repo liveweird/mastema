@@ -5,7 +5,8 @@ import type * as pc from 'playcanvas';
 
 import { CAMERAS, entry } from '../content';
 
-const { eye: FROM_TARGET, still: STILL, fieldOfView } = entry(CAMERAS, 'standard');
+const CAMERA = entry(CAMERAS, 'standard');
+const { eye: FROM_TARGET, still: STILL, fieldOfView } = CAMERA;
 
 /** The camera's field of view, from the top of the picture to the bottom, in degrees. */
 export const CAMERA_FOV = fieldOfView;
@@ -32,6 +33,26 @@ export const SCREEN_RIGHT = {
     return SCREEN_UP.x;
   },
 };
+
+/** The floor that the camera hides behind a thing, for each metre that the thing stands over it. */
+export interface Slopes {
+  /** Towards −x, in metres. */
+  x: number;
+  /** Towards −z, in metres. */
+  z: number;
+}
+
+/**
+ * How far behind a thing the camera hides the floor for each metre of its height, by the slope of its
+ * look at the floor where it looks, with its look ahead as far as it goes, written into `out`. The
+ * eye is towards +x and +z of all that it looks at. It is a measure and no bound: a tall thing hides
+ * more, for the eye is not far above it, and so does one further from the eye.
+ */
+export function hiddenPerMetre(out: Slopes = { x: 0, z: 0 }): Slopes {
+  out.x = (FROM_TARGET.x + CAMERA.lookAhead) / FROM_TARGET.y;
+  out.z = (FROM_TARGET.z + CAMERA.lookAhead) / FROM_TARGET.y;
+  return out;
+}
 
 export interface CameraView {
   readonly eye: { x: number; y: number; z: number };

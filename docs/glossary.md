@@ -126,6 +126,11 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Shot** | The use of a skill that looses an arrow. |
+| **Thing** | What is drawn as one and fades as one: a stone box, a piece, a door, or what is at a light that stays where it is. |
+| **Floor of a thing** | The height of the floor that it stands on: the highest top of a box under its middle, at most 0.4 m above its lowest point. |
+| **Above him** | A thing whose floor is 2.3 m or more over the player's feet. |
+| **In the way** | What hides from the camera the inside of the area that the player is in. |
+| **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay. See [ADR 0012](adr/0012-the-cut.md). |
 | **Fire** | A lit light that burns whoever stands in it. Only the pyre is one. |
 | **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |

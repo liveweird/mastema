@@ -130,6 +130,19 @@ export interface Feel {
       margin: number;
     };
     /**
+     * What is not drawn for being in the way of the room that the Warrior is in. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.
+     */
+    cut: {
+      /**
+       * How far over the Warrior's feet the floor of a thing is at the least for the thing to stand above him, in metres.
+       */
+      above: number;
+      /**
+       * How far in from the border of his area something must hide the floor to be in the way, in metres.
+       */
+      inset: number;
+    };
+    /**
      * What shows while a wound narrows the Warrior's own sight. No rule reads it.
      */
     lostSight: {

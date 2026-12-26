@@ -374,4 +374,17 @@ describe('who the walls fade for', () => {
   it('for the player, dead or alive, on whom the camera stays', () => {
     expect(fadedFor([true, false], [behindIt, clear])).toBeLessThan(1);
   });
+
+  it('have faded with the first tick, of the fight and of a new one', () => {
+    const { duel, last, fade } = watched();
+    const afterOneTick = (): number => {
+      duel.tick();
+      fade.draw(1);
+      return last();
+    };
+
+    expect(afterOneTick()).toBeCloseTo(NUMBERS.opacity, 9);
+    duel.restart();
+    expect(afterOneTick()).toBeCloseTo(NUMBERS.opacity, 9);
+  });
 });
