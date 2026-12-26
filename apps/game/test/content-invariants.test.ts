@@ -26,6 +26,7 @@ import {
   PIECES,
   ROOMS,
   SKILLS,
+  TEMPLATES,
 } from '../src/content';
 import {
   DOORWAY_RULES,
@@ -535,6 +536,21 @@ describe('a room of pieces', () => {
 
     expect(floating(boxes, [floor])).toEqual(boxes);
   });
+});
+
+// A door comes and goes, and the boxes of a piece that is placed are solid for ever.
+it('no room and no template places a door leaf', () => {
+  const { id } = entry(PIECES, 'door-leaf');
+  const placed = [
+    ...Object.values(ROOMS).flatMap(({ pieces }) => pieces),
+    ...Object.values(TEMPLATES).flatMap(({ pieces, sockets }) => [
+      ...pieces,
+      ...sockets.flatMap(({ plug }) => plug.pieces),
+    ]),
+  ];
+
+  expect(placed).not.toEqual([]);
+  expect(placed.filter(({ piece }) => piece === id)).toEqual([]);
 });
 
 it('no camera stands straight above what it follows, for then no way is up the screen', () => {

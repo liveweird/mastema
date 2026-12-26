@@ -1,13 +1,14 @@
 // Every piece of our own, and how it is built. What of it is solid, and whether it may fade, is
 // content: content/pieces/.
 
+import { DOORS } from './doors.mjs';
 import { FURNITURE } from './furniture.mjs';
 import { GROUND } from './ground.mjs';
 import { Mesh } from './mesh.mjs';
 import { PIERS } from './piers.mjs';
 import { WALLS } from './walls.mjs';
 
-export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE];
+export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE, ...DOORS];
 
 /** A piece's triangles, by material. */
 export function buildPiece({ build }) {
