@@ -66,7 +66,7 @@ The picture, the sound and the tests read `sim.events` after every tick. The nex
 
 ## Turning and walking
 
-All characters turn first. Then they move one after another: those that dodge, then those that walk, then those that leap, each in the order of their ids. So where a dodge and a leap would take the same room, the dodge has it, whoever is listed first. A dodge and a leap go by the same sweep and slide as a step, but end at a body that they go straight at.
+All characters turn first. Then they move one after another: those that dodge, then those that walk, then those that leap, each in the order of their ids. So where a dodge and a leap would take the same room, the dodge has it, whoever is listed first. A dodge and a leap go by the same sweep and slide as a step, but end at a body that they go straight at. Each takes its [height](#the-ground) right after its own move, before the next one moves.
 
 - **Turning.** A character turns towards its aim by no more than its turning speed allows. It turns before it moves.
 - **Pace.** It moves at the speed of its pace. It runs only when the way it moves is within the run angle, 45 degrees, of where it faces. Otherwise it walks.
@@ -78,12 +78,29 @@ All characters turn first. Then they move one after another: those that dodge, t
 
 ## The ground
 
-`world.ground(radius, at)` says what lies under a body (`ground.ts`, [ADR 0009](../adr/0009-height.md)). Nothing asks it yet: every body still keeps the height that it started at.
+`world.ground(radius, at)` says what lies under a body (`ground.ts`, [ADR 0009](../adr/0009-height.md)). The movement asks it, so a body goes up and down as it moves. A body that does not move keeps its height.
 
 - **The answer** is the highest top, no more than a step above `at`, of a box under a disc of that radius about `at`, however far below it is. With nothing there it is `-Infinity`. A radius of 0 asks under a point.
-- **A step** is judged as the sweep judges it, by the same test (`overStep`). So a box that stops a body from a place is never its ground there.
+- **A step** is judged as the sweep judges it, by the same test (`moreThanStep`). So a box that stops a body from a place is never its ground there. What is exactly 0.3 m higher is within a step at every height, whatever the rounding.
 - **Under** is the sweep's measure of how deep a disc reaches into a footprint. The border counts, whatever the rounding: a point on a face of a box, or a disc that only touches an edge, lies over it.
 - The game and `FakeWorld` use the same code, on the grid that they share with the sweep and the ray.
+
+### What carries a body
+
+`footingAt` (`footing.ts`) says what a body has under it where a move takes it, and at what height it then stands. It is the one home of the rule.
+
+| Footing | When | Height |
+|---|---|---|
+| `ground` | The ground under its middle is at most a step above or below its feet. | That of the ground. |
+| `hang` | Not so, and something within a step lies under its disc, grown by 1 cm as it is swept. | As it was. |
+| `drop` | Neither. | As it was. |
+
+- **On its middle.** A body stands on what is under its middle. A low thing that its disc only brushes does not lift it, and it does not stand in the air beside an edge.
+- **An edge.** No move takes a body further off its ground than it was: not from `ground` to `hang` or `drop`, nor from `hang` to `drop`. So a walk, a dodge and a leap stop at an edge, and one who hangs on a rim can walk back. In a world with nothing in it there is no ground and no edge.
+- **Along an edge.** A move that an edge forbids is tried along x alone and along z alone, the longer first, and the body stays if neither holds. Every edge runs along x or z, so that is a slide along it.
+- **Room.** After a step up or down the sweep is asked at the new place and height. A move that would leave the body in a box, under a low ceiling or beside a box that it was passing over, is not made.
+- **A stair** is a row of boxes, each solid down to the stair's foot and each overlapping the next by 5 cm. A tread rises 0.125 m on a run of 0.3 m. The disc of the widest body meets no riser that is too high before its middle is over the next tread.
+- **Not yet.** Nobody falls, two bodies stop each other whatever their heights, and blows, arrows, torches, paths and brains know nothing of height ([M4](../milestones/m4.md), slices 8 to 11).
 
 ## Noise
 
@@ -111,7 +128,7 @@ The same build, setup and commands give the same run, tick for tick.
 
 - **Time.** Each frame runs the ticks that are due, at most 5. The part of a tick left over says where to draw each character: between where it was before the last tick and where it is now. Paused, it is drawn where it is now.
 - **Commands.** `move`, `aim` and `guard` are given only when they change. A key pressed and released between two ticks still counts for one tick. When the window loses focus every key is released, so he stands and lowers his guard.
-- **Screen and floor.** WASD is relative to the screen. The cursor's point is where the ray through it meets the floor, seen by the camera as it stands after the last tick. The camera follows the player and looks ahead ([The camera](look.md#the-camera)), so the point moves with it, and the aim is given again while it does.
+- **Screen and floor.** WASD is relative to the screen. The cursor's point is where the ray through it meets the floor at the height of the player's feet, seen by the camera as it stands after the last tick. The camera follows the player and looks ahead ([The camera](look.md#the-camera)), so the point moves with it, and the aim is given again while it does.
 - **Events.** `sim.events` is filled again each tick, so listeners read it after every tick, not once a frame.
 - **The picture never changes the simulation.** What it draws between ticks it keeps to itself.
 - **Reading every frame.** `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf` and `refusalOf` say what the picture draws. The first three write into an object that is handed in, so that a frame allocates little.

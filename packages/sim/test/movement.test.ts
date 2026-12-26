@@ -3,17 +3,23 @@ import type { Character } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  type Box,
   type CharacterSpawn,
+  CLEARANCE,
   type Command,
   createSim,
   type IWorldQuery,
   type Pace,
   type Sim,
+  STEP,
   step,
+  type SweepHit,
 } from '../src';
+import { createRng, type Rng } from '../src/rng';
 import { FakeWorld } from '../src/testing/fake-world';
+import { dodge, fight, LUNGE, placed, use } from './combat/fixtures';
 import { GOBLIN, open, RULES, spawn, WARRIOR } from './fixtures';
-import { block } from './walks';
+import { block, slab, stair } from './walks';
 
 function simOf(characters: CharacterSpawn[], world: IWorldQuery = open): Sim {
   return createSim({ seed: 1, world, lights: [], rules: RULES, characters });
@@ -37,6 +43,15 @@ function run(sim: Sim, ticks: number, ...commands: Command[]): void {
 function place(sim: Sim, id = 0): { x: number; z: number } {
   const { x, z } = sim.characters[id]?.position ?? { x: Number.NaN, z: Number.NaN };
   return { x, z };
+}
+
+function height(sim: Sim, id = 0): number {
+  return sim.characters[id]?.position.y ?? Number.NaN;
+}
+
+/** A character whose feet start at this height. */
+function standing(character: Character, x: number, y: number, z: number): CharacterSpawn {
+  return { ...spawn(character, x, z), position: { x, y, z } };
 }
 
 function noise(sim: Sim, id = 0): number | undefined {
@@ -134,12 +149,16 @@ describe('a character that walks', () => {
     expect(noise(sim)).toBe(0);
   });
 
-  it('walks over what is lower than the step', () => {
-    const sim = simOf([spawn(WARRIOR, 0, 0)], new FakeWorld([block(1, 2, -5, 5, 0.25)]));
+  it('walks over what is lower than the step, up on it and down again', () => {
+    const world = new FakeWorld([slab(-5, 10, -5, 5, 0), block(1, 2, -5, 5, 0.25)]);
+    const sim = simOf([spawn(WARRIOR, 0, 0)], world);
 
-    run(sim, 60, move(1, 0));
+    run(sim, 30, move(1, 0));
+    expect(height(sim)).toBe(0.25);
+    run(sim, 30);
 
     expect(place(sim).x).toBeCloseTo(3, 12);
+    expect(height(sim)).toBe(0);
   });
 });
 
@@ -296,5 +315,416 @@ describe('two characters', () => {
     expect(place(sim, 1)).toEqual({ x: 1, z: 0 });
     expect(sim.characters[1]?.facing).toEqual({ x: 1, z: 0 });
     expect(noise(sim, 1)).toBe(0);
+  });
+});
+
+/** The bodies of the game, the goblin's and the Warrior's and those of the two orcs. */
+const EVERY_BODY = [
+  [0.3, 1.2],
+  [0.4, 1.8],
+  [0.45, 1.9],
+  [0.55, 2.1],
+] as const;
+
+describe('a character on a stair', () => {
+  const world = new FakeWorld(stair(24, 0.125, 0.3));
+
+  it('walks up 24 treads and stands 3 m higher, and down again', () => {
+    const sim = simOf([spawn(WARRIOR, -2, 0)], world);
+    const heights = new Set<number>();
+
+    run(sim, 1, move(1, 0));
+    for (let tick = 1; tick < 240; tick += 1) {
+      step(sim);
+      heights.add(height(sim));
+    }
+    expect(height(sim)).toBe(3);
+    expect(place(sim).x).toBeCloseTo(10, 9);
+    // Every tread on the way, and nothing between two of them.
+    expect([...heights]).toEqual(Array.from({ length: 25 }, (_, tread) => tread * 0.125));
+
+    run(sim, 240, move(-1, 0));
+    expect(height(sim)).toBe(0);
+    expect(place(sim).x).toBeCloseTo(-2, 9);
+  });
+
+  it.each(EVERY_BODY)('is climbed by a body of radius %s m', (radius, tall) => {
+    const sim = simOf([spawn({ ...WARRIOR, radius, height: tall }, -2, 0)], world);
+
+    run(sim, 360, move(1, 0));
+
+    expect(height(sim)).toBe(3);
+  });
+
+  // Its disc meets the second riser before its middle is over the first tread.
+  it.each(EVERY_BODY)('of 25 cm on 30 cm stops a body of radius %s m', (radius, tall) => {
+    const body: Character = { ...WARRIOR, radius, height: tall };
+    const sim = simOf([spawn(body, -2, 0)], new FakeWorld(stair(12, 0.25, 0.3)));
+
+    run(sim, 240, move(1, 0));
+
+    expect(height(sim)).toBe(0);
+    expect(place(sim).x).toBeLessThan(0);
+  });
+
+  type Seen = ReturnType<typeof place> & { y: number };
+
+  /** An order to the Warrior or to the goblin, told by which of them it is for. */
+  type Told = (warrior: number, goblin: number) => Command[];
+
+  /** Where the Warrior and the goblin are on every tick, whichever of them is listed first. */
+  function onTheStair(
+    first: 'warrior' | 'goblin',
+    at: { warrior: [number, number]; goblin: [number, number, number] },
+    script: Record<number, Told>,
+  ): [Seen, Seen][] {
+    const warrior = spawn(WARRIOR, at.warrior[0], at.warrior[1]);
+    const goblin = standing(GOBLIN, ...at.goblin);
+    const characters = first === 'warrior' ? [warrior, goblin] : [goblin, warrior];
+    const sim = simOf(characters, new FakeWorld(stair(24, 0.125, 0.3)));
+    const him = first === 'warrior' ? 0 : 1;
+    const seen = (id: number): Seen => ({ ...place(sim, id), y: height(sim, id) });
+    return Array.from({ length: 120 }, (_, tick): [Seen, Seen] => {
+      step(sim, script[tick]?.(him, 1 - him) ?? []);
+      return [seen(him), seen(1 - him)];
+    });
+  }
+
+  it('lets one climb beside one who comes down, both alike whoever is listed first', () => {
+    const at = { warrior: [-1, 0.6], goblin: [5.85, 2.5, -0.6] } as const;
+    const script: Record<number, Told> = {
+      0: (him, it) => [move(1, 0, 'walk', him), move(-1, 0, 'walk', it)],
+    };
+    const one = onTheStair('warrior', { warrior: [...at.warrior], goblin: [...at.goblin] }, script);
+
+    expect(
+      onTheStair('goblin', { warrior: [...at.warrior], goblin: [...at.goblin] }, script),
+    ).toEqual(one);
+    const [warrior, goblin] = one.at(-1) ?? expect.fail();
+    expect(warrior.y).toBeGreaterThan(1);
+    expect(goblin.y).toBe(0);
+  });
+
+  it('gives a tread that one walks to and one dodges to, to the dodge, whoever is listed first', () => {
+    const at = (): { warrior: [number, number]; goblin: [number, number, number] } => ({
+      warrior: [-1, 0],
+      goblin: [3, 1.25, 0],
+    });
+    // He climbs towards it, and it dodges down into his way and stands.
+    const script: Record<number, Told> = {
+      0: (him) => [move(1, 0, 'walk', him)],
+      45: (_, it) => [move(-1, 0, 'walk', it), { kind: 'dodge', character: it }],
+      46: (_, it) => [move(0, 0, 'walk', it)],
+    };
+    const one = onTheStair('warrior', at(), script);
+
+    expect(onTheStair('goblin', at(), script)).toEqual(one);
+    const apart = one.map(([warrior, goblin]) => Math.abs(goblin.x - warrior.x));
+    expect(Math.min(...apart)).toBeCloseTo(WARRIOR.radius + GOBLIN.radius + CLEARANCE, 6);
+    const [warrior, goblin] = one.at(-1) ?? expect.fail();
+    expect(warrior.y).toBeGreaterThan(0);
+    expect(goblin.y).toBeLessThan(1.25);
+  });
+});
+
+describe('a character at an edge', () => {
+  /** A floor that ends at x = 2. */
+  const ledge = new FakeWorld([slab(-10, 2, -10, 10, 0)]);
+
+  it('stops short of it, and makes no noise while held', () => {
+    const sim = simOf([spawn(WARRIOR, 0, 0)], ledge);
+
+    run(sim, 60, move(1, 0));
+
+    expect(place(sim).x).toBeGreaterThan(2 - 0.05);
+    expect(place(sim).x).toBeLessThanOrEqual(2 + 1e-9);
+    expect(height(sim)).toBe(0);
+    expect(noise(sim)).toBe(0);
+  });
+
+  it('dodges no further than it, as it walks no further', () => {
+    const sim = simOf([spawn(WARRIOR, 0, 0)], ledge);
+
+    run(sim, 30, move(1, 0), dodge(0));
+
+    expect(place(sim).x).toBeGreaterThan(2 - 0.17);
+    expect(place(sim).x).toBeLessThanOrEqual(2 + 1e-9);
+    expect(height(sim)).toBe(0);
+  });
+
+  it('leaps no further than it', () => {
+    const sim = fight([placed({ stats: GOBLIN })], new FakeWorld([slab(-10, 1, -10, 10, 0)]));
+
+    run(sim, 78, use(0, LUNGE));
+
+    // A sixth of 2 m on each of the ticks of the leap.
+    expect(place(sim).x).toBeGreaterThan(1 - 2 / 6);
+    expect(place(sim).x).toBeLessThanOrEqual(1 + 1e-9);
+    expect(height(sim)).toBe(0);
+  });
+
+  it.each([
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ])('keeps the part of its move towards %s, %s that runs along the edge', (x, z) => {
+    for (const [floor, along, across] of [
+      [slab(-2, 2, -20, 20, 0), 'z', 'x'],
+      [slab(-20, 20, -2, 2, 0), 'x', 'z'],
+    ] as const) {
+      const sim = simOf([spawn(WARRIOR, 0, 0)], new FakeWorld([floor]));
+      run(sim, 70, move(x, z));
+      const before = place(sim);
+
+      run(sim, 60);
+
+      expect(Math.abs(place(sim)[along] - before[along])).toBeCloseTo(3 / Math.SQRT2, 9);
+      expect(place(sim)[across]).toBe(before[across]);
+      expect(Math.abs(place(sim)[across])).toBeLessThanOrEqual(2 + 1e-9);
+    }
+  });
+
+  /** A floor but for the quarter beyond x = 2 and z = 2. */
+  const notched = new FakeWorld([slab(-10, 2, -10, 10, 0), slab(-10, 10, -10, 2, 0)]);
+
+  it.each([
+    ['x', 0.8, 0.6, { x: 2.02, z: 1.98 }],
+    ['z', 0.6, 0.8, { x: 1.98, z: 2.02 }],
+  ])('takes the longer part first where either would hold: along %s', (_, x, z, after) => {
+    const sim = simOf([spawn(WARRIOR, 1.98, 1.98)], notched);
+
+    run(sim, 1, move(x, z));
+
+    expect(place(sim).x).toBeCloseTo(after.x, 9);
+    expect(place(sim).z).toBeCloseTo(after.z, 9);
+  });
+
+  it('takes the shorter part where the longer leads over the drop', () => {
+    const sim = simOf([spawn(WARRIOR, 1.98, 0)], ledge);
+
+    run(sim, 1, move(0.8, 0.6));
+
+    expect(place(sim).x).toBe(1.98);
+    expect(place(sim).z).toBeCloseTo(0.03, 9);
+  });
+
+  it('stays where neither part of its move holds', () => {
+    const sim = simOf([spawn(WARRIOR, 1.98, 1.98)], new FakeWorld([slab(-10, 2, -10, 2, 0)]));
+
+    run(sim, 30, move(0.8, 0.6));
+
+    expect(place(sim)).toEqual({ x: 1.98, z: 1.98 });
+  });
+
+  it('walks back from a rim, and no further out than its disc is held', () => {
+    // The middle is beyond the edge, and the disc still reaches it.
+    const out = simOf([spawn(WARRIOR, 2.2, 0)], ledge);
+
+    run(out, 60, move(1, 0));
+
+    expect(place(out).x).toBeGreaterThan(2 + WARRIOR.radius + CLEARANCE - 0.05);
+    expect(place(out).x).toBeLessThanOrEqual(2 + WARRIOR.radius + CLEARANCE + 1e-9);
+    expect(height(out)).toBe(0);
+
+    run(out, 60, move(-1, 0));
+    expect(place(out).x).toBeLessThan(0);
+  });
+});
+
+/** Whether a body of this size is free where its feet are, as the movement sweeps it. */
+function free(world: IWorldQuery, { stats, position }: Sim['characters'][number]): boolean {
+  const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+  const swept = { radius: stats.radius + CLEARANCE, height: stats.height };
+  return !world.sweep(swept, position, position, hit);
+}
+
+/** Tiles of 1 m over 8 by 8 m, each with a top of its own, reaching 5 cm into its neighbours. */
+function terraces(rng: Rng): Box[] {
+  const tops = [-1, -0.25, 0, 0, 0, 0.125, 0.25, 0.3, 0.6, 1];
+  return Array.from({ length: 64 }, (_, tile) => {
+    const x = (tile % 8) - 4;
+    const z = Math.floor(tile / 8) - 4;
+    const top = tops[Math.floor(rng.next() * tops.length)] ?? 0;
+    return slab(x, x + 1.05, z, z + 1.05, top);
+  });
+}
+
+/** Boxes at several heights on a floor, some of them hanging over the head. */
+function stacks(rng: Rng): Box[] {
+  const floor = slab(-6, 6, -6, 6, 0);
+  const boxes = Array.from({ length: 60 }, (): Box => {
+    const at = (): number => rng.next() * 8 - 4;
+    const top = [0.125, 0.25, 0.3, 0.45, 0.6, 1, 2.2][Math.floor(rng.next() * 7)] ?? 0;
+    const size = {
+      x: 0.2 + rng.next(),
+      y: rng.next() < 0.3 ? 0.2 : top + 0.1,
+      z: 0.2 + rng.next(),
+    };
+    return { centre: { x: at(), y: top - size.y / 2, z: at() }, size };
+  });
+  return [floor, ...boxes];
+}
+
+/** A character that stands on what is under it, clear of everything, somewhere in the middle. */
+function somewhere(rng: Rng, world: IWorldQuery, character: Character): Sim | null {
+  const x = rng.next() * 6 - 3;
+  const z = rng.next() * 6 - 3;
+  const y = world.ground(0, { x, y: 0, z });
+  if (y === -Infinity) return null;
+  const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+  const swept = { radius: character.radius + CLEARANCE, height: character.height };
+  const at = { x, y, z };
+  return world.sweep(swept, at, at, hit) ? null : simOf([standing(character, x, y, z)], world);
+}
+
+/**
+ * Walks and dodges about at random on random boxes, and shows each tick. Returns how often the body
+ * was told to go where it did not get, for a box or an edge.
+ */
+function wander(
+  rng: Rng,
+  boxes: (rng: Rng) => Box[],
+  ticks: number,
+  check: (world: IWorldQuery, sim: Sim) => void,
+): { held: number; climbed: number } {
+  let held = 0;
+  let climbed = 0;
+  let walked = 0;
+  while (walked < ticks) {
+    const world = new FakeWorld(boxes(rng));
+    const sim = somewhere(rng, world, rng.next() < 0.5 ? WARRIOR : GOBLIN);
+    if (!sim) continue;
+    for (let tick = 0; tick < 200; tick += 1) {
+      const before = { ...place(sim) };
+      const from = height(sim);
+      const asked: Command[] = [];
+      if (tick % 20 === 0) {
+        asked.push(move(rng.next() - 0.5, rng.next() - 0.5, 'run'));
+        if (rng.next() < 0.3) asked.push(dodge(0));
+      }
+      step(sim, asked);
+      walked += 1;
+      if (place(sim).x === before.x && place(sim).z === before.z) held += 1;
+      if (height(sim) !== from) climbed += 1;
+      check(world, sim);
+    }
+  }
+  return { held, climbed };
+}
+
+describe('over random walks', () => {
+  it('a walk never ends with the middle over a drop', () => {
+    const met = wander(createRng(911), terraces, 100_000, (world, sim) => {
+      const [character] = sim.characters;
+      if (!character) return;
+      const under = world.ground(0, character.position);
+      // `expect` is slow, and there are very many of these.
+      if (character.position.y - under > STEP + 1e-8) {
+        expect.fail(JSON.stringify({ at: character.position, under }));
+      }
+    });
+
+    expect(met.held).toBeGreaterThan(5000);
+    expect(met.climbed).toBeGreaterThan(1000);
+  });
+
+  it('no body ends a tick inside a box', () => {
+    const met = wander(createRng(353), stacks, 100_000, (world, sim) => {
+      const [character] = sim.characters;
+      if (character && !free(world, character)) {
+        expect.fail(JSON.stringify({ at: character.position, radius: character.stats.radius }));
+      }
+    });
+
+    expect(met.held).toBeGreaterThan(5000);
+    expect(met.climbed).toBeGreaterThan(1000);
+  });
+});
+
+describe('a change of height', () => {
+  /** A step of 25 cm from x = 1, under a ceiling at 1.9 m from x = 0.5. */
+  const low = new FakeWorld([
+    slab(-10, 10, -10, 10, 0),
+    block(1, 3, -5, 5, 0.25),
+    { centre: { x: 1.75, y: 2.4, z: 0 }, size: { x: 2.5, y: 1, z: 10 } },
+  ]);
+
+  it('that would leave no room is not made, and the body can still leave', () => {
+    const sim = simOf([spawn(WARRIOR, 0, 0)], low);
+
+    run(sim, 60, move(1, 0));
+
+    expect(place(sim).x).toBeGreaterThan(0.95);
+    expect(place(sim).x).toBeLessThanOrEqual(1);
+    expect(height(sim)).toBe(0);
+    expect(free(low, sim.characters[0] ?? expect.fail())).toBe(true);
+
+    const before = place(sim).x;
+    run(sim, 60, move(-1, 0));
+    expect(before - place(sim).x).toBeCloseTo(3, 9);
+  });
+
+  // Up on the step of 25 cm the body passes over the kerb of 50 cm, which is too high from the floor.
+  it('is not made down into a box that it was passing over', () => {
+    const world = new FakeWorld([
+      slab(-10, 10, -10, 10, 0),
+      block(-5, 1, -5, 5, 0.25),
+      block(-5, 5, 0.3, 1, 0.5),
+    ]);
+    const sim = simOf([standing(WARRIOR, 0, 0.25, 0)], world);
+
+    run(sim, 60, move(1, 0));
+
+    expect(place(sim).x).toBeGreaterThan(0.95);
+    expect(place(sim).x).toBeLessThanOrEqual(1 + 1e-9);
+    expect(height(sim)).toBe(0.25);
+    run(sim, 30, move(-1, 0));
+    expect(place(sim).x).toBeLessThan(0);
+  });
+
+  it.each([0, 3, 6, 9])('of exactly 0.3 m is a step from a floor at %s m, both ways', (floor) => {
+    // As a room writes a box of 30 cm that stands on the floor: by its middle and its height.
+    const kerb: Box = {
+      centre: { x: 1.5, y: (floor * 100 + 15) / 100, z: 0 },
+      size: { x: 1, y: STEP, z: 10 },
+    };
+    const world = new FakeWorld([slab(-5, 10, -5, 5, floor), kerb]);
+    const sim = simOf([standing(WARRIOR, 0, floor, 0)], world);
+
+    run(sim, 30, move(1, 0));
+    expect(height(sim)).toBe(kerb.centre.y + kerb.size.y / 2);
+    run(sim, 30);
+
+    expect(place(sim).x).toBeCloseTo(3, 9);
+    expect(height(sim)).toBe(floor);
+  });
+
+  it('is none on a flat floor, where the height stays exactly 0', () => {
+    const world = new FakeWorld([slab(-4, 4, -4, 4, 0), slab(-1, 4, -4, 4, 0)]);
+    const rng = createRng(77);
+    const sim = simOf([spawn(WARRIOR, 0, 0)], world);
+
+    for (let tick = 0; tick < 2000; tick += 1) {
+      const asked: Command[] = [];
+      if (tick % 20 === 0) {
+        asked.push(move(rng.next() - 0.5, rng.next() - 0.5, 'run'));
+        if (rng.next() < 0.3) asked.push(dodge(0));
+      }
+      step(sim, asked);
+      expect(Object.is(height(sim), 0)).toBe(true);
+    }
+  });
+});
+
+/** A world with nothing in it has nothing to stand on, and so no edge. */
+describe('a character over nothing', () => {
+  it('walks as it did', () => {
+    const sim = simOf([spawn(WARRIOR, 0, 0)], open);
+
+    run(sim, 60, move(1, 0));
+
+    expect(place(sim).x).toBeCloseTo(3, 12);
+    expect(height(sim)).toBe(0);
   });
 });

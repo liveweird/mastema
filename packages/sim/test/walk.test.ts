@@ -145,7 +145,8 @@ describe('over random walks', () => {
         });
 
         expect(over).toBeLessThanOrEqual(1e-9);
-        expect(sim.characters.map(({ position }) => position.y)).toEqual([0, 0]);
+        // On the floor, or on the kerb of 20 cm.
+        for (const { position } of sim.characters) expect([0, 0.2]).toContain(position.y);
       }),
       RUNS,
     );

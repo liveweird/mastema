@@ -49,7 +49,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A skill aimed at oneself is no blow: a brain finds it among its `cares` and not its `Move`s, so the index of a `Move` is not the skill's place among the character's skills. A shot is a `Move` with a `speed`: ask `landsOn` (`brain/shots.ts`) when it lands, never `since + windup`.
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 - A new question to the world is a method of `IWorldQuery`. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.
-- What lies under a body is `world.ground` (`ground.ts`, ADR 0009): radius 0 to stand. Whether a top is more than a step above a place is `overStep` in `sweep.ts`: write no other comparison with `STEP`. A drop is `feet > ground + STEP`, in that form.
+- What holds a body up is `footingAt` (`footing.ts`, ADR 0009): it stands on what is under its middle. Ask it rather than `world.ground`. `moreThanStep` in `sweep.ts` is the one comparison with `STEP`: write no other. No move takes a body further off its ground, and none ends with it in a box.
 - What asks the world about boxes asks the near grid (`near.ts`) and never loops over all of them. It gives them in no order: test each, and let the lower index win a tie.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
@@ -144,6 +144,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
 - The walls on the +x and +z side of a room are ruins, or they hide it from the camera.
 - Light a brazier or a pyre well above its coals: what holds it shades the floor.
+- A stair is treads of 0.125 m on 0.3 m, each solid to the foot and overlapping the next by 5 cm. The heights at which each room can be stood on are listed in `STOOD` of `apps/game/test/content-invariants.test.ts`.
 - After adding a model, restart `make dev`, or the game does not find it.
 - What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.
 

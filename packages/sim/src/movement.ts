@@ -1,11 +1,13 @@
 // How a character turns and moves. It goes along a straight line, slides along what it meets and
-// stops at the others. Nobody is pushed. What combat allows of this, and when a dodge or a leap takes
-// the place of walking, it says through `steer`.
+// stops at the others. Nobody is pushed. It goes up and down with what is under its middle and stops
+// at an edge (`footing.ts`). What combat allows of this, and when a dodge or a leap takes the place of
+// walking, it says through `steer`.
 // docs/design/simulation.md says the same in words.
 import { cosDegrees, sinDegrees, unitOf } from './angles';
 import type { RunningCharacter } from './characters';
 import { steer, type Steering } from './combat/steering';
 import type { Pace } from './commands';
+import { type Footing, footingAt } from './footing';
 import type { RunningSim, SimRules } from './sim';
 import { TICKS_PER_SECOND } from './time';
 import { CLEARANCE, type SweepHit } from './world-query';
@@ -32,6 +34,11 @@ const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 /** Whether `hit` is another body, not a box. */
 let metBody = false;
+/** Where a try of a move began, and the height that its footing gives. */
+const began = { x: 0, z: 0 };
+const footed = { y: 0 };
+/** How far off the ground each footing is. No move takes a body further off than it was. */
+const OFF: Record<Footing, number> = { ground: 0, hang: 1, drop: 2 };
 const towards = { x: 0, z: 0 };
 const steering: Steering = {
   turns: false,
@@ -158,6 +165,64 @@ function slide(
   }
 }
 
+/** What came of a try to move: it was `made`, or an `edge` or the want of `room` forbade it. */
+type Try = 'made' | 'edge' | 'room';
+
+/**
+ * Slides the character by up to `dx`, `dz` and then puts it on what is under its middle there. A move
+ * that would take it off its ground over a drop is not made, nor one to a height at which it has no
+ * room: it stays where it was.
+ */
+function tryMove(
+  sim: RunningSim,
+  character: RunningCharacter,
+  dx: number,
+  dz: number,
+  thrown: boolean,
+): Try {
+  const { position, stats } = character;
+  const { x, y, z } = position;
+  slide(sim, character, dx, dz, thrown);
+  if (position.x === x && position.z === z) return 'made';
+
+  const footing = footingAt(sim.world, stats.radius, position, y, footed);
+  let refused: Try | null = null;
+  if (footing !== 'ground') {
+    began.x = x;
+    began.z = z;
+    // One who already hangs, or is over nothing at all, may go on as far from the ground as that.
+    if (OFF[footing] > OFF[footingAt(sim.world, stats.radius, began, y, footed)]) refused = 'edge';
+  } else if (footed.y !== y) {
+    position.y = footed.y;
+    // At another height other boxes are in the way, and no body may end a move in one.
+    if (sim.world.sweep(sweptShape(character), position, position, hit)) refused = 'room';
+  }
+  if (refused === null) return 'made';
+  position.x = x;
+  position.y = y;
+  position.z = z;
+  return refused;
+}
+
+/**
+ * Moves the character by up to `dx`, `dz`. A move that an edge forbids is tried along x alone and
+ * along z alone, the longer first: every edge runs along one of them, so that is a slide along it.
+ */
+function stride(
+  sim: RunningSim,
+  character: RunningCharacter,
+  dx: number,
+  dz: number,
+  thrown: boolean,
+): void {
+  if (tryMove(sim, character, dx, dz, thrown) !== 'edge') return;
+  // A move straight along x or z has no other part.
+  if (dx === 0 || dz === 0) return;
+  const xFirst = Math.abs(dx) >= Math.abs(dz);
+  if (tryMove(sim, character, xFirst ? dx : 0, xFirst ? 0 : dz, thrown) === 'made') return;
+  tryMove(sim, character, xFirst ? 0 : dx, xFirst ? dz : 0, thrown);
+}
+
 /** Turns the character towards where it is steered, by no more than its turning speed allows. */
 function turn({ facing, position, stats }: RunningCharacter, { turns, x, z }: Steering): void {
   if (!turns) return;
@@ -201,7 +266,7 @@ function walk(
     const speed = Math.min(stats.speed[pace], most);
     const length = speed / TICKS_PER_SECOND;
     const { x, z } = position;
-    slide(sim, character, intent.move.x * length, intent.move.z * length, false);
+    stride(sim, character, intent.move.x * length, intent.move.z * length, false);
     // One who is held where it stands makes no noise of walking.
     if (Math.abs(position.x - x) > STILL || Math.abs(position.z - z) > STILL) {
       reachOfNoise = rules.senses.noise[NOISE[pace]];
@@ -220,7 +285,7 @@ function hurl(
   rules: SimRules,
   { by, thrown }: Steering,
 ): void {
-  slide(sim, character, thrown.x, thrown.z, true);
+  stride(sim, character, thrown.x, thrown.z, true);
   const loud = rules.senses.noise[by === 'dodge' ? 'running' : 'standing'];
   character.noise = Math.max(character.noise, loud);
 }

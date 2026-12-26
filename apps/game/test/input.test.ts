@@ -646,3 +646,28 @@ describe('listening to the window', () => {
     expect(given(input, sim)).toEqual([{ kind: 'aim', character: 0, x: 7.25, z: 0.75 }]);
   });
 });
+
+describe('the aim of a player who stands higher', () => {
+  it('is asked for at the height of his feet', () => {
+    const [player, other] = room.spawns;
+    if (!player || !other) throw new Error('The duel room has two spawns');
+    const up = { ...player, position: { ...player.position, y: 3 } };
+    const sim = createFight({ ...room, spawns: [up, other] }, 1, world);
+    const heights: number[] = [];
+    const input = createInput({
+      character: 0,
+      bindings: KEYS,
+      aimAt: (_, out, height) => {
+        heights.push(height);
+        out.x = 0;
+        out.z = 0;
+        return true;
+      },
+    });
+    input.point(0.5, 0.5);
+
+    input.commands(sim);
+
+    expect(heights).toEqual([3]);
+  });
+});

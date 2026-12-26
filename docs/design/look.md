@@ -25,7 +25,7 @@ It stands on one side of the room, 23 m from what it looks at and 42 degrees abo
 
 - **It follows the player's character** (`render/camera-rig.ts`). Once a tick it goes a share of the way to where it should be, so that half of the way takes `halfLife`. A frame draws it between two ticks, as the characters are drawn. So it trails a runner by about 0.7 m.
 - **It looks ahead** by up to `lookAhead` towards the cursor's place on the screen: not at all with the cursor in the middle, all the way with it at an edge. It never goes by the point of the floor under the cursor. Moving the camera moves that point, which would move the camera again.
-- **The aim goes through the camera as it is** after the last tick, so the character turns to what is under the cursor while the camera moves. Only that aim reaches the simulation, as a command, so a recorded fight replays without a camera.
+- **The aim goes through the camera as it is** after the last tick, so the character turns to what is under the cursor while the camera moves. It is the point under the cursor at the height of the player's feet. Only that aim reaches the simulation, as a command, so a recorded fight replays without a camera.
 - The shake is added when a frame is drawn. The aim knows nothing of it.
 
 ## What hides somebody
@@ -119,7 +119,7 @@ A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. Th
 
 `boxesOf(room, pieces)` gives every solid box of a room: its own, then those of its pieces. Physics and picture ask it, and so must whatever else needs to know what is solid: `room.boxes` alone lacks the pieces.
 
-`stone` says only how a box is drawn. A box with the stone `none` is solid and is not drawn. The boxes of pieces have it, for the model draws them. A floor is any box whose top is at height 0, whatever its stone: slabs have no boxes, so a room of slabs needs a floor box with the stone `none`.
+`stone` says only how a box is drawn. A box with the stone `none` is solid and is not drawn. The boxes of pieces have it, for the model draws them. A floor is any top that a body stands on, whatever its stone and however high it is: slabs have no boxes, so a room of slabs needs a floor box with the stone `none`.
 
 `?room=bay` is the trial of the style: our own pieces beside KayKit's ([ADR 0006](../adr/0006-the-look.md)). `?room=catacomb` is the finished room of [M2](../milestones/m2.md), all of our own stone.
 

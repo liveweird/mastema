@@ -30,8 +30,15 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Body** | A character as the world sees it: an upright cylinder with a radius and a height. |
 | **Ray** | The world query of how far a thin thing gets that flies straight, such as an arrow. |
 | **Sweep** | The world query that moves a body level along a straight line, and says how far it got and which way the surface it met faces. |
-| **Step** | 0.3 m, the height a body walks over. Nothing lower stops a sweep. |
+| **Step** | 0.3 m, the height a body walks over, up or down. Nothing lower stops a sweep, and what is exactly that high is within it. |
 | **Ground** | The world query of what lies under a body: the highest top, no more than a step above a height, of a box under a disc or a point. See [ADR 0009](adr/0009-height.md). |
+| **Footing** | What a body has under it: ground under its middle, to hang on a rim, or to drop. See [the simulation](design/simulation.md#what-carries-a-body). |
+| **Edge** | Where the ground under a body's middle ends and lies more than a step lower. A walk stops at it. |
+| **Rim** | Where a body's middle is beyond an edge and its disc is still over what it left. |
+| **Stair** | A row of boxes, the treads, each a little higher than the last: 12.5 cm on 30 cm. |
+| **Gallery** | A floor higher up with an open edge, reached by a stair. |
+| **Ledge** | A low platform with an edge, deeper than a step. |
+| **Pit** | A floor lower than the room's, with a way out. |
 | **Path grid** | The floor as cells of 0.25 m, each free or closed to a body of one radius. See [ai](design/ai.md#ways-round-walls). |
 | **Route** | The way the path grid gives round walls, as waypoints. |
 | **Near grid** | The floor as cells of 2 m, each with the boxes that touch it, by which a sweep, a ray or a question of the ground finds the boxes near it. It changes no answer. See [ADR 0004](adr/0004-physics-engine.md#only-the-boxes-that-are-near). |

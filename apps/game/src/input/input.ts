@@ -140,7 +140,8 @@ export function createInput({ character, bindings, aimAt, restart }: InputOption
   };
 
   const giveAim = (at: Point): void => {
-    if (!pointed || !aimAt(spot, floor)) return;
+    // On the floor that he stands on, or he would aim past what the cursor is on.
+    if (!pointed || !aimAt(spot, floor, at.y)) return;
     const x = floor.x - at.x;
     const z = floor.z - at.z;
     const far = Math.hypot(x, z);

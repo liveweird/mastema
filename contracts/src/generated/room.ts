@@ -1,7 +1,7 @@
 // Generated from schemas/room.schema.json by `make contracts`. Do not edit.
 
 /**
- * A place to fight in: what stands in it, what lights it and who starts where. y is up and the floor is at height 0.
+ * A place to fight in: what stands in it, what lights it and who starts where. y is up. Most floors are at height 0, and a body stands on any top that is under it.
  */
 export interface Room {
   /**

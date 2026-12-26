@@ -176,7 +176,7 @@ describe('the shots', () => {
     const rooms = Object.values(SHOTS).map(({ room }) => room);
 
     expect(rooms).toEqual(
-      expect.arrayContaining(['bay', 'catacomb', 'duel', 'light-kinds', 'practice']),
+      expect.arrayContaining(['bay', 'catacomb', 'duel', 'heights', 'light-kinds', 'practice']),
     );
   });
 });
@@ -345,5 +345,21 @@ describe('a way of a shot', () => {
       const { x, z } = play(shot).duel.sim.characters[0]?.position ?? { x: NaN, z: NaN };
       expect(Math.hypot(x - him.x, z - him.z), name).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('the shot of the stair', () => {
+  const shot = entry(SHOTS, 'heights-stair');
+
+  it('shows him high on the stair, whole, and the goblin unaware of him', () => {
+    const { duel, characters } = play(shot);
+    const [warrior, goblin] = duel.sim.characters;
+    if (!warrior || !goblin) throw new Error('The room has two');
+
+    // On the nineteenth of the 24 treads.
+    expect(warrior.position.y).toBe(19 * 0.125);
+    expect(characters.drawn(warrior.id)).toBe(1);
+    expect(characters.placeOf(warrior.id)?.y).toBeCloseTo(warrior.position.y, 9);
+    expect(awareness(duel.sim, goblin.id, warrior.id).seen).toBe(false);
   });
 });
