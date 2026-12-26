@@ -210,6 +210,16 @@ describe('a torch that is thrown', () => {
     expect(y).toBeCloseTo(tread * 0.125 + LIES, 9);
   });
 
+  it('gets up on a low thing only where there is room', () => {
+    const low = block(2.85, 3.5, -1, 1, 0.2);
+    // Its way passes under the shelf and ends below it.
+    const shelf = { centre: { x: 3.15, y: 0.45, z: 0 }, size: { x: 0.7, y: 0.1, z: 2 } };
+    const height = (...boxes: Box[]) =>
+      thrown(scene({ boxes: [...FLOOR, ...boxes], lights: [torch()] }), 3).y;
+    expect(height(low)).toBeCloseTo(0.2 + LIES, 9);
+    expect(height(low, shelf)).toBeCloseTo(LIES, 9);
+  });
+
   it('comes to rest at the bottom where nothing is under it', () => {
     const boxes = [slab(-10, 2, -10, 10, 0), slab(20, 30, -10, 10, -1)];
     const { x, y } = thrown(scene({ boxes, lights: [torch()] }), 6);
@@ -306,6 +316,52 @@ describe('an arrow', () => {
   it('that comes down over nothing comes to rest at the bottom', () => {
     const arrow = shoot([slab(-10, 2, -10, 10, 0), slab(20, 30, -10, 10, -1)]);
     expect(arrow.position.y).toBeCloseTo(-1 + 0.02, 9);
+  });
+
+  it('whose range ends over a low block comes down on it', () => {
+    const arrow = shoot([...FLOOR, block(5, 7, -1, 1, 0.5)]);
+    expect(arrow.state).toBe('lying');
+    expect(arrow.position.x).toBeCloseTo(6, 9);
+    expect(arrow.position.y).toBeCloseTo(0.5 + 0.02, 9);
+  });
+
+  it('that hits one on a gallery comes down at his feet', () => {
+    const sim = scene({
+      boxes: platform(3),
+      rules: rulesWith({ scatter: 0 }),
+      characters: [
+        { ...archer(-6, 0, { facing: 0 }), y: 3 },
+        { stats: HARDY, x: -2, y: 3, facing: 180 },
+      ],
+    });
+    step(sim);
+    const events = play(sim, 130, { 2: [aim(0, -2, 0), use(0, SHOT)] });
+    expect(ofKind(events, 'hit')).toMatchObject([{ character: 1, by: 0 }]);
+    expect(arrowsIn(sim)[0]?.position.y).toBeCloseTo(3 + 0.02, 9);
+  });
+
+  it('shot down into the bottom lies there, and is not stuck in it', () => {
+    const sim = scene({
+      rules: rulesWith({ scatter: 0, survives: { body: 1, stone: 1 } }),
+      characters: [
+        { ...archer(0, 0, { facing: 0 }), y: 3 },
+        { stats: HARDY, x: 4, facing: 180 },
+      ],
+    });
+    step(sim);
+    play(sim, 3, { 2: [aim(0, 4, 0), use(0, SHOT)] });
+    const arrow = arrowsIn(sim)[0] ?? expect.fail();
+    while (sim.tick < 130 && arrow.state !== 'flight') step(sim);
+    // It has left the bow on its way down to him.
+    expect(arrow.way.y).toBeLessThan(0);
+    // He steps out of its way, and it goes on down to the floor behind him.
+    ((sim as RunningSim).characters[1]?.position ?? expect.fail()).z = 8;
+    play(sim, 130);
+    expect(arrow.state).toBe('lying');
+    // Its way meets the floor long before its range is over.
+    expect(arrow.position.x).toBeGreaterThan(4.5);
+    expect(arrow.position.x).toBeLessThan(7);
+    expect(arrow.position.y).toBeCloseTo(0.02, 9);
   });
 
   it('shot from a gallery comes down on the floor below', () => {

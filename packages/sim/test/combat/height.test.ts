@@ -61,18 +61,18 @@ function sceneOf(characters: readonly High[], rules = RULES): Sim {
  * Whether one at the height `from` hits one 1.2 m ahead of it at the height `to`, with the striker
  * listed first or last.
  */
-function lands(from: number, to: number, skill: Skill, first = true): boolean {
+function lands(from: number, to: number, skill: Skill, first = true, stats = STURDY): boolean {
   const striker: High = { stats: HARDY, skills: [skill], y: from };
-  const struck: High = { stats: STURDY, x: 1.2, facing: 180, y: to };
+  const struck: High = { stats, x: 1.2, facing: 180, y: to };
   const sim = sceneOf(first ? [striker, struck] : [struck, striker]);
   const events = run(sim, 90, aim(first ? 0 : 1, 1.2, 0), use(first ? 0 : 1, skill));
   return ofKind(events, 'hit').length > 0;
 }
 
 /** Both list orders, which must say the same. */
-function blow(from: number, to: number, skill: Skill = CLEAVE): boolean {
-  const first = lands(from, to, skill, true);
-  expect(lands(from, to, skill, false)).toBe(first);
+function blow(from: number, to: number, skill: Skill = CLEAVE, stats = STURDY): boolean {
+  const first = lands(from, to, skill, true, stats);
+  expect(lands(from, to, skill, false, stats)).toBe(first);
   return first;
 }
 
@@ -94,19 +94,34 @@ describe('a blow and a height', () => {
     }
   });
 
-  it.each([0, -2])('reaches nine treads up and down a stair from %s m, and no tenth', (foot) => {
-    // Nine treads are 1.125 m, ten are 1.25 m.
-    for (let treads = 0; treads <= 24; treads += 1) {
-      const rise = treads * 0.125;
-      expect([treads, blow(foot, foot + rise)]).toEqual([treads, treads <= 9]);
-      expect([treads, blow(foot + rise, foot)]).toEqual([treads, treads <= 9]);
-    }
-  });
+  it.each([0, -2])(
+    'reaches as high as nine treads of a stair from %s m, and not as ten',
+    (foot) => {
+      // Nine treads are 1.125 m, ten are 1.25 m.
+      for (let treads = 0; treads <= 24; treads += 1) {
+        const rise = treads * 0.125;
+        expect([treads, blow(foot, foot + rise)]).toEqual([treads, treads <= 9]);
+        expect([treads, blow(foot + rise, foot)]).toEqual([treads, treads <= 9]);
+      }
+    },
+  );
 
   it('lies where it lands for a circle too', () => {
     expect(blow(0, 1, SMASH)).toBe(true);
     expect(blow(0, 3, SMASH)).toBe(false);
     expect(blow(3, 0, SMASH)).toBe(false);
+  });
+
+  it.each([
+    ['cone', CLEAVE],
+    ['circle', SMASH],
+  ])('holds for a reckless %s, for foe and ally alike', (_, skill) => {
+    const reckless: Skill = { ...skill, reckless: true };
+    for (const stats of [STURDY, HARDY]) {
+      expect(blow(0, 1, reckless, stats)).toBe(true);
+      expect(blow(0, 3, reckless, stats)).toBe(false);
+      expect(blow(3, 0, reckless, stats)).toBe(false);
+    }
   });
 
   it('holds for a channelled skill each time that it works', () => {
@@ -140,6 +155,21 @@ describe('a blow and a height', () => {
     run(sim, 30);
     expect(sim.characters[0]?.position.y).toBeGreaterThan(0);
     expect(attackOf(sim, 0)?.area.y).toBe(laid);
+  });
+
+  it('hits by the height at which its circle was laid, not by that of its striker’s feet', () => {
+    const sim = sceneOf([
+      { stats: HARDY, skills: [SMASH] },
+      { stats: STURDY, x: 1.2, z: 0.4, facing: 180 },
+      { stats: STURDY, x: 1.2, z: -0.4, facing: 180, y: 3 },
+    ]);
+    run(sim, 1, aim(0, 1.2, 0), use(0, SMASH));
+    // Once the circle is laid its striker comes to stand 3 m higher. In a world of nothing he stays.
+    (sim.characters[0]?.position as { y: number }).y = 3;
+
+    const events = run(sim, 90);
+
+    expect(ofKind(events, 'hit')).toMatchObject([{ character: 1 }]);
   });
 
   it('gives none of what it gives to one it does not reach', () => {
