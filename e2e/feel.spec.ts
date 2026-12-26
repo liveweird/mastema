@@ -144,8 +144,7 @@ test('shakes the camera for half a second after a blow', async ({ page }) => {
 // Frame by frame by a clock of the test's own, so that nothing hangs on the speed of the machine.
 test('holds still at a blow while it runs by itself, and then goes on', async ({ page }) => {
   await page.clock.install({ time: 0 });
-  await page.goto('/?room=practice&width=160&height=90');
-  await page.waitForFunction(() => window.__mastema !== undefined);
+  await openGame(page, 'room=practice&width=160&height=90');
   await startAudio(page);
   // Until now the clock ran with the real one. From here on only the test moves it. A minute ahead,
   // for it cannot go back, however slow the machine is; the game takes that for one slow frame.
@@ -177,8 +176,7 @@ test('runs slower while the Cleave is held to be placed, and strikes once it is 
   page,
 }) => {
   await page.clock.install({ time: 0 });
-  await page.goto('/?room=duel&width=160&height=90&seed=1');
-  await page.waitForFunction(() => window.__mastema !== undefined);
+  await openGame(page, 'room=duel&width=160&height=90&seed=1');
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
   const ticksIn = async (frames: number): Promise<number> => {
     const tick = (): Promise<number> => page.evaluate(() => window.__mastema?.tick ?? 0);
@@ -209,8 +207,7 @@ test('runs slower while the Cleave is held to be placed, and strikes once it is 
 
 test('holds still longer at a parry, and rings', async ({ page }) => {
   await page.clock.install({ time: 0 });
-  await page.goto('/?room=practice&width=160&height=90&seed=1');
-  await page.waitForFunction(() => window.__mastema !== undefined);
+  await openGame(page, 'room=practice&width=160&height=90&seed=1');
   await startAudio(page);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
   /** The tick, the one on which the dummy's running blow can land, and the one of a parry. */

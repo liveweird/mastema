@@ -9,7 +9,7 @@ export interface Spot {
   readonly y: number;
 }
 
-/** Opens the game and waits for its first frame. */
+/** Opens the game and waits for its first frame, or, not paused, for the fight to begin. */
 export async function openGame(page: Page, query: string): Promise<JSHandle<DebugHook>> {
   await page.goto(`/?${query}`);
   await page.waitForFunction(() => window.__mastema !== undefined);
