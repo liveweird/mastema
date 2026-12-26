@@ -119,6 +119,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**
 - [new] **Bosses.**
+- [new] **Traps.**
+- [new] **A minimap.**
 
 ## Later: items
 
