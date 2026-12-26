@@ -18,14 +18,16 @@ export const ROUNDING = 1e-9;
 export const top = ({ centre, size }: Cuboid): number => centre.y + size.y / 2;
 export const bottom = ({ centre, size }: Cuboid): number => centre.y - size.y / 2;
 
+const AXES = ['x', 'y', 'z'] as const;
+type Axis = (typeof AXES)[number];
+
+/** How far two boxes reach into each other along an axis: 0 where they touch, less where apart. */
+const overlap = (a: Cuboid, b: Cuboid, axis: Axis): number =>
+  (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]);
+
 /** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
-function depth(a: Cuboid, b: Cuboid): number {
-  return Math.min(
-    (a.size.x + b.size.x) / 2 - Math.abs(a.centre.x - b.centre.x),
-    (a.size.y + b.size.y) / 2 - Math.abs(a.centre.y - b.centre.y),
-    (a.size.z + b.size.z) / 2 - Math.abs(a.centre.z - b.centre.z),
-  );
-}
+const depth = (a: Cuboid, b: Cuboid): number =>
+  Math.min(overlap(a, b, 'x'), overlap(a, b, 'y'), overlap(a, b, 'z'));
 
 /** How far a point on the floor is from the outline of a box seen from above; 0 inside it. */
 export function distanceTo({ centre, size }: Cuboid, { x, z }: Point): number {
@@ -37,15 +39,54 @@ export function distanceTo({ centre, size }: Cuboid, { x, z }: Point): number {
 /** The boxes that do meet, deep enough that nothing slips along the plane between them. */
 export const joined = (a: Cuboid, b: Cuboid): boolean => depth(a, b) >= 0.05 - ROUNDING;
 
-/** Whether two boxes meet by less than 5 cm or stand less than 5 cm apart. */
-const loose = (a: Cuboid, b: Cuboid): boolean => !joined(a, b) && depth(a, b) > -0.05 + ROUNDING;
+/**
+ * Whether a third box holds all of the contact of two: what they share, or the gap between them, over
+ * the range where they face each other. Along an axis on which they do not meet by 5 cm it has to
+ * reach 5 cm past, so that one that only touches the contact does not count.
+ */
+function covers(third: Cuboid, a: Cuboid, b: Cuboid): boolean {
+  return AXES.every((axis) => {
+    const low = Math.max(a.centre[axis] - a.size[axis] / 2, b.centre[axis] - b.size[axis] / 2);
+    const high = Math.min(a.centre[axis] + a.size[axis] / 2, b.centre[axis] + b.size[axis] / 2);
+    const past = overlap(a, b, axis) < 0.05 - ROUNDING ? 0.05 : 0;
+    const reach = third.size[axis] / 2;
+    return (
+      third.centre[axis] - reach <= Math.min(low, high) - past + ROUNDING &&
+      third.centre[axis] + reach >= Math.max(low, high) + past - ROUNDING
+    );
+  });
+}
+
+/**
+ * Whether two boxes meet by less than 5 cm or stand less than 5 cm apart, and no third of `all`
+ * covers where they do: sight and light would slip between them. A third box is looked for only
+ * for such a pair, of which there are few.
+ */
+const loose = (a: Cuboid, b: Cuboid, all: readonly Cuboid[]): boolean =>
+  !joined(a, b) &&
+  depth(a, b) > -0.05 + ROUNDING &&
+  !all.some((third) => third !== a && third !== b && covers(third, a, b));
 
 /** The pairs that are loose, by their places. */
 export function loosePairs(boxes: readonly Cuboid[]): string[] {
   return boxes.flatMap((a, i) =>
     boxes
       .slice(i + 1)
-      .flatMap((b, j) => (loose(a, b) ? [`${String(i)} and ${String(i + j + 1)}`] : [])),
+      .flatMap((b, j) => (loose(a, b, boxes) ? [`${String(i)} and ${String(i + j + 1)}`] : [])),
+  );
+}
+
+/**
+ * The loose pairs of one box of each list, with a third box to cover them: of either list, unless
+ * others are named.
+ */
+export function loosePairsAcross<B extends Cuboid>(
+  first: readonly B[],
+  second: readonly B[],
+  third: readonly Cuboid[] = [...first, ...second],
+): [B, B][] {
+  return first.flatMap((a) =>
+    second.flatMap((b): [B, B][] => (loose(a, b, third) ? [[a, b]] : [])),
   );
 }
 
@@ -94,7 +135,10 @@ const heldInItsWall: RoomRule = (room) => {
       (box) => top(box) < doorway.centre.y && distanceTo(box, doorway.centre) === 0,
     );
     return [
-      ...(others.some((other) => loose(other, doorway)) ? [`${name} meets a box loosely`] : []),
+      // Only a solid box covers where two meet: through another doorway light and sight go.
+      ...(loosePairsAcross<Cuboid>([doorway], others, boxes).length > 0
+        ? [`${name} meets a box loosely`]
+        : []),
       ...(walled(-1) ? [] : [`${name} has no wall at its least ${axis}`]),
       ...(walled(1) ? [] : [`${name} has no wall at its most ${axis}`]),
       ...(floored ? [] : [`${name} has no floor`]),

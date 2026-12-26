@@ -40,7 +40,7 @@ No cell of a template is placed within that reach of a lower one, on the side fr
 ## What it guarantees
 
 - The same seed, kind and templates give the same dungeon on every engine: whole numbers, one seeded generator and no function whose last bits differ.
-- No two templates share a cell, whatever their storey. Boxes overlap by 5 cm or more where they meet.
+- No two templates share a cell, whatever their storey. Boxes overlap by 5 cm or more where they meet, or a third box covers the whole of their contact.
 - The footprint is centred on the origin, the lowest floor lies at y = 0 and every coordinate is within the room schema's 100 m: a layout that would be wider than that is not made.
 - No stair goes up towards +x or +z, for no template is turned or mirrored.
 - The exit is reached only through the room before it, and nothing lies higher where the camera would have it hide what lies lower.
@@ -66,13 +66,14 @@ No cell of a template is placed within that reach of a lower one, on the side fr
 
 Apple M5 Max, in the arm64 container, on 2026-12-26, with other work running:
 
-| Over the seeds 0 to 999, with the plain templates | |
+| Over the seeds 0 to 999, with the templates of the crypt | |
 |---|---|
-| Time, without and under coverage | 1.6 s and 1.9 s |
+| Time, without and under coverage | 1.2 s and 1.8 s |
 | Attempts | 998 seeds took the first, two the second |
 | Rooms | 8 to 10 |
 | Span along x and along z, median and most | 60 and 116 m, 52 and 140 m |
-| Boxes, median and most | 270 and 381 |
+| Solid boxes, those of pieces too, median and most | 414 and 545 |
+| Pieces, median and most | 581 and 729 |
 
 ## When to look again
 

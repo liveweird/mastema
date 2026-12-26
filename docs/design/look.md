@@ -166,8 +166,20 @@ A dungeon is built from a kit of its own, whose walls are one storey high ([M4, 
 
 - Below the floor every wall goes on to 0.3 m, and covers the floor's rim from outside.
 - A niche is 12 cm deep. A deeper one would show the core of the box, which must stay hidden.
-- The coping's stones lie flush. No light reaches the top of a wall, and every open joint there showed as a bright scratch.
+- The coping's stones lie flush and flat, all at one height, and the cap of a corner 2 mm over them. No light reaches the top of a wall: every open joint, lip and leaning edge there showed as a bright scratch or a soft patch.
+- The mortar ends 2 cm short of the ends of the stones, which are rough by 12 mm. In one plane with them it flickered where a wall ends higher than what stands beside it.
 - The boxes of a flight are too short along the stair for a core, so none is `filled`.
+
+## The templates of a dungeon
+
+Nobody writes `content/templates/` by hand: `make templates` does, from `tools/templates/`, the same bytes every time. `rooms.mjs` says what is a template's own: its cells and sockets, its things, lights and marks. `kit.mjs` and `stair.mjs` work out the rest:
+
+- **The floor** is one box of stone `none`, under slabs on a grid of 2 m.
+- **Walls** are 1 m thick, from 5 cm outside the border of the footprint: a module every 2 m and a block in each corner. The sides towards −x and −z are full, those towards +x and +z low, and so is the corner where the two low ones meet.
+- **A socket** takes the module in the middle of its cell, which is its plug. Its doorway is 2 m wide, with an opening of 1.9 m, and 0.3 m thick. It stands in the outer face of the wall, its middle 0.1 m inside the border, for a doorway has to reach into both rooms.
+- **A stair** has a landing as wide as its flights, 2.2 m, then its four flights. Its full walls stand on the lowest tread beside each module. Its low walls stand one tread above that, or higher, where they would be stepped onto. Under a raised low wall a second module stands 3 cm behind it.
+- **Fire.** A hall and the exit room have a lit brazier, the entrance an unlit one and an unlit torch, a side room an unlit torch. The flame of a brazier is at 1.7 m: its bowl then shades the floor 1.1 m each way, and 2.6 m at 1.3 m.
+- **The exit** is marked by the stair well of `?room=catacomb`, against the wall at −z and beside the mark `exit`: between the walls of its head, 1.42 m apart, the brute would not be sure of its way. It is drawn only: its trigger comes later.
 
 ## Shadows
 

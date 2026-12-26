@@ -1,0 +1,90 @@
+{
+  "id": "crypt-stair-z",
+  "kind": "stair",
+  "roles": [],
+  "cells": { "x": 1, "z": 3 },
+  "rise": 1,
+  "sockets": [
+    {
+      "side": "-z",
+      "cell": 0,
+      "storey": 1,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-wall-a", "position": { "x": 2, "y": 3, "z": 0.45 }, "turn": 0 }
+        ]
+      },
+      "doorway": {
+        "centre": { "x": 2, "y": 4.175, "z": 0.1 },
+        "size": { "x": 2, "y": 2.95, "z": 0.3 }
+      }
+    },
+    {
+      "side": "+z",
+      "cell": 0,
+      "storey": 0,
+      "plug": {
+        "boxes": [],
+        "pieces": [
+          { "piece": "storey-low-a", "position": { "x": 2, "y": 0, "z": 11.55 }, "turn": 180 }
+        ]
+      },
+      "doorway": null
+    }
+  ],
+  "boxes": [
+    {
+      "stone": "none",
+      "centre": { "x": 2, "y": -0.15, "z": 6 },
+      "size": { "x": 4.1, "y": 0.3, "z": 12.1 }
+    },
+    {
+      "stone": "none",
+      "centre": { "x": 2, "y": 1.35, "z": 0.975 },
+      "size": { "x": 2.2, "y": 3.3, "z": 2.05 }
+    }
+  ],
+  "pieces": [
+    {
+      "piece": "storey-corner",
+      "position": { "x": 0.5, "y": 0.10000000000000009, "z": 0.5 },
+      "turn": 0
+    },
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 3, "z": 0.5 }, "turn": 0 },
+    {
+      "piece": "storey-corner",
+      "position": { "x": 3.5, "y": 0.10000000000000009, "z": 0.5 },
+      "turn": 0
+    },
+    { "piece": "storey-corner", "position": { "x": 3.5, "y": 3, "z": 0.5 }, "turn": 0 },
+    { "piece": "storey-corner", "position": { "x": 0.5, "y": 0, "z": 11.5 }, "turn": 0 },
+    { "piece": "storey-low-corner", "position": { "x": 3.5, "y": 0, "z": 11.5 }, "turn": 0 },
+    { "piece": "storey-wall-b", "position": { "x": 0.45, "y": 2.625, "z": 2 }, "turn": 270 },
+    { "piece": "storey-low-a", "position": { "x": 3.55, "y": 2.75, "z": 2 }, "turn": 270 },
+    { "piece": "storey-wall-b", "position": { "x": 3.52, "y": 0, "z": 2 }, "turn": 270 },
+    { "piece": "storey-wall-c", "position": { "x": 0.45, "y": 1.875, "z": 4 }, "turn": 270 },
+    { "piece": "storey-low-b", "position": { "x": 3.55, "y": 2, "z": 4 }, "turn": 90 },
+    { "piece": "storey-wall-c", "position": { "x": 3.52, "y": 0, "z": 4 }, "turn": 90 },
+    { "piece": "storey-wall-a", "position": { "x": 0.45, "y": 1, "z": 6 }, "turn": 270 },
+    { "piece": "storey-low-a", "position": { "x": 3.55, "y": 1.125, "z": 6 }, "turn": 270 },
+    { "piece": "storey-low-a", "position": { "x": 3.52, "y": 0, "z": 6 }, "turn": 270 },
+    { "piece": "storey-wall-b", "position": { "x": 0.45, "y": 0.125, "z": 8 }, "turn": 270 },
+    { "piece": "storey-low-b", "position": { "x": 3.55, "y": 0.375, "z": 8 }, "turn": 90 },
+    { "piece": "storey-low-b", "position": { "x": 3.52, "y": 0, "z": 8 }, "turn": 90 },
+    { "piece": "storey-wall-c", "position": { "x": 0.45, "y": 0, "z": 10 }, "turn": 270 },
+    { "piece": "storey-low-a", "position": { "x": 3.55, "y": 0.125, "z": 10 }, "turn": 270 },
+    { "piece": "stair-flight-1", "position": { "x": 2, "y": 0, "z": 8.3 }, "turn": 90 },
+    { "piece": "stair-flight-2", "position": { "x": 2, "y": 0, "z": 6.5 }, "turn": 90 },
+    { "piece": "stair-flight-3", "position": { "x": 2, "y": 0, "z": 4.7 }, "turn": 90 },
+    { "piece": "stair-flight-4", "position": { "x": 2, "y": 0, "z": 2.9 }, "turn": 90 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 2.995, "z": 1 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 9 }, "turn": 0 },
+    { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 11 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 2.995, "z": 1 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 9 }, "turn": 270 },
+    { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 11 }, "turn": 270 }
+  ],
+  "lights": [],
+  "marks": []
+}

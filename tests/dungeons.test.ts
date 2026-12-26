@@ -4,14 +4,21 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import type { Room, RoomBox } from '@mastema/contracts';
+import type { Room } from '@mastema/contracts';
 import { type Dungeon, type DungeonPlan, generate } from '@mastema/dungeon-gen';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { CAMERAS, DUNGEONS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import {
+  CAMERAS,
+  DUNGEONS,
+  entry,
+  LIGHT_SOURCES,
+  PIECES,
+  TEMPLATES,
+} from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
-import { DOORWAY_RULES } from '../apps/game/test/room-rules';
+import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
@@ -185,7 +192,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('4eba52015ebefbfc');
+    ).toBe('1b3d55c9d0150144');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -260,20 +267,26 @@ describe('the dungeons of the catacombs', () => {
   // Sight would slip along a plane that two boxes only share, and a body into a slit: also where the
   // plugs of two templates, or a plug and a wall, stand side by side.
   it('have boxes that overlap by 5 cm or more where they meet, and stand clear otherwise', () => {
-    const loose = (a: RoomBox, b: RoomBox): boolean => {
-      const depth = Math.min(
-        ...(['x', 'y', 'z'] as const).map(
-          (axis) => (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]),
-        ),
+    const found = dungeons
+      .slice(0, 50)
+      .flatMap(({ room, plan }) =>
+        loosePairs(boxesOf(room, PIECES)).length > 0 ? [plan.seed] : [],
       );
-      return depth < 0.05 - 1e-9 && depth > -0.05 + 1e-9;
-    };
-    const found = dungeons.slice(0, 50).flatMap(({ room, plan }) => {
-      const boxes = boxesOf(room, PIECES);
-      return boxes.some((a, i) => boxes.slice(i + 1).some((b) => loose(a, b))) ? [plan.seed] : [];
-    });
 
     expect(found).toEqual([]);
+  });
+
+  // The torch of the player is the eighth that casts (render/shadow-budget.ts). Slice 20 of
+  // docs/milestones/m4.md counts what is within sight instead.
+  it('have 7 lit lights that cast at the most', () => {
+    const casters = dungeons.map(
+      ({ room }) =>
+        room.lights.filter(({ lit, source }) => lit && entry(LIGHT_SOURCES, source).castsShadows)
+          .length,
+    );
+
+    expect(Math.max(...casters)).toBeLessThanOrEqual(7);
+    expect(Math.min(...casters)).toBeGreaterThanOrEqual(1);
   });
 
   // A door goes by the doorway of its join, in the full wall 0.1 m beside the border.

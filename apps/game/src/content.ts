@@ -147,14 +147,14 @@ import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
 import whirlwind from '@mastema/content/skills/whirlwind.json';
-import plainChamber from '@mastema/content/templates/plain-chamber.json';
-import plainCrossing from '@mastema/content/templates/plain-crossing.json';
-import plainEntrance from '@mastema/content/templates/plain-entrance.json';
-import plainExit from '@mastema/content/templates/plain-exit.json';
-import plainHall from '@mastema/content/templates/plain-hall.json';
-import plainSide from '@mastema/content/templates/plain-side.json';
-import plainStairX from '@mastema/content/templates/plain-stair-x.json';
-import plainStairZ from '@mastema/content/templates/plain-stair-z.json';
+import cryptChamber from '@mastema/content/templates/crypt-chamber.json';
+import cryptCrossing from '@mastema/content/templates/crypt-crossing.json';
+import cryptEntrance from '@mastema/content/templates/crypt-entrance.json';
+import cryptExit from '@mastema/content/templates/crypt-exit.json';
+import cryptHall from '@mastema/content/templates/crypt-hall.json';
+import cryptSide from '@mastema/content/templates/crypt-side.json';
+import cryptStairX from '@mastema/content/templates/crypt-stair-x.json';
+import cryptStairZ from '@mastema/content/templates/crypt-stair-z.json';
 import type {
   Ammunition,
   Atmosphere,
@@ -370,14 +370,14 @@ export const SKILLS = byId([
 /** The compiler cannot tell that a list read from JSON has the entry that its schema asks for. */
 const asTemplate = (template: unknown): Template => template as Template;
 export const TEMPLATES = byId([
-  asTemplate(plainChamber),
-  asTemplate(plainCrossing),
-  asTemplate(plainEntrance),
-  asTemplate(plainExit),
-  asTemplate(plainHall),
-  asTemplate(plainSide),
-  asTemplate(plainStairX),
-  asTemplate(plainStairZ),
+  asTemplate(cryptChamber),
+  asTemplate(cryptCrossing),
+  asTemplate(cryptEntrance),
+  asTemplate(cryptExit),
+  asTemplate(cryptHall),
+  asTemplate(cryptSide),
+  asTemplate(cryptStairX),
+  asTemplate(cryptStairZ),
 ]);
 
 /** Every table, under the name of its folder in content/. */

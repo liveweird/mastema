@@ -12,6 +12,16 @@ import { stone } from './shapes.mjs';
 /** How far below the floor a wall or a stair goes, as the box of a floor does. */
 const FOOT = -0.3;
 const SIDES = ['+x', '-x', '+z', '-z'];
+/**
+ * How far the mortar ends short of the ends of the stones, at x = -1 and 1. The stones are rough by
+ * 12 mm, so less would let it through wherever an end of a wall shows, as a flat patch.
+ */
+const RECESS = 0.02;
+/**
+ * The top of the coping, and how much the cap of a corner stands over it. Both are flat: the lights
+ * are below them, so whatever leans, or stands up as a lip, catches light on an unlit top.
+ */
+const COPING = { top: 2.63, under: 0.002 };
 
 /** The course under the floor, from x0 to x1 and `half` thick either way: two stones with one joint. */
 function foot(mesh, next, [x0, x1], half) {
@@ -27,16 +37,21 @@ function foot(mesh, next, [x0, x1], half) {
 /**
  * The stones that close a wall of a storey, a little darker on top, where weather has had them. They
  * are a shade thinner than the wall and end 2 cm under its box, so that a corner stands over them.
- * They lie flush, for every open joint of a top that no light reaches shows as a bright scratch.
+ * They lie flush and at one height, for every open joint of a top that no light reaches shows as a
+ * bright scratch.
  */
-function coping(mesh, next, from, top) {
+function coping(mesh, next, from) {
   const joints = [-1, -0.36 + next() * 0.16, 0.24 + next() * 0.16, 1];
   for (let i = 0; i + 1 < joints.length; i++) {
-    block(mesh, [joints[i], from + GAP / 2, -0.49], [joints[i + 1], top - next() * 0.012, 0.49], next, {
-      faces: ['+z', '-z', '+y'],
+    // The ends of the wall show where it is higher than what stands beside it.
+    const ends = [i === 0 && '-x', i + 2 === joints.length && '+x'].filter(Boolean);
+    block(mesh, [joints[i], from + GAP / 2, -0.49], [joints[i + 1], COPING.top, 0.49], next, {
+      faces: ['+z', '-z', '+y', ...ends],
       open: ['-x', '+x'],
       cells: [2, 1, 2],
       top: 'worn',
+      rough: 0,
+      chip: 0,
     });
   }
 }
@@ -62,20 +77,20 @@ function brokenTop(mesh, next, from, heights) {
   });
 }
 
-/** A module of 2 m of a wall of a storey: the foot, its six courses and the coping up to `top`. */
-function module(mesh, next, { top, missing, split = () => undefined }) {
+/** A module of 2 m of a wall of a storey: the foot, its six courses and the coping. */
+function module(mesh, next, { missing, split = () => undefined }) {
   foot(mesh, next, [-1, 1], 0.495);
   wallCourses(mesh, next, {
     split: (course) => (course < 6 ? (split(course) ?? [{ x: [-1, 1] }]) : []),
     missing,
   });
-  coping(mesh, next, courseAt(6), top);
+  coping(mesh, next, courseAt(6));
 }
 
 /** A wall of a storey, to 2.65 m: its stones and the mortar behind them. */
 const wall = (seed, missing) => (mesh) => {
-  module(mesh, random(seed), { top: 2.63, missing });
-  mortar(mesh, [-1, FOOT, -0.44], [1, 2.56, 0.44]);
+  module(mesh, random(seed), { missing });
+  mortar(mesh, [-1 + RECESS, FOOT, -0.44], [1 - RECESS, 2.56, 0.44]);
 };
 
 /** A low wall, which the camera looks over: two courses and a broken top, to 1 m. */
@@ -85,14 +100,14 @@ const low = (seed, heights) => (mesh) => {
   wallCourses(mesh, next, { split: (course) => (course < 2 ? [{ x: [-1, 1] }] : []) });
   brokenTop(mesh, next, courseAt(2), heights);
   // Over the core of the box, which would show between the broken stones.
-  mortar(mesh, [-1, FOOT, -0.44], [1, 0.86, 0.44], 'worn');
+  mortar(mesh, [-1 + RECESS, FOOT, -0.44], [1 - RECESS, 0.86, 0.44], 'worn');
 };
 
 /**
  * A block of 1.1 m square where two walls meet: large stones that bond in both directions, one course
  * to each course of the walls, and a cap that stands a little over their coping.
  */
-const corner = (seed, count, top) => (mesh) => {
+const corner = (seed, count, top, finish) => (mesh) => {
   const next = random(seed);
   const half = 0.53;
   block(mesh, [-0.545, FOOT, -0.545], [0.545, -0.004, 0.545], next, { faces: SIDES, chip: 0.04 });
@@ -116,6 +131,7 @@ const corner = (seed, count, top) => (mesh) => {
     cells: [3, 1, 3],
     top: 'worn',
     even: true,
+    ...finish,
   });
   mortar(mesh, [-0.48, FOOT, -0.48], [0.48, top - 0.06, 0.48]);
 };
@@ -150,7 +166,6 @@ function loculus(mesh) {
   const next = random(311);
   const { half, back } = NICHE;
   module(mesh, next, {
-    top: 2.63,
     split: (course) =>
       NICHED.includes(course)
         ? [
@@ -188,7 +203,7 @@ function loculus(mesh) {
 
   // The mortar leaves the niches open. Behind them it reaches past the core of the box, so that
   // nothing inside the core can be seen through a niche.
-  mortar(mesh, [-1, FOOT, -0.44], [1, 2.56, back - 0.012]);
+  mortar(mesh, [-1 + RECESS, FOOT, -0.44], [1 - RECESS, 2.56, back - 0.012]);
   // Only its face can be seen: the jambs, the sills and the heads cover its edges.
   const front = (min, max) => {
     mortar(mesh, [min[0], min[1], back - 0.04], [max[0], max[1], 0.44], undefined, ['+z']);
@@ -297,7 +312,10 @@ export const STOREY = [
   },
   { id: 'storey-wall-c', build: wall(257, [[3, -0.1]]) },
   { id: 'storey-loculus', build: loculus },
-  { id: 'storey-corner', build: corner(263, 6, 2.65) },
+  {
+    id: 'storey-corner',
+    build: corner(263, 6, COPING.top + COPING.under, { rough: 0, chip: 0 }),
+  },
   { id: 'storey-low-a', build: low(269, BROKEN[0]) },
   { id: 'storey-low-b', build: low(271, BROKEN[1]) },
   { id: 'storey-low-corner', build: corner(277, 2, 1) },

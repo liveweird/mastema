@@ -403,7 +403,7 @@ describe('content', () => {
 
   // A fixture can show a list that is empty or what is wrong in its entries, not both.
   it('is rejected for a template without a socket', async () => {
-    const side = await readFile(join(content, 'templates/plain-side.json'), 'utf8');
+    const side = await readFile(join(content, 'templates/crypt-side.json'), 'utf8');
     const shut = JSON.stringify({ ...(JSON.parse(side) as object), sockets: [] });
     const root = await contentWith({ 'templates/bad.json': shut });
 

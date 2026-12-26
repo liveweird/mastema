@@ -136,7 +136,7 @@ A flight has a cheek on both sides, so one piece serves the stair towards +x and
 
 ### 3.3 A socket states its doorway
 
-A socket gets the key `doorway`: a box for a socket towards −x or −z, `null` for one towards +x or +z. The box is a `centre` and a `size`, as a room's doorway has them: it has no stone. `emit` writes that box, moved to the plan's place. In the kit it is 2.0 × 2.95 × 0.3 m, 0.45 m inside the border, from −0.3 to 2.65: it overlaps the walls beside it and the floor by 5 cm.
+A socket gets the key `doorway`: a box for a socket towards −x or −z, `null` for one towards +x or +z. The box is a `centre` and a `size`, as a room's doorway has them: it has no stone. `emit` writes that box, moved to the plan's place. In the kit it is 2.0 × 2.95 × 0.3 m, its middle 0.1 m inside the border, from −0.3 to 2.65: it overlaps the walls beside it and the floor by 5 cm, and reaches into both rooms.
 
 ### 3.4 The template tool
 
@@ -204,7 +204,7 @@ Sockets are given as side and cell; `/1` means storey 1. Walls and slabs are lef
 
 | Template         | Kind, role     | Cells | Storeys | Sockets                      | In a fight                                                                                                                                                        | Pieces                                                                         | Light                          |
 | ---------------- | -------------- | ----- | ------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------ |
-| `crypt-entrance` | room, entrance | 2×2   | 1       | −x0 +x1 −z1 +z0              | Open floor, two broken piers as first cover                                                                                                                       | `pier-broken` ×2, `ledger`, `bones`                                            | Brazier unlit, 2 torches unlit |
+| `crypt-entrance` | room, entrance | 2×2   | 1       | −x0 +x1 −z1 +z0              | Open floor, two broken piers as first cover                                                                                                                       | `pier-broken` ×2, `ledger`, `bones`                                            | Brazier unlit, 1 torch unlit   |
 | `crypt-hall`     | room, hall     | 3×3   | 1       | −x1 +x1 −z1 +z1              | Four piers round the fire: a ring to circle, sight broken for archers, dark corners                                                                               | `pier-stump` ×2, `pier-broken` ×2, `rubble-a`                                  | Brazier lit                    |
 | `crypt-chamber`  | room, hall     | 3×2   | 1       | −x0 +x1 −z2 +z0              | A row of sarcophagi across the middle: bodies go round, arrows fly over                                                                                           | `sarcophagus-a/b` ×3, `ledger` ×2                                              | Brazier lit at one end         |
 | `crypt-side`     | room, side     | 2×2   | 1       | −x0 +x0 −z0 +z0              | A tomb in the middle, the treasure behind: two ways round, a place to be caught                                                                                   | `tomb`, `bier`, `skulls`                                                       | 1 torch unlit                  |
@@ -409,7 +409,7 @@ Break rule 2a once and see its test fail.
 | Top of a low wall                          | 1.0 m                                | `content/pieces/`                        |
 | Lowest and highest box of a template       | −0.3 m, `(rise + 1) × storey − 0.35` | `tests/templates.test.ts`                |
 | Wall band, opening of a doorway            | 1 m, 1.9 m                           | `tests/templates.test.ts`                |
-| A doorway's box                            | 2.0 × 2.95 × 0.3 m, 0.45 m inside    | the template tool                        |
+| A doorway's box                            | 2.0 × 2.95 × 0.3 m, 0.1 m inside     | the template tool                        |
 | `cut.above`, `cut.inset`                   | 2.3 m, 1 m                           | `content/feel/standard.json`             |
 | Share of a cut thing, of a faded one       | 0, `wallFade.opacity`                | the first is the rule, the second as now |
 | Lit casters in a dungeon besides the torch | at most 7                            | `tests/dungeons.test.ts`                 |
