@@ -63,7 +63,13 @@ describe('the grid', () => {
       { maxLength: 30 },
     );
     const fires = fc.array(
-      fc.record({ x: between(-12, 12), z: between(-12, 12), radius: between(0.2, 2) }),
+      fc.record({
+        x: between(-12, 12),
+        // Low enough to reach a body on the floor.
+        y: fc.constant(1),
+        z: between(-12, 12),
+        radius: between(0.2, 2),
+      }),
       { maxLength: 3 },
     );
     const bodies = fc.constantFrom(GOBLIN, BRUTE);

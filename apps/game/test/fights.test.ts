@@ -43,9 +43,9 @@ function crowded({ spawns }: Fight): string[] {
 
 /** The fires of a fight that burn from the start. */
 const firesOf = (fight: Fight) =>
-  roomOf(fight).lights.flatMap(({ source, position: { x, z }, lit }) => {
+  roomOf(fight).lights.flatMap(({ source, position: { x, y, z }, lit }) => {
     const { burns } = entry(LIGHT_SOURCES, source);
-    return burns && lit ? [{ x, z, radius: burns.radius }] : [];
+    return burns && lit ? [{ x, y, z, radius: burns.radius }] : [];
   });
 
 /** The spawns that reach into a fire. */

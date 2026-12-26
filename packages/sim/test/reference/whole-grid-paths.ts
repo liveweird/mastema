@@ -13,7 +13,7 @@ import {
   WAYPOINTS,
 } from '../../src';
 import type { Fire } from '../../src/fires';
-import { burnsOn, CELL, MARGIN, middleOf } from '../../src/paths/grid';
+import { CELL, MARGIN, middleOf } from '../../src/paths/grid';
 import { level } from '../../src/sweep';
 import { createClearingSearch } from './clearing-search';
 import { type Frame, frameOf, partsOf, pocketsOf, sizesOf } from './flat-grid';
@@ -30,6 +30,30 @@ export interface FloorPaths {
 }
 
 const FLOOR = { x: 0, y: 0, z: 0 };
+
+/**
+ * Whether the straight line comes into a fire, or within `MARGIN` of it, as the measure knows them: it
+ * has one floor, and every fire burns on it.
+ */
+function burnsOn(
+  fires: readonly Fire[],
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+): boolean {
+  const wayX = toX - fromX;
+  const wayZ = toZ - fromZ;
+  const length = wayX * wayX + wayZ * wayZ;
+  for (const { x, z, radius } of fires) {
+    const along = length > 0 ? ((x - fromX) * wayX + (z - fromZ) * wayZ) / length : 0;
+    const share = Math.max(0, Math.min(1, along));
+    const dx = fromX + wayX * share - x;
+    const dz = fromZ + wayZ * share - z;
+    if (dx * dx + dz * dz < (radius + MARGIN) * (radius + MARGIN)) return true;
+  }
+  return false;
+}
 
 /**
  * One byte for each cell: 1 where the body can stand, which is where no box in its way comes nearer

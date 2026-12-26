@@ -86,7 +86,15 @@ function createHeap(capacity: number) {
   };
 }
 
-export function createSearch({ columns, count: nodes, column: cellOf, y, above }: Layers): Search {
+/**
+ * A search over these nodes. `pairs` is how many pairs of nodes the links of any grid join: a step is
+ * taken at most once between the two of a pair, for the one that is done with is not looked at
+ * again. So without it every node has room for all its eight steps.
+ */
+export function createSearch(
+  { columns, count: nodes, column: cellOf, y, above }: Layers,
+  pairs: number = nodes * ACROSS.length,
+): Search {
   const cost = new Int32Array(nodes);
   const parent = new Int32Array(nodes);
   // What the question of now knows of a node, and so whether `cost` and `parent` hold for it: its
@@ -94,8 +102,8 @@ export function createSearch({ columns, count: nodes, column: cellOf, y, above }
   // question left is lower.
   const marks = new Float64Array(nodes);
   let question = 0;
-  // A node goes in again each time a neighbour finds it a cheaper way, so 8 times at most.
-  const open = createHeap(nodes * ACROSS.length + 1);
+  // A node goes in again each time a neighbour finds it a cheaper way, and the start once.
+  const open = createHeap(pairs + 1);
   let goalColumn = 0;
   let goalRow = 0;
   /** The cost of the way to the goal were nothing in it. */

@@ -36,6 +36,7 @@ function room(rng: Rng, lattice: boolean) {
     rng.next() < 0.5
       ? many(4).map(() => ({
           x: between(-half, half),
+          y: 1,
           z: between(-half, half),
           radius: Math.max(0.25, between(0.2, 1.5)),
         }))

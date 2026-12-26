@@ -69,7 +69,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 ## Fire that burns
 
-A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Only the pyre has it. The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
+A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Only the pyre has it. The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire at those heights, and not over or under it ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
 
 ## Flicker
 

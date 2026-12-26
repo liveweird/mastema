@@ -98,6 +98,38 @@ With the two radii of its fight the twelve build in about 0.2 s, some five times
 
 The grids are built with every door open and never change, so a route goes through every doorway ([ADR 0011](0011-doors.md)).
 
+## Building made quick (M4, slice 10)
+
+Added 2026-12-26. The floors made building the grids 5 to 20 times slower, and slice 14 builds them for a thousand dungeons. Every node, link, part and shut part is as it was, to the last bit: the building of before is kept in `packages/sim/test/reference/floor-*.ts` as the measure (`paths/building.test.ts`, `tests/paths-building.test.ts`).
+
+- **Level floor asks nothing.** Between nodes that are level ground at one height the movement goes. Where both are the only node of their cell, as almost everywhere, one pass links all eight steps. Elsewhere the walk is still asked, at edges, treads and low boxes, but for a step that one box holds.
+- **The pockets** are looked for only from a node with something larger about it. Most nodes of a floor have nothing but their own part for 3 cells around.
+- **No call and no list for each cell** where one loop does.
+- **The heap** of a search has room for one step between the two nodes of each linked pair, not eight for each node. A step is taken at most once between two nodes, for the one that is done with is not looked at again.
+
+One radius (the Warrior) and four, 15 runs each, old and new in turns in one process, in the arm64 container with other work running. A dungeon is one of `?dungeon=<seed>` with the templates of today.
+
+| Milliseconds to build | One radius | Four radii |
+|---|---|---|
+| Catacomb | 5.2 → 2.7 | 16 → 8 |
+| `heights` | 6.4 → 5.5 | 21 → 20 |
+| Twelve catacombs | 59 → 27 | 206 → 95 |
+| Dungeon of seed 10 (about 53,000 cells) | 32 → 17 | 113 → 64 |
+| Dungeon of seed 11 (about 96,000 cells) | 43 → 25 | 146 → 79 |
+
+- **What is left** is mostly the walks of stairs, two for each step near a tread. That is why `heights` gained least.
+- **Memory.** A dungeon of about 53,000 cells and four radii holds 9 MB where it held 13, the twelve 11 MB for 18.
+
+## A fire by height (M4, slice 10)
+
+A fire closes a node, and bars a straight leg, only where it reaches a body whose feet are at that height, by the rule of `fires.ts` that says whom it burns. A leg over more than one height is looked at stretch by stretch. In a flat room nothing changes.
+
+## What a long question costs
+
+A search goes over the cells by the straight distance to the goal, which sees no wall. A way that goes round through passages is found only after most of what can be reached has been searched, at 0.1 to 0.2 µs a node. In the dungeons of today that is 1 to 2 ms from the entrance to the farthest room. In the made-up place above, of 145,000 nodes on four storeys, it was 30 ms.
+
+The search by rooms first, planned with the doors (step 5), would bound it: a graph of rooms and doorways finds the rooms to go by, and the grid is searched only as far as the next doorway or two. Its cost is then that of a room, not of the dungeon.
+
 ## When to look at Recast again
 
 - A route that a body cannot walk.

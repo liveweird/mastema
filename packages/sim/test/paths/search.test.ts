@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { frameOf, freeCells, partsOf } from '../../src/paths/grid';
 import { flatLayers } from '../../src/paths/layers';
-import { linksOf } from '../../src/paths/links';
+import { linkingFor, linksOf } from '../../src/paths/links';
 import { createSearch, DIAGONAL, STRAIGHT } from '../../src/paths/search';
 import { between, RUNS } from '../fixtures';
 import { createRng } from '../../src/rng';
@@ -107,6 +107,32 @@ describe('the search', () => {
       }
     }
     expect(none).toBeGreaterThan(100);
+  });
+
+  it('needs room for one step for each pair of cells that are linked, and no more', () => {
+    const rng = createRng(319);
+    const side = 48;
+    const layers = flatLayers(side, side);
+    const measure = createClearingSearch(side, side);
+    const free = new Uint8Array(side * side);
+    const got = new Int32Array(free.length);
+    const wanted = new Int32Array(free.length);
+    let found = 0;
+    for (let map = 0; map < 200; map += 1) {
+      for (let cell = 0; cell < free.length; cell += 1) free[cell] = rng.next() < 0.9 ? 1 : 0;
+      // From a corner to the far one: a search that meets most of the grid.
+      const start = 0;
+      const goal = free.length - 1;
+      free[start] = free[goal] = 1;
+      const linking = linkingFor(layers);
+      const links = linksOf(layers, free, undefined, linking);
+      const count = measure(free, start, goal, wanted);
+      if (count > 0) found += 1;
+
+      expect(createSearch(layers, linking.pairs)(links, start, goal, got)).toBe(count);
+      expect([...got.subarray(0, count)]).toEqual([...wanted.subarray(0, count)]);
+    }
+    expect(found).toBeGreaterThan(150);
   });
 
   it('finds a way between two cells exactly when they are of one part', async () => {

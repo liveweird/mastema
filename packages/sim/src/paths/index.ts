@@ -15,28 +15,13 @@ import {
 } from '../world-query';
 import type { Fire } from '../fires';
 import { footingAt, withinStep } from '../footing';
-import { createNear } from '../near';
 import { TOUCH } from '../sweep';
-import {
-  burnsOn,
-  CELL,
-  frameOf,
-  freeCells,
-  MARGIN,
-  middleOf,
-  partsOf,
-  pocketsOf,
-  shutPerched,
-  sizesOf,
-  untilFire,
-} from './grid';
-import { layersOf, nodeAt } from './layers';
-import { linksOf } from './links';
+import { burnsOn, CELL, middleOf, untilFire } from './grid';
+import { type Grid, gridsOf, NEAR } from './grids';
+import { nodeAt } from './layers';
 import { createSearch } from './search';
-import { createWalk } from './walk';
+import type { Barred } from './walk';
 
-/** How many cells to each side of a place are looked at for one that it leads to straight. */
-const NEAR = 3;
 /**
  * How far past the first floor that it meets the look for a free cell at the height of a place goes
  * on, in metres, before it gives up.
@@ -49,27 +34,6 @@ const SOUGHT = 8;
 const CLIMB = 4 * STEP;
 /** Any connected part of the grid. */
 const ANY = -1;
-
-/** The grid for bodies of one radius. */
-interface Grid {
-  readonly radius: number;
-  readonly free: Uint8Array;
-  /** The steps that lead from each node. */
-  readonly links: Uint8Array;
-  /** The connected part of each free node. */
-  readonly parts: Int32Array;
-  /**
-   * 1 for each part that a place where nobody can stand is never given to: a pocket, which the body
-   * can leave though no step of the grid does, or one that lies wholly on top of other things.
-   */
-  readonly shut: Uint8Array;
-  /** The part with the most cells: the open floor. */
-  readonly largest: number;
-  /** The body as movement sweeps it: what stops this stops the character. */
-  readonly grown: Body;
-  /** The body as a way is pulled straight with: as much room as a free cell keeps. */
-  readonly roomy: Body;
-}
 
 /** Where a way meets the grid. */
 interface End {
@@ -89,13 +53,14 @@ export function createPaths(
   bodies: readonly Body[],
   fires: readonly Fire[] = [],
 ): PathQuery {
-  const frame = frameOf(boxes, bodies, fires);
+  const { frame, layers, walk, grids } = gridsOf(world, boxes, bodies, fires);
   const { originX, originZ, columns, rows } = frame;
-  const layers = layersOf(frame, boxes);
   const { y: heights, above, column: cellOf } = layers;
-  const search = createSearch(layers);
-  const near = createNear(boxes);
-  const walk = createWalk(world, boxes, near, frame, layers);
+  const search = createSearch(layers, Math.max(0, ...grids.map(({ pairs }) => pairs)));
+  /** For a question of no one body: a fire that would reach the tallest is kept clear of. */
+  const tallest = Math.max(0, ...bodies.map(({ height }) => height));
+  const burns: Barred = (fromX, fromZ, toX, toZ, y, height) =>
+    burnsOn(fires, fromX, fromZ, toX, toZ, y, height);
 
   // Scratch for one question.
   const cells = new Int32Array(layers.count);
@@ -121,7 +86,7 @@ export function createPaths(
 
   /**
    * The height at which a way that goes straight from the first place, with its feet at `y`, comes to
-   * the second, or `NaN` where nothing walks there or it would burn the body.
+   * the second, or `NaN` where nothing walks there or it would burn the body at a height it passes.
    */
   const open = (
     body: Body,
@@ -131,47 +96,13 @@ export function createPaths(
     y: number,
     toX: number,
     toZ: number,
-  ): number => (burnsOn(fires, x, z, toX, toZ) ? NaN : walk.to(body, radius, x, z, y, toX, toZ));
+  ): number => walk.to(body, radius, x, z, y, toX, toZ, false, burns);
 
   const column = (node: number): number => middleOf(originX, (cellOf[node] ?? 0) % columns);
   const row = (node: number): number =>
     middleOf(originZ, Math.floor((cellOf[node] ?? 0) / columns));
   const heightOf = (node: number): number => heights[node] ?? 0;
 
-  const gridOf = (radius: number): Grid => {
-    // The tallest of a radius, so that nothing is in the way of one that the grid forgot.
-    const height = Math.max(
-      ...bodies.filter((body) => body.radius === radius).map((body) => body.height),
-    );
-    const free = freeCells(frame, boxes, { radius, height }, fires, near, layers);
-    const grown = { radius: radius + CLEARANCE, height };
-    /** Whether the body walks from the middle of one node to that of the other. */
-    const walks = (from: number, to: number, trusted: boolean): boolean => {
-      const [x, z, toX, toZ] = [column(from), row(from), column(to), row(to)];
-      const arrives = walk.to(grown, radius, x, z, heightOf(from), toX, toZ, trusted);
-      return Math.abs(arrives - heightOf(to)) <= TOUCH;
-    };
-    // A step between two free cells at one height is clear of every box: only the ground is asked.
-    const links = linksOf(layers, free, (from, to) => walks(from, to, true));
-    const parts = partsOf(layers, free, links);
-    const sizes = sizesOf(parts);
-    const largest = sizes.indexOf(Math.max(...sizes));
-    const shut = new Uint8Array(sizes.length);
-    // First, for it is told at once and spares a look for a way out of the top of every wall.
-    shutPerched(layers, parts, largest, shut);
-    pocketsOf(layers, parts, sizes, NEAR, (from, to) => walks(from, to, false), shut);
-    return {
-      radius,
-      free,
-      links,
-      parts,
-      shut,
-      largest,
-      grown,
-      roomy: { radius: radius + MARGIN, height },
-    };
-  };
-  const grids = [...new Set(bodies.map(({ radius }) => radius))].map(gridOf);
   const squared = (node: number, { x, z }: Point): number =>
     (column(node) - x) * (column(node) - x) + (row(node) - z) * (row(node) - z);
   const within = (value: number, count: number): number => Math.max(0, Math.min(count - 1, value));
@@ -275,13 +206,13 @@ export function createPaths(
       }
     }
     // Nothing leads into a fire, though it may be left straight.
-    end.joined = met >= 0 && !burnsOn(fires, at.x, at.z, at.x, at.z);
+    const burning = burns(at.x, at.z, at.x, at.z, y, on.grown.height);
+    end.joined = met >= 0 && !burning;
     // Never of one part only: with nothing to lead there, that could be beyond a wall.
     stood.x = at.x;
     stood.y = y;
     stood.z = at.z;
-    const stands =
-      !burnsOn(fires, at.x, at.z, at.x, at.z) && !world.sweep(on.grown, stood, stood, hit);
+    const stands = !burning && !world.sweep(on.grown, stood, stood, hit);
     if (!end.joined && of === ANY && !stands) offerOutward(atColumn, atRow);
     end.cell = met;
     return met >= 0;
@@ -370,8 +301,15 @@ export function createPaths(
   };
 
   return {
-    untilFire: (from, to, hit) => untilFire(fires, from, to, hit),
-    burnsAt: ({ x, z }) => burnsOn(fires, x, z, x, z),
+    // Every height from the lower end to the upper: a way between them passes them all.
+    untilFire: (from, to, hit) =>
+      untilFire(fires, from, to, hit, Math.min(from.y, to.y), Math.abs(from.y - to.y) + tallest),
+    burnsAt(place: Point): boolean {
+      // A place in the air, such as that of a flame, counts as the floor below it.
+      const under = world.ground(0, place);
+      const feet = under > -Infinity ? under : place.y;
+      return burns(place.x, place.z, place.x, place.z, feet, tallest);
+    },
     holds: (radius: number): boolean => gridOfRadius(radius) !== undefined,
     straight({ radius, height }: Body, from: Point, to: Point): boolean {
       swept.radius = radius + CLEARANCE;

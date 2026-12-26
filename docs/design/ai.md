@@ -146,14 +146,14 @@ A brain asks for a way when it walks to a place where it believes something is: 
 - **What it keeps.** The waypoints are plain numbers in its `Mind`, so the hash counts them.
 - **Without a way** it goes straight and steers, as it does where the paths were not built for its radius or the simulation was given no boxes.
 
-**Fires.** A brain knows where the pyres burn, as it knows the walls. No way leads through one, and it does not walk, back away or dodge into one, unless it is hemmed in. A place inside a fire counts as reached at the edge. One who is in a fire walks out by any way that leads away from its middle.
+**Fires.** A brain knows where the pyres burn, as it knows the walls. No way leads through one, and it does not walk, back away or dodge into one, unless it is hemmed in. A place inside a fire counts as reached at the edge. One who is in a fire walks out by any way that leads away from its middle. A fire is one only [at the heights where it burns](light.md#fire-that-burns): none shuts a way over it or under it. A way looks at the heights that it passes. Where no way is asked for, the brain takes the heights from that of one end to that of the other, and a body as tall as the tallest.
 
 Roaming has no place that it makes for, and backing away and circling have none either: they only steer.
 
 `packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).
 
 - **The grid.** The room in cells of 0.25 m. A cell holds a **node** for each height at which a body can stand over its middle: each top that has no other within a step above it. Most cells have one. The boxes of the setup give the nodes, the same for every body. A cell with nothing under it has a node at 0. The grid is no state of a run and is not hashed.
-- **Free.** Each body radius has its own grid. A node is free when no box in the way of a body at that height comes nearer to the cell's middle than the radius and 5 cm, and no fire burns there.
+- **Free.** Each body radius has its own grid. A node is free when no box in the way of a body at that height comes nearer to the cell's middle than the radius and 5 cm, and no fire burns a body at that height there.
 - **Links.** A body steps from a node to one of the eight about it when the movement's own rule takes it there and back: up or down by at most a step, over no edge, and with room at a new height. A step across needs both steps beside it. A stair needs nothing of its own.
 - **The straight way first.** Where a body with 5 cm to spare walks straight to the goal and arrives at its height, the goal is the only waypoint.
 - **The height of a place** is that of the ground that a step reaches from it, and else of the ground below: a thing in the air counts as what lies under it.
