@@ -140,7 +140,7 @@ function walkBy(
     wayX = dx / length;
     wayZ = dz / length;
   }
-  if (openDoor(view, mind, wayX, wayZ, length, out)) return;
+  if (openDoor(view, mind, wayX, wayZ, length, by !== null, out)) return;
   steer(view, mind, wayX, wayZ, length, out.move);
 }
 

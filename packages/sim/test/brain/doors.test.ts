@@ -161,6 +161,10 @@ describe('a brain’s world', () => {
     expect(across(sim.world)).toBe(true);
     expect(across(viewOf(sim, 0).world)).toBe(false);
     expect(across(viewOf(sim, 1).world)).toBe(true);
+    // And so is each told of a door on its way.
+    const onWay = (id: number): number | undefined =>
+      viewOf(sim, id).doors?.before(GOBLIN, { x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, false);
+    expect([onWay(0), onWay(1)]).toEqual([0, -1]);
   });
 });
 
@@ -289,8 +293,8 @@ describe('which door is before one who goes from one place to another', () => {
   const doors = createDoors([doorway()]) ?? expect.fail();
   const query = createDoorQuery(doors, walls, createNear(doors.doorways), doors.live);
   const body = { radius: 0.55, height: 2.1 };
-  const before = (x: number, z: number, fromZ = 0): number =>
-    query.before(body, { x: -2, y: 0, z: fromZ }, { x, y: 0, z });
+  const before = (x: number, z: number, fromZ = 0, onward = false): number =>
+    query.before(body, { x: -2, y: 0, z: fromZ }, { x, y: 0, z }, onward);
 
   it('is the shut door that its way meets', () => {
     expect(before(2, 0)).toBe(0);
@@ -304,6 +308,12 @@ describe('which door is before one who goes from one place to another', () => {
     expect(before(-1, 0.3)).toBe(-1);
   });
 
+  it('is the door that keeps it from a waypoint just short of it, from where its way goes on', () => {
+    expect(before(-0.5, 0, 0, true)).toBe(0);
+    // It has room to stand at this one.
+    expect(before(-1, 0, 0, true)).toBe(-1);
+  });
+
   it('is none where a wall comes first or as soon, and the door for one who passes near it', () => {
     expect(before(2, 3, 3)).toBe(-1);
     // In the 5 cm where the wall and the door overlap.
@@ -314,7 +324,7 @@ describe('which door is before one who goes from one place to another', () => {
 
   it('is none for a door that it believes open', () => {
     const open = createDoorQuery(doors, walls, createNear(doors.doorways), [undefined]);
-    expect(open.before(body, { x: -2, y: 0, z: 0 }, { x: 2, y: 0, z: 0 })).toBe(-1);
+    expect(open.before(body, { x: -2, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, false)).toBe(-1);
   });
 });
 

@@ -17,7 +17,8 @@ const eyes = { x: 0, y: 0, z: 0 };
 
 /**
  * Sees to a door on the leg of `length` metres along the unit vector `x`, `z`, and writes what it
- * wants into `out`. Returns whether there is one.
+ * wants into `out`. Returns whether there is one. The way goes `onward` where the leg ends at a
+ * waypoint, and not at the place that it is for.
  */
 export function openDoor(
   view: View,
@@ -25,6 +26,7 @@ export function openDoor(
   x: number,
   z: number,
   length: number,
+  onward: boolean,
   out: Orders,
 ): boolean {
   const { doors, own, tick, lore, world } = view;
@@ -33,7 +35,7 @@ export function openDoor(
   end.x = own.position.x + x * ahead;
   end.y = own.position.y;
   end.z = own.position.z + z * ahead;
-  const door = doors.before(own, own.position, end);
+  const door = doors.before(own, own.position, end, onward);
   if (door < 0) return false;
   doors.handle(door, own.position, own.eyes, handle);
   out.aims = true;
