@@ -90,11 +90,30 @@ const joinedSockets = ({ joins }: DungeonPlan): string[] =>
     ends.map(({ placed, socket }) => `${String(placed)} ${String(socket)}`),
   );
 
+/** The cells that a template of a plan takes, as `x,z`. */
 function cellsOf(templates: readonly Template[], placed: PlacedTemplate): string[] {
   const { cells } = found(templates, placed.template);
   return Array.from({ length: cells.x }, (_, i) =>
     Array.from({ length: cells.z }, (_, j) => [placed.cell.x + i, placed.cell.z + j].join()),
   ).flat();
+}
+
+/** The lowest storey of a template of a plan, and its highest. */
+function storeysOf(templates: readonly Template[], { template, storey }: PlacedTemplate) {
+  return { low: storey, high: storey + found(templates, template).rise };
+}
+
+/** The pairs of a plan of which the second lies over the first on some cell, by their places. */
+function stacked(templates: readonly Template[], plan: DungeonPlan): [number, number][] {
+  return plan.templates.flatMap((under, a) => {
+    const cells = new Set(cellsOf(templates, under));
+    const { high } = storeysOf(templates, under);
+    return plan.templates.flatMap((over, b): [number, number][] =>
+      storeysOf(templates, over).low > high && cellsOf(templates, over).some((c) => cells.has(c))
+        ? [[a, b]]
+        : [],
+    );
+  });
 }
 
 /** How many cells the layout spans along x and z. */
@@ -195,35 +214,6 @@ function endsOfLoops({ templates, joins }: DungeonPlan): [number, number][] {
 const reaches = (plan: DungeonPlan, to: number, without: number): boolean =>
   fromEntrance(plan, without).has(to);
 
-/**
- * Whether some template lies higher than one that it could hide: a difference of 1 storey reaches 1
- * cell along x and 2 along z, of 2 it reaches 2 and 2, of 3 it reaches 3 and 3.
- */
-function hidesSomething(plan: DungeonPlan): boolean {
-  const behind = [
-    { x: 1, z: 2 },
-    { x: 2, z: 2 },
-    { x: 3, z: 3 },
-  ];
-  const cells = plan.templates.flatMap((placed, of) => {
-    const { cells: size, rise } = found(TEMPLATES, placed.template);
-    return Array.from({ length: size.x * size.z }, (_, i) => ({
-      of,
-      x: placed.cell.x + (i % size.x),
-      z: placed.cell.z + Math.floor(i / size.x),
-      low: placed.storey,
-      high: placed.storey + rise,
-    }));
-  });
-  return cells.some((under) =>
-    cells.some((over) => {
-      const reach = behind[over.high - under.low - 1];
-      const [i, j] = [over.x - under.x, over.z - under.z];
-      return over.of !== under.of && !!reach && i >= 0 && j >= 0 && i <= reach.x && j <= reach.z;
-    }),
-  );
-}
-
 const SEEDS = Array.from({ length: 300 }, (_, seed) => seed);
 const DUNGEONS: readonly Dungeon[] = SEEDS.map((seed) => generate(seed, KIND, TEMPLATES));
 
@@ -277,13 +267,24 @@ describe('generate', () => {
 });
 
 describe('the templates of a layout', () => {
-  it('share no cell, whatever their storey', () => {
+  it('share no cell on one storey', () => {
     expect(
       failing(({ plan }) => {
-        const cells = plan.templates.flatMap((placed) => cellsOf(TEMPLATES, placed));
+        const cells = plan.templates.flatMap((placed) => {
+          const { low, high } = storeysOf(TEMPLATES, placed);
+          return cellsOf(TEMPLATES, placed).flatMap((cell) =>
+            Array.from({ length: high - low + 1 }, (_, up) => `${cell},${String(low + up)}`),
+          );
+        });
         return new Set(cells).size === cells.length;
       }),
     ).toEqual([]);
+  });
+
+  it('lie over one another in some of these seeds', () => {
+    const seeds = DUNGEONS.filter(({ plan }) => stacked(TEMPLATES, plan).length > 0);
+
+    expect(seeds.length).toBeGreaterThan(20);
   });
 
   it('join by sockets that face each other on one storey, each socket once', () => {
@@ -376,13 +377,19 @@ describe('the templates of a layout', () => {
   });
 });
 
-/** The area that each template of a plan has to have: its footprint, up to a storey over its top. */
+/** How far under a floor an area begins, and ends under the floor above it, in metres. */
+const UNDER = 0.3;
+
+/**
+ * The area that each template of a plan has to have: its footprint, from under its lowest floor to
+ * under the floor above its highest.
+ */
 function areasExpected(templates: readonly Template[], plan: DungeonPlan): RoomArea[] {
   return plan.templates.map((placed) => {
-    const { cells, rise, boxes } = found(templates, placed.template);
+    const { cells, rise } = found(templates, placed.template);
     const corner = cornerOf(templates, plan, placed);
-    const low = Math.min(...boxes.map(({ centre, size }) => centre.y - size.y / 2));
-    const high = (rise + 1) * STOREY;
+    const low = -UNDER;
+    const high = (rise + 1) * STOREY - UNDER;
     const size = { x: cells.x * CELL, y: high - low, z: cells.z * CELL };
     return {
       centre: {
@@ -394,6 +401,21 @@ function areasExpected(templates: readonly Template[], plan: DungeonPlan): RoomA
     };
   });
 }
+
+/** How deep two boxes reach into each other: 0 where they touch, less where they are apart. */
+function depth(a: RoomArea | RoomDoorway, b: RoomArea | RoomDoorway): number {
+  return Math.min(
+    ...(['x', 'y', 'z'] as const).map(
+      (axis) => (a.size[axis] + b.size[axis]) / 2 - Math.abs(a.centre[axis] - b.centre[axis]),
+    ),
+  );
+}
+
+/** Whether a point lies in an area, its border counted. */
+const holds = ({ centre, size }: RoomArea, point: Record<'x' | 'y' | 'z', number>): boolean =>
+  (['x', 'y', 'z'] as const).every(
+    (axis) => Math.abs(point[axis] - centre[axis]) <= size[axis] / 2 + 1e-9,
+  );
 
 /** The doorway that each join of a plan has to have: the one of its socket that faces -x or -z. */
 function doorwaysExpected(templates: readonly Template[], plan: DungeonPlan): RoomDoorway[] {
@@ -428,25 +450,43 @@ describe('the areas of a dungeon', () => {
     ).toEqual([]);
   });
 
-  it('reaches down to the lowest box of its template', () => {
-    const deep = TEMPLATES.map((each) =>
-      each === ENTRY
-        ? {
-            ...each,
-            boxes: each.boxes.map((box) => ({
-              ...box,
-              centre: { ...box.centre, y: -1 },
-              size: { ...box.size, y: 2 },
-            })),
-          }
-        : each,
-    );
-    const { room, plan } = generate(1, KIND, deep);
+  it('lets the areas of what lies over one another touch, and no two areas overlap', () => {
+    let over = 0;
+    for (const { room, plan } of DUNGEONS) {
+      const overlaps = room.areas.flatMap((a, i) =>
+        room.areas
+          .slice(i + 1)
+          .flatMap((b, j) => (depth(a, b) > 1e-9 ? [`${String(i)}, ${String(i + j + 1)}`] : [])),
+      );
+      expect(overlaps, `seed ${String(plan.seed)}`).toEqual([]);
+      for (const [a, b] of stacked(TEMPLATES, plan)) {
+        const [under, above] = [at(plan.templates, a), at(plan.templates, b)];
+        if (storeysOf(TEMPLATES, above).low !== storeysOf(TEMPLATES, under).high + 1) continue;
+        const [low, high] = [at(room.areas, a), at(room.areas, b)];
+        over++;
 
-    expect(room.areas).toEqual(areasExpected(deep, plan));
-    expect(at(room.areas, 0).centre.y - at(room.areas, 0).size.y / 2).toBe(
-      at(plan.templates, 0).storey * STOREY - 2,
+        expect(low.centre.y + low.size.y / 2).toBeCloseTo(high.centre.y - high.size.y / 2, 9);
+      }
+    }
+    expect(over).toBeGreaterThan(0);
+  });
+
+  // The order of the list decides between two areas that hold one point.
+  it('holds one who stands on a floor in the area of that floor alone', () => {
+    const wrong = DUNGEONS.flatMap(({ room, plan }) =>
+      plan.templates.flatMap((placed, index) => {
+        const { x, z } = at(room.areas, index).centre;
+        const { low, high } = storeysOf(TEMPLATES, placed);
+        return Array.from({ length: high - low + 1 }, (_, up) => (low + up) * STOREY)
+          .filter((y) => {
+            const holding = room.areas.filter((area) => holds(area, { x, y, z }));
+            return holding.length !== 1 || holding[0] !== room.areas[index];
+          })
+          .map((y) => `seed ${String(plan.seed)}: ${placed.template} at ${String(y)}`);
+      }),
     );
+
+    expect(wrong).toEqual([]);
   });
 });
 
@@ -457,6 +497,21 @@ describe('the doorways of a dungeon', () => {
     for (const { room, plan } of DUNGEONS) {
       expect(room.doorways).toEqual(doorwaysExpected(TEMPLATES, plan));
     }
+  });
+
+  // Nothing that is under a room reaches up into it, and nothing over it reaches down.
+  it('lets each doorway reach into the two areas that it joins, and into no third', () => {
+    const wrong = DUNGEONS.flatMap(({ room, plan }) =>
+      room.doorways.flatMap((doorway, i) => {
+        const into = room.areas.flatMap((area, a) => (depth(area, doorway) > 1e-9 ? [a] : []));
+        const between = [...doorway.between].sort((a, b) => a - b);
+        return into.join() === between.join()
+          ? []
+          : [`seed ${String(plan.seed)}: doorway ${String(i)} into ${into.join()}`];
+      }),
+    );
+
+    expect(wrong).toEqual([]);
   });
 
   it('takes it from what the socket states, and not from its plug', () => {
@@ -590,10 +645,6 @@ describe('a dungeon', () => {
       return main.slice(0, -1).some((room) => reaches(plan, exit, room));
     });
     expect(passed.length).toBeGreaterThan(0);
-  });
-
-  it('puts nothing higher where the camera would have it hide what lies lower', () => {
-    expect(failing(({ plan }) => !hidesSomething(plan))).toEqual([]);
   });
 
   it('passes the rooms of its main path in order, and the exit is the last', () => {
@@ -825,7 +876,8 @@ describe('the attempts and the fallback', () => {
       cells: [1, 1],
       doors: [['-x', 0]],
     });
-    const kind: DungeonKind = { ...KIND, attempts: 1 };
+    // No loop is asked for: a layout without a way for one is not what this is about.
+    const kind: DungeonKind = { ...KIND, attempts: 1, loops: { least: 0, most: 2 } };
     const dungeons = SEEDS.map((seed) => generate(seed, kind, [...TEMPLATES, blind]));
 
     expect(failing(({ plan }) => !plan.fallback, dungeons)).toEqual([]);
@@ -944,13 +996,13 @@ const lines = ({ templates, joins }: DungeonPlan): string[] => [
 
 const PINNED: readonly (readonly string[])[] = [
   [
-    'entrance:entry@14,4,1 stair:stair-z@14,6,0 main:long@12,9,0 passage:crossing@11,9,0',
-    'main:long@8,8,0 passage:crossing@10,7,0 main:long@7,6,0 passage:crossing@6,6,0',
-    'main:long@3,5,0 passage:crossing@3,7,0 main:long@0,6,0 stair:stair-z@2,3,0',
-    'exit:way-out@1,0,1 side:den@6,4,0 side:den@12,11,0 loop:crossing@8,10,0',
-    'loop:crossing@7,10,0 loop:crossing@7,9,0 loop:crossing@7,8,0',
-    '0.3=1.0 1.1=2.2 2.0=3.1 3.0=4.1 4.2=5.3 5.0=6.1 6.0=7.1 7.0=8.1 8.3=9.2 9.0=10.1',
-    '10.2=11.1 11.0=12.3 7.2=13.3 2.3=14.2 4.3=15.2 15.0=16.1 16.2=17.3 17.2=18.3 18.2=6.3',
+    'entrance:entry@14,1,1 stair:stair-z@14,3,0 main:long@12,6,0 passage:crossing@11,6,0',
+    'main:long@8,5,0 passage:crossing@10,4,0 main:long@11,4,0 passage:crossing@13,3,0',
+    'main:long@10,2,0 passage:crossing@9,2,0 main:big@6,1,0 stair:stair-x@3,2,0',
+    'exit:way-out@0,1,1 side:den@12,0,0 side:den@12,8,0 loop:crossing@8,7,0',
+    'loop:crossing@7,7,0 loop:crossing@7,6,0 loop:crossing@7,5,0 loop:crossing@7,4,0',
+    '0.3=1.0 1.1=2.2 2.0=3.1 3.0=4.1 4.2=5.3 5.1=6.0 6.2=7.3 7.0=8.1 8.0=9.1 9.0=10.1',
+    '10.0=11.1 11.0=12.1 8.2=13.3 2.3=14.2 4.3=15.2 15.0=16.1 16.2=17.3 17.2=18.3 18.2=19.3 19.2=10.3',
   ],
   [
     'entrance:entry@0,5,1 stair:stair-x@2,6,0 main:big@5,5,0 stair:stair-z@6,2,0',
@@ -964,20 +1016,20 @@ const PINNED: readonly (readonly string[])[] = [
     '8.3=20.2 20.1=21.0 21.3=22.2 22.1=10.0',
   ],
   [
-    'entrance:entry@20,4,0 passage:crossing@21,3,0 main:big@20,0,0 stair:stair-x@17,1,0',
-    'main:big@14,0,1 passage:crossing@13,1,1 main:long@11,2,1 passage:crossing@10,2,1',
-    'main:long@7,1,1 passage:crossing@7,3,1 main:long@4,2,1 passage:crossing@3,2,1',
-    'exit:way-out@0,1,1 side:den@20,6,0 side:den@22,5,0 loop:crossing@22,3,0',
-    'loop:crossing@22,4,0',
-    '0.2=1.3 1.2=2.3 2.0=3.1 3.0=4.1 4.0=5.1 5.3=6.2 6.0=7.1 7.0=8.1 8.3=9.2 9.0=10.1',
-    '10.0=11.1 11.0=12.1 0.3=13.2 0.1=14.0 1.1=15.0 15.3=16.2 16.3=14.2',
+    'entrance:entry@9,4,0 passage:crossing@10,3,0 main:big@9,0,0 stair:stair-x@6,1,0',
+    'main:big@3,0,1 passage:crossing@2,1,1 main:long@0,2,1 passage:crossing@3,3,1',
+    'main:long@4,3,1 passage:crossing@7,4,1 main:long@8,4,1 passage:crossing@11,5,1',
+    'exit:way-out@10,6,1 side:den@9,6,0 side:den@11,5,0 loop:crossing@11,3,0',
+    'loop:crossing@11,4,0',
+    '0.2=1.3 1.2=2.3 2.0=3.1 3.0=4.1 4.0=5.1 5.3=6.2 6.1=7.0 7.1=8.0 8.1=9.0 9.1=10.0',
+    '10.1=11.0 11.3=12.2 0.3=13.2 0.1=14.0 1.1=15.0 15.3=16.2 16.3=14.2',
   ],
 ];
 
-describe('version 2 of the generator', () => {
+describe('version 3 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(2);
+    expect(GENERATOR_VERSION).toBe(3);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -994,12 +1046,12 @@ describe('version 2 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      'aae03f36',
-      'ab55e236',
-      '7df69ad0',
-      '57425fef',
-      '02531834',
-      '1f307daf',
+      '7deea7ad',
+      '40406370',
+      '575e2003',
+      '5518b9e3',
+      '81cc4c7b',
+      'fb99a777',
     ]);
   });
 });

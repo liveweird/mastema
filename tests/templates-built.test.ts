@@ -45,6 +45,13 @@ describe('the template tool', () => {
     expect(of({ boxes: [{ ...box, high: 1 }] })).toThrow(/high/);
   });
 
+  // The walls of a stair step with its treads, so a module that is named there would be left out.
+  it('refuses a stair that names a module', () => {
+    const modules = [['-z', 2, 'storey-loculus']];
+
+    expect(of({ kind: 'stair', cells: [3, 1], stair: 'x', modules })).toThrow(/stair.*modules/u);
+  });
+
   it('refuses a module that differs where no full wall of its own stands', () => {
     expect(of({ modules: [['-x', 2, 'storey-loculus']] })).not.toThrow();
     expect(of({ modules: [['+x', 2, 'storey-loculus']] })).toThrow(/\+x 2/);

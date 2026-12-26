@@ -109,7 +109,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A template holds no light without a shadow, at most one lit light and two unlit.
 - A face of a template that looks towards +x, +z or up and can be seen is drawn.
 - `packages/dungeon-gen` takes templates in the order of their ids and sockets in the order of their places, and whatever draws on its chance goes in those orders. Raise `GENERATOR_VERSION` when the same input gives another dungeon, and write the new plans and digests into `packages/dungeon-gen/test/generate.test.ts` and `tests/dungeons.test.ts`. A change of a template or of a kind of dungeon changes the second one only.
-- `hides` of a kind of dungeon follows the camera: change it with `eye` or `lookAhead` in `content/cameras/`.
+- One template may lie over another. Their areas never overlap, and touch where one lies straight over the other: an area runs from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest (`emit.ts`).
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
 - The rules of a room's shape are in `apps/game/test/shape-rules.ts`, asked of content and of generated dungeons.
 - A doorway of a dungeon is what the join's −x or −z socket states. Which doorways have a door is `doors.into` of the kind: no chance is drawn.
@@ -117,6 +117,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 
 ## The game
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
+- Embers end under the lowest floor over their fire (`ceilingAt`, `scene/wall.ts`), or they come out of the floor above.
 - What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.
 - A floor under a fire is a box 1.5 m or more wide along x and along z (`FLOOR_WIDTH`, `scene/wall.ts`). A narrower box over it holds the fire, of which only the coals are then drawn.
 - A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.

@@ -16,7 +16,6 @@
     "loops",
     "loopCells",
     "attempts",
-    "hides",
     "doors"
   ],
   "properties": {
@@ -103,32 +102,6 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 128
-    },
-    "hides": {
-      "description": "How much of the floor behind it a template can hide from the camera, which looks from +x and +z. Nothing is placed higher where it could hide what lies lower.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["x", "z", "lowWall"],
-      "properties": {
-        "x": {
-          "description": "How far towards -x something hides the floor behind it, in metres for each metre that it stands above that floor.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 10
-        },
-        "z": {
-          "description": "How far towards -z something hides the floor behind it, in metres for each metre that it stands above that floor.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 10
-        },
-        "lowWall": {
-          "description": "How high the walls towards the camera stand above their floor, in metres. It counts on top of the storeys between two floors.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 6
-        }
-      }
     },
     "doors": {
       "description": "Which doorways of a dungeon have a door.",

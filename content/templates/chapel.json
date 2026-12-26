@@ -3,7 +3,7 @@
   "kind": "room",
   "roles": ["hall"],
   "cells": { "x": 3, "z": 3 },
-  "rise": 0,
+  "rise": 1,
   "sockets": [
     {
       "side": "+x",
@@ -82,7 +82,7 @@
     { "piece": "stair-flight-1", "position": { "x": 6.8, "y": 0, "z": 6 }, "turn": 0 },
     { "piece": "tomb", "position": { "x": 1.55, "y": 0.75, "z": 6 }, "turn": 0 },
     { "piece": "ledger-b", "position": { "x": 9, "y": 0, "z": 6 }, "turn": 90 },
-    { "piece": "brazier", "position": { "x": 4.1, "y": 0.75, "z": 6 }, "turn": 0 },
+    { "piece": "brazier", "position": { "x": 2.75, "y": 0.75, "z": 6 }, "turn": 0 },
     { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 },
     { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 3 }, "turn": 270 },
     { "piece": "floor-slab-a", "position": { "x": 1, "y": 0, "z": 5 }, "turn": 180 },
@@ -129,7 +129,7 @@
   "lights": [
     {
       "source": "brazier",
-      "position": { "x": 4.1, "y": 2.45, "z": 6 },
+      "position": { "x": 2.75, "y": 2.45, "z": 6 },
       "lit": true,
       "mount": "none",
       "towards": null,

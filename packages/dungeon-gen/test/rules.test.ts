@@ -82,73 +82,53 @@ describe('the room before the exit', () => {
   });
 });
 
-describe('what lies higher', () => {
-  const block = (cells: readonly [number, number] = [1, 1]): Template =>
-    template({ id: 'block', kind: 'room', cells, doors: [['-x', 0]] });
-
-  /** Whether a cell `up` storeys over another may stand `i` cells along x and `j` along z of it. */
-  function fits(up: number, i: number, j: number): boolean {
-    const low = new Board(KIND);
-    low.add(block(), { x: 0, z: 0, storey: 0 }, 'main');
-    const high = new Board(KIND);
-    high.add(block(), { x: i, z: j, storey: up }, 'main');
-    const higherSecond = low.fits(block(), { x: i, z: j, storey: up });
-    // Which of the two was there first makes no difference.
-    expect(high.fits(block(), { x: 0, z: 0, storey: 0 })).toBe(higherSecond);
-    return higherSecond;
+describe('the cells of the board', () => {
+  const block = template({ id: 'block', kind: 'room', cells: [1, 1], doors: [['-x', 0]] });
+  const spot = (x: number, storey: number) => ({ x, z: 0, storey });
+  /** A board with one template put down. */
+  function under(put: Template, storey: number, x = 0): Board {
+    const board = new Board(KIND);
+    board.add(put, spot(x, storey), 'main');
+    return board;
   }
 
-  // With cells of 4 m, storeys of 3 m, walls of 1 m and 0.84 and 1.05 m hidden for each metre.
-  it.each([
-    [1, 1, 2],
-    [2, 2, 2],
-    [3, 3, 3],
-  ])(
-    'by %i storeys keeps more than %i cells along x or %i along z from the camera side',
-    (up, x, z) => {
-      for (let i = 0; i <= 5; i++) {
-        for (let j = 0; j <= 5; j++) {
-          if (i + j === 0) continue;
-          expect(fits(up, i, j), `${String(i)}, ${String(j)}`).toBe(i > x || j > z);
-        }
-      }
-    },
-  );
+  it('gives a cell of a storey to one template', () => {
+    expect(under(block, 0).fits(block, spot(0, 0))).toBe(false);
+  });
 
-  it('stands anywhere away from the camera', () => {
-    for (const [i, j] of [
-      [-1, 0],
-      [0, -1],
-      [-1, -1],
-      [-1, 1],
-      [1, -1],
-    ] as const) {
-      expect(fits(3, i, j), `${String(i)}, ${String(j)}`).toBe(true);
+  it.each([1, -1, 2, -3])('gives the same cell to another %i storeys over it', (storeys) => {
+    expect(under(block, 0).fits(block, spot(0, storeys))).toBe(true);
+  });
+
+  it('gives a template of two storeys its cells on both, and on no third', () => {
+    const board = under(STAIR_X, 0);
+
+    for (let x = 0; x < STAIR_X.cells.x; x++) {
+      const fits = [-1, 0, 1, 2].map((storey) => board.fits(block, spot(x, storey)));
+
+      expect(fits, `cell ${String(x)}`).toEqual([true, false, false, true]);
     }
   });
 
-  it('hides nothing on its own storey', () => {
-    expect(fits(0, 1, 1)).toBe(true);
+  it('takes both storeys of a template of two, from where it stands', () => {
+    const board = under(block, 1, 1);
+
+    expect([-1, 0, 1, 2].map((storey) => board.fits(STAIR_X, spot(0, storey)))).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
   });
 
-  it('reckons a stair by its high end, and what it may hide by its low end', () => {
-    // Beside the low end of a stair, towards the camera: a room on the stair's lower storey.
+  it('gives back every storey of what is taken up again', () => {
     const board = new Board(KIND);
-    board.add(block(), { x: 2, z: 0, storey: 0 }, 'main');
+    const mark = board.mark();
+    board.add(STAIR_X, spot(0, 0), 'stair');
+    board.restore(mark);
 
-    expect(board.fits(STAIR_X, { x: 1, z: 1, storey: 0 })).toBe(false);
-    // And a floor a storey up stays off the camera side of the stair's low storey.
-    const stair = new Board(KIND);
-    stair.add(STAIR_X, { x: 0, z: 0, storey: 0 }, 'stair');
-    expect(stair.fits(block(), { x: 3, z: 0, storey: 1 })).toBe(false);
-  });
-
-  it('looks at every cell of a template, not at its corner alone', () => {
-    const board = new Board(KIND);
-    board.add(block([3, 3]), { x: 0, z: 0, storey: 0 }, 'main');
-
-    expect(board.fits(block(), { x: 3, z: 2, storey: 1 })).toBe(false);
-    expect(board.fits(block(), { x: 4, z: 2, storey: 1 })).toBe(true);
+    expect(board.fits(block, spot(0, 0))).toBe(true);
+    expect(board.fits(block, spot(0, 1))).toBe(true);
   });
 });
 

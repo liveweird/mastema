@@ -30,7 +30,7 @@ export interface Template {
     z: number;
   };
   /**
-   * How many storeys lie between its lowest floor and its highest: 1 for a stair, 0 for any other.
+   * How many storeys it takes beyond its first, on which nothing else then lies: 1 for a stair, whose floors lie that far apart, and for a room too high for one storey, 0 for any other.
    */
   rise: 0 | 1;
   /**

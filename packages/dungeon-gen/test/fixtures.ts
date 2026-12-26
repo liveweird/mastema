@@ -23,7 +23,6 @@ export const KIND: DungeonKind = {
   loops: { least: 1, most: 2 },
   loopCells: 6,
   attempts: 64,
-  hides: { x: 0.84, z: 1.05, lowWall: 1 },
   doors: { into: [] },
 };
 
@@ -40,15 +39,18 @@ interface Parts {
   readonly marks?: readonly (readonly [TemplateMark['mark'], number, number, number])[];
 }
 
-/** The plug of a doorway: a box in the middle of the cell's side, as deep into it as a wall. */
+/**
+ * The plug of a doorway: a box in the middle of the cell's side, as deep into it as a wall, and as
+ * high as the walls of a storey, which end 0.35 m under the floor above.
+ */
 function plugBox(x: number, z: number, [side, cell, storey = 0]: Door): RoomBox {
   const along = (cell + 0.5) * CELL;
   const across = { '-x': 0.1, '+x': x * CELL - 0.1, '-z': 0.1, '+z': z * CELL - 0.1 }[side];
   const alongX = side === '-x' || side === '+x';
   return {
     stone: 'wall',
-    centre: { x: alongX ? across : along, y: storey * STOREY + 1.35, z: alongX ? along : across },
-    size: { x: alongX ? 0.3 : 2.1, y: 3.3, z: alongX ? 2.1 : 0.3 },
+    centre: { x: alongX ? across : along, y: storey * STOREY + 1.175, z: alongX ? along : across },
+    size: { x: alongX ? 0.3 : 2.1, y: 2.95, z: alongX ? 2.1 : 0.3 },
   };
 }
 

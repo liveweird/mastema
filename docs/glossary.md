@@ -20,7 +20,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
 | **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas and its doorways. |
-| **Area** (of a room) | A room to the ear: a box that a room states. A sound goes straight within one and through doorways between two. |
+| **Area** (of a room) | A room to the ear: a box that a room states. A sound goes straight within one and through doorways between two. In a dungeon it is a template's, and those of templates over one another touch. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
 | **Measuring dungeon** | Twelve catacombs side by side in one room, by which tests measure what a tick costs. It is a harness, not a level. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
@@ -190,7 +190,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Corridor** | A passage of two cells with a socket at each end and in each long side. |
 | **Lane** | The gap between two solid things of a template, or one and a wall. It is 1.5 m or more, or closed: under 0.6 m, where nobody fits. |
 | **Template tool** | What writes `content/templates/` from a short description of each template: `make templates`, in `tools/templates/`. See [look](design/look.md#the-templates-of-a-dungeon). |
-| **Lattice** | The cells of 4 m and the storeys of 3 m that templates stand on, as its kind of dungeon states them. A template covers a rectangle of cells, its footprint. |
+| **Lattice** | The cells of 4 m and the storeys of 3 m that templates stand on, as its kind of dungeon states them. A template covers a rectangle of cells, its footprint, on each of its storeys. One may lie over another. |
 | **Storey** | One height of the lattice. A stair climbs one. |
 | **Doorway** | A gap in a wall that a room states: its box and the two areas that it joins. In a dungeon, the middle 2 m of a cell's side where two templates are joined. |
 | **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. It is open or shut and nothing between. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
