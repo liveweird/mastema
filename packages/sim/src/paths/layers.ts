@@ -4,7 +4,7 @@
 // boxes of the setup, as the grid is, and the same for bodies of every size.
 import { moreThanStep, TOUCH } from '../sweep';
 import type { Box } from '../world-query';
-import { CELL, type Frame, middleOf } from './grid';
+import { CELL, type Frame, MARGIN, middleOf } from './grid';
 import { FORWARD } from './steps';
 
 const FORWARD_BITS = FORWARD.reduce((bits, step) => bits | (1 << step), 0);
@@ -30,6 +30,12 @@ export interface Layers {
   readonly level: Uint8Array;
   /** 1 for a node over nothing at all, which is taken for a floor at 0. */
   readonly bare: Uint8Array;
+  /**
+   * 1 for a node within `MARGIN` of a drop: somewhere so near its middle the ground is more than a
+   * step below it. No body is free there, so that one who passes it within a few centimetres still
+   * has ground under its middle. A bare node is none: it is over a drop already.
+   */
+  readonly brink: Uint8Array;
   /** 1 for a node on top of something: a box of its cell has a top below it. */
   readonly raised: Uint8Array;
   /**
@@ -51,6 +57,7 @@ export function flatLayers(columns: number, rows: number): Layers {
     column: Int32Array.from({ length: count }, (_, cell) => cell),
     level: new Uint8Array(count).fill(1),
     bare: new Uint8Array(count),
+    brink: new Uint8Array(count),
     raised: new Uint8Array(count),
     firm: new Uint8Array(count).fill(FORWARD_BITS),
   };
@@ -139,16 +146,40 @@ function firstOf(first: number, last: number, holds: (index: number) => boolean)
 }
 
 /**
- * Writes `level`. A node on ground needs one box of its height that holds its whole square, and no
+ * A bit for each corner of the square of `MARGIN` about x, z that lies over the footprint. A box is
+ * upright and square to the axes, so where no drop comes to a corner, none comes into the square but
+ * a slit narrower than it.
+ */
+function cornersOver(
+  x: number,
+  z: number,
+  minX: number,
+  maxX: number,
+  minZ: number,
+  maxZ: number,
+): number {
+  const west = x - MARGIN >= minX && x - MARGIN <= maxX;
+  const east = x + MARGIN >= minX && x + MARGIN <= maxX;
+  const north = z - MARGIN >= minZ && z - MARGIN <= maxZ;
+  const south = z + MARGIN >= minZ && z + MARGIN <= maxZ;
+  return (
+    (north ? (west ? 1 : 0) | (east ? 2 : 0) : 0) | (south ? (west ? 4 : 0) | (east ? 8 : 0) : 0)
+  );
+}
+
+/**
+ * Writes `level` and `brink`. A node on ground needs one box of its height that holds its whole square, and no
  * box with a top within a step above it anywhere in the square. A bare one needs no box that could
  * be underfoot in the square. Where boxes only hold a square between them, it counts as not level,
  * which costs a closer look and changes no answer.
  */
 function markLevel(frame: Frame, boxes: readonly Box[], layers: Layers): void {
   const { originX, originZ, columns, rows } = frame;
-  const { y, above, level, bare } = layers;
+  const { y, above, level, bare, brink } = layers;
   const held = new Uint8Array(layers.count);
   const spoiled = new Uint8Array(layers.count);
+  /** For each node, the corners about it that have ground no more than a step below it. */
+  const covered = new Uint8Array(layers.count);
   for (const { centre, size } of boxes) {
     const top = centre.y + size.y / 2;
     const minX = centre.x - size.x / 2 - TOUCH;
@@ -168,8 +199,13 @@ function markLevel(frame: Frame, boxes: readonly Box[], layers: Layers): void {
       const holdsRow = minZ <= z - CELL / 2 && maxZ >= z + CELL / 2;
       for (let column = left; column <= right; column += 1) {
         const holds = holdsRow && column >= holdsFrom && column <= holdsTo;
+        // A box that holds the whole square has all the corners in it: most cells ask no more.
+        const corners = holds
+          ? ALL_CORNERS
+          : cornersOver(middleOf(originX, column), z, minX, maxX, minZ, maxZ);
         for (let node = row * columns + column; node >= 0; node = above[node] ?? -1) {
           const own = y[node] ?? 0;
+          if (!moreThanStep(own, top)) covered[node] = (covered[node] ?? 0) | corners;
           if (moreThanStep(top, own)) continue;
           if (bare[node] === 1 || top > own + TOUCH) spoiled[node] = 1;
           else if (holds && top >= own - TOUCH) held[node] = 1;
@@ -179,14 +215,40 @@ function markLevel(frame: Frame, boxes: readonly Box[], layers: Layers): void {
   }
   for (let node = 0; node < layers.count; node += 1) {
     level[node] = spoiled[node] !== 1 && (bare[node] === 1 || held[node] === 1) ? 1 : 0;
+    brink[node] = bare[node] !== 1 && covered[node] !== ALL_CORNERS ? 1 : 0;
   }
 }
+
+const ALL_CORNERS = 15;
 
 /** The bits of the forward steps that stay within the columns and rows about them. */
 const EAST = 1 << 4;
 const SOUTH_WEST = 1 << 5;
 const SOUTH = 1 << 6;
 const SOUTH_EAST = 1 << 7;
+
+/**
+ * The bits of the forward steps from a cell to those of its neighbours that have a node at the height
+ * `top`, of the ones that a box holds: `east` of it, `south` of it and `west` and south.
+ */
+function firmSteps(
+  layers: Layers,
+  cell: number,
+  top: number,
+  east: boolean,
+  south: boolean,
+  west: boolean,
+): number {
+  const { columns } = layers;
+  // A higher node, such as a tread that stands on the box, is not held by it: that step is walked.
+  let bits = east && nodeAt(layers, cell + 1, top) >= 0 ? EAST : 0;
+  if (!south) return bits;
+  const below = cell + columns;
+  if (nodeAt(layers, below, top) >= 0) bits |= SOUTH;
+  if (west && nodeAt(layers, below - 1, top) >= 0) bits |= SOUTH_WEST;
+  if (east && nodeAt(layers, below + 1, top) >= 0) bits |= SOUTH_EAST;
+  return bits;
+}
 
 /** Writes `firm`, box by box: over the cells whose middles the box holds, and their neighbours. */
 function markFirm(frame: Frame, boxes: readonly Box[], layers: Layers): void {
@@ -199,15 +261,11 @@ function markFirm(frame: Frame, boxes: readonly Box[], layers: Layers): void {
     for (let row = down.first; row <= down.last; row += 1) {
       const south = row < down.last;
       for (let column = across.first; column <= across.last; column += 1) {
-        const node = nodeAt(layers, row * columns + column, top);
+        const cell = row * columns + column;
+        const node = nodeAt(layers, cell, top);
         if (node < 0 || bare[node] === 1) continue;
         const east = column < across.last;
-        let bits = east ? EAST : 0;
-        if (south) {
-          bits |= SOUTH;
-          if (column > across.first) bits |= SOUTH_WEST;
-          if (east) bits |= SOUTH_EAST;
-        }
+        const bits = firmSteps(layers, cell, top, east, south, column > across.first);
         firm[node] = (firm[node] ?? 0) | bits;
       }
     }
@@ -284,6 +342,7 @@ export function layersOf(frame: Frame, boxes: readonly Box[]): Layers {
     column: new Int32Array(count),
     level: new Uint8Array(count),
     bare: new Uint8Array(count),
+    brink: new Uint8Array(count),
     raised: new Uint8Array(count),
     firm: new Uint8Array(count),
   };

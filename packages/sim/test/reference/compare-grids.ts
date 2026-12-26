@@ -64,7 +64,7 @@ export function heldGrids(
 
   expect(got.frame).toEqual(wanted.frame);
   expect(got.layers.count).toBe(wanted.layers.count);
-  for (const key of ['y', 'above', 'column', 'level', 'bare', 'raised', 'firm'] as const) {
+  for (const key of ['y', 'above', 'column', 'level', 'bare', 'brink', 'raised', 'firm'] as const) {
     hold(key, got.layers[key], wanted.layers[key]);
   }
   expect(got.grids.length).toBe(wanted.grids.length);
@@ -74,7 +74,7 @@ export function heldGrids(
   for (const [at, grid] of got.grids.entries()) {
     const other = wanted.grids[at];
     if (!other) continue;
-    expect([grid.radius, grid.largest]).toEqual([other.radius, other.largest]);
+    expect([grid.radius, grid.open]).toEqual([other.radius, other.open]);
     for (const key of ['free', 'links', 'parts', 'shut'] as const) {
       hold(`${key} of ${String(grid.radius)}`, grid[key], other[key]);
     }

@@ -1,7 +1,8 @@
 // The nodes of the grid as they were built before the building was made quick (docs/adr/0008). The
 // measure of the building is made of this, `floor-walk.ts` and `floor-grids.ts`, so they are copies
 // and not imports: a change of the grid must not change the measure.
-import { CELL, type Frame, middleOf } from '../../src/paths/grid';
+import { CELL, type Frame, MARGIN, middleOf } from '../../src/paths/grid';
+import { createNear } from '../../src/near';
 import { ACROSS, DOWN, FORWARD } from '../../src/paths/steps';
 import { moreThanStep, TOUCH } from '../../src/sweep';
 import type { Box } from '../../src/world-query';
@@ -27,6 +28,8 @@ export interface Layers {
   readonly level: Uint8Array;
   /** 1 for a node over nothing at all, which is taken for a floor at 0. */
   readonly bare: Uint8Array;
+  /** 1 for a node within `MARGIN` of a place whose ground is more than a step below it. */
+  readonly brink: Uint8Array;
   /** 1 for a node on top of something: a box of its cell has a top below it. */
   readonly raised: Uint8Array;
   /**
@@ -180,6 +183,8 @@ function markFirm(frame: Frame, boxes: readonly Box[], layers: Layers): void {
           const x = column + ACROSS[step];
           const z = row + DOWN[step];
           if (x < across.first || x > across.last || z > down.last) continue;
+          // The neighbour has to be held by the same box: nothing stands on it there.
+          if (nodeAt(layers, z * columns + x, top) < 0) continue;
           firm[node] = (firm[node] ?? 0) | (1 << step);
         }
       }
@@ -193,6 +198,41 @@ function markFirm(frame: Frame, boxes: readonly Box[], layers: Layers): void {
       const other = z * columns + x;
       if (x < 0 || x >= columns || z >= frame.rows) continue;
       if (bare[other] === 1 && level[other] === 1) firm[node] = (firm[node] ?? 0) | (1 << step);
+    }
+  }
+}
+
+/**
+ * Writes `brink`: a node on ground is at the brink where one of the four corners of the square of
+ * `MARGIN` about it has no box under it whose top is within a step below the node, or higher.
+ */
+function markBrink(frame: Frame, boxes: readonly Box[], layers: Layers): void {
+  const { originX, originZ, columns } = frame;
+  const { y, column, bare, brink } = layers;
+  const near = createNear(boxes);
+  const at = { x: 0, z: 0 };
+  for (let node = 0; node < layers.count; node += 1) {
+    if (bare[node] === 1) continue;
+    const cell = column[node] ?? 0;
+    const own = y[node] ?? 0;
+    at.x = middleOf(originX, cell % columns);
+    at.z = middleOf(originZ, Math.floor(cell / columns));
+    const count = near.find(at, at, CELL);
+    const about = Array.from(near.found.slice(0, count), (index) => boxes[index]);
+    for (const [dx, dz] of [
+      [-MARGIN, -MARGIN],
+      [MARGIN, -MARGIN],
+      [-MARGIN, MARGIN],
+      [MARGIN, MARGIN],
+    ] as const) {
+      const covered = about.some(
+        (box) =>
+          box !== undefined &&
+          !moreThanStep(own, box.centre.y + box.size.y / 2) &&
+          Math.abs(at.x + dx - box.centre.x) <= box.size.x / 2 + TOUCH &&
+          Math.abs(at.z + dz - box.centre.z) <= box.size.z / 2 + TOUCH,
+      );
+      if (!covered) brink[node] = 1;
     }
   }
 }
@@ -231,6 +271,7 @@ export function layersOf(frame: Frame, boxes: readonly Box[]): Layers {
     column: new Int32Array(count),
     level: new Uint8Array(count),
     bare: new Uint8Array(count),
+    brink: new Uint8Array(count),
     raised: new Uint8Array(count),
     firm: new Uint8Array(count),
   };
@@ -251,5 +292,6 @@ export function layersOf(frame: Frame, boxes: readonly Box[]): Layers {
   }
   markLevel(frame, boxes, layers);
   markFirm(frame, boxes, layers);
+  markBrink(frame, boxes, layers);
   return layers;
 }

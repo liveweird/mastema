@@ -17,7 +17,7 @@ export interface Linking {
   /** For each node and step, the node that it comes to. Scratch, the same for every radius. */
   readonly ends: Int32Array;
   /**
-   * How many pairs of nodes its steps join, some maybe counted twice. A search takes a step between
+   * How many pairs of nodes its steps join. A search takes a step between
    * the two of a pair at most once, so it is all the room that its heap needs.
    */
   pairs: number;
@@ -99,9 +99,7 @@ export function linksOf(
     links[next] = (links[next] ?? 0) | (1 << back(step));
     ends[8 * node + step] = next;
     ends[8 * next + back(step)] = node;
-    // Where one box holds the step, the step back may come to a node over this one: a pair more.
-    const home = column[node] ?? 0;
-    pairs += (above[home] ?? -1) >= 0 && reached(layers, home, y[next] ?? 0) !== node ? 2 : 1;
+    pairs += 1;
   };
   /** The step along x or z from a node that needs a closer look. */
   const straight = (node: number, step: number): void => {

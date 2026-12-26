@@ -116,7 +116,8 @@ function closeAbout(
 
 /**
  * One byte for each node: 1 where the body can stand, which is where no box in its way at that height
- * comes nearer to the middle of the cell than its radius and `MARGIN`, and no fire burns it there. It takes
+ * comes nearer to the middle of the cell than its radius and `MARGIN`, no drop nearer than `MARGIN`
+ * (`Layers.brink`), and no fire burns it there. It takes
  * the floor piece by piece and looks at the boxes that `near`, the grid of the same boxes, finds
  * about each. Without `layers` there is one floor, at 0.
  */
@@ -129,7 +130,9 @@ export function freeCells(
   layers: Layers = flatLayers(frame.columns, frame.rows),
 ): Uint8Array {
   const { originX, originZ, columns, rows } = frame;
-  const free = new Uint8Array(layers.count).fill(1);
+  const free = new Uint8Array(layers.count);
+  // Nobody stands at the brink of a drop, whatever its size.
+  for (let node = 0; node < free.length; node += 1) free[node] = layers.brink[node] === 1 ? 0 : 1;
   const reach = body.radius + MARGIN;
   const piece: Cells = { left: 0, right: 0, top: 0, bottom: 0 };
   const from = { x: 0, z: 0 };
@@ -287,6 +290,33 @@ export function partsOf(layers: Layers, free: Uint8Array, links: Uint8Array): In
   return parts;
 }
 
+/**
+ * The part that is the open floor, on which people walk: the one with the most nodes that are on
+ * ground and on top of nothing else, so neither the space outside the rooms, which is over nothing,
+ * nor the tops of things count. Of parts with as many, the largest. -1 where there is none.
+ */
+export function openFloorOf(
+  { bare, raised }: Layers,
+  parts: Int32Array,
+  sizes: readonly number[],
+): number {
+  const floor = new Int32Array(sizes.length);
+  for (let node = 0; node < parts.length; node += 1) {
+    const part = parts[node] ?? -1;
+    if (part >= 0 && bare[node] !== 1 && raised[node] !== 1) floor[part] = (floor[part] ?? 0) + 1;
+  }
+  let open = -1;
+  let most = -1;
+  for (const [part, size] of sizes.entries()) {
+    const own = floor[part] ?? 0;
+    if (own > most || (own === most && size > (sizes[open] ?? 0))) {
+      open = part;
+      most = own;
+    }
+  }
+  return open;
+}
+
 /** How many nodes each part holds, by its number. */
 export function sizesOf(parts: Int32Array): readonly number[] {
   const sizes: number[] = [];
@@ -297,14 +327,14 @@ export function sizesOf(parts: Int32Array): readonly number[] {
 }
 
 /**
- * Marks in `shut` each part but the largest that lies wholly on top of other things, such as the rim
+ * Marks in `shut` each part but the open floor that lies wholly on top of other things, such as the rim
  * of a tomb. Nobody has to get there, so as with a pocket, no place where nobody can stand is given
  * to it.
  */
 export function shutPerched(
   { raised }: Layers,
   parts: Int32Array,
-  largest: number,
+  open: number,
   shut: Uint8Array,
 ): void {
   const onFloor = new Uint8Array(shut.length);
@@ -313,7 +343,7 @@ export function shutPerched(
     if (part >= 0 && raised[node] !== 1) onFloor[part] = 1;
   }
   for (let part = 0; part < shut.length; part += 1) {
-    if (part !== largest && onFloor[part] !== 1) shut[part] = 1;
+    if (part !== open && onFloor[part] !== 1) shut[part] = 1;
   }
 }
 

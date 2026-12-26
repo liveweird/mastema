@@ -55,6 +55,8 @@ const PILLAR = box(-0.5, 0.5, -0.5, 0.5);
  * walk out of it. `x` moves them along x.
  */
 const posts = (x: number) => [box(x - 2, x - 0.4, -2, -0.45), box(x + 0.4, x + 2, 0.45, 2)];
+/** A floor at 0 from x, z = -`half` to `half`. */
+const ground = (half: number) => box(-half, half, -half, half, -0.3, 0);
 /** A wall across x = 0, with a gap of 1 m in it at z = 0. */
 const GAP = [box(-0.25, 0.25, -6, -0.5), box(-0.25, 0.25, 0.5, 4)];
 
@@ -165,7 +167,8 @@ describe('a route', () => {
   });
 
   it('leads from one pocket to another when the body can walk out of both', () => {
-    const boxes = [...posts(0), ...posts(8)];
+    // On a floor, or the tops of the posts would be all the ground there is.
+    const boxes = [ground(20), ...posts(0), ...posts(8)];
     const world = new FakeWorld(boxes);
     const paths = pathsIn(boxes, BRUTE);
 
@@ -178,6 +181,27 @@ describe('a route', () => {
       expect(line?.at(-1)).toEqual(onFloor(to));
       expect(stoppedLegs(world, BRUTE, line ?? [])).toEqual([]);
     }
+  });
+
+  // In a dungeon the space outside the rooms is the largest part of the grid, and it is over nothing.
+  it('takes the floor for the open floor, not a larger space over nothing', () => {
+    // Walls about a floor with two pockets, and a box far off that makes the outside larger still.
+    const boxes = [
+      ground(6),
+      ...ring(0, 0, 5.5),
+      ...posts(-2.5),
+      ...posts(2.5),
+      box(40, 41, -10, 10),
+    ];
+    const world = new FakeWorld(boxes);
+    const paths = pathsIn(boxes, BRUTE);
+    const from = at(-2.375, -0.125);
+    const to = at(2.625, -0.125);
+
+    const line = lineOf(paths, BRUTE, from, to);
+
+    expect(line?.at(-1)).toEqual(onFloor(to));
+    expect(stoppedLegs(world, BRUTE, line ?? [])).toEqual([]);
   });
 
   it('takes no walled-in floor for a pocket, for nobody walks out of it', () => {

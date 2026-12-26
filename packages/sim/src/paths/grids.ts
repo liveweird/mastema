@@ -10,6 +10,7 @@ import {
   freeCells,
   MARGIN,
   middleOf,
+  openFloorOf,
   partsOf,
   pocketsOf,
   shutPerched,
@@ -35,9 +36,9 @@ export interface Grid {
    * can leave though no step of the grid does, or one that lies wholly on top of other things.
    */
   readonly shut: Uint8Array;
-  /** The part with the most cells: the open floor. */
-  readonly largest: number;
-  /** How many pairs of nodes are linked, some maybe counted twice: see `Linking`. */
+  /** The open floor (`openFloorOf`). */
+  readonly open: number;
+  /** How many pairs of nodes are linked: see `Linking`. */
   readonly pairs: number;
   /** The body as movement sweeps it: what stops this stops the character. */
   readonly grown: Body;
@@ -81,10 +82,10 @@ export function gridsOf(
     const { pairs } = linking;
     const parts = partsOf(layers, free, links);
     const sizes = sizesOf(parts);
-    const largest = sizes.indexOf(Math.max(...sizes));
+    const open = openFloorOf(layers, parts, sizes);
     const shut = new Uint8Array(sizes.length);
     // First, for it is told at once and spares a look for a way out of the top of every wall.
-    shutPerched(layers, parts, largest, shut);
+    shutPerched(layers, parts, open, shut);
     pocketsOf(layers, parts, sizes, NEAR, (from, to) => walks(from, to, false), shut);
     return {
       radius,
@@ -92,7 +93,7 @@ export function gridsOf(
       links,
       parts,
       shut,
-      largest,
+      open,
       pairs,
       grown,
       roomy: { radius: radius + MARGIN, height },

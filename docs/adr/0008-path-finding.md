@@ -18,8 +18,8 @@ Option 1. How it finds a way is in [ai](../design/ai.md#ways-round-walls). ADR 0
 
 ## What it guarantees
 
-- **No leg is stopped** by the sweep that moves a character, nor by an edge. At one height, a step between two free cells stays at least 2 cm clear for every radius of 0.3 m or more, and so does a straight run of them. Every other step of the grid, and every leg that cuts across cells, is walked by the movement's own rule before it is taken. One leg is not: the first from a place where the body cannot stand, for nothing can be swept from there.
-- **A way back is the way there,** reversed.
+- **No leg is stopped** by the sweep that moves a character, nor by an edge, in the direction in which it is walked. At one height, a step between two free cells stays at least 2 cm clear for every radius of 0.3 m or more, and so does a straight run of them. Every other step of the grid, and every leg that cuts across cells, is walked by the movement's own rule before it is taken. One leg is not: the first from a place where the body cannot stand, for nothing can be swept from there.
+- **A way back is the way there,** reversed. But to a place that hangs on a rim it ends short, and from such a place it starts.
 - **A wider body never finds a cheaper way over the cells.** The length after pulling straight may still differ: over 5,000 pairs in the catacomb a brute's way was the shorter one in 305, by up to 6 %.
 - **A passage along x or z is found** when it is at least twice the radius and 0.35 m wide: 0.95 m for a goblin, 1.15 m for the Warrior, 1.45 m for a brute. Narrower or slanted gaps may be missed. The level generator of M4 should keep to these widths.
 - **Pockets.** A gap between corners can leave a free cell that no step leads to, though the body can walk out. They are found when the grid is built. A place where nobody can stand never meets one, and a place in one takes a cell that leads on where it must. The catacomb has one, for the brute.
@@ -93,6 +93,32 @@ With the two radii of its fight the twelve build in about 0.2 s, some five times
 - **What is saved.** Tiles of 2 m that are level all over are walked at once. A step that one box holds is not walked. A node is paid for only where a cell has a second height.
 - **The bound of 300 µs is missed** by the dearest questions, far above it in the dungeon, where it was missed before: a long way is a search over much of the grid. Questions within 16 m in the dungeon take a median of 149 µs, and the 99th of 100 takes 9 ms.
 - **Memory.** 20 bytes a node, 6 more for each radius, and 140 for the scratch of a question, 96 of them the heap.
+
+## Mends after a review (M4)
+
+Added 2026-12-26. These change routes, so the rules version went up, and the measure of the building in `test/reference/floor-*.ts` builds by the same new rules, written out again. The flat measure did not change: a flat room answers as before.
+
+- **A step that one box holds** is taken unwalked only where neither cell has a higher node on it. A tread that stands on the floor's own box was linked to the floor without a walk.
+- **No node within 5 cm of a drop.** A body passes a waypoint within 5 cm, so one that lay on the rim of a pit or on the side line of a stair left the body just outside, where it paced or crept for minutes. It is worked out once for all radii, with the levels, so no step is walked for it.
+- **And a waypoint is passed only when the body can go on** ([ai](../design/ai.md#ways-round-walls)). The margin alone did not do: beside a stair, 4 cm from a node, a tread that was a step up is a wall once the body is off the tread.
+- **A goal on a rim** ends the way at the node before it: the last leg was checked from the goal and then walked the other way.
+- **The open floor** is told by the nodes on ground and on top of nothing, not by size. In a dungeon the largest part was the empty space outside the rooms, 45,000 of 70,000 nodes. In a place with no floor box at all, the tops of boxes count as its floor.
+
+**Held by walking.** `paths/walking.test.ts` follows routes as a brain does, over random terraces, pits, rims, galleries and walls, at every offset to the cells, with all four radii: none stands still for 3 s, takes over three times as long as the way is long, or falls. Over 14,400 such routes on 2026-12-26 the longest took 1.6 times. Before the mends, of 8,106, 37 stood still, 35 never came and 12 more took over three times as long.
+
+**Building** costs the same or up to a quarter more, the best of 15 runs, old and new in turns in one process, on a busy arm64 machine:
+
+| Milliseconds to build | One radius | Four radii |
+|---|---|---|
+| Catacomb | 4.2 → 5.2 | 14 → 16 |
+| `heights` | 12 → 13 | 45 → 46 |
+| Twelve catacombs | 53 → 63 | 182 → 200 |
+| Dungeon of seed 10 | 38 → 40 | 145 → 141 |
+| Dungeon of seed 11 | 44 → 44 | 159 → 156 |
+
+## A thousand dungeons (M4, slice 14)
+
+Added 2026-12-26. `check:dungeons` (`tests/proof/`) asks the paths about the dungeons of the seeds 0 to 999: the Warrior gets from the mark `start` to every other mark and back, all five bodies do in the seeds 0 to 99, and the rooms of the seeds 0 to 19 hold the rules of a room. No seed failed. It runs outside coverage, in ten files side by side, each test under 90 s. It takes about 30 s on the Mac with 16 cores, and 150 s held to 4 cores while other work ran.
 
 ## Doors
 

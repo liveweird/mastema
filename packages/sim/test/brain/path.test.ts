@@ -491,6 +491,29 @@ it('builds the paths of a recorded fight from its boxes', () => {
   expect(paths?.holds(WARRIOR.radius)).toBe(true);
 });
 
+describe('a few centimetres short of a waypoint', () => {
+  // The way goes by the end of the wall with a centimetre to spare, and it is 2 cm nearer to it.
+  const way = (_: Waypoint, out: Waypoint[]): number => {
+    Object.assign(out[0] ?? {}, { x: 0, y: 0, z: 3.32 });
+    Object.assign(out[1] ?? {}, { x: 6, y: 0, z: 3.32 });
+    return 2;
+  };
+  const beside = (z: number) => {
+    const { paths } = spy(way);
+    const one = standing(WALL, paths);
+    one.character.position.z = z;
+    return going(one, EVERY, () => ({ x: 6, y: 0, z: 3.32 })).at(-1);
+  };
+
+  it('goes on to it while it cannot walk from where it is to the next', () => {
+    expect(beside(3.3)).toEqual({ x: 0, y: 0, z: 3.32 });
+  });
+
+  it('has passed it where it can', () => {
+    expect(beside(3.33)).toEqual({ x: 6, y: 0, z: 3.32 });
+  });
+});
+
 describe('over several floors', () => {
   /** A ledge of 75 cm ahead, on a floor, with no stair. */
   const LEDGE = [box(-20, 20, -20, 20, -0.3, 0), box(1.5, 4, -2, 2, 0, 0.75)];

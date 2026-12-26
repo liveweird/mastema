@@ -16,13 +16,14 @@ import {
   step,
   type Waypoint,
 } from '../../src';
-import { frameOf } from '../../src/paths/grid';
+import { frameOf, MARGIN } from '../../src/paths/grid';
 import { layersOf } from '../../src/paths/layers';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, GOBLIN as GOBLIN_STATS, RULES, RUNS, spawn, WARRIOR } from '../fixtures';
 import { slab, stair } from '../walks';
 import { unwalkedLegs, walkedTo } from './on-foot';
 import { BRUTE, GOBLIN, lengthOf, lineOf } from './scenes';
+import { follow } from './walking';
 
 /** The treads of the stairs here, which the plan asks a brute to get up and down. */
 const RISE = 0.125;
@@ -219,6 +220,89 @@ describe('over random terraces with stairs', () => {
   });
 });
 
+/** A stair up toward +x from x = `foot`, `count` treads of which each is solid down to the floor. */
+const treads = (foot: number, count: number, z0: number, z1: number): Box[] =>
+  Array.from({ length: count }, (_, tread) => {
+    const from = foot + tread * RUN;
+    return solid(from, from + 0.35, z0, z1, 0, (tread + 1) * RISE);
+  });
+
+/** A floor from -7.5 to 7.5 m each way with a pit of 1.5 m in it. */
+const pitted = (x0: number, x1: number, z0: number, z1: number): Box[] => [
+  slab(-7.5, x0, -7.5, 7.5, 0),
+  slab(x1, 7.5, -7.5, 7.5, 0),
+  slab(x0, x1, -7.5, z0, 0),
+  slab(x0, x1, z1, 7.5, 0),
+  slab(x0, x1, z0, z1, -1.5),
+];
+
+describe('beside a stair', () => {
+  it('takes no step from the floor to a tread that stands on it without walking it', () => {
+    const boxes = [slab(-7.5, 7.5, -7.5, 7.5, 0), ...treads(-5.17, 4, 2.35, 4.35)];
+    const from = stand(-4.875, 0.125, 2.375);
+    const to = stand(-4.875, 0, 1.875);
+
+    const way = wayOf(createPaths(new FakeWorld(boxes), boxes, [GOBLIN]), GOBLIN, from, to);
+
+    expect(way).not.toBeNull();
+    expect(unwalkedLegs(new FakeWorld(boxes), GOBLIN, from, (way ?? []).slice(1))).toEqual([]);
+    expect(follow(boxes, GOBLIN, from, to)).toMatchObject({ arrived: true });
+  });
+
+  // Nodes lie on the line of its side.
+  it('leaves no body short of a way that runs along its open side', () => {
+    const boxes = [
+      slab(-7.5, 7.5, -7.5, 7.5, 0),
+      ...treads(-4, 16, -0.375, 1.625),
+      solid(0.8, 4, -0.375, 1.625, 0, 2.125),
+    ];
+
+    const walked = follow(boxes, GOBLIN, stand(-1.85, 0, -1.51), stand(3.31, 2.125, -0.37));
+
+    expect(walked).toMatchObject({ arrived: true, fell: false });
+    expect(walked?.share).toBeLessThan(1.5);
+  });
+});
+
+describe('at the rim of a pit', () => {
+  const PIT = pitted(2.375, 4.375, 0.625, 2.125);
+  const paths = createPaths(new FakeWorld(PIT), PIT, [GOBLIN, BRUTE]);
+
+  it.each(WALKERS)(
+    'a route keeps off the rim, and is walked at once, at $body.radius m',
+    (walker) => {
+      const { body } = walker;
+      for (const [from, to] of [
+        [stand(0, 0, 1), stand(7, 0, 0.8)],
+        [stand(7, 0, 0.8), stand(0, 0, 1)],
+      ] as const) {
+        const way = wayOf(paths, body, from, to)?.slice(1) ?? [];
+
+        for (const { x, z } of way.slice(0, -1)) {
+          const off = Math.max(2.375 - x, x - 4.375, 0.625 - z, z - 2.125);
+          expect(off).toBeGreaterThanOrEqual(MARGIN);
+        }
+        expect(follow(PIT, body, from, to)?.share).toBeLessThan(1.5);
+      }
+    },
+  );
+
+  // One whose middle is over the pit hangs on the rim: no walk takes a body there.
+  it('ends a way short of a goal that hangs on it, and leads away from there', () => {
+    const hanging = stand(2.4, 0, 1.4);
+    const open = stand(-2, 0, 1.4);
+    const world = new FakeWorld(PIT);
+
+    const there = wayOf(paths, GOBLIN, open, hanging)?.slice(1) ?? [];
+    const back = wayOf(paths, GOBLIN, hanging, open)?.slice(1) ?? [];
+
+    expect(there.length).toBeGreaterThan(0);
+    expect(unwalkedLegs(world, GOBLIN, open, there)).toEqual([]);
+    expect(back.at(-1)).toEqual(open);
+    expect(unwalkedLegs(world, GOBLIN, hanging, back)).toEqual([]);
+  });
+});
+
 /**
  * A gallery at 3 m along +x from x = 0, over its own stair's foot to the west. Its floor is a slab,
  * so that one can stand under it.
@@ -242,6 +326,19 @@ describe('with a gallery', () => {
     const down = wayOf(paths, walker.body, ON_GALLERY, from) ?? [];
     expect(down.at(-1)).toEqual(from);
     expect(arrives(GALLERY, walker, ON_GALLERY, down.slice(1))).toBe(true);
+  });
+
+  // Straight from in front of the stair to the goal the body passes beside the stair and arrives
+  // under the gallery: at the right place along x and z, and on the wrong floor.
+  it('is not cut short by a straight leg that arrives under its place', () => {
+    const wide = [FLOOR, solid(0, 8, -9, 9, 1.7, 2), ...flight(0, 0, 2, 1)];
+    const from = stand(-8, 0, 0);
+    const to = stand(1, 2, 8);
+
+    const way = wayOf(createPaths(new FakeWorld(wide), wide, [GOBLIN]), GOBLIN, from, to);
+
+    expect(way?.at(-1)).toEqual(to);
+    expect(unwalkedLegs(new FakeWorld(wide), GOBLIN, from, (way ?? []).slice(1))).toEqual([]);
   });
 
   it('is gone under as if it were not there, and its floor is another', () => {

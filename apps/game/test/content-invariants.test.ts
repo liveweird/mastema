@@ -5,12 +5,10 @@ import { join, resolve } from 'node:path';
 import {
   CLEARANCE,
   createSim,
-  footingAt,
   type IWorldQuery,
   type LightPlacement,
   lightLevelAt,
   type Point,
-  STEP,
   step,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
@@ -28,16 +26,18 @@ import {
   SKILLS,
   TEMPLATES,
 } from '../src/content';
+import { DOORWAY_RULES, distanceTo, loosePairs, ROUNDING, solid, top, bottom } from './room-rules';
 import {
-  DOORWAY_RULES,
-  distanceTo,
-  joined,
-  loosePairs,
-  ROUNDING,
-  solid,
-  top,
-  bottom,
-} from './room-rules';
+  floating,
+  floorsOf,
+  ownFloating,
+  piecesFloating,
+  slitsOf,
+  steps,
+  stoodIn,
+  tooSteep,
+  treadsOf,
+} from './shape-rules';
 import { heightsOf, placeKey, walkedFrom } from './standing';
 
 const root = resolve(import.meta.dirname, '../../../content');
@@ -80,141 +80,8 @@ it('give every character a skill and every room a box', () => {
  */
 const atNought = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
 
-/** Those of these boxes that neither reach into the floor nor hang on one that does. */
-function floating(boxes: readonly RoomBox[], floors: readonly RoomBox[]): RoomBox[] {
-  let held = floors;
-  let left = [...boxes];
-  while (held.length > 0) {
-    const next = left.filter((box) => held.some((other) => joined(box, other)));
-    left = left.filter((box) => !next.includes(box));
-    held = next;
-  }
-  return left;
-}
-
 function bodyOf({ character }: Spawn): { radius: number; height: number } {
   return entry(CHARACTERS, character);
-}
-
-/** The body that gets to the most places: it fits wherever another does. */
-const SMALLEST = Object.values(CHARACTERS).reduce((a, b) => (b.radius < a.radius ? b : a));
-const WIDEST = Math.max(...Object.values(CHARACTERS).map(({ radius }) => radius));
-
-/** Where the smallest body gets to from the spawns, or in a room without any from its floor. */
-function stoodIn(room: Room, world: IWorldQuery): Point[] {
-  const hit = { fraction: 0, normalX: 0, normalZ: 0 };
-  const swept = { radius: SMALLEST.radius + CLEARANCE, height: SMALLEST.height };
-  const onTheFloor = steps(-12, 12, 1)
-    .flatMap((x) => steps(-12, 12, 1).map((z) => ({ x, y: 0, z })))
-    .filter((place) => world.ground(0, place) === 0 && !world.sweep(swept, place, place, hit));
-  const from = room.spawns.length > 0 ? room.spawns.map(({ position }) => position) : onTheFloor;
-  return walkedFrom(world, SMALLEST, from);
-}
-
-/**
- * The boxes of a room's own that a body stands on: a floor is any top that is stood on, at whatever
- * height.
- */
-function floorsOf(room: Room, stood: readonly Point[]): RoomBox[] {
-  return room.boxes.filter((box) =>
-    stood.some((place) => Math.abs(place.y - top(box)) < ROUNDING && distanceTo(box, place) === 0),
-  );
-}
-
-/** Whether two boxes are alike along an axis: as long, and in the same place. */
-const alike = (a: RoomBox, b: RoomBox, axis: 'x' | 'z'): boolean =>
-  Math.abs(a.centre[axis] - b.centre[axis]) < ROUNDING &&
-  Math.abs(a.size[axis] - b.size[axis]) < ROUNDING;
-
-/**
- * The treads of the stairs, as the rise and the run from each to the next: two boxes that meet,
- * alike across the way that the stair goes and as long along it, the second a step or less higher.
- */
-function treadsOf(boxes: readonly RoomBox[]): { rise: number; run: number }[] {
-  return boxes.flatMap((low) =>
-    boxes.flatMap((high) =>
-      (['x', 'z'] as const).flatMap((along) => {
-        const across = along === 'x' ? 'z' : 'x';
-        const rise = top(high) - top(low);
-        const run = Math.abs(high.centre[along] - low.centre[along]);
-        const next =
-          alike(low, high, across) &&
-          Math.abs(low.size[along] - high.size[along]) < ROUNDING &&
-          run > ROUNDING &&
-          run < low.size[along] &&
-          rise > ROUNDING &&
-          rise <= STEP + ROUNDING;
-        return next ? [{ rise, run }] : [];
-      }),
-    ),
-  );
-}
-
-/** Those treads that a body of some size cannot climb (decision 11 of docs/milestones/m4.md). */
-const tooSteep = (boxes: readonly RoomBox[]): { rise: number; run: number }[] =>
-  treadsOf(boxes).filter(
-    ({ rise, run }) => Math.floor(STEP / rise + ROUNDING) * run < WIDEST + CLEARANCE - ROUNDING,
-  );
-
-/** The narrowest that a gap in a floor may be, in metres. */
-const SLIT = 0.5;
-
-/** The places along an axis where a box begins or ends. Between two of them nothing changes. */
-const facesOf = (boxes: readonly RoomBox[], axis: 'x' | 'z'): number[] =>
-  [
-    ...new Set(
-      boxes.flatMap(({ centre, size }) => [
-        centre[axis] - size[axis] / 2,
-        centre[axis] + size[axis] / 2,
-      ]),
-    ),
-  ].sort((a, b) => a - b);
-
-/**
- * The gaps narrower than `SLIT` between two places of a floor that are within a step of each other,
- * along x and along z. `stood` are the heights of the floors. Higher than a step is a wall, not a gap.
- */
-function slitsOf(boxes: readonly RoomBox[], stood: readonly number[]): string[] {
-  const world = new FakeWorld(boxes);
-  const stands = { y: 0 };
-  const slits = new Set<string>();
-  for (const [along, across] of [
-    ['x', 'z'],
-    ['z', 'x'],
-  ] as const) {
-    const cells = facesOf(boxes, along);
-    const lines = facesOf(boxes, across);
-    for (let line = 1; line < lines.length; line += 1) {
-      const beside = ((lines[line - 1] ?? 0) + (lines[line] ?? 0)) / 2;
-      /** The height of the floor that was last passed over, and how wide the gap after it is. */
-      let floor: number | null = null;
-      let gap = 0;
-      for (let cell = 1; cell < cells.length; cell += 1) {
-        const [start = 0, end = 0] = [cells[cell - 1], cells[cell]];
-        const place = { x: 0, y: floor ?? 0, z: 0 };
-        place[along] = (start + end) / 2;
-        place[across] = beside;
-        const highest = Math.max(
-          -Infinity,
-          ...boxes.filter((box) => distanceTo(box, place) === 0).map(top),
-        );
-        if (floor !== null && highest <= world.ground(0, place) + ROUNDING) {
-          if (footingAt(world, 0, place, floor, stands) !== 'ground') {
-            gap += end - start;
-            continue;
-          }
-          if (gap > 0 && gap < SLIT - ROUNDING) {
-            slits.add(
-              `along ${along} at ${across} = ${beside.toFixed(2)}, up to ${start.toFixed(2)}`,
-            );
-          }
-        }
-        floor = stood.includes(Math.round(highest * 1000) / 1000 + 0) ? highest : null;
-        gap = 0;
-      }
-    }
-  }
-  return [...slits];
 }
 
 describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
@@ -230,9 +97,7 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
   });
 
   it('has no box of its own that floats: each is a floor or reaches into one', () => {
-    const own = room.boxes.filter((box) => !floors.includes(box));
-
-    expect(own.filter((box) => !floors.some((floor) => joined(box, floor)))).toEqual([]);
+    expect(ownFloating(room, floors)).toEqual([]);
   });
 
   // A floor that is higher up hangs on those below it, by a stair or by what it stands on.
@@ -248,11 +113,7 @@ describe.each(Object.values(ROOMS))('the room $id', (room: Room) => {
   });
 
   it('has no piece that floats: its boxes hold together and reach into the floor', () => {
-    for (const piece of room.pieces) {
-      expect(floating(solid({ ...room, boxes: [], pieces: [piece] }), floors), piece.piece).toEqual(
-        [],
-      );
-    }
+    expect(piecesFloating(room, floors)).toEqual([]);
   });
 
   it('puts every spawn on the ground under it', () => {
@@ -708,14 +569,6 @@ function addedBy(room: Room, index: number, world: IWorldQuery): (point: Point) 
   };
   const sim = createSim({ seed: 1, world, lights: [steady] });
   return (point) => lightLevelAt(sim, point);
-}
-
-/** The whole steps of `by` from `from` up to and with `to`. */
-function steps(from: number, to: number, by: number): number[] {
-  return Array.from(
-    { length: Math.floor((to - from) / by + ROUNDING) + 1 },
-    (_, i) => from + i * by,
-  );
 }
 
 /** Points over the floor of a room, at these heights, within `around` of a point seen from above. */

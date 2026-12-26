@@ -8,7 +8,7 @@ import { partsOf, pocketsOf, sizesOf } from '../../src/paths/grid';
 import { flatLayers, layersOf } from '../../src/paths/layers';
 import { linkingFor, linksOf } from '../../src/paths/links';
 import { createRng, type Rng } from '../../src/rng';
-import { heldGrids, pairsOf } from '../reference/compare-grids';
+import { heldGrids } from '../reference/compare-grids';
 import { pocketsOf as measuredPocketsOf } from '../reference/floor-grids';
 import { box, BRUTE, GOBLIN, ring } from './scenes';
 
@@ -110,8 +110,9 @@ describe('over random rooms of several floors, the grids are built as the measur
 });
 
 // One box holds up both cells, the second has a low block and the first a plate over it: the step
-// there comes to the block, and the step back to the plate. A search takes both.
-it('counts both pairs where the step back comes to another node', () => {
+// there from the floor comes to the block, and the step back from the block to the plate. That is no
+// step there and back, whatever the walk says of it: only the plate and the block are linked.
+it('links no step whose way back comes to another node', () => {
   const boxes = [
     box(0, 0.5, 0, 0.25, -0.3, 0),
     box(0, 0.25, 0, 0.25, 0.35, 0.45),
@@ -120,11 +121,12 @@ it('counts both pairs where the step back comes to another node', () => {
   const layers = layersOf({ originX: 0, originZ: 0, columns: 2, rows: 1 }, boxes);
   const linking = linkingFor(layers);
   // Every node free, though no body has room under the plate.
-  const links = linksOf(layers, new Uint8Array(layers.count).fill(1), undefined, linking);
+  const links = linksOf(layers, new Uint8Array(layers.count).fill(1), () => true, linking);
 
   expect(layers.count).toBe(3);
-  expect(pairsOf(layers, links)).toBe(2);
-  expect(linking.pairs).toBeGreaterThanOrEqual(2);
+  // The floor, the block and the plate, in that order: the block leads west and the plate east.
+  expect([...links]).toEqual([0, 1 << 3, 1 << 4]);
+  expect(linking.pairs).toBe(1);
 });
 
 // Both floors are level and free right up to the border between them, two metres apart in height.
