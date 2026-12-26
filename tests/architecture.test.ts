@@ -233,8 +233,14 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   'src/brain/shots.ts': { 'src/combat/reach': ['inHand'] },
   'src/brain/decide.ts': { 'src/combat/reach': ['inHand'] },
   'src/brain/doors.ts': { 'src/combat/reach': ['inHand'] },
-  // Whether two heights are no more than a step apart.
-  'src/brain/path.ts': { 'src/footing': ['withinStep'] },
+  // Whether two heights are no more than a step apart, and whether one hangs beyond its own rim.
+  'src/brain/path.ts': { 'src/footing': ['footingAt', 'withinStep'] },
+  // The movement's own move of one body, through the world of walls that it is given and among the
+  // bodies that the brain knows of.
+  'src/brain/throw.ts': {
+    'src/footing': ['footingAt'],
+    'src/stride': ['atOneHeight', 'Crowd', 'meetBody', 'Mover', 'shapeOf', 'stride'],
+  },
   // The door counts the arrows in a brain's own quiver.
   'src/brain/index.ts': { 'src/projectiles': ['arrowsOf'], 'src/carried': ['torchOf'] },
 };

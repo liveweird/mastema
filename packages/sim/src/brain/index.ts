@@ -56,13 +56,24 @@ export function createViews(
   surroundings: (id: number) => Surroundings,
   rules: SimRules | undefined,
   paths: PathQuery | null,
+  bottom: number,
 ): (View | null)[] {
   return characters.map((self) => {
     const { personality } = self;
     if (personality.brain !== 'utility' || !rules) return null;
     const others = characters.filter((other) => other !== self);
     const { world, doors } = surroundings(self.id);
-    return createView(self, others, personality, rules, world, createAwareness, paths, doors);
+    return createView(
+      self,
+      others,
+      personality,
+      rules,
+      world,
+      createAwareness,
+      paths,
+      doors,
+      bottom,
+    );
   });
 }
 

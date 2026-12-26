@@ -6,6 +6,7 @@ import type { SweepHit } from '../world-query';
 import { createWalked, floorWalk } from './floor';
 import type { Mind } from './mind';
 import { pastBodies } from './others';
+import { carriesOff } from './throw';
 import type { Move, View } from './view';
 
 /** How far ahead it looks for walls, in metres. */
@@ -35,12 +36,10 @@ const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const flame: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const end: Way = { x: 0, z: 0 };
 const walked = createWalked();
-const slid = createWalked();
-const contact = { x: 0, y: 0, z: 0 };
 
-/** Writes into `walked` how far its body gets along its floor, on its feet or `thrown`. */
-function walk({ own, world }: View, x: number, z: number, length: number, thrown = false): void {
-  floorWalk(world, own.radius, own.height, own.position, x, z, length, walked, thrown);
+/** Writes into `walked` how far its body gets along its floor. */
+function walk({ own, world }: View, x: number, z: number, length: number): void {
+  floorWalk(world, own.radius, own.height, own.position, x, z, length, walked);
   if (walked.fraction < 1) {
     hit.normalX = walked.normalX;
     hit.normalZ = walked.normalZ;
@@ -79,40 +78,20 @@ export function isEdged(view: View, x: number, z: number, length: number): boole
 }
 
 /**
- * Whether a dodge or a leap of `length` metres along a unit vector would carry it over an edge:
- * straight on, or as it slides along the wall or the body that it meets. It stops at neither. Nor may
- * it end with no ground under its middle, from which one so thrown falls.
+ * Whether the leap of a skill along x, z would end in a fall or on a rim, though it first creeps on
+ * that way for so many ticks of its windup (decision 32 of docs/milestones/m4.md).
  */
-export function carriesOff(view: View, x: number, z: number, length: number): boolean {
-  const { own, world } = view;
-  walk(view, x, z, length, true);
-  if (walked.edge) return true;
-  const stop = pastBodies(view, x, z, length, walked.fraction, hit, null);
-  if (stop >= 1) return walked.hangs;
-  // As the movement slides: what goes into the surface is lost, and it never turns back.
-  const into = x * hit.normalX + z * hit.normalZ;
-  const alongX = x - into * hit.normalX;
-  const alongZ = z - into * hit.normalZ;
-  const long = Math.sqrt(alongX * alongX + alongZ * alongZ);
-  if (long === 0 || alongX * x + alongZ * z <= 0) {
-    // It stops there: on what?
-    walk(view, x, z, length * stop, true);
-    return walked.hangs;
-  }
-  contact.x = own.position.x + x * length * stop;
-  contact.y = walked.y;
-  contact.z = own.position.z + z * length * stop;
-  const rest = (1 - stop) * length * long;
-  floorWalk(world, own.radius, own.height, contact, alongX / long, alongZ / long, rest, slid, true);
-  return slid.edge || slid.hangs;
-}
+export const leapCarriesOff = (
+  view: View,
+  x: number,
+  z: number,
+  { leap, active, creep }: Move,
+  creeps: number,
+): boolean => leap > 0 && carriesOff(view, x, z, leap, active, creep, creeps);
 
-/**
- * Whether the leap of a skill towards its enemy would carry it over an edge, though it first creeps
- * on for so many ticks of its windup (decision 32 of docs/milestones/m4.md).
- */
-export const leapsOff = (view: View, { leap, creep }: Move, creeps: number): boolean =>
-  leap > 0 && carriesOff(view, view.towards.x, view.towards.z, leap + creep * creeps);
+/** The same of the leap towards its enemy. */
+export const leapsOff = (view: View, move: Move, creeps: number): boolean =>
+  leapCarriesOff(view, view.towards.x, view.towards.z, move, creeps);
 
 /**
  * Writes into `out` the way of a dodge from what comes along `towards`: the first that has room for
@@ -126,7 +105,7 @@ export function dodgeWay(view: View, side: number, towards: Readonly<Way>, out: 
     const x = -(towards.x * cos - towards.z * sin * side);
     const z = -(towards.x * sin * side + towards.z * cos);
     const free = clearance(view, x, z, own.dodgeDistance);
-    if (free <= most || carriesOff(view, x, z, own.dodgeDistance)) continue;
+    if (free <= most || carriesOff(view, x, z, own.dodgeDistance, own.dodgeTicks)) continue;
     most = free;
     out.x = x;
     out.z = z;

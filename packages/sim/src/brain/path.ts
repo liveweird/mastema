@@ -1,9 +1,10 @@
 // The way a brain follows to a place that it cannot, or may not be able to, go straight to: when it
 // asks for one, what it keeps of it and which of its waypoints it makes for. docs/design/ai.md says
 // the same in words.
-import { withinStep } from '../footing';
+import { footingAt, withinStep } from '../footing';
 import { secondsToTicks } from '../time';
 import {
+  CLEARANCE,
   type PathQuery,
   type Point,
   type SweepHit,
@@ -68,14 +69,71 @@ export function isTurn({ tick, own, personality }: View): boolean {
 const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const body = { radius: 0, height: 0 };
+const footed = { y: 0 };
+const ledge = { x: 0, y: 0, z: 0 };
+const by = { x: 0, y: 0, z: 0 };
+
+/** Where a ledge may lie from a place that is out past it: every edge runs along x or z. */
+const SIDES: readonly (readonly [number, number])[] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [-1, -1],
+  [-1, 1],
+  [1, -1],
+  [1, 1],
+];
+
+/** The radius of the widest body that it knows the kind of. */
+function widest({ own, others }: View): number {
+  let radius = own.radius;
+  // A loop, for a tick allocates nothing.
+  for (const other of others) radius = Math.max(radius, other.radius);
+  return radius;
+}
+
+/**
+ * Whether the one that it fights hangs at the place further out than its own body would: it finds
+ * nothing within a step under itself there, but one as wide as the widest does at the height of the
+ * place. To the world that is a drop to it, and the floor of that place is far below; he is up here.
+ */
+function hangsBeyond(view: View, place: Point): boolean {
+  const { world, own } = view;
+  if (place !== view.known.place) return false;
+  if (footingAt(world, own.radius, place, place.y, footed) !== 'drop') return false;
+  return withinStep(place.y, world.ground(widest(view) + CLEARANCE, place));
+}
+
+/**
+ * The place that it goes to for one who hangs beyond its rim: on the ledge beside him, at his height,
+ * or the place itself where it finds none.
+ */
+function beside(view: View, place: Point): Point {
+  const { world } = view;
+  const far = widest(view) + CLEARANCE;
+  for (const [x, z] of SIDES) {
+    by.x = place.x + x * far;
+    by.y = place.y;
+    by.z = place.z + z * far;
+    if (!withinStep(place.y, world.ground(0, by))) continue;
+    ledge.x = by.x;
+    ledge.y = place.y;
+    ledge.z = by.z;
+    return ledge;
+  }
+  return place;
+}
 
 /**
  * Whether its body walks straight to the place, up and down the steps on the way, and no fire burns
- * it.
+ * it. To one who hangs beyond its rim no walk is straight ahead: it would end below him.
  */
-function clear({ own }: View, paths: PathQuery, place: Point): boolean {
+function clear(view: View, paths: PathQuery, place: Point): boolean {
+  const { own } = view;
   body.radius = own.radius;
   body.height = own.height;
+  if (hangsBeyond(view, place)) return false;
   if (paths.untilFire(own.position, place, hit) < 1) return false;
   return paths.straight(body, own.position, place);
 }
@@ -101,7 +159,9 @@ function isAt({ own, paths }: View, point: Waypoint, after: Waypoint | null): bo
  * Whether the floor at the place is within a step of its own. Where there is nothing under the place
  * it takes it so.
  */
-export function onItsFloor({ world, own }: View, place: Point): boolean {
+export function onItsFloor(view: View, place: Point): boolean {
+  const { world, own } = view;
+  if (hangsBeyond(view, place)) return withinStep(own.position.y, place.y);
   const under = world.ground(0, place);
   return under === -Infinity || withinStep(own.position.y, under);
 }
@@ -164,7 +224,8 @@ function look(view: View, route: Route, goal: Point, seen: boolean): void {
   const after = route.points[route.next + 1];
   if (after && route.next + 1 < route.count && clear(view, paths, after)) route.next += 1;
   if (tick - route.askedAt < ASK_EVERY || !stale(view, paths, route, goal)) return;
-  route.count = paths.route(own.radius, own.position, goal, route.points);
+  const toward = hangsBeyond(view, goal) ? beside(view, goal) : goal;
+  route.count = paths.route(own.radius, own.position, toward, route.points);
   route.under = false;
   // No way to it at its height, as to a thing that lies on a tomb: then to the place below it, at
   // the height at which it stands itself.

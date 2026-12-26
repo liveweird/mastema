@@ -241,10 +241,11 @@ export function createSim(options: SimOptions): Sim {
       flicker,
     };
   });
+  const bottom = bottomOf(boxes ?? []);
   const sim: RunningSim = {
     tick: 0,
     world,
-    bottom: bottomOf(boxes ?? []),
+    bottom,
     rules,
     lights,
     characters,
@@ -260,7 +261,7 @@ export function createSim(options: SimOptions): Sim {
     arrows: createArrows(characters, rules),
     arrowHits: [],
     chance: createRng(seed + CHANCE_ROOT),
-    views: createViews(characters, surroundings, rules, paths),
+    views: createViews(characters, surroundings, rules, paths, bottom),
     paths,
     doors,
   };

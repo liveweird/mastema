@@ -1,7 +1,7 @@
 // How far a body gets on a straight line on its floor: up and down the steps of a stair, and not over
 // an edge. It goes by the movement's own rule (`footing.ts`), looked at every 25 cm (decision 31 of
 // docs/milestones/m4.md). docs/design/ai.md says the same in words.
-import { footingAt, OFF, withinStep } from '../footing';
+import { footingAt, OFF } from '../footing';
 import { CLEARANCE, type IWorldQuery, type Point, type SweepHit } from '../world-query';
 
 /** How far apart the places are at which it asks for the ground, in metres. */
@@ -18,8 +18,6 @@ export interface Walked {
   normalZ: number;
   /** The height at which the body stands where it got to. */
   y: number;
-  /** Whether it has no ground under its middle there, as one who hangs on a rim. */
-  hangs: boolean;
 }
 
 export const createWalked = (): Walked => ({
@@ -28,7 +26,6 @@ export const createWalked = (): Walked => ({
   normalX: 0,
   normalZ: 0,
   y: 0,
-  hangs: false,
 });
 
 // Scratch, made once so that a tick allocates nothing.
@@ -102,11 +99,8 @@ function edgeNormal(
 /**
  * How far a body of this radius and height gets that walks `length` metres from `start`, with its feet
  * at `start.y`, along the unit vector `wayX`, `wayZ`, written into `out`. On a floor that is flat it
- * is one sweep, and the ground is asked along what that left free.
- *
- * One who is `thrown`, by a dodge or a leap, goes too far in a tick to take the steps one by one: what
- * lies more than a step below where it was half a metre back is an edge to it, as is the side of a
- * stair that it comes down.
+ * is one sweep, and the ground is asked along what that left free. A dodge and a leap go by another
+ * rule: `throw.ts` asks it.
  */
 export function floorWalk(
   world: IWorldQuery,
@@ -117,7 +111,6 @@ export function floorWalk(
   wayZ: number,
   length: number,
   out: Walked,
-  thrown = false,
 ): void {
   body.radius = radius + CLEARANCE;
   body.height = height;
@@ -134,25 +127,19 @@ export function floorWalk(
   at.y = y;
   at.z = start.z;
   let off = OFF[footingAt(world, radius, at, y, footed)];
-  out.hangs = off === OFF.hang;
   let done = 0;
-  // The height of the sample before the last.
-  let back = y;
-  let last = y;
   for (let count = 1; done < 1;) {
     const sample = Math.min(1, (count * EVERY) / length);
     const share = Math.min(sample, stop);
     placeAt(share, y, at);
     const footing = footingAt(world, radius, at, y, footed);
-    const dropped = thrown && footed.y < back && !withinStep(back, footed.y);
-    if (OFF[footing] > off || dropped) {
+    if (OFF[footing] > off) {
       edgeNormal(world, radius, done, share, y, off, out);
       out.edge = true;
       out.fraction = done;
       return;
     }
     off = OFF[footing];
-    out.hangs = footing === 'hang';
     if (footing === 'ground' && footed.y !== y) {
       // A step. It goes over it at the higher of the two heights, and has to have room at the new one.
       const next = footed.y;
@@ -171,11 +158,7 @@ export function floorWalk(
       return;
     }
     done = share;
-    if (share === sample) {
-      count += 1;
-      back = last;
-      last = y;
-    }
+    if (share === sample) count += 1;
   }
   out.fraction = 1;
 }
