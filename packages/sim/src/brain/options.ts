@@ -16,6 +16,7 @@ import {
 } from './mind';
 import { caughtBy, isBarred, middleOfFoes, missesAllies, nearestFoe, surrounding } from './others';
 import { hasAllies, isAtBay, isCornered, isShaken } from './morale';
+import { noWayTo } from './path';
 import { sideToFlank, waitsTurn } from './roles';
 import {
   canStepAside,
@@ -31,8 +32,8 @@ import {
   strays,
   wantsArrow,
 } from './shots';
-import { clearance } from './steer';
-import type { Care, Move, View } from './view';
+import { clearance, dodgeWay, leapsOff, type Way } from './steer';
+import { type Care, isLevel, type Move, type View } from './view';
 
 /** How long it takes for a brain that has not attacked to want nothing more, in ticks. */
 const EAGER_AFTER = 150;
@@ -69,6 +70,11 @@ export const withinBackingOff = (view: View): number => keepsOff(view) + FAR_ENO
 
 // Scratch, made once so that a tick allocates nothing.
 const middle = { x: 0, z: 0 };
+const dodged: Way = { x: 0, z: 0 };
+
+/** Whether it knows of no way to where its enemy stands. */
+const isStranded = (view: View, mind: Mind): boolean =>
+  noWayTo(view, mind.route, view.known.place, view.lore.blowHeight, view.lore.blowHeight);
 
 /** How near its edge an enemy counts as in a blow all round, in metres: he comes in to strike. */
 const COMES_IN = 0.5;
@@ -106,7 +112,8 @@ export function moveFor(view: View, option: Option): Move | null {
   if (option === 'interrupt') return interrupting;
   if (option === 'attack') {
     const shot = shotOf(view);
-    if (shot && (!quickest || view.distance > rangeOf(view, quickest) + STEP_IN)) return shot;
+    if (shot && (!quickest || !isLevel(view, view.known.place))) return shot;
+    if (shot && quickest && view.distance > rangeOf(view, quickest) + STEP_IN) return shot;
   }
   if (option === 'attack' || option === 'feint') return quickest ?? interrupting;
   if (option !== 'heavyAttack') return null;
@@ -250,8 +257,19 @@ function can({ own, known, tick }: View, move: Move | null, energy: number): mov
   return false;
 }
 
+/** Whether its enemy is where a skill of this kind cannot get at him. If so, it says so. */
+function isBeyondIt(view: View, move: Move): boolean {
+  if (isLevel(view, view.known.place) || (flies(move) && !view.outOfReach)) return false;
+  say(0, 'he is out of reach');
+  return true;
+}
+
 function attack(view: View, mind: Mind, move: Move | null): void {
-  if (!can(view, move, move?.energy ?? 0)) return;
+  if (!can(view, move, move?.energy ?? 0) || isBeyondIt(view, move)) return;
+  if (leapsOff(view, move, move.opens)) {
+    say(0, 'its leap would carry it over an edge');
+    return;
+  }
   if (flies(move) && friendInLine(view)) {
     say(0, 'a friend is in the way');
     return;
@@ -276,6 +294,7 @@ function attack(view: View, mind: Mind, move: Move | null): void {
 function feint(view: View, mind: Mind, move: Move | null): void {
   const { own, lore, distance, known, tick } = view;
   if (!can(view, move, Math.max(move?.energy ?? 0, lore.feintEnergy))) return;
+  if (isBeyondIt(view, move)) return;
   if (threatOf(view, mind)) say(0, 'a blow is coming');
   else if (mind.resting) say(0, 'it is resting');
   else if (waitsTurn(view, mind)) say(0, 'it waits its turn');
@@ -299,8 +318,11 @@ function approach(view: View, mind: Mind): void {
   const beyond = distance - keeps;
   // Coming nearer would outweigh both, and lead it away from what it has begun.
   if (holdsCall(view, mind) === '') say(FIRST_OTHERS, 'it calls its friends first');
-  else if (seesToLight(view)) say(FIRST_OTHERS, 'it sees to the light first');
-  else if (!known.seen) say(0.9, 'it has lost sight of the enemy');
+  else if (seesToLight(view, mind)) say(FIRST_OTHERS, 'it sees to the light first');
+  else if (view.outOfReach) {
+    if (isStranded(view, mind)) say(0, 'there is no way to him');
+    else say(0.9, 'he is out of reach there');
+  } else if (!known.seen) say(0.9, 'it has lost sight of the enemy');
   else if (beyond <= 0.3) say(0, 'it is near enough');
   else if (wouldReach(view, mind, keeps)) say(0.05, 'it would step into a blow');
   else if (mind.resting) say(0.1, 'it is resting');
@@ -311,6 +333,7 @@ function circle(view: View, mind: Mind, threat: Move | null): void {
   const { known } = view;
   const off = Math.abs(strays(view));
   if (threat && canStepAside(view)) say(0.7, 'it can step out of the line');
+  else if (view.outOfReach && !isStranded(view, mind)) say(0, 'he is out of reach there');
   else if (known.seen && sideToFlank(view, mind) !== 0) say(0.75, 'it goes round behind the enemy');
   else if (known.seen) say(0.45 - 0.2 * off, 'it keeps its distance');
   else say(0.05, 'it does not see the enemy');
@@ -360,6 +383,8 @@ function retreat(view: View, mind: Mind, threat: Move | null): void {
   const { x, z } = crowded && (middle.x !== 0 || middle.z !== 0) ? middle : towards;
   const walled = value > 0 && clearance(view, -x, -z, 0.6) < 1;
   if (walled || (value > 0 && isAtBay(view))) say(value * 0.4, 'cornered');
+  // One to whom it has to go it does not draw back from.
+  if (view.outOfReach && !isStranded(view, mind)) say(0, 'he is out of reach there');
 }
 
 /** It answers a blow this many ticks before it lands: late, for a feint may still give it away. */
@@ -417,13 +442,15 @@ function block(view: View, mind: Mind, threat: Move | null): void {
   else say(0, 'its guard would still parry');
 }
 
-function dodge(view: View, threat: Move | null): void {
+function dodge(view: View, mind: Mind, threat: Move | null): void {
   const { own } = view;
   if (!threat) say(0, 'no blow is coming');
   else if (!canAnswer(view)) say(0, 'it is busy');
   else if (!own.canDodge) say(0, 'it holds its ground');
   else if (own.energy < own.dodgeEnergy) say(0, 'it lacks the energy');
-  else if (view.blow.pinched) say(0.85, 'blows come from two sides');
+  else if (!dodgeWay(view, mind.side, view.blow.towards, dodged)) {
+    say(0, 'there is nowhere to dodge to');
+  } else if (view.blow.pinched) say(0.85, 'blows come from two sides');
   else if (canPay(view, threat)) say(0.65, 'it can dodge the blow');
   else say(0.85, 'the blow would break its guard');
 }
@@ -469,9 +496,11 @@ function buff(view: View, threat: Move | null): void {
 }
 
 function fetch(view: View, mind: Mind): void {
+  const { above, below } = view.lore.hand;
   if (!isEmpty(view)) say(0, 'it has arrows, or no bow');
-  else if (!wantsArrow(view, mind)) say(0, 'it knows of no arrow that it could get');
-  else if (isGuarded(view, mind)) say(0.2, 'the enemy is too near to the arrow');
+  else if (!wantsArrow(view, mind) || noWayTo(view, mind.route, mind.quarry, above, below)) {
+    say(0, 'it knows of no arrow that it could get');
+  } else if (isGuarded(view, mind)) say(0.2, 'the enemy is too near to the arrow');
   else say(0.8, 'it has no arrow left and knows where one lies');
 }
 
@@ -496,21 +525,30 @@ function call(view: View, mind: Mind, threat: Move | null): void {
 
 /**
  * Whether it could go and put out the light that it knows of, with no enemy near it, the light or the
- * way there. One that puts out no lights is shown none.
+ * way there, and a way to it. One that puts out no lights is shown none.
  */
-export const maySnuff = (view: View): boolean =>
-  view.light.seen &&
-  nearestFoe(view) >= LEFT_IN_PEACE &&
-  !isBarred(view, view.light, LEFT_IN_PEACE);
+export function maySnuff(view: View, mind: Mind): boolean {
+  return (
+    view.light.seen &&
+    nearestFoe(view) >= LEFT_IN_PEACE &&
+    !isBarred(view, view.light, LEFT_IN_PEACE) &&
+    !isLightOff(view, mind)
+  );
+}
+
+/** Whether it knows of no way to the light that it would put out. */
+const isLightOff = (view: View, mind: Mind): boolean =>
+  noWayTo(view, mind.route, view.light, view.lore.hand.above, view.lore.hand.below);
 
 /** Whether it has a light to put out and no foe to see to: another does, or it has lost him. */
-const seesToLight = (view: View): boolean =>
-  maySnuff(view) && (view.role === 'hold' || !view.known.seen);
+const seesToLight = (view: View, mind: Mind): boolean =>
+  maySnuff(view, mind) && (view.role === 'hold' || !view.known.seen);
 
-function snuff(view: View): void {
+function snuff(view: View, mind: Mind): void {
   if (!view.light.seen) say(0, 'it knows of no light to put out');
   else if (view.role !== 'hold' && view.known.seen) say(0, 'it has the enemy to see to');
-  else if (!seesToLight(view)) say(0, 'the enemy is too near');
+  else if (isLightOff(view, mind)) say(0, 'there is no way to it');
+  else if (!seesToLight(view, mind)) say(0, 'the enemy is too near');
   else say(0.9, 'the light helps the enemy');
 }
 
@@ -544,7 +582,7 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
       block(view, mind, threat);
       break;
     case 'dodge':
-      dodge(view, threat);
+      dodge(view, mind, threat);
       break;
     case 'treat':
       treat(view, threat);
@@ -559,7 +597,7 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
       call(view, mind, threat);
       break;
     case 'snuff':
-      snuff(view);
+      snuff(view, mind);
       break;
     case 'flee':
       flee(view, mind);

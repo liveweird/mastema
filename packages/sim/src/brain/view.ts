@@ -12,6 +12,7 @@ import type {
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
+import { withinBlowHeight } from '../combat/areas';
 import type { Active } from '../effects';
 import { effectOf } from '../effects/stats';
 import { ammunitionOf } from '../projectiles/ammunition';
@@ -81,6 +82,8 @@ export type Role = 'engage' | 'flank' | 'hold';
 /** What is known of a fighter before the fight: its kind, not what it does. */
 export interface Kind {
   readonly radius: number;
+  /** From its feet to the top of its head, in metres. */
+  readonly height: number;
   /** Half the angle that its guard covers, in degrees. */
   readonly guardHalf: number;
   readonly moves: readonly Move[];
@@ -146,13 +149,16 @@ export interface Lore {
   readonly fleesFor: number;
   /** One who cannot get away from a foe this near fights on, in metres. */
   readonly cornered: number;
+  /** How far above or below the feet of its striker a blow lands, in metres. */
+  readonly blowHeight: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
 export interface Own extends Kind {
   /** Its own id, which says on which ticks it takes its turn. */
   readonly id: number;
-  readonly height: number;
+  /** How high above its feet an arrow leaves its bow, in metres. */
+  readonly eyes: number;
   readonly position: Point;
   readonly facing: { readonly x: number; readonly z: number };
   /** What is left of its health and energy, as shares. */
@@ -222,6 +228,11 @@ export interface View {
   /** The way from its own body to where it last knew that enemy: how far, and a unit vector. */
   distance: number;
   readonly towards: { x: number; z: number };
+  /**
+   * Whether that enemy stands higher or lower than a blow of its own reaches, with no line for a shot
+   * of it: it has to go to him.
+   */
+  outOfReach: boolean;
   readonly blow: Blow;
   /** The nearest arrow that it sees at rest, looked for only while it has a bow and no arrow. */
   readonly arrow: { seen: boolean; x: number; y: number; z: number };
@@ -276,6 +287,7 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
   const calling = skills[call];
   return {
     radius: stats.radius,
+    height: stats.height,
     guardHalf: stats.guard.arc / 2,
     // Its blows and its shots. What a shot does, its arrow does.
     moves: skills.flatMap((skill, place) => {
@@ -336,6 +348,7 @@ function loreOf({ combat, groups, senses }: SimRules): Lore {
     fear: { ...groups.fear, fallenWithin: secondsToTicks(groups.fear.fallenWithin) },
     fleesFor: secondsToTicks(groups.flight.seconds),
     cornered: groups.flight.cornered,
+    blowHeight: combat.blowHeight,
   };
 }
 
@@ -361,7 +374,7 @@ export function createView(
     own: {
       ...kindOf(self, rules),
       id: self.id,
-      height: stats.height,
+      eyes: stats.eyeHeight,
       position,
       facing,
       health: 1,
@@ -405,6 +418,7 @@ export function createView(
     known: record(),
     distance: 0,
     towards: { x: 0, z: 0 },
+    outOfReach: false,
     blow: {
       foe: null,
       move: null,
@@ -508,6 +522,17 @@ export function wayTo(
   }
   return Math.sqrt(x * x + z * z);
 }
+
+/** Whether a blow lands from one of these places on the other, by their heights alone. */
+export const levelBetween = (
+  { lore }: View,
+  one: Pick<Point, 'y'>,
+  other: Pick<Point, 'y'>,
+): boolean => withinBlowHeight(one.y, other.y, lore.blowHeight);
+
+/** Whether a blow of its own lands on one whose feet are at the place, by its height alone. */
+export const isLevel = (view: View, place: Pick<Point, 'y'>): boolean =>
+  levelBetween(view, view.own.position, place);
 
 /** Works out how the enemy it attends to stands to its own body. */
 export function measure(view: View): void {

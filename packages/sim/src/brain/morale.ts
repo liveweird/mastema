@@ -4,7 +4,7 @@ import { secondsToTicks } from '../time';
 import type { Mind } from './mind';
 import { nearestFoe } from './others';
 import { clearance } from './steer';
-import type { View } from './view';
+import { isLevel, type View } from './view';
 
 /** By how much its fear must have grown since its last flight before it flees again. */
 const MORE = 0.1;
@@ -34,7 +34,8 @@ export function hasAllies({ others }: View): boolean {
 
 /**
  * How much it fears, from 0 to 1. Health lost and wounds are its own; of its allies it reckons only
- * with those whom it sees or hears near, and with those whom it saw fall a short time ago.
+ * with those whom it sees or hears near, on its own floor, and with those whom it saw fall a short
+ * time ago.
  */
 export function fearOf(view: View): number {
   const { own, others, tick, lore } = view;
@@ -48,7 +49,7 @@ export function fearOf(view: View): number {
     if (!known.seen && !known.heard) continue;
     const x = known.place.x - own.position.x;
     const z = known.place.z - own.position.z;
-    if (x * x + z * z <= near * near) allies += 1;
+    if (x * x + z * z <= near * near && isLevel(view, known.place)) allies += 1;
   }
   return clamp(
     fear.lostHealth * (1 - own.health) +
@@ -61,12 +62,16 @@ export function fearOf(view: View): number {
 
 /**
  * Writes the unit vector away from the foes that it knows the place of, the nearer the more, and
- * returns whether there is any. Between two that cancel out it goes across.
+ * returns whether there is any. Between two that cancel out it goes across the way from the nearer,
+ * and of two as near from the one that comes first by its place.
  */
 export function awayFrom({ others, own }: View, out: { x: number; z: number }): boolean {
   let any = false;
   let besideX = 1;
   let besideZ = 0;
+  let nearest = Infinity;
+  let atX = 0;
+  let atZ = 0;
   out.x = 0;
   out.z = 0;
   for (const { hostile, known } of others) {
@@ -78,6 +83,11 @@ export function awayFrom({ others, own }: View, out: { x: number; z: number }): 
     if (far === 0) continue;
     out.x += x / far;
     out.z += z / far;
+    if (far > nearest) continue;
+    if (far === nearest && (known.place.x - atX || known.place.z - atZ) >= 0) continue;
+    nearest = far;
+    atX = known.place.x;
+    atZ = known.place.z;
     besideX = -z;
     besideZ = x;
   }

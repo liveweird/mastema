@@ -291,7 +291,8 @@ describe('a flight', () => {
       const out = { x: 0, z: 0 };
       const others = foes.map(foe);
       const any = awayFrom({ others, own: { position: { x: own, z: 0 } } } as unknown as View, out);
-      return { any, x: Math.abs(out.x), z: Math.abs(out.z) };
+      // `+ 0` makes a -0 the 0 that the eye reads.
+      return { any, x: out.x + 0, z: out.z + 0 };
     };
 
     expect(between(0, 5, -5)).toEqual({ any: true, x: 0, z: 1 });
@@ -467,7 +468,7 @@ describe('fear', () => {
     fearOf({
       tick: 1000,
       own: { health, wounds, position: { x: 0, y: 0, z: 0 } },
-      lore: { near, fear: { ...fear, fallenWithin: 600 } },
+      lore: { near, blowHeight: RULES.combat.blowHeight, fear: { ...fear, fallenWithin: 600 } },
       others: allies.map((how) => ({
         hostile: false,
         known: {

@@ -151,7 +151,7 @@ The fight is over when no two sides both have someone alive. If the last of both
 
 ### Height
 
-The area is flat and lies at the height of the attacker's feet. A blow lands only on one whose feet are no more than 1.2 m above or below it (`blowHeight` in `content/combat/rules.json`): a tread up or down is within that, from a gallery onto the floor or into a pit of 2 m is not. It is the same both ways. The height alone promises no hit across a ledge: the line from middle to middle must be clear too, and it can meet the edge. A circle that has been laid stays at the height at which it was laid. A target skill may still pick one who is higher or lower, and then does not reach him. Arrows are not blows: they fly and hit where they are.
+The area is flat and lies at the height of the attacker's feet. A blow lands only on one whose feet are no more than 1.2 m above or below it (`blowHeight` in `content/combat/rules.json`): a tread up or down is within that, from a gallery onto the floor or into a pit of 2 m is not. It is the same both ways. The height alone promises no hit across a ledge: the line from middle to middle must be clear too, and it can meet the edge. A circle that has been laid stays at the height at which it was laid. A target skill picks only one whom a blow reaches by the height, or one who is in a fall and so may come to it. Arrows are not blows: they fly and hit where they are.
 
 ## Arrows
 

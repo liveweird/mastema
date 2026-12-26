@@ -120,14 +120,19 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
   for (let id = 0; id < sim.brains.length; id += 1) {
     const self = ofCharacter(sim.characters, id);
     const { control, dead, personality, skills } = self;
-    if (control !== 'brain' || dead) continue;
+    if (control !== 'brain') continue;
+    const { rng, mind } = ofCharacter(sim.brains, id);
+    if (dead) {
+      // One who dies in flight flees no more.
+      if (mind) mind.flees = false;
+      continue;
+    }
     if (personality.brain === 'dummy') {
       const every = secondsToTicks(personality.everySeconds);
       const order = dummyCommand(tick, every, id, skills);
       if (order) into.push(order);
       continue;
     }
-    const { rng, mind } = ofCharacter(sim.brains, id);
     const view = sim.views[id];
     if (!mind || !view) continue;
     lookAtOthers(sim, id, mind, view);

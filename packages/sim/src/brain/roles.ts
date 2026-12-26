@@ -7,8 +7,8 @@ import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { Mind } from './mind';
 import { isWary } from './morale';
-import { flies, shotOf } from './shots';
-import type { Other, View } from './view';
+import { shoots, shotOf } from './shots';
+import { levelBetween, type Other, type View } from './view';
 
 /** Within this angle of the far side of its foe a flanker is where it wants to be, in degrees. */
 const FAR_SIDE = 25;
@@ -23,17 +23,12 @@ interface OnFloor {
 const apart = (a: OnFloor, b: OnFloor): number =>
   (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
 
-/** Whether it notices this ally near its foe. */
-function isAtFight({ known: foe, lore }: View, { hostile, known }: Other): boolean {
+/** Whether it notices this ally near its foe, and on his floor. */
+function isAtFight(view: View, { hostile, known }: Other): boolean {
+  const { known: foe, lore } = view;
   if (hostile || !(known.seen || known.heard)) return false;
+  if (!levelBetween(view, known.place, foe.place)) return false;
   return apart(known.place, foe.place) <= lore.near * lore.near;
-}
-
-/** Whether another fights with a bow. That his quiver is empty nobody else can know. */
-function shoots({ moves }: Other): boolean {
-  // A loop, for a tick allocates nothing.
-  for (const move of moves) if (flies(move)) return true;
-  return false;
 }
 
 /** Whether an ally stands nearer to the foe than it does itself. Of two as near, by where they are. */

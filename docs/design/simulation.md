@@ -111,7 +111,7 @@ All characters turn first. Then they move one after another: those that [fall](c
 - **Along an edge.** A move that an edge forbids is tried along x alone and along z alone, the longer first, and the body stays if neither holds. Every edge runs along x or z, so that is a slide along it.
 - **Room.** After a step up or down the sweep is asked at the new place and height. A move that would leave the body in a box, under a low ceiling or beside a box that it was passing over, is not made.
 - **A stair** is a row of boxes, each solid down to the stair's foot and each overlapping the next by 5 cm. A tread rises 0.125 m on a run of 0.3 m. The disc of the widest body meets no riser that is too high before its middle is over the next tread.
-- **Not yet.** Paths and brains know nothing of height ([M4](../milestones/m4.md), slices 10 and 11).
+- **Paths and brains** go by the same rules: see [ai](ai.md#ways-round-walls).
 
 The other rules that go by height are with their own: how far up and down a blow and a hand reach and where an arrow comes down in [combat](combat.md#height), torches and fires in [light](light.md#carried-lights), the post in [senses](senses.md#stages). What comes down, an arrow or a torch, comes to rest on what the ray straight down meets, or with nothing there at `sim.bottom`: the lowest top of the boxes, or 0 if that is higher (`rest.ts`).
 

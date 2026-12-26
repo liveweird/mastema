@@ -20,6 +20,8 @@ export const ASK_EVERY = 30;
 const MOVED = 1;
 /** A goal that it does not see is asked for from further off than this, in metres. */
 const FAR = 3;
+/** For how long it takes it that there is no way to a place, before it tries once more, in ticks. */
+const TRY_AGAIN = secondsToTicks(5);
 /**
  * How near a waypoint counts as passed, in metres, within a step of its height. Over half of what one
  * runs in a tick, so that nobody steps to and fro over it, and no more than a way keeps from a corner.
@@ -37,6 +39,8 @@ export interface Route {
   readonly goal: Waypoint;
   /** Whether it has the answer for that goal: a way, or that there is none. */
   asked: boolean;
+  /** Whether the way leads not to the goal but to the place below or above it, at its own height. */
+  under: boolean;
   /** The tick on which it last asked, and on which it last went by the way. */
   askedAt: number;
   usedAt: number;
@@ -49,6 +53,7 @@ export function createRoute(): Route {
     next: 0,
     goal: { x: 0, y: 0, z: 0 },
     asked: false,
+    under: false,
     askedAt: -ASK_EVERY,
     usedAt: 0,
   };
@@ -82,6 +87,33 @@ function apart(from: Waypoint, { x, z }: Waypoint): number {
 /** Whether one with its feet here has passed the waypoint. */
 const isAt = (feet: Point, point: Waypoint): boolean =>
   apart(feet, point) <= REACHED && withinStep(feet.y, point.y);
+
+/**
+ * Whether the floor at the place is within a step of its own. Where there is nothing under the place
+ * it takes it so.
+ */
+export function onItsFloor({ world, own }: View, place: Point): boolean {
+  const under = world.ground(0, place);
+  return under === -Infinity || withinStep(own.position.y, under);
+}
+
+/**
+ * Whether the last that it heard of the ways is that none leads to this place, or only one that ends
+ * further below it than `up`, or further above it than `down`, to get at what is there. It takes that
+ * for a while, and then tries again.
+ */
+export function noWayTo(
+  { own, tick }: View,
+  route: Route,
+  goal: Point,
+  up: number,
+  down: number,
+): boolean {
+  if (!route.asked || tick - route.askedAt >= TRY_AGAIN) return false;
+  if (apart(goal, route.goal) > MOVED || !withinStep(goal.y, route.goal.y)) return false;
+  const over = goal.y - own.position.y;
+  return route.count === 0 || (route.under && (over > up || -over > down));
+}
 
 /** Drops the way. When it last asked still counts. */
 function forget(route: Route): void {
@@ -124,6 +156,7 @@ function look(view: View, route: Route, goal: Point, seen: boolean): void {
   if (after && route.next + 1 < route.count && clear(view, paths, after)) route.next += 1;
   if (tick - route.askedAt < ASK_EVERY || !stale(view, paths, route, goal)) return;
   route.count = paths.route(own.radius, own.position, goal, route.points);
+  route.under = false;
   // No way to it at its height, as to a thing that lies on a tomb: then to the place below it, at
   // the height at which it stands itself.
   if (route.count === 0 && goal.y !== own.position.y) {
@@ -131,6 +164,7 @@ function look(view: View, route: Route, goal: Point, seen: boolean): void {
     to.y = own.position.y;
     to.z = goal.z;
     route.count = paths.route(own.radius, own.position, to, route.points);
+    route.under = route.count > 0;
   }
   route.next = 0;
   route.goal.x = goal.x;
