@@ -1,5 +1,5 @@
 // The world of a room, as the simulation asks about it. No PlayCanvas here, so tests run it in Node.
-import { type Box, createRay, createSweep, type IWorldQuery } from '@mastema/sim';
+import { type Box, createNear, createRay, createSweep, type IWorldQuery } from '@mastema/sim';
 
 import { createJoltWorld } from './jolt-world';
 
@@ -14,10 +14,11 @@ export interface World extends IWorldQuery {
  */
 export async function createWorld(boxes: readonly Box[]): Promise<World> {
   const jolt = await createJoltWorld(boxes);
+  const near = createNear(boxes);
   return {
     lineOfSight: (from, to) => jolt.lineOfSight(from, to),
-    sweep: createSweep(boxes),
-    ray: createRay(boxes),
+    sweep: createSweep(boxes, near),
+    ray: createRay(boxes, near),
     destroy: () => {
       jolt.destroy();
     },

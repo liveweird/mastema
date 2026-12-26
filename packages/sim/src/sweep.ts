@@ -1,5 +1,6 @@
 // How far a body gets through a world of boxes. Characters move by this in the game and in tests
 // alike: it is exact, so that a body can always leave what it touches (ADR 0004).
+import { createNear, type Near } from './near.ts';
 import {
   type Body,
   type Box,
@@ -13,12 +14,12 @@ import {
  * How deep a move may take a body into a box, in metres. A body that a sweep has put against a box
  * is there to within rounding, and it must still be able to slide along the box and leave it.
  */
-const TOUCH = 1e-9;
+export const TOUCH = 1e-9;
 /**
  * How deep a body must be to count as inside, where it can no longer move. Well over `TOUCH`, so
  * that no move, whatever its rounding, ends inside.
  */
-const INSIDE = 1e-8;
+export const INSIDE = 1e-8;
 
 /**
  * A box further than this from all that the move could touch is passed over, in metres. Rounding is
@@ -35,7 +36,7 @@ export function level({ height }: Body, from: Point, { centre, size }: Box): boo
  * How deep a circle reaches into the box's footprint, less than 0 when they are apart. `out` gets
  * the shortest way out of it.
  */
-function depth({ centre, size }: Box, from: Point, radius: number, out: SweepHit): number {
+export function depth({ centre, size }: Box, from: Point, radius: number, out: SweepHit): number {
   const left = centre.x - size.x / 2 - from.x;
   const right = from.x - centre.x - size.x / 2;
   const far = centre.z - size.z / 2 - from.z;
@@ -113,7 +114,7 @@ function meetCorner(
  * The first moment of the move at which the circle reaches the box's footprint, grown by the
  * radius: faces first and then corners. `first.fraction` stays above 1 if it never does.
  */
-function meet(
+export function meet(
   { centre, size }: Box,
   from: Point,
   to: Point,
@@ -145,7 +146,7 @@ function write(into: SweepHit, { fraction, normalX, normalZ }: SweepHit): void {
 }
 
 /** Whether the footprint lies wholly beside the rectangle that the circle passes over. */
-function isBeside({ centre, size }: Box, from: Point, to: Point, radius: number): boolean {
+export function isBeside({ centre, size }: Box, from: Point, to: Point, radius: number): boolean {
   const reachX = size.x / 2 + radius + CLEAR;
   const reachZ = size.z / 2 + radius + CLEAR;
   return (
@@ -157,36 +158,51 @@ function isBeside({ centre, size }: Box, from: Point, to: Point, radius: number)
 }
 
 /**
- * The `sweep` of a world made of these boxes. It looks at every box each time, if only to pass it
- * over, which is right for one room and too slow for a whole dungeon.
+ * The `sweep` of a world made of these boxes. It looks at those that `near` finds about the move,
+ * which has to be the grid of the same boxes. It finds them in no order, so of two that stop a move
+ * alike, the one that comes first in `boxes` counts.
  */
-export function createSweep(boxes: readonly Box[]): IWorldQuery['sweep'] {
+export function createSweep(
+  boxes: readonly Box[],
+  near: Near = createNear(boxes),
+): IWorldQuery['sweep'] {
   /** Scratch space, so that a sweep makes no hit of its own. */
   const found: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 
   return (body: Body, from: Point, to: Point, hit: SweepHit): boolean => {
+    // Every box that `isBeside` lets through is among these.
+    const count = near.find(from, to, body.radius + CLEAR);
+
     // A body that starts inside gets the way out of the box it is deepest in.
     let deepest = INSIDE;
-    for (const box of boxes) {
-      if (isBeside(box, from, to, body.radius) || !level(body, from, box)) continue;
+    let deepestIndex = -1;
+    for (let at = 0; at < count; at += 1) {
+      const index = near.found[at] ?? 0;
+      const box = boxes[index];
+      if (!box || isBeside(box, from, to, body.radius) || !level(body, from, box)) continue;
       const into = depth(box, from, body.radius, found);
-      if (into <= deepest) continue;
+      if (into < deepest || (into === deepest && index > deepestIndex)) continue;
       deepest = into;
+      deepestIndex = index;
       found.fraction = 0;
       write(hit, found);
     }
     if (deepest > INSIDE) return true;
 
     let first = Infinity;
-    for (const box of boxes) {
-      if (isBeside(box, from, to, body.radius) || !level(body, from, box)) continue;
+    let firstIndex = -1;
+    for (let at = 0; at < count; at += 1) {
+      const index = near.found[at] ?? 0;
+      const box = boxes[index];
+      if (!box || isBeside(box, from, to, body.radius) || !level(body, from, box)) continue;
       // Whether the move goes into the box at all, not only up to it or along it.
       meet(box, from, to, body.radius - TOUCH, found);
       if (found.fraction > 1) continue;
       // Where it touches the box on the way in.
       meet(box, from, to, body.radius, found);
-      if (found.fraction >= first) continue;
+      if (found.fraction > first || (found.fraction === first && index > firstIndex)) continue;
       first = found.fraction;
+      firstIndex = index;
       write(hit, found);
     }
     return first <= 1;

@@ -76,7 +76,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
 - [new] **A recording of a dungeon that names its seed** and does not carry all its boxes.
-- [new] **A grid for the sweep in large rooms** (ADR 0004 expects the need in M4).
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
 

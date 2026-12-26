@@ -35,7 +35,17 @@ Added 2026-12-24. The simulation also asks how far a character gets along a stra
 - **Our sweep is exact, small and faster.** It took 0.5 microseconds in a scene of 8 boxes, Jolt 3. It cannot freeze a body: how deep a move may take a body is ten times less than the depth that counts as inside. A property test walks bodies almost along a wall for 200 ticks at a time.
 - **Replays gain.** Movement is plain arithmetic in the simulation, the same on every machine.
 
-The price: it knows only upright boxes, and looks at all of them for each sweep. The dungeons of M4 need a grid to find the near ones. Slopes or slanted walls would need new code, or Jolt again.
+The price: it knows only upright boxes. Slopes or slanted walls would need new code, or Jolt again.
+
+### Only the boxes that are near
+
+Added 2026-12-26. The sweep and the ray looked at every box. In twelve catacombs side by side, 2,544 boxes, one sweep took 25 microseconds, and more than half of a tick went on sweeps.
+
+`packages/sim/src/near.ts` is a grid of 2 m cells over x and z, built once from the boxes of a world. Each cell lists the boxes whose footprint touches it. A question finds those in the cells about the rectangle of the move, grown by the radius and a millimetre, and gives each box once. `createSweep` and `createRay` share one grid, in the game and in `FakeWorld` alike.
+
+It changes no answer, to the last bit, so the rules version did not rise. The grid finds the boxes in the order of its cells, so of two that stop a move at the same moment, or that a body is equally deep in, the sweep takes the one that comes first in the list. The loop over all boxes is kept in `packages/sim/test/reference/` as the measure, and property tests hold the two together.
+
+A sweep now costs by how much stands near it, not by how large the place is: about 1 microsecond in the twelve catacombs as the cost test times it, against 0.2 in the duel room, which has 7 boxes.
 
 ## Arrows: our own ray too
 
@@ -93,7 +103,7 @@ Each run takes 20 batches after a warm-up. In the room a line joins two random p
 
 Node and Chromium blocked the same share of Jolt's lines: 14.8 % in the room and 76.6 % in the hall.
 
-`FakeWorld` is test code and was not written for speed. It is here to show how the cost grows with the number of boxes.
+`FakeWorld` is test code and was not written for speed. It is here to show how the cost grows with the number of boxes, without a grid. It has the near grid [since](#only-the-boxes-that-are-near).
 
 ## Consequences
 
