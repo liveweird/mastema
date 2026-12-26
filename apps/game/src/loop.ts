@@ -61,6 +61,31 @@ export function createUpdate(
   };
 }
 
+/** A run that stands still at first. */
+export interface Start {
+  /** What to do before each frame, instead of the update that it was made from. */
+  readonly update: (seconds: number) => void;
+  /** Lets the run begin. */
+  readonly begin: () => void;
+}
+
+/**
+ * Holds a run at its first tick, drawn anew for each frame, until it is told to begin. The first
+ * frames build the shaders, and a fight that had begun would stand still in the middle of it.
+ */
+export function createStart(update: (seconds: number) => void): Start {
+  let begun = false;
+  return {
+    // No time passes, so none is owed when it begins.
+    update: (seconds) => {
+      update(begun ? seconds : 0);
+    },
+    begin: () => {
+      begun = true;
+    },
+  };
+}
+
 /**
  * Moves the run on to exactly `tick`, one `once` at a time. A run only goes forward, so an earlier
  * tick throws.

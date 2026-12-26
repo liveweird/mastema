@@ -4,7 +4,13 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { createAccumulator, createUpdate, MAX_TICKS_PER_FRAME, stepTo } from '../src/loop';
+import {
+  createAccumulator,
+  createStart,
+  createUpdate,
+  MAX_TICKS_PER_FRAME,
+  stepTo,
+} from '../src/loop';
 
 /** The longest frame that never owes more ticks than one frame may run. */
 const LONGEST_MICROSECONDS = 83_000;
@@ -143,6 +149,32 @@ describe('the update before each frame', () => {
       [3, 0.5],
       [4, 0],
     ]);
+  });
+});
+
+describe('the start of a run', () => {
+  const started = () => {
+    const sim = newSim();
+    const drawn: number[] = [];
+    const update = createUpdate(
+      () => {
+        step(sim);
+      },
+      () => drawn.push(sim.tick),
+    );
+    return { drawn, start: createStart(update) };
+  };
+
+  it('draws the first tick over and over until the run begins, and then goes on from there', () => {
+    const { drawn, start } = started();
+
+    for (const seconds of [1 / 60, 5, 1 / 60]) start.update(seconds);
+    expect(drawn).toEqual([0, 0, 0]);
+
+    start.begin();
+    // The time that it stood still is not caught up.
+    for (const seconds of [1 / 60, 1 / 60]) start.update(seconds);
+    expect(drawn).toEqual([0, 0, 0, 1, 2]);
   });
 });
 

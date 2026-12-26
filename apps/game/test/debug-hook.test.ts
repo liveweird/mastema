@@ -19,6 +19,12 @@ const world = new FakeWorld(boxesOf(room, PIECES));
 function pretendGame(paused: boolean) {
   const log: string[] = [];
   const duel = createDuel({ room, seed: 1, world });
+  const renderFrame = async (): Promise<void> => {
+    const drawn = duel.sim.tick;
+    // Drawing takes a while, so calls that did not wait for each other would mix.
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    log.push(`drew ${String(drawn)}`);
+  };
   const hook = createDebugHook({
     backend: 'webgpu',
     paused,
@@ -26,12 +32,8 @@ function pretendGame(paused: boolean) {
     draw: () => {
       log.push(`at ${String(duel.sim.tick)}`);
     },
-    renderFrame: async () => {
-      const drawn = duel.sim.tick;
-      // Drawing takes a while, so calls that did not wait for each other would mix.
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      log.push(`drew ${String(drawn)}`);
-    },
+    renderFrame,
+    begun: renderFrame(),
     framesDrawn: () => log.length,
   });
   return { hook, log, duel };
@@ -158,6 +160,7 @@ describe('state, hash and events', () => {
       duel,
       draw: () => undefined,
       renderFrame: () => Promise.resolve(),
+      begun: Promise.resolve(),
       framesDrawn: () => 0,
     });
     const listener = listening.mock.calls[0]?.[0];
@@ -194,6 +197,7 @@ describe('what the hook says of the picture', () => {
     duel: createDuel({ room, seed: 1, world }),
     draw: () => undefined,
     renderFrame: () => Promise.resolve(),
+    begun: Promise.resolve(),
     framesDrawn: () => 0,
   };
 
@@ -269,6 +273,7 @@ describe('the doors, as the hook tells of them', () => {
       duel,
       draw: () => undefined,
       renderFrame: () => Promise.resolve(),
+      begun: Promise.resolve(),
       framesDrawn: () => 0,
       reports: { doors: view.shown },
     });

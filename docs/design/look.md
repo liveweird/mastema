@@ -37,6 +37,7 @@ A wall that hides the player's character, or an enemy he sees, fades (`render/wa
 - **Who:** who is seen is asked of the [limited view](senses.md#what-the-player-is-shown). A wall that faded for an enemy he does not see would show where that one is. None fades for the dead.
 - **No light comes through.** Only the drawing is dithered. The shadow proxy stays, and a box of stone casts its whole shadow.
 - **The first frame** draws every thing that can be drawn in part with its dithered twin, at a share that leaves no dot out. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
+- **The fight begins after two frames** (`createStart`, `loop.ts`): the first builds the shaders of the twins, the second those of the plain materials. Until the GPU has finished both, no tick runs and the page says that it is loading. Paused, nothing runs by itself.
 - **At the start of a fight**, and after `R`, what is faded or cut is so from the first tick, with no way there.
 - `off=fade` stops the fading for hiding somebody. The cut [below](#what-is-in-the-way) has a switch of its own. `calibration=1` does neither: the twins keep the grain of the stone.
 
