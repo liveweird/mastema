@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -37,7 +38,14 @@ const TOLD_APART: readonly SoundName[] = [
   'roar',
   'shriek',
   'landing',
+  'doorOpen',
+  'doorShut',
+  'doorForced',
 ];
+/** How long a door takes to slide, in content/feel. */
+const SLIDE = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, '../content/feel/standard.json'), 'utf8'),
+) as { door: { slide: number } };
 /** As far apart as two numbers have to be to count as different, one as a share of the other. */
 const CLEARLY = 1.3;
 
@@ -129,4 +137,21 @@ test('renders every sound, none silent, clipped or too long, and the signals tol
     }
   }
   expect(alike).toEqual([]);
+});
+
+test('lets a door shut with its thud as the leaves meet, deep and short of the next work', async ({
+  page,
+}) => {
+  await openRenderer(page);
+  const rendered = async (name: SoundName) => measure(await render(page, name), RATE);
+  const shut = await rendered('doorShut');
+  const open = await rendered('doorOpen');
+  const forced = await rendered('doorForced');
+  const parry = await rendered('parry');
+
+  // The thud comes as the leaves meet, after the scrape of their slide.
+  expect(shut.loudestAt).toBeGreaterThanOrEqual(SLIDE.door.slide - 0.01);
+  expect(shut.loudestAt).toBeLessThanOrEqual(SLIDE.door.slide + 0.04);
+  // Wood and stone under the iron: far lower than steel on steel.
+  for (const door of [shut, open, forced]) expect(door.centroid).toBeLessThan(parry.centroid / 2);
 });

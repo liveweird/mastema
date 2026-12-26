@@ -78,6 +78,22 @@ test('the picture before the door follows the light level, shut and open', async
   expect(open.shows).toBeGreaterThan(shut.shows * 1.05);
 });
 
+/** The sounds of a door that the player has heard: the goblin may be heard too. */
+const heardOfDoors = async (game: JSHandle<DebugHook>): Promise<string[]> =>
+  (await game.evaluate((hook) => hook.sounds())).filter((name) => name.startsWith('door'));
+
+test('the door is heard when it opens, and when it shuts', async ({ page }) => {
+  const game = await openGame(page, `room=doors&${QUERY}`);
+
+  await work(game);
+  await frame(game, OPEN_BY);
+  expect(await heardOfDoors(game)).toEqual(['doorOpen']);
+
+  await work(game);
+  await frame(game, 2 * OPEN_BY);
+  expect(await heardOfDoors(game)).toEqual(['doorOpen', 'doorShut']);
+});
+
 // Not paused: a paused game leaves the line of F empty, for text would end up in kept pictures.
 test('F is offered at the door, and the door opens', async ({ page }) => {
   const game = await openGame(page, 'room=doors&width=640&height=360&seed=1&off=soft&hud=1');

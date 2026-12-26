@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSoundEngine, listenForSound, type SoundEngine } from '../src/audio/engine';
 import { lengthOf, SOUND_NAMES, SOUNDS } from '../src/audio/sounds';
 import { buildSound, whiteNoise } from '../src/audio/synth';
+import { COMBAT_RULES, entry, FEEL } from '../src/content';
 import { fakeAudio } from './fake-audio';
 
 const NUMBERS = { volume: 0.5, voices: 3, vary: 0.1 };
@@ -54,6 +55,19 @@ describe('the sounds', () => {
       expect(source.stops[0]).toBeLessThanOrEqual(2 + lengthOf(SOUNDS[name]) + 1e-9);
     }
   });
+});
+
+describe('the sounds of a door', () => {
+  // The next thing that can be heard of a door is the end of the next work at one.
+  const over = entry(FEEL, 'standard').door.slide + entry(COMBAT_RULES, 'rules').door.seconds;
+
+  it.each(['doorOpen', 'doorShut', 'doorForced'] as const)(
+    'gives %s the time of the slide, and ends it before the next work can be done',
+    (name) => {
+      expect(lengthOf(SOUNDS[name])).toBeGreaterThan(entry(FEEL, 'standard').door.slide);
+      expect(lengthOf(SOUNDS[name])).toBeLessThanOrEqual(over);
+    },
+  );
 });
 
 describe('the sound engine', () => {
