@@ -11,9 +11,15 @@ export interface Place extends Point {
   readonly name: string;
 }
 
-export interface Shot {
-  /** As named in content/rooms/. */
-  readonly room: string;
+/** Where a shot is taken: in a room of content/rooms/, or in the dungeon of a seed. */
+export type ShotPlace =
+  | { readonly room: string; readonly dungeon?: never }
+  | { readonly dungeon: number; readonly room?: never };
+
+export type Shot = ShotPlace & ShotPlayed;
+
+interface ShotPlayed {
+  /** The seed of the run. */
   readonly seed: number;
   /**
    * Each command with the number of ticks run before it is given, in the order of those numbers.
@@ -72,7 +78,8 @@ function way(
 
 const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
 
-const floor = (name: string, x: number, z: number): Place => ({ name, x, y: 0, z });
+const at = (name: string, x: number, y: number, z: number): Place => ({ name, x, y, z });
+const floor = (name: string, x: number, z: number): Place => at(name, x, 0, z);
 
 /** The whole duel room at the start, which the shot with every effect off shows again. */
 const DUEL_START: Shot = {
@@ -289,7 +296,38 @@ const offTheGallery = (ticks: number, y: number, z: number): Shot => ({
   ],
 });
 
+/** The mark `start` of the dungeon of seed 1. A test holds it to what the generator makes. */
+const DUNGEON_START = [16, -38] as const;
+/** From there to the middle of the first stair, which goes down towards +z. */
+const DUNGEON_STAIR = way(
+  DUNGEON_START,
+  [
+    ['walk', 14.125, -35.875],
+    ['walk', 14, -28],
+  ],
+  [14, -22],
+);
+
+/** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
+const DUNGEON: Readonly<Record<string, Shot>> = {
+  'dungeon-start': {
+    dungeon: 1,
+    seed: 1,
+    script: [],
+    tick: 30,
+    places: [{ name: 'the Warrior', x: 16, y: 7, z: -38 }, at('floor by his torch', 15, 6, -36.6)],
+  },
+  'dungeon-stair': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_STAIR.script,
+    tick: DUNGEON_STAIR.there + 30,
+    places: [{ name: 'the Warrior', x: 14, y: 5.6, z: -28 }, at('the landing below', 14, 3, -22)],
+  },
+};
+
 export const SHOTS: Readonly<Record<string, Shot>> = {
+  ...DUNGEON,
   'duel-start': DUEL_START,
   'duel-dark-end': {
     room: 'duel',

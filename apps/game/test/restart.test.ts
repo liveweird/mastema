@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS } from '../src/content';
-import { createDuel, createFight, type Duel } from '../src/duel';
+import { createDuel, createFight, type Duel, playerOf } from '../src/duel';
 import { createRestart, END_DELAY, otherSeed, withSeed } from '../src/restart';
 import { boxesOf } from '../src/world/pieces';
 
@@ -165,5 +165,24 @@ describe('the seed in the URL', () => {
     ],
   ])('of %s is put into it', (before, after) => {
     expect(withSeed(before, 9)).toBe(after);
+  });
+});
+
+describe('a room where nobody stands against the player', () => {
+  const alone = { ...room, spawns: room.spawns.slice(0, 1) };
+
+  // No fight can end there, so there is no end screen to wait for.
+  it('starts over whenever it is asked, as a dungeon with no enemies yet', () => {
+    const duel = createDuel({
+      room: alone,
+      seed: 7,
+      world: new FakeWorld(boxesOf(alone, PIECES)),
+    });
+    expect(playerOf(alone)).toBe(0);
+    duel.tick();
+    const { restart } = newRestart(duel, 9);
+
+    expect(restart('same')).toBe(true);
+    expect([duel.sim.tick, duel.seed]).toEqual([0, 7]);
   });
 });

@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. There are no dungeons, classes or treasure yet.
+**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit, as yet in plain stone, with no enemies and no light but your torch. There are no classes or treasure yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -12,7 +12,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit) or `?room=doors` (two rooms joined by two doorways, for the doors to come)
+- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit), `?room=doors` (two rooms joined by two doorways, for the doors to come) or `?dungeon=1` (a dungeon made from the seed 1: any whole number up to 4294967295 gives its own)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
@@ -56,8 +56,8 @@ Two more things to add to the address:
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints |
 | `Space` | Dodge the way he walks, or backwards when he stands |
-| `R` | On the end screen: the same fight again |
-| `N` | On the end screen: a new one, with a new seed |
+| `R` | On the end screen: the same fight again. In a dungeon, which has no enemies yet: the same one, at any time |
+| `N` | On the end screen: a new one, with a new seed (the room or the dungeon stays the same) |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 

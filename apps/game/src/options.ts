@@ -4,7 +4,7 @@ import { type Shot, SHOTS } from './debug/shots';
 
 /**
  * Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`,
- * or `?fight=two-skirmishers`, which names its own room.
+ * or `?fight=two-skirmishers`, which names its own room, or `?dungeon=1`, which makes one.
  */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
@@ -20,6 +20,8 @@ export interface Options {
   readonly room: string;
   /** The fight to play, as named in content/fights/, or `null` for those who stand in the room. */
   readonly fight: string | null;
+  /** The seed of the dungeon to play in place of a room, or `null`. A fight takes its own room. */
+  readonly dungeon: number | null;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
   /** The effects of the picture to leave out, e.g. `off=fog,bloom`. */
@@ -55,7 +57,11 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
     const value = Number(params.get(key));
     return Number.isInteger(value) && value > 0 ? value : fallback;
   };
-  const seed = params.get('seed') ?? '';
+  /** A seed, or `null` for anything else. */
+  const seedOf = (key: string): number | null => {
+    const value = params.get(key) ?? '';
+    return /^\d+$/.test(value) && Number(value) <= LARGEST_SEED ? Number(value) : null;
+  };
   const room = params.get('room') ?? '';
   const named = params.get('fight') ?? '';
   const name = params.get('shot') ?? '';
@@ -67,14 +73,17 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
   const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
   // A fight names its room.
   const asked = fight === null ? room : entry(FIGHTS, fight).room;
+  const dungeon = shot ? (shot.dungeon ?? null) : fight === null ? seedOf('dungeon') : null;
   return {
     width: count('width', 2560),
     height: count('height', 1440),
     paused,
     hud: shot ? shot.hud === true : !paused || params.get('hud') === '1',
-    seed: shot?.seed ?? (/^\d+$/.test(seed) && Number(seed) <= LARGEST_SEED ? Number(seed) : 1),
+    // In a dungeon the run has its seed too, so that `R` plays the same again.
+    seed: shot?.seed ?? seedOf('seed') ?? dungeon ?? 1,
     room: shot?.room ?? (Object.hasOwn(ROOMS, asked) ? asked : DEFAULT_ROOM),
     fight,
+    dungeon,
     calibration: params.get('calibration') === '1',
     off: shot?.off ? SWITCHES.filter((one) => off.includes(one) || shot.off?.includes(one)) : off,
     atlas: count('atlas', null),
