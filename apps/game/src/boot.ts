@@ -17,7 +17,7 @@ import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
 import { createInput, type Input, listen, listenForPanel } from './input/input';
 import { KEYS } from './input/keys';
-import { createUpdate, stepTo } from './loop';
+import { createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
 import { buildArrows } from './render/arrow-view';
 import { plainSurfaces } from './render/calibration';
@@ -220,7 +220,10 @@ function chosenRoom({ dungeon, fight, room }: Options): Room {
   return fight === null ? entry(ROOMS, room) : roomOf(entry(FIGHTS, fight));
 }
 
-/** Starts the game in the canvas. Throws if this browser cannot run it. */
+/**
+ * Starts the game in the canvas, and resolves as the fight begins, or paused, before the first frame.
+ * Throws if this browser cannot run it.
+ */
 export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
   const chosen = chosenRoom(options);
   const room =
@@ -402,9 +405,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   // The engine updates before it renders, so a frame shows the ticks run for it. Paused, the run
   // moves only when a frame is asked for.
+  let start: Start | undefined;
   if (!options.paused) {
-    app.on(
-      'update',
+    start = createStart(
       createUpdate(
         () => {
           duel.tick();
@@ -414,6 +417,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
         feel.slowed,
       ),
     );
+    app.on('update', start.update);
     showReadout(app, duel);
   }
 
@@ -435,6 +439,15 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     });
     await gpu.finished();
   };
+  const begin = async (): Promise<void> => {
+    await renderFrame();
+    if (!start) return;
+    // The first frame draws much with a twin of its material, and the second what it all looks like.
+    // Each builds shaders, and the fight begins when both are done.
+    await renderFrame();
+    start.begin();
+  };
+  const begun = begin();
   window.__mastema = createDebugHook({
     backend: gpu.device.deviceType,
     paused: options.paused,
@@ -444,6 +457,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       draw(1);
     },
     renderFrame,
+    begun,
     framesDrawn: () => framesDrawn,
     sounds: feel.sounds,
     camera: { view, aspect: options.width / options.height },
@@ -470,7 +484,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // Everything that listens to the ticks is there by now, the hook among them.
   if (options.shot) stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
 
-  // Puts everyone in place for the first frame, which the hook has asked for.
+  // Puts everyone in place for the first frame, which `begin` has asked for.
   draw(1);
   app.start();
+  if (start) await begun;
 }

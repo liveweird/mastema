@@ -92,6 +92,20 @@ test('walks by the keys, turns to the cursor and stops when the window loses foc
   expect(him).toBeGreaterThan(beside + 8);
 });
 
+test('begins the fight only when its first frames are done', async ({ page }) => {
+  await page.goto('/?width=160&height=90');
+  await page.waitForFunction(() => window.__mastema !== undefined);
+
+  const tick = await page.evaluate(async () => {
+    await window.__mastema?.ready;
+    return window.__mastema?.tick;
+  });
+  expect(tick).toBe(0);
+
+  await expect(page.locator('#loading')).toBeHidden();
+  await page.waitForFunction(() => (window.__mastema?.tick ?? 0) > 0);
+});
+
 test('walks and says the tick when it is not paused', async ({ page }) => {
   await page.goto('/?width=160&height=90');
   await page.waitForFunction(() => window.__mastema !== undefined);

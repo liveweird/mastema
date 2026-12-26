@@ -49,8 +49,8 @@ export type TickEvent = SimEvent & { readonly tick: number };
 
 export interface DebugHook extends PictureReports {
   /**
-   * Resolves when the GPU has finished the first frame, with the milliseconds since the page
-   * started to load.
+   * Resolves when the GPU has finished the first frame, or, not paused, as the fight begins. Gives
+   * the milliseconds since the page started to load.
    */
   readonly ready: Promise<number>;
   readonly backend: string;
@@ -108,6 +108,8 @@ export interface DebugParts {
   /** Brings the picture up to the last tick. */
   readonly draw: () => void;
   readonly renderFrame: () => Promise<void>;
+  /** Resolves once the fight can be seen: paused, with its first frame, or else as it begins. */
+  readonly begun: Promise<void>;
   readonly framesDrawn: () => number;
   /** Left out, the fight is silent. */
   readonly sounds?: () => readonly string[];
@@ -150,9 +152,8 @@ export function createDebugHook(parts: DebugParts): DebugHook {
       events.length = 0;
     },
   });
-  const firstFrame = parts.renderFrame();
   // The call made last, done or refused. The next one waits for it.
-  let last: Promise<unknown> = firstFrame;
+  let last: Promise<unknown> = parts.begun;
   const inTurn = (act: () => Promise<void> | void): Promise<void> => {
     const done = last.then(act);
     last = done.catch(() => undefined);
@@ -167,7 +168,7 @@ export function createDebugHook(parts: DebugParts): DebugHook {
     paused ? inTurn(act) : Promise.reject(new Error('Open the game with paused=1 to do this'));
 
   return {
-    ready: firstFrame.then(() => performance.now()),
+    ready: parts.begun.then(() => performance.now()),
     backend: parts.backend,
     frame: (tick) =>
       whilePaused(() => {

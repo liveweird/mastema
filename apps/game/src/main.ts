@@ -16,6 +16,6 @@ try {
   failure.hidden = false;
   throw error;
 } finally {
-  // The first frame is still to come, so the message is in no picture of the canvas.
+  // Paused, the first frame is still to come, so the message is in no picture of the canvas.
   loading.hidden = true;
 }

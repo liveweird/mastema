@@ -177,6 +177,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 
 ## Feel
 - What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.
+- A running fight stands still until its first two frames are done, for they build the shaders (`createStart`, `loop.ts`). Wait for `ready` of the hook, not for the hook alone.
 - Hit pause is held by the loop (`feel/hit-pause.ts`), never by the simulation, and `frame` and `run` ignore it.
 - Slowed time while the player places an attack is held by the loop as well (`feel/slow-aim.ts`). A skill that is placed (`isPlaced`, `render/markings/placing.ts`) is asked for when its key is let go, so a browser test presses and releases it.
 - A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
