@@ -168,7 +168,7 @@ Roaming has no place that it makes for, and backing away and circling have none 
 
 A [door](combat.md#doors) is there for a brain as it [believes](senses.md#doors) it to be. Its world has the walls and the doors that it takes to be shut, so it steers round one, is cornered against one, draws no arrow and dodges not through one. Its ways know of no door: a route leads through every doorway, for a brain can open every door.
 
-- **It opens the door that its way leads through** (`doors.ts`). Wherever it walks for a place, it looks 3 m ahead along the leg that it walks. A door there that it takes to be shut, met before any wall, and with the place beyond it, it opens: it looks at the handle, walks straight at it until its hand gets there, stands and asks, once, and waits the time of the work. There is no option and no weight for it.
+- **It opens the door that its way leads through** (`doors.ts`). Wherever it walks for a place, it looks 3 m ahead along the leg that it walks. A door there that it takes to be shut, met before any wall, it opens, unless the place that it walks to is on this side of it: it looks at the handle, walks straight at it until its hand gets there, stands and asks, once, and waits the time of the work. There is no option and no weight for it.
 - **Who does.** One who comes to his foe, looks into a noise, answers a call, searches, goes to an arrow or a light, or goes back to his post. One who flees or roams does not: to him the door is a wall.
 - **Several** who come each lay a hand on it, if it is in reach. The first that is done opens it, and the others walk on.
 - **No brain shuts one.** The rules see to it: the hand of a character that a brain commands finds no work at an open door.

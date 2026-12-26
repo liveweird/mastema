@@ -133,9 +133,10 @@ export interface DoorQuery {
   /**
    * The door that it believes shut and that a level, straight move from `from` to `to` meets, with no
    * wall met before it: its place among the doorways, or -1. A move to a place on this side of a door
-   * leads through none.
+   * leads through none, unless it goes `onward` from there: a way is made with every door open, so it
+   * can bend where a shut one leaves the body no room.
    */
-  before(body: Body, from: Point, to: Point): number;
+  before(body: Body, from: Point, to: Point, onward: boolean): number;
   /** Writes where a hand works that door for one at `from` with its eyes `eye` above its feet. */
   handle(door: number, from: Point, eye: number, out: { x: number; y: number; z: number }): void;
 }

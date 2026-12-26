@@ -136,7 +136,7 @@ export function createDoorQuery(
   const door: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
   const wall: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
   return {
-    before: (body, from, to) => {
+    before: (body, from, to, onward) => {
       let first = -1;
       let fraction = Infinity;
       const count = near.find(from, to, body.radius);
@@ -149,7 +149,7 @@ export function createDoorQuery(
         fraction = door.fraction;
       }
       const doorway = doorways[first];
-      if (!doorway || isShortOf(doorway, from, to)) return -1;
+      if (!doorway || (!onward && isShortOf(doorway, from, to))) return -1;
       // The wall on a tie, as in the world with doors.
       return walls.sweep(body, from, to, wall) && wall.fraction <= fraction ? -1 : first;
     },
