@@ -84,6 +84,13 @@ export function createAwareness(): RunningAwareness {
   };
 }
 
+/**
+ * Whether a record is as `createAwareness` made it: nothing was ever noticed, or all of it is
+ * forgotten, and no body was seen. Such a record has no stage to move on.
+ */
+export const isBlank = ({ stage, sense, fell }: Awareness): boolean =>
+  sense === 'none' && stage === 'unaware' && fell === 0;
+
 /** Writes all of `from` into `into`, which stays its own object. */
 export function copyAwareness(from: Awareness, into: RunningAwareness): void {
   into.stage = from.stage;

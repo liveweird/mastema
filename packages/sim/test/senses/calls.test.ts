@@ -68,6 +68,18 @@ describe.each(ORDERS)('listed %i, %i, %i: a call', (...listed) => {
     expect(known(sim, idOf(HEARER), idOf(FOE))).toMatchObject({ stage: 'unaware', sense: 'none' });
   });
 
+  // The foe is far beyond what any sense reaches: only the call tells of it.
+  it.each([
+    [REACH - 0.001, 'sign'],
+    [REACH + 0.001, 'none'],
+  ])('is heard %f m off and no further: %s', (off, sense) => {
+    const { sim, idOf } = gather(band(off), listed);
+
+    run(sim, 12, use(idOf(CALLER), SHOUT));
+
+    expect(known(sim, idOf(HEARER), idOf(FOE))).toMatchObject({ sense });
+  });
+
   it('says nothing to a foe but where the caller is', () => {
     const { sim, idOf } = gather(
       [

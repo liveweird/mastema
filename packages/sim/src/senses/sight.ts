@@ -23,6 +23,10 @@ export function sightRange({ lit, dark }: Character['sight'], level: number): nu
   return dark + (lit - dark) * level;
 }
 
+/** The farthest that a body or a thing is seen at all, in any light and on any side. */
+export const farthestSight = ({ around, lit, dark }: Character['sight']): number =>
+  Math.max(around, lit, dark);
+
 /** Whether the way `x`, `z` on the floor is inside the cone of one who faces `facing`. */
 function inCone({ facing, stats }: SimCharacter, x: number, z: number): boolean {
   const least = cosDegrees(stats.sight.cone / 2) - ROUNDING;
@@ -66,7 +70,7 @@ export function seesAt(
   const y = place.y - observer.position.y;
   const z = place.z - observer.position.z;
   const far = Math.sqrt(x * x + y * y + z * z);
-  if (far > Math.max(sight.around, sight.lit, sight.dark)) return false;
+  if (far > farthestSight(sight)) return false;
   if (far > sight.around && !inCone(observer, x, z)) return false;
 
   eyes.x = observer.position.x;

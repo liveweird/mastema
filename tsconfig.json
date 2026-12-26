@@ -5,6 +5,7 @@
   },
   "include": [
     "vitest.config.ts",
+    "vitest.cost.config.ts",
     "vitest.difficulty.config.ts",
     "playwright.config.ts",
     "playwright.gallery.config.ts",
