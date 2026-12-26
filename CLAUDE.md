@@ -83,7 +83,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Nobody commands a group: a brain works out its part from the allies that its own senses show it (`brain/roles.ts`). A sign (`senses/calls.ts`) gives the place of the sign, never that of the foe.
 - A brain asks of its floor through `brain/floor.ts`: an edge is a wall to it. No brain throws itself over one: a new move that carries over rims asks `carriesOff` (`brain/throw.ts`) first. It goes by `stride.ts`, as the movement does: never write a second walk for a dodge or a leap.
 - Whether a blow reaches from floor to floor is `withinBlowHeight` (`combat/areas.ts`), and a brain asks `isLevel` or `levelBetween`. A new count of others must ask it too.
-- Whom one came with is those of its side that began in its area (`company`). Only them it calls, and only with them it knows fear. A room without areas is one company.
+- Whom one came with is those of its side that began in its area (`company`). It calls only for them, though whoever of its side hears the call comes, and it knows fear only if it came with someone. Turns and parts go by whom it senses. A room without areas is one company.
 - Only `packages/sim/src/brain/index.ts` sees the simulation. The other files there get a `View`. A new way of reading the simulation in it needs a line in `DOOR_READS` in `tests/architecture.test.ts`.
 - `sim.views` is rewritten every tick and is not hashed. What a brain must remember goes in its `Mind`. Every option gives a reason with its score (`docs/design/ai.md`).
 - The bot, `content/personalities/average-player.json`, is frozen and a test pins its hash. Tune the goblin to it, never it to the goblin. A change of the brain changes both, so measure again.

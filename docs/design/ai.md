@@ -34,7 +34,7 @@ The stage too is one reaction old.
 
 A brain knows everyone it has noticed, friend and foe: of an ally it neither sees nor hears it knows nothing. The order of the list decides nothing: ties go by where two stand.
 
-**Company.** It came with those of its side that began in the same [area](../glossary.md) of the room, and in a room without areas with everyone of its side. That is settled at the start, and wherever they go then it stays. Only them it calls, and only one that came with others knows fear. Everything else goes by whom it senses: one who joins a fight takes its turn and its part like any ally, and one who is afraid does not feel alone beside it.
+**Company.** It came with those of its side that began in the same [area](../glossary.md) of the room, and in a room without areas with everyone of its side. That is settled at the start, and wherever they go then it stays. It calls only for them, though whoever of its side hears the call [comes](senses.md#signs), and only one that came with others knows fear. Everything else goes by whom it senses: one who joins a fight takes its turn and its part like any ally, and one who is afraid does not feel alone beside it.
 
 - **Whom it fights.** One enemy. The highest stage first, then one whom it sees staggered or recovering within its reach, then the freshest contact, then the nearest. It keeps to its choice for a while (`keeps.foe` in `content/groups/rules.json`), as long as it sees or hears him. One whom it no longer sees or hears is not held to. Its senses do not say that one has fallen: he is only noticed no more, so it can rank him, alerted still, above a living one whom it only hears, for some 100 ticks.
 - **What it answers.** The blow that would land first, from any enemy, whomever it fights. It keeps what each is seen to do, so it knows each blow from its start. Its guard turns to that blow. It does not strike while another's blow is coming.
@@ -79,7 +79,7 @@ It scores fifteen options. The score is what speaks for the option times its wei
 | `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
 | `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
 | `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
-| `call` | Calls its allies. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
+| `call` | Calls its company. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
 | `snuff` | Goes to a light and puts it out. | It holds back and knows of one that helps the enemy. |
 | `flee` | Runs away. | Its fear has passed its courage, and there is a way out. |
 

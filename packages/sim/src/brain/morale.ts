@@ -45,7 +45,7 @@ export function fearOf(view: View): number {
   for (const { hostile, known } of others) {
     if (hostile) continue;
     if (known.fell > 0 && tick - known.fell < fear.fallenWithin) fallen += 1;
-    // Nobody sees or hears one that is dead, so he is no company.
+    // Nobody sees or hears one that is dead, so he is no ally near.
     if (!known.seen && !known.heard) continue;
     const x = known.place.x - own.position.x;
     const z = known.place.z - own.position.z;

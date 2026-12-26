@@ -88,7 +88,7 @@ export interface Kind {
   readonly guardHalf: number;
   readonly moves: readonly Move[];
   readonly cares: readonly Care[];
-  /** The skill that calls its allies, or `null`. */
+  /** The skill that calls its company, or `null`. */
   readonly call: Care | null;
 }
 
