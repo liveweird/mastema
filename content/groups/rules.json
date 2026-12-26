@@ -15,7 +15,7 @@
     "fallen": 0.25,
     "fallenWithin": 10,
     "wound": 0.1,
-    "ally": 0.15
+    "ally": 0
   },
   "flight": {
     "seconds": 4,

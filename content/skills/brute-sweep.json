@@ -3,7 +3,7 @@
   "name": "Sweep",
   "aim": {
     "kind": "cone",
-    "reach": 2.8,
+    "reach": 2.5,
     "arc": 140
   },
   "timing": "instant",

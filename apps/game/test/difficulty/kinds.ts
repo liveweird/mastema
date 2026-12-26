@@ -44,14 +44,14 @@ export const TWO_GOBLINS: Kind = {
   name: 'two-goblins',
   parts: [fought('two-skirmishers', 1, 1000), fought('skirmisher-and-archer', 1001, 2000)],
   band: { from: 40, to: 50 },
-  gated: false,
+  gated: true,
 };
 
 export const THREE_GOBLINS: Kind = {
   name: 'three-goblins',
   parts: [fought('three-skirmishers', 1, 1000), fought('two-skirmishers-and-archer', 1001, 2000)],
   band: { from: 5, to: 15 },
-  gated: false,
+  gated: true,
 };
 
 // Each orc is fought alone, in the plain room of the duel.
@@ -60,14 +60,14 @@ export const ORC_WARRIOR: Kind = {
   name: 'orc-warrior',
   parts: [fought('orc-warrior', 1, 2000)],
   band: { from: 55, to: 65 },
-  gated: false,
+  gated: true,
 };
 
 export const ORC_BRUTE: Kind = {
   name: 'orc-brute',
   parts: [fought('orc-brute', 1, 2000)],
   band: { from: 55, to: 65 },
-  gated: false,
+  gated: true,
 };
 
 /** The skills that a duel gives the Warrior little cause for. The group kinds must show them. */
