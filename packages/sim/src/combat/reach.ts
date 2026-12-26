@@ -13,12 +13,23 @@ interface OnFloor {
   readonly z: number;
 }
 
-/** Whether a thing is near enough to one who stands there, whichever way that one faces. */
+/** A place with its height: the feet of one who reaches, or a thing. */
+interface Place extends OnFloor {
+  readonly y: number;
+}
+
+/**
+ * Whether a thing is near enough to one who stands there, whichever way that one faces: no further
+ * from its middle, seen from above, than the reach, and at a height between what the hand gets down
+ * to and up to from its feet.
+ */
 export const isNearHand = (
-  position: OnFloor,
-  thing: OnFloor,
-  { reach }: CombatRules['hand'],
+  position: Place,
+  thing: Place,
+  { reach, above, below }: CombatRules['hand'],
 ): boolean => {
+  const up = thing.y - position.y;
+  if (up > above + ROUNDING || up < -below - ROUNDING) return false;
   const x = thing.x - position.x;
   const z = thing.z - position.z;
   return Math.sqrt(x * x + z * z) <= reach + ROUNDING;
@@ -26,9 +37,9 @@ export const isNearHand = (
 
 /** Whether a thing is near enough to one who stands and faces so, and ahead or at the feet. */
 export function inHand(
-  position: OnFloor,
+  position: Place,
   facing: OnFloor,
-  thing: OnFloor,
+  thing: Place,
   hand: CombatRules['hand'],
 ): boolean {
   if (!isNearHand(position, thing, hand)) return false;

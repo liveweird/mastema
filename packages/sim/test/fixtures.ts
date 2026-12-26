@@ -82,8 +82,9 @@ export const RULES: SimRules = {
     runAngle: 45,
     targetRadius: 3,
     staggered: { damage: 1 },
-    hand: { reach: 1.5, arc: 120, pickUp: 0.6 },
+    hand: { reach: 1.5, arc: 120, above: 2.5, below: 0.5, pickUp: 0.6 },
     fall: { gravity: 20, safe: 1, damagePerMetre: 15, stagger: 0.4, noise: 14 },
+    blowHeight: 1.2,
     torch: {
       lies: 0.3,
       letGoStagger: 0.5,

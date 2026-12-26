@@ -51,8 +51,8 @@ The picture draws a cone as a spot light of the engine, which has the same curve
 A light of a room may be carried by one of its spawns. Its place then counts for nothing: each tick, after movement and the hits and before the senses, it moves to its carrier's feet plus the character's `carry`, turned by the way it faces: so far forward, so far to the left, so high up.
 
 - On the floor the offset is shorter than the radius of the body, so the light is never inside a wall.
-- **It falls** when its carrier lets go of it, dies, or staggers for 0.5 s or more. It drops straight down to 0.3 m above the floor and burns on. Letting go takes no time, whatever the carrier is doing.
-- **It is thrown** at the point aimed at, 10 m at most, in 0.7 s. A ray from the hand finds the first solid thing on the way. In front of that it falls straight down, on the floor or on what stands there. So it never passes a wall. Where it lands it is heard for 8 m, and whoever hears it and does not notice the thrower takes him to be there.
+- **It falls** when its carrier lets go of it, dies, or staggers for 0.5 s or more. It drops straight down to 0.3 m above whatever lies under its own place, not under its carrier's feet, and burns on: held over the rim of a pit, it lies at the bottom. Letting go takes no time, whatever the carrier is doing.
+- **It is thrown** at the point aimed at, level with its thrower's feet, 10 m at most, in 0.7 s. A ray from the hand finds the first solid thing on the way. In front of that, or at the end of its way, it falls straight down on whatever is there: a floor, a tomb, a tread, the floor of a pit, and with nothing there the lowest top of the room (`rest.ts`). So it never passes a wall. Where it lands it is heard for 8 m, and whoever hears it and does not notice the thrower takes him to be there.
 - **It is picked up** by its own side, in 0.6 s. The other side can only stamp it out.
 - **It fills the hand that the shield needs.** With a torch in the hand, lit or not, there is no guard, no parry and no skill with `needsShield`: they are refused with `hands`. A brain with a shield lets its torch fall once it fights.
 - A light remembers who carried it last, so that a torch on the floor still belongs to a side.
@@ -68,7 +68,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 ## Fire that burns
 
-A light source with `burns` scorches whoever stands within that radius while it is lit. Only the pyre has it. The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
+A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Only the pyre has it. The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
 
 ## Flicker
 

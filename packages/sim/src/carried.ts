@@ -1,6 +1,7 @@
 // Lights that a character carries, lets fall, throws and picks up. A light's place changes in this
 // file alone. docs/design/light.md says the same in words.
 import { ofCharacter, placeOf, type RunningCharacter } from './characters';
+import { restOf } from './rest';
 import type { RunningLight, RunningSim, SimRules } from './sim';
 import { secondsToTicks } from './time';
 import type { Point } from './world-query';
@@ -36,14 +37,15 @@ function leaves(sim: RunningSim, { id }: RunningCharacter, light: RunningLight):
 }
 
 /**
- * Lets what it carries fall straight down, where it burns on. Returns false when its hand is empty.
- * On the floor the light is nearer to its middle than its radius, so it never falls into a wall.
+ * Lets what it carries fall straight down, onto what is under its own place, where it burns on. So
+ * one held over a pit lies at the bottom of it. Returns false when its hand is empty. The light is
+ * nearer to the middle of its carrier than his radius, so it is never in a wall.
  */
 export function letFall(sim: RunningSim, character: RunningCharacter, rules: SimRules): boolean {
   const light = torchOf(sim, character.id);
   if (!light) return false;
   hold(light, character);
-  light.position.y = character.position.y + rules.combat.torch.lies;
+  light.position.y = restOf(sim, light.position) + rules.combat.torch.lies;
   leaves(sim, character, light);
   return true;
 }
@@ -63,9 +65,9 @@ const between = (a: Point, b: Point, share: number): Point => ({
 });
 
 /**
- * Throws what it carries at the point it aims at, or straight ahead as far as it can. The first solid
- * thing on the way stops it, and it falls from there to whatever is under it. Returns false when its
- * hand is empty.
+ * Throws what it carries at the point it aims at, level with its feet, or straight ahead as far as it
+ * can. The first solid thing on the way stops it. From there, or from the end of its way, it falls to
+ * whatever is under it. Returns false when its hand is empty.
  */
 export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: SimRules): boolean {
   const light = torchOf(sim, character.id);
@@ -81,17 +83,11 @@ export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: 
   const goal = { x: from.x + x * share, y: position.y + lies, z: from.z + z * share };
 
   const met = sim.world.ray(from, goal);
-  let stop: Point = goal;
-  let to: Point = goal;
-  if (met !== Infinity) {
-    const length = lengthOf(from, goal);
-    stop = between(from, goal, Math.max(0, met - CLEAR / length));
-    const under = sim.world.ray(stop, { x: stop.x, y: 0, z: stop.z });
-    const ground = under === Infinity ? 0 : stop.y * (1 - under);
-    const lying = { x: stop.x, y: ground + lies, z: stop.z };
-    // On something high it may have come down lower than it lies. It gets up only where there is room.
-    to = lying.y > stop.y && sim.world.ray(stop, lying) !== Infinity ? stop : lying;
-  }
+  const stop =
+    met === Infinity ? goal : between(from, goal, Math.max(0, met - CLEAR / lengthOf(from, goal)));
+  const lying = { x: stop.x, y: restOf(sim, stop) + lies, z: stop.z };
+  // On something high it may have come down lower than it lies. It gets up only where there is room.
+  const to = lying.y > stop.y && sim.world.ray(stop, lying) !== Infinity ? stop : lying;
   light.thrown = { from, stop, to, since: sim.tick };
   leaves(sim, character, light);
   return true;

@@ -40,6 +40,19 @@ export function block(minX: number, maxX: number, minZ: number, maxZ: number, to
   };
 }
 
+/** A floor at 0 with a platform of this height that ends at x = 0. */
+export const platform = (height: number): Box[] => [
+  slab(-30, 30, -10, 10, 0),
+  block(-10, 0, -10, 10, height),
+];
+
+/** A floor at 0 with a pit of 2 m between x = 0 and `width`. */
+export const pit = (width: number): Box[] => [
+  slab(-10, width + 10, -10, 10, -2),
+  { centre: { x: -5, y: -1, z: 0 }, size: { x: 10, y: 2, z: 20 } },
+  { centre: { x: width + 5, y: -1, z: 0 }, size: { x: 10, y: 2, z: 20 } },
+];
+
 const PILLARS = [
   block(0.4, 1.6, -1.6, -0.4),
   // 0.75 m from the near wall: the goblin fits through and the Warrior does not.

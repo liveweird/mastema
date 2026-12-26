@@ -8,7 +8,7 @@ import type { SimCharacter } from '../characters';
 /** A part of a circle, or a whole one, on the floor. Plain data. */
 export interface Area {
   kind: 'cone' | 'circle';
-  /** The point of a cone, or the centre of a circle. `y` is the floor. */
+  /** The point of a cone, or the centre of a circle. `y` is the height of the striker's feet. */
   x: number;
   y: number;
   z: number;
@@ -61,6 +61,17 @@ export function areaOf(character: SimCharacter, skill: Skill, out: Area = emptyA
   out.z += far > aim.range ? towards.z * aim.range : z;
   return out;
 }
+
+/** A height of exactly the blow height is within it, whatever the rounding. */
+const ROUNDING = 1e-9;
+
+/**
+ * Whether one whose feet are at `feet` is at a height where the area lands: no more than
+ * `blowHeight` above or below it (decision 19 of docs/milestones/m4.md). `overlaps` says whether it
+ * lands there on the floor.
+ */
+export const atBlowHeight = ({ y }: Area, feet: number, blowHeight: number): boolean =>
+  Math.abs(feet - y) <= blowHeight + ROUNDING;
 
 /** Whether a body, a circle about `x`, `z`, reaches into the area. To touch it is enough. */
 export function overlaps(area: Area, x: number, z: number, radius: number): boolean {

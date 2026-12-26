@@ -7,6 +7,7 @@ import { cosDegrees, sinDegrees } from '../angles';
 import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
 import { invulnerable } from '../combat/dodge';
+import { restOf } from '../rest';
 import { hasNoticed } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { TICKS_PER_SECOND } from '../time';
@@ -193,13 +194,9 @@ function land(sim: RunningSim, arrow: Arrow, state: 'stuck' | 'lying', survives:
   arrow.skill = '';
 }
 
-/** Lets an arrow down to whatever is under it: the floor, or the top of a box. */
+/** Lets an arrow down to whatever is under it: the top of a box, or the bottom of the room. */
 function fall(sim: RunningSim, { position }: Arrow): void {
-  to.x = position.x;
-  to.y = 0;
-  to.z = position.z;
-  const share = sim.world.ray(position, to);
-  position.y = (share === Infinity ? 0 : position.y * (1 - share)) + CLEAR;
+  position.y = restOf(sim, position) + CLEAR;
 }
 
 // Scratch, made once so that a tick without arrows allocates nothing.
@@ -216,8 +213,9 @@ function fly(sim: RunningSim, rules: SimRules, arrow: Arrow): void {
   to.y = position.y + way.y * length;
   to.z = position.z + way.z * length;
 
-  // The floor stops it as stone does.
-  const floor = to.y < 0 ? position.y / (position.y - to.y) : Infinity;
+  // The bottom of the room stops it as stone does.
+  const { bottom } = sim;
+  const floor = to.y < bottom ? (position.y - bottom) / (position.y - to.y) : Infinity;
   const stone = Math.min(floor, sim.world.ray(position, to));
   let struck: RunningCharacter | null = null;
   let nearest = Infinity;

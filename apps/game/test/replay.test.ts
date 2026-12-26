@@ -150,7 +150,7 @@ it('refuses a file of another version before it builds a world from it', async (
   // It has no setup, so to build one would throw something else.
   const other = { format: RECORDING_FORMAT, rulesVersion: RULES_VERSION + 1 } as Recording;
 
-  await expect(replayFile(other)).rejects.toThrow(/version 14 of the rules/);
+  await expect(replayFile(other)).rejects.toThrow(/version 16 of the rules/);
 });
 
 describe('recording the fights again', () => {

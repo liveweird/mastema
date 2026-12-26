@@ -90,7 +90,7 @@ It can start when the character is free, when it guards, and in an uncommitted w
 A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit that is 1 cm or more wider than its swept body, which is its width and 1 cm on each side. A narrower one is often crossed, for the way is looked at every 1 cm. Where there is nothing lower to come down on, a dodge stops at the edge as a walk does.
 
 - **Straight down.** It is `gravity × t² / 2` below where it began, at 20 m/s², and the tick on which it lands is known from the start: 3 m take 33 ticks. The dodge or the blow that carried it is over, and with a dodge its ticks without harm. What was paid stays paid.
-- **In the air** it cannot turn, walk, guard, use a skill, dodge or work with its hand. A wish to do so waits as [any does](#asking-too-early). A torch stays in the hand, and one to be let go is let go after the landing. It can be hit. A hit on it counts as one on a staggered character, so it is critical, but it does not stagger. Blows know nothing of height until slice 9 of [M4](../milestones/m4.md).
+- **In the air** it cannot turn, walk, guard, use a skill, dodge or work with its hand. A wish to do so waits as [any does](#asking-too-early). A torch stays in the hand, and one to be let go is let go after the landing. It can be hit, by one whose [blow reaches](#height) as high as it is just then. A hit on it counts as one on a staggered character, so it is critical, but it does not stagger.
 - **Landing** is on the highest thing under the disc, or with nothing there on the lowest top of the room (`sim.bottom`). A fall of more than 1 m takes 15 health for each metre beyond, through `damage()`, by nobody: no guard, side or resistance has a say. Once the fight is over it takes none, as harm over time takes none. It staggers for 24 ticks, whatever the poise, and is heard 14 m. A shallower one takes nothing, does not stagger and is as loud as a dodge.
 - **Death.** A fall can take the last health: `died` by nobody, and no stagger. One who dies in the air falls on, and lets go of its torch where it lands. A body that comes down is heard, also by those who did not see it, though the dead are otherwise not noticed.
 
@@ -135,7 +135,7 @@ The target of a target skill is the enemy the attacker sees or hears now that is
 
 ## Hits
 
-On each active tick the skill hits every enemy whose body reaches into the area, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most, and a channelled one once each time that it works.
+On each active tick the skill hits every enemy whose body reaches into the area, that is [at the height](#height) of the blow, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most, and a channelled one once each time that it works.
 
 The line runs from the middle of one body to the middle of the other. So a parapet 1 m high stops a blow, and a kerb does not.
 
@@ -149,13 +149,17 @@ Whoever is hit and lives is alerted at once and knows where the blow came from (
 
 The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss.
 
+### Height
+
+The area is flat and lies at the height of the attacker's feet. A blow lands only on one whose feet are no more than 1.2 m above or below it (`blowHeight` in `content/combat/rules.json`): on one a tread up, on a ledge of 75 cm, but not from a gallery down onto the floor nor into a pit of 2 m. It is the same both ways. A circle that has been laid stays at the height at which it was laid. A target skill may still pick one who is higher or lower, and then does not reach him. Arrows are not blows: they fly and hit where they are.
+
 ## Arrows
 
 The code is in `packages/sim/src/projectiles`. **All arrows of a run are there from the start**, each in a quiver, in flight, stuck in stone, lying or broken. None is made and none is lost, and the hash covers them.
 
 - **The shot.** A skill with an `ammunition` looses one arrow on the tick on which its windup ends. The archer turns with its aim until commitment and no more after it. So whoever moves aside gets away: the archer does not lead a target. A draw that is dropped or broken off costs no arrow. With an empty quiver the skill is refused.
-- **The flight.** Straight, from the archer's eyes, along its facing and off by up to the bow's scatter. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down to the floor.
-- **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
+- **The flight.** Straight, from the archer's eyes, along its facing and off by up to the bow's scatter. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down on whatever lies under it, over a pit on the floor of the pit, and with nothing there on the lowest top of the room (`sim.bottom`).
+- **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. At the lowest top of the room it lies; into anything higher, a floor as much as a tomb or a wall, it sticks. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
 - **The hit** is dealt with the blows of the tick and is one of them, with the numbers of the arrow and not of the skill. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes and not where it was loosed.
 - **After it.** Half of those that hit a body can be used again, and a quarter of those that hit stone. The generator for rules decides. One that struck a body lies at its feet.
 - **Picking up** is work of [the free hand](#the-free-hand). Whoever takes an arrow has it in his quiver, but only one with a bow has a use for it.
@@ -165,7 +169,7 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor or a [light](light.md#lighting-and-putting-out). It must be within 1.5 m, in the 120 degrees ahead or at one's feet, with nothing solid between. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor or a [light](light.md#lighting-and-putting-out). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet, with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light is also dropped by a new wish to walk or to guard, as a channel is.
@@ -216,7 +220,7 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 
 The picture follows these rules and adds none (`apps/game/src/render`, `apps/game/src/hud`). Of an enemy he is shown only what his character [notices](senses.md#what-the-player-is-shown): its body, marking, bar and sparks come and go together.
 
-**Markings.** While an attack can still hit, its area lies on the floor, the very shape that the hit test reads. It fills from the attacker, or from the middle of a circle, as the windup runs, flashes while it can hit, and is gone in the recovery.
+**Markings.** While an attack can still hit, its area lies level at the height of its owner's feet, the very shape that the hit test reads. So at an edge it reaches out over the drop and on a stair it cuts into the treads, and it does not show how far up and down the blow goes ([height](#height)). It fills from the attacker, or from the middle of a circle, as the windup runs, flashes while it can hit, and is gone in the recovery.
 
 - The player's own is clear anywhere: bone while it can be taken back, then hot iron with teeth once committed.
 - An enemy's is dried blood, and as strong as the light level half way along its cone, or in the middle of its circle. In the dark there is nothing, nor for an enemy he does not see. It does not change at commitment.

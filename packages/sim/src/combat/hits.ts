@@ -19,7 +19,7 @@ import { senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
-import { areaOf, emptyArea, overlaps } from './areas';
+import { areaOf, atBlowHeight, emptyArea, overlaps } from './areas';
 import { works } from './channel';
 import { damage } from './damage';
 import { invulnerable } from './dodge';
@@ -130,6 +130,7 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
       (!skill.reckless && target.stats.side === attacker.stats.side) ||
       (!skill.channel && fighter.struck.includes(target.id)) ||
       !overlaps(area, target.position.x, target.position.z, target.stats.radius) ||
+      !atBlowHeight(area, target.position.y, rules.combat.blowHeight) ||
       // What passes through a dodge has not struck: this use may still hit when that time is over.
       invulnerable(ofCharacter(sim.combat, target.id), sim.tick) ||
       !inSight(sim, attacker, target)

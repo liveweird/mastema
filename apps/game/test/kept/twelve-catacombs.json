@@ -1,6 +1,6 @@
 {
-  "rulesVersion": 13,
-  "setup": "dce1a9fe87cf0b0d7f5f1108a11b1b00524d39d1fb218153174b0c37acf4ffd0",
+  "rulesVersion": 15,
+  "setup": "9b135af60b975014d6941c96935e3aa77bda72b305fb0c3200ddf496bc3a832e",
   "checkpoints": [
     {
       "tick": 60,

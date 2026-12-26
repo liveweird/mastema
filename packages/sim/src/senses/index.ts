@@ -2,6 +2,7 @@
 // by sight, by hearing or by a hit, puts anything about another into what an observer keeps.
 import { ofCharacter, type SimCharacter } from '../characters';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
+import { moreThanStep } from '../sweep';
 import { secondsToTicks } from '../time';
 import type { Point } from '../world-query';
 import {
@@ -88,11 +89,12 @@ export function createSenses(
   });
 }
 
-/** Whether the observer stands on its post: the post lies under its body. */
+/** Whether the observer stands on its post: the post lies under its body, within a step of its feet. */
 function atPost({ position, stats }: SimCharacter, post: Point): boolean {
   const x = position.x - post.x;
   const z = position.z - post.z;
-  return Math.sqrt(x * x + z * z) <= stats.radius;
+  const level = !moreThanStep(position.y, post.y) && !moreThanStep(post.y, position.y);
+  return level && Math.sqrt(x * x + z * z) <= stats.radius;
 }
 
 function tell(sim: RunningSim, observer: number, other: number, known: Awareness): void {

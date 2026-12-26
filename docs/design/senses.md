@@ -62,7 +62,7 @@ A character who is only heard gives its place and nothing more. The dead notice 
 | Suspicious, alerted | Searching | 90 ticks without contact, counted from the end of a call that it goes by. |
 | Searching | Gave up | 8 s of searching. |
 | Searching, gave up | Suspicious | It sees or hears the other again, or has a sign of it. It counts its ticks of seeing anew. |
-| Gave up | Unaware | It is back at its post, the place where it started. It forgets. |
+| Gave up | Unaware | It is back at its post, the place where it started, within a [step](../glossary.md) of its height. It forgets. |
 | Any | Alerted | A hit from the other. |
 
 A stage says how one character stands towards one other. What it then does (turn, go and look, fight, walk back) is the business of its brain.

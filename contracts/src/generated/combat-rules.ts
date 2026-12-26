@@ -123,10 +123,22 @@ export interface CombatRules {
      */
     arc: number;
     /**
+     * How far above its feet it reaches, in metres.
+     */
+    above: number;
+    /**
+     * How far below its feet it reaches, in metres.
+     */
+    below: number;
+    /**
      * How long it takes to pick a thing up from the floor, in seconds.
      */
     pickUp: number;
   };
+  /**
+   * A blow lands only on one whose feet are no more than this above or below those of its striker, in metres. It says nothing of arrows.
+   */
+  blowHeight: number;
   /**
    * A fall: a body with nothing within a step under it goes straight down.
    */

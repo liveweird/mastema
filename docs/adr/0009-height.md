@@ -2,7 +2,7 @@
 
 Date: 2026-12-26. Status: **accepted** ([M4](../milestones/m4.md), decisions 7 to 18). The user chose the defaults of its decisions F to K the same day. Walking that stops at an edge and a dodge that carries over it (decision C) are **on trial** in `?room=heights`.
 
-Built so far: the ground question, bodies that follow the floor, edges and falls (decisions 1 to 11 below, `?room=heights`). Every pit of `heights` has a way out (12). Blows, hands, arrows, paths and brains come with slices 9 to 11.
+Built so far: the ground question, bodies that follow the floor, edges and falls (decisions 1 to 11 below, `?room=heights`). Every pit of `heights` has a way out (12). Blows, hands, torches, arrows, fires and posts go by height too (decisions 19 to 25 of [M4](../milestones/m4.md), written down in [combat](../design/combat.md#height), [light](../design/light.md) and [senses](../design/senses.md)). Paths and brains come with slices 10 and 11.
 
 ## Context
 
