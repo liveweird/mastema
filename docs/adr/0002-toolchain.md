@@ -10,7 +10,7 @@ Nothing may be installed on the developer's machine. The Mac and CI should run t
 
 - **One image for every tool:** `mcr.microsoft.com/playwright:v1.66.1-noble`, pinned by digest. It brings Node, Chromium and SwiftShader. Its tag and `@playwright/test` change together.
 - **One compose service, `dev`,** with `network_mode: bridge`, the repository at `/workspace` and `node_modules` in a named volume. The entrypoint runs `npm ci` when the manifests or the installed packages change.
-- **`make check` is one container** that runs every check in parallel with `run-p`. CI runs the same checks on `ubuntu-24.04-arm`, the architecture of the Mac's containers. Since 2026-12-24 it shares them out over four machines, for the browser tests alone had come to take 12 minutes.
+- **`make check` is one container** that runs every check in parallel with `run-p`. Only `check:cost` comes after them, alone, since 2026-12-26: it times the game, and the thousand dungeons beside it kept every core busy. CI runs the same checks on `ubuntu-24.04-arm`, the architecture of the Mac's containers. Since 2026-12-24 it shares them out over four machines, for the browser tests alone had come to take 12 minutes.
 - **TypeScript 7.1.2 compiles** (installed as `@typescript/native`, which owns `tsc`). **TypeScript 6 parses for ESLint** (installed under the name `typescript`). typescript-eslint supports this layout.
 - **npm workspaces.** Packages export TypeScript source, so nothing is built between them.
 
