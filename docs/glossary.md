@@ -116,6 +116,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Fire** | A lit light that burns whoever stands in it. Only the pyre is one. |
 | **Work of the hand** | What `interact` does: to pick up, to light or to put out. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
+| **Stirred light** | A light that is not as it was when the run began: lit, put out, carried or thrown since. Only such a light can be unexpected. |
 | **To read late** | Of a brain: to learn later than its reaction what it sees in poor light. |
 | **At rest** | Of an arrow: stuck in stone or lying on the floor, so that it can be picked up. |
 | **Line of a draw** | The marking of an archer: a faint line on the floor along its aim while it draws. |

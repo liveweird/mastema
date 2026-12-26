@@ -17,6 +17,7 @@
     "check:types": "tsc --version | grep -q 'Version 7\\.' && tsc -p tsconfig.json && tsc -p e2e/tsconfig.json && npm run typecheck --workspaces",
     "check:contracts": "node contracts/scripts/generate.mjs --check",
     "check:test": "vitest run --coverage",
+    "check:cost": "vitest run --config vitest.cost.config.ts",
     "check:e2e": "npm run build && playwright test",
     "gallery": "npm run build && playwright test --config playwright.gallery.config.ts",
     "dev": "npm run dev --workspace @mastema/game",

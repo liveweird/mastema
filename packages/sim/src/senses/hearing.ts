@@ -14,10 +14,14 @@ export function soundDistance(_world: IWorldQuery, from: Point, to: Point): numb
   return Math.sqrt(x * x + y * y + z * z);
 }
 
+/** How far the loudest thing that `other` did this tick carries to `observer`, in metres. */
+export const soundCarries = (observer: SimCharacter, other: SimCharacter): number =>
+  other.noise * observer.stats.hearing;
+
 /** Whether `observer` hears what `other` did this tick. */
 export function hears(world: IWorldQuery, observer: SimCharacter, other: SimCharacter): boolean {
   return (
     other.noise > 0 &&
-    other.noise * observer.stats.hearing >= soundDistance(world, other.position, observer.position)
+    soundCarries(observer, other) >= soundDistance(world, other.position, observer.position)
   );
 }

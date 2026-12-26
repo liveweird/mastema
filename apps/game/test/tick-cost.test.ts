@@ -1,6 +1,7 @@
 // What a tick costs with a crowd in the catacomb, the largest room: it is printed, and it must stay
 // a small part of the 16,667 µs of a frame. And where a tick goes in the measuring dungeon, held
-// against the duel room, which is only printed.
+// against the duel room. Both are only printed here: `twelve-catacombs.cost.ts` holds the budget of
+// the dungeon, without coverage.
 import type { Room } from '@mastema/contracts';
 import {
   type IWorldQuery,

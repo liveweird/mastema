@@ -9,17 +9,19 @@ import {
   type Awareness,
   copyAwareness,
   createAwareness,
+  isBlank,
   remember,
   type RunningAwareness,
   type StageTimes,
 } from './awareness';
 import { readSigns } from './calls';
+import { isBeyond } from './far';
 import { hears, soundDistance } from './hearing';
-import { createNoted, type NotedLight, noteLights } from './lights';
-import { levelOn, sees, UNASKED, writeDoing } from './sight';
+import { createNoted, type NotedLight, noteLights, stirLights } from './lights';
+import { farthestSight, levelOn, sees, UNASKED, writeDoing } from './sight';
 
 export { seesArrow, seesPlace } from './places';
-export { seesSnuffable } from './lights';
+export { createStirred, seesSnuffable, type Stirred } from './lights';
 
 export {
   type Awareness,
@@ -111,12 +113,16 @@ function thudOf(
   return null;
 }
 
-/** What the observer sees and hears of one other on this tick, and where that leaves its stage. */
+/**
+ * What the observer sees and hears of one other on this tick, and where that leaves its stage.
+ * `landed` says whether a torch came down on this tick.
+ */
 function look(
   sim: RunningSim,
   observer: SimCharacter,
   other: SimCharacter,
   known: RunningAwareness,
+  landed: boolean,
 ): void {
   // The dead notice nothing, and nobody notices them.
   const living = !observer.dead && !other.dead;
@@ -132,7 +138,8 @@ function look(
     remember(known, other.position, sim.tick, hit ? 'hit' : known.seen ? 'sight' : 'hearing');
   }
   // What a torch that he threw makes heard is heard where it fell. That is how one is led astray.
-  const thud = living && !known.seen && !known.heard ? thudOf(sim, observer, other.id) : null;
+  const silent = landed && living && !known.seen && !known.heard;
+  const thud = silent ? thudOf(sim, observer, other.id) : null;
   if (thud) {
     known.heard = true;
     remember(known, thud.position, sim.tick, 'hearing');
@@ -174,6 +181,7 @@ export function stepSenses(sim: RunningSim): void {
   if (!rules) return;
   const stageTimes = writeTimes(rules);
   sim.levels.fill(UNASKED);
+  const landed = stirLights(sim);
   let id = 0;
   for (const senses of sim.senses) {
     const { post, now, ring, lights, late, read } = senses;
@@ -181,21 +189,35 @@ export function stepSenses(sim: RunningSim): void {
     const slot = ring[sim.tick % ring.length];
     const latest = latestOf(observer);
     if (!observer.dead) noteLights(sim, observer, lights);
+    const sightFar = farthestSight(observer.stats.sight);
     for (const other of characters) {
       const known = now[other.id];
       if (!known) continue;
       // What its brain has read on this tick, it does not read again as it was before.
       read[other.id] = readable(senses, other.id, sim.tick);
-      look(sim, observer, other, known);
+      // Of one far off of whom it holds nothing, a look would write what is there already. A torch
+      // that lands may be heard wherever its thrower is.
+      if (!landed && isBlank(known) && isBeyond(observer, other, sightFar)) {
+        late[other.id] = 0;
+        continue;
+      }
+      look(sim, observer, other, known, landed);
       const poor = known.seen && latest > 0;
       late[other.id] = poor ? lateBy(latest, levelOn(sim, other), rules.senses.readsFullFrom) : 0;
     }
     if (!observer.dead) readSigns(sim, observer, now, lights, rules, tell);
+    const home = atPost(observer, post);
     for (const other of characters) {
       const known = now[other.id];
       const kept = slot?.[other.id];
       if (!known || !kept) continue;
-      if (!observer.dead && advanceStage(known, sim.tick, atPost(observer, post), stageTimes)) {
+      // A blank record has no stage to move on, and once all that the ring holds of it is blank,
+      // there is nothing to copy either.
+      const pair = id * characters.length + other.id;
+      const blanks = isBlank(known) ? (sim.blanks[pair] ?? 0) : -1;
+      if (blanks >= ring.length) continue;
+      sim.blanks[pair] = blanks + 1;
+      if (!observer.dead && advanceStage(known, sim.tick, home, stageTimes)) {
         tell(sim, id, other.id, known);
       }
       copyAwareness(known, kept);

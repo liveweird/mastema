@@ -4,6 +4,7 @@ import { ofCharacter, type SimCharacter } from '../characters';
 import { putOutOf } from '../fires';
 import { isNearer } from '../projectiles/ammunition';
 import type { RunningLight, RunningSim, Sim } from '../sim';
+import type { Point } from '../world-query';
 
 /** What one observer keeps about one light. Plain data, for the hash walks it. */
 export interface NotedLight {
@@ -35,6 +36,52 @@ export const createNoted = (lights: Sim['lights']): NotedLight[] =>
 /** Whose doing a light is: of the one who lit it or carried it last, or `null`. */
 export const whoseLight = ({ litBy, lastCarrier }: RunningLight): number | null =>
   lastCarrier ?? litBy;
+
+/**
+ * The lights that are not as they were when the run began. Any other is news to nobody: every
+ * observer reckons with its burning where it does, or with its being dark, so none is noted or put
+ * out. It is written anew on every tick from the lights themselves, so the hash leaves it out.
+ */
+export interface Stirred {
+  /** How each light was at the start, by its place. */
+  readonly start: readonly { readonly lit: boolean; readonly position: Point }[];
+  /** The places of those that are not so now, the first `count` of them, in the order of the list. */
+  readonly places: Int32Array;
+  count: number;
+}
+
+export const createStirred = (lights: Sim['lights']): Stirred => ({
+  start: lights.map(({ lit, position: { x, y, z } }) => ({ lit, position: { x, y, z } })),
+  places: new Int32Array(lights.length),
+  count: 0,
+});
+
+/** Whether nobody has lit, carried, moved or put out a light. */
+function isAsAtStart(
+  { lit, position, litBy, lastCarrier }: RunningLight,
+  start: Stirred['start'][number] | undefined,
+): boolean {
+  if (!start || lit !== start.lit || litBy !== null || lastCarrier !== null) return false;
+  const { x, y, z } = start.position;
+  return position.x === x && position.y === y && position.z === z;
+}
+
+/**
+ * Writes which lights are stirred, and returns whether one of them came down from a throw on this
+ * tick.
+ */
+export function stirLights({ lights, stirred, tick }: RunningSim): boolean {
+  let landed = false;
+  stirred.count = 0;
+  for (let place = 0; place < lights.length; place += 1) {
+    const light = lights[place];
+    if (!light || isAsAtStart(light, stirred.start[place])) continue;
+    stirred.places[stirred.count] = place;
+    stirred.count += 1;
+    if (light.landedAt === tick) landed = true;
+  }
+  return landed;
+}
 
 // Scratch, made once so that a tick allocates nothing.
 const eyes = { x: 0, y: 0, z: 0 };
@@ -89,9 +136,12 @@ export function seesSnuffable(
   const { lights, reaction } = ofCharacter(sim.senses, observer);
   const then = sim.tick - Math.max(1, reaction);
   let found = false;
-  for (let index = 0; index < lights.length; index += 1) {
-    const known = lights[index];
-    const light = sim.lights[index];
+  // One that it has noted stays stirred: it was carried or lit anew.
+  const { places, count } = sim.stirred;
+  for (let index = 0; index < count; index += 1) {
+    const at = places[index] ?? 0;
+    const known = lights[at];
+    const light = sim.lights[at];
     if (!known || !light || known.tick === 0) continue;
     if (known.tick > then || known.seenAt < then || !canSnuff(sim, stats.side, light)) continue;
     if (found && !isNearer(position, known, place)) continue;
@@ -109,7 +159,9 @@ export function seesSnuffable(
  * no surprise. One that has gone out is one, should it burn again.
  */
 export function noteLights(sim: RunningSim, observer: SimCharacter, noted: NotedLight[]): void {
-  for (let place = 0; place < noted.length; place += 1) {
+  const { places, count } = sim.stirred;
+  for (let index = 0; index < count; index += 1) {
+    const place = places[index] ?? 0;
     const light = sim.lights[place];
     const known = noted[place];
     if (!light || !known) continue;

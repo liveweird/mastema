@@ -43,7 +43,7 @@ import { hasRoom, stepMovement } from './movement';
 import { createPaths } from './paths';
 import { type Arrow, type ArrowHit, createArrows, stepArrows } from './projectiles';
 import { createRng, type Rng, SEED_RANGE } from './rng';
-import { createSenses, type Senses, stepSenses } from './senses';
+import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
 
 /**
@@ -140,6 +140,13 @@ export interface RunningSim extends Sim {
    * the rest, so the hash leaves it out.
    */
   readonly levels: number[];
+  /**
+   * For each observer and other, on how many ticks in a row the senses have copied a blank record of
+   * him, by `observer × characters + other`. It follows from what the senses keep, as `stirred` does
+   * from the lights, so the hash leaves both out.
+   */
+  readonly blanks: Int32Array;
+  readonly stirred: Stirred;
   /** What lies on each, by character id. */
   readonly effects: Active[][];
   /** Every arrow of the run, wherever it is: none is added and none is taken away. */
@@ -203,6 +210,8 @@ export function createSim(options: SimOptions): Sim {
     combat: createCombat(characters),
     senses: createSenses(characters, lights),
     levels: characters.map(() => 0),
+    blanks: new Int32Array(characters.length * characters.length),
+    stirred: createStirred(lights),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
     effects: createEffects(characters),
     arrows: createArrows(characters, rules),

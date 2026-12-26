@@ -7,6 +7,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 
 ## Make targets
 - `make check`: every check, in parallel. Run it before each commit. CI runs the same checks, shared out over four machines.
+- `check:cost`, a part of `make check`, times the measuring dungeon without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
 - `make check-no-browser`: all but the browser tests.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
@@ -54,6 +55,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
+- The senses skip only work whose result is known (`senses/far.ts`, `stirLights` in `senses/lights.ts`). A new way to notice another that goes neither by sight nor by his noise needs its case in the skip of `stepSenses`, as a landing torch has. A new way in which a light can change must make `stirLights` count it.
 - A brain knows of each other as of a tick of its own (`Other.seenAt`), later in poor light. Never reckon that tick from its reaction.
 - Nobody commands a group: a brain works out its part from the allies that its own senses show it (`brain/roles.ts`). A sign (`senses/calls.ts`) gives the place of the sign, never that of the foe.
 - Only one that came with others knows fear (`brain/morale.ts`), so the duel is free of it.
