@@ -9,3 +9,4 @@ Read `apps/game/CLAUDE.md` too.
 - The readout (`debug/readout.ts`) takes its draw calls from `app.stats.drawCalls.total`, and `e2e/readout.spec.ts` holds them to WebGPU's own count: run it after an upgrade of PlayCanvas.
 - lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
 - A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame, and in a shot of a dungeon those who stand in it have no brain at work (`setupOfShot`). Whatever follows the ticks listens before `boot.ts` plays a shot.
+- A shot of a dungeon walks from a copy of its start mark (`debug/shots.ts`): a moved mark moves the shots and `e2e/dungeon.spec.ts`.

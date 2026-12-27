@@ -399,6 +399,35 @@ export const SOUNDS = {
       dull(3600, flutter(noise(0.47, 0.004, 0.15, 1, band(2300, 2100, 4)), 29, 1)),
     ],
   },
+  // A small old thing lifted from stone: it drags a little, comes free with a dull click of
+  // tarnished metal and is gone. No chime: nothing here is a prize to be glad of.
+  treasure: {
+    priority: 1,
+    layers: [
+      dull(2400, flutter(noise(0, 0.05, 0.15, 1.1, band(1150, 850, 3)), 53, 0.9)),
+      tone('triangle', [545, 532], 0.14, 0.002, 0.2, 0.11),
+      tone('sine', [1290, 1275], 0.14, 0.002, 0.12, 0.035),
+      dull(1600, noise(0.14, 0.001, 0.05, 0.9, band(620, 560, 3))),
+      tone('sine', [150, 115], 0.14, 0.002, 0.08, 0.1),
+    ],
+  },
+  // The way out: the old iron of the grate groans as it is forced, clanks against the stone, and
+  // falls back with a second, heavier clank that rings low.
+  grate: {
+    priority: 2,
+    layers: [
+      flutter(tone('sawtooth', [74, 112], 0, 0.16, 0.3, 0.55, band(420, 620, 5)), 31, 0.9),
+      dull(1200, flutter(noise(0, 0.14, 0.3, 1.1, band(560, 760, 6)), 43, 1)),
+      dull(2000, noise(0.32, 0.001, 0.07, 1.6, band(950, 780, 2))),
+      tone('triangle', [392, 384], 0.32, 0.002, 0.16, 0.24),
+      tone('sine', [1012, 1003], 0.32, 0.002, 0.12, 0.05),
+      dull(1800, noise(0.66, 0.001, 0.08, 1.4, band(820, 640, 2))),
+      tone('sine', [92, 48], 0.66, 0.003, 0.38, 0.45),
+      tone('triangle', [233, 228], 0.66, 0.002, 0.5, 0.22),
+      tone('sine', [611, 604], 0.66, 0.002, 0.42, 0.09),
+      dull(700, flutter(noise(0.72, 0.02, 0.3, 0.8, band(420, 300, 2)), 19, 1)),
+    ],
+  },
   // Armour rattles, a body meets the stone and the last breath goes out.
   death: {
     priority: 2,

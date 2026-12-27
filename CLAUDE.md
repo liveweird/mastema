@@ -27,7 +27,7 @@ A new rule goes into the file of the narrowest folder that it holds for, and is 
 ## Make targets
 - `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over eight machines.
 - `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). It fails too when one tick of the fight in the third hall of dungeon 1, checkpoint and all, takes 8 ms (`apps/game/test/dearest.ts`). Never raise either without asking.
-- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and of some of them whether everyone can stand where he is put and nobody notices the player for 5 s (`tests/proof/`). It also takes a Warrior who cannot die through every room of 80 dungeons and out, with everyone awake (`tests/proof/way.ts`). A failure names its seed and its URL.
+- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, of some of them whether everyone can stand where he is put, and of all 1,000 whether nobody notices the player for 5 s (`tests/proof/`). It also takes a Warrior who cannot die through every room of 80 dungeons and out, with everyone awake (`tests/proof/way.ts`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.

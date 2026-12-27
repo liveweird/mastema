@@ -204,7 +204,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('1d2489a42714fe06');
+    ).toBe('6988d8a8d7506619');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there

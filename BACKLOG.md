@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-26. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2026-12-27. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -83,11 +83,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 - [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
 - [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
-- [new] **A quiet start in every dungeon.** In 12 of 1,000 seeds, such as `?dungeon=76`, a guard sees the Warrior's torch across open space on the first tick.
 - [new] **Show from across a room where a door is** in a wall that faded: until he stands within reach nothing of it can be seen.
-- [new] **`F` at a door with the cursor on its upper part.** One who comes to a door towards the camera and rests the cursor high on it is offered nothing: the floor under that cursor lies behind him, so he turns his back. Of the places before a door with the cursor somewhere on it, about 3 in 10 are missed (counted on five doors). A hand that needs no facing for a door, as for a treasure, would mend it. But then he can shut a door behind him while he runs from someone, which makes doors stronger: to be decided first.
 - [new] **An exit that says more that it is one.** Its grate reads as bars before a stair down, half hidden by the wall beside it.
-- [new] **A sound for a treasure** that is taken.
 - [new] **A torch that lies on a reliquary vanishes inside it** until the treasure is taken: its light is there and its flame is not. A reliquary is not solid either, so one can stand inside it.
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
 - [new] **Rooms two doorways away are not drawn.** It saves 20 to 31 % of what the camera draws in the halls of a dungeon, and such a room is then black until he steps through a doorway ([slice 21](docs/milestones/m4-near.md), decision 1). It could go with the lit edges above.
