@@ -91,7 +91,7 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 
 A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes.
 
-The playtest sheets are [docs/playtests/m1.md](docs/playtests/m1.md), for the fight, [docs/playtests/m2.md](docs/playtests/m2.md), for the look, and [docs/playtests/m4.md](docs/playtests/m4.md), for a whole run through a dungeon.
+The playtest sheets are [docs/playtests/m1.md](docs/playtests/m1.md), for the fight, [docs/playtests/m2.md](docs/playtests/m2.md), for the look, [docs/playtests/m4.md](docs/playtests/m4.md), for a whole run through a dungeon, and [docs/playtests/m5.md](docs/playtests/m5.md), for the Rogue and the Hunter.
 
 More: [roadmap](docs/roadmap.md), [backlog](BACKLOG.md), [decisions](docs/adr/), [glossary](docs/glossary.md).
 

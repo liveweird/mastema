@@ -46,7 +46,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 
 ## Classes
 - **Warrior:** Cleave (cone), Shield Bash (target, interrupts), Overhead Smash (delayed circle), Whirlwind (channelled circle), Hold Ground (buff against stagger).
-- **Rogue:** Backstab (target, bonus from behind), Shadowstep (short dash), Poisoned Blade (damage over time), Throw Sand (cone, blinds), Snuff (puts out a nearby flame).
+- **Rogue:** Backstab (target, bonus from behind), a dodge that is longer and quieter than the others' (Shadowstep), Poisoned Blade (damage over time), Throw Sand (cone, blinds), Snuff (puts out a nearby flame).
 - **Hunter:** Aimed Shot (long windup, line), Quick Shot (line), Crippling Bolt (leg wound), Kick (interrupts and staggers), a knife. Caltrops and a push come after M5 ([decision 5](milestones/m5.md)).
 
 ## Ammunition (starting numbers, stored in `content/`)
@@ -54,7 +54,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - Shots are real projectiles: they take time to arrive, are stopped by pillars and hit the first body in their path.
 - About half the arrows that hit a body survive, and a quarter of those that hit stone. You collect them by hand, and need light to find them.
 - A crossbow must be reloaded after each shot, and you move slowly while doing it. Holding a bow drawn is for later ([decision 3](milestones/m5.md)).
-- With no ammunition left, the Hunter has a knife. Goblin archers follow the same rules: 12 arrows, then a knife, and you can loot what they didn't shoot.
+- With no ammunition left, the Hunter has a knife. Goblin archers follow the same rules: 12 arrows, then a knife. Looting what they didn't shoot is for later.
 
 ## Light
 - Ambient light is almost zero. Beyond any light you get only sounds, silhouettes and glinting eyes.
@@ -103,7 +103,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M2 The look (in work, [plan](milestones/m2.md)):** the player's limited view, and one finished catacomb room showing all six light sources, with shadows, fog, final camera and walls that fade when they hide you. *Done when* you approve the style and it holds 60 fps at 1440p with 8 shadow-casting lights.
 - **M3 Wounds and groups ([plan](milestones/m3.md), with six decisions for you):** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
 - **M4 Catacombs (built, [plan](milestones/m4.md), [playtest](playtests/m4.md) owed):** generate a room graph (main path, loops, side treasure), then place handmade rooms with stairs, galleries, pits and crypts on several heights, and place the lights. *Done when* 1,000 seeds all produce fully reachable dungeons.
-- **M5 Rogue and Hunter (in work, [plan](milestones/m5.md)):** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
+- **M5 Rogue and Hunter (in work, [plan](milestones/m5.md), [playtest](playtests/m5.md) owed):** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
 - **M6 Version 0.1:** simple treasure, restart the same dungeon or a new one, save on exit, menus, HUD, sound and music. *Done when* you can play a full run from start to death or escape.
 - **No inventory or loot system in 0.1:** each class has a fixed set of weapons. Treasure lies in set places and only adds to your score for the run. Arrows, bolts and bandages are plain counters.
 - **Later:** everything in the "Later" sections of `BACKLOG.md`, such as inventory, loot, bosses, magic, fire, water and new dungeon types.
