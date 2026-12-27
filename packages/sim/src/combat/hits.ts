@@ -19,7 +19,7 @@ import { senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
-import { areaOf, atBlowHeight, emptyArea, overlaps } from './areas';
+import { areaOf, atBlowHeight, emptyArea, middlesSee, overlaps } from './areas';
 import { works } from './channel';
 import { damage } from './damage';
 import { invulnerable } from './dodge';
@@ -57,20 +57,11 @@ const ROUNDING = 1e-9;
 // Scratch, made once so that a tick in which nothing is hit allocates nothing.
 const blows: Blow[] = [];
 const scratch = emptyArea();
-const from = { x: 0, y: 0, z: 0 };
-const to = { x: 0, y: 0, z: 0 };
 const towards = { x: 0, z: 0 };
 
 /** Whether nothing solid stands between the middles of the two bodies. */
-function inSight(sim: RunningSim, a: RunningCharacter, b: RunningCharacter): boolean {
-  from.x = a.position.x;
-  from.y = a.position.y + a.stats.height / 2;
-  from.z = a.position.z;
-  to.x = b.position.x;
-  to.y = b.position.y + b.stats.height / 2;
-  to.z = b.position.z;
-  return sim.world.lineOfSight(from, to);
-}
+const inSight = (sim: RunningSim, a: RunningCharacter, b: RunningCharacter): boolean =>
+  middlesSee(sim.world, a.position, a.stats.height, b.position, b.stats.height);
 
 /**
  * The cosine of how far round from the target's facing a blow comes from `x`, `z`: 1 is straight

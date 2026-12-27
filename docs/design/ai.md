@@ -67,7 +67,7 @@ It scores fifteen options. The score is what speaks for the option times its wei
 
 | Option | What it does | What speaks for it |
 |---|---|---|
-| `approach` | Comes to the distance it keeps, or all the way to one who is [out of reach](#stairs-edges-and-floors). | The enemy is far away, or out of sight, or out of reach and a way leads to him. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
+| `approach` | Comes to the distance it keeps, or all the way to one who is [out of reach](#stairs-edges-and-floors), or while [something stands in the way](#a-blow-needs-a-line) of its blow. | The enemy is far away, or out of sight, or out of reach and a way leads to him, or something is in the way of its blow. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. Not below or above one to whom a way leads. |
 | `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
 | `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step. | An opening, or a long wait. Never a shot while a friend is in the line. |
@@ -104,6 +104,15 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 **What failure teaches.** An attack that a guard stops, or that meets nothing, counts as a failure, and a parry counts for three. One that breaks the guard changes nothing. One that gets past it, from the side or from behind, is a hit. The more failures, the more it feints and the less it risks a long recovery. A hit wipes them out, a feint takes one off, and so do 3 s.
 
 **Rest.** It rests from when it has too little energy for its quickest skill and a dodge until it has three quarters of it again. While it rests it attacks only into openings, and a stagger is always one.
+
+### A blow needs a line
+
+A blow lands only where the middle of the striker's body has a clear line to the middle of the other ([combat](combat.md#hits)). Its eyes may look over what stands on that line: the bowl of a fire, the lip of a dais, the side of a stair.
+
+- **No blow without the line.** A blow that does not fly, and a feint of one, is worth nothing where no line leads to the middle of the foe that it fights, where it knows him: `something stands in the way of its blow`. For a leap the line is asked from where the leap ends (`throw.ts`). It asks once more just before it strikes, and in a blow without a leap it does not creep on where the next tick would lose the line. It does not foresee what moves after that: he may step behind something while the blow runs. Nor does it ask about others whom a blow all round would hit.
+- **It goes round.** With no line from where it stands, and no arrow to loose, coming nearer is worth much, and it does not stop at the distance it keeps: it walks its way round to him. One who holds back stays where it is. Where it knows of no way to him, coming nearer is worth nothing: `there is no way to him`. It takes that for a few seconds and then tries once more (`path.ts`).
+
+`tests/blows-reach.test.ts` asks a sample of the places of the halls.
 
 ## When it decides
 

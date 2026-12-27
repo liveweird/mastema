@@ -1,10 +1,11 @@
 // Whether a dodge or a leap would end in a fall, or on a rim on which the body hangs (decision 32 of
-// docs/milestones/m4.md). The way is asked of the movement's own move (`stride.ts`), tick by tick, so
-// that the brain and the body never take two ways. docs/design/ai.md says the same in words.
+// docs/milestones/m4.md), and where a leap ends. The way is asked of the movement's own move
+// (`stride.ts`), tick by tick, so that the brain and the body never take two ways. docs/design/ai.md
+// says the same in words.
 import { unitOf } from '../angles';
 import { footingAt } from '../footing';
 import { atOneHeight, type Crowd, meetBody, type Mover, shapeOf, stride } from '../stride';
-import { CLEARANCE, type SweepHit } from '../world-query';
+import { CLEARANCE, type Point, type SweepHit } from '../world-query';
 import type { Other, View } from './view';
 
 /**
@@ -141,4 +142,31 @@ export function carriesOff(
   if (!isNear(view, whole)) return false;
   known.view = view;
   return ends(view, known, length, ticks, creep, creeps);
+}
+
+/**
+ * Writes into `out` where a throw as in `carriesOff` would leave its feet, among the bodies that it
+ * knows of: of one that carries over an edge, where the fall begins.
+ */
+export function throwEnd(
+  view: View,
+  x: number,
+  z: number,
+  length: number,
+  ticks: number,
+  creep: number,
+  creeps: number,
+  out: { x: number; y: number; z: number },
+): void {
+  const { own } = view;
+  let end: Readonly<Point> = own.position;
+  if (unitOf(x, z, way)) {
+    const near = isNear(view, length + creep * creeps);
+    known.view = view;
+    ends(view, near ? known : null, length, ticks, creep, creeps);
+    end = mover.position;
+  }
+  out.x = end.x;
+  out.y = end.y;
+  out.z = end.z;
 }

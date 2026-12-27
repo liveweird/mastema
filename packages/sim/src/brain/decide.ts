@@ -24,9 +24,12 @@ import {
   canParry,
   canTreat,
   careFor,
+  isScreened,
   LATE,
+  losesLine,
   maySnuff,
   moveFor,
+  goesRound,
   noteRest,
   rangeOf,
   scoreOptions,
@@ -439,6 +442,11 @@ function followThrough(view: View, mind: Mind, move: Move, out: Orders): void {
     return;
   }
   walkIn(view, mind, move.reach * CLOSE_IN, out);
+  // It does not creep to where something would stop the blow.
+  if (losesLine(view, move, out.move.x, out.move.z)) {
+    out.move.x = 0;
+    out.move.z = 0;
+  }
 }
 
 /** Goes to the arrow that it knows of and picks it up as soon as its hand gets at it. */
@@ -535,6 +543,8 @@ function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): 
   if (waitsTurn(view, mind) || leapsOff(view, move, move.opens)) return;
   // It is free, so what it asked for was refused: the enemy is not where it thinks.
   if (mind.asked) return;
+  // Since it chose, something may have come to stand in the way of the blow.
+  if (!flies(move) && isScreened(view, move)) return;
   mind.asked = true;
   out.use = move.id;
   mind.used = move.place;
@@ -558,9 +568,16 @@ function facedBy(view: View, mind: Mind): View['known'] {
   return view.known;
 }
 
+/**
+ * Whether one that approaches stops at the distance it keeps: it sees its enemy, and where it has
+ * come near enough nothing is in the way of its blow.
+ */
+const stopsShort = (view: View, mind: Mind): boolean =>
+  view.known.seen && !(view.distance <= keepsOff(view) && goesRound(view, mind));
+
 /** Carries out what it has chosen, on this tick. */
 function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
-  const { tick, known, distance } = view;
+  const { tick, distance } = view;
   const { answer, option } = mind;
   const keeps = keepsOff(view);
   // A guard covers only its arc, so it turns to the blow that it answers.
@@ -572,7 +589,7 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
     case 'approach':
       // A long way is run. The simulation lets it run only the way it looks.
       if (distance > keeps + 1 || view.outOfReach) out.pace = 'run';
-      walkIn(view, mind, known.seen ? keeps : THERE, out);
+      walkIn(view, mind, stopsShort(view, mind) ? keeps : THERE, out);
       break;
     case 'circle':
       goRound(view, mind, out);

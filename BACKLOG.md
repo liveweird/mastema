@@ -22,7 +22,6 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Wounds with consequences.** They slow you down, impair vision, poison you and so on.
 - [new] **Two resources: health and energy.**
 - [new] **Realistic ammunition.** Arrows and bolts are counted and run out. Some can be recovered, some break, and enemy archers run out too.
-- [new] **A brain strikes at what stops the blow.** It takes an enemy that it sees and that is within reach for one that it can hit, but a blow needs a clear line between the middles of the two bodies (`inSight`, `combat/hits.ts`), and its eyes look over a fire's bowl that stands on that line. Where it cannot get round, it stays and swings. To see it: in the chapel of commit `edf0476`, the Warrior stands at (3, 0.75, 6) facing +x, behind the brazier at (4.1, 0.75, 6), and an orc brute starts on the floor at (9.5, 2.5) or one of four other places: in 49 of 100 runs of a minute he is never hit. `tests/dais.test.ts` holds the chapel free of it; other rooms are not asked. The side of an open stair does it too: a goblin on the floor beside one lunges at him who stands on it or past it, for it takes its leap to carry it there, and does not walk round (`gallery-hall`, `charnel-pit`).
 - [new] **An arrow takes its mark by the place seen from above** (`markOf`, `packages/sim/src/projectiles/index.ts`): with a room under his, one shot at an enemy on his floor could be aimed at one below. To settle before a second adventurer or the Hunter: only one who shoots with two enemies to choose from can meet it, and the Warrior has no bow.
 - [new] **Aiming at a place on another floor.** The aim lies on the plane at the player's feet, so a place on another floor is missed by 0.67 m along x and 0.88 m along z for each metre of height.
 - [new] **Markings that follow treads and rims.** They lie level: on a stair they cut into it, and at a rim they hang over it.
@@ -71,6 +70,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
 - [new] **A guard that turns back to its facing at its post,** after it has been away.
 - [new] **Groups drawn from a pool by depth,** instead of one group for each hall.
+- [new] **A goblin that stands and does nothing in the nave.** It starts at (13.5, 6), the Warrior stands at (7, 9.5), and it stays at (13.29, 6.11) for the whole minute without a swing: 1 fight of 21,717 in a sweep every half metre.
+- [new] **A blow all round heeds only the chosen foe.** Only the line to him is asked: the blow is refused when he is screened, though it would hit two others, and `caughtBy` counts bodies behind things. It touches only one with several foes, today the bot.
 
 ## Look and feel (0.1)
 

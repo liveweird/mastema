@@ -1,6 +1,8 @@
 // What a brain that fights could do now, and what speaks for each: a number from 0 to 1 and the
 // reason for it. The personality's weight multiplies the number. docs/design/ai.md has the table.
 import { cosDegrees } from '../angles';
+import { middlesSee } from '../combat/areas';
+import type { Point } from '../world-query';
 import {
   bearingOf,
   busyWithHimselfUntil,
@@ -33,6 +35,7 @@ import {
   wantsArrow,
 } from './shots';
 import { clearance, dodgeWay, leapsOff, type Way } from './steer';
+import { throwEnd } from './throw';
 import { type Care, isLevel, type Move, type View } from './view';
 
 /** How long it takes for a brain that has not attacked to want nothing more, in ticks. */
@@ -71,10 +74,50 @@ export const withinBackingOff = (view: View): number => keepsOff(view) + FAR_ENO
 // Scratch, made once so that a tick allocates nothing.
 const middle = { x: 0, z: 0 };
 const dodged: Way = { x: 0, z: 0 };
+const landing = { x: 0, y: 0, z: 0 };
+
+const IN_THE_WAY = 'something stands in the way of its blow';
+
+/**
+ * Whether something stands between its body, with its feet at `from`, and its enemy where it knows
+ * him: the line that the hit asks, so no blow of its own would land.
+ */
+const isScreenedAt = ({ own, known, foe, world }: View, from: Readonly<Point>): boolean =>
+  !middlesSee(world, from, own.height, known.place, foe?.height ?? 0);
+
+/** The same of one blow: from where it stands, or from where the leap of the blow would end. */
+export function isScreened(view: View, move: Move): boolean {
+  const { towards } = view;
+  const { leap, active, creep, opens } = move;
+  if (leap === 0) return isScreenedAt(view, view.own.position);
+  throwEnd(view, towards.x, towards.z, leap, active, creep, opens, landing);
+  return isScreenedAt(view, landing);
+}
+
+/**
+ * Whether the next tick of its creep, along x, z, would lose the line that a blow without a leap has
+ * from where it stands. A leap is asked from its end, past its creep.
+ */
+export function losesLine(view: View, { leap, creep }: Move, x: number, z: number): boolean {
+  if (leap !== 0 || (x === 0 && z === 0) || isScreenedAt(view, view.own.position)) return false;
+  throwEnd(view, x, z, 0, 0, creep, 1, landing);
+  return isScreenedAt(view, landing);
+}
+
+/**
+ * Whether it has to get round something to strike at all: it has no shot, and something stands
+ * between it and its enemy where it stands. One who holds back leaves that to the others.
+ */
+export const mustGoRound = (view: View): boolean =>
+  view.role !== 'hold' && shotOf(view) === null && isScreenedAt(view, view.own.position);
 
 /** Whether it knows of no way to where its enemy stands. */
 const isStranded = (view: View, mind: Mind): boolean =>
   noWayTo(view, mind.route, view.known.place, view.lore.blowHeight, view.lore.blowHeight);
+
+/** Whether it goes round to him: it must, and knows of no reason to think that no way leads there. */
+export const goesRound = (view: View, mind: Mind): boolean =>
+  mustGoRound(view) && !isStranded(view, mind);
 
 /** How near its edge an enemy counts as in a blow all round, in metres: he comes in to strike. */
 const COMES_IN = 0.5;
@@ -288,7 +331,9 @@ function attack(view: View, mind: Mind, move: Move | null): void {
     if (view.role === 'hold') share *= HELD_BACK;
     else if (sideToFlank(view, mind) !== 0) share *= ON_ITS_WAY;
   }
-  say(value * share, share < 0.3 ? 'too far or too tired' : why);
+  // The line is asked for only where the blow would be worth anything.
+  if (value * share > 0 && !flies(move) && isScreened(view, move)) say(0, IN_THE_WAY);
+  else say(value * share, share < 0.3 ? 'too far or too tired' : why);
 }
 
 function feint(view: View, mind: Mind, move: Move | null): void {
@@ -305,10 +350,9 @@ function feint(view: View, mind: Mind, move: Move | null): void {
     const near = clamp(1 - (distance - rangeOf(view, move)) / STEP_IN);
     const eager = clamp((tick - mind.attackedAt) / EAGER_AFTER);
     const foiled = mind.foiled > 0 || known.action === 'guard';
-    say(
-      near * (0.15 + 0.25 * eager + 0.15 * mind.foiled),
-      foiled ? 'its attacks do not get through' : 'to see what the enemy does',
-    );
+    const worth = near * (0.15 + 0.25 * eager + 0.15 * mind.foiled);
+    if (worth > 0 && isScreened(view, move)) say(0, IN_THE_WAY);
+    else say(worth, foiled ? 'its attacks do not get through' : 'to see what the enemy does');
   }
 }
 
@@ -323,9 +367,17 @@ function approach(view: View, mind: Mind): void {
     if (isStranded(view, mind)) say(0, 'there is no way to him');
     else say(0.9, 'he is out of reach there');
   } else if (!known.seen) say(0.9, 'it has lost sight of the enemy');
-  else if (beyond <= 0.3) say(0, 'it is near enough');
+  else comeNearer(view, mind, keeps, beyond);
+}
+
+/** What coming nearer to an enemy that it sees is worth: to get round a thing it comes all the way. */
+function comeNearer(view: View, mind: Mind, keeps: number, beyond: number): void {
+  const screened = mustGoRound(view);
+  if (screened && isStranded(view, mind)) say(0, 'there is no way to him');
+  else if (beyond <= 0.3 && !screened) say(0, 'it is near enough');
   else if (wouldReach(view, mind, keeps)) say(0.05, 'it would step into a blow');
   else if (mind.resting) say(0.1, 'it is resting');
+  else if (screened) say(0.9, IN_THE_WAY);
   else say(0.35 + EAGER * beyond, 'the enemy is too far away');
 }
 

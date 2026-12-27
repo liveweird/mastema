@@ -3,32 +3,23 @@
 // between the middles of the two bodies. Where a dais left no room to get round the fire, the orc
 // brute stood and swung at one behind it for as long as he stood there. docs/milestones/m4.md, step
 // 18e. A room of two storeys is asked the same of both its floors and of its stair (step 19c).
-import type { Room, RoomBox, Template } from '@mastema/contracts';
-import { awareness, CLEARANCE, footingAt, type Point, STEP, step, vitalsOf } from '@mastema/sim';
+import type { RoomBox, Template } from '@mastema/contracts';
+import { CLEARANCE, footingAt, type Point, STEP, step, vitalsOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import { CHARACTERS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { walkedFrom } from '../apps/game/test/standing';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { arena, fight, TICKS } from './arena';
 
 /** The largest body of the game, which gets round a thing the worst. */
 const FOE = 'orc-brute';
 /** The places that are asked are so far apart, in metres. */
 const GRID = 0.5;
-/**
- * He looks towards +x, the side that the foe comes from: with his back to it the foe goes for him in
- * another way, and was not held off.
- */
-const FACING = 0;
 /** The runs of each place and start. Where one held the foe off, about every other run did. */
 const SEEDS = [1, 2, 3, 4];
-/** A minute: the foe has crossed the room many times over. */
-const TICKS = 3600;
-/** How far over his feet the torch begins, in metres: the run holds it in his hand. */
-const HELD = 1.5;
-
 const top = ({ centre, size }: RoomBox): number => centre.y + size.y / 2;
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -38,50 +29,10 @@ const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z
 const daises = ({ kind, boxes }: Template): readonly RoomBox[] =>
   kind === 'room' ? boxes.filter((box) => top(box) > STEP) : [];
 
-/** The template as a room of its own, every socket plugged, with one who stands and one who comes. */
-function arena(template: Template, stands: Point, from: Point, foe: string = FOE): Room {
-  const { sockets } = template;
-  return {
-    id: template.id,
-    atmosphere: entry(DUNGEONS, 'catacombs').atmosphere,
-    boxes: [...template.boxes, ...sockets.flatMap(({ plug }) => plug.boxes)],
-    pieces: [...template.pieces, ...sockets.flatMap(({ plug }) => plug.pieces)],
-    lights: [
-      {
-        source: 'torch',
-        position: { x: stands.x, y: stands.y + HELD, z: stands.z },
-        lit: true,
-        mount: 'hand',
-        towards: null,
-        carriedBy: 0,
-      },
-      ...template.lights,
-    ],
-    spawns: [
-      // Nobody commands him.
-      {
-        character: 'warrior',
-        control: 'player',
-        personality: 'average-player',
-        position: stands,
-        facing: FACING,
-      },
-      {
-        character: foe,
-        control: 'brain',
-        personality: foe,
-        position: from,
-        facing: (Math.atan2(stands.z - from.z, stands.x - from.x) * 180) / Math.PI,
-      },
-    ],
-    areas: [],
-    doorways: [],
-  };
-}
-
 /** The places of a grid on a dais where the Warrior has room. */
 function placesOn(template: Template, dais: RoomBox): Point[] {
-  const world = new FakeWorld(boxesOf(arena(template, dais.centre, dais.centre), PIECES));
+  const room = arena(template, dais.centre, dais.centre, FOE);
+  const world = new FakeWorld(boxesOf(room, PIECES));
   const { radius, height } = entry(CHARACTERS, 'warrior');
   const body = { radius: radius + CLEARANCE, height };
   const hit = { fraction: 0, normalX: 0, normalZ: 0 };
@@ -112,7 +63,7 @@ describe.each(
     const unhit: string[] = [];
     for (const stands of places) {
       for (const { position: from } of starts) {
-        const room = arena(template, stands, from);
+        const room = arena(template, stands, from, FOE);
         const world = new FakeWorld(boxesOf(room, PIECES));
         for (const seed of SEEDS) {
           const sim = createFight(room, seed, world);
@@ -134,51 +85,22 @@ describe.each(
   });
 });
 
-/**
- * In a room of two storeys both orcs are asked. A goblin that lunges at a side of a stair, or at the
- * edge of a floor over its head, can be stopped by it: that is a fault of its brain (BACKLOG.md), and
- * no room of open stairs is free of it.
- */
+/** In a room of two storeys both orcs are asked here, and the goblin in `blows-reach.test.ts`. */
 const FOES = ['orc-brute', 'orc-warrior'];
 /** The places that are asked on the floors and the stair of such a room are so far apart. */
 const APART = 1;
-/** One that has not noticed him by then, both standing, never does. */
-const UNAWARE = 900;
 
 /** Every place of a grid of 1 m, at every height, to which the Warrior walks from the marks. */
 function placesAll(template: Template): Point[] {
   const [first, second] = template.marks;
   if (!first || !second) throw new Error(`${template.id} has no two marks`);
-  const world = new FakeWorld(boxesOf(arena(template, first.position, second.position), PIECES));
+  const room = arena(template, first.position, second.position, FOE);
+  const world = new FakeWorld(boxesOf(room, PIECES));
   return walkedFrom(
     world,
     entry(CHARACTERS, 'warrior'),
     template.marks.map(({ position }) => position),
   ).filter(({ x, z }) => x % APART === 0 && z % APART === 0);
-}
-
-interface Outcome {
-  readonly noticed: boolean;
-  /** Whether he lost health, or the foe never noticed him. */
-  readonly fair: boolean;
-  /** Whether the foe fell on the way. */
-  readonly fell: boolean;
-}
-
-/** One who stands still at `stands` against a foe that starts at `from`. */
-function fight(template: Template, stands: Point, from: Point, foe: string): Outcome {
-  const room = arena(template, stands, from, foe);
-  const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
-  const full = vitalsOf(sim, 0).health;
-  let noticed = false;
-  let fell = false;
-  while (sim.tick < TICKS && vitalsOf(sim, 0).health === full) {
-    step(sim);
-    noticed ||= awareness(sim, 1, 0).stage !== 'unaware';
-    fell ||= sim.events.some((event) => event.kind === 'fell' && event.character === 1);
-    if (!noticed && sim.tick === UNAWARE) return { noticed, fair: true, fell };
-  }
-  return { noticed, fair: !noticed || vitalsOf(sim, 0).health < full, fell };
 }
 
 describe.each(Object.values(TEMPLATES).filter(storeyed))(
