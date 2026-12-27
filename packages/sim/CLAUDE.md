@@ -49,6 +49,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
 - Only a hand's work asks for a door, before anyone moves. All doors of a tick are judged, then flipped, and only then does anything come loose or fall. A living body or a torch in the way holds it (`blocked`), and one who falls counts all the way down.
+- A door's work takes `combat.door`, or `door.quiet` for one whose pace is sneak as it begins (`costOf`, `combat/hand.ts`). The hand keeps its end and its noise, so a later change of pace changes nothing. No brain sneaks: one that did would need the quiet time in its `Lore`.
 - Where a hand works a door is `handleOf`, for the hand, the HUD, the senses and the brain. The hand of a character that a brain commands finds no work at an open door.
 - Only `senses/doors.ts` decides what one knows of a door (`believeDoor`), by the sight rule at its handle. A brain's `view.world` has the doors as it believes them, and its routes know none.
 - A change of the doors leaves every checkpoint of `e2e/fights/` but that of `doors.json`: if another moves, stop.
