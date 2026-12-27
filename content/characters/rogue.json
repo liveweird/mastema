@@ -17,6 +17,6 @@
   "skills": ["stab", "backstab", "poisoned-blade", "throw-sand", "snuff", "bandage"],
   "shield": false,
   "poise": { "factor": 1, "least": 0 },
-  "resists": { "slash": 1, "pierce": 1, "blunt": 1 },
+  "resists": { "slash": 1.7, "pierce": 0.95, "blunt": 1 },
   "supplies": { "arrows": 0, "bandages": 2 }
 }

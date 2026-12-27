@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Deeds, FightRecord } from './difficulty/batch';
-import { lineOf, reportOn } from './difficulty/report';
+import { classLineOf, lineOf, reportOn } from './difficulty/report';
 
 const deeds = (
   character: string,
@@ -13,6 +13,8 @@ const deeds = (
   verbs: { block: 0, parry, dodge: 0, feint: 0 },
   skills,
   healthLeft,
+  ambushes: 0,
+  lastHarm: null,
   took: 0,
   fled: 0,
   landed: 0,
@@ -91,6 +93,49 @@ describe('the report on a batch', () => {
 
     expect(lineOf(report, 2.4, true)).toBe(
       'two-goblins: 2 of 4 won, 50.0 % ±49.0, 1 timed out, 2 s (watched)',
+    );
+  });
+});
+
+describe('the line of a class', () => {
+  /** A fight in which the Rogue died to a lunge, or lived, and whose opening came off or not. */
+  const of = (cameOff: boolean | undefined, lastHarm: string, healthLeft: number): FightRecord => ({
+    seed: 1,
+    winner: healthLeft > 0 ? 'adventurers' : 'greenskins',
+    timedOut: false,
+    ticks: 600,
+    metAt: 0,
+    ...(cameOff !== undefined && { cameOff }),
+    deeds: [
+      {
+        ...deeds('rogue', 0, { backstab: { uses: 2, hits: 1, damage: 60 } }, healthLeft),
+        ambushes: 1,
+        lastHarm,
+      },
+    ],
+  });
+  const line = (records: readonly FightRecord[]) =>
+    classLineOf(reportOn('rogue-one-goblin', 'adventurers', records), records, 3, true);
+
+  it('adds the openings that came off, what his skills did, how he died and how long', () => {
+    const records = [
+      of(true, 'goblin-stab', 40),
+      of(false, 'goblin-lunge', 0),
+      of(true, 'goblin-lunge', 0),
+      of(false, 'bleeding', 0),
+    ];
+
+    expect(line(records)).toBe(
+      'rogue-one-goblin: 1 of 4 won, 25.0 % ±42.4, 0 timed out, 3 s (watched); ' +
+        'opening came off 50.0 %; a fight: backstab 2.00 uses 1.00 hits 60.0 damage, ' +
+        '1.00 ambushes; died by goblin-lunge 67 %, bleeding 33 %; fights 10 s (10 to 10)',
+    );
+  });
+
+  it('says nothing of an opening where none was tried, nor of a death where he lived', () => {
+    expect(line([of(undefined, 'goblin-stab', 40)])).toBe(
+      'rogue-one-goblin: 1 of 1 won, 100.0 % ±0.0, 0 timed out, 3 s (watched); ' +
+        'a fight: backstab 2.00 uses 1.00 hits 60.0 damage, 1.00 ambushes; fights 10 s (10 to 10)',
     );
   });
 });

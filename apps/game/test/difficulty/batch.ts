@@ -1,5 +1,6 @@
-// Many fights of the bot against the goblin, and what they say in sum. The bot is the brain of the
-// Warrior: it learns what his senses show and gives the commands that a player could.
+// Many fights of the bot against its foes, and what each says. The bot is the brain of the player's
+// class: it learns what his senses show and gives the commands that a player could. A script may have
+// him for the start of a fight, or for all of it.
 import type { Character, Room } from '@mastema/contracts';
 import {
   type Command,
@@ -38,6 +39,10 @@ export interface Deeds {
   /** For each of its skills, how often it was committed to it, hit with it, and the health it took. */
   readonly skills: Record<string, { uses: number; hits: number; damage: number }>;
   healthLeft: number;
+  /** How many of its blows counted for more, on one who had not been alerted to it. */
+  ambushes: number;
+  /** The skill or the effect that last took its health, or `null`: of the dead, what killed it. */
+  lastHarm: string | null;
   /** How many arrows it picked up. */
   took: number;
   /** How often it took flight. */
@@ -60,17 +65,24 @@ export interface FightRecord {
   readonly metAt: number;
   /** By character id. */
   readonly deeds: readonly Deeds[];
+  /** Whether the opening of a script came off. Left out where no script opens with a blow. */
+  readonly cameOff?: boolean;
 }
 
-/** The bot: the file that `bot-file.test.ts` pins. */
+/** The bot of the Warrior: the file that `bot-file.test.ts` pins. */
 const BOT = 'average-player';
 
-/** The room with the bot in the player's place. */
-export function withBot(room: Room): Room {
+/** Throws unless the player of the room has this personality, that of the bot that is measured. */
+export function demandBot(room: Room, bot: string): void {
   const player = room.spawns.find(({ control }) => control === 'player');
-  if (player?.personality !== BOT) {
-    throw new Error(`The player of the room '${room.id}' needs the personality '${BOT}'`);
+  if (player?.personality !== bot) {
+    throw new Error(`The player of the room '${room.id}' needs the personality '${bot}'`);
   }
+}
+
+/** The room with the bot in the player's place: the Warrior's, or that of another class. */
+export function withBot(room: Room, bot = BOT): Room {
+  demandBot(room, bot);
   return { ...room, spawns: room.spawns.map((spawn) => ({ ...spawn, control: 'brain' })) };
 }
 
@@ -80,6 +92,8 @@ function emptyDeeds({ stats, skills }: Sim['characters'][number]): Deeds {
     verbs: { block: 0, parry: 0, dodge: 0, feint: 0 },
     skills: Object.fromEntries(skills.map(({ id }) => [id, { uses: 0, hits: 0, damage: 0 }])),
     healthLeft: 0,
+    ambushes: 0,
+    lastHarm: null,
     took: 0,
     fled: 0,
     landed: 0,
@@ -103,6 +117,10 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
     const its = deeds[id];
     if (its) its.moments[moment] += 1;
   };
+  const harmed = (id: number, by: string): void => {
+    const its = deeds[id];
+    if (its) its.lastHarm = by;
+  };
   for (const event of sim.events) {
     switch (event.kind) {
       case 'committed':
@@ -113,8 +131,14 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
         skill.hits += 1;
         skill.damage += event.damage;
         if (event.rear) befell(event.character, 'hitFromBehind');
+        if (event.damage > 0) harmed(event.character, event.skill);
+        const its = deeds[event.by];
+        if (its && event.ambush) its.ambushes += 1;
         break;
       }
+      case 'hurt':
+        harmed(event.character, event.effect);
+        break;
       case 'guardBroken':
         befell(event.character, 'guardBroken');
         did(event.character, 'block');
@@ -160,12 +184,14 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
   }
 }
 
-/** How a fight begins, where that is not as content and the room state it. */
+/** How a fight begins, where that is not as content and the room state it, and who looks on. */
 export interface Beginning {
   /** The tables that it is made of. */
   readonly content?: FightContent;
   /** Called with the simulation before its first tick. */
   readonly begin?: (sim: Sim) => void;
+  /** Called after each tick, also after the last. */
+  readonly seen?: ((sim: Sim) => void) | undefined;
 }
 
 /**
@@ -177,7 +203,7 @@ export function fightOut(
   world: IWorldQuery,
   player: Player = () => [],
   timeOut = TIME_OUT,
-  { content, begin }: Beginning = {},
+  { content, begin, seen }: Beginning = {},
 ): FightRecord {
   const sim = createFight(room, seed, world, content);
   begin?.(sim);
@@ -188,6 +214,7 @@ export function fightOut(
   while (!over && sim.tick < timeOut) {
     step(sim, player(sim));
     count(sim, deeds);
+    seen?.(sim);
     for (const event of sim.events) {
       if (event.kind === 'noticed' && event.stage === 'alerted' && metAt === 0) metAt = sim.tick;
       if (event.kind !== 'ended') continue;
@@ -205,17 +232,21 @@ export interface Seeds {
   readonly to: number;
 }
 
-/** A fight for each seed, all on one world. */
+/** A fight for each seed, all on one world. A `script` is made anew for each. */
 export async function runBatch(
   room: Room,
   { from, to }: Seeds,
-  { player, timeOut }: { player?: Player; timeOut?: number } = {},
+  { player, timeOut, script }: { player?: Player; timeOut?: number; script?: () => Script } = {},
 ): Promise<FightRecord[]> {
   const world = await createWorld(boxesOf(room, PIECES));
+  const fight = (seed: number): FightRecord => {
+    const its = script?.();
+    const record = fightOut(room, seed, world, its?.player ?? player, timeOut, { seen: its?.seen });
+    const cameOff = its?.cameOff?.();
+    return cameOff === undefined ? record : { ...record, cameOff };
+  };
   try {
-    return Array.from({ length: to - from + 1 }, (_, index) =>
-      fightOut(room, from + index, world, player, timeOut),
-    );
+    return Array.from({ length: to - from + 1 }, (_, index) => fight(from + index));
   } finally {
     world.destroy();
   }
@@ -223,6 +254,18 @@ export async function runBatch(
 
 /** What a player gives for the next tick, going by the simulation after the last one. */
 export type Player = (sim: Sim) => readonly Command[];
+
+/** One who has the player of one fight for its start, or for all of it. */
+export interface Script {
+  readonly player: Player;
+  /** Called after each tick, also after the last, for what happened in it. */
+  readonly seen?: (sim: Sim) => void;
+  /**
+   * Whether the blow that it opens with struck one who had not been alerted to him. Left out, it
+   * opens with none.
+   */
+  readonly cameOff?: () => boolean;
+}
 
 /** The bot as a player: it fights in a simulation of its own, which has to run in step. */
 export function createBotPlayer(room: Room, seed: number, world: IWorldQuery): Player {

@@ -16,6 +16,7 @@ import {
   PIECES,
   ROOMS,
 } from '../src/content';
+import { CLASSES } from '../src/classes';
 import { createFight, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import {
@@ -23,6 +24,10 @@ import {
   ONE_GOBLIN,
   ORC_BRUTE,
   ORC_WARRIOR,
+  ROGUE_FACE,
+  ROGUE_KINDS,
+  ROGUE_LATE,
+  ROGUE_STABS,
   THREE_GOBLINS,
   TWO_GOBLINS,
 } from './difficulty/kinds';
@@ -85,6 +90,19 @@ function start(fight: Fight): void {
   createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
 }
 
+/** The fights of the room `watch`, but for the one that the room itself holds. */
+const WATCHED_FROM = [
+  'one-goblin-across',
+  'orc-brute-across',
+  'orc-brute-away',
+  'orc-warrior-across',
+  'orc-warrior-away',
+  'three-goblins-across',
+  'three-goblins-away',
+  'two-goblins-across',
+  'two-goblins-away',
+];
+
 it('has fights', () => {
   expect(Object.keys(FIGHTS).sort()).toEqual([
     'ambush',
@@ -98,6 +116,7 @@ it('has fights', () => {
     'two-skirmishers',
     'two-skirmishers-and-archer',
     'warband',
+    ...WATCHED_FROM.map((id) => `watch-${id}`),
   ]);
 });
 
@@ -218,12 +237,12 @@ describe('the table of the measure', () => {
   ) as { scripts: Record<string, string> };
 
   it('holds every kind to the band that the user gave it', () => {
-    expect(KINDS.map(({ name, band, gated }) => [name, band.from, band.to, gated])).toEqual([
-      ['one-goblin', 80, 90, true],
-      ['two-goblins', 40, 50, true],
-      ['three-goblins', 5, 15, true],
-      ['orc-warrior', 55, 65, true],
-      ['orc-brute', 55, 65, true],
+    expect(KINDS.map(({ name, band }) => [name, band?.from, band?.to])).toEqual([
+      ['one-goblin', 80, 90],
+      ['two-goblins', 40, 50],
+      ['three-goblins', 5, 15],
+      ['orc-warrior', 55, 65],
+      ['orc-brute', 55, 65],
     ]);
   });
 
@@ -267,5 +286,93 @@ describe('the table of the measure', () => {
   it.each(KINDS)('has a file that `make difficulty` runs for $name', ({ name }) => {
     expect(existsSync(resolve(reports, `${name}.measure.ts`))).toBe(true);
     expect(scripts['difficulty']?.split(' ')).toContain(`${name}.measure`);
+  });
+});
+
+describe('the table of the Rogue’s measure', () => {
+  const reports = resolve(import.meta.dirname, 'difficulty');
+  const { scripts } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
+  ) as { scripts: Record<string, string> };
+  const watched = [...ROGUE_KINDS, ...ROGUE_FACE, ...ROGUE_LATE, ...ROGUE_STABS].filter(
+    ({ band }) => !band,
+  );
+  const spawnsOf = (id: string) => (id === 'watch' ? entry(ROOMS, id) : roomOf(entry(FIGHTS, id)));
+
+  // docs/milestones/m5.md, decision 1.
+  it('holds five of his kinds to the bands that the user gave them, and only watches the others', () => {
+    const asked = [...ROGUE_KINDS, ...ROGUE_FACE, ...ROGUE_LATE, ...ROGUE_STABS].filter(
+      ({ band }) => band,
+    );
+
+    expect(asked.map(({ name, band }) => [name, band?.from, band?.to])).toEqual([
+      ['rogue-two-goblins', 60, 75],
+      ['rogue-three-goblins', 5, 15],
+      ['rogue-orc-brute', 55, 65],
+      ['rogue-face-one-goblin', 70, 80],
+      ['rogue-face-orc-warrior', 50, 60],
+    ]);
+  });
+
+  it.each(KINDS.map(({ name }, index) => [name, index] as const))(
+    'opens %s in the room watch, half with the foes looking away and half across',
+    (name, index) => {
+      const kind = ROGUE_KINDS[index];
+      const ids = [name === 'one-goblin' ? 'watch' : `watch-${name}-away`, `watch-${name}-across`];
+
+      expect(kind?.parts).toEqual(
+        ids.map((id, half) => ({
+          room: spawnsOf(id),
+          timeOut: secondsToTicks(id === 'watch' ? 90 : entry(FIGHTS, id).timeOut),
+          // One that is only watched is fought 400 times.
+          seeds: { from: 1 + 1000 * half, to: 1000 * half + (kind?.band ? 1000 : 200) },
+        })),
+      );
+      expect(kind?.as).toEqual(CLASSES.rogue);
+      expect(kind?.script).toBeDefined();
+    },
+  );
+
+  it.each(ROGUE_KINDS.map((kind, index) => [kind.name, index] as const))(
+    'fights whom %s fights in the Warrior’s place in the duel room',
+    (_, index) => {
+      const foes = (kind: (typeof KINDS)[number] | undefined, half: number) =>
+        kind?.parts[half]?.room.spawns.slice(1).map(({ character }) => character) ?? [];
+      const parts = KINDS[index]?.parts.length ?? 0;
+
+      expect(foes(ROGUE_KINDS[index], 0)).toEqual(foes(KINDS[index], 0));
+      expect(foes(ROGUE_KINDS[index], 1)).toEqual(foes(KINDS[index], parts - 1));
+    },
+  );
+
+  it('watches 400 fights of each: face to face in the duel room, late, and only stabbing', () => {
+    for (const kind of watched) {
+      const fights = kind.parts.reduce((sum, { seeds }) => sum + seeds.to - seeds.from + 1, 0);
+      expect(fights, kind.name).toBe(400);
+    }
+    for (const [index, { parts }] of KINDS.entries()) {
+      const rooms = parts.map(({ room }) => room);
+      expect(ROGUE_FACE[index]?.parts.map(({ room }) => room)).toEqual(rooms);
+      expect(ROGUE_STABS[index]?.parts.map(({ room }) => room)).toEqual(rooms);
+      expect(ROGUE_LATE[index]?.parts.map(({ room }) => room)).toEqual(
+        ROGUE_KINDS[index]?.parts.map(({ room }) => room),
+      );
+      expect(ROGUE_FACE[index]?.script).toBeUndefined();
+      expect(ROGUE_LATE[index]?.as?.personality).toBe('late-rogue');
+    }
+  });
+
+  it('has `make difficulty` run a file for each', () => {
+    const files = [
+      ...ROGUE_KINDS.map(({ name }) => `${name}.measure`),
+      ...['face', 'face-one-goblin', 'face-orc-warrior', 'late', 'stabs'].map(
+        (way) => `rogue-${way}.measure`,
+      ),
+    ];
+
+    for (const file of files) {
+      expect(existsSync(resolve(reports, `${file}.ts`)), file).toBe(true);
+      expect(scripts['difficulty']?.split(' '), file).toContain(file);
+    }
   });
 });

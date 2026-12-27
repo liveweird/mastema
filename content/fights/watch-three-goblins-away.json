@@ -1,0 +1,51 @@
+{
+  "id": "watch-three-goblins-away",
+  "room": "watch",
+  "timeOut": 150,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 9,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -7,
+        "y": 0,
+        "z": -3.5
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -7,
+        "y": 0,
+        "z": 3.5
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -10,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    }
+  ]
+}

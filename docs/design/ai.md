@@ -240,11 +240,11 @@ The orc warrior does not yet do what [M3](../milestones/m3.md) asks of it, to st
 
 ## The bot
 
-The bot measures how hard a fight is. It is this same brain in the place of the player, with `content/personalities/average-player.json`, and it knows only what the Warrior's senses show it. Its file is frozen and a test pins it. M3 added the keys of fighting in a group to it, once, and changed no number that it had.
+The bot measures how hard a fight is. It is this same brain in the place of the player, and it knows only what the player's senses show it. Each class has its own file in `content/personalities/`. The Warrior's is `average-player.json`. It is frozen and a test pins it. M3 added the keys of fighting in a group to it, once, and changed no number that it had.
 
 Its numbers describe a person of average skill who understands the game: he reacts after 0.28 s, misses one answer in ten and means to parry one blow in four. He sees a Stab too late to block it, so he parries it when he means to, and else dodges it, steps back or takes it. **It is frozen.** The goblin is tuned to the bot and never the bot to the goblin, and a test pins the file's hash.
 
-`make difficulty` measures each kind of fight in `apps/game/test/difficulty/kinds.ts`, 2,000 fights with fixed seeds each, and prints a line for each. A fight that is not over by its time-out counts as not won. A nightly workflow runs it too.
+`make difficulty` measures each kind of fight in `apps/game/test/difficulty/kinds.ts`, 2,000 fights with fixed seeds each but for those [only watched](#another-class), and prints a line for each. A fight that is not over by its time-out counts as not won. A nightly workflow runs it too.
 
 | Kind | Who | Time-out | The bot is to win | Can fail the run |
 |---|---|---|---|---|
@@ -254,10 +254,10 @@ Its numbers describe a person of average skill who understands the game: he reac
 | `orc-warrior` | One orc warrior, in the duel room. | 90 s | 55 % to 65 % | Yes. |
 | `orc-brute` | One orc brute, in the duel room. | 90 s | 55 % to 65 % | Yes. |
 
-The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers.
+The table above is the Warrior's. The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
-- `make check` runs 100 duels and 40 fights of each group kind and of each orc as a net for breakage.
+- `make check` runs 100 duels, 60 fights of each group kind, 40 of each orc and 100 of the Rogue as a net for breakage.
 
 **The run through the halls** is watched: it has no band and cannot fail. The bot fights the groups that the table of the kind of dungeon puts into its halls, in their order and with one health, each in the room of the duel (`difficulty/run.ts`). It does so 400 times for each number of halls that the generator lays, face to face and with a first blow. With the blow the first of each group, as the table lists it, begins less the damage of one Overhead Smash, by its resistance. It is the damage alone: no wound, no stagger, none of the Warrior's time or energy, and nobody is surprised. Health and bandages go from hall to hall.
 
@@ -293,6 +293,36 @@ The groups and the orcs were tuned after it, with numbers that the bot's duel do
 - **The Hew reaches as far as the Cleave** (2.2 m), and the orc warrior recovers from it sooner.
 
 `apps/game/test/difficulty-smoke.test.ts` holds the first of these for one who only Cleaves.
+
+### Another class
+
+**The Rogue** has the Warrior's five kinds, `rogue-one-goblin` and so on, against the Warrior's foes, and bands of his own, which the user set. A Backstab from the dark kills a goblin and all but kills an orc warrior, and that is meant: so a lone foe who has not noticed him has no band, and he is held to how he does when it catches him. His bot is `average-rogue.json`: it is the frozen file, but that he is less ready to guard. When he circled and dodged half as much again, he won 72 % of his fights with one goblin face to face rather than 92 %.
+
+| Kind | He is to win |
+|---|---|
+| Two goblins, opened from the dark | 60 to 75 % |
+| Three goblins, opened from the dark | 5 to 15 % |
+| The brute, opened from the dark | 55 to 65 % |
+| One goblin, face to face | 70 to 80 % |
+| An orc warrior, face to face | 50 to 60 % |
+
+What holds him there, each found by trying: **sand blinds for 2 s**, not 3, which costs him most when he is caught by one; **a cut hurts him 1.7 times as much**, which only the orc's Hew is, so that two of them kill him; and **Stab costs 15 energy**, not 10, or one who only stabs beats a goblin 83 times in 100.
+
+His fights are opened his way, in the room `watch`: a brazier where the foes stand, and 16 m of dark before it. Half the seeds have them looking away from the way in, and half across it: two on either side of the fire then have their backs to it, and in that half an archer stands in for one skirmisher. `?class=rogue&fight=watch-two-goblins-across` plays one; `?class=rogue&room=watch` is one goblin looking away.
+
+The **stalker** (`difficulty/stalker.ts`) has him first. It sneaks by the paths to a place behind the nearest foe, creeps up and asks for Backstab, and then gives him to the bot (`handOver`). It gives commands alone. It knows where each foe stands and which way it faces as the fight begins. Else it reads what his character knows, one reaction late: when a foe is seen to turn, to move or to do something, or is heard, or he is hurt, the bot has him at once and the opening has failed. It never reads what a foe has noticed. It does not look out for a second foe: it stalks the nearest. Of two that face each other over the fire the other would see it each time, so no fight has that.
+
+His line also says how often the opening came off, what each skill did a fight, how many of his blows counted for more on one not alerted (ambushes), by what he died and how long the fights took.
+
+Watched only, with 400 fights each, and with them `rogue-one-goblin` and `rogue-orc-warrior`:
+
+| Lines | What |
+|---|---|
+| `rogue-face-…` | The three that he has no band for, face to face in the Warrior's rooms. |
+| `rogue-late-…` | His five with `late-rogue.json`, to whom everything comes 0.25 s later. |
+| `rogue-stabs-…` | The five face to face by a script that only goes at the nearest and stabs (`difficulty/stabber.ts`). |
+
+The brain knows nothing of `ambush`: his bot chooses a Backstab as it would any hard blow, and does not try to get out of sight to strike again.
 
 ## Seeing what it thinks
 

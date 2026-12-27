@@ -235,7 +235,7 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
 | Poison | 1 health a second | 6 s | no | a goblin arrow |
 | Venom | 3 health a second | 8 s | no | Poisoned Blade |
-| Blinded | sight cone × 0, sight ranges × 0 | 3 s | no | Throw Sand |
+| Blinded | sight cone × 0, sight ranges × 0 | 2 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
 
