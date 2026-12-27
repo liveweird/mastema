@@ -14,7 +14,7 @@
   "guard": { "arc": 90, "costFactor": 1.6 },
   "dodge": { "energy": 20, "distance": 4, "duration": 0.3, "invulnerable": 0.25, "recovery": 0.15 },
   "carry": { "forward": 0.25, "left": 0.25, "height": 1.5 },
-  "skills": ["stab", "backstab", "poisoned-blade", "throw-sand", "bandage"],
+  "skills": ["stab", "backstab", "poisoned-blade", "throw-sand", "snuff", "bandage"],
   "shield": false,
   "poise": { "factor": 1, "least": 0 },
   "resists": { "slash": 1, "pierce": 1, "blunt": 1 },

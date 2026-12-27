@@ -49,6 +49,10 @@ export interface Skill {
    */
   quiet: boolean;
   /**
+   * Whether it puts out a flame: as it becomes active, of the flames in its area that can be put out, that nobody holds and that its user has a clear line to, the one nearest to the middle goes out. Of the floor of the area are the flames as high or as low as a hand on it gets. The work of it is heard as far as the skill itself.
+   */
+  quenches: boolean;
+  /**
    * The energy a blocked hit takes from the defender, before its own factor. No unit.
    */
   guardCost: number;

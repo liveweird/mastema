@@ -29,6 +29,7 @@ import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
 import { createInput, type Input, listen, listenForPanel } from './input/input';
 import { byKey, KEYS } from './input/keys';
+import { createThingAim, type ThingAimOptions } from './input/things';
 import { createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
 import { buildArrows } from './render/arrow-view';
@@ -85,6 +86,7 @@ function createPlayer(
   room: Room,
   { width, height, shot, bench }: Options,
   restart: (kind: Restart) => void,
+  things: Pick<ThingAimOptions, 'running' | 'drawn'>,
 ): Player | undefined {
   const id = playerOf(room);
   const spawn = id === undefined ? undefined : room.spawns[id];
@@ -93,12 +95,15 @@ function createPlayer(
   if (shot || bench) {
     return { id, rig, input: undefined, placing: { skill: () => null, at: () => false } };
   }
-  const aimAt = createAim(width / height, rig.now);
+  const aspect = width / height;
+  const aimAt = createAim(aspect, rig.now);
+  const aimAtThing = createThingAim({ ...things, player: id, view: rig.now, aspect });
   const input = createInput({
     character: id,
     bindings: KEYS,
     skills: byKey(entry(CHARACTERS, spawn.character).skills),
     aimAt,
+    aimAtThing,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
     restart,
   });
@@ -274,10 +279,18 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   // Both are needed before the first tick and the first frame.
   const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(boxesOf(room, PIECES))]);
+  // Set once the room is built, and no tick runs before that.
+  let lightDrawn: (light: number) => boolean = () => false;
   // The keys can ask only once the duel is there.
-  const player = createPlayer(canvas, room, options, (kind) => {
-    restart(kind);
-  });
+  const player = createPlayer(
+    canvas,
+    room,
+    options,
+    (kind) => {
+      restart(kind);
+    },
+    { running: () => duel.sim, drawn: (light) => lightDrawn(light) },
+  );
   const duel = createDuel({
     room,
     seed: options.seed,
@@ -346,6 +359,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     door: entry(FEEL, 'standard').door,
   });
   const { followLights, warmLights, things, doors, treasures, mergeShadows } = built;
+  ({ lightDrawn } = built);
   const roomFade = createRoomFade(
     options,
     { things, areas: room.areas },

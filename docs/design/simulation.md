@@ -48,7 +48,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 2. Flames flicker.
 3. Brains give their commands.
 4. The commands are taken: first the brains', then the caller's, which therefore win.
-5. Actions and timers.
+5. Actions and timers. Then the skills that became active [quench](combat.md#quenching) their flames.
 6. Movement.
 7. Arrows are loosed and fly.
 8. All hits of the tick, those of arrows too, are collected and then resolved together.

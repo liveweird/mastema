@@ -11,6 +11,9 @@
     "refill": 3,
     "ease": 0.1
   },
+  "aim": {
+    "near": 0.05
+  },
   "flash": {
     "colour": [1, 0.92, 0.8],
     "glow": 0.8

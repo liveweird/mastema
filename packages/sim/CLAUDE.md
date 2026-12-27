@@ -30,6 +30,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - A skill's `ambush` multiplies the damage of a blow on one whose stage towards the striker is not `alerted`. `add` (`combat/hits.ts`) reads the stage, and `resolveHits` tells the senses only after all blows are dealt: keep that order. An arrow takes that of the skill that loosed it.
 - A quiet skill is hushed in two places: `isLoud` (`combat/actions.ts`) and `hushed` (`combat/hits.ts`). The one hit cries after all blows are dealt, if he lives: never ask it blow by blow.
 - `tread` multiplies the noise of steps and of the dodge, in `movement.ts` alone. So a character's noise does not tell its pace.
+- A skill that harms nobody, gives nothing and looses nothing is no blow (`isBlow`, `combat/areas.ts`): it hits nobody and no brain lists it. What collects hits or moves asks it.
 - `packages/sim/test/combat/judge.ts` and `tests/combat-invariants.test.ts` write the rules of a blow a second time: a new factor goes into both.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
@@ -68,6 +69,8 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
 - A torch fills the hand of the shield and of the bow. A skill that takes that hand states `needsHand`, as every shot does, and a brain with a shield or such a skill lets its torch fall to fight (`own.needsHand`, `brain/view.ts`).
+- `quenches` is done in `combat/quench.ts`, after all hands and commands of the tick: all are judged before any flame goes out. A flame belongs to the floor of the circle by the heights of a hand (`atHandHeight`).
+- `setLit` takes how far the change was heard, and `kindled` and `quenched` tell it: what sounds a light reads the event, never its source.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - The senses skip only work whose result is known (`senses/far.ts`, `stirLights` in `senses/lights.ts`). A new way to notice another that goes neither by sight nor by his noise needs its case in the skip of `stepSenses`, as a landing torch has. A new way in which a light can change must make `stirLights` count it.
 

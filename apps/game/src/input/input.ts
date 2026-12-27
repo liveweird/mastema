@@ -1,12 +1,13 @@
 // Keys and mouse buttons turned into commands. A press is never lost between two ticks, and a
 // command is given only when it differs from the last one. No engine and no DOM types here, so
 // that tests run it in Node.
-import type { Command, Pace, Point } from '@mastema/sim';
+import type { Command, Pace, Point, SimCharacter } from '@mastema/sim';
 
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
 import { type AimAt, type Spot, spotInPicture } from './aim';
+import type { AimAtThing } from './things';
 
 /** What one key does. `move` is a direction on the screen. */
 export type Action =
@@ -51,8 +52,9 @@ export interface Input extends CommandSource {
   /** Where the cursor is, or `null` before it has been seen. Good until it moves. */
   readonly cursor: () => Spot | null;
   /**
-   * Writes the point of the floor that he aims at from where he stands, as a command would say it.
-   * Returns false, and leaves `out` as it was, while the cursor points nowhere.
+   * Writes the point of the floor that he aims at from where he stands, as a command would say it: of
+   * a thing that the cursor is on, where the skill that he places or waits for aims at it. Returns
+   * false, and leaves `out` as it was, while the cursor points nowhere.
    */
   readonly aimFrom: (at: Point, out: { x: number; z: number }) => boolean;
   /** The skill that the player holds to place it, or `null`. Letting go asks for it. */
@@ -72,6 +74,8 @@ export interface InputOptions {
   /** The ids of the player's skills, by the places that the keys ask for (`byKey`). */
   readonly skills: readonly (string | undefined)[];
   readonly aimAt: AimAt;
+  /** The place of a thing that the cursor is on, for a skill that aims at such things. */
+  readonly aimAtThing?: AimAtThing | undefined;
   /** Whether the player places this skill: holds its key to aim and lets go to strike. */
   readonly isPlaced?: ((skill: string) => boolean) | undefined;
   /** Told when a key that asks to fight again is pressed. */
@@ -93,6 +97,7 @@ export function createInput({
   bindings,
   skills,
   aimAt,
+  aimAtThing = () => false,
   isPlaced = () => false,
   restart,
 }: InputOptions): Input {
@@ -109,6 +114,8 @@ export function createInput({
   const asked: Command[] = [];
   /** The key that is held to place its skill. */
   let placing: { readonly code: string; readonly skill: string } | null = null;
+  /** The skill that is asked for and not yet begun, which he still aims for. */
+  let waiting: string | null = null;
   const spot: Spot = { u: 0, v: 0 };
   let pointed = false;
 
@@ -164,8 +171,12 @@ export function createInput({
   };
 
   const aimFrom = (at: Point, out: { x: number; z: number }): boolean => {
-    // On the floor that he stands on, or he would aim past what the cursor is on.
-    if (!pointed || !aimAt(spot, under, at.y)) return false;
+    if (!pointed) return false;
+    const skill = placing?.skill ?? waiting;
+    // Else on the floor that he stands on, or he would aim past what the cursor is on.
+    if (!(skill !== null && aimAtThing(skill, spot, at, under)) && !aimAt(spot, under, at.y)) {
+      return false;
+    }
     const x = under.x - at.x;
     const z = under.z - at.z;
     const far = Math.hypot(x, z);
@@ -191,6 +202,18 @@ export function createInput({
     commands.push(aim);
   };
 
+  /**
+   * The skill that has been asked for and not yet begun: the newest one asked since the last tick,
+   * or else the one that the simulation holds back until he is free.
+   */
+  const stillAsked = ({ request, skill }: SimCharacter['intent']): string | null => {
+    for (let i = asked.length - 1; i >= 0; i--) {
+      const once = asked[i];
+      if (once?.kind === 'use') return once.skill;
+    }
+    return request === 'use' ? skill : null;
+  };
+
   const releaseAll = (): void => {
     for (const key of all) {
       key.down = false;
@@ -198,6 +221,7 @@ export function createInput({
     }
     asked.length = 0;
     placing = null;
+    waiting = null;
   };
 
   return {
@@ -253,6 +277,7 @@ export function createInput({
       if (!player) return commands;
       readKeys();
       giveMove();
+      waiting = stillAsked(player.intent);
       giveAim(player.position);
       if (guarding !== guard.up) {
         guard.up = guarding;
@@ -270,6 +295,7 @@ export function createInput({
       for (const key of all) key.tapped = false;
       asked.length = 0;
       placing = null;
+      waiting = null;
       sneaking = false;
       move.x = 0;
       move.z = 0;

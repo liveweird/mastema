@@ -4,7 +4,18 @@
   "description": "How the game answers each thing that happens, for the player to feel it. The simulation knows none of this.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "shake", "flash", "sparks", "slowAim", "view", "door", "sound", "events"],
+  "required": [
+    "id",
+    "shake",
+    "flash",
+    "sparks",
+    "slowAim",
+    "aim",
+    "view",
+    "door",
+    "sound",
+    "events"
+  ],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -66,6 +77,20 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        }
+      }
+    },
+    "aim": {
+      "description": "How the cursor takes hold of what it is put on.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["near"],
+      "properties": {
+        "near": {
+          "description": "How near the cursor has to be, on the screen, to a thing that a skill aims at, such as a flame that it can put out, to aim at its place: as a share of the height of the picture. 0 for never.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.2
         }
       }
     },

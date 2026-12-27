@@ -62,7 +62,7 @@ Two more things to add to the address:
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
-That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1` and his two bandages on `B`. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
+That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1`, Snuff on `2` and his two bandages on `B`. Snuff puts out a flame up to 8 m off: put the cursor on it. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. An archer's is a thin line along its aim while it draws. Its arrows show only where the Warrior sees, in the air, in a wall and on the floor.
 

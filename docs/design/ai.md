@@ -221,7 +221,7 @@ A [door](combat.md#doors) is there for a brain as it [believes](senses.md#doors)
 
 **Courage.** A brain backs away below a share of its health of 0.4 × (1 − `courage`) / 0.6. That is 0.67 at a courage of 0, 0.4 at 0.4, the number of the goblin and of the bot, 0.1 at the orc warrior's 0.85, 0.03 at the brute's 0.95 and never at 1. The goblin archer's 0.3 makes it 0.47.
 
-The bot's keys of fighting in a group are all 0, so it takes no turns, calls nobody and flanks nobody. A skill aimed at oneself is no blow: the view lists it among the `cares`, or as the `call`, not among the `moves`.
+The bot's keys of fighting in a group are all 0, so it takes no turns, calls nobody and flanks nobody. A skill aimed at oneself is no blow: the view lists it among the `cares`, or as the `call`, not among the `moves`. Nor is one that harms nobody, gives nothing and looses nothing, such as one that only [quenches](combat.md#quenching): the view does not list it at all, so no brain uses it.
 
 The goblin keeps 2.8 m away. A Cleave reaches it at 2.5 m, and its own Lunge carries further than that.
 

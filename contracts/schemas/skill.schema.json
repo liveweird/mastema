@@ -16,6 +16,7 @@
     "damage",
     "ambush",
     "quiet",
+    "quenches",
     "guardCost",
     "stagger",
     "interrupts",
@@ -102,6 +103,10 @@
     },
     "quiet": {
       "description": "Whether it is not heard: its windup and its active part are not loud, and a blow of it that gets through makes no noise of the attacker. The one hit is heard if he lives, and of one whom it kills it makes no noise. A blow that meets a guard is as loud as any other.",
+      "type": "boolean"
+    },
+    "quenches": {
+      "description": "Whether it puts out a flame: as it becomes active, of the flames in its area that can be put out, that nobody holds and that its user has a clear line to, the one nearest to the middle goes out. Of the floor of the area are the flames as high or as low as a hand on it gets. The work of it is heard as far as the skill itself.",
       "type": "boolean"
     },
     "guardCost": {

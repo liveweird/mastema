@@ -36,6 +36,7 @@ import {
   stepActions,
   stepEnergy,
   stepOutcome,
+  stepQuenching,
 } from './combat';
 import { applyCommand, type Command } from './commands';
 import { createDoorQuery, createDoors, type Doors, withDoors } from './doors';
@@ -341,6 +342,8 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
 
 /** What happens in a tick once every hand is done. */
 function stepRest(running: RunningSim): void {
+  // Once all have let go and thrown, and before anyone's steps are heard.
+  stepQuenching(running);
   stepMovement(running);
   stepArrows(running);
   resolveHits(running);

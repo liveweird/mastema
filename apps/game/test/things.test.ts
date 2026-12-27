@@ -1,0 +1,347 @@
+// A cursor on a flame that the skill in hand could put out aims at the foot of it, so that the
+// circle lies under it. The camera looks down, so without this it would aim behind the flame.
+import type { Room, RoomBox } from '@mastema/contracts';
+import { attackOf, type Command, type Point, type Sim, step } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import { CHARACTERS, entry, FEEL, SKILLS } from '../src/content';
+import { createFight } from '../src/duel';
+import { createAim, type Spot, spotOf } from '../src/input/aim';
+import { createInput } from '../src/input/input';
+import { byKey, KEYS } from '../src/input/keys';
+import { createThingAim } from '../src/input/things';
+import { isPlaced } from '../src/render/markings/placing';
+import { CAMERA_FOV, cameraAround, SCREEN_RIGHT } from '../src/render/camera';
+
+type Light = Room['lights'][number];
+
+const ASPECT = 16 / 9;
+const NEAR = entry(FEEL, 'standard').aim.near;
+/** The key of the Rogue's fifth skill. */
+const SNUFF = 'Digit2';
+const ORIGIN = { x: 0, y: 0, z: 0 };
+
+const FLOOR: RoomBox = {
+  stone: 'floor',
+  centre: { x: 0, y: -0.15, z: 0 },
+  size: { x: 40, y: 0.3, z: 40 },
+};
+
+const light = (x: number, z: number, y = 1.15, source = 'brazier'): Light => ({
+  source,
+  position: { x, y, z },
+  towards: null,
+  mount: source === 'torch' ? 'stand' : 'none',
+  lit: true,
+  carriedBy: null,
+});
+
+/** The torch in the hand of the player. */
+const IN_HAND: Light = { ...light(0, 0, 1.5, 'torch'), mount: 'hand', carriedBy: 0 };
+
+interface Scene {
+  readonly lights: Light[];
+  /** Where the Rogue stands. */
+  readonly at?: Point;
+  readonly boxes?: RoomBox[];
+  readonly drawn?: (light: number) => boolean;
+}
+
+/** The Rogue alone, the camera on him, and the keys and the mouse as the game wires them. */
+function scene({ lights, at = ORIGIN, boxes = [FLOOR], drawn = () => true }: Scene) {
+  const room: Room = {
+    id: 'floor',
+    atmosphere: 'plain',
+    boxes,
+    pieces: [],
+    lights,
+    spawns: [
+      {
+        character: 'rogue',
+        control: 'player',
+        personality: 'average-rogue',
+        position: at,
+        facing: 0,
+      },
+    ],
+    areas: [],
+    doorways: [],
+    exits: [],
+    treasures: [],
+  };
+  const sim: Sim = createFight(room, 1, new FakeWorld(boxes));
+  const view = cameraAround(at);
+  const input = createInput({
+    character: 0,
+    bindings: KEYS,
+    skills: byKey(entry(CHARACTERS, 'rogue').skills),
+    aimAt: createAim(ASPECT, view),
+    aimAtThing: createThingAim({ running: () => sim, player: 0, view, aspect: ASPECT, drawn }),
+    isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
+  });
+  const tick = (also: readonly Command[] = []): Command[] => {
+    const commands = input.commands(sim).map((command) => ({ ...command }));
+    step(sim, [...commands, ...also]);
+    return commands;
+  };
+  const run = (ticks: number): void => {
+    for (let i = 0; i < ticks; i++) tick();
+  };
+  /** Where a point is seen. */
+  const seen = (at: Point): Spot => {
+    const spot = { u: 0, v: 0 };
+    if (!spotOf(view, CAMERA_FOV, ASPECT, at, spot)) throw new Error('It is behind the camera');
+    return spot;
+  };
+  /**
+   * Puts the cursor on where a point is seen, `off` of the height of the picture to the right, and
+   * no further than its edge. Returns where the cursor is.
+   */
+  const point = (on: Point, off = 0): Spot => {
+    const { u, v } = seen(on);
+    const spot = { u: Math.min(1, u + off / ASPECT), v };
+    input.point(spot.u, spot.v);
+    return spot;
+  };
+  /** The point of the floor under the cursor, as for any other skill. */
+  const floorAt = (spot: Spot): { x: number; z: number } => {
+    const out = { x: 0, z: 0 };
+    createAim(ASPECT, view)(spot, out, at.y);
+    return out;
+  };
+  /** Where he aims while he holds the key of a skill and the cursor is on this spot. */
+  const aimHolding = (key = SNUFF): { x: number; z: number } => {
+    input.press(key);
+    const out = { x: 0, z: 0 };
+    expect(input.aimFrom(at, out)).toBe(true);
+    return out;
+  };
+  /** He holds the key of Snuff, lets go, and it has its time. */
+  const snuff = (): void => {
+    input.press(SNUFF);
+    run(2);
+    input.release(SNUFF);
+    run(60);
+  };
+  const lit = (): boolean[] => sim.lights.map((one) => one.lit);
+  return { sim, input, tick, run, seen, point, floorAt, aimHolding, snuff, lit };
+}
+
+const footOf = ({ position: { x, z } }: Light) => ({ x, z });
+
+/** A brazier 5 m off, up and to the side on the screen. */
+const BRAZIER = light(-3, -4);
+
+describe('a cursor on a flame, while he places Snuff', () => {
+  it('aims at the foot of the flame, under which the circle then lies', () => {
+    const { point, aimHolding } = scene({ lights: [BRAZIER] });
+    point(BRAZIER.position);
+
+    expect(aimHolding()).toEqual(footOf(BRAZIER));
+  });
+
+  // The floor under the cursor lies further from the flame than the circle is wide, so that the
+  // skill would miss the flame that the cursor is on.
+  it('would aim well behind it without that', () => {
+    const { point, floorAt } = scene({ lights: [BRAZIER] });
+    const behind = floorAt(point(BRAZIER.position));
+    const radius = entry(SKILLS, 'snuff').aim;
+    if (radius.kind !== 'circle') throw new Error('Snuff is a circle');
+
+    const off = Math.hypot(behind.x - BRAZIER.position.x, behind.z - BRAZIER.position.z);
+
+    expect(off).toBeGreaterThan(radius.radius);
+  });
+
+  it('takes it near by, and aims at the floor further off', () => {
+    const { point, floorAt, aimHolding } = scene({ lights: [BRAZIER] });
+    for (const off of [-0.9 * NEAR, 0.9 * NEAR]) {
+      point(BRAZIER.position, off);
+      expect(aimHolding()).toEqual(footOf(BRAZIER));
+    }
+    for (const off of [-1.1 * NEAR, 1.1 * NEAR]) {
+      const spot = point(BRAZIER.position, off);
+      expect(aimHolding()).toEqual(floorAt(spot));
+    }
+  });
+
+  it('takes of two the one that is nearer on the screen', () => {
+    const other = light(BRAZIER.position.x + 0.4, BRAZIER.position.z - 0.4);
+    const { point, aimHolding } = scene({ lights: [BRAZIER, other] });
+
+    point(BRAZIER.position);
+    expect(aimHolding()).toEqual(footOf(BRAZIER));
+    point(other.position);
+    expect(aimHolding()).toEqual(footOf(other));
+  });
+
+  it('aims at the floor without a skill in hand, and with one that does not quench', () => {
+    const { point, floorAt, input, aimHolding } = scene({ lights: [BRAZIER] });
+    const floor = floorAt(point(BRAZIER.position));
+    const out = { x: 0, z: 0 };
+
+    input.aimFrom(ORIGIN, out);
+    expect(out).toEqual(floor);
+    // Throw Sand, which is not placed and is asked for at once.
+    expect(aimHolding('Digit1')).toEqual(floor);
+    // Stab, which is placed.
+    input.releaseAll();
+    expect(aimHolding('Mouse0')).toEqual(floor);
+  });
+
+  it.each<[string, Scene]>([
+    ['one that is not shown', { lights: [BRAZIER], drawn: () => false }],
+    ['one that is out', { lights: [{ ...BRAZIER, lit: false }] }],
+    ['one that nobody can put out', { lights: [light(-3, -4, 1.15, 'pyre')] }],
+    [
+      'one behind a wall',
+      {
+        lights: [BRAZIER],
+        boxes: [
+          FLOOR,
+          { stone: 'wall', centre: { x: -1.5, y: 1.5, z: -2 }, size: { x: 3, y: 3, z: 0.4 } },
+        ],
+      },
+    ],
+    ['one of the storey above', { lights: [light(-3, -4, 4.5)] }],
+  ])('aims at the floor for %s', (_, what) => {
+    const { point, floorAt, aimHolding } = scene(what);
+    const flame = what.lights[0];
+    if (!flame) throw new Error('There is no flame');
+    const spot = point(flame.position);
+
+    expect(aimHolding()).toEqual(floorAt(spot));
+  });
+
+  // The picture is what is asked, so a flame past its edge takes no cursor at its edge.
+  it('aims at the floor for one just past the edge of the picture', () => {
+    const past = { x: SCREEN_RIGHT.x * 11.85, z: SCREEN_RIGHT.z * 11.85 };
+    const flame = light(past.x, past.z);
+    const { seen, point, floorAt, aimHolding } = scene({ lights: [flame] });
+    const { u } = seen(flame.position);
+    expect(u).toBeGreaterThan(1);
+    expect((u - 1) * ASPECT).toBeLessThan(NEAR);
+    const spot = point(flame.position);
+
+    expect(aimHolding()).toEqual(floorAt(spot));
+  });
+
+  it('aims at a torch that he carries no more, once it lies, and not while it is in the air', () => {
+    const { sim, run, point, floorAt, aimHolding, input, tick } = scene({ lights: [IN_HAND] });
+    const torch = () => {
+      const found = sim.lights[0];
+      if (!found) throw new Error('There is no torch');
+      return found;
+    };
+
+    run(1);
+    let spot = point(torch().position);
+    expect(aimHolding()).toEqual(floorAt(spot));
+
+    input.releaseAll();
+    tick([{ kind: 'aim', character: 0, x: 6, z: 0 }]);
+    tick([{ kind: 'throw', character: 0 }]);
+    run(20);
+    expect(torch().carriedBy).toBeNull();
+    spot = point(torch().position);
+    expect(aimHolding()).toEqual(floorAt(spot));
+
+    input.releaseAll();
+    run(90);
+    point(torch().position);
+    expect(aimHolding()).toEqual({ x: torch().position.x, z: torch().position.z });
+  });
+});
+
+// The whole way: the key, the cursor, the commands and the rules.
+describe('Snuff with the cursor on a flame', () => {
+  const round = [0, 45, 90, 135, 180, 225, 270, 315].flatMap((degrees) =>
+    [1, 4, 7.9].map((far) => [degrees, far] as const),
+  );
+
+  it.each(round)('puts it out from %i degrees round it, %d m off', (degrees, far) => {
+    const radians = (degrees * Math.PI) / 180;
+    const flame = light(0, 0);
+    const at = { x: far * Math.cos(radians), y: 0, z: far * Math.sin(radians) };
+    const { point, snuff, lit } = scene({ lights: [flame], at });
+    point(flame.position);
+
+    snuff();
+
+    expect(lit()).toEqual([false]);
+  });
+
+  // Out of range the circle is pulled in, towards the flame, and does not reach it.
+  it('aims at one out of range, and the circle stops at 8 m on the way to it', () => {
+    const flame = light(SCREEN_RIGHT.x * 10, SCREEN_RIGHT.z * 10);
+    const { sim, input, run, point, aimHolding, lit } = scene({ lights: [flame] });
+    point(flame.position);
+    expect(aimHolding()).toEqual(footOf(flame));
+
+    input.release(SNUFF);
+    run(2);
+
+    expect(attackOf(sim, 0)?.area.x).toBeCloseTo(SCREEN_RIGHT.x * 8, 9);
+    expect(attackOf(sim, 0)?.area.z).toBeCloseTo(SCREEN_RIGHT.z * 8, 9);
+    run(60);
+    expect(lit()).toEqual([true]);
+  });
+
+  // The game says of a height what the rules say of it: aim and putting out agree on each.
+  it.each([
+    [-0.6, false],
+    [-0.5, true],
+    [2.5, true],
+    [2.6, false],
+  ])('takes a flame %d m over his floor: %s, as the rules put it out', (height, taken) => {
+    // The floor ends before the flame, so that it is seen below it too.
+    const ledge: RoomBox = {
+      stone: 'floor',
+      centre: { x: -9.5, y: -0.15, z: 0 },
+      size: { x: 21, y: 0.3, z: 20 },
+    };
+    const flame = light(4, 0, height);
+    const aimed = scene({ lights: [flame], boxes: [ledge] });
+    aimed.point(flame.position);
+    const at = aimed.aimHolding();
+    expect(at.x === 4 && at.z === 0).toBe(taken);
+
+    const told = scene({ lights: [flame], boxes: [ledge] });
+    told.tick([
+      { kind: 'aim', character: 0, x: 4, z: 0 },
+      { kind: 'use', character: 0, skill: 'snuff' },
+    ]);
+    for (let i = 0; i < 60; i++) step(told.sim, []);
+    expect(told.lit()).toEqual([!taken]);
+  });
+
+  it('keeps to the flame while the skill waits for him to be free', () => {
+    const { sim, input, run, point, snuff, lit } = scene({ lights: [BRAZIER] });
+    input.press('Mouse0');
+    input.release('Mouse0');
+    run(32);
+    expect(attackOf(sim, 0)?.skill).toBe('stab');
+    point(BRAZIER.position);
+
+    snuff();
+
+    expect(lit()).toEqual([false]);
+  });
+
+  it('aims at the floor again once the circle lies', () => {
+    const { input, tick, run, point, floorAt, lit } = scene({ lights: [BRAZIER] });
+    const floor = floorAt(point(BRAZIER.position));
+    input.press(SNUFF);
+    run(2);
+    input.release(SNUFF);
+    const asked = tick();
+
+    const next = tick();
+
+    expect(asked).toContainEqual({ kind: 'use', character: 0, skill: 'snuff' });
+    expect(next).toContainEqual({ kind: 'aim', character: 0, ...floor });
+    run(60);
+    expect(lit()).toEqual([false]);
+  });
+});

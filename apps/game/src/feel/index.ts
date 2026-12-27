@@ -4,7 +4,6 @@
 import type { Feel, SensesRules } from '@mastema/contracts';
 import {
   awareness,
-  putOutOf,
   secondsToTicks,
   seesPlace,
   type Sim,
@@ -125,7 +124,6 @@ export const SOUND_OF: {
 function reaches() {
   const combat = entry(COMBAT_RULES, 'rules');
   return {
-    combat,
     /** A door that was heard less far than this was worked quietly. */
     loudDoor: combat.door.noise,
     exit: combat.exit.noise,
@@ -187,19 +185,20 @@ export function createFeel(options: FeelOptions): FightFeel {
   /**
    * How far an event of a character carries. A work at a light, a door or a way out makes its noise
    * while it lasts, which is gone on the tick that it is done, and a call carries farther than a
-   * fight. A door tells how far its own work was heard.
+   * fight. A door and a light tell how far they were heard: a flame that a skill put out, not at all.
    */
   const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
     if (event.kind === 'called') return rules.call;
-    if (event.kind === 'opened' || event.kind === 'shut') return event.noise;
-    if (event.kind === 'left') return rules.exit;
-    if (event.kind !== 'quenched' && event.kind !== 'kindled') {
-      return sim.characters[event.character]?.noise ?? 0;
+    if (
+      event.kind === 'opened' ||
+      event.kind === 'shut' ||
+      event.kind === 'kindled' ||
+      event.kind === 'quenched'
+    ) {
+      return event.noise;
     }
-    const light = sim.lights[event.light];
-    if (!light) return 0;
-    if (event.kind === 'kindled') return light.source.kindle?.noise ?? 0;
-    return putOutOf(light, rules)?.noise ?? 0;
+    if (event.kind === 'left') return rules.exit;
+    return sim.characters[event.character]?.noise ?? 0;
   };
 
   /** The share of its loudness that an event sounds at: a door that was worked quietly is softer. */

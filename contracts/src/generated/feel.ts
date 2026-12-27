@@ -47,6 +47,15 @@ export interface Feel {
     ease: number;
   };
   /**
+   * How the cursor takes hold of what it is put on.
+   */
+  aim: {
+    /**
+     * How near the cursor has to be, on the screen, to a thing that a skill aims at, such as a flame that it can put out, to aim at its place: as a share of the height of the picture. 0 for never.
+     */
+    near: number;
+  };
+  /**
    * How a flash looks. How long one lasts is said for each kind of event.
    */
   flash: {

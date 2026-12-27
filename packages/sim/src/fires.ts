@@ -21,12 +21,16 @@ export interface Fire {
 export const isFire = ({ putOut, burns }: LightSource): boolean =>
   putOut !== null || burns !== null;
 
-/** Lights a light, or puts it out, and tells who did it. Its light level changes on this very tick. */
+/**
+ * Lights a light, or puts it out, and tells who did it and how far that was heard. Its light level
+ * changes on this very tick.
+ */
 export function setLit(
   sim: RunningSim,
   character: RunningCharacter,
   light: RunningLight,
   lit: boolean,
+  noise: number,
 ): void {
   light.lit = lit;
   light.brightness = lit ? flickeredBrightness(light.source, light.flicker) : 0;
@@ -35,6 +39,7 @@ export function setLit(
     kind: lit ? 'kindled' : 'quenched',
     character: character.id,
     light: sim.lights.indexOf(light),
+    noise,
     at: placeOf(character),
   });
 }

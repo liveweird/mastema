@@ -1,5 +1,6 @@
 // Where a skill lands. `areaOf` gives the one shape that the hit test reads and the picture draws, so
-// what is drawn is what hits. And the line that a blow needs, which the hit and a brain both ask.
+// what is drawn is what hits. Also which skill is a blow, and the line that a blow needs, which the
+// hit and a brain both ask.
 import type { Skill } from '@mastema/contracts';
 
 import { cosDegrees, sinDegrees, unitOf } from '../angles';
@@ -24,6 +25,13 @@ export interface Area {
 export function emptyArea(): Area {
   return { kind: 'circle', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 360 };
 }
+
+/**
+ * Whether a skill does something to whom it lands on: it harms, gives or looses. One that does none
+ * of these hits nobody, and is no blow to a brain.
+ */
+export const isBlow = ({ harm, gives, ammunition }: Skill): boolean =>
+  harm !== 'none' || gives.length > 0 || ammunition !== null;
 
 const towards = { x: 0, z: 0 };
 

@@ -10,6 +10,7 @@
   "damage": 15,
   "ambush": 1,
   "quiet": false,
+  "quenches": false,
   "guardCost": 18,
   "stagger": 0.2,
   "interrupts": false,

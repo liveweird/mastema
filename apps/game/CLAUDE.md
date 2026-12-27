@@ -24,6 +24,7 @@
 ## Input, HUD and loading
 
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills.
+- The facing, the marking and the command all aim through `aimFrom` (`input/input.ts`): a new way of aiming goes in there, never into one of them. A cursor on a thing that the skill aims at takes the place of that thing (`input/things.ts`), within `aim.near` of the feel: so far a flame, for a skill that quenches. Only what the player is shown counts, and what his eyes have a clear line to.
 - `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot is always the Warrior's.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
