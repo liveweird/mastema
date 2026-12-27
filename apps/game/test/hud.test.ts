@@ -1,8 +1,17 @@
-import { type Command, effectsOf, hasNoticed } from '@mastema/sim';
+import { arrowsIn, type Command, effectsOf, hasNoticed, type Setup } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, LIGHT_SOURCES, PIECES, ROOMS, SKILLS } from '../src/content';
+import {
+  AMMUNITION,
+  CHARACTERS,
+  entry,
+  FEEL,
+  LIGHT_SOURCES,
+  PIECES,
+  ROOMS,
+  SKILLS,
+} from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
@@ -482,6 +491,123 @@ describe('the bandages', () => {
   });
 });
 
+describe('the arrows', () => {
+  // No class of the player shoots yet: the goblin archer stands in the Warrior's place.
+  const asArcher = withoutBrains({
+    ...room,
+    spawns: room.spawns.map((spawn) =>
+      spawn.control === 'player' ? { ...spawn, character: 'goblin-archer' } : spawn,
+    ),
+  });
+  const SHOT = entry(SKILLS, 'goblin-shot');
+  /** A second shot with a kind of its own, which content does not have yet. */
+  const BOLT_SHOT = { ...SHOT, id: 'test-bolt', ammunition: 'bolt' };
+
+  /** The player with these arrows and bolts, and with both shots. */
+  const carrying =
+    (arrows: number, bolts: number) =>
+    ({ characters, rules, ...setup }: Setup): Setup => {
+      const bolt = { ...entry(AMMUNITION, 'arrow'), id: 'bolt' };
+      const ammunition = [
+        { kind: 'arrow', count: arrows, most: 12 },
+        { kind: 'bolt', count: bolts, most: 12 },
+      ];
+      return {
+        ...setup,
+        rules: { ...rules, ammunition: { ...rules.ammunition, bolt } },
+        characters: characters.map((spawn, id) =>
+          id === WARRIOR
+            ? {
+                ...spawn,
+                character: { ...spawn.character, supplies: { bandages: 0, ammunition } },
+                skills: [SHOT, BOLT_SHOT],
+              }
+            : spawn,
+        ),
+      };
+    };
+
+  function archer(adapt?: (setup: Setup) => Setup) {
+    const duel = createDuel({ room: asArcher, seed: 1, world, adapt });
+    const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
+    duel.tick();
+    return { duel, read };
+  }
+  /** Away from the dummy, so that the arrow flies to a wall. */
+  const away: Command = { kind: 'aim', character: WARRIOR, x: 20, z: 0 };
+  const stocks = (view: ReturnType<ReturnType<typeof createHudReader>>) =>
+    view.slots.map(({ skill, stock }) => [skill, stock]);
+
+  /** Lays the arrow that flies, or the first that is at rest, at the feet of the player. */
+  function toHisFeet(duel: Duel): void {
+    const arrow = arrowsIn(duel.sim).find(({ state }) => state !== 'quiver');
+    const at = duel.sim.characters[WARRIOR]?.position;
+    if (!arrow || !at) throw new Error('No arrow has left the bow');
+    Object.assign(arrow, { state: 'lying', owner: -1 });
+    Object.assign(arrow.position, { x: at.x, y: at.y + 0.02, z: at.z });
+  }
+
+  it('are counted on the slot of each shot, each kind apart, and on no other', () => {
+    const { duel, read } = archer(carrying(2, 5));
+    expect(stocks(read())).toEqual([
+      ['goblin-shot', 2],
+      ['test-bolt', 5],
+      ['guard', null],
+      ['dodge', null],
+    ]);
+
+    run(duel, 100, away, use('test-bolt'));
+
+    expect(slot(read(), 'test-bolt').stock).toBe(4);
+    expect(slot(read(), 'goblin-shot').stock).toBe(2);
+    duel.restart();
+    expect(slot(read(), 'test-bolt').stock).toBe(5);
+  });
+
+  it('of the archer of content are as many as it has', () => {
+    const { read } = archer();
+
+    expect(slot(read(), 'goblin-shot').stock).toBe(12);
+    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(1);
+  });
+
+  it('are said to be none left, and counted again as one is picked up', () => {
+    const { duel, read } = archer(carrying(1, 0));
+
+    run(duel, 100, away, use('goblin-shot'));
+    // Past the cooldown of the shot, which is told first.
+    run(duel, 100);
+
+    const spent = slot(read(), 'goblin-shot');
+    expect(spent.stock).toBe(0);
+    expect(spent.unusable).toBe(true);
+    expect(stateText(spent.refusal, spent.cooldown)).toBe('none left');
+
+    toHisFeet(duel);
+    run(duel, 1);
+    expect(read().hand).toEqual({ ask: true, text: 'Pick up the arrow' });
+    run(duel, 60, { kind: 'interact', character: WARRIOR });
+
+    expect(slot(read(), 'goblin-shot').stock).toBe(1);
+  });
+
+  it('are named by their ammunition in content, in the line of the hand', () => {
+    const arrow = entry(AMMUNITION, 'arrow');
+    const { name } = arrow;
+    Object.assign(arrow, { name: 'Black Arrow' });
+    try {
+      const { duel, read } = archer();
+      run(duel, 100, away, use('goblin-shot'));
+      toHisFeet(duel);
+      run(duel, 1);
+
+      expect(read().hand.text).toBe('Pick up the black arrow');
+    } finally {
+      Object.assign(arrow, { name });
+    }
+  });
+});
+
 describe('the bar of a channel', () => {
   it('runs only while the skill works, and names it', () => {
     const { duel, read } = newHud();
@@ -747,7 +873,9 @@ describe('the line of the free hand', () => {
       if (putOut) expect(promptFor('quench', id)).toBe(`Put out the ${id}`);
       if (kindle) expect(promptFor('kindle', id)).toBe(`Light the ${id}`);
     }
-    expect(promptFor('arrow', undefined)).toBe('Pick up the arrow');
+    for (const { id, name } of Object.values(AMMUNITION)) {
+      expect(promptFor('arrow', id)).toBe(`Pick up the ${name.toLowerCase()}`);
+    }
     expect(promptFor('torch', 'torch')).toBe('Pick up the torch');
     expect(promptFor('relight', 'brazier')).toBe('Light your torch');
     expect(promptFor('quench', 'something-new')).toBe('Put out the fire');

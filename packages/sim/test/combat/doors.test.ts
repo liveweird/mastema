@@ -153,7 +153,10 @@ function arrowAt(sim: Sim, state: 'lying' | 'stuck', x: number, y: number, z: nu
 
 /** A Warrior with an arrow, for a test that wants one lying about. */
 const QUIVERED: Start = {
-  stats: { ...WARRIOR, supplies: { arrows: 1, bandages: 0 } },
+  stats: {
+    ...WARRIOR,
+    supplies: { ammunition: [{ kind: 'arrow', count: 1, most: 1 }], bandages: 0 },
+  },
   skills: [SHOT],
 };
 const ARCHERY = rulesWith();

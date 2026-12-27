@@ -101,7 +101,7 @@ describe('its wounds', () => {
     expect(bandagesOf(unwilling.sim, unwilling.it)).toBe(3);
 
     const empty = alone(9, ['treat', 'circle'], {
-      goblin: { stats: { ...HEALER, supplies: { arrows: 0, bandages: 0 } }, skills: CARING },
+      goblin: { stats: { ...HEALER, supplies: { ammunition: [], bandages: 0 } }, skills: CARING },
     });
     lay(empty.sim, empty.it, 'leg-wound');
     watch(empty.sim, 60);

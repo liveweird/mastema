@@ -35,16 +35,19 @@ export const flightOf = ({ speed }: Move, distance: number): number =>
 export const landsOn = ({ since, move, distance }: Blow): number =>
   move ? since + move.windup + flightOf(move, distance) : since;
 
+/** Whether it has an arrow for this shot. */
+const isLoaded = ({ own }: View, { place }: Move): boolean => (own.arrows[place] ?? 0) > 0;
+
 /**
- * Its shot: the hardest one that is ready and that it can pay for, or else its first. `null` when it
- * has none or no arrow for it.
+ * Its shot: of those that it has an arrow for, the hardest one that is ready and that it can pay for,
+ * or else the first. `null` when there is none.
  */
-export function shotOf({ own, tick }: View): Move | null {
-  if (own.arrows === 0) return null;
+export function shotOf(view: View): Move | null {
+  const { own, tick } = view;
   let first: Move | null = null;
   let hardest: Move | null = null;
   for (const move of own.moves) {
-    if (!flies(move)) continue;
+    if (!flies(move) || !isLoaded(view, move)) continue;
     first ??= move;
     if (own.energy < move.energy || tick < (own.readyAt[move.place] ?? 0)) continue;
     if (!hardest || move.damage > hardest.damage) hardest = move;
@@ -52,11 +55,15 @@ export function shotOf({ own, tick }: View): Move | null {
   return hardest ?? first;
 }
 
-/** Whether it has a bow and nothing to loose from it. */
-export function isEmpty({ own }: View): boolean {
-  if (own.arrows > 0) return false;
-  for (const move of own.moves) if (flies(move)) return true;
-  return false;
+/** Whether it has a bow and nothing to loose from it, with any of its shots. */
+export function isEmpty(view: View): boolean {
+  let bow = false;
+  for (const move of view.own.moves) {
+    if (!flies(move)) continue;
+    if (isLoaded(view, move)) return false;
+    bow = true;
+  }
+  return bow;
 }
 
 // Scratch, made once so that a tick allocates nothing.
@@ -180,7 +187,8 @@ export function canStepAside({ own, blow, foe, tick }: View): boolean {
  * Keeps where it last saw an arrow lie, until it has one or comes there and there is none. Whatever
  * keeps it from an arrow, it tries for so long and then leaves it alone for as long.
  */
-export function noteArrow({ tick, own, arrow, lore }: View, { quarry }: Mind): void {
+export function noteArrow(view: View, { quarry }: Mind): void {
+  const { tick, own, arrow, lore } = view;
   const past = tick - quarry.since >= 2 * TRIES_FOR;
   if (arrow.seen) {
     const other = arrow.x !== quarry.x || arrow.z !== quarry.z;
@@ -189,7 +197,7 @@ export function noteArrow({ tick, own, arrow, lore }: View, { quarry }: Mind): v
     quarry.x = arrow.x;
     quarry.y = arrow.y;
     quarry.z = arrow.z;
-  } else if (own.arrows > 0 || past || inHand(own.position, own.facing, quarry, lore.hand)) {
+  } else if (!isEmpty(view) || past || inHand(own.position, own.facing, quarry, lore.hand)) {
     quarry.known = false;
   }
 }

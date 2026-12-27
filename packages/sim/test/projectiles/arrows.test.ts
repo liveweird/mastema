@@ -41,6 +41,7 @@ import {
   rulesWith,
   SCATTERED,
   SHOT,
+  taking,
 } from './fixtures';
 
 const interact = (character: number): Command => ({ kind: 'interact', character });
@@ -302,7 +303,8 @@ describe('a quiver', () => {
   });
 
   it('of 10,000 arrows about half survive a body and a quarter stone', () => {
-    const quiver = { ...ARCHER, supplies: { arrows: 5000, bandages: 0 } };
+    const supplies = { ammunition: [{ kind: 'arrow', count: 5000, most: 5000 }], bandages: 0 };
+    const quiver = { ...ARCHER, supplies };
     const survivors = (
       characters: Placed[],
       state: 'lying' | 'stuck',
@@ -332,8 +334,11 @@ describe('a quiver', () => {
 describe('a hand', () => {
   const KEPT = rulesWith({ survives: { body: 1, stone: 1 } });
 
-  it('picks up what lies within its reach in 0.6 s, whoever it is', () => {
-    const sim = range([{ stats: STURDY }, archer(6)], { rules: KEPT });
+  /** A Warrior who would take an arrow up. */
+  const PICKER = taking(STURDY, [STAB]);
+
+  it('picks up what lies within its reach in 0.6 s', () => {
+    const sim = range([PICKER, archer(6)], { rules: KEPT });
     run(sim, 100, aim(1, 0, 0), use(1, SHOT));
 
     const events = run(sim, 40, interact(0));
@@ -345,7 +350,7 @@ describe('a hand', () => {
 
   it('stands still meanwhile, and takes nothing when it is staggered or dodges', () => {
     const scene = () => {
-      const sim = range([{ stats: STURDY }, archer(6)], { rules: KEPT });
+      const sim = range([PICKER, archer(6)], { rules: KEPT });
       run(sim, 100, aim(1, 0, 0), use(1, SHOT));
       return sim;
     };
@@ -357,7 +362,7 @@ describe('a hand', () => {
     expect(walks.characters[0]?.position.x).toBe(x);
 
     // The other's Stab lands before the hand closes.
-    const struck = range([{ stats: STURDY }, archer(1.5)], { rules: KEPT });
+    const struck = range([PICKER, archer(1.5)], { rules: KEPT });
     const [arrow] = arrowsIn(struck);
     if (!arrow) throw new Error('There is no arrow');
     Object.assign(arrow, { state: 'lying', owner: -1 });
@@ -375,13 +380,13 @@ describe('a hand', () => {
   });
 
   it('is refused when there is nothing, behind it too, and when a wall is between', () => {
-    const empty = range([{ stats: STURDY }, archer(6)], { rules: KEPT });
+    const empty = range([PICKER, archer(6)], { rules: KEPT });
     expect(ofKind(run(empty, 2, interact(0)), 'refused')).toMatchObject([
       { character: 0, skill: 'interact', reason: 'nothing' },
     ]);
 
     const put = (x: number, boxes: Box[] = []) => {
-      const sim = range([{ stats: STURDY }, archer(6)], {
+      const sim = range([PICKER, archer(6)], {
         rules: KEPT,
         world: new FakeWorld(boxes),
       });
@@ -470,8 +475,9 @@ describe('over random fights with bows', () => {
   );
   type Orders = typeof orders extends fc.Arbitrary<infer T> ? T : never;
   const cast: Placed[] = [
-    { stats: { ...STURDY, health: 200 }, skills: [STAB] },
-    { stats: { ...STURDY, health: 200 }, skills: [STAB], x: -2, z: 2 },
+    // The two Warriors never shoot, but their hands take arrows up.
+    taking({ ...STURDY, health: 200 }, [STAB]),
+    { ...taking({ ...STURDY, health: 200 }, [STAB]), x: -2, z: 2 },
     archer(4, 1, { stats: { ...ARCHER, health: 200 }, skills: [SCATTERED, STAB] }),
     archer(4, -2, { stats: { ...ARCHER, health: 200 }, skills: [SCATTERED, STAB] }),
   ];

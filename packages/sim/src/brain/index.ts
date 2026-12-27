@@ -4,7 +4,7 @@ import { torchOf } from '../carried';
 import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
 import type { Command } from '../commands';
 import { createRng, type Rng, SEED_RANGE } from '../rng';
-import { arrowsOf } from '../projectiles';
+import { countArrows } from '../projectiles';
 import {
   copyAwareness,
   createAwareness,
@@ -162,8 +162,8 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     if (!mind || !view) continue;
     lookAtOthers(sim, id, mind, view);
     const fighter = ofCharacter(sim.combat, id);
-    const arrows = arrowsOf(sim, id);
-    lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), arrows, rules, tick);
+    lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick);
+    countArrows(sim, self, view.own.arrows);
     view.own.torch = torchOf(sim, id) !== undefined;
     // Rays are dear: only one who would go and fetch an arrow looks for them.
     view.arrow.seen =

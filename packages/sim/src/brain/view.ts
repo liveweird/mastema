@@ -202,7 +202,8 @@ export interface Own extends Kind {
   /** Whether no effect on it forbids a dodge. */
   canDodge: boolean;
   bandages: number;
-  arrows: number;
+  /** For each of its skills, by its place, how many arrows it has for it; 0 for one that looses none. */
+  readonly arrows: number[];
   /** Whether it holds a torch, and whether it fights with that hand too: a shield or a skill of its
    * needs it. */
   torch: boolean;
@@ -245,7 +246,10 @@ export interface View {
    */
   outOfReach: boolean;
   readonly blow: Blow;
-  /** The nearest arrow that it sees at rest, looked for only while it has a bow and no arrow. */
+  /**
+   * The nearest arrow at rest that it sees and would take, looked for only while it has a bow and no
+   * arrow for any shot.
+   */
   readonly arrow: { seen: boolean; x: number; y: number; z: number };
   /**
    * The nearest light that it did not expect and could put out, as it knew one reaction ago, and how
@@ -420,7 +424,10 @@ export function createView(
       dodgeTicks: secondsToTicks(stats.dodge.duration),
       canDodge: true,
       bandages: stats.supplies.bandages,
-      arrows: stats.supplies.arrows,
+      arrows: self.skills.map(
+        ({ ammunition }) =>
+          stats.supplies.ammunition.find(({ kind }) => kind === ammunition)?.count ?? 0,
+      ),
       torch: false,
       needsHand: stats.shield || self.skills.some((skill) => skill.needsHand),
       wounds: 0,
@@ -475,7 +482,6 @@ export function lookAtSelf(
   self: SimCharacter,
   fighter: Readonly<Fighter>,
   active: readonly Readonly<Active>[],
-  arrows: number,
   rules: SimRules,
   tick: number,
 ): void {
@@ -492,7 +498,6 @@ export function lookAtSelf(
   own.dodgeTicks = secondsToTicks(self.stats.dodge.duration);
   own.canDodge = self.canDodge;
   own.bandages = fighter.supplies.bandages;
-  own.arrows = arrows;
   lookAtEffects(own, active, rules.effects);
   for (const move of own.moves) {
     const skill = self.skills[move.place];

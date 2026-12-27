@@ -7,6 +7,7 @@ import { flipDoor, handleOf, inTheWay } from '../doors';
 import { exitHandle, isWayOut } from '../exits';
 import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
+import { takes } from '../projectiles/ammunition';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { treasureHandle } from '../treasures';
@@ -203,6 +204,8 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     if (!arrow || !atRest(arrow)) continue;
     if (best && !isNearer(towards, arrow.position, best)) continue;
     if (!reaches(sim, character, rules, arrow.position)) continue;
+    // One that he cannot take is none for his hand, and hides nothing further off.
+    if (!takes(sim.arrows, character, arrow.ammunition)) continue;
     best = arrow.position;
     found.work = 'arrow';
     found.thing = place;

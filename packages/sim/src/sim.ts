@@ -214,7 +214,7 @@ export function bottomOf(boxes: readonly Box[]): number {
  * a number changed afterwards waits for the next run. It throws when a character
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
- * that there is not, for arrows in the quiver of one who cannot shoot, and for an exit without the
+ * that there is not, for arrows of a kind that their carrier cannot loose, and for an exit without the
  * rules of leaving.
  */
 export function createSim(options: SimOptions): Sim {

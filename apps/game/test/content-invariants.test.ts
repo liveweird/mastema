@@ -16,6 +16,7 @@ import type { Room, RoomBox, RoomPiece, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AMMUNITION,
   CAMERAS,
   CHARACTERS,
   CONTENT,
@@ -547,11 +548,26 @@ describe.each(Object.values(CHARACTERS))('what the character $id can do', (chara
     expect(free.map(({ id }) => id)).toEqual([]);
   });
 
-  it('carries arrows exactly when it shoots, and a bandage when it can dress a wound', () => {
-    const shoots = skills.some(({ ammunition }) => ammunition !== null);
+  it('carries a kind of ammunition exactly when it has a skill for it, and starts with some', () => {
+    const loosed = skills.flatMap(({ ammunition }) => ammunition ?? []);
+    const carried = character.supplies.ammunition.map(({ kind }) => kind);
+
+    expect([...new Set(carried)].sort()).toEqual([...new Set(loosed)].sort());
+    expect(character.supplies.ammunition.filter(({ count }) => count === 0)).toEqual([]);
+  });
+
+  it('names each kind that it carries once, one that there is, and starts with no more than it can', () => {
+    const { ammunition } = character.supplies;
+    const carried = ammunition.map(({ kind }) => kind);
+
+    expect(new Set(carried).size).toBe(carried.length);
+    expect(carried.filter((kind) => !Object.hasOwn(AMMUNITION, kind))).toEqual([]);
+    expect(ammunition.filter(({ count, most }) => count > most)).toEqual([]);
+  });
+
+  it('carries a bandage when it can dress a wound', () => {
     const treats = skills.some((skill) => skill.treats);
 
-    expect(character.supplies.arrows > 0).toBe(shoots);
     expect(treats && character.supplies.bandages === 0).toBe(false);
   });
 });

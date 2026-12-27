@@ -59,19 +59,56 @@ export const AIMED: Skill = {
   cooldown: 3,
 };
 
+/** A crossbow's bolt: faster, further and harder than an arrow, and it wounds nobody. */
+export const BOLT: Ammunition = {
+  ...ARROW,
+  id: 'bolt',
+  name: 'Bolt',
+  speed: 34,
+  range: 24,
+  damage: 30,
+  gives: [],
+};
+
+/** A second shot, which looses the other ammunition. */
+export const CROSSBOW: Skill = { ...SHOT, id: 'crossbow', ammunition: 'bolt', gives: [] };
+
 export const ARCHER: Character = {
   ...GOBLIN,
   id: 'goblin-archer',
   health: 45,
   shield: false,
-  supplies: { arrows: 12, bandages: 0 },
+  supplies: { ammunition: [{ kind: 'arrow', count: 12, most: 100 }], bandages: 0 },
 };
 
 export function rulesWith(overrides: Partial<Ammunition> = {}): SimRules {
-  return { ...WITH_EFFECTS, ammunition: { arrow: { ...ARROW, ...overrides } } };
+  return { ...WITH_EFFECTS, ammunition: { arrow: { ...ARROW, ...overrides }, bolt: BOLT } };
 }
 /** The rules with that arrow. */
 export const ARCHERY = rulesWith();
+
+/** How many arrows of each kind one carries at the start and at the most. */
+export const quiver = (
+  ...kinds: readonly (readonly [kind: string, count: number, most: number])[]
+): Character => ({
+  ...ARCHER,
+  supplies: {
+    ammunition: kinds.map(([kind, count, most]) => ({ kind, count, most })),
+    bandages: 0,
+  },
+});
+
+/**
+ * One who can take arrows up and has none: these stats and skills, with an empty quiver and the bow
+ * that a hand asks for.
+ */
+export const taking = (stats: Character, skills: readonly Skill[]): Placed => ({
+  stats: {
+    ...stats,
+    supplies: { ...stats.supplies, ammunition: [{ kind: 'arrow', count: 0, most: 100 }] },
+  },
+  skills: [...skills, SHOT],
+});
 
 export const archer = (x: number, z = 0, rest: Placed = {}): Placed => ({
   stats: ARCHER,

@@ -158,7 +158,7 @@ export const WARRIOR: Character = {
   skills: ['cleave'],
   shield: true,
   ...HARDY,
-  supplies: { arrows: 0, bandages: 3 },
+  supplies: { ammunition: [], bandages: 3 },
 };
 
 export const GOBLIN: Character = {
@@ -179,7 +179,7 @@ export const GOBLIN: Character = {
   skills: ['cleave'],
   shield: true,
   ...HARDY,
-  supplies: { arrows: 0, bandages: 0 },
+  supplies: { ammunition: [], bandages: 0 },
 };
 
 export const CLEAVE: Skill = {

@@ -6,6 +6,7 @@ How a brain works is in `docs/design/ai.md`.
 - A brain takes a blow that does not fly only where the line of the hit to the foe that it fights is clear (`middlesSee`, `combat/areas.ts`), a leap from where it ends (`isScreened`, `brain/options.ts`), and creeps no further than the line lasts (`losesLine`). Without the line it comes round where it knows of a way (`goesRound`). `tests/blows-reach.test.ts` holds this in a sample of the halls.
 - How one backs away is `backingFrom` and `backingLook` (`brain/options.ts`). For one with a shot `hasRoomBack` asks `isFreeAhead` (`brain/steer.ts`) along them, as its walk does: never give it a shorter distance, or it neither goes nor shoots. A cornered archer draws on whoever its blade does not reach.
 - A brain's shot is `shotOf`: the hardest that is ready and paid for, else its first.
+- A brain counts its arrows by the place of a skill (`own.arrows`), never all kinds together.
 - A skill aimed at oneself is no blow: a brain finds it among its `cares` and not its `Move`s, so the index of a `Move` is not the skill's place among the character's skills. A shot is a `Move` with a `speed`: ask `landsOn` (`brain/shots.ts`) when it lands, never `since + windup`.
 - A brain opens a door only on a leg of `walkBy` (`brain/doors.ts`): what goes by `steer` alone, as flight and roaming do, never does. Whatever aims after `goTo` keeps the aim that a door took (`out.aims`).
 - A brain knows of each other as of a tick of its own (`Other.seenAt`), later in poor light. Never reckon that tick from its reaction.

@@ -60,7 +60,7 @@ describe.each([
 
   it('it has none without an arrow', () => {
     const view = rested();
-    view.own.arrows = 0;
+    view.own.arrows.fill(0);
 
     expect(chosen(view)).toBeNull();
   });

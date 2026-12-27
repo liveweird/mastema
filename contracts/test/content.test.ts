@@ -158,6 +158,9 @@ const REJECTED: [string, string[]][] = [
       '/radius: must be >= 0.1 {"comparison":">=","limit":0.1}',
       '/skills: must NOT have duplicate items (items ## 1 and 0 are identical) {"i":0,"j":1}',
       '/carry/height: must be >= 0 {"comparison":">=","limit":0}',
+      `/supplies/ammunition/0: must have required property 'most' {"missingProperty":"most"}`,
+      '/supplies/ammunition/0/kind: must NOT have fewer than 1 characters {"limit":1}',
+      '/supplies/ammunition/0/count: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
   [

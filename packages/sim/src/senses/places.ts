@@ -1,6 +1,6 @@
 // What is seen of a thing that is no character, such as an arrow: by the sight rule, at its place.
 import { ofCharacter } from '../characters';
-import { atRest, isNearer } from '../projectiles/ammunition';
+import { atRest, isNearer, takes } from '../projectiles/ammunition';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import type { Point } from '../world-query';
 import { seesAt } from './sight';
@@ -20,20 +20,22 @@ function isTooHigh({ world, rules }: RunningSim, at: Point): boolean {
 }
 
 /**
- * Writes into `place` where the nearest arrow is that `observer` sees at rest, and returns whether it
- * sees one. Of two as near it is the one that comes first by its place. One that lies so high over
- * all that is within reach of it that no hand gets there counts for nothing.
+ * Writes into `place` where the nearest arrow is that `observer` sees at rest and its hand would take,
+ * and returns whether it sees one. Of two as near it is the one that comes first by its place. One
+ * that lies so high over all that is within reach of it that no hand gets there counts for nothing.
  */
 export function seesArrow(
   sim: RunningSim,
   observer: number,
   place: { x: number; y: number; z: number },
 ): boolean {
-  const { position } = ofCharacter(sim.characters, observer);
+  const who = ofCharacter(sim.characters, observer);
+  const { position } = who;
   let found = false;
   for (const arrow of sim.arrows) {
     if (!atRest(arrow) || (found && !isNearer(position, arrow.position, place))) continue;
     if (isTooHigh(sim, arrow.position) || !seesPlace(sim, observer, arrow.position)) continue;
+    if (!takes(sim.arrows, who, arrow.ammunition)) continue;
     found = true;
     place.x = arrow.position.x;
     place.y = arrow.position.y;

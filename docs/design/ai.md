@@ -8,8 +8,8 @@ The goblin should fight like a cautious duellist. It keeps out of reach, circles
 
 A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 
-- its own body, as it is now: place, health, energy, arrows, whether it holds a torch, what it is doing;
-- the nearest arrow at rest that it sees now, if it has a bow and no arrow. It does not move, so this is no news of anybody;
+- its own body, as it is now: place, health, energy, the arrows for each of its shots, whether it holds a torch, what it is doing;
+- the nearest arrow at rest that it sees now and could [take](combat.md#arrows), if it has a bow and no arrow for any shot. It does not move, so this is no news of anybody;
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
 - the skills and the size of each kind of enemy, which every fighter knows before the fight;
 - the world query, for walls, and the ways round them. Neither holds characters. Its world has the [doors](#doors) as it believes them.
@@ -51,7 +51,7 @@ Nobody commands a group. Each brain works out its own part, once a second (`keep
 |---|---|---|
 | `engage` | Whoever has no such ally, or none nearer to the foe. An archer does not count as nearer. | Fights as in a duel. |
 | `flank` | One with one ally nearer, in the share `flanks` of the times that it comes to be that one. | Goes round to the far side of the foe from that ally, and stays there. When something is in its way it tries the other side, and when both are shut it fights from where it stands for 3 s. On its way a blow has 0.4 of its worth, unless the foe is open. |
-| `hold` | Everyone else, and every archer with arrows. | Keeps 1.5 m further off than it likes, and puts out lights. A blow has a quarter of its worth, unless the foe is open. An archer shoots as ever. |
+| `hold` | Everyone else, and every archer with an arrow for a shot. | Keeps 1.5 m further off than it likes, and puts out lights. A blow has a quarter of its worth, unless the foe is open. An archer shoots as ever. |
 
 **Turns.** A brain begins no blow, shot or feint while it has seen an ally at the fight begin a skill that harms, turned to the same foe, less than `waitsTurn` ago. Each ally beyond the first shortens that by `emboldened`. It asks again just before the blow. Two that begin within a reaction of each other both strike: neither has seen it yet.
 
@@ -70,7 +70,7 @@ It scores fifteen options. The score is what speaks for the option times its wei
 | `approach` | Comes to the distance it keeps, or all the way to one who is [out of reach](#stairs-edges-and-floors), or while [something stands in the way](#a-blow-needs-a-line) of its blow. | The enemy is far away, or out of sight, or out of reach and a way leads to him, or something is in the way of its blow. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. Not below or above one to whom a way leads. |
 | `retreat` | [Backs away](#backing-away). | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
-| `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step, or, when it is [cornered](#backing-away), than its blade. | An opening, or a long wait. Never a shot while a friend is in the line. |
+| `attack` | Its quickest skill. An archer's bow, as long as it has an arrow for a shot and its enemy is further away than its blade and a step, or, when it is [cornered](#backing-away), than its blade. | An opening, or a long wait. Never a shot while a friend is in the line. |
 | `heavyAttack` | Its hardest other skill of those that are ready and that it can pay for, or else the hardest of all. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
@@ -78,7 +78,7 @@ It scores fifteen options. The score is what speaks for the option times its wei
 | `dodge` | Dodges. | A blow is coming, more so if it would break the guard, and there is floor to dodge to. |
 | `treat` | Dresses its wounds. | It has some and a bandage, no blow is coming, and nobody is nearer than `keepDistance` and 1.5 m more. |
 | `buff` | Strengthens itself. | It could then use its skill all round itself. Or a blow is coming that it can neither block nor dodge. |
-| `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow, and has seen one lie. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
+| `fetch` | Goes to an arrow and picks it up. | It has a bow, no arrow for any shot, and has seen one lie that it can take. Less while the enemy is within 3 m of it, and not once it has tried for 10 s. |
 | `call` | Calls its company. | One is missing, or it has not called yet. More than an approach, so that it calls before it sets out. |
 | `snuff` | Goes to a light and puts it out. | It holds back and knows of one that helps the enemy. |
 | `flee` | Runs away. | Its fear has passed its courage, and there is a way out. |
@@ -97,7 +97,7 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 
 **A channel of its own.** It stands still from its windup on, whatever it chooses meanwhile, for a step would break it off. Only a dodge or its guard may end it. It breaks off a bandage when an enemy comes near or a blow is coming, and a blow all round itself when nobody is left in it. While it knows of nobody, or has lost him, it dresses its wounds before it does anything else.
 
-**With a bow** (`shots.ts`). Of several shots it takes the hardest that is ready and that it can pay for, or else its first. A shot is as hard as the rules make it, its skill's damage and its arrow's ([combat](combat.md#arrows)), and it reckons the guard cost and the stagger the same way. It shoots up and down wherever the line from its eye to the middle of its enemy is free. An archer whose enemy is nearer than 5 m backs away rather than draws, unless it is [cornered](#backing-away): then it shoots as soon as a shot is worth more than trying to get back. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When its last arrow is gone it fetches one that it has seen, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
+**With a bow** (`shots.ts`). Of several shots it takes, among those that it has an arrow for, the hardest that is ready and that it can pay for, or else the first. A shot is as hard as the rules make it, its skill's damage and its arrow's ([combat](combat.md#arrows)), and it reckons the guard cost and the stagger the same way. It shoots up and down wherever the line from its eye to the middle of its enemy is free. An archer whose enemy is nearer than 5 m backs away rather than draws, unless it is [cornered](#backing-away): then it shoots as soon as a shot is worth more than trying to get back. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When none of its shots has an arrow left it fetches one that it has seen and can take, of any of its kinds, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
 
 **Against a bow.** A brain reckons with a shot as with a blow that lands later, by the time of flight over the distance. It answers with its guard or a dodge, or it goes on circling when that takes it out of the line after the archer can no longer turn. A committed shot whose line passes it by is no threat. To stay away is no way out of a shot, so an archer keeps nobody from coming on. A shot from one it does not see it does not answer.
 

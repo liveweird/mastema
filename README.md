@@ -68,7 +68,7 @@ A skill lands where its marking on the floor is. The marking fills as the windup
 
 You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds. A door grinds as it opens and thuds as it shuts, and one that somebody else heaves open sounds unlike your own: you hear it as far as its noise carries, by way of the doorways.
 
-Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage, and while you leave a dungeon. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing, or why you did not get out. With a torch in the hand the shield is on your back, and there is no guard.
+Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages and arrows left and why one cannot be used. A bar above them runs while you whirl or bandage, and while you leave a dungeon. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing, or why you did not get out. With a torch in the hand the shield is on your back, and there is no guard.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. The line of `F` shows only while the game runs. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 

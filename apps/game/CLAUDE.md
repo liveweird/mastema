@@ -27,6 +27,7 @@
 - The facing, the marking and the command all aim through `aimFrom` (`input/input.ts`): a new way of aiming goes in there, never into one of them. A cursor on a thing that the skill aims at takes the place of that thing (`input/things.ts`), within `aim.near` of the feel: so far a flame, for a skill that quenches. Only what the player is shown counts, and what his eyes have a clear line to.
 - `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot takes no class from the address: it is the Warrior's unless it names a `playerClass`.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
+- What is left of a supply is read again on `loosed`, `took` and `relieved` (`hud/state.ts`): a new way to spend or gain one needs its event there.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.

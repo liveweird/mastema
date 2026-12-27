@@ -161,20 +161,21 @@ The area is flat and lies at the height of the attacker's feet. A blow lands onl
 
 The code is in `packages/sim/src/projectiles`. **All arrows of a run are there from the start**, each in a quiver, in flight, stuck in stone, lying or broken. None is made and none is lost, and the hash covers them.
 
-- **The shot.** A skill with an `ammunition` looses one arrow on the tick on which its windup ends. The archer turns with its aim until commitment and no more after it. So whoever moves aside gets away: the archer does not lead a target. A draw that is dropped or broken off costs no arrow. With an empty quiver the skill is refused.
+- **The shot.** A skill with an `ammunition` looses one arrow on the tick on which its windup ends. The archer turns with its aim until commitment and no more after it. So whoever moves aside gets away: the archer does not lead a target. A draw that is dropped or broken off costs no arrow. A skill looses its own ammunition alone, and with none of it left it is refused.
 - **The flight.** Straight, from the archer's eyes, along its facing and off by up to the scatter of the skill, a key of its line aim: 0 flies straight. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down on whatever lies under it, over a pit on the floor of the pit, and with nothing there on the lowest top of the room (`sim.bottom`).
 - **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. At the lowest top of the room it lies; into anything higher, a floor as much as a tomb or a wall, it sticks. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
 - **Its numbers** are those of the arrow and of the skill that loosed it, added: damage, guard cost and stagger. It gives what both give, the skill's first. All of its damage is of the arrow's kind of harm. A skill that states 0 and gives nothing leaves the arrow as it is. The arrow, `arrow` in `content/ammunition`, is anybody's, and gives a leg wound on a critical hit. What is the goblins' own is in their shot, `goblin-shot`: it poisons and scatters 2.5°. The sum is `shotHarm` (`projectiles/ammunition.ts`), which the [brains](ai.md#options) ask too.
 - **The hit** is dealt with the blows of the tick and is one of them. It has the [ambush](#hits) of the skill that loosed it, which it keeps when its archer has died, and it stops no committed attack. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes, as a blow is ([noise](#noise)), and not where it was loosed.
 - **After it.** Half of those that hit a body can be used again, and a quarter of those that hit stone. The generator for rules decides. One that struck a body lies at its feet.
-- **Picking up** is work of [the free hand](#the-free-hand). Whoever takes an arrow has it in his quiver, but only one with a bow has a use for it.
+- **Quivers.** A character states `supplies.ammunition`, one entry for each kind that he can carry: the ammunition, how many of it he has at the start and the most. The arrows of a run are made from these lists, and each kind is counted apart. In `content/` the goblin archer has 12 arrows and can carry 100, more than he ever comes by, and every other character carries none.
+- **Picking up** is work of [the free hand](#the-free-hand). An arrow is taken only by one who has a skill that looses its kind and fewer of it than he can carry. For any other hand it is not there: it is not offered, it stays where it is, and the hand takes what lies further off instead.
 - What a fallen archer has left stays in its quiver.
 
 They fly in the order of their places, by x and then z, for they draw on chance and the list must decide nothing.
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure) or a [way out](simulation.md#leaving). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure needs [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure needs [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light, a door or a way out is also dropped by a new wish to walk or to guard, as a channel is.
@@ -261,7 +262,7 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
 | `held` | A dodge, while an effect forbids it. |
-| `supplies` | A bandage or a shot, and no bandage or no arrow is left. |
+| `supplies` | A bandage or a shot, and no bandage or no arrow of its kind is left. |
 | `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
 | `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
 | `blocked` | A door does not shut: something is in the way. |
