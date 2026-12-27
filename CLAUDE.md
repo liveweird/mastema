@@ -151,6 +151,9 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
 - The picture reads a door through `doorOf` and draws it as it is (`scene/doors.ts`). Its shadow box is there exactly while it is shut. `door-leaf` is never a piece of a room or a template: there it would be solid.
 - No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`, and one that is carried `CARRIED_LAYERS`.
+- The still boxes of a room cast as one mesh for each area (`scene/shadow-proxies.ts`). Each corner is `fround(fround(corner) + fround(centre))`, or the shadow moves by a bit. What comes and goes, as a door, keeps a proxy of its own.
+- `e2e/near.spec.ts` holds a frame of a dungeon to 2,000 draw calls. Never raise that without asking.
+- A saving of the picture gets a switch, and a test that the same tick is the same bytes without it, within one load: two loads may differ in a few pixels.
 - Characters cast shadows through copies of their parts (`render/characters/casting.ts`), which the light level does not count. Nobody who carries a light casts one from a carried light.
 - What is drawn of a carried torch stands where `Hands` (`render/characters/torch.ts`) says. `boot.ts` draws the characters before the lights, or the flame trails.
 - Who carries what is read from `sim.lights`: the shield then hangs on the back (`torch.shield` of a look), and the light takes `CARRIED_LAYERS`, or `LIT_LAYERS` once it lies. Change them only when that changes.
@@ -172,7 +175,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A browser test that compares pixels around a faded piece turns off fog, bloom and occlusion.
 - Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
 - At most 8 lights cast at once (`render/shadow-budget.ts`). The torch that was in the player's hand when the fight began always keeps its place among them. One that has lost its shadow shines through walls, so keep to 8 lit casters within sight.
-- Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the mark of a coal the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them.
+- Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the mark of a coal the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them. Run `e2e/near.spec.ts` after an upgrade too.
 - What burns is drawn with an alpha above 1, so that the grading leaves its colour. Nothing else may write such an alpha.
 - A new effect gets a row with its cost in ADR 0007.
 - What runs every frame allocates nothing.
