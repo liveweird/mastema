@@ -244,8 +244,8 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
     'src/footing': ['footingAt'],
     'src/stride': ['atOneHeight', 'Crowd', 'meetBody', 'Mover', 'shapeOf', 'stride'],
   },
-  // The door counts the arrows in a brain's own quiver.
-  'src/brain/index.ts': { 'src/projectiles': ['arrowsOf'], 'src/carried': ['torchOf'] },
+  // The door counts the arrows in a brain's own quivers.
+  'src/brain/index.ts': { 'src/projectiles': ['countArrows'], 'src/carried': ['torchOf'] },
 };
 /** The one file that is handed the simulation, and what it may import besides. */
 const BRAIN_DOOR = 'src/brain/index.ts';
@@ -280,9 +280,9 @@ const DOOR_READS = [
   'ofCharacter(sim.brains, id)',
   'sim.views[id]',
   'ofCharacter(sim.combat, id)',
-  'lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), arrows, rules, tick)',
-  // How many arrows are in its own quiver.
-  'arrowsOf(sim, id)',
+  'lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick)',
+  // How many arrows are in its own quiver, for each of its skills.
+  'countArrows(sim, self, view.own.arrows)',
   // To show one with an empty quiver the arrow that it sees.
   'seesArrow(sim, id, view.arrow)',
   // To show it the light that gives an enemy away, as it knew one reaction ago.

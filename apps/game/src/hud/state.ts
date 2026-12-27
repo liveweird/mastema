@@ -4,6 +4,8 @@ import {
   type Action,
   actionOf,
   type ActiveEffect,
+  arrowsIn,
+  arrowsOf,
   type Attack,
   attackOf,
   cooldownOf,
@@ -20,7 +22,7 @@ import {
   workOf,
 } from '@mastema/sim';
 
-import { entry, SKILLS } from '../content';
+import { AMMUNITION, entry, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import type { Bindings } from '../input/input';
 import type { PlayerView } from '../render/view';
@@ -143,16 +145,26 @@ const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>>
 ]);
 const A_FIRE = { quench: 'Put out the fire', kindle: 'Light the fire' };
 
+/** What is written to pick up each ammunition, by its name. */
+const PICK_UP = new Map<string, string>();
+
+function pickUpWords(name: string): string {
+  let words = PICK_UP.get(name);
+  if (words === undefined) PICK_UP.set(name, (words = `Pick up the ${name.toLowerCase()}`));
+  return words;
+}
+
 /**
- * What the key of the free hand would do, in words, at a light of this source; `null` for nothing.
- * The words are made once, for this runs on every frame.
+ * What the key of the free hand would do, in words; `null` for nothing. `of` is the source of the
+ * light that it would work at, or the ammunition of the arrow. The words are made once, for this runs
+ * on every frame.
  */
-export function promptFor(work: Work, source: string | undefined): string | null {
+export function promptFor(work: Work, of: string | undefined): string | null {
   switch (work) {
     case 'none':
       return null;
     case 'arrow':
-      return 'Pick up the arrow';
+      return of === undefined ? null : pickUpWords(entry(AMMUNITION, of).name);
     case 'torch':
       return 'Pick up the torch';
     case 'treasure':
@@ -167,7 +179,7 @@ export function promptFor(work: Work, source: string | undefined): string | null
       return 'Leave the dungeon';
     case 'quench':
     case 'kindle':
-      return ((source !== undefined && LIGHTS.get(source)) || A_FIRE)[work];
+      return ((of !== undefined && LIGHTS.get(of)) || A_FIRE)[work];
   }
 }
 
@@ -254,14 +266,25 @@ export function createHudReader(
   const treating = new Set(
     characters[player]?.skills.filter(({ treats }) => treats).map(({ id }) => id),
   );
+  /** What each skill that shoots looses. */
+  const loosing = new Map(
+    characters[player]?.skills.flatMap(({ id, ammunition }) =>
+      ammunition === null ? [] : [[id, ammunition] as const],
+    ),
+  );
   /**
-   * The simulation gives the count only as a copy, so it is read when it can have changed: at a
-   * start, and when an effect leaves him, as one does with each bandage.
+   * The simulation gives the count of the bandages only as a copy, so what he has left is read when
+   * it can have changed: at a start, when an effect leaves him, as one does with each bandage, and
+   * when an arrow leaves his quiver or comes into it.
    */
   const countSupplies = (sim: Sim): void => {
     if (!characters[player]) return;
     const { bandages } = describeCombat(sim, player).supplies;
-    for (const slot of view.slots) if (treating.has(slot.skill)) slot.stock = bandages;
+    for (const slot of view.slots) {
+      if (treating.has(slot.skill)) slot.stock = bandages;
+      const ammunition = loosing.get(slot.skill);
+      if (ammunition !== undefined) slot.stock = arrowsOf(sim, player, ammunition);
+    }
   };
   countSupplies(duel.sim);
 
@@ -293,7 +316,9 @@ export function createHudReader(
           const text = event.reason === 'blocked' ? BLOCKED : NOTICES.get(event.skill ?? '');
           if (text !== undefined) notice = { text, at: sim.tick };
         }
-        if (event?.kind === 'relieved' && event.character === player) countSupplies(sim);
+        const spent =
+          event?.kind === 'relieved' || event?.kind === 'loosed' || event?.kind === 'took';
+        if (spent && event.character === player) countSupplies(sim);
       }
       for (const foe of view.foes) if (limited.live(foe.id)) readFoe(sim, foe);
       readLeaving(sim);
@@ -377,9 +402,10 @@ export function createHudReader(
     }
     if (action.kind !== 'free' && action.kind !== 'guard') return;
     const { work, thing } = handOf(sim, player);
-    // For an arrow, `thing` is its place among the arrows, and for a door among the doorways; the
-    // words ask for neither.
-    hand.text = promptFor(work, sim.lights[thing]?.source.id);
+    // For an arrow, `thing` is its place among the arrows, and for a door among the doorways, of
+    // which the words ask nothing.
+    const of = work === 'arrow' ? arrowsIn(sim)[thing]?.ammunition : sim.lights[thing]?.source.id;
+    hand.text = promptFor(work, of);
     hand.ask = hand.text !== null;
   };
 

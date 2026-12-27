@@ -123,8 +123,10 @@ function referenceProblems(files: Content): string[] {
     }
   }
   for (const [name, value] of Object.entries(files['characters'] ?? {})) {
-    for (const skill of (value as Character).skills) {
-      known('skills', skill, `characters/${name}.json`);
+    const { skills, supplies } = value as Character;
+    for (const skill of skills) known('skills', skill, `characters/${name}.json`);
+    for (const { kind } of supplies.ammunition) {
+      known('ammunition', kind, `characters/${name}.json`);
     }
   }
   for (const [name, value] of Object.entries(files['skills'] ?? {})) {
@@ -205,7 +207,9 @@ describe('the names in content', () => {
 
   it('would be caught standing for nothing', () => {
     const broken: Content = {
-      characters: { rat: { id: 'mouse', skills: ['bite'] } },
+      characters: {
+        rat: { id: 'mouse', skills: ['bite'], supplies: { ammunition: [{ kind: 'pebble' }] } },
+      },
       rooms: {
         cellar: {
           id: 'cellar',
@@ -220,6 +224,7 @@ describe('the names in content', () => {
     expect(referenceProblems(broken)).toEqual([
       "characters/rat.json: its id is 'mouse'",
       "characters/rat.json: names 'bite', which skills/ does not have",
+      "characters/rat.json: names 'pebble', which ammunition/ does not have",
       "rooms/cellar.json: names 'fair', which atmospheres/ does not have",
       "rooms/cellar.json: names 'arch', which pieces/ does not have",
       "rooms/cellar.json: names 'candle', which light-sources/ does not have",
@@ -330,7 +335,7 @@ describe('the names in content', () => {
           spawns: [{ character: 'cat', personality: 'shy' }],
         },
       },
-      characters: { cat: { id: 'cat', skills: [] } },
+      characters: { cat: { id: 'cat', skills: [], supplies: { ammunition: [] } } },
       personalities: { shy: { id: 'shy' } },
       atmospheres: { dim: { id: 'dim' } },
     };

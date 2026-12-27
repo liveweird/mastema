@@ -50,7 +50,7 @@
     "blunt": 0.8
   },
   "supplies": {
-    "arrows": 0,
+    "ammunition": [],
     "bandages": 0
   }
 }

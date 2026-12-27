@@ -26,12 +26,13 @@ import {
   type Placed,
   play,
   run,
+  STAB,
   use,
   WARRIOR,
 } from './combat/fixtures';
 import { effect, EFFECTS } from './effects/fixtures';
 import { RULES, source, spawn } from './fixtures';
-import { archer, arrowsIn, rulesWith, SHOT } from './projectiles/fixtures';
+import { archer, arrowsIn, rulesWith, SHOT, taking } from './projectiles/fixtures';
 import { known, sense } from './senses/scenes';
 import { block, pit, platform, slab, stair } from './walks';
 
@@ -236,11 +237,14 @@ function arrowAt(y: number, x = 0.5, sim = handScene(0)): Sim {
   return sim;
 }
 
-/** A Warrior by the rim of a pit, or on a floor at this height, and an archer far off. */
+/**
+ * A Warrior who would take an arrow up, by the rim of a pit or on a floor at this height, and an
+ * archer far off.
+ */
 function handScene(y: number): Sim {
   return scene({
     boxes: pit(3),
-    characters: [{ x: -0.1, y }, archer(20, 5, { facing: 0 })],
+    characters: [{ ...taking(WARRIOR, [STAB]), x: -0.1, y }, archer(20, 5, { facing: 0 })],
   });
 }
 

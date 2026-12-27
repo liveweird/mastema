@@ -188,9 +188,22 @@ export interface Character {
    */
   supplies: {
     /**
-     * The arrows in its quiver at the start, as a count.
+     * What it can carry to loose, one entry for each kind. Its hand takes none of a kind that has no entry here.
      */
-    arrows: number;
+    ammunition: {
+      /**
+       * The ammunition, by id.
+       */
+      kind: string;
+      /**
+       * How many of this kind it has at the start, as a count.
+       */
+      count: number;
+      /**
+       * How many of this kind it can carry, as a count. With that many its hand takes no more.
+       */
+      most: number;
+    }[];
     /**
      * The bandages it has at the start, as a count.
      */

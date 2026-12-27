@@ -302,13 +302,35 @@
       "description": "What it carries into a fight and can run out of.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["arrows", "bandages"],
+      "required": ["ammunition", "bandages"],
       "properties": {
-        "arrows": {
-          "description": "The arrows in its quiver at the start, as a count.",
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100
+        "ammunition": {
+          "description": "What it can carry to loose, one entry for each kind. Its hand takes none of a kind that has no entry here.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "count", "most"],
+            "properties": {
+              "kind": {
+                "description": "The ammunition, by id.",
+                "type": "string",
+                "minLength": 1
+              },
+              "count": {
+                "description": "How many of this kind it has at the start, as a count.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "most": {
+                "description": "How many of this kind it can carry, as a count. With that many its hand takes no more.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
         },
         "bandages": {
           "description": "The bandages it has at the start, as a count.",

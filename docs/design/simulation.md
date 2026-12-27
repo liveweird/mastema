@@ -76,7 +76,7 @@ A command states what one character wants.
 | `guard` | Up or down. | Until the next `guard`. |
 | `use` | A skill. | Asks once. |
 | `dodge` | | Asks once. |
-| `interact` | To pick up an arrow or a torch within reach, to put out a light or to light one, to open a door or to shut it. | Asks once. |
+| `interact` | To pick up an arrow that it [can carry](combat.md#arrows) or a torch within reach, to put out a light or to light one, to open a door or to shut it. | Asks once. |
 | `throw` | To throw the torch at the point aimed at, or straight ahead. | Asks once. |
 | `drop` | To let the torch fall. | At once. |
 

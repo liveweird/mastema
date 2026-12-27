@@ -101,7 +101,7 @@ describe('one on another floor', () => {
   it('is nobody to draw back from for a bow, unless he shoots', () => {
     const off = (y: number): number => {
       const view = among([{ ...FOE, y }], { stats: ARCHER, skills: [SHOT, STAB] });
-      view.own.arrows = 3;
+      view.own.arrows.fill(3);
       return strays(view);
     };
 
@@ -129,7 +129,7 @@ describe('one on another floor', () => {
   it('is not too near a bow, unless he shoots', () => {
     const bow = (y: number): boolean => {
       const view = among([{ ...FOE, y }], { stats: ARCHER, skills: [SHOT, STAB] });
-      view.own.arrows = 3;
+      view.own.arrows.fill(3);
       return isCrowded(view);
     };
 
@@ -233,7 +233,7 @@ describe('a thing that it knows of no way to', () => {
   /** A bowman with no arrow, after it has been told that no way leads to `place`, `ago` ticks ago. */
   function told(place: { x: number; y: number; z: number }, ago: number) {
     const view = among([{ ...FOE, x: 20 }], { stats: ARCHER, skills: [SHOT, STAB] });
-    view.own.arrows = 0;
+    view.own.arrows.fill(0);
     view.arrow.seen = true;
     Object.assign(view.arrow, place);
     view.light.seen = true;

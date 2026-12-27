@@ -268,7 +268,8 @@ describe('the arrows in the scene', () => {
   it('are made anew for a fight with another number of arrows', () => {
     const { app, duel, view } = built();
     const { supplies } = entry(CHARACTERS, 'goblin-archer');
-    Object.assign(supplies, { arrows: 5 });
+    const { ammunition } = supplies;
+    Object.assign(supplies, { ammunition: [{ kind: 'arrow', count: 5, most: 100 }] });
     try {
       duel.restart();
       view.draw(1);
@@ -276,7 +277,7 @@ describe('the arrows in the scene', () => {
       expect(shapes(app)).toHaveLength(5);
       expect(app.root.children).toHaveLength(5);
     } finally {
-      Object.assign(supplies, { arrows: 12 });
+      Object.assign(supplies, { ammunition });
     }
   });
 

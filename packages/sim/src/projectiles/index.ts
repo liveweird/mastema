@@ -12,7 +12,15 @@ import { hasNoticed } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { TICKS_PER_SECOND } from '../time';
 import type { Box, Point } from '../world-query';
-import { ammunitionOf, atRest, type Harm, isNearer, shotHarm } from './ammunition';
+import {
+  ammunitionOf,
+  atRest,
+  type Harm,
+  inQuiver,
+  isNearer,
+  looses,
+  shotHarm,
+} from './ammunition';
 import { entersBody } from './flight';
 
 export { atRest, isNearer };
@@ -48,35 +56,30 @@ export interface ArrowHit {
 /** How far in front of a face an arrow comes to rest, in metres, so that it can be seen there. */
 const CLEAR = 0.02;
 
-/** The ammunition that a character shoots, by its first skill that has one; or `null`. */
-function shoots({ skills }: SimCharacter): string | null {
-  for (const { ammunition } of skills) if (ammunition !== null) return ammunition;
-  return null;
-}
-
 /** All the arrows of a run, in the quivers of those who start with them. */
 export function createArrows(
   characters: readonly SimCharacter[],
   rules: SimRules | undefined,
 ): Arrow[] {
-  return characters.flatMap((character) => {
-    const { id, base, position, skills } = character;
+  return characters.flatMap(({ id, base, position, skills }) => {
     // Asked now, so that a run never stops on the tick of a shot.
     if (rules) for (const { ammunition } of skills) if (ammunition) ammunitionOf(rules, ammunition);
-    if (base.supplies.arrows === 0) return [];
-    const ammunition = shoots(character);
-    if (ammunition === null) {
-      throw new Error(`Character ${String(id)} has arrows and no skill that looses them`);
-    }
-    return Array.from({ length: base.supplies.arrows }, () => ({
-      ammunition,
-      state: 'quiver' as const,
-      owner: id,
-      position: { x: position.x, y: position.y, z: position.z },
-      way: { x: 0, y: 0, z: 0 },
-      flown: 0,
-      skill: '',
-    }));
+    return base.supplies.ammunition.flatMap(({ kind, count }) => {
+      if (count > 0 && !looses(skills, kind)) {
+        throw new Error(
+          `Character ${String(id)} has ammunition '${kind}' and no skill that looses it`,
+        );
+      }
+      return Array.from({ length: count }, () => ({
+        ammunition: kind,
+        state: 'quiver' as const,
+        owner: id,
+        position: { x: position.x, y: position.y, z: position.z },
+        way: { x: 0, y: 0, z: 0 },
+        flown: 0,
+        skill: '',
+      }));
+    });
   });
 }
 
@@ -101,12 +104,15 @@ export function createShots(
 
 /** How many arrows a character has, of one kind or of any. */
 export function arrowsOf(sim: Sim, character: number, ammunition: string | null = null): number {
-  let count = 0;
-  for (const arrow of (sim as RunningSim).arrows) {
-    if (arrow.state !== 'quiver' || arrow.owner !== character) continue;
-    if (ammunition === null || arrow.ammunition === ammunition) count += 1;
+  return inQuiver((sim as RunningSim).arrows, character, ammunition);
+}
+
+/** Writes into `into`, for each skill of a character by its place, how many arrows it has for it. */
+export function countArrows(sim: Sim, { id, skills }: SimCharacter, into: number[]): void {
+  for (let place = 0; place < skills.length; place += 1) {
+    const kind = skills[place]?.ammunition ?? null;
+    into[place] = kind === null ? 0 : arrowsOf(sim, id, kind);
   }
-  return count;
 }
 
 /** Whether one place comes before another: an order that no list decides. */

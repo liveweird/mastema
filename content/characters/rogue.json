@@ -18,5 +18,5 @@
   "shield": false,
   "poise": { "factor": 1, "least": 0 },
   "resists": { "slash": 1.7, "pierce": 0.95, "blunt": 1 },
-  "supplies": { "arrows": 0, "bandages": 2 }
+  "supplies": { "ammunition": [], "bandages": 2 }
 }

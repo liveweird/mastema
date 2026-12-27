@@ -50,7 +50,7 @@
     "blunt": 1
   },
   "supplies": {
-    "arrows": 12,
+    "ammunition": [{ "kind": "arrow", "count": 12, "most": 100 }],
     "bandages": 0
   }
 }

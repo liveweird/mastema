@@ -143,7 +143,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Quench** (of a skill) | To put out a flame from afar, as the skill becomes active. The work of a hand [puts out](design/light.md#lighting-and-putting-out). See [combat](design/combat.md#quenching). |
 | **Blow** (of a skill) | A skill is one if it harms, gives or looses. One that is none hits nobody, and no brain uses it. See [combat](design/combat.md#hits). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
-| **Supplies** | The arrows and bandages that a character carries, as counts. |
+| **Supplies** | The ammunition and bandages that a character carries, as counts. |
+| **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Shot** | The use of a skill that looses an arrow. Its [numbers](design/combat.md#arrows) are the skill's and the arrow's, added. |
 | **Scatter** | How far off its aim a shot can fly to either side, in degrees. A skill states it on its line. |

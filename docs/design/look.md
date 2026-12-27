@@ -101,9 +101,9 @@ Judge a change in `?room=catacomb` with fire, a moonbeam and a dim wall in one p
 
 ## Wounds
 
-What an effect does to the picture. All of it is read from the fight. Two things are kept: the count of the bandages, read again when one is spent, and the colour of an enemy's bar, as it was last seen.
+What an effect does to the picture. All of it is read from the fight. Two things are kept: the counts of what the player carries, read again when one changes, and the colour of an enemy's bar, as it was last seen.
 
-- **In the HUD** (`hud/effects.ts`): one chip for each effect on the player, with its name and the seconds it has left or "until treated". The bandages left are counted on their slot. A bar over the health runs while a channel works.
+- **In the HUD** (`hud/effects.ts`): one chip for each effect on the player, with its name and the seconds it has left or "until treated". The bandages left are counted on their slot, and the arrows left on the slot of each shot that looses them. The line over the bars names an arrow to pick up by its ammunition's `name`. A bar over the health runs while a channel works.
 - **An enemy's bar** is coloured by what lies on it, as it was when the player last saw it: sand in its eyes (`blinded`), venom, poison or bleeding, the first of these that does. The bar shows only once it is hurt, so sand alone shows nothing.
 - **Poison** pales the player's own figure and no other.
 - **Lost sight** (`render/view/lost-sight.ts`) is the player's own narrowed sight, today a head wound alone. An enemy's shows nowhere.
