@@ -12,7 +12,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // Files that no test imports count too.
-      include: ['packages/*/src/**'],
+      include: ['packages/*/src/**/*.ts'],
       reporter: ['text'],
       thresholds: { lines: 90 },
     },

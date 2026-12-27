@@ -36,6 +36,9 @@ async function entries(folder: string) {
   return all.filter((entry) => !entry.name.startsWith('.'));
 }
 
+/** What stands beside the folders of content: the workspace's manifest and the rules for agents. */
+const BESIDE_CONTENT: ReadonlySet<string> = new Set(['package.json', 'CLAUDE.md']);
+
 /** Every way the content under `root` breaks its contracts, one message each. */
 async function contentProblems(root: string): Promise<string[]> {
   const problems: string[] = [];
@@ -49,7 +52,7 @@ async function contentProblems(root: string): Promise<string[]> {
   }
 
   for (const entry of found) {
-    if (entry.name === 'package.json') continue;
+    if (BESIDE_CONTENT.has(entry.name)) continue;
     const validate = validators.get(entry.name);
     if (!entry.isDirectory() || !validate) {
       problems.push(`${entry.name}: not a folder that has a schema, see SCHEMA_OF`);
