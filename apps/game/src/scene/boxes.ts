@@ -3,7 +3,7 @@ import * as pc from 'playcanvas';
 
 import { dithered } from '../render/materials';
 import type { Fadeable } from '../render/wall-fade';
-import { fadeParts } from './pieces';
+import { fadeParts, type Skipping } from './pieces';
 
 /** How much wall or floor one copy of the stone texture covers. */
 const METRES_PER_TEXTURE = 2.5;
@@ -21,7 +21,12 @@ type Stone = (
  * a wall may fade for hiding somebody, and a floor only be cut. A faded one keeps its whole shadow,
  * for the dither is not asked of the shadow.
  */
-export function addBoxes(app: pc.AppBase, boxes: readonly RoomBox[], stone: Stone): Fadeable[] {
+export function addBoxes(
+  app: pc.AppBase,
+  boxes: readonly RoomBox[],
+  stone: Stone,
+  skipping: Skipping,
+): Fadeable[] {
   const stones = {
     floor: stone(app.graphicsDevice, [0.82, 0.8, 0.78], 11),
     wall: stone(app.graphicsDevice, [0.74, 0.72, 0.74], 23),
@@ -51,7 +56,7 @@ export function addBoxes(app: pc.AppBase, boxes: readonly RoomBox[], stone: Ston
       boxes: [box],
       mayHide: box.stone === 'wall',
       setOpacity: (share) => {
-        fadeParts(parts, share);
+        fadeParts(parts, share, skipping());
       },
     });
   }

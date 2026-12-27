@@ -1,10 +1,13 @@
+import { hashSim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { entry, PIECES, ROOMS } from '../src/content';
 import { attachBench, type BenchPage } from '../src/debug/bench';
+import { scripted, setupOfShot, SHOTS } from '../src/debug/shots';
 import { createDuel } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 
 /** As much of an app of the engine as `render` and the benchmark ask for. */
@@ -82,5 +85,64 @@ describe('the benchmark in the running game', () => {
     duel.tick();
 
     expect(z()).toBeGreaterThan(0);
+  });
+
+  // The first frames of a run build shaders and may take seconds, in which nothing moves yet.
+  it('measures nothing before the run has begun', async () => {
+    const { app, frame } = pretendApp();
+    let asked = 0;
+    let begin = (): void => undefined;
+    const begun = new Promise<void>((resolve) => {
+      begin = resolve;
+    });
+    attachBench({
+      app,
+      duel: createDuel({ room, seed: 1, world }),
+      player: undefined,
+      page,
+      begun,
+      finished: () => {
+        asked += 1;
+        return Promise.resolve();
+      },
+    });
+
+    frame();
+    frame();
+    expect(asked).toBe(0);
+
+    begin();
+    await begun;
+    frame();
+    expect(asked).toBe(1);
+  });
+
+  it('walks the way of a shot, and no square', () => {
+    const shot = SHOTS['dungeon-nave'];
+    if (shot?.dungeon === undefined) throw new Error('There is no shot of the nave');
+    const dungeon = dungeonOf(shot.dungeon).room;
+    const run = (measured: boolean) => {
+      const duel = createDuel({
+        room: dungeon,
+        seed: shot.seed,
+        world: new FakeWorld(boxesOf(dungeon, PIECES)),
+        adapt: setupOfShot(shot),
+      });
+      const once = scripted(duel, shot);
+      if (measured) {
+        const { app } = pretendApp();
+        attachBench({ app, duel, player: 0, shot, page, finished: () => Promise.resolve() });
+      }
+      // Well past the first side of the square, and into the second leg of the way.
+      for (let tick = 0; tick < 200; tick++) once();
+      return duel.sim;
+    };
+
+    const [alone, measured] = [run(false), run(true)];
+
+    expect(hashSim(measured)).toBe(hashSim(alone));
+    // Up the first stair, which climbs towards −x from where he starts.
+    expect(measured.characters[0]?.position.x).toBeLessThan(33);
+    expect(measured.characters[0]?.position.y).toBeGreaterThan(0.5);
   });
 });

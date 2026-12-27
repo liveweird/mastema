@@ -49,17 +49,25 @@ export function placeAt(parent: pc.GraphNode, { position, turn }: RoomPiece): vo
 
 /** A part of a drawn piece, with the material that it is drawn with now. */
 export interface Part {
-  readonly mesh: Pick<pc.MeshInstance, 'material' | 'setParameter'>;
+  readonly mesh: Pick<pc.MeshInstance, 'material' | 'setParameter' | 'visible' | 'castShadows'>;
   readonly surface: Surface;
 }
 
-/** Draws a share of the parts, from 0 (nothing) to 1 (all). */
-export function fadeParts(parts: readonly Part[], share: number): void {
+/** The switch `skipped`, asked each time a share is drawn. */
+export type Skipping = () => boolean;
+
+/**
+ * Draws a share of the parts, from 0 (nothing) to 1 (all). While `skipping`, a part of which nothing
+ * is drawn and which casts no shadow is left out of the frame. One that casts is drawn still, with
+ * none of its pixels: the engine takes its shadow from what is drawn.
+ */
+export function fadeParts(parts: readonly Part[], share: number, skipping: boolean): void {
   for (const { mesh, surface } of parts) {
     const material = share < 1 ? surface.dithered : surface.whole;
     // Even the same one makes the engine look for its shaders again.
     if (mesh.material !== material) mesh.material = material;
     mesh.setParameter('material_opacity', share);
+    mesh.visible = share > 0 || mesh.castShadows || !skipping;
   }
 }
 
@@ -68,6 +76,7 @@ function addPiece(
   standing: RoomPiece,
   model: pc.ContainerResource,
   surfaces: ReadonlyMap<string, Surface>,
+  skipping: Skipping,
 ): DrawnPiece {
   const place = new pc.Entity(standing.piece);
   placeAt(place, standing);
@@ -89,7 +98,7 @@ function addPiece(
     standing,
     place,
     setOpacity: (share) => {
-      fadeParts(parts, share);
+      fadeParts(parts, share, skipping());
     },
   };
 }
@@ -99,6 +108,7 @@ export async function buildPieces(
   app: pc.AppBase,
   assets: Assets,
   { pieces }: Pick<Room, 'pieces'>,
+  skipping: Skipping,
 ): Promise<DrawnPiece[]> {
   const models = new Map(
     await Promise.all(
@@ -116,6 +126,6 @@ export async function buildPieces(
   return pieces.map((standing) => {
     const model = models.get(standing.piece);
     if (!model) throw new Error(`The piece '${standing.piece}' was not loaded`);
-    return addPiece(app, standing, model, surfaces);
+    return addPiece(app, standing, model, surfaces, skipping);
   });
 }

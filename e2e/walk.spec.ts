@@ -116,5 +116,5 @@ test('walks and says the tick when it is not paused', async ({ page }) => {
     const x = window.__mastema?.state().characters[id]?.position.x;
     return x !== undefined && x < 6.5;
   }, WARRIOR);
-  await expect(page.locator('#readout')).toHaveText(/^tick \d+ \| \d+\.\d ms a frame$/);
+  await expect(page.locator('#readout')).toHaveText(/^tick \d+ \| \d+\.\d ms a frame, /);
 });

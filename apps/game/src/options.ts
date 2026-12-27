@@ -10,7 +10,7 @@ export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
   readonly width: number;
   readonly height: number;
-  /** Draw only when asked through `window.__mastema.frame`. */
+  /** Draw only when asked through `window.__mastema.frame`. Never with `bench`. */
   readonly paused: boolean;
   /** Show the bars, the skills and the end screen: always, but paused only with `hud=1`. */
   readonly hud: boolean;
@@ -32,10 +32,14 @@ export interface Options {
   readonly figures: 'models' | 'shapes';
   /**
    * The named shot to hold, or `null`. It sets the room, the seed and the pause, hides the HUD
-   * unless it asks for it, and may leave effects out.
+   * unless it asks for it, and may leave effects out. With `bench` the game runs, and walks the
+   * shot's way.
    */
   readonly shot: Shot | null;
-  /** Measure the time of a frame while a walk moves the player. The game then runs. */
+  /**
+   * Measure the time of a frame while a walk moves the player: round a square, or the way of `shot`.
+   * The game then runs.
+   */
   readonly bench: boolean;
   /**
    * With `bench=1`: how many figures the benchmark is to have, or `null` for those of the room or the
@@ -66,8 +70,8 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
   const named = params.get('fight') ?? '';
   const name = params.get('shot') ?? '';
   const shot = (Object.hasOwn(shots, name) ? shots[name] : undefined) ?? null;
-  const bench = !shot && params.get('bench') === '1';
-  const paused = shot !== null || (!bench && params.get('paused') === '1');
+  const bench = params.get('bench') === '1';
+  const paused = !bench && (shot !== null || params.get('paused') === '1');
   const off = switchesIn(params.get('off') ?? '');
   // A shot shows its room with those who stand in it.
   const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
@@ -90,6 +94,6 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
     figures: params.get('figures') === 'shapes' ? 'shapes' : 'models',
     shot,
     bench,
-    crowd: bench ? count('crowd', null) : null,
+    crowd: bench && !shot ? count('crowd', null) : null,
   };
 }

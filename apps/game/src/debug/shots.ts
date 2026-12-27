@@ -648,11 +648,12 @@ export const setupOfShot =
 
 /**
  * What runs one tick of a shot: it gives the duel what the script says for this tick, then steps.
- * Run it until `shot.tick` (`stepTo` in `loop.ts`).
+ * Run it until `shot.tick` (`stepTo` in `loop.ts`). After a restart it begins again.
  */
 export function scripted(duel: Pick<Duel, 'sim' | 'play' | 'tick'>, { script }: Shot): () => void {
   let next = 0;
   return () => {
+    if (duel.sim.tick === 0) next = 0;
     for (let line = script[next]; line && line.at <= duel.sim.tick; line = script[++next]) {
       duel.play([line.command]);
     }

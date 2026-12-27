@@ -123,6 +123,26 @@ describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
   });
 });
 
+describe('the script of a shot', () => {
+  it('begins again after a restart, which the panel can ask for while the benchmark runs', () => {
+    const shot = SHOTS['dungeon-stair'] ?? expect.fail();
+    const { room } = dungeonOf(shot.dungeon ?? expect.fail());
+    const world = new FakeWorld(boxesOf(room, PIECES));
+    const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
+    const tick = scripted(duel, shot);
+    const walked = (): Point => {
+      for (let i = 0; i < 90; i++) tick();
+      return { ...(duel.sim.characters[0]?.position ?? expect.fail()) };
+    };
+
+    const first = walked();
+    duel.restart();
+
+    expect(first).not.toMatchObject({ x: room.spawns[0]?.position.x });
+    expect(walked()).toEqual(first);
+  });
+});
+
 describe('a place of a shot that is named after a character', () => {
   const named = Object.entries(SHOTS).flatMap(([name, shot]) =>
     shot.places

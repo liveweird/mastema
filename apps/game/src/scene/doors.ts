@@ -10,7 +10,7 @@ import { CONTENT, entry, PIECES } from '../content';
 import type { ShownDoor } from '../debug/reports';
 import type { Duel } from '../duel';
 import { type Fadeable, standsBefore } from '../render/wall-fade';
-import { buildPieces } from './pieces';
+import { buildPieces, type Skipping } from './pieces';
 import { createProxy, proxyMaterial } from './shadow-proxies';
 
 /** One leaf as it is drawn. */
@@ -182,7 +182,8 @@ export async function buildDoors(
   duel: Pick<Duel, 'sim'>,
   doorways: readonly RoomDoorway[],
   numbers: Feel['door'],
+  skipping: Skipping,
 ): Promise<DoorView> {
-  const leaves = await buildPieces(app, assets, { pieces: leafStandings(doorways) });
+  const leaves = await buildPieces(app, assets, { pieces: leafStandings(doorways) }, skipping);
   return createDoorView(app, duel, doorways, leaves, numbers);
 }

@@ -53,6 +53,8 @@ describe('a piece that fades', () => {
         expect(name).toBe('material_opacity');
         shares.push(value);
       },
+      visible: true,
+      castShadows: false,
     };
     return { part: { mesh, surface }, surface, given, shares };
   }
@@ -60,11 +62,53 @@ describe('a piece that fades', () => {
   it('is dithered while a part of it is drawn, and whole again after', () => {
     const { part: one, surface, given, shares } = part();
 
-    for (const share of [1, 0.6, 0.15, 0.15, 0.7, 1, 1]) fadeParts([one], share);
+    for (const share of [1, 0.6, 0.15, 0.15, 0.7, 1, 1]) fadeParts([one], share, true);
 
     // A new material makes the engine look for shaders, so it comes only with a change.
     expect(given).toEqual([surface.dithered, surface.whole]);
     expect(shares).toEqual([1, 0.6, 0.15, 0.15, 0.7, 1, 1]);
+  });
+});
+
+describe('a part of which nothing is drawn', () => {
+  /** A box as the engine draws it, which casts a shadow or none. */
+  function box(castShadows: boolean) {
+    headlessApp();
+    const entity = new pc.Entity();
+    entity.addComponent('render', { type: 'box', castShadows });
+    const mesh = entity.render?.meshInstances[0];
+    if (!mesh) throw new Error('The engine made no box');
+    const surface = { whole: new pc.StandardMaterial(), dithered: new pc.StandardMaterial() };
+    return { parts: [{ mesh, surface }], mesh, surface };
+  }
+
+  it('is left out of the frame when it casts nothing, and drawn again with the first of it', () => {
+    const { parts, mesh } = box(false);
+
+    fadeParts(parts, 0, true);
+    expect(mesh.visible).toBe(false);
+
+    fadeParts(parts, 0.01, true);
+    expect(mesh.visible).toBe(true);
+  });
+
+  // The engine leaves what is not drawn out of the shadows too.
+  it('is drawn still when it casts, with its dithered twin, or its shadow would go', () => {
+    const { parts, mesh, surface } = box(true);
+
+    fadeParts(parts, 0, true);
+
+    expect(mesh.visible).toBe(true);
+    expect(mesh.material).toBe(surface.dithered);
+  });
+
+  it.each([false, true])('is drawn still while the switch is off (casts: %s)', (casts) => {
+    const { parts, mesh } = box(casts);
+    fadeParts(parts, 0, true);
+
+    fadeParts(parts, 0, false);
+
+    expect(mesh.visible).toBe(true);
   });
 });
 
@@ -121,11 +165,33 @@ describe('the stone boxes of a room as things', () => {
       headlessApp(),
       [box('floor'), box('wall'), box('none')],
       () => new pc.StandardMaterial(),
+      () => true,
     );
 
     expect([floor?.mayHide, wall?.mayHide]).toEqual([false, true]);
     // What is not drawn is no thing.
     expect(others).toEqual([]);
+  });
+
+  // A box of stone casts by what is drawn of it.
+  it('are drawn even when nothing of them is to be seen', () => {
+    const app = headlessApp();
+    const stone: RoomBox = {
+      stone: 'wall',
+      centre: { x: 0, y: 0, z: 0 },
+      size: { x: 1, y: 1, z: 1 },
+    };
+    const [wall] = addBoxes(
+      app,
+      [stone],
+      () => new pc.StandardMaterial(),
+      () => true,
+    );
+
+    wall?.setOpacity(0);
+
+    const [render] = app.root.findComponents('render');
+    expect(render?.meshInstances.map(({ visible }) => visible)).toEqual([true]);
   });
 });
 

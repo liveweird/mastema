@@ -76,7 +76,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Debug hook** | What the browser tests and the console reach at `window.__mastema`. |
 | **Shot** | A picture with a name: a room, a seed, a script of commands and the tick that is held. |
 | **Gallery** | Every shot drawn into one page with its numbers, by `make gallery`. |
-| **Benchmark** | The measurement of the frame time that `bench=1` makes. |
+| **Benchmark** | The measurement of the frame time that `bench=1` makes, while the Warrior walks a square, or the way of a shot. |
+| **Readout** | The line top left of a running game: the tick, the time of a frame and the page's own work for it, each with the longest of the last second, the longest tick and the draw calls. |
 | **Pace** | How a character moves: sneaking, walking or running. |
 | **Slide** | What a body does with the part of its move that runs along what it met. |
 | **Noise** | How far the loudest thing a character did in a tick carries. |
@@ -131,7 +132,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Floor of a thing** | The height of the floor that it stands on: the highest top of a box under its middle, at most 0.4 m above its lowest point. |
 | **Above him** | A thing whose floor is 2.3 m or more over the player's feet. |
 | **In the way** | What hides from the camera the inside of the area that the player is in. |
-| **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay. See [ADR 0012](adr/0012-the-cut.md). |
+| **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay: what casts is still drawn, with none of its pixels, and what casts nothing is left out of the frame. See [ADR 0012](adr/0012-the-cut.md). |
 | **Fire** | A lit light that burns whoever stands in it. Only the pyre is one. |
 | **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |

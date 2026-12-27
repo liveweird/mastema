@@ -26,7 +26,7 @@ import type { Fadeable } from '../render/wall-fade';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
 import { type LightLook, type LightPiece, lookOf, LYING, type Stuff } from './light-looks';
-import { fadeParts } from './pieces';
+import { fadeParts, type Skipping } from './pieces';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
 import { createFlamePose, type FlamePose, flamePoseOf, tongueAt, tumbled } from './torch-pose';
 
@@ -154,6 +154,7 @@ function addPieces(
   materials: Materials,
   cap: pc.Mesh,
   surfaces: Surfaces,
+  skipping: Skipping,
 ): Shapes {
   const all: Shape[] = [];
   const glowing: Shape[] = [];
@@ -193,7 +194,7 @@ function addPieces(
     },
     fade: (next) => {
       opacity = next;
-      fadeParts(all, next);
+      fadeParts(all, next, skipping());
     },
   };
 }
@@ -317,6 +318,7 @@ function addLight(
   cap: pc.Mesh,
   surfaces: Surfaces,
   firstTongue: number,
+  skipping: Skipping,
 ): DrawnAt {
   const place = new pc.Entity();
   place.addComponent('light', {
@@ -334,7 +336,7 @@ function addLight(
   const body = new pc.Entity();
   body.setLocalEulerAngles(0, look.yaw, 0);
   place.addChild(body);
-  const shapes = addPieces(body, look.pieces, colour, materials, cap, surfaces);
+  const shapes = addPieces(body, look.pieces, colour, materials, cap, surfaces, skipping);
   app.root.addChild(place);
   place.setLocalPosition(light.position.x, light.position.y, light.position.z);
   /** The share of it that is drawn. */
@@ -456,6 +458,7 @@ export function buildLights(
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
   const surfaces = createSurfaces();
+  const skipping = (): boolean => isOn('skipped');
   // The simulated lights are those of the room, in its order.
   let tongues = 0;
   const all = room.lights.map((light, index) => {
@@ -465,7 +468,7 @@ export function buildLights(
     const first = tongues;
     // Counted whether they burn or not, so that a flame stays the same when another goes out.
     tongues += look.tongues.length;
-    return addLight(app, simulated, index, look, materials, cap, surfaces, first);
+    return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping);
   });
   const flames = createFlameView(app, tongues);
   const specks = createSpeckView(

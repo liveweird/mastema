@@ -165,11 +165,13 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - The debug panel (Backquote) changes content while the game runs. Read a number of `content/feel` where it is used and keep no copy. What is built from a number of the fight is rebuilt at a restart, as `render/markings` is.
 - The overlay reads the copies that `debug/reading.ts` gives it, never a brain's own state. It is a canvas: a browser test reads it by listening to `fillText`, as `e2e/group.spec.ts` does.
 - `bench=1` takes a `fight=`, and `crowd=8` fills it to 8 figures (`debug/crowd.ts`).
+- `bench=1` with a `shot=` runs the game along the shot's way: `?shot=dungeon-nave&bench=1` measures a dungeon. Those who stand in it have no brain at work, so that is no fight.
+- The readout (`debug/readout.ts`) takes its draw calls from `app.stats.drawCalls.total`, and `e2e/readout.spec.ts` holds them to WebGPU's own count: run it after an upgrade of PlayCanvas.
 - lil-gui, the schemas, the panel and the overlay are reached only through the dynamic import of `debug/index.ts`.
 - A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
 - A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame, and in a shot of a dungeon those who stand in it have no brain at work (`setupOfShot`). Whatever follows the ticks listens before `boot.ts` plays a shot.
-- What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It is drawn at a share of 0 through the fade and never by `visible`: its shadow stays.
-- Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them.
+- What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It goes to a share of 0 through the fade. What casts nothing is then not drawn at all (`fadeParts`, `scene/pieces.ts`, switch `skipped`). A box of stone casts, so it is still drawn: never hide it by `visible`.
+- Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them, and draws its share through `fadeParts`.
 - A door is drawn no more than any wall that it stands in (`withWalls`, `render/cut.ts`), but for what is left of it while the player stands before it (`standsBefore`, `view.wallFade.door`), a little sooner than his hand works it.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.

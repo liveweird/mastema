@@ -8,7 +8,7 @@ import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
-import { createReadout } from './debug/readout';
+import { attachReadout } from './debug/readout';
 import { scripted, setupOfShot } from './debug/shots';
 import { createDuel, type Duel, playerOf, roomOf } from './duel';
 import { dungeonOf } from './dungeon';
@@ -34,7 +34,7 @@ import { isPlaced, type Placing } from './render/markings/placing';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
-import { attachWallFade, createWallFade } from './render/wall-fade';
+import { attachWallFade, createWallFade, type WallFade } from './render/wall-fade';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
@@ -121,8 +121,8 @@ function createRoomFade(
   view: PlayerView,
   player: Player | undefined,
   isOn: (name: Switch) => boolean,
-): (part: number) => void {
-  if (!player || calibration) return () => undefined;
+): Pick<WallFade, 'draw' | 'refresh'> {
+  if (!player || calibration) return { draw: () => undefined, refresh: () => undefined };
   const fade = createWallFade(
     things,
     numbers.wallFade,
@@ -133,7 +133,7 @@ function createRoomFade(
   attachWallFade(fade, { duel, view, rig: player.rig, player: player.id, cut });
   // Or the first wall to fade would stall the game, as the first enemy to come into sight would.
   app.once('postrender', fade.warm());
-  return fade.draw;
+  return fade;
 }
 
 /** Restarts that write a new seed into the URL, without a reload. */
@@ -172,19 +172,15 @@ function createPlayerHud(
   return createHud({ duel, player, bindings: KEYS, aspect, view, limited, running, ...restarts });
 }
 
-/** Shows the tick and the frame time while the game runs by itself. */
-function showReadout(app: pc.AppBase, duel: Duel): void {
+/**
+ * Shows what a frame costs while the game runs by itself. Returns what runs a tick in place of
+ * `tick`, which the readout times.
+ */
+function showReadout(app: pc.AppBase, duel: Duel, tick: () => void): () => void {
   const element = document.querySelector<HTMLElement>('#readout');
   if (!element) throw new Error('The page is missing its readout');
   element.hidden = false;
-  const readout = createReadout(element);
-  // By the clock: the time that the engine gives stops at a tenth of a second.
-  let last = performance.now();
-  app.on('update', () => {
-    const now = performance.now();
-    readout((now - last) / 1000, duel.sim.tick);
-    last = now;
-  });
+  return attachReadout(element, app, duel, tick);
 }
 
 /**
@@ -288,6 +284,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const switches = createSwitches(off, (left) => {
     setLighting(left);
     mergeShadows(!left.includes('merged'));
+    // What `skipped` changes is done as a thing is told its share, so all are told anew.
+    roomFade.refresh();
     characters.retune();
     frame.set(left);
     redraw();
@@ -301,7 +299,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     hands,
     door: entry(FEEL, 'standard').door,
   });
-  const fadeRoom = createRoomFade(
+  const roomFade = createRoomFade(
     app,
     options,
     { things, areas: room.areas },
@@ -383,7 +381,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const draw = (part: number): void => {
     characters.draw(part);
     // Before the lights: what is cut of them has no flame.
-    fadeRoom(part);
+    roomFade.draw(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);
@@ -410,29 +408,16 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // moves only when a frame is asked for.
   let start: Start | undefined;
   if (!options.paused) {
-    start = createStart(
-      createUpdate(
-        () => {
+    // A shot that runs is being measured, and its script walks him.
+    const tick = options.shot
+      ? scripted(duel, options.shot)
+      : () => {
           duel.tick();
-        },
-        draw,
-        feel.pause,
-        feel.slowed,
-      ),
-    );
+        };
+    start = createStart(createUpdate(showReadout(app, duel, tick), draw, feel.pause, feel.slowed));
     app.on('update', start.update);
-    showReadout(app, duel);
   }
 
-  const bench = options.bench
-    ? attachBench({
-        app,
-        duel,
-        player: playerOf(room),
-        finished: gpu.finished,
-        page: createBenchPage(),
-      })
-    : undefined;
   const renderFrame = async (): Promise<void> => {
     await new Promise<void>((resolve) => {
       app.once('postrender', () => {
@@ -451,6 +436,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     start.begin();
   };
   const begun = begin();
+  const bench = options.bench
+    ? attachBench({
+        app,
+        duel,
+        player: playerOf(room),
+        shot: options.shot,
+        begun,
+        finished: gpu.finished,
+        page: createBenchPage(),
+      })
+    : undefined;
   window.__mastema = createDebugHook({
     backend: gpu.device.deviceType,
     paused: options.paused,
@@ -485,7 +481,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     },
   });
   // Everything that listens to the ticks is there by now, the hook among them.
-  if (options.shot) stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
+  if (options.shot && options.paused) {
+    stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
+  }
 
   // Puts everyone in place for the first frame, which `begin` has asked for.
   draw(1);
