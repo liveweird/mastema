@@ -10,7 +10,8 @@ The catacomb wants fog, soft corners, fire and many shadows at once. M3 and M4 w
 
 - **At 2560x1440 in Chrome on the Mac, 99 of 100 frames take at most 16.7 ms** with everything on. The aim is 11 ms.
 - **At most 8 lights cast shadows at once**, the player's torch and the nearest ([the look](../design/look.md#shadows)). The shadow texture stays 4096 pixels wide.
-- **Every effect has a switch** for `off=`, so it can be measured alone. A new one gets a row below.
+- **A frame takes at most 2,000 draw calls** at the shots that `e2e/near.spec.ts` names, counted from WebGPU itself (`e2e/draws.ts`). Time is not the same twice on a shared machine; draw calls are. Only the user raises it.
+- **Every effect has a switch** for `off=`, so it can be measured alone, and so has every saving. A new one gets a row below.
 
 ## Measurements
 
@@ -129,6 +130,27 @@ Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on 
 | `off=cut` | A step over every thing of the room. What is cut or faint is drawn with its dithered twin, and still drawn: no draw call is saved | A step: 2.2 to 2.6 µs over the 240 things of the dungeon of seed 1. **The frame was not measured** |
 
 The step was timed on 2026-12-26 in Node in the `dev` container, at a load of about 3.5, the fastest of 40 rounds of 500 steps, over 17 places of the dungeon. The wall fade's own step took 5.3 to 5.8 µs without it and 7.0 to 7.8 µs with it.
+
+**The shadow meshes** ([slice 21](../milestones/m4-near.md)): the shadow proxies of an area are one mesh, in place of one for each box.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=merged` | A saving: without it every box casts by itself. The picture is the same, byte for byte | The draw calls below. The shadow pass draws two to three times the triangles, under 100,000. **The time was not measured** |
+
+Draw calls of a whole frame at the named shots, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`. The counts do not turn on the size of the picture.
+
+| Shot | All, each box by itself | All, merged | Of which shadows, each box | Of which shadows, merged |
+|---|---|---|---|---|
+| `dungeon-start` | 1,157 | 658 | 583 | 84 |
+| `dungeon-stair` | 1,626 | 866 | 889 | 129 |
+| `dungeon-under-gallery` | 1,565 | 698 | 999 | 132 |
+| `dungeon-rim` | 2,542 | 1,522 | 1,195 | 175 |
+| `dungeon-pit` | 2,132 | 1,111 | 1,177 | 156 |
+| `dungeon-chapel` | 1,654 | 870 | 910 | 126 |
+| `dungeon-door` | 1,449 | 780 | 784 | 115 |
+| `dungeon-nave` | 1,739 | 965 | 921 | 147 |
+| `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,024 | 218 |
+| `?room=bay`, tick 120 | 364 | 268 | 144 | 48 |
 
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 

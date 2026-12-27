@@ -25,7 +25,7 @@ describe('the figure of a character with a model', () => {
     vi.stubGlobal('fetch', async (url: URL) => new Response(await readFile(url)));
     const app = headlessApp();
     app.loader.addHandler('container', new pc.ContainerHandler(app));
-    addShadowProxies(app, []);
+    addShadowProxies(app, [], []);
     const room = entry(ROOMS, 'catacomb');
     const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
     const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);

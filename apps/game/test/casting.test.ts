@@ -22,7 +22,7 @@ const WARRIOR = 0;
 /** A room, and the body of the Warrior. */
 function scene() {
   const app = headlessApp();
-  addShadowProxies(app, []);
+  addShadowProxies(app, [], []);
   app.root.addComponent('light', { type: 'omni', layers: LIT_LAYERS });
 
   const body = new pc.Entity('body');
