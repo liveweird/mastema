@@ -195,17 +195,17 @@ describe('an Aimed Shot from the dark', () => {
     const { sim, stage, events } = shoot('goblin-archer', 90);
 
     expect(stage).toBe('unaware');
-    // 12 of the arrow and 26 of the shot, by the ambush of 1.5.
+    // 12 of the arrow and 16 of the shot, by the ambush of 2.
     // It has 45 health, so no more than that is taken.
     expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: true, rear: false, damage: 45 }]);
     expect(describeCombat(sim, GOBLIN).health).toBe(0);
   });
 
-  it('leaves a skirmisher that has not noticed him with 3 health', () => {
+  it('leaves a skirmisher that has not noticed him with 4 health', () => {
     const { sim, events } = shoot('goblin-skirmisher', 90);
 
-    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: true, damage: 57 }]);
-    expect(describeCombat(sim, GOBLIN).health).toBe(3);
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: true, damage: 56 }]);
+    expect(describeCombat(sim, GOBLIN).health).toBe(4);
   });
 
   it('is not heard while he draws, nor is the draw of a Quick Shot', () => {
@@ -226,20 +226,20 @@ describe('an Aimed Shot from the dark', () => {
     const { sim, stage, events } = shoot('goblin-skirmisher', 180);
 
     expect(stage).toBe('alerted');
-    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: false, damage: 38 }]);
-    expect(describeCombat(sim, GOBLIN).health).toBe(22);
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: false, damage: 28 }]);
+    expect(describeCombat(sim, GOBLIN).health).toBe(32);
   });
 });
 
 describe('Quick Shot', () => {
-  it('takes 16, and he walks at 0.3 while he draws', () => {
+  it('takes 12, and he stands still until it is loosed', () => {
     const sim = fight([at('hunter', 0, 0, 0), at('goblin-skirmisher', 5, 0, 180)]);
     run(sim, 60);
 
     const events = run(sim, 90, use(sim, HUNTER, 'quick-shot', GOBLIN));
 
-    expect(hitsOn(events, GOBLIN)).toMatchObject([{ damage: 16 }]);
-    expect(entry(SKILLS, 'quick-shot').walkShare).toBe(0.3);
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ damage: 12 }]);
+    expect(entry(SKILLS, 'quick-shot').walkShare).toBe(0);
     expect(quivers(sim)).toEqual([19, 10]);
   });
 });
@@ -274,10 +274,10 @@ describe('Crippling Bolt', () => {
     return { sim, events: run(sim, 50, use(sim, HUNTER, 'crippling-bolt', GOBLIN)) };
   }
 
-  it('takes 30 and wounds the leg of a brute, which slows it', () => {
+  it('takes 18 and wounds the leg of a brute, which slows it', () => {
     const { sim, events } = shot();
 
-    expect(hitsOn(events, GOBLIN)).toMatchObject([{ damage: 30 }]);
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ damage: 18 }]);
     expect(effectsOf(sim, GOBLIN).map(({ effect }) => effect)).toEqual(['leg-wound']);
     const { speed } = entry(CHARACTERS, 'orc-brute');
     expect(sim.characters[GOBLIN]?.stats.speed.walk).toBeCloseTo(0.7 * speed.walk, 9);
@@ -367,7 +367,8 @@ describe('his quivers', () => {
     const sim = fight([at('hunter', 0, 0, 0)], { content: carrying(CONTENT, 1, 10) });
     run(sim, 1);
 
-    expect(loosed(run(sim, 90, useAt(HUNTER, 'quick-shot', 5, 0)))).toBe(1);
+    // Until the Quick Shot has cooled down, too.
+    expect(loosed(run(sim, 180, useAt(HUNTER, 'quick-shot', 5, 0)))).toBe(1);
     expect(quivers(sim)).toEqual([0, 10]);
 
     for (const skill of ['quick-shot', 'aimed-shot']) {
@@ -447,20 +448,18 @@ describe('the bot of the Hunter', () => {
     expect(moveFor(view, mind, 'heavyAttack')).toBeNull();
   });
 
-  it('chooses the hardest shot that is ready, and shoots with all three', () => {
-    // It stands 5.5 m off, further than he needs room for, nobody commands it, and it takes three.
+  it('chooses the hardest shot that he can loose before his foe is upon him', () => {
+    // It stands 5.5 m off, for he sees no further in the dark, and nobody commands it.
     const { sim, view } = thinking(at('orc-brute', 5.5, 0, 180));
+    expect(shotOf(view)?.id).toBe('quick-shot');
+
+    // Had he seen it from further off.
+    view.distance = 12;
     expect(shotOf(view)?.id).toBe('aimed-shot');
+    view.own.readyAt = view.own.readyAt.map((ready, place) => (place === 1 ? 1e6 : ready));
+    expect(shotOf(view)?.id).toBe('crippling-bolt');
 
-    const events = run(sim, 600);
-
-    // The Aimed Shot while it is ready, the bolt while it cools down, the quick one when both do.
-    expect(begun(events, HUNTER).slice(0, 4)).toEqual([
-      'aimed-shot',
-      'crippling-bolt',
-      'aimed-shot',
-      'quick-shot',
-    ]);
+    expect(begun(run(sim, 300), HUNTER)[0]).toBe('quick-shot');
     expect(distance(sim, HUNTER, GOBLIN)).toBeGreaterThan(5);
   });
 

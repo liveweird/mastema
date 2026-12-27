@@ -64,7 +64,7 @@ Two more things to add to the address:
 
 That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1`, Snuff on `2` and his two bandages on `B`. Snuff puts out a flame up to 8 m off: put the cursor on it. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
 
-The Hunter (`?class=hunter`) has Quick Shot on the left button, Aimed Shot on `Q`, Crippling Bolt on `E`, Kick on `1`, Knife on `2` and his two bandages on `B`. He has 20 arrows and 10 bolts, and `F` takes back those that did not break. His bows need both hands, so let the torch fall first (`G`) or throw it (`T`). Aimed Shot does half as much again to one who has not noticed him. A bolt wounds the leg, and after it he loads for a while, slow and unable to turn.
+The Hunter (`?class=hunter`) has Quick Shot on the left button, Aimed Shot on `Q`, Crippling Bolt on `E`, Kick on `1`, Knife on `2` and his two bandages on `B`. He has 20 arrows and 10 bolts, and `F` takes back those that did not break. His bows need both hands, so let the torch fall first (`G`) or throw it (`T`). Aimed Shot does twice as much to one who has not noticed him. A bolt wounds the leg, and after it he loads for a while, slow and unable to turn.
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. An archer's is a thin line along its aim while it draws. Its arrows show only where the Warrior sees, in the air, in a wall and on the floor.
 

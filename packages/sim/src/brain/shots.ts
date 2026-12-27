@@ -39,20 +39,35 @@ export const landsOn = ({ since, move, distance }: Blow): number =>
 const isLoaded = ({ own }: View, { place }: Move): boolean => (own.arrows[place] ?? 0) > 0;
 
 /**
- * Its shot: of those that it has an arrow for, the hardest one that is ready and that it can pay for,
- * or else the first. `null` when there is none.
+ * Whether it can loose this shot before its enemy is upon it, if he comes at it now. It knows nothing
+ * of how fast he runs, and reckons that he runs as it does.
+ */
+function isInTime({ own, foe, distance }: View, { windup }: Move): boolean {
+  if (!foe) return true;
+  let blade = 0;
+  for (const move of foe.moves) if (!flies(move)) blade = Math.max(blade, move.reach + move.leap);
+  return windup * own.run <= distance - own.radius - blade;
+}
+
+/**
+ * Its shot: of those that it has an arrow for, that are ready and that it can pay for, the hardest one
+ * that it can loose before its enemy is upon it, or else the quickest. When none is ready it is the
+ * first, and `null` when there is none.
  */
 export function shotOf(view: View): Move | null {
   const { own, tick } = view;
   let first: Move | null = null;
   let hardest: Move | null = null;
+  let quickest: Move | null = null;
   for (const move of own.moves) {
     if (!flies(move) || !isLoaded(view, move)) continue;
     first ??= move;
     if (own.energy < move.energy || tick < (own.readyAt[move.place] ?? 0)) continue;
-    if (!hardest || move.damage > hardest.damage) hardest = move;
+    if (!quickest || move.windup < quickest.windup) quickest = move;
+    if (hardest && move.damage <= hardest.damage) continue;
+    if (isInTime(view, move)) hardest = move;
   }
-  return hardest ?? first;
+  return hardest ?? quickest ?? first;
 }
 
 /** Whether it has a bow and nothing to loose from it, with any of its shots. */
