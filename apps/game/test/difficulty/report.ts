@@ -151,3 +151,54 @@ export function lineOf(
     `${whole(timedOut)} timed out, ${String(Math.round(seconds))} s${watched ? ' (watched)' : ''}`
   );
 }
+
+/** The shares of what last took the player's health in the fights that he did not survive. */
+function deathsOf(records: readonly FightRecord[]): string {
+  const dead = records.flatMap(({ deeds: [he] }) => (he && he.healthLeft === 0 ? [he] : []));
+  if (dead.length === 0) return '';
+  const by = new Map<string, number>();
+  for (const { lastHarm } of dead) {
+    const what = lastHarm ?? 'nothing';
+    by.set(what, (by.get(what) ?? 0) + 1);
+  }
+  const most = [...by]
+    .sort(([a, many], [b, more]) => more - many || a.localeCompare(b))
+    .slice(0, 3);
+  const shares = most.map(
+    ([what, n]) => `${what} ${String(Math.round((100 * n) / dead.length))} %`,
+  );
+  return `; died by ${shares.join(', ')}`;
+}
+
+/**
+ * The line of a class other than the Warrior: `lineOf`, and of the player how often the opening came
+ * off, what each skill did a fight, how he died and how long the fights took.
+ */
+export function classLineOf(
+  report: Report,
+  records: readonly FightRecord[],
+  seconds: number,
+  watched = false,
+): string {
+  const each = (of: (deeds: Deeds) => number): number =>
+    records.reduce((sum, { deeds: [he] }) => sum + (he ? of(he) : 0), 0) / records.length;
+  const tried = records.filter(({ cameOff }) => cameOff !== undefined);
+  const came = tried.filter(({ cameOff }) => cameOff).length;
+  const opening =
+    tried.length > 0 ? `; opening came off ${((100 * came) / tried.length).toFixed(1)} %` : '';
+  const skills = Object.keys(records[0]?.deeds[0]?.skills ?? {})
+    .filter((id) => each(({ skills: its }) => its[id]?.uses ?? 0) > 0)
+    .map((id) => {
+      const uses = each(({ skills: its }) => its[id]?.uses ?? 0);
+      const hits = each(({ skills: its }) => its[id]?.hits ?? 0);
+      const damage = each(({ skills: its }) => its[id]?.damage ?? 0);
+      return `${id} ${uses.toFixed(2)} uses ${hits.toFixed(2)} hits ${damage.toFixed(1)} damage`;
+    });
+  const { tenth, median, ninetieth } = report.seconds;
+  return (
+    `${lineOf(report, seconds, watched)}${opening}; a fight: ${skills.join(', ')}, ` +
+    `${each(({ ambushes }) => ambushes).toFixed(2)} ambushes${deathsOf(records)}; ` +
+    `fights ${String(Math.round(median))} s (${String(Math.round(tenth))} to ` +
+    `${String(Math.round(ninetieth))})`
+  );
+}

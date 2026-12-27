@@ -33,6 +33,15 @@ import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
 import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
 import twoSkirmishersAndArcher from '@mastema/content/fights/two-skirmishers-and-archer.json';
 import warband from '@mastema/content/fights/warband.json';
+import watchOneGoblinAcross from '@mastema/content/fights/watch-one-goblin-across.json';
+import watchTwoGoblinsAway from '@mastema/content/fights/watch-two-goblins-away.json';
+import watchTwoGoblinsAcross from '@mastema/content/fights/watch-two-goblins-across.json';
+import watchThreeGoblinsAway from '@mastema/content/fights/watch-three-goblins-away.json';
+import watchThreeGoblinsAcross from '@mastema/content/fights/watch-three-goblins-across.json';
+import watchOrcWarriorAway from '@mastema/content/fights/watch-orc-warrior-away.json';
+import watchOrcWarriorAcross from '@mastema/content/fights/watch-orc-warrior-across.json';
+import watchOrcBruteAway from '@mastema/content/fights/watch-orc-brute-away.json';
+import watchOrcBruteAcross from '@mastema/content/fights/watch-orc-brute-across.json';
 import groupRules from '@mastema/content/groups/rules.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
@@ -59,6 +68,7 @@ import rogueLook from '@mastema/content/looks/rogue.json';
 import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
 import averageRogue from '@mastema/content/personalities/average-rogue.json';
+import lateRogue from '@mastema/content/personalities/late-rogue.json';
 import archerPersonality from '@mastema/content/personalities/goblin-archer.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
 import brutePersonality from '@mastema/content/personalities/orc-brute.json';
@@ -138,6 +148,7 @@ import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
 import storey from '@mastema/content/rooms/storey.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
+import watchRoom from '@mastema/content/rooms/watch.json';
 import sensesRules from '@mastema/content/senses/rules.json';
 import backstab from '@mastema/content/skills/backstab.json';
 import bandage from '@mastema/content/skills/bandage.json';
@@ -256,6 +267,15 @@ export const FIGHTS = byId([
   lineUp as Fight,
   ambush as Fight,
   doorsFight as Fight,
+  watchOneGoblinAcross as Fight,
+  watchTwoGoblinsAway as Fight,
+  watchTwoGoblinsAcross as Fight,
+  watchThreeGoblinsAway as Fight,
+  watchThreeGoblinsAcross as Fight,
+  watchOrcWarriorAway as Fight,
+  watchOrcWarriorAcross as Fight,
+  watchOrcBruteAway as Fight,
+  watchOrcBruteAcross as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
 export const LIGHT_SOURCES = byId([
@@ -297,6 +317,7 @@ export const PERSONALITIES = byId([
   brutePersonality as Personality,
   averagePlayer as Personality,
   averageRogue as Personality,
+  lateRogue as Personality,
   trainingDummy as Personality,
 ]);
 export const PIECES = byId([
@@ -382,6 +403,7 @@ export const ROOMS: Table<Room> = byId([
   doorsRoom as RoomFile,
   storey as RoomFile,
   cutRoom as RoomFile,
+  watchRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

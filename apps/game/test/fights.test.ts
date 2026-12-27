@@ -16,6 +16,7 @@ import {
   PIECES,
   ROOMS,
 } from '../src/content';
+import { CLASSES } from '../src/classes';
 import { createFight, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import {
@@ -23,6 +24,10 @@ import {
   ONE_GOBLIN,
   ORC_BRUTE,
   ORC_WARRIOR,
+  ROGUE_FACE,
+  ROGUE_KINDS,
+  ROGUE_LATE,
+  ROGUE_STABS,
   THREE_GOBLINS,
   TWO_GOBLINS,
 } from './difficulty/kinds';
@@ -85,6 +90,19 @@ function start(fight: Fight): void {
   createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
 }
 
+/** The fights of the room `watch`, but for the one that the room itself holds. */
+const WATCHED_FROM = [
+  'one-goblin-across',
+  'orc-brute-across',
+  'orc-brute-away',
+  'orc-warrior-across',
+  'orc-warrior-away',
+  'three-goblins-across',
+  'three-goblins-away',
+  'two-goblins-across',
+  'two-goblins-away',
+];
+
 it('has fights', () => {
   expect(Object.keys(FIGHTS).sort()).toEqual([
     'ambush',
@@ -98,6 +116,7 @@ it('has fights', () => {
     'two-skirmishers',
     'two-skirmishers-and-archer',
     'warband',
+    ...WATCHED_FROM.map((id) => `watch-${id}`),
   ]);
 });
 
@@ -267,5 +286,81 @@ describe('the table of the measure', () => {
   it.each(KINDS)('has a file that `make difficulty` runs for $name', ({ name }) => {
     expect(existsSync(resolve(reports, `${name}.measure.ts`))).toBe(true);
     expect(scripts['difficulty']?.split(' ')).toContain(`${name}.measure`);
+  });
+});
+
+describe('the table of the Rogue’s measure', () => {
+  const reports = resolve(import.meta.dirname, 'difficulty');
+  const { scripts } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
+  ) as { scripts: Record<string, string> };
+  const watched = [...ROGUE_FACE, ...ROGUE_LATE, ...ROGUE_STABS];
+  const spawnsOf = (id: string) => (id === 'watch' ? entry(ROOMS, id) : roomOf(entry(FIGHTS, id)));
+
+  // docs/milestones/m5.md, decision 1. Not gated until his numbers are tuned.
+  it('holds each of the Warrior’s five to his band, and gates none yet', () => {
+    expect(ROGUE_KINDS.map(({ name, band, gated }) => [name, band, gated])).toEqual(
+      KINDS.map(({ name, band }) => [`rogue-${name}`, band, false]),
+    );
+    expect(watched.filter(({ gated }) => gated)).toEqual([]);
+  });
+
+  it.each(KINDS.map(({ name }, index) => [name, index] as const))(
+    'opens %s in the room watch, half with the foes looking away and half across',
+    (name, index) => {
+      const kind = ROGUE_KINDS[index];
+      const ids = [name === 'one-goblin' ? 'watch' : `watch-${name}-away`, `watch-${name}-across`];
+
+      expect(kind?.parts).toEqual(
+        ids.map((id, half) => ({
+          room: spawnsOf(id),
+          timeOut: secondsToTicks(id === 'watch' ? 90 : entry(FIGHTS, id).timeOut),
+          seeds: { from: 1 + 1000 * half, to: 1000 * (half + 1) },
+        })),
+      );
+      expect(kind?.as).toEqual(CLASSES.rogue);
+      expect(kind?.script).toBeDefined();
+    },
+  );
+
+  it.each(ROGUE_KINDS.map((kind, index) => [kind.name, index] as const))(
+    'fights whom %s fights in the Warrior’s place in the duel room',
+    (_, index) => {
+      const foes = (kind: (typeof KINDS)[number] | undefined, half: number) =>
+        kind?.parts[half]?.room.spawns.slice(1).map(({ character }) => character) ?? [];
+      const parts = KINDS[index]?.parts.length ?? 0;
+
+      expect(foes(ROGUE_KINDS[index], 0)).toEqual(foes(KINDS[index], 0));
+      expect(foes(ROGUE_KINDS[index], 1)).toEqual(foes(KINDS[index], parts - 1));
+    },
+  );
+
+  it('watches 400 fights of each: face to face in the duel room, late, and only stabbing', () => {
+    for (const kind of watched) {
+      const fights = kind.parts.reduce((sum, { seeds }) => sum + seeds.to - seeds.from + 1, 0);
+      expect(fights, kind.name).toBe(400);
+    }
+    for (const [index, { parts }] of KINDS.entries()) {
+      const rooms = parts.map(({ room }) => room);
+      expect(ROGUE_FACE[index]?.parts.map(({ room }) => room)).toEqual(rooms);
+      expect(ROGUE_STABS[index]?.parts.map(({ room }) => room)).toEqual(rooms);
+      expect(ROGUE_LATE[index]?.parts.map(({ room }) => room)).toEqual(
+        ROGUE_KINDS[index]?.parts.map(({ room }) => room),
+      );
+      expect(ROGUE_FACE[index]?.script).toBeUndefined();
+      expect(ROGUE_LATE[index]?.as?.personality).toBe('late-rogue');
+    }
+  });
+
+  it('has `make difficulty` run a file for each', () => {
+    const files = [
+      ...ROGUE_KINDS.map(({ name }) => `${name}.measure`),
+      ...['face', 'late', 'stabs'].map((way) => `rogue-${way}.measure`),
+    ];
+
+    for (const file of files) {
+      expect(existsSync(resolve(reports, `${file}.ts`)), file).toBe(true);
+      expect(scripts['difficulty']?.split(' '), file).toContain(file);
+    }
   });
 });

@@ -56,4 +56,5 @@
 - `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
 - A game test that moves the characters itself uses `withoutBrains` from `apps/game/test/rooms.ts`, or the goblin joins in.
 - A test that goes through a dungeon with everyone awake uses `playDungeon` of `apps/game/test/whole-way.ts`: commands alone, and `handOver` of `@mastema/sim/testing` to the brain of the player's personality while someone hunts him. No rule of the game hands a character over.
+- A script that has the player in the measure (`difficulty/stalker.ts`) gives commands alone, and after the first tick reads of a foe only `recall`. A class's kinds are built from the Warrior's (`difficulty/kinds.ts`): a change of a class moves no line of the Warrior's.
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.

@@ -265,6 +265,14 @@ describe('the bot of the Rogue', () => {
     expect(human.map((number) => bot[number])).toEqual(human.map((number) => warrior[number]));
   });
 
+  // The late player of the measure: everything reaches him a quarter of a second later.
+  it('has a late twin that differs only in reacting 0.25 s later', () => {
+    const late = entry(PERSONALITIES, 'late-rogue');
+    if (bot.brain !== 'utility' || late.brain !== 'utility') throw new Error('Both score');
+
+    expect(late).toEqual({ ...bot, id: 'late-rogue', reaction: bot.reaction + 0.25 });
+  });
+
   it('takes Stab for its quick blow, Backstab for its hard one and the sand to interrupt', () => {
     const spawns = [at('rogue', 0, 0, 0), at('goblin-skirmisher', 1.2, 0, 180)];
     const [rogue, goblin] = spawns as [Spawn, Spawn];

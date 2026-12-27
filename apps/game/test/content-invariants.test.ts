@@ -358,6 +358,7 @@ const STOOD: Readonly<Record<string, readonly number[]>> = {
   // The floor, and the stair of a storey: 24 treads of 12.5 cm up to 3 m.
   storey: Array.from({ length: 25 }, (_, tread) => tread * 0.125),
   'torch-room': [0],
+  watch: [0],
 };
 
 describe('a room of pieces', () => {

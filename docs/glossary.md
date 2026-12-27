@@ -10,8 +10,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Frame** | One drawn image. A frame may show no new tick, one or several. |
 | **Run** | One play of a dungeon, from entering it to death or escape. A run only goes forward. |
 | **Fight** | One run of a single room, from tick 0. A restart builds a new one. As content, in `content/fights/`, it says who stands where in a room. |
-| **Kind** (of fight) | One line of the difficulty measure: its fights and seeds, their time-out and the share that the bot is to win. |
-| **Watched** | A line of the difficulty measure that is printed and cannot fail the run. One is now: the run through the halls. See [ai](design/ai.md#the-bot). |
+| **Kind** (of fight) | One line of the difficulty measure: its class, its fights and seeds, their time-out and the share that the bot is to win. |
+| **Watched** | A line of the difficulty measure that is printed and cannot fail the run, such as the run through the halls. See [ai](design/ai.md#the-bot). |
 | **Event** | One thing that happened in a tick, such as a hit. The simulation gives them, the game reads them. |
 | **Hash** | One number that stands for the whole state of a run, to tell that two runs are the same. |
 | **Rules version** | A number that goes up whenever the same setup and commands would run differently. |
@@ -110,7 +110,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Lapse** | A threat that a brain does not answer. |
 | **Opening** | A time in which an enemy cannot strike back: its recovery or a stagger. |
 | **Courage** | How brave a brain is, from 0 to 1: the higher, the less health it has left when it starts to back away. |
-| **Bot** | The brain in the place of the player, with the numbers of an average person. It measures how hard a fight is. |
+| **Bot** | The brain in the place of the player, with the numbers of an average person. Each class has its own, which differs in habits alone. It measures how hard a fight is. |
+| **Script** (of a fight) | What commands the player in the difficulty measure in the bot's place, for the start of a fight or for all of it. It gives commands as keys would. |
+| **Stalker** | The script that begins the Rogue's fights: it sneaks behind the nearest foe, asks for Backstab and gives him to the bot. |
+| **To come off** | Said of the stalker's blow: it struck one who had not been alerted to him. |
 | **Roam** | To walk about and look for an enemy that one does not know of. |
 | **Recording** | A fight as a file: what it was made from, its commands and its checkpoints. |
 | **Checkpoint** | A tick of a recording and the hash of the simulation after it. |

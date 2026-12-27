@@ -1,8 +1,10 @@
 // A net for breakage, not the target: that is `make difficulty`, with 2,000 fights.
-import { type Command, replay, type Sim } from '@mastema/sim';
+import { actionOf, type Command, replay, type Sim, step } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { CLASSES } from '../src/classes';
 import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
+import { createFight, withClass } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
@@ -11,11 +13,13 @@ import {
   FOR_ALLIES,
   ORC_BRUTE,
   ORC_WARRIOR,
+  ROGUE_KINDS,
   runKind,
   THREE_GOBLINS,
   TWO_GOBLINS,
 } from './difficulty/kinds';
 import { reportOn } from './difficulty/report';
+import { createStalker } from './difficulty/stalker';
 
 const FIGHTS = 100;
 const ALL = { from: 1, to: FIGHTS };
@@ -238,4 +242,99 @@ it('a guard that breaks counts among the blocks', async () => {
 
   expect(broken).toBeGreaterThan(0);
   expect(deeds[0]?.verbs.block).toBe(blocked + broken);
+});
+
+/** Of each half of the Rogue's kinds. */
+const OF_HIS = 10;
+
+describe('100 fights of the Rogue’s bot, each begun by his stalker', () => {
+  const run = async () => {
+    const all: FightRecord[] = [];
+    for (const kind of ROGUE_KINDS) all.push(...(await runKind(kind, { ofEach: OF_HIS })));
+    return all;
+  };
+  let records: readonly FightRecord[];
+  beforeAll(async () => {
+    records = await run();
+  });
+
+  it('end, but for 3 at most, and are the same again, byte for byte', async () => {
+    expect(records).toHaveLength(2 * ROGUE_KINDS.length * OF_HIS);
+    expect(records.filter(({ timedOut }) => timedOut).length).toBeLessThanOrEqual(3);
+    expect(JSON.stringify(await run())).toBe(JSON.stringify(records));
+  });
+
+  // Snuff is left out: no brain uses a skill that only quenches.
+  it('show each of his skills but Snuff in 5 fights or more, and some openings come off', () => {
+    const used = entry(CHARACTERS, 'rogue').skills.filter((skill) => skill !== 'snuff');
+    const rare = used.filter(
+      (skill) => records.filter(({ deeds }) => deeds[0]?.skills[skill]?.uses).length < 5,
+    );
+
+    expect(rare).toEqual([]);
+    expect(records.filter(({ cameOff }) => cameOff).length).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('the stalker', () => {
+  const duel = entry(ROOMS, 'watch');
+  /** The room `watch` with its goblin turned so many degrees from +x, and the Rogue in its dark. */
+  const watched = (facing: number) => {
+    const spawns = duel.spawns.map((spawn) =>
+      spawn.control === 'brain' ? { ...spawn, facing } : spawn,
+    );
+    return withClass({ ...duel, spawns }, CLASSES.rogue);
+  };
+
+  /** Plays it until the bot has him, and says what he had done by then. */
+  async function handedOver(facing: number) {
+    const room = watched(facing);
+    const world = await createWorld(boxesOf(room, PIECES));
+    const sim = createFight(room, 1, world);
+    const stalker = createStalker();
+    const [he, goblin] = sim.characters;
+    if (!he || !goblin) throw new Error('The room holds two');
+    const skills = new Set<string>();
+    while (he.control === 'player' && sim.tick < 30 * 60) {
+      step(sim, stalker.player(sim));
+      stalker.seen?.(sim);
+      const { skill } = actionOf(sim, 0);
+      if (skill !== null) skills.add(skill);
+    }
+    world.destroy();
+    const x = he.position.x - goblin.position.x;
+    const z = he.position.z - goblin.position.z;
+    return {
+      control: he.control,
+      skills: [...skills],
+      away: Math.hypot(x, z),
+      cameOff: stalker.cameOff?.(),
+    };
+  }
+
+  it('comes up behind one who looks away, and his Backstab counts for more', async () => {
+    const { control, skills, away, cameOff } = await handedOver(180);
+
+    expect({ control, skills, cameOff }).toEqual({
+      control: 'brain',
+      skills: ['backstab'],
+      cameOff: true,
+    });
+    expect(away).toBeLessThan(2.5);
+  });
+
+  it('hands over at once when he is noticed on the way: the opening has failed', async () => {
+    // It looks down the way that he comes.
+    const { control, skills, away, cameOff } = await handedOver(0);
+
+    expect({ control, skills, cameOff }).toEqual({ control: 'brain', skills: [], cameOff: false });
+    expect(away).toBeGreaterThan(3);
+  });
+});
+
+it('measures a class by its own bot', () => {
+  const rogue = withClass(room, CLASSES.rogue);
+
+  expect(() => withBot(rogue, 'average-rogue')).not.toThrow();
+  expect(() => withBot(rogue)).toThrow("needs the personality 'average-player'");
 });
