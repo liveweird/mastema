@@ -58,6 +58,7 @@ test('draws the Rogue with his own model and names his skills', async ({ page })
     'backstab',
     'poisoned-blade',
     'throw-sand',
+    'snuff',
     'bandage',
     'guard',
     'dodge',
