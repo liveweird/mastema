@@ -15,7 +15,7 @@ import {
 } from '@mastema/sim';
 
 import { PIECES } from '../../src/content';
-import { createFight, playerOf, setupOf } from '../../src/duel';
+import { createFight, type FightContent, playerOf, setupOf } from '../../src/duel';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
 
@@ -160,6 +160,14 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
   }
 }
 
+/** How a fight begins, where that is not as content and the room state it. */
+export interface Beginning {
+  /** The tables that it is made of. */
+  readonly content?: FightContent;
+  /** Called with the simulation before its first tick. */
+  readonly begin?: (sim: Sim) => void;
+}
+
 /**
  * One fight to its end, or until its time-out. `player`, if given, commands whoever no brain does.
  */
@@ -169,8 +177,10 @@ export function fightOut(
   world: IWorldQuery,
   player: Player = () => [],
   timeOut = TIME_OUT,
+  { content, begin }: Beginning = {},
 ): FightRecord {
-  const sim = createFight(room, seed, world);
+  const sim = createFight(room, seed, world, content);
+  begin?.(sim);
   const deeds = sim.characters.map(emptyDeeds);
   let metAt = 0;
   let winner: Character['side'] | null = null;

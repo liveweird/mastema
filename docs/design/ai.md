@@ -247,6 +247,10 @@ The groups and the orcs are the fights of `content/fights/`, which also say thei
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
 - `make check` runs 100 duels and 40 fights of each group kind and of each orc as a net for breakage.
 
+**The run through the halls** is watched: it has no band and cannot fail. The bot fights the groups that the table of the kind of dungeon puts into its halls, in their order and with one health, each in the room of the duel (`difficulty/run.ts`). It does so 400 times for each number of halls that the generator lays, face to face and with a first blow. With the blow the first of each group, as the table lists it, begins less the damage of one Overhead Smash, by its resistance. It is the damage alone: no wound, no stagger, none of the Warrior's time or energy, and nobody is surprised. Health and bandages go from hall to hall.
+
+What it does not say: there is no sneaking, no door, no side room and no walking between the halls. So wounds and bleeding are not carried to the next hall, and nothing is found on the way. And the bot is not the player.
+
 A change of the brain changes the bot as well as the goblin, so measure after each. The bot is one kind of player. For the others, such as one who only repeats one skill, play or script them.
 
 The goblin and the costs of the skills were tuned together, with three aims in this order: one who only Cleaves loses most fights and no other single trick wins more than the bot, each of the goblin's verbs shows in a third of the fights or more, and few fights are very short or very long. What came of it:
