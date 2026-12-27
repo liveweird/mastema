@@ -257,6 +257,10 @@ describe('the dungeon in the URL', () => {
     ['http://localhost:5180/?dungeon=1', 'http://localhost:5180/?dungeon=9'],
     ['http://localhost:5180/?dungeon=1&seed=4&hud=1', 'http://localhost:5180/?dungeon=9&hud=1'],
     ['http://localhost:5180/?shot=dungeon-exit', 'http://localhost:5180/?dungeon=9'],
+    [
+      'http://localhost:5180/?dungeon=1&class=warrior',
+      'http://localhost:5180/?dungeon=9&class=warrior',
+    ],
   ])('of %s is put into it, and nothing of the last one stays', (before, after) => {
     expect(withDungeon(before, 9)).toBe(after);
   });

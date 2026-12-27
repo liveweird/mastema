@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLASSES } from '../src/classes';
 import { type Shot, SHOTS } from '../src/debug/shots';
 import { readOptions } from '../src/options';
 
@@ -20,6 +21,7 @@ describe('readOptions', () => {
       bench: false,
       crowd: null,
       dungeon: null,
+      playerClass: 'warrior',
     });
   });
 
@@ -40,6 +42,7 @@ describe('readOptions', () => {
       bench: false,
       crowd: null,
       dungeon: null,
+      playerClass: 'warrior',
     });
   });
 
@@ -57,6 +60,28 @@ describe('readOptions', () => {
 
   it.each(['0', '-640', '640.5', 'wide', ''])('ignores a width of "%s"', (width) => {
     expect(readOptions(`?width=${width}`).width).toBe(2560);
+  });
+
+  /** A second class, for the game has one so far. */
+  const classes = { ...CLASSES, other: { character: 'other', personality: 'other' } };
+
+  it('takes the class that the URL names', () => {
+    expect(readOptions('?class=other', shots, classes).playerClass).toBe('other');
+    expect(readOptions('?class=warrior').playerClass).toBe('warrior');
+  });
+
+  it.each(['', 'rogue', 'Warrior', 'constructor', '__proto__'])(
+    'plays the Warrior for a class of "%s"',
+    (name) => {
+      expect(readOptions(`?class=${name}`).playerClass).toBe('warrior');
+    },
+  );
+
+  it('takes no class along with a shot, measured or not', () => {
+    expect(readOptions('?shot=still&class=other', shots, classes).playerClass).toBe('warrior');
+    expect(readOptions('?bench=1&shot=still&class=other', shots, classes).playerClass).toBe(
+      'warrior',
+    );
   });
 
   it('draws the characters with shapes when the URL asks for them', () => {

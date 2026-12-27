@@ -2,7 +2,7 @@ import { type Command, hashSim, type Sim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
 import { type Bindings, createInput, type Input, listen, listenForPanel } from '../src/input/input';
@@ -12,14 +12,20 @@ import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 const room = entry(ROOMS, 'duel');
 const world = new FakeWorld(boxesOf(room, PIECES));
 const newSim = (): Sim => createFight(room, 1, world);
+const { skills } = entry(CHARACTERS, 'warrior');
 
 /** A pretend aim: the spot itself, offset by where the camera stands, which the test moves. */
 const camera = { x: 7, z: 0 };
 
-function newInput(bindings: Bindings = KEYS, restart?: (kind: 'same' | 'new') => void) {
+function newInput(
+  bindings: Bindings = KEYS,
+  restart?: (kind: 'same' | 'new') => void,
+  own: readonly string[] = skills,
+) {
   return createInput({
     character: 0,
     bindings,
+    skills: own,
     restart,
     aimAt: (spot, out) => {
       out.x = camera.x + spot.u;
@@ -73,12 +79,12 @@ describe('the bindings', () => {
 
   it('use the skills, raise the guard, dodge and fight again', () => {
     expect(KEYS.Space).toEqual({ act: 'dodge' });
-    expect(KEYS.Mouse0).toEqual({ act: 'use', skill: 'cleave' });
-    expect(KEYS.KeyQ).toEqual({ act: 'use', skill: 'shield-bash' });
-    expect(KEYS.KeyE).toEqual({ act: 'use', skill: 'overhead-smash' });
-    expect(KEYS.Digit1).toEqual({ act: 'use', skill: 'whirlwind' });
-    expect(KEYS.Digit2).toEqual({ act: 'use', skill: 'hold-ground' });
-    expect(KEYS.KeyB).toEqual({ act: 'use', skill: 'bandage' });
+    expect(KEYS.Mouse0).toEqual({ act: 'use', place: 0 });
+    expect(KEYS.KeyQ).toEqual({ act: 'use', place: 1 });
+    expect(KEYS.KeyE).toEqual({ act: 'use', place: 2 });
+    expect(KEYS.Digit1).toEqual({ act: 'use', place: 3 });
+    expect(KEYS.Digit2).toEqual({ act: 'use', place: 4 });
+    expect(KEYS.KeyB).toEqual({ act: 'use', place: 5 });
     expect(KEYS.KeyF).toEqual({ act: 'interact' });
     expect(KEYS.KeyG).toEqual({ act: 'drop' });
     expect(KEYS.KeyT).toEqual({ act: 'throw' });
@@ -89,11 +95,54 @@ describe('the bindings', () => {
   });
 });
 
+describe('the keys of the skills', () => {
+  const use = (skill: string) => ({ kind: 'use', character: 0, skill });
+  const CODES = ['Mouse0', 'KeyQ', 'KeyE', 'Digit1', 'Digit2', 'KeyB'];
+
+  /** What a press and release of each of the six gives, in their order. */
+  function pressAll(input: Input): Command[] {
+    for (const code of CODES) {
+      expect(input.press(code)).toBe(true);
+      input.release(code);
+    }
+    return given(input, newSim());
+  }
+
+  it('ask the Warrior for his six, each by the key that he knows', () => {
+    expect(pressAll(newInput())).toEqual(
+      ['cleave', 'shield-bash', 'overhead-smash', 'whirlwind', 'hold-ground', 'bandage'].map(use),
+    );
+  });
+
+  it('ask for whatever skill stands at their place', () => {
+    const input = newInput(KEYS, undefined, ['goblin-shot', 'bandage']);
+
+    expect(pressAll(input)).toEqual([use('goblin-shot'), use('bandage')]);
+  });
+
+  it('send nothing for a place without a skill, and call nothing off', () => {
+    const input = createInput({
+      character: 0,
+      bindings: KEYS,
+      skills: ['cleave'],
+      aimAt: () => false,
+      isPlaced: () => true,
+    });
+    input.press('Mouse0');
+    input.press('KeyQ');
+    input.release('KeyQ');
+
+    expect(input.placing()).toBe('cleave');
+    expect(given(input, newSim())).toEqual([]);
+  });
+});
+
 describe('a skill that the player places', () => {
   const placed = () =>
     createInput({
       character: 0,
       bindings: KEYS,
+      skills,
       aimAt: () => false,
       isPlaced: (skill) => skill === 'cleave' || skill === 'overhead-smash',
     });
@@ -725,6 +774,7 @@ describe('the aim of a player who stands higher', () => {
     const input = createInput({
       character: 0,
       bindings: KEYS,
+      skills,
       aimAt: (_, out, height) => {
         heights.push(height);
         out.x = 0;

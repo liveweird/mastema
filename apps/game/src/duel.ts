@@ -16,6 +16,7 @@ import {
   step,
 } from '@mastema/sim';
 
+import type { PlayerClass } from './classes';
 import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
 import { boxesOf } from './world/pieces';
 
@@ -107,6 +108,15 @@ export function createFight(
 export function playerOf({ spawns }: Room): number | undefined {
   const id = spawns.findIndex(({ control }) => control === 'player');
   return id < 0 ? undefined : id;
+}
+
+/** The room with the character and the bot of this class in the place of its player. */
+export function withClass(room: Room, { character, personality }: PlayerClass): Room {
+  const player = playerOf(room);
+  const spawns = room.spawns.map((spawn, id) =>
+    id === player ? { ...spawn, character, personality } : spawn,
+  );
+  return { ...room, spawns };
 }
 
 /** Where the commands of a tick come from: the keys and the mouse in the game. */

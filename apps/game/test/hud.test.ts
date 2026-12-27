@@ -367,14 +367,19 @@ describe('the skill row', () => {
     expect(stateText('constructor', 0)).toBe('');
   });
 
-  it('names the key of each skill, from the bindings', () => {
-    expect(keyOf(KEYS, 'cleave')).toBe('LMB');
-    expect(keyOf(KEYS, 'shield-bash')).toBe('Q');
-    expect(keyOf(KEYS, 'overhead-smash')).toBe('E');
+  it('names the key of each skill by its place, and of the defences by their names', () => {
+    expect([0, 1, 2, 3, 4, 5].map((place) => keyOf(KEYS, place))).toEqual([
+      'LMB',
+      'Q',
+      'E',
+      '1',
+      '2',
+      'B',
+    ]);
     expect(keyOf(KEYS, 'guard')).toBe('RMB');
     expect(keyOf(KEYS, 'dodge')).toBe('Space');
-    expect(keyOf(KEYS, 'whirlwind')).toBe('1');
-    expect(keyOf(KEYS, 'bandage')).toBe('B');
+    // No key asks for a seventh.
+    expect(keyOf(KEYS, 6)).toBe('');
     expect(keyOf(KEYS, 'orc-roar')).toBe('');
   });
 });

@@ -1,10 +1,11 @@
 // A dungeon as the game plays it (`?dungeon=<seed>`): the room that the generator makes from the
-// seed, with the Warrior and his torch at its mark `start`, before those whom its kind puts there,
-// and his way out at the grate by its mark `exit`. To all that takes a room it is one. No engine
-// here, so that tests run it in Node.
+// seed, with the player of his class and his torch at its mark `start`, before those whom its kind
+// puts there, and his way out at the grate by its mark `exit`. To all that takes a room it is one.
+// No engine here, so that tests run it in Node.
 import type { Room, RoomExit } from '@mastema/contracts';
 import { type Dungeon, generate } from '@mastema/dungeon-gen';
 
+import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from './content';
 import { boxesOf } from './world/pieces';
 
@@ -42,16 +43,19 @@ function closing(room: Room, mark: RoomExit['centre']): Pick<RoomExit, 'centre' 
  * that his torch is carried by 0. The places that the plan gives for the others are the generator's,
  * one less than theirs here.
  */
-export function dungeonOf(seed: number): Dungeon {
+export function dungeonOf(
+  seed: number,
+  playerClass: PlayerClass = CLASSES[DEFAULT_CLASS],
+): Dungeon {
+  const { character, personality } = playerClass;
   const { room, plan } = generate(seed, entry(DUNGEONS, KIND), Object.values(TEMPLATES));
   const start = plan.marks.find(({ mark }) => mark === 'start')?.position;
   if (!start) throw new Error(`The dungeon of seed ${String(seed)} has no start`);
   const spawns: Room['spawns'] = [
     {
-      character: 'warrior',
+      character,
       control: 'player',
-      // Only read when the panel or a test puts a brain in his place.
-      personality: 'average-player',
+      personality,
       position: start,
       facing: FACING,
     },
@@ -65,7 +69,7 @@ export function dungeonOf(seed: number): Dungeon {
     towards: null,
     carriedBy: 0,
   };
-  const { side } = entry(CHARACTERS, 'warrior');
+  const { side } = entry(CHARACTERS, character);
   const exits = plan.marks
     .filter(({ mark }) => mark === 'exit')
     .map(({ position }) => ({ ...closing(room, position), side }));

@@ -153,7 +153,9 @@ describe('the camera that follows', () => {
 /** A fight in the duel room with the keys and the mouse, and the rig as the game wires it. */
 function played() {
   const rig = createCameraRig(entry(CAMERAS, 'standard'), { x: 7, y: 0, z: 0 });
-  const input = createInput({ character: 0, bindings: KEYS, aimAt: createAim(ASPECT, rig.now) });
+  const aimAt = createAim(ASPECT, rig.now);
+  // It walks and looks, and asks for no skill.
+  const input = createInput({ character: 0, bindings: KEYS, skills: [], aimAt });
   const duel = createDuel({ room, seed: 1, world, input });
   followWithRig(rig, duel, 0, input.cursor);
   return { rig, input, duel };
