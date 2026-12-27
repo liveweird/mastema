@@ -259,7 +259,7 @@ describe('the doors, as the hook tells of them', () => {
   it('tells of each door whether it is shut and how far its leaves are drawn back', () => {
     const doors = entry(ROOMS, 'doors');
     const app = headlessApp();
-    addShadowProxies(app, []);
+    addShadowProxies(app, [], []);
     const duel = createDuel({ room: doors, seed: 1, world: new FakeWorld(boxesOf(doors, PIECES)) });
     const leaves = leafStandings(doors.doorways).map(() => {
       const place = new pc.Entity();

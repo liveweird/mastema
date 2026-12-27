@@ -26,6 +26,8 @@ export interface BuiltRoom {
   readonly things: readonly Thing[];
   /** The doors. Call `follow` as `followLights`. */
   readonly doors: DoorView;
+  /** The switch `merged`: whether the still boxes cast from one mesh for each area. */
+  readonly mergeShadows: (merged: boolean) => void;
 }
 
 /** Loads and builds the room with its lights. */
@@ -39,7 +41,8 @@ export async function buildRoom(
   const stone = addBoxes(app, boxes, stoneMaterial);
   const assets = createAssets(app);
   const pieces = await buildPieces(app, assets, room);
-  addShadowProxies(app, boxes);
+  const mergeShadows = addShadowProxies(app, boxes, room.areas);
+  mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door);
   const lights = buildLights(app, room, boxes, duel, options);
@@ -52,5 +55,6 @@ export async function buildRoom(
       ...doors.walls.map((part) => ({ ...part, ...place(part.boxes), door: true })),
     ],
     doors,
+    mergeShadows,
   };
 }

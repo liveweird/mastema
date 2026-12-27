@@ -287,6 +287,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // Set anew when the panel switches an effect or changes a number of the atmosphere.
   const switches = createSwitches(off, (left) => {
     setLighting(left);
+    mergeShadows(!left.includes('merged'));
     characters.retune();
     frame.set(left);
     redraw();
@@ -294,7 +295,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   const { shadows } = atmosphere;
   const hands = new Hands();
-  const { followLights, things, doors } = await buildRoom(app, room, duel, {
+  const { followLights, things, doors, mergeShadows } = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,

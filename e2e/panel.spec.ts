@@ -5,6 +5,7 @@ import { expect, type JSHandle, type Page } from '@playwright/test';
 import type { DebugHook } from '../apps/game/src/debug-hook';
 import type { Recording } from '../packages/sim/src/index';
 import { brightness, openGame, spotsOf } from './game';
+import { canvasOf, open, openPanel } from './panel';
 import { test } from './test';
 
 // The debug panel on the production build, where there is no dev server to save to. What it saves is
@@ -13,21 +14,6 @@ import { test } from './test';
 const WARRIOR = 0;
 const DUMMY = 1;
 const PRACTICE = 'room=practice&width=640&height=360&paused=1&seed=1';
-
-/** Opens the game in the practice room, draws it, and opens the panel. */
-async function openPanel(page: Page, query = PRACTICE): Promise<JSHandle<DebugHook>> {
-  const game = await openGame(page, query);
-  await game.evaluate((hook) => hook.frame(1));
-  await page.keyboard.press('Backquote');
-  await expect(page.getByRole('button', { name: 'Mastema tuning' })).toBeVisible();
-  return game;
-}
-
-/** Opens folders of the panel, one inside the other, by the mouse. */
-async function open(page: Page, ...folders: (string | RegExp)[]): Promise<void> {
-  // Not exact: a title carries its arrow in its name. Only the folders that are open show theirs.
-  for (const name of folders) await page.getByRole('button', { name }).click();
-}
 
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 
@@ -90,7 +76,7 @@ test('tunes a number in the panel, which a restart takes, and keeps its keys fro
 });
 
 test('gives the keys back to the game after a click on a folder', async ({ page }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   await open(page, 'skills (next restart)');
   const before = await warriorAt(game);
 
@@ -105,7 +91,7 @@ test('gives the keys back to the game after a click on a folder', async ({ page 
 test('lets go of held keys when a field is focused, and of the field when it hides', async ({
   page,
 }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   await open(page, 'skills (next restart)', 'cleave');
   const start = await warriorAt(game);
   await page.keyboard.down('w');
@@ -130,7 +116,7 @@ test('lets go of held keys when a field is focused, and of the field when it hid
 });
 
 test('leaves the numbers alone when the wheel turns over them', async ({ page }) => {
-  await openPanel(page);
+  await openPanel(page, PRACTICE, 1);
   await open(page, 'skills (next restart)', 'cleave');
   const windup = field(page, 'windup');
   const slider = page.locator('.lil-controller', { has: windup }).locator('.lil-slider');
@@ -161,7 +147,7 @@ test('leaves the numbers alone when the wheel turns over them', async ({ page })
 });
 
 test('says why a restart is refused, and keeps the fight and its seed', async ({ page }) => {
-  const game = await openPanel(page, `${PRACTICE}&hud=1`);
+  const game = await openPanel(page, `${PRACTICE}&hud=1`, 1);
   // Until the dummy has killed him and the end screen shows.
   await game.evaluate((hook) => hook.frame(900));
   const end = page.getByRole('dialog');
@@ -199,17 +185,8 @@ test('says why a restart is refused, and keeps the fight and its seed', async ({
   await expect(page.getByRole('status')).toHaveText('');
 });
 
-/** The canvas with the panel hidden, after one more frame of the tick it is at. */
-async function canvasOf(page: Page, game: JSHandle<DebugHook>): Promise<Buffer> {
-  await page.keyboard.press('Backquote');
-  await game.evaluate((hook) => hook.frame(hook.tick));
-  const picture = await page.locator('#view').screenshot();
-  await page.keyboard.press('Backquote');
-  return picture;
-}
-
 test('shows a number of the atmosphere changed in the panel at once', async ({ page }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   // The floor behind the two, lit by the torch. Their own glow stays as it is.
   const [spot] = await spotsOf(game, [{ x: -0.5, y: 0, z: -2.5 }]);
   if (!spot) throw new Error('It has a place on the screen');
@@ -227,7 +204,7 @@ test('shows a number of the atmosphere changed in the panel at once', async ({ p
 
 test('leaves the glow of a figure as it was when the exposure changes', async ({ page }) => {
   // He stands in the dark, so his own glow is all there is to see.
-  const game = await openPanel(page, 'room=duel&width=640&height=360&paused=1&seed=1');
+  const game = await openPanel(page, 'room=duel&width=640&height=360&paused=1&seed=1', 1);
   const at = await warriorAt(game);
   if (!at) throw new Error('He is not there');
   const chest = await spotsOf(game, [{ ...at, y: 1.2 }]);
@@ -245,7 +222,7 @@ test('leaves the glow of a figure as it was when the exposure changes', async ({
 });
 
 test('switches an effect of the picture off and on again while the game runs', async ({ page }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   const before = await canvasOf(page, game);
   await open(page, 'Picture');
   const fog = page.getByRole('checkbox', { name: 'fog' });
@@ -276,7 +253,7 @@ for (const names of [
   ['shadows', 'dither'],
 ]) {
   test(`switches ${names.join(' and ')} off and on again while the game runs`, async ({ page }) => {
-    const game = await openPanel(page);
+    const game = await openPanel(page, PRACTICE, 1);
     const before = await canvasOf(page, game);
     await open(page, 'Picture');
     for (const name of names) {
@@ -291,7 +268,7 @@ for (const names of [
 
 // The tests above ask for a frame before they look, which would draw a change in any case.
 test('draws the paused picture anew by itself after a switch or a number', async ({ page }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   const framesDrawn = (): Promise<number> => game.evaluate((hook) => hook.framesDrawn());
   /** Makes a change in the panel, and gives the canvas once the game has drawn it unasked. */
   const after = async (change: () => Promise<void>): Promise<Buffer> => {
@@ -323,7 +300,7 @@ test('draws the paused picture anew by itself after a switch or a number', async
 });
 
 test('shows a feel number changed in the panel at once', async ({ page }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   await open(page, 'feel (at once)', 'standard', 'flash');
   const glow = field(page, 'glow');
   // A flash that gives off nothing paints the struck one black.
@@ -352,7 +329,7 @@ test('shows a feel number changed in the panel at once', async ({ page }) => {
 });
 
 test('saves the fight that runs as a file that plays again', async ({ page }) => {
-  const game = await openPanel(page);
+  const game = await openPanel(page, PRACTICE, 1);
   await game.evaluate(async (hook) => {
     await hook.play([{ kind: 'use', character: 0, skill: 'cleave' }]);
     await hook.run(100);

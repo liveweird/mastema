@@ -47,7 +47,7 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Glowing dungeon elements**, such as fungus.
 - [new] **Magical runes and inscriptions** that give off light.
 - [new] **Enemies that carry torches.**
-- [new] **Shadows of the still world for lights beyond the 8** that may cast at once.
+- [new] **Shadows of the still world for lights beyond the 8** that may cast at once. A fire that stands could also keep its shadow until something in its reach moves ([slice 21](docs/milestones/m4-near.md), 21e).
 
 ## Senses (0.1)
 
@@ -83,6 +83,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A door stays whole in a faded wall** and stands there as a dark slab.
 - [new] **A sound for a treasure** that is taken.
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
+- [new] **Rooms two doorways away are not drawn.** It saves 20 to 31 % of what the camera draws in the halls of a dungeon, and such a room is then black until he steps through a doorway ([slice 21](docs/milestones/m4-near.md), decision 1). It could go with the lit edges above.
 - [new] **Rock beyond the outer walls of a dungeon,** so that past a rim there is no black.
 - [new] **Fungus and runes in dungeons.** A light without a shadow shines through a floor, so a room needs a rule for one under and over a floor before it takes such a light.
 
@@ -98,6 +99,11 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **One far route a tick.** A route across a dungeon costs 4 to 6 ms, and two can fall on one tick.
 - [new] **A cheaper hash of a run.** It grows with the square of the characters, and the game takes it once a second.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
+- [new] **Draw pieces that repeat as one call.** 52 to 93 kinds of part make the 147 to 497 draws of a camera pass in a dungeon, floors over half. Each thing fades by itself, so its share has to go with each instance.
+- [new] **One material a piece.** A piece is two or three draws in each of the camera's passes.
+- [new] **No depth pass before the picture.** Occlusion with 4 samples needs it, and it draws every solid thing a second time.
+- [new] **Two loads of a dungeon draw alike.** Things are drawn in the order of the ids of their materials, which go by which file came first. Where two pieces lie in one plane, 3 pixels then differ.
+- [new] **The bench walks any dungeon** along its main path.
 
 ## Later: fire and light
 

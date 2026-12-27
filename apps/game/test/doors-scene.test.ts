@@ -8,7 +8,7 @@ import { entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { createDoorView, leafStandings } from '../src/scene/doors';
 import { addShadowProxies, castingBoxes, LIT_LAYERS } from '../src/scene/shadow-proxies';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, type SolidBox } from '../src/world/pieces';
 import { headlessApp } from './headless';
 import { withoutBrains } from './rooms';
 
@@ -21,9 +21,13 @@ const MODEL = entry(PIECES, 'door-leaf').boxes[0] as Box;
 /** 0.25 s. */
 const SLIDE = 15;
 
-function built(room: Room = DOORS, numbers = { ...entry(FEEL, 'standard').door }) {
+function built(
+  room: Room = DOORS,
+  numbers = { ...entry(FEEL, 'standard').door },
+  solid: readonly SolidBox[] = [],
+) {
   const app = headlessApp();
-  addShadowProxies(app, []);
+  const merge = addShadowProxies(app, solid, room.areas);
   const lamp = new pc.Entity();
   lamp.addComponent('light', { type: 'omni', layers: LIT_LAYERS });
   app.root.addChild(lamp);
@@ -35,7 +39,7 @@ function built(room: Room = DOORS, numbers = { ...entry(FEEL, 'standard').door }
   });
   const view = createDoorView(app, duel, room.doorways, leaves, numbers);
   view.follow(1);
-  return { app, duel, leaves, view, numbers };
+  return { app, duel, leaves, view, numbers, merge };
 }
 
 /** The bounds of the model of a leaf where it has been put. */
@@ -329,6 +333,23 @@ describe('the shadow of a door', () => {
     work(duel);
     view.follow(1);
     expect(castsAs(app, doorway())).toBe(true);
+  });
+
+  it('is cast by a proxy of its own, which no mesh of the room holds', () => {
+    const { app, duel, view, merge } = built(DOORS, undefined, boxesOf(DOORS, PIECES));
+    const all = castingBoxes(app).length;
+    expect(all).toBeGreaterThan(1);
+    for (const merged of [false, true]) {
+      merge(merged);
+      expect(castingBoxes(app)).toHaveLength(all);
+    }
+
+    work(duel);
+    view.follow(1);
+
+    // The one box that is gone is the door's.
+    expect(castingBoxes(app)).toHaveLength(all - 1);
+    expect(castsAs(app, doorway())).toBe(false);
   });
 });
 
