@@ -344,12 +344,22 @@ Watched only, with 400 fights each, and with them `rogue-one-goblin` and `rogue-
 
 The brain knows nothing of `ambush`: his bot chooses a Backstab as it would any hard blow, and does not try to get out of sight to strike again.
 
-**The Hunter** has the same five, opened from the dark in the room `watch` (`hunter-one-goblin` and so on) and face to face (`hunter-face-…`). He has no bands yet, so all of his are only watched, with 400 fights each. His bot is `average-hunter.json`.
+**The Hunter** has the same five, opened from the dark in the room `watch` (`hunter-one-goblin` and so on) and face to face (`hunter-face-…`). His bands are the user's too, all for when he is caught: an Aimed Shot from the dark is as deadly as a Backstab, and that is meant. His bot is `average-hunter.json`.
+
+| Kind | He is to win |
+|---|---|
+| One goblin, face to face | 70 to 80 % |
+| Two goblins, face to face | 45 to 55 % |
+| Three goblins, face to face | 5 to 15 % |
+| The brute, face to face | 50 to 60 % |
 
 His script (`difficulty/sniper.ts`) looks first, and sneaks along the paths towards the nearest foe no nearer than it takes. It draws an Aimed Shot on the nearest foe that he has seen for 1.5 s without a break, has in the shot's reach and has a clear line to, keeps its aim on that figure, and gives him to the bot once the arrow is off, or at once when he is noticed. It knows where the foes stood as the fight began, and else reads what his character knows, one reaction late. The opening came off where that arrow struck one who had not been alerted to him. It waits for a steady sight because a foe at the edge of it comes and goes with the flames, and an arrow that leaves while he does not see his mark flies level, over a goblin.
 
+Watched only, with 400 fights each, and with them the five that he opens from the dark:
+
 | Lines | What |
 |---|---|
+| `hunter-face-orc-warrior` | The orc warrior face to face. He begins too far off to have noticed the Hunter, so it is an opening in truth. |
 | `hunter-late-…` | His five with `late-hunter.json`, to whom everything comes 0.25 s later. |
 | `hunter-runs-…` | The five face to face by a script (`difficulty/runner.ts`) that runs from the nearest foe and looses a Quick Shot whenever it can, with no other skill and no picking up. It reads where the foes are, so it is the most that this trick can do. |
 
