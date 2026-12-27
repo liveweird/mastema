@@ -4,11 +4,13 @@ import type { RoomDoorway, Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { type Box, createSim, type Sim, step } from '../../src';
+import { moveFor } from '../../src/brain/options';
+import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { placed, STAB, WARRIOR } from '../combat/fixtures';
 import { ARCHER, SHOT, STRAIGHT } from '../projectiles/fixtures';
 import { block, slab } from '../walks';
-import { LIT, personalityOf } from './scenes';
+import { LIT, mindOf, personalityOf } from './scenes';
 
 /** The weights of content/personalities/goblin-archer.json. */
 const BOWMAN = personalityOf({
@@ -186,5 +188,31 @@ describe.each([
     );
 
     expect(never).toEqual([]);
+  });
+});
+
+describe('an archer whom its knife does not quite reach', () => {
+  /** What it would attack with, as soon as it knows of the Warrior. */
+  const weapon = (back: Back): string | undefined => {
+    const sim = scene(back, [SHOT, STAB]);
+    for (let count = 0; count < SOON; count += 1) {
+      step(sim);
+      const view = (sim as RunningSim).views[0];
+      // It is 0 until it has seen him.
+      if (view && view.distance > 0) return moveFor(view, mindOf(sim, 0), 'attack')?.id;
+    }
+    return expect.fail('It never noticed him');
+  };
+
+  // Its knife reaches 2.3 m, and one step more is its own to take.
+  it('keeps to its knife while it has room behind it, and draws with none', () => {
+    expect(weapon({ boxes: [FLOOR], foe: at(2.8) })).toBe(STAB.id);
+    expect(weapon(beforeWall(2, 2.8))).toBe(STAB.id);
+    expect(weapon(beforeWall(0.8, 2.8))).toBe(SHOT.id);
+  });
+
+  it('takes its knife to one whom it reaches, with a wall behind it or none', () => {
+    expect(weapon({ boxes: [FLOOR], foe: at(2) })).toBe(STAB.id);
+    expect(weapon(beforeWall(0.8, 2))).toBe(STAB.id);
   });
 });

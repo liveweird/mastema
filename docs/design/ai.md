@@ -111,10 +111,10 @@ It backs from its enemy, or from the middle of all that are nearer than `keepDis
 
 **Cornered.** Something is so close behind it, a wall, a shut door, an edge, a fire or a body, that `retreat` is worth 0.4 of what it was. How close that is turns on whether it has a shot.
 
-- **With a bow and an arrow** it is what stops its walk: the test asks the same way and the same length (`backingFrom` and `backingLook` in `options.ts`). So one that is not cornered goes straight back. When the test looked less far than the walk, an archer in an alcove stepped from side to side for minutes: it could not go back and did not count as cornered.
+- **With a bow and an arrow** it is what turns its walk aside: the test asks the same way and the same length (`backingFrom` and `backingLook` in `options.ts`). So one that is not cornered goes straight back. When the test looked less far than the walk, an archer in an alcove stepped from side to side for minutes: it could not go back and did not count as cornered.
 - **Without,** 0.6 m, though its walk turns off the straight way from further off.
 
-**A cornered archer draws** on whoever its blade does not reach. Else its bow is for one who is further off than its blade and a step, and within that step the blade was worth too little to be chosen: it did neither.
+**A cornered archer draws** on whoever its blade does not reach. Else its bow is for one who is further off than its blade and a step. Within that step the blade is often worth too little to be chosen, and it did neither. While the bow is not ready again it does not take the blade instead. With a friend in the line it does nothing.
 
 ### A blow needs a line
 
