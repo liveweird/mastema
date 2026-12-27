@@ -1,5 +1,6 @@
-// What shows once a fight has ended: who won, the seed, the wins and deaths since the page opened,
-// the two ways to fight again and, when one of them could not be taken, why.
+// What shows once a fight has ended: who won, the treasure that was taken, the seed, the wins and
+// deaths since the page opened, the two ways to fight again and, when one of them could not be taken,
+// why.
 import type { Restart } from '../restart';
 import { onChange } from './bars';
 import type { HudView } from './state';
@@ -35,6 +36,7 @@ export function createEndScreen(
 ): (view: HudView) => void {
   const title = part(screen, 'h2');
   const tale = part(screen, '[data-tale]');
+  const treasure = part(screen, '[data-treasure]');
   const seed = part(screen, '[data-seed]');
   const tally = part(screen, '[data-tally]');
   const refused = part(screen, '[data-refused]');
@@ -57,12 +59,16 @@ export function createEndScreen(
   const writeTally = createTallyLine((line) => {
     tally.textContent = line;
   });
+  const writeTreasure = onChange((line: string) => {
+    treasure.textContent = line;
+  });
   const writeRefusal = onChange((reason: string) => {
     refused.textContent = reason;
   });
   return (view) => {
     writeSeed(view.seed);
     writeTally(view.tally);
+    writeTreasure(view.treasure ?? '');
     writeRefusal(refusal() ?? '');
     outcome(view.outcome);
   };

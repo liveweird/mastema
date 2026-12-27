@@ -59,6 +59,7 @@ export function arena(template: Template, stands: Point, from: Point, foe: strin
     areas: [],
     doorways: [],
     exits: [],
+    treasures: [],
   };
 }
 

@@ -8,6 +8,7 @@ import type {
   RoomArea,
   RoomDoorway,
   RoomExit,
+  RoomTreasure,
   SensesRules,
 } from '@mastema/contracts';
 
@@ -58,6 +59,7 @@ import { type Arrow, type ArrowHit, createArrows, stepArrows } from './projectil
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
 import { createAreaAt } from './sound';
+import { createTreasures, type Treasures } from './treasures';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
 
 /**
@@ -111,6 +113,8 @@ export type SimOptions = {
   readonly doorways?: readonly RoomDoorway[];
   /** The ways out. With one, the run ends as `exits.ts` says. */
   readonly exits?: readonly RoomExit[];
+  /** What the hand of one whom no brain commands can take. */
+  readonly treasures?: readonly RoomTreasure[];
 } & (
   | { readonly characters?: never; readonly rules?: SimRules }
   | { readonly characters: readonly CharacterSpawn[]; readonly rules: SimRules }
@@ -191,6 +195,8 @@ export interface RunningSim extends Sim {
   readonly doors: Doors | null;
   /** The ways out, or `null` in a run without one, which hashes nothing of them. */
   readonly exits: Exits | null;
+  /** The treasure, or `null` in a run without any, which hashes nothing of it. */
+  readonly treasures: Treasures | null;
 }
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -282,6 +288,7 @@ export function createSim(options: SimOptions): Sim {
     paths,
     doors,
     exits,
+    treasures: createTreasures(options.treasures),
   };
   for (const character of sim.characters) {
     for (const { gives, ammunition } of character.skills) {

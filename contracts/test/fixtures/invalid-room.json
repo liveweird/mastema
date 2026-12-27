@@ -166,5 +166,6 @@
     }
   ],
   "exits": [],
+  "treasures": [{ "position": { "x": 0, "y": 0, "z": 101 } }],
   "roof": true
 }

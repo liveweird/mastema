@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import type { Room } from '@mastema/contracts';
 import { type Dungeon, type DungeonPlan, generate } from '@mastema/dungeon-gen';
-import { createSim, soundDistance } from '@mastema/sim';
+import { createSim, handOf, soundDistance } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
@@ -204,7 +204,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('7d854bf34056c85d');
+    ).toBe('1d2489a42714fe06');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -323,6 +323,57 @@ describe('the dungeons of the catacombs', () => {
     process.stdout.write(`doors of a dungeon (least / median / most): ${spread(doors)}\n`);
     expect(Math.min(...doors)).toBe(11);
     expect(Math.max(...doors)).toBeLessThanOrEqual(18);
+  });
+
+  it('have a treasure in every side room, on its mark, and no other', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const marks = plan.marks.filter(({ mark }) => mark === 'treasure');
+        const held = marks.map(({ placed }) => placed);
+        const sides = plan.templates.flatMap(({ part }, placed) =>
+          part === 'side' ? [placed] : [],
+        );
+        return (
+          held.join() === sides.join() &&
+          room.treasures.length === marks.length &&
+          room.treasures.every(
+            ({ position }, i) => JSON.stringify(position) === JSON.stringify(marks[i]?.position),
+          )
+        );
+      }),
+    ).toEqual([]);
+  });
+
+  // That he finds a way to the mark, the proof asks (tests/proof/). Here he stands on it.
+  it('let the Warrior, standing at each of their treasures, take it', () => {
+    const warrior = entry(CHARACTERS, 'warrior');
+    const rules = rulesOf(CONTENT);
+
+    const beyond = failing(({ room }) => {
+      const world = new FakeWorld(boxesOf(room, PIECES));
+      return room.treasures.every((treasure) => {
+        const sim = createSim({
+          seed: 1,
+          world,
+          lights: [],
+          rules,
+          treasures: [treasure],
+          characters: [
+            {
+              character: warrior,
+              skills: [],
+              personality: entry(PERSONALITIES, 'average-player'),
+              control: 'player',
+              position: treasure.position,
+              facing: 0,
+            },
+          ],
+        });
+        return handOf(sim, 0).work === 'treasure';
+      });
+    });
+
+    expect(beyond).toEqual([]);
   });
 
   // Which doorways have a door is for the kind. Each is asked as if it had one.

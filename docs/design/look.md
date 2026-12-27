@@ -191,6 +191,12 @@ Nobody writes `content/templates/` by hand: `make templates` does, from `tools/t
 - **Fire.** A hall and the exit room have a lit brazier, the entrance an unlit one and an unlit torch, a side room an unlit torch. The flame of a brazier is 1.7 m over what it stands on: its bowl then shades that floor 1.1 m each way, and 2.6 m at 1.3 m. On the dais of the chapel it stands right before the tomb: further from the rim than the bowl shades a floor below it, and with no room behind it, where a tall body would not get at whoever stood there.
 - **The exit** is the stair well of `?room=catacomb`, against the wall at −z, with a grate (`well-grate`) between the walls of its head: bars that light and sight pass between and no body does, with a lock plate and a ring at the height of a hand. The mark `exit` is before it, where the brute, the widest of all, has room to stand.
 
+## The reliquary
+
+The treasure of a side room is the piece `reliquary`, about 0.75 m long and 0.85 m high: a casket on a stone step, under a gabled roof with a cross. A side room is dark, so it is paler than anything about it, by two pale places in the atlas of the props, and it needs no light and no new material. Seen with a torch at one's back it reads at once; with the torch beyond it, the face towards the camera is dark and its pale edges draw it.
+
+It is drawn where `treasureOf` says nobody has taken it (`scene/treasures.ts`). It is not among the boxes of its room: nobody bumps into it and it casts no shadow. The cut takes it as any thing of a room, and it never fades for hiding somebody.
+
 ## Shadows
 
 The simulation counts light by the boxes, so the boxes cast the shadows and no model of the room does.

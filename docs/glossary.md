@@ -22,6 +22,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas and its doorways. |
 | **Exit** (of a room) | A way out of a run, stated by the box of what closes it. One of its side leaves the run by it. See [the simulation](design/simulation.md#leaving). |
 | **Escape** | A run that ends by leaving. |
+| **Treasure** | A thing in a set place that the hand takes and the end screen counts. It has no weight and no use. See [combat](design/combat.md#treasure). |
+| **Reliquary** | What a treasure looks like: a small casket of pale silver on a stone step, with a gabled roof and a cross. |
 | **Well grate** | The bars that close the stair well at the exit of a dungeon. |
 | **Area** (of a room) | A room to the ear: a box that a room states. A sound goes straight within one and through doorways between two. In a dungeon it is a template's, and those of templates over one another touch. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |

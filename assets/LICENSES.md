@@ -33,6 +33,7 @@ Written by `make assets`. Do not edit it.
 | pieces/pier-fallen.glb | tools/assets/pieces | Mastema | this repository | MIT | f97074b2c9dcf10787476135ded921acbae0c529bd4ab62cfbed5f04cac84198 |
 | pieces/pier-stump.glb | tools/assets/pieces | Mastema | this repository | MIT | 0343cc23d1933e7fe9baee7f9891bcbace86496acbe894da0b251044640d8a85 |
 | pieces/pyre-bed.glb | tools/assets/pieces | Mastema | this repository | MIT | 71474d36139318e8e404792c828c596f78e1fabf4f9b353add0f24f46748ff46 |
+| pieces/reliquary.glb | tools/assets/pieces | Mastema | this repository | MIT | 1e2b75cd230b7557ac4f2a2429e0fa7a52642aff125349e6d5edb4d7f85fc370 |
 | pieces/rubble-a.glb | tools/assets/pieces | Mastema | this repository | MIT | 6df9c892177bbeb27624944a44f3994fca359aacf57e00ff197dee090f520592 |
 | pieces/rubble-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 0df0fe63f32632d4d291b64b808dabc5a67608441abc464fe0aae255d7f6843a |
 | pieces/sarcophagus-a.glb | tools/assets/pieces | Mastema | this repository | MIT | e0c5822a671f2e437e57795e2cdff581a5faf0e3627a0f21b583f2ee2b1fa98f |

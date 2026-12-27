@@ -301,12 +301,13 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
 
   const { shadows } = atmosphere;
   const hands = new Hands();
-  const { followLights, things, doors, mergeShadows } = await buildRoom(app, room, duel, {
+  const built = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,
     door: entry(FEEL, 'standard').door,
   });
+  const { followLights, things, doors, treasures, mergeShadows } = built;
   const roomFade = createRoomFade(
     app,
     options,
@@ -393,6 +394,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);
+    treasures.follow();
     followAttacks(part);
     arrows.draw(part);
     sight.draw(part);
@@ -473,6 +475,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       shown: sight.shown,
       arrows: arrows.shown,
       doors: doors.shown,
+      treasures: treasures.shown,
       torches: () =>
         duel.sim.lights.flatMap(({ carriedBy, lastCarrier, position }) => {
           if (lastCarrier === null) return [];

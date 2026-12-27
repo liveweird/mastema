@@ -222,6 +222,7 @@ describe('what the hook says of the picture', () => {
     expect(hook.shown()).toBeNull();
     expect(hook.casting()).toBeNull();
     expect(hook.doors()).toBeNull();
+    expect(hook.treasures()).toBeNull();
     expect(hook.bench()).toBeNull();
   });
 

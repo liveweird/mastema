@@ -44,6 +44,17 @@ export function strikeUntil(duel: Duel, by: 0 | 1, skill: string, effect: string
   if (!found()) throw new Error(`The ${skill} never gave a ${effect}`);
 }
 
+/**
+ * The room with treasure where the player stands, so that his hand finds it at once, and as many
+ * more out of everyone's reach. With no brain at work.
+ */
+export function withTreasure(room: Room, more: number): Room {
+  const alone = withoutBrains(room);
+  const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
+  const far = Array.from({ length: more }, (_, i) => ({ position: { x: 90, y: 0, z: i } }));
+  return { ...alone, treasures: [{ position: { ...start } }, ...far] };
+}
+
 /** The room with all that is in it `by` metres higher, or lower where that is less than 0. */
 export function raised(room: Room, by: number): Room {
   const up = <T extends { readonly y: number }>(at: T): T => ({ ...at, y: at.y + by });

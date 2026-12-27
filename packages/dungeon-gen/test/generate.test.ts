@@ -589,6 +589,17 @@ describe('a dungeon', () => {
     ).toEqual([]);
   });
 
+  it('states a treasure at each treasure mark, in the order of the plan, and nowhere else', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const marked = plan.marks
+          .filter(({ mark }) => mark === 'treasure')
+          .map(({ position }) => ({ position }));
+        return marked.length >= 2 && JSON.stringify(room.treasures) === JSON.stringify(marked);
+      }),
+    ).toEqual([]);
+  });
+
   it('has 1 to 3 stairs on its main path', () => {
     expect(
       failing(({ plan }) => {
@@ -1027,10 +1038,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 5 of the generator', () => {
+describe('version 6 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(5);
+    expect(GENERATOR_VERSION).toBe(6);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1047,12 +1058,12 @@ describe('version 5 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '955802c4',
-      '330b91c9',
-      'd9d7171e',
-      '2b2067eb',
-      'a11489e7',
-      'f7c15cb5',
+      '8fadb20a',
+      '5051f602',
+      '68bc6daf',
+      '25a2618f',
+      'f2bcccbe',
+      '0a10102c',
     ]);
   });
 });

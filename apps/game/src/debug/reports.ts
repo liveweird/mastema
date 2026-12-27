@@ -61,6 +61,8 @@ export interface PictureReports {
   readonly torches: () => readonly CarriedTorch[] | null;
   /** The doors of the run, in the order of their doorways. */
   readonly doors: () => readonly ShownDoor[] | null;
+  /** Whether each treasure of the room is drawn, in their order. */
+  readonly treasures: () => readonly boolean[] | null;
   /** All the arrows of the run, in their order. */
   readonly arrows: () => readonly ShownArrow[] | null;
   /** The last finished measurement. */
@@ -72,6 +74,7 @@ export const NOTHING_YET: PictureReports = {
   casting: () => null,
   torches: () => null,
   doors: () => null,
+  treasures: () => null,
   arrows: () => null,
   bench: () => null,
 };

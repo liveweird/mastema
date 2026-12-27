@@ -427,6 +427,20 @@ const DUNGEON_DOOR = way(
   [-25.9, 16],
 );
 
+/** Or through that door into the ossuary, to the reliquary on its mark `treasure`. */
+const DUNGEON_TREASURE = way(
+  BY_THE_OSSUARY,
+  [
+    ['walk', -23.4, 16.8],
+    ['walk', -24.4, 16],
+    ['open', -25.9, 16],
+    ['walk', -27.2, 15.7],
+    ['walk', -29.8, 11.5],
+    ['walk', -30, 9.4],
+  ],
+  [-30, 8.5],
+);
+
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
   'dungeon-start': {
@@ -506,6 +520,16 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     places: [
       { name: 'the Warrior', x: -24.4, y: 1, z: 16 },
       { name: 'the door', x: -25.9, y: 1.5, z: 16 },
+    ],
+  },
+  'dungeon-treasure': {
+    dungeon: 12,
+    seed: 1,
+    script: DUNGEON_TREASURE.script,
+    tick: DUNGEON_TREASURE.there + 30,
+    places: [
+      { name: 'the Warrior', x: -30, y: 1, z: 9.4 },
+      { name: 'the reliquary', x: -30, y: 0.4, z: 8.5 },
     ],
   },
 };
