@@ -1,0 +1,11 @@
+# Rules for the room templates
+
+What holds for every room is in `content/CLAUDE.md`.
+
+- `content/templates/` is built by `make templates`. Never edit it by hand: change `tools/templates/` and commit both.
+- A room template (`content/templates/`) is never turned or mirrored: its walls on +x and +z are low. Its floor and outer walls reach 5 cm past its footprint, and what stands between them does not. `tests/templates.test.ts` holds this.
+- A piece of a dungeon ends at 2.65 m over its floor or lower, but for the flights of a stair, which end at the next floor. The pieces of `?room=catacomb` that are higher never stand in a template.
+- No box of a template reaches below −0.3 m or above `(rise + 1) × storey − 0.35`.
+- A template holds no light without a shadow, at most one lit light and two unlit.
+- A face of a template that looks towards +x, +z or up and can be seen is drawn. The rim of a floor over a drop has `floor-edge`.
+- A wall over a wall, with no floor between them, stands 2 cm further into the room (`PROUD`, `tools/templates/walls.mjs`). With both faces in one plane, one who falls along them hangs in the air. `tests/two-storeys.test.ts` asks every rim, and `tests/dais.test.ts` whether both orcs reach whoever stands still.

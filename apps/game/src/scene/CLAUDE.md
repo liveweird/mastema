@@ -1,0 +1,13 @@
+# Rules for what stands in a room
+
+Read `apps/game/CLAUDE.md` too.
+
+- Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them, and draws its share through `fadeParts`.
+- Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
+- Embers end under the lowest floor over their fire (`ceilingAt`, `scene/wall.ts`), or they come out of the floor above.
+- What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.
+- A floor under a fire is a box 1.5 m or more wide along x and along z (`FLOOR_WIDTH`, `scene/wall.ts`). A narrower box over it holds the fire, of which only the coals are then drawn.
+- The picture reads a door through `doorOf` and draws it as it is (`scene/doors.ts`). Its shadow box is there exactly while it is shut. `door-leaf` is never a piece of a room or a template: there it would be solid.
+- No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`, and one that is carried `CARRIED_LAYERS`.
+- The still boxes of a room cast as one mesh for each area (`scene/shadow-proxies.ts`). Each corner is `fround(fround(corner) + fround(centre))`, or the shadow moves by a bit. What comes and goes, as a door, keeps a proxy of its own.
+- The picture reads treasure through `treasureOf` (`scene/treasures.ts`). A reliquary is a piece without boxes. The HUD counts it only once the run is over.

@@ -1,0 +1,54 @@
+# Rules for the picture
+
+Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what stands in a room.
+
+## Light and shadow
+
+- The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
+- A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.
+- At most 8 lights cast at once (`render/shadow-budget.ts`). The torch that was in the player's hand when the fight began always keeps its place among them. One that has lost its shadow shines through walls, so keep to 8 lit casters within sight. A dungeon has at most 7 besides the torch within sight of any place (`apps/game/test/light-rules.ts`), which another lit light in a template can break. Never raise the 7.
+- Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the mark of a coal the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them. Run `e2e/near.spec.ts` after an upgrade too.
+- Characters cast shadows through copies of their parts (`render/characters/casting.ts`), which the light level does not count. Nobody who carries a light casts one from a carried light.
+- `thrown` and `landedAt` of a light are read only through `apps/game/src/flight.ts`.
+
+## Characters
+
+- The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
+- A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
+- Only the player's own figure gleams, glints or pales. Every other has one faint glow (`view.glow`), the same on all its parts and at all times.
+- What shows of an enemy goes by the player's view (`render/view/`): ask it for `share`, `live` and `poseOf`, never `duel.poseBetween`. Create it before every other listener of the duel.
+- An enemy's marking is scaled by the light level where it lies and never shows commitment.
+- The flash swaps `meshInstance.material` and puts it back. Change a material's properties, never assign another.
+- A struck figure gets another material for a moment and then its own back. So a cue changes the properties of a figure's material and never swaps it.
+- A blade that must be read lies nearly level: its top catches the light, and a face turned to the camera is often dark.
+- What a wound does to the picture goes by `render/view/lost-sight.ts` and only for the player's own. `frame.update()` allocates: call it when a wound comes or goes, never each frame.
+- What is drawn of a carried torch stands where `Hands` (`render/characters/torch.ts`) says. `boot.ts` draws the characters before the lights, or the flame trails.
+- Who carries what is read from `sim.lights`: the shield then hangs on the back (`torch.shield` of a look), and the light takes `CARRIED_LAYERS`, or `LIT_LAYERS` once it lies. Change them only when that changes.
+- What lifts a figure out of its surroundings (`render/characters/lift.ts`) goes by the light level alone and is nothing in the dark.
+- After changing `bones` in a look, write down the strides that `tests/characters.test.ts` measures.
+
+## What is hidden
+
+- What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It goes to a share of 0 through the fade. What casts nothing is then not drawn at all (`fadeParts`, `scene/pieces.ts`, switch `skipped`). A box of stone casts, so it is still drawn: never hide it by `visible`.
+- A door is drawn no more than any wall that it stands in (`withWalls`, `render/cut.ts`), but for what is left of it while the player stands before it (`standsBefore`, `view.wallFade.door`), a little sooner than his hand works it.
+- The slopes of what the camera hides come from one function of `render/camera.ts`.
+- The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.
+- What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. A floor fades too, but never the one that the player stands on. `?room=fade` shows it.
+
+## Fire and the look
+
+- What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures of `torch-room`, `duel` and the bare room: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
+- Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
+- Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
+- What burns is drawn with an alpha above 1, so that the grading leaves its colour. Nothing else may write such an alpha.
+
+## Effects, shaders and cost
+
+- A new effect gets a row with its cost in ADR 0007.
+- A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
+- A saving of the picture gets a switch, and a test that the same tick is the same bytes without it, within one load: two loads may differ in a few pixels.
+- `e2e/near.spec.ts` holds a frame of a dungeon to 2,000 draw calls. Never raise that without asking.
+- Every shader and pipeline is built before a run (`buildAll`, `render/built.ts`), or its first use stalls a frame. Then two frames are drawn, and the run begins (`createStart`, `loop.ts`). Wait for `ready` of the hook, not for the hook alone. Nothing updates or draws until the build is done.
+- A material is made with its view, never at an event, and hangs on a mesh or an entity that is there at the load: the build switches on what is off or hidden, but no light and no camera. What swaps a material at an event or first shows with it, a new twin of a material, a new look of a light and a new pass of the frame need a line in `Buildable` and a state in `statesOf`.
+- A `warm` returns what undoes it, and only the build calls it.
+- `e2e/built.spec.ts` fails on a shader or pipeline made after `ready`. Bring what is new into one of its scripts, and run it after an upgrade of PlayCanvas.
