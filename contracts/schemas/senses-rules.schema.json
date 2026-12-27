@@ -12,6 +12,7 @@
     "searchFor",
     "investigateAfter",
     "readsFullFrom",
+    "sneakerAround",
     "door"
   ],
   "properties": {
@@ -84,6 +85,12 @@
     },
     "readsFullFrom": {
       "description": "The light level from which nothing is read late, from 0 (dark) to 1 (fully lit). Below it a character reads late by up to its readsLate, at light level 0.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sneakerAround": {
+      "description": "The share of its sight.around within which a character notices one who sneaks outside its cone. 1 is as near as one who walks.",
       "type": "number",
       "minimum": 0,
       "maximum": 1

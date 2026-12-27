@@ -1,10 +1,11 @@
 {
   "id": "rules",
-  "noise": { "standing": 0, "sneaking": 2, "walking": 6, "running": 12, "fighting": 20 },
+  "noise": { "standing": 0, "sneaking": 1.4, "walking": 6, "running": 12, "fighting": 20 },
   "alertAfter": 0.5,
   "searchAfter": 1.5,
   "searchFor": 8,
   "investigateAfter": 1,
   "readsFullFrom": 0.5,
+  "sneakerAround": 0.5,
   "door": { "muffles": 10 }
 }

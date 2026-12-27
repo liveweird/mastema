@@ -6,7 +6,7 @@
 
 One sees another when nothing solid stands on the line from its eyes to the middle of the other body, and one of these holds:
 
-- The other is within 2 m, on any side, whatever the light.
+- The other is within 2 m, on any side, whatever the light. One who [sneaks](../glossary.md) is noticed so only within 1 m, half as far (`sneakerAround`): it is the pace that he holds that counts, whether or not he moves. In front, within the cone, sneaking hides nobody.
 - The other is inside the sight cone (110° for a goblin, 120° for the Warrior) and near enough for the light.
 
 How near is near enough goes by the [light level](light.md) on the other, not on the one who looks:
@@ -19,7 +19,7 @@ With today's numbers that is 6 m in the dark and 14 m in full light.
 
 ## Hearing
 
-A noise has a reach: standing 0 m, sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. A character's [tread](combat.md#noise) multiplies the reach of its steps and its dodge, and a [quiet](combat.md#noise) skill is not loud. One hears another when that reach, times the listener's hearing, covers the distance. A goblin's hearing is 1.3, so it hears a walker at 7.8 m. Hearing works on every side.
+A noise has a reach: standing 0 m, sneaking 1.4 m, walking 6 m, running 12 m, fighting 20 m. A character's [tread](combat.md#noise) multiplies the reach of its steps and its dodge, and a [quiet](combat.md#noise) skill is not loud. One hears another when that reach, times the listener's hearing, covers the distance. A goblin's hearing is 1.3, so it hears a walker at 7.8 m. Hearing works on every side.
 
 The distance is the **way of the sound** (`packages/sim/src/sound.ts`).
 
@@ -116,4 +116,4 @@ At the start nobody notices anybody. The goblin faces away, and a pillar hides i
 
 - walking, he is heard at 7.8 m;
 - running, he is heard from where he starts, 11.5 m away;
-- sneaking, he comes to 2.7 m unheard, and is heard at 2.6 m.
+- sneaking, he comes to 1.9 m unheard, and is heard at 1.8 m. The Rogue, whose tread is half as loud, is heard at 0.9 m, and so gets right behind it.

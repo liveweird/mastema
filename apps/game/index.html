@@ -157,6 +157,25 @@
         font: 1.8cqh monospace;
         color: #9a8a6a;
       }
+      /* Beside the health, so that nothing moves when it comes. */
+      #vitals > .sneaking {
+        position: absolute;
+        top: 0;
+        right: calc(50% + 29.5cqh);
+        display: flex;
+        gap: 0.8cqh;
+        align-items: baseline;
+        padding: 0 1cqh;
+        font-size: 1.8cqh;
+        line-height: 2.6cqh;
+        white-space: nowrap;
+        background: rgb(10 7 6 / 82%);
+        border: 1px solid #6f8a72;
+      }
+      .sneaking kbd {
+        font: 1.6cqh monospace;
+        color: #9a8a6a;
+      }
       .channel span {
         right: auto;
         left: 50%;

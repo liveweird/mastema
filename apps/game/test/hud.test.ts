@@ -416,6 +416,34 @@ function giving<T>(skill: string, effect: string, run: () => T): T {
 const bandage = use('bandage');
 const holdGround = use('hold-ground');
 
+describe('the sign that he sneaks', () => {
+  const holds = (pace: 'sneak' | 'walk'): Command => ({
+    kind: 'move',
+    character: WARRIOR,
+    x: 0,
+    z: 0,
+    pace,
+  });
+
+  it('shows while he holds that pace, standing still too, and not after a restart', () => {
+    const { duel, read } = newHud();
+    expect(read().sneaking).toBe(false);
+
+    duel.play([holds('sneak')]);
+    duel.tick();
+    expect(read().sneaking).toBe(true);
+
+    duel.play([holds('walk')]);
+    duel.tick();
+    expect(read().sneaking).toBe(false);
+
+    duel.play([holds('sneak')]);
+    duel.tick();
+    duel.restart();
+    expect(read().sneaking).toBe(false);
+  });
+});
+
 describe('the chips of the effects on the player', () => {
   it('give a chip for each effect and none after it ends', () => {
     const { duel, read } = newHud();

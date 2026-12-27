@@ -54,6 +54,10 @@ export interface SensesRules {
    */
   readsFullFrom: number;
   /**
+   * The share of its sight.around within which a character notices one who sneaks outside its cone. 1 is as near as one who walks.
+   */
+  sneakerAround: number;
+  /**
    * What a door does to hearing.
    */
   door: {

@@ -71,9 +71,9 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - Light also gives you away. Goblins try to put out your torch; orcs walk towards it.
 
 ## Senses (same rules for player and enemies; starting numbers in `content/`)
-- **Sight** is a cone in the direction the character faces, plus 2 m of awareness all around. Walls, pillars, closed doors and height differences block it.
+- **Sight** is a cone in the direction the character faces, plus 2 m of awareness all around, or 1 m for one who sneaks. Walls, pillars, closed doors and height differences block it.
 - **Light decides how far you are seen:** a lit character is visible at full range, an unlit one only up close.
-- **Hearing** works in all directions. Each noise has a reach: sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. It is measured along the passages, and a shut door muffles it. In a place without doorways it is the straight distance.
+- **Hearing** works in all directions. Each noise has a reach: sneaking 1.4 m, walking 6 m, running 12 m, fighting 20 m. It is measured along the passages, and a shut door muffles it. In a place without doorways it is the straight distance.
 - **Player:** 120° cone, normal hearing. You face the mouse cursor and move with WASD. Enemies outside your cone are hidden; if you hear them, you get directional sound and a faint marker.
 - **Goblins:** 110° cone, 14 m in light and 6 m in the dark, hearing 1.3 times normal. **Orcs:** 90° cone, 10 m in light and 3 m in the dark, hearing 0.8 times normal.
 - **Awareness has stages:** unaware, suspicious (turns and investigates), alerted, searching, giving up. An enemy that has neither seen nor heard you does nothing about you.

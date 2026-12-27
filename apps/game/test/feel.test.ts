@@ -673,7 +673,7 @@ describe('footsteps', () => {
   });
 });
 
-// The Rogue's `tread` of 0.5 quiets his steps, so their noise is not the pace's own number.
+// The Rogue's `tread` quiets his steps, so their noise is not the pace's own number.
 describe('the footsteps of one who treads softly', () => {
   const room = withoutBrains(withClass(entry(ROOMS, 'duel'), CLASSES.rogue));
 
