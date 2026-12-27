@@ -388,12 +388,22 @@ describe('the table of the Hunter’s measure', () => {
   ) as { scripts: Record<string, string> };
   const all = [...HUNTER_KINDS, ...HUNTER_FACE, ...HUNTER_LATE, ...HUNTER_RUNS];
 
-  // His bands are the user's to give: until then nothing of his can fail the run.
-  it('only watches, 400 fights of each', () => {
+  // docs/milestones/m5.md, decision 1.
+  it('holds four of his kinds, all face to face, to the bands that the user gave them', () => {
+    const asked = all.filter(({ band }) => band);
+
+    expect(asked.map(({ name, band }) => [name, band?.from, band?.to])).toEqual([
+      ['hunter-face-one-goblin', 70, 80],
+      ['hunter-face-two-goblins', 45, 55],
+      ['hunter-face-three-goblins', 5, 15],
+      ['hunter-face-orc-brute', 50, 60],
+    ]);
+  });
+
+  it('fights 2,000 of each that has a band, and watches 400 of the others', () => {
     for (const kind of all) {
       const fights = kind.parts.reduce((sum, { seeds }) => sum + seeds.to - seeds.from + 1, 0);
-      expect(kind.band, kind.name).toBeUndefined();
-      expect(fights, kind.name).toBe(400);
+      expect(fights, kind.name).toBe(kind.band ? 2000 : 400);
       expect(kind.as?.character, kind.name).toBe('hunter');
     }
   });
@@ -418,6 +428,7 @@ describe('the table of the Hunter’s measure', () => {
   it('has `make difficulty` run a file for each', () => {
     const files = [
       ...HUNTER_KINDS.map(({ name }) => `${name}.measure`),
+      ...HUNTER_FACE.filter(({ band }) => band).map(({ name }) => `${name}.measure`),
       ...['face', 'late', 'runs'].map((way) => `hunter-${way}.measure`),
     ];
 

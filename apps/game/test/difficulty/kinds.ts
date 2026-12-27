@@ -122,15 +122,26 @@ const asked = (kind: Omit<Kind, 'band'>, band: Band | undefined): Kind =>
  * What the Rogue is to win, by the user's word (docs/milestones/m5.md, decision 1). A lone foe that
  * has not noticed him has no band: a Backstab from the dark kills a goblin, and that is meant.
  */
-const OPENED: Readonly<Record<string, Band>> = {
+const ROGUE_OPENED: Readonly<Record<string, Band>> = {
   [TWO_GOBLINS.name]: { from: 60, to: 75 },
   [THREE_GOBLINS.name]: { from: 5, to: 15 },
   [ORC_BRUTE.name]: { from: 55, to: 65 },
 };
 /** And caught, face to face. The other three are only watched. */
-const CAUGHT: Readonly<Record<string, Band>> = {
+const ROGUE_CAUGHT: Readonly<Record<string, Band>> = {
   [ONE_GOBLIN.name]: { from: 70, to: 80 },
   [ORC_WARRIOR.name]: { from: 50, to: 60 },
+};
+/**
+ * What the Hunter is to win when he is caught, by the user's word too. What he opens from the dark
+ * has no band, for his Aimed Shot is as deadly there as a Backstab, nor has the orc warrior face to
+ * face, who begins too far off to have noticed him.
+ */
+const HUNTER_CAUGHT: Readonly<Record<string, Band>> = {
+  [ONE_GOBLIN.name]: { from: 70, to: 80 },
+  [TWO_GOBLINS.name]: { from: 45, to: 55 },
+  [THREE_GOBLINS.name]: { from: 5, to: 15 },
+  [ORC_BRUTE.name]: { from: 50, to: 60 },
 };
 
 /**
@@ -186,16 +197,14 @@ const late = (kinds: readonly Kind[], as: PlayerClass, personality: string): rea
   );
 
 /** Each has a file `<name>.measure.ts`, which `make difficulty` runs. */
-export const ROGUE_KINDS = opened(CLASSES.rogue, createStalker, OPENED);
-export const ROGUE_FACE = caught(CLASSES.rogue, CAUGHT);
+export const ROGUE_KINDS = opened(CLASSES.rogue, createStalker, ROGUE_OPENED);
+export const ROGUE_FACE = caught(CLASSES.rogue, ROGUE_CAUGHT);
 /** One who only stabs must lose most fights. */
 export const ROGUE_STABS = tricked(CLASSES.rogue, 'stabs', createStabber);
 export const ROGUE_LATE = late(ROGUE_KINDS, CLASSES.rogue, 'late-rogue');
 
-// The Hunter's have no bands yet: all are watched.
-
 export const HUNTER_KINDS = opened(CLASSES.hunter, createSniper);
-export const HUNTER_FACE = caught(CLASSES.hunter);
+export const HUNTER_FACE = caught(CLASSES.hunter, HUNTER_CAUGHT);
 /** One who only runs and shoots must not beat what a band would ask. */
 export const HUNTER_RUNS = tricked(CLASSES.hunter, 'runs', createRunner);
 export const HUNTER_LATE = late(HUNTER_KINDS, CLASSES.hunter, 'late-hunter');
