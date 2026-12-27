@@ -27,6 +27,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 ## Health, skills and arrows
 
 - Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
+- A skill's `ambush` multiplies the damage of a blow on one whose stage towards the striker is not `alerted`. `add` (`combat/hits.ts`) reads the stage, and `resolveHits` tells the senses only after all blows are dealt: keep that order. An arrow takes that of the skill that loosed it.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 

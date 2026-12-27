@@ -10,7 +10,7 @@ import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '
 import { endEffects, give } from '../effects';
 import { isDecided } from '../exits';
 import { ammunitionOf } from '../projectiles';
-import { senseHit } from '../senses';
+import { awareness, senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
@@ -31,6 +31,11 @@ interface Blow {
   /** The id of the skill, or of the one that loosed the arrow. */
   readonly skill: string;
   readonly does: Harm;
+  /**
+   * The factor on its damage for a target that had not been alerted to the attacker: the skill's
+   * `ambush`, or 1 for one that had.
+   */
+  readonly ambush: number;
   /** Whether it is an arrow: its archer is out of the reach of a parry, and is not heard. */
   readonly flies: boolean;
   /** Where it comes from. */
@@ -125,7 +130,7 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
     }
     if (!fighter.struck.includes(target.id)) fighter.struck.push(target.id);
     const { x, y, z } = attacker.position;
-    add(sim, rules, attacker, target, skill.id, skill, skill.interrupts, false, x, y, z);
+    add(sim, rules, attacker, target, skill, skill, skill.interrupts, false, x, y, z);
   }
 }
 
@@ -135,7 +140,7 @@ function add(
   rules: SimRules,
   attacker: RunningCharacter,
   target: RunningCharacter,
-  skill: string,
+  skill: Skill,
   does: Harm,
   interrupts: boolean,
   flies: boolean,
@@ -149,8 +154,10 @@ function add(
   blows.push({
     attacker,
     target,
-    skill,
+    skill: skill.id,
     does,
+    // Read before any hit of this tick has alerted anyone: `resolveHits` tells the senses last.
+    ambush: awareness(sim, target.id, attacker.id).stage === 'alerted' ? 1 : skill.ambush,
     flies,
     x,
     y,
@@ -162,26 +169,38 @@ function add(
   });
 }
 
+/** The skill of this id, which the character has: an arrow states the one that loosed it. */
+function skillOf({ id, skills }: RunningCharacter, skill: string): Skill {
+  const found = skills.find((one) => one.id === skill);
+  if (!found) throw new Error(`Character ${String(id)} has no skill '${skill}'`);
+  return found;
+}
+
 /** Adds the arrows that met a body on this tick. Each comes from where it flew from. */
 function collectArrows(sim: RunningSim, rules: SimRules): void {
   for (const { arrow, by, target: struck } of sim.arrowHits) {
     const target = ofCharacter(sim.characters, struck);
     const does = ammunitionOf(rules, arrow.ammunition);
     const attacker = ofCharacter(sim.characters, by);
+    const skill = skillOf(attacker, arrow.skill);
     const x = target.position.x - arrow.way.x;
     const y = target.position.y - arrow.way.y;
     const z = target.position.z - arrow.way.z;
-    add(sim, rules, attacker, target, arrow.skill, does, false, true, x, y, z);
+    add(sim, rules, attacker, target, skill, does, false, true, x, y, z);
   }
 }
 
-/** What a blow takes from a body: its damage, by the resistance to its kind and by where it lands. */
-function harmOf({ combat }: SimRules, { target, does, rear, staggered }: Blow): number {
+/**
+ * What a blow takes from a body: its damage, by the resistance to its kind, by where it lands and by
+ * whether it was expected.
+ */
+function harmOf({ combat }: SimRules, { target, does, ambush, rear, staggered }: Blow): number {
   // Content promises that only a skill of no damage has no kind of harm.
   const resisted = does.harm === 'none' ? 0 : target.stats.resists[does.harm];
   return (
     does.damage *
     resisted *
+    ambush *
     (rear ? combat.rear.damage : 1) *
     (staggered ? combat.staggered.damage : 1)
   );
@@ -209,7 +228,7 @@ function block(sim: RunningSim, rules: SimRules, blow: Blow): void {
 
 /** Deals one blow, and tells what became of it. */
 function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
-  const { attacker, target, skill, rear, met, flies } = blow;
+  const { attacker, target, skill, ambush, rear, met, flies } = blow;
   const { fighting } = rules.senses.noise;
   if (!flies) attacker.noise = Math.max(attacker.noise, fighting);
   target.noise = Math.max(target.noise, fighting);
@@ -224,7 +243,7 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
   }
   const fighter = ofCharacter(sim.combat, target.id);
   const taken = damage(fighter, harmOf(rules, blow), attacker.id);
-  sim.events.push({ kind: 'hit', ...event, damage: taken, rear });
+  sim.events.push({ kind: 'hit', ...event, damage: taken, rear, ambush: ambush > 1 });
   // What gets through to his body breaks off a leaving, whether it staggers him or not.
   if (fighter.hand.work === 'leave') release(fighter);
 }

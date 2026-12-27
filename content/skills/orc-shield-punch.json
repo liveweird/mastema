@@ -12,6 +12,7 @@
   "recovery": 0.45,
   "energy": 18,
   "damage": 10,
+  "ambush": 1,
   "guardCost": 15,
   "stagger": 0.5,
   "interrupts": true,

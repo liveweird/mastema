@@ -28,6 +28,8 @@ export type SimEvent =
       readonly damage: number;
       /** Whether it came from behind. */
       readonly rear: boolean;
+      /** Whether the skill's factor on one not alerted to its striker counted. */
+      readonly ambush: boolean;
       readonly at: Point;
     }
   | {

@@ -262,8 +262,8 @@ export function hasNoticed(sim: Sim, observer: number, other: number): boolean {
 }
 
 /**
- * What `observer` knows of `other` now, for the picture. It is the record itself and not a copy: the
- * next tick writes over it. A brain may not ask this, but only `recall`.
+ * What `observer` knows of `other` now, for the picture and the hits. It is the record itself and not
+ * a copy: the next tick writes over it. A brain may not ask this, but only `recall`.
  */
 export function awareness(sim: Sim, observer: number, other: number): Awareness {
   return kept(ofCharacter((sim as RunningSim).senses, observer).now, observer, other);
