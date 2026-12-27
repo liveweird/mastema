@@ -251,6 +251,15 @@ The groups and the orcs are the fights of `content/fights/`, which also say thei
 
 What it does not say: there is no sneaking, no door, no side room and no walking between the halls. So wounds and bleeding are not carried to the next hall, and nothing is found on the way. And the bot is not the player.
 
+**The way through whole dungeons** is watched too (`difficulty/whole.ts`, `apps/game/test/whole-way.ts`). The dungeon is the game's own, with everyone in it awake. While somebody whom the player knows of is alerted to him, the bot commands him (`handOver` of `@mastema/sim/testing`). Else a script walks him, opens the doors, dresses his wounds and picks up the torch that the bot let fall. It is run twice:
+
+- **By the way out,** 400 seeds: the shortest way to the grate, side rooms left out. He can die. This says how often the bot gets out, and to whose guard it falls.
+- **Through every room,** 100 seeds: every room and every treasure, then the grate. He cannot die, so this says how long a run is, how much of it is fighting, how often fights run into each other and how many guards live.
+
+A fight that lasts 5 minutes is given up and printed with its seed. No band, no gate. The proof (`check:dungeons`) takes the same way through every room on 80 seeds and can fail.
+
+What it does not say: how long a person takes, for the script knows the way and never looks about. Nor how a person fares: the bot does not sneak, gives no first blow that it could choose, does not fall back to a door, and fights the same after it has lost as before.
+
 A change of the brain changes the bot as well as the goblin, so measure after each. The bot is one kind of player. For the others, such as one who only repeats one skill, play or script them.
 
 The goblin and the costs of the skills were tuned together, with three aims in this order: one who only Cleaves loses most fights and no other single trick wins more than the bot, each of the goblin's verbs shows in a third of the fights or more, and few fights are very short or very long. What came of it:
