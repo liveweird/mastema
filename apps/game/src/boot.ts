@@ -8,7 +8,7 @@ import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
-import { createReadout } from './debug/readout';
+import { attachReadout } from './debug/readout';
 import { scripted, setupOfShot } from './debug/shots';
 import { createDuel, type Duel, playerOf, roomOf } from './duel';
 import { dungeonOf } from './dungeon';
@@ -172,19 +172,15 @@ function createPlayerHud(
   return createHud({ duel, player, bindings: KEYS, aspect, view, limited, running, ...restarts });
 }
 
-/** Shows the tick and the frame time while the game runs by itself. */
-function showReadout(app: pc.AppBase, duel: Duel): void {
+/**
+ * Shows what a frame costs while the game runs by itself. Returns what runs a tick in place of
+ * `tick`, which the readout times.
+ */
+function showReadout(app: pc.AppBase, duel: Duel, tick: () => void): () => void {
   const element = document.querySelector<HTMLElement>('#readout');
   if (!element) throw new Error('The page is missing its readout');
   element.hidden = false;
-  const readout = createReadout(element);
-  // By the clock: the time that the engine gives stops at a tenth of a second.
-  let last = performance.now();
-  app.on('update', () => {
-    const now = performance.now();
-    readout((now - last) / 1000, duel.sim.tick);
-    last = now;
-  });
+  return attachReadout(element, app, duel, tick);
 }
 
 /**
@@ -412,29 +408,16 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // moves only when a frame is asked for.
   let start: Start | undefined;
   if (!options.paused) {
-    start = createStart(
-      createUpdate(
-        () => {
+    // A shot that runs is being measured, and its script walks him.
+    const tick = options.shot
+      ? scripted(duel, options.shot)
+      : () => {
           duel.tick();
-        },
-        draw,
-        feel.pause,
-        feel.slowed,
-      ),
-    );
+        };
+    start = createStart(createUpdate(showReadout(app, duel, tick), draw, feel.pause, feel.slowed));
     app.on('update', start.update);
-    showReadout(app, duel);
   }
 
-  const bench = options.bench
-    ? attachBench({
-        app,
-        duel,
-        player: playerOf(room),
-        finished: gpu.finished,
-        page: createBenchPage(),
-      })
-    : undefined;
   const renderFrame = async (): Promise<void> => {
     await new Promise<void>((resolve) => {
       app.once('postrender', () => {
@@ -453,6 +436,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     start.begin();
   };
   const begun = begin();
+  const bench = options.bench
+    ? attachBench({
+        app,
+        duel,
+        player: playerOf(room),
+        shot: options.shot,
+        begun,
+        finished: gpu.finished,
+        page: createBenchPage(),
+      })
+    : undefined;
   window.__mastema = createDebugHook({
     backend: gpu.device.deviceType,
     paused: options.paused,
@@ -487,7 +481,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     },
   });
   // Everything that listens to the ticks is there by now, the hook among them.
-  if (options.shot) stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
+  if (options.shot && options.paused) {
+    stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
+  }
 
   // Puts everyone in place for the first frame, which `begin` has asked for.
   draw(1);

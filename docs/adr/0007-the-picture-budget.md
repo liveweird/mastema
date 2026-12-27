@@ -184,6 +184,22 @@ Draw calls of a whole frame, counted on 2026-12-27 on SwiftShader at 640x360, `o
 
 The Warrior only walks, so they kill him before the 13 s are over: with seed 1 after about 9 s. From then on everyone shows, and they stand or go back to their posts.
 
+**A dungeon in Chrome** ([slice 21](../milestones/m4-near.md)) is measured with `?shot=dungeon-nave&bench=1&width=2560&height=1440`. The Warrior walks the way of the shot, the same in every run: from the start of dungeon 1 up the stair, through the gallery hall and towards the pit. The 13 s end before the nave, for the way is 19 s long. The guards stand at their posts with no brain at work, so it is no fight. It is within the limit with 99 of 100 frames at most 16.7 ms, and at the aim with 11. The frames are timed from when the run begins, so that the walk and the 3 s of warm-up start together. The tables above were timed from the first frame, before the run began.
+
+| Run | Median | 99th percentile | Longest | Finished a second |
+|---|---|---|---|---|
+| At the rate of the screen, twice | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| `off=merged`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| `off=skipped`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| `off=shadows`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| `off=occlusion`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| `off=soft`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+
+Fires that keep their shadows (21e) are built only if `off=shadows` saves more than 1 ms a frame there, with the limit off.
+
+While the game runs, the line top left says the mean frame and the longest of the last second, what the page itself does for a frame (from the engine's `frameupdate` to its `frameend`), the longest tick, and the draw calls of the frame before, as the engine counts them (`app.stats.drawCalls.total`).
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.

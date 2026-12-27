@@ -210,8 +210,30 @@ describe('readOptions', () => {
   it('measures when bench is 1, and then the game runs', () => {
     expect(readOptions('?bench=1&paused=1')).toMatchObject({ bench: true, paused: false });
     expect(readOptions('?bench=0')).toMatchObject({ bench: false });
-    // A shot holds still, so there is nothing to measure.
-    expect(readOptions('?bench=1&shot=still', shots)).toMatchObject({ bench: false, paused: true });
+  });
+
+  // A shot holds still by itself. With the benchmark its way is walked while the game runs.
+  it('runs the game in the place of a shot, with its seed, when the benchmark measures it', () => {
+    expect(readOptions('?bench=1&shot=still&paused=1', shots)).toMatchObject({
+      shot,
+      bench: true,
+      paused: false,
+      room: 'practice',
+      seed: 9,
+      hud: false,
+    });
+    expect(readOptions('?shot=dungeon-nave&bench=1&dungeon=9&seed=4')).toMatchObject({
+      shot: SHOTS['dungeon-nave'],
+      bench: true,
+      paused: false,
+      dungeon: 1,
+      seed: 1,
+    });
+  });
+
+  // A shot's way goes past those who stand in its room, and nobody else.
+  it('fills no room of a shot', () => {
+    expect(readOptions('?bench=1&shot=still&crowd=8', shots)).toMatchObject({ crowd: null });
   });
 
   it('measures a fight, with figures put in to make so many', () => {

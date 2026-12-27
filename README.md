@@ -36,7 +36,7 @@ The first run downloads a large image and installs the dependencies.
 Two more things to add to the address:
 
 - `?shot=duel-start` holds one named picture: its room, its seed and its tick, with no HUD and no panel. The names are in `apps/game/src/debug/shots.ts`.
-- `?bench=1` measures the time of a frame: 3 s of warm-up, then 10 s while the Warrior walks a square. The median and the 99th percentile show low on the left. A hidden tab makes it invalid.
+- `?bench=1` measures the time of a frame: 3 s of warm-up, then 10 s while the Warrior walks a square. The median and the 99th percentile show low on the left. A hidden tab makes it invalid. A square does not leave the entrance of a dungeon: to measure one, open http://localhost:5180/?shot=dungeon-nave&bench=1, in which he walks up its first stair and on through its halls, the same way each time, past guards who stand still. Good is a 99th percentile of 16.7 ms or less (99 of 100 frames are that quick), and 11 is the aim.
 
 ## Controls
 
@@ -72,7 +72,7 @@ The bars and the end screen hide while the game is paused; add `hud=1` to the ad
 
 The end screen counts your wins and deaths since the page opened.
 
-Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, the tick and the time of a frame show in the top left corner.
+Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, a line in the top left corner says how well it runs, as in `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 0.3 the longest tick | 1,091 draws`. Open http://localhost:5180/?dungeon=1 and watch the longest frame of the last second: up to about 17 ms is smooth, and a number such as 33 is a stumble that you can see. If it stumbles while the work is nearly as long, the game is the brake; if the work stays low, it is the graphics card or another program.
 
 ## Tuning
 
