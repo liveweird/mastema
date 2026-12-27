@@ -32,6 +32,8 @@ interface ShotPlayed {
   readonly hud?: boolean;
   /** The effects of the picture to leave out. */
   readonly off?: readonly Switch[];
+  /** The player's class, as named in classes.ts; left out, the Warrior. */
+  readonly playerClass?: string;
   readonly places: readonly Place[];
 }
 
@@ -639,6 +641,16 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // In the air, 25 ticks into a dodge off the gallery, and on the floor below it.
   'heights-fall': offTheGallery(25, 3, -2.58),
   'heights-landed': offTheGallery(50, 0.9, -2.58),
+  // The Rogue, lit, as his sand leaves his hand: the only shot of another class than the Warrior.
+  'rogue-sand': {
+    room: 'practice',
+    seed: 1,
+    playerClass: 'rogue',
+    script: [{ at: 0, command: use('throw-sand') }],
+    tick: 14,
+    hud: true,
+    places: [{ name: 'the Rogue', x: 1, y: 1, z: 0 }, floor('floor in the marking', -0.3, 0)],
+  },
   // The room of the doors, with the door shut in the player's hand, and then open and at rest.
   'doors-shut': atTheDoor([], 30),
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),

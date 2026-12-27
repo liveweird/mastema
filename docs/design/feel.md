@@ -6,18 +6,18 @@ How the game answers what happens, so that the player feels it and, in the dark,
 
 | Event | Hit pause, shake, flash | Sound |
 |---|---|---|
-| skill started | | the call of a goblin skill, `bandage` for the bandage, `bowDraw` for a shot, else `windup` |
-| hit | yes | `hit`, or `arrowBody` for an arrow |
+| skill started | | the call of a goblin skill, `bandage` for the bandage, `bowDraw` for a shot, `hushedReady` for a quiet skill, else `windup` |
+| hit | yes | `hit`, or `arrowBody` for an arrow. `hushedHit` for a quiet blow that it dies of. None for a skill that does no harm: what it gives sounds |
 | blocked | no flash | `block`, or `arrowShield` for an arrow |
 | parried | no flash | `parry`, or `arrowShield` for an arrow |
 | loosed | | `bowLoose` |
 | struck | | `arrowStone`, whether the arrow broke or not |
 | guard broken | yes | `guardBreak` |
-| died | yes | `death` |
+| died | yes | `death`, or `hushedDeath` by a quiet blow |
 | dodged | | `dodge` |
 | feinted | | `feint` |
 | refused | | `refused`, for the player only |
-| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `scorch` for a fire, else none |
+| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `scorch` for a fire, else none |
 | committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
 | took | | `treasure` for a treasure that the player takes, else none |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
@@ -42,7 +42,9 @@ The way out sounds as the run ends: the grate groans, clanks and falls back. The
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
-Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`. Whirlwind sounds `whirlwind` where another skill swings, once, as it begins to turn.
+Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`. Three skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing` and Throw Sand of `sand`, a dry hiss.
+
+The quiet sounds are those of a [Backstab](combat.md): a glove on the grip, a short stroke of air, a muffled punch and a body eased down, each less than half as loud as what it stands for. The simulation gives the skill no noise, so none of them carries, and only the player's own are heard. One who lives through the blow cries out, so it then sounds as any blow.
 
 ## Hit pause
 

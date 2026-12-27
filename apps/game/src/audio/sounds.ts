@@ -428,6 +428,58 @@ export const SOUNDS = {
       dull(700, flutter(noise(0.72, 0.02, 0.3, 0.8, band(420, 300, 2)), 19, 1)),
     ],
   },
+  // The same, held in: a glove that tightens on a grip.
+  hushedReady: {
+    priority: 1,
+    layers: [dull(700, flutter(noise(0, 0.05, 0.15, 0.9, band(280, 400, 9)), 38, 0.9))],
+  },
+  // A short, low stroke of air: a blade that goes in close.
+  hushedSwing: {
+    priority: 1,
+    layers: [dull(1100, noise(0, 0.05, 0.12, 0.3, band(300, 800, 1.6)))],
+  },
+  // Steel between the plates: a soft, muffled punch, and no more.
+  hushedHit: {
+    priority: 2,
+    layers: [
+      tone('sine', [120, 50], 0, 0.003, 0.13, 0.26),
+      dull(500, noise(0, 0.003, 0.09, 0.3, low(440, 130))),
+      dull(1200, noise(0.02, 0.006, 0.07, 0.35, band(800, 500, 2))),
+    ],
+  },
+  // One who is eased down: cloth slides, and the weight meets the stone softly.
+  hushedDeath: {
+    priority: 2,
+    layers: [
+      dull(1100, flutter(noise(0, 0.08, 0.34, 0.6, band(700, 340, 1.4)), 13, 0.8)),
+      tone('sine', [78, 36], 0.28, 0.012, 0.24, 0.2),
+      dull(450, noise(0.28, 0.012, 0.18, 0.35, low(380, 150))),
+    ],
+  },
+  // A handful of sand flung: a dry, grainy hiss.
+  sand: {
+    priority: 2,
+    layers: [
+      dull(9000, flutter(noise(0, 0.13, 0.46, 0.8, band(5600, 3800, 1.1)), 83, 0.85)),
+      dull(9000, noise(0.05, 0.13, 0.36, 0.28, high(5800))),
+    ],
+  },
+  // It finds the face: grit patters on skin and iron.
+  grit: {
+    priority: 2,
+    layers: [
+      dull(5000, flutter(noise(0, 0.004, 0.09, 1.3, band(1200, 950, 2)), 61, 1)),
+      dull(4500, flutter(noise(0.17, 0.004, 0.18, 0.9, band(950, 750, 2)), 47, 1)),
+    ],
+  },
+  // Venom takes hold: a thin, wet seething that dies away.
+  venom: {
+    priority: 2,
+    layers: [
+      dull(5000, flutter(noise(0, 0.14, 0.86, 1.7, band(4500, 2600, 6)), 23, 1)),
+      tone('sine', [330, 150], 0, 0.05, 0.3, 0.07),
+    ],
+  },
   // Armour rattles, a body meets the stone and the last breath goes out.
   death: {
     priority: 2,

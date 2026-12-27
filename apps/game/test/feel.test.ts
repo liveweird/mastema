@@ -255,6 +255,8 @@ describe('the table', () => {
     ['leg-wound', 'wound'],
     ['arm-wound', 'wound'],
     ['hold-ground', 'holdGround'],
+    ['venom', 'venom'],
+    ['blinded', 'grit'],
   ])('answers the start of %s with a sound of its own', (effect, sound) => {
     const { duel, holds, pretend, offset, names } = rig('practice');
     const { afflicted } = eventsOf(duel.sim);
@@ -693,6 +695,67 @@ describe('the footsteps of one who treads softly', () => {
 
     const { tread } = entry(CHARACTERS, 'rogue');
     expect([...heard]).toEqual([`${sound} ${String(reach * tread)}`]);
+  });
+});
+
+// What the simulation keeps quiet the player hears softly, for it is his own.
+describe('the skills of the Rogue', () => {
+  /** The practice room with him for the Warrior, and the dummy close before him, its back to him. */
+  const practice = withClass(entry(ROOMS, 'practice'), CLASSES.rogue);
+  const room = withoutBrains({
+    ...practice,
+    spawns: practice.spawns.map((spawn, id) =>
+      id === GOBLIN ? { ...spawn, position: { x: -0.2, y: 0, z: 0 }, facing: 180 } : spawn,
+    ),
+  });
+
+  it.each([
+    ['stab', ['hit', 'swing', 'windup']],
+    // It kills one who has not noticed him.
+    ['backstab', ['hushedDeath', 'hushedHit', 'hushedReady', 'hushedSwing']],
+    ['poisoned-blade', ['hit', 'swing', 'venom', 'windup']],
+    // Sand hurts nobody: a hiss and the grit in its eyes, and no thud.
+    ['throw-sand', ['grit', 'sand', 'windup']],
+  ])('sound of %s as they are', (skill, sounds) => {
+    const { run, names } = rig('practice', room);
+
+    // A tick to see it, for a Backstab is aimed at someone.
+    run(1);
+    run(40, [{ kind: 'use', character: WARRIOR, skill }]);
+
+    expect([...names()].sort()).toEqual(sounds);
+  });
+
+  // The simulation has one who lives through a quiet blow cry out.
+  it('sounds a Backstab loud on one who lives through it', () => {
+    const { duel, pretend, names } = rig('practice', room);
+    const { hit } = eventsOf(duel.sim);
+
+    pretend([{ ...hit, skill: 'backstab' } as SimEvent]);
+
+    expect(names()).toEqual(['hit']);
+  });
+
+  it.each([
+    ['stab', 'swing', NOISE.fighting],
+    ['backstab', 'hushedSwing', 0],
+    ['throw-sand', 'sand', 0],
+  ] as const)('carry the stroke of %s as far as the simulation does', (skill, sound, reach) => {
+    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+    const motion = createMotion(NUMBERS.sound.stride, NOISE, {
+      backstab: 'hushedSwing',
+      'throw-sand': 'sand',
+    });
+    const heard: string[] = [];
+    motion.reset(sim);
+
+    // A tick to see the other, for a Backstab is aimed at someone.
+    for (let tick = 0; tick < 40; tick++) {
+      step(sim, tick === 1 ? [{ kind: 'use', character: WARRIOR, skill }] : []);
+      motion.read(sim, (name, _, carries) => heard.push(`${name} ${String(carries)}`));
+    }
+
+    expect(heard).toEqual([`${sound} ${String(reach)}`]);
   });
 });
 

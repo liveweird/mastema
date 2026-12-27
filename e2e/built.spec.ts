@@ -13,6 +13,7 @@ import { test } from './test';
 const QUERY = 'width=640&height=360&atlas=2048&off=soft&seed=1';
 const PAUSED = `${QUERY}&paused=1`;
 
+/** The player, of whatever class. */
 const WARRIOR = 0;
 
 interface Play {
@@ -185,6 +186,50 @@ test('builds nothing as an unlit torch is lit', async ({ page }) => {
 
   report(late);
   expect(happened).toContain('kindled');
+  expect(late).toEqual([]);
+});
+
+test('builds nothing as the Rogue stabs, throws sand and poisons', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `class=rogue&room=practice&${PAUSED}`);
+  const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
+
+  // Up to the goblin, and then one skill after another.
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: move(-1, 0) },
+      { at: 14, command: move(0, 0) },
+      { at: 30, command: use('stab') },
+      { at: 80, command: use('throw-sand') },
+      { at: 120, command: use('poisoned-blade') },
+      { at: 190, command: use('backstab') },
+    ],
+    until: 240,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['hit', 'afflicted']));
+  expect(late).toEqual([]);
+});
+
+test('builds nothing as the Rogue drops his torch and takes up his dagger', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `class=rogue&room=doors&${PAUSED}`);
+
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: interact },
+      { at: 60, command: move(-1, 0) },
+      { at: 90, command: move(0, 0) },
+      { at: 100, command: { kind: 'drop', character: WARRIOR } },
+    ],
+    until: 160,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['opened', 'dropped']));
   expect(late).toEqual([]);
 });
 
