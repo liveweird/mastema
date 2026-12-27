@@ -19,7 +19,7 @@ interface Play {
   /** What the player is told, and after how many ticks. */
   readonly script: readonly { readonly at: number; readonly command: Command }[];
   readonly until: number;
-  /** A frame is drawn every so many ticks, and on each of the 5 after a hit. */
+  /** A frame is drawn every so many ticks, and on that of a blow that landed and the 5 after it. */
   readonly every: number;
 }
 
@@ -32,39 +32,44 @@ interface Played {
 
 /** Plays a paused run through, frame by frame, and says what was built for those frames. */
 const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
-  game.evaluate(async (hook, { script, until, every }) => {
-    const readyAt = await hook.ready;
-    const builds = window.__builds;
-    if (!builds) throw new Error('The page does not count: call countBuilds first');
-    const late: string[] = [];
-    let told = 0;
-    let seen = 0;
-    let dense = 0;
-    let before = 0;
-    for (let tick = 1; tick <= until; tick += 1) {
-      const line = script[told];
-      const command = line !== undefined && line.at < tick;
-      if (!command && tick % every !== 0 && tick > dense && tick !== until) continue;
-      // A command acts on the tick after it is given, as in a shot.
-      for (let next = script[told]; next && next.at < tick; next = script[++told]) {
-        await hook.run(next.at);
-        await hook.play([next.command]);
+  game.evaluate(
+    async (hook, { script, until, every, shows }) => {
+      const readyAt = await hook.ready;
+      const builds = window.__builds;
+      if (!builds) throw new Error('The page does not count: call countBuilds first');
+      const late: string[] = [];
+      let told = 0;
+      let seen = 0;
+      let dense = 0;
+      let before = 0;
+      for (let tick = 1; tick <= until; tick += 1) {
+        // A command acts on the tick after it is given, as in a shot.
+        for (let next = script[told]; next && next.at < tick; next = script[++told]) {
+          await hook.play([next.command]);
+          dense = Math.max(dense, tick);
+        }
+        // Tick by tick, for a flash or a spark is gone before the next frame that is due anyway.
+        await hook.run(tick);
+        const events = hook.events().filter((event) => event.tick > before);
+        if (events.some((event) => event.tick === tick && shows.includes(event.kind))) {
+          dense = tick + 5;
+        }
+        if (tick % every !== 0 && tick > dense && tick !== until) continue;
+        await hook.frame(tick);
+        before = tick;
+        const made = builds.slice(seen).filter(({ at }) => at > readyAt);
+        seen = builds.length;
+        const counts = new Map<string, number>();
+        for (const { what } of made) counts.set(what, (counts.get(what) ?? 0) + 1);
+        const kinds = [...new Set(events.map(({ kind }) => kind))].join(', ');
+        for (const [what, times] of counts) {
+          late.push(`tick ${String(tick)} (${kinds}): ${String(times)} x ${what}`);
+        }
       }
-      await hook.frame(tick);
-      const events = hook.events().filter((event) => event.tick > before);
-      if (events.some(({ kind }) => kind === 'hit')) dense = tick + 5;
-      before = tick;
-      const made = builds.slice(seen).filter(({ at }) => at > readyAt);
-      seen = builds.length;
-      const counts = new Map<string, number>();
-      for (const { what } of made) counts.set(what, (counts.get(what) ?? 0) + 1);
-      const kinds = [...new Set(events.map(({ kind }) => kind))].join(', ');
-      for (const [what, times] of counts) {
-        late.push(`tick ${String(tick)} (${kinds}): ${String(times)} x ${what}`);
-      }
-    }
-    return { late, happened: [...new Set(hook.events().map(({ kind }) => kind))] };
-  }, plan);
+      return { late, happened: [...new Set(hook.events().map(({ kind }) => kind))] };
+    },
+    { ...plan, shows: ['hit', 'blocked', 'parried', 'dropped', 'kindled', 'opened', 'loosed'] },
+  );
 
 const open = async (page: Page, query: string): Promise<JSHandle<DebugHook>> => {
   await countBuilds(page);
@@ -88,9 +93,7 @@ const report = (late: readonly string[]): void => {
   if (late.length > 0) console.log(late.join('\n'));
 };
 
-test('builds nothing in a fight, from the first mark to sparks and an archer in a shaft', async ({
-  page,
-}) => {
+test('builds nothing in a fight, from the first mark to a flash and sparks', async ({ page }) => {
   test.setTimeout(900_000);
   const game = await open(page, `fight=warband&${PAUSED}`);
 
@@ -103,6 +106,18 @@ test('builds nothing in a fight, from the first mark to sparks and an archer in 
 
   report(late);
   expect(happened).toEqual(expect.arrayContaining(['noticed', 'skillStarted', 'hit', 'blocked']));
+  expect(late).toEqual([]);
+});
+
+test('builds nothing as an archer looses', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `fight=ambush&${PAUSED}`);
+
+  // He stands where he is, and the archer comes to shoot.
+  const { late, happened } = await play(game, { script: [], until: 540, every: 60 });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['hit', 'loosed']));
   expect(late).toEqual([]);
 });
 

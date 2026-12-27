@@ -538,7 +538,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
   }
 
-  // Puts everyone in place for the first frame, which `begin` has asked for.
+  // Puts everyone in place. What is built, and the first frame, wait for the app to run (`begin`).
   draw(1);
   app.start();
   run();
