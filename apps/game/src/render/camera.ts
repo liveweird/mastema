@@ -54,6 +54,44 @@ export function hiddenPerMetre(out: Slopes = { x: 0, z: 0 }): Slopes {
   return out;
 }
 
+/** A place on a floor, from the point that the camera looks at, in metres. */
+export interface FloorPoint {
+  x: number;
+  z: number;
+}
+
+/** The corners of the picture, round from its left bottom one: to the right and up, from its middle. */
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+
+/**
+ * The four corners of the floor that a picture `aspect` times as wide as high shows, `over` metres
+ * above what the camera looks at, or below it where negative, without its look ahead. All between
+ * the four is shown, but for what stands in the way. The floor has to lie under the eye.
+ */
+export function floorShown(aspect: number, over: number): FloorPoint[] {
+  const flat = Math.hypot(FROM_TARGET.x, FROM_TARGET.z);
+  const far = Math.hypot(flat, FROM_TARGET.y);
+  const high = Math.tan((CAMERA.fieldOfView * Math.PI) / 360);
+  return CORNERS.map(([right, up]) => {
+    // The ray through the corner, for each metre along the look: what it goes over the floor away
+    // from the eye and to the right, and down. It is followed to the height of the floor.
+    const away = (flat + up * high * FROM_TARGET.y) / far;
+    const aside = right * high * aspect;
+    const down = (FROM_TARGET.y - up * high * flat) / far;
+    const length = (FROM_TARGET.y - over) / down;
+    const ahead = away * length - flat;
+    return {
+      x: SCREEN_UP.x * ahead + SCREEN_RIGHT.x * aside * length,
+      z: SCREEN_UP.z * ahead + SCREEN_RIGHT.z * aside * length,
+    };
+  });
+}
+
 export interface CameraView {
   readonly eye: { x: number; y: number; z: number };
   readonly target: { x: number; y: number; z: number };

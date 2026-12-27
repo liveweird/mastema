@@ -17,7 +17,7 @@ Dark fantasy in a crypt, lit by fire alone. Stylised and a little simplified, no
 | Model | glTF 2.0 binary, `.glb`. Metres, y up. Triangles, with normals and UVs |
 | Compression | None. The repository's own build compresses with meshopt |
 | Place | Stands on y = 0, centred on x and z, its front towards +z |
-| Materials | Metallic-roughness. Opaque: no glass and no blending. Hair and cloth with cut-out edges only |
+| Materials | Metallic-roughness. Opaque: no glass and no blending. Hair and cloth with cut-out edges only. One material for a model where that can be: each is one more draw call in each of the camera's two passes |
 | Textures | Colour, normal (OpenGL: green is up) and one with occlusion in red, roughness in green, metal in blue. 1024 × 1024, PNG or WebP. One set for each model |
 | Light in textures | None: no baked shadows and no highlights |
 | Fire | None in the model. The game draws flames and lights itself |
