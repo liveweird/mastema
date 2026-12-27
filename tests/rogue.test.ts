@@ -126,6 +126,42 @@ describe('a Backstab on a goblin that has not noticed him', () => {
   });
 });
 
+// The user's playtest of 2026-12-27: whoever came within 2 m was noticed on any side, which left a
+// third of a second for the blow.
+describe('sneaking up behind a goblin', () => {
+  const goes = (x: number, pace: 'sneak' | 'walk'): Command => ({
+    kind: 'move',
+    character: ROGUE,
+    x,
+    z: 0,
+    pace,
+  });
+  /** From 4 m behind it, at this pace, to so near, where he stands for a second. */
+  function comesUp(near: number, pace: 'sneak' | 'walk'): Sim {
+    const sim = fight([at('rogue', -4, 0, 0), at('goblin-skirmisher', 0, 0, 0)]);
+    step(sim, [goes(1, pace)]);
+    while ((sim.characters[ROGUE]?.position.x ?? 0) < -near) step(sim, []);
+    run(sim, 60, [goes(0, pace)]);
+    return sim;
+  }
+  const stageOf = (sim: Sim) => knows(sim, GOBLIN, ROGUE)?.stage;
+
+  it('he can stand behind it for a second and then kill it', () => {
+    const sim = comesUp(1.1, 'sneak');
+    expect(stageOf(sim)).toBe('unaware');
+
+    const events = run(sim, 60, use(sim, ROGUE, 'backstab', GOBLIN));
+
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: true, damage: 60 }]);
+    expect(describeCombat(sim, GOBLIN).health).toBe(0);
+  });
+
+  it('is noticed when he all but touches it, or walks', () => {
+    expect(stageOf(comesUp(0.85, 'sneak'))).toBe('alerted');
+    expect(stageOf(comesUp(1.1, 'walk'))).toBe('alerted');
+  });
+});
+
 describe('Throw Sand', () => {
   /** Face to face, 2 m apart: within the goblin's Stab. */
   const facing = () => fight([at('rogue', 0, 0, 0), at('goblin-skirmisher', 2, 0, 180)]);
@@ -180,7 +216,7 @@ describe('Throw Sand', () => {
       heard: false,
     });
 
-    // He sneaks to 1.5 m, where its ears do not reach him: 1 m by his tread, times its 1.3.
+    // He sneaks to 1.5 m, where its ears do not reach him: 0.7 m by his tread, times its 1.3.
     run(sim, 14, [{ kind: 'move', character: ROGUE, x: 1, z: 0, pace: 'sneak' }]);
     run(sim, 1, [{ kind: 'move', character: ROGUE, x: 0, z: 0, pace: 'sneak' }]);
     expect(knows(sim, GOBLIN, ROGUE)?.stage).toBe('searching');

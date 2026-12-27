@@ -125,29 +125,29 @@ describe.each(['FakeWorld', 'Jolt'])('the senses in the duel room, on %s', (kind
     expect(noticedAt).toBeGreaterThan(7.745);
   });
 
-  it('lets him sneak to 2.7 m behind it', () => {
+  it('lets him sneak to 1.9 m behind it', () => {
     // Round to the far side of the goblin from the torch it faces, and up to it.
-    const { noticedAt, end } = go(duel(world), 'sneak', 2.7, [
+    const { noticedAt, end } = go(duel(world), 'sneak', 1.9, [
       [3, 1],
       [-4, 1],
       [-4, -3.5],
     ]);
 
-    expect(end).toBeLessThanOrEqual(2.7);
-    expect(end).toBeGreaterThan(2.67);
+    expect(end).toBeLessThanOrEqual(1.9);
+    expect(end).toBeGreaterThan(1.87);
     expect(noticedAt).toBeNull();
   });
 
-  it('hears him sneaking within 2.6 m', () => {
-    const { noticedAt, sense } = go(duel(world), 'sneak', 2.4, [
+  it('hears him sneaking within 1.82 m', () => {
+    const { noticedAt, sense } = go(duel(world), 'sneak', 1.6, [
       [3, 1],
       [-4, 1],
       [-4, -3.5],
     ]);
 
     expect(sense).toBe('hearing');
-    expect(noticedAt).toBeLessThanOrEqual(2.6 + 1e-9);
-    expect(noticedAt).toBeGreaterThan(2.57);
+    expect(noticedAt).toBeLessThanOrEqual(1.82 + 1e-9);
+    expect(noticedAt).toBeGreaterThan(1.79);
   });
 
   it('hears him run at 11.5 m', () => {

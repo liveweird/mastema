@@ -71,9 +71,9 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - Light also gives you away. Goblins try to put out your torch; orcs walk towards it.
 
 ## Senses (same rules for player and enemies; starting numbers in `content/`)
-- **Sight** is a cone in the direction the character faces, plus 2 m of awareness all around. Walls, pillars, closed doors and height differences block it.
+- **Sight** is a cone in the direction the character faces, plus 2 m of awareness all around, or 1 m for one who sneaks. Walls, pillars, closed doors and height differences block it.
 - **Light decides how far you are seen:** a lit character is visible at full range, an unlit one only up close.
-- **Hearing** works in all directions. Each noise has a reach: sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. It is measured along the passages, and a shut door muffles it. In a place without doorways it is the straight distance.
+- **Hearing** works in all directions. Each noise has a reach: sneaking 1.4 m, walking 6 m, running 12 m, fighting 20 m. It is measured along the passages, and a shut door muffles it. In a place without doorways it is the straight distance.
 - **Player:** 120° cone, normal hearing. You face the mouse cursor and move with WASD. Enemies outside your cone are hidden; if you hear them, you get directional sound and a faint marker.
 - **Goblins:** 110° cone, 14 m in light and 6 m in the dark, hearing 1.3 times normal. **Orcs:** 90° cone, 10 m in light and 3 m in the dark, hearing 0.8 times normal.
 - **Awareness has stages:** unaware, suspicious (turns and investigates), alerted, searching, giving up. An enemy that has neither seen nor heard you does nothing about you.
@@ -104,7 +104,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M3 Wounds and groups ([plan](milestones/m3.md), with six decisions for you):** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
 - **M4 Catacombs (built, [plan](milestones/m4.md), [playtest](playtests/m4.md) owed):** generate a room graph (main path, loops, side treasure), then place handmade rooms with stairs, galleries, pits and crypts on several heights, and place the lights. *Done when* 1,000 seeds all produce fully reachable dungeons.
 - **M5 Rogue and Hunter (in work, [plan](milestones/m5.md), [playtest](playtests/m5.md) owed):** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
-- **M6 Version 0.1:** simple treasure, restart the same dungeon or a new one, save on exit, menus, HUD, sound and music. *Done when* you can play a full run from start to death or escape.
+- **M6 Version 0.1 ([draft of the plan](milestones/m6.md)):** simple treasure, restart the same dungeon or a new one, save on exit, menus, HUD, sound and music. *Done when* you can play a full run from start to death or escape.
 - **No inventory or loot system in 0.1:** each class has a fixed set of weapons. Treasure lies in set places and only adds to your score for the run. Arrows, bolts and bandages are plain counters.
 - **Later:** everything in the "Later" sections of `BACKLOG.md`, such as inventory, loot, bosses, magic, fire, water and new dungeon types.
 

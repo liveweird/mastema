@@ -71,7 +71,10 @@ export function seesAt(
   const z = place.z - observer.position.z;
   const far = Math.sqrt(x * x + y * y + z * z);
   if (far > farthestSight(sight)) return false;
-  if (far > sight.around && !inCone(observer, x, z)) return false;
+  // Standing still too: it is the pace that he holds.
+  const sneaks = body?.intent.pace === 'sneak';
+  const around = sneaks ? sight.around * (sim.rules?.senses.sneakerAround ?? 1) : sight.around;
+  if (far > around && !inCone(observer, x, z)) return false;
 
   eyes.x = observer.position.x;
   eyes.y = observer.position.y + eyeHeight;
@@ -82,7 +85,7 @@ export function seesAt(
   if (!sim.world.lineOfSight(eyes, middle)) return false;
 
   // So near that no light is needed.
-  if (far <= Math.max(sight.around, Math.min(sight.lit, sight.dark))) return true;
+  if (far <= Math.max(around, Math.min(sight.lit, sight.dark))) return true;
   return far <= sightRange(sight, body ? levelOn(sim, body) : lightLevelAt(sim, middle));
 }
 

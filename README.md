@@ -44,7 +44,7 @@ Two more things to add to the address:
 |---|---|
 | `W`, `A`, `S`, `D` | Walk up, left, down and right on the screen |
 | `Shift`, held | Run, towards where the Warrior faces. It does nothing while he sneaks |
-| `C` | Start or stop sneaking |
+| `C` | Start or stop sneaking. A sign beside the health says so. From behind, an enemy notices a sneaker only at 1 m |
 | Mouse | He turns towards the point of the floor under the cursor |
 | Left button | Cleave, a sweep in front. Hold it to place the blow: its outline shows and time slows down. Let go to strike |
 | `Q` | Shield Bash: he turns to the enemy by the cursor and stops its attack |

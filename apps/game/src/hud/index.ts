@@ -62,7 +62,10 @@ export function createHud(options: HudOptions): (part: number) => void {
     key: keyOf(bindings, Object.hasOwn(NAMES, skill) ? skill : keyPlace(place, skills)),
     name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
-  const bars = createBars(find('#vitals'), labels, keyOf(bindings, 'interact'));
+  const bars = createBars(find('#vitals'), labels, {
+    hand: keyOf(bindings, 'interact'),
+    sneak: keyOf(bindings, 'sneak'),
+  });
   const endScreen = createEndScreen(find('#end'), restart, refusal, options.dungeon);
   const foes = find('#foes');
   const foeBars = new Map<number, FoeBar>(

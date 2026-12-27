@@ -12,5 +12,6 @@
   "investigateAfter": 1,
   "smell": 5,
   "readsFullFrom": 0.5,
+  "sneakerAround": 0.5,
   "door": { "muffles": 10 }
 }

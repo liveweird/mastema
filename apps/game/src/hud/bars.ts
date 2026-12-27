@@ -181,14 +181,31 @@ function handLine(to: Element, key: string): (view: HandLineView) => void {
   };
 }
 
+/** The sign that he sneaks, with the key that ends it. */
+function sneakSign(to: Element, key: string): (sneaking: boolean) => void {
+  const element = add(to, 'div', 'sneaking');
+  element.hidden = true;
+  add(element, 'kbd').textContent = key;
+  add(element, 'span').textContent = 'Sneaking';
+  return onChange((sneaking: boolean) => {
+    element.hidden = !sneaking;
+  });
+}
+
+/** What is printed on the keys that are no skill's. */
+export interface OtherKeys {
+  readonly hand: string;
+  readonly sneak: string;
+}
+
 /**
- * The player's two bars, his chips, the row of skills, the bar of a channel and the line of the free
- * hand, whose key is `handKey`, in `panel`.
+ * The player's two bars, his chips, the row of skills, the bar of a channel, the line of the free
+ * hand and the sign that he sneaks, in `panel`.
  */
 export function createBars(
   panel: Element,
   labels: readonly Label[],
-  handKey: string,
+  keys: OtherKeys,
 ): (view: HudView) => void {
   const health = bar(panel, 'health');
   const energy = bar(panel, 'energy');
@@ -196,7 +213,8 @@ export function createBars(
   const row = add(panel, 'ol', 'skills');
   const slots = labels.map((label) => slot(row, label));
   const channel = channelBar(panel);
-  const hand = handLine(panel, handKey);
+  const hand = handLine(panel, keys.hand);
+  const sneaking = sneakSign(panel, keys.sneak);
   return (view) => {
     // Up for health, so that the living never show 0; down for energy, so that 29 is not 30.
     health(view.healthShare, Math.ceil(view.health));
@@ -206,6 +224,7 @@ export function createBars(
       if (each) slots[i]?.(each);
     }
     effects(view.effects);
+    sneaking(view.sneaking);
     channel(view.channel);
     hand(view.hand);
   };

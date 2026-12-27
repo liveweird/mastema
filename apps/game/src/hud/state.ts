@@ -94,6 +94,8 @@ export interface HudView {
   energyShare: number;
   readonly slots: readonly SlotView[];
   readonly foes: readonly FoeView[];
+  /** Whether he sneaks, standing still too. */
+  sneaking: boolean;
   /** What lies on the player. */
   effects: readonly ChipView[];
   readonly channel: ChannelView;
@@ -252,6 +254,7 @@ export function createHudReader(
     foes: characters
       .filter(({ stats }) => stats.side !== characters[player]?.stats.side)
       .map(({ id }) => ({ id, shown: false, share: 1, strength: 0, harm: null })),
+    sneaking: false,
     effects: [],
     channel: { name: null, share: 0 },
     hand: { ask: false, text: null },
@@ -431,6 +434,7 @@ export function createHudReader(
     readSlots(sim);
     readChannel(sim);
     readHand(sim);
+    view.sneaking = who.intent.pace === 'sneak' && !who.dead && !duel.ending;
     view.effects = chips(sim);
     readFoes(sim, part);
     view.outcome = null;

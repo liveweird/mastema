@@ -63,6 +63,11 @@ test('draws the Rogue with his own model and names his skills', async ({ page })
     'guard',
     'dodge',
   ]);
+
+  const sign = page.locator('#vitals .sneaking');
+  await expect(sign).toBeHidden();
+  await play(game, [[31, { kind: 'move', character: ROGUE, x: 0, z: 0, pace: 'sneak' }]], 33);
+  await expect(sign).toBeVisible();
 });
 
 test('lets the goblin show the sand and the venom, and sounds each blow as it is', async ({

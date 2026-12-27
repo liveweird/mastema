@@ -233,6 +233,24 @@ describe('sight', () => {
     expect(seen.no).toBeGreaterThan(20);
   });
 
+  // The way x runs from the goblin's eyes, and it faces that way at 0 degrees.
+  it.each<[string, number, number, 'sneak' | 'walk', boolean]>([
+    ['one who walks behind it, from 2 m', 180, 2, 'walk', true],
+    ['nobody who sneaks behind it further off than 1 m', 180, 1.01, 'sneak', false],
+    ['one who sneaks behind it within 1 m', 180, 0.99, 'sneak', true],
+    ['one who sneaks at its side only within 1 m', 90, 1.01, 'sneak', false],
+    ['one who sneaks before its eyes, as ever', 0, 5.9, 'sneak', true],
+  ])('notices %s', (_whom, degrees, far, pace, expected) => {
+    const sim = sceneOf({ characters: [spawn(GOBLIN, 0, 0, degrees), spawn(WARRIOR, 30, 0)] });
+    put(sim, 1, far, 0);
+    // He stands: it is the pace that he holds that counts.
+    const him = inside(sim).characters[1];
+    if (him) him.intent.pace = pace;
+    sense(sim);
+
+    expect(known(sim, 0, 1).seen).toBe(expected);
+  });
+
   it.each<[string, number, number, number]>([
     ['further than it ever sees', 0, 15, 0],
     ['outside the cone and beyond 2 m', 180, 8, 0],

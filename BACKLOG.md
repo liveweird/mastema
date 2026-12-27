@@ -142,6 +142,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**
+- [new] **Enemies that are afraid of fire, or even of light.** They avoid it. Near it they are slower, less accurate and of poorer morale, and a new source of light may even make them flee. Only some kinds: goblins now try to put out your torch, and orcs walk towards it.
 - [new] **Bosses.**
 - [new] **Traps.**
 - [new] **A minimap.**
