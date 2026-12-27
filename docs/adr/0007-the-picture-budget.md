@@ -135,20 +135,20 @@ The step was timed on 2026-12-26 in Node in the `dev` container, at a load of ab
 
 | Switch | What | Cost |
 |---|---|---|
-| `off=merged` | A saving: without it every box casts by itself. The picture is the same, byte for byte | The draw calls below. The shadow pass draws two to three times the triangles, under 100,000. **The time was not measured** |
+| `off=merged` | A saving: without it every box casts by itself. The picture is the same, byte for byte | The draw calls below. The shadow pass draws two to three and a half times the triangles, 110,000 at the rim. **The time was not measured** |
 
-Draw calls of a whole frame at the named shots, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`. The counts do not turn on the size of the picture.
+Draw calls of a whole frame at the named shots, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`, with the guards at their posts. The counts do not turn on the size of the picture.
 
 | Shot | All, each box by itself | All, merged | Of which shadows, each box | Of which shadows, merged |
 |---|---|---|---|---|
 | `dungeon-start` | 1,157 | 658 | 583 | 84 |
 | `dungeon-stair` | 1,626 | 866 | 889 | 129 |
 | `dungeon-under-gallery` | 1,565 | 698 | 999 | 132 |
-| `dungeon-rim` | 2,542 | 1,522 | 1,195 | 175 |
-| `dungeon-pit` | 2,132 | 1,111 | 1,177 | 156 |
-| `dungeon-chapel` | 1,654 | 870 | 910 | 126 |
+| `dungeon-rim` | 2,633 | 1,613 | 1,232 | 212 |
+| `dungeon-pit` | 2,133 | 1,112 | 1,177 | 156 |
+| `dungeon-chapel` | 1,736 | 952 | 968 | 184 |
 | `dungeon-door` | 1,449 | 780 | 784 | 115 |
-| `dungeon-nave` | 1,739 | 965 | 921 | 147 |
+| `dungeon-nave` | 1,799 | 1,025 | 957 | 183 |
 | `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,024 | 218 |
 | `?room=bay`, tick 120 | 364 | 268 | 144 | 48 |
 

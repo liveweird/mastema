@@ -82,6 +82,24 @@ test('casts the same shadows from one mesh for each area', async ({ page }) => {
   expect(apart.casting).toEqual(together.casting);
 });
 
+test('casts each box by itself from the first frame where the address asks for it', async ({
+  page,
+}) => {
+  await countDraws(page);
+  const tick = 1;
+  const game = await openPanel(page, `room=bay&paused=1&seed=1&${SIZE}&off=soft,merged`, tick);
+  await open(page, 'Picture');
+  const merged = page.getByRole('checkbox', { name: 'merged' });
+
+  await expect(merged).not.toBeChecked();
+  const apart = await countFrame(page, game, tick);
+  await merged.click();
+  const together = await countFrame(page, game, tick);
+
+  expect(together.shadows.draws).toBeGreaterThan(0);
+  expect(apart.shadows.draws).toBeGreaterThan(2 * together.shadows.draws);
+});
+
 for (const [name, query, tick] of [
   ['dungeon-rim', `shot=dungeon-rim&${QUICK}`, tickOf('dungeon-rim')],
   ['dungeon-chapel', `shot=dungeon-chapel&${QUICK}`, tickOf('dungeon-chapel')],
