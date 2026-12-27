@@ -9,3 +9,4 @@ What holds for every room is in `content/CLAUDE.md`.
 - A template holds no light without a shadow, at most one lit light and two unlit.
 - A face of a template that looks towards +x, +z or up and can be seen is drawn. The rim of a floor over a drop has `floor-edge`.
 - A wall over a wall, with no floor between them, stands 2 cm further into the room (`PROUD`, `tools/templates/walls.mjs`). With both faces in one plane, one who falls along them hangs in the air. `tests/two-storeys.test.ts` asks every rim, and `tests/dais.test.ts` whether both orcs reach whoever stands still.
+- The mark `start` of `crypt-entrance` is placed so that no guard sees the torch from the first tick. A seed that fails is mended there or in the templates, never by asking fewer seeds.
