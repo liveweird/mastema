@@ -14,6 +14,11 @@ import {
 
 /** So near to a waypoint, in metres, he is there: a little more than he walks in a tick. */
 const THERE = 0.06;
+/**
+ * So near to one that lies higher or lower than he stands. The paths hold for 5 cm: a centimetre
+ * more can leave him at the foot of a stair's first tread, to walk on beneath the stair.
+ */
+const THERE_ON_ANOTHER_HEIGHT = 0.05;
 /** The most ticks for one leg: more than the longest straight one of 120 m takes. */
 const MOST_FOR_A_LEG = 3600;
 /** So near to the handle of a door, in metres, he stands before it. His hand reaches further. */
@@ -49,6 +54,8 @@ export function* walking(sim: Sim, to: Point): Walking {
   if (!walker) throw new Error('Nobody is there to walk');
   const { position, stats } = walker;
   const away = (point: Point): number => Math.hypot(point.x - position.x, point.z - position.z);
+  const passed = (next: Point): boolean =>
+    away(next) <= (next.y === position.y ? THERE : THERE_ON_ANOTHER_HEIGHT);
   let last = '';
   const handle = { x: 0, y: 0, z: 0 };
   /** The shut door before which he stands, if there is one. */
@@ -86,7 +93,7 @@ export function* walking(sim: Sim, to: Point): Walking {
     for (let i = 0; i < count; i++) {
       const next = way[i];
       if (!next) break;
-      for (let spent = 0; away(next) > THERE && spent < MOST_FOR_A_LEG; spent++) {
+      for (let spent = 0; !passed(next) && spent < MOST_FOR_A_LEG; spent++) {
         const door = shutDoor();
         if (door >= 0) yield* open(door);
         const length = away(next);

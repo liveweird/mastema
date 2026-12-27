@@ -72,7 +72,10 @@ const shapesOf = ({ attached, weapon, shield }: Look): Shape[] => [
   ...(shield?.shapes ?? []),
 ];
 
-/** The highest point of the head or of what it wears, in units of the file, without what is mirrored. */
+/**
+ * The highest point of the body, of its head or of what it wears, in units of the file, without what
+ * is mirrored.
+ */
 function topOf(bones: pc.Entity, look: Look, model: Skeleton): number {
   const head = bones.findByName('head');
   const tops = look.attached.flatMap(({ bone, shapes }) =>
@@ -86,6 +89,14 @@ function topOf(bones: pc.Entity, look: Look, model: Skeleton): number {
       });
     }),
   );
+  // A head that the file keeps is a part of the body, and nothing that it wears.
+  for (const { bone, point } of model.skinned((node) => !look.without.includes(node.getName()))) {
+    const moved = bones
+      .findByName(bone)
+      ?.getWorldTransform()
+      .transformPoint(new pc.Vec3(...point));
+    tops.push(moved?.y ?? 0);
+  }
   for (const name of look.gear) {
     const node = bones.findByName(name);
     if (!node || node.parent !== head) continue;

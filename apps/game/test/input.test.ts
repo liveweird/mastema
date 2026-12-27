@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
+import { byKey, KEYS } from '../src/input/keys';
 import { type Bindings, createInput, type Input, listen, listenForPanel } from '../src/input/input';
-import { KEYS } from '../src/input/keys';
 import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 
 const room = entry(ROOMS, 'duel');
@@ -20,7 +20,7 @@ const camera = { x: 7, z: 0 };
 function newInput(
   bindings: Bindings = KEYS,
   restart?: (kind: 'same' | 'new') => void,
-  own: readonly string[] = skills,
+  own: readonly (string | undefined)[] = skills,
 ) {
   return createInput({
     character: 0,
@@ -118,6 +118,24 @@ describe('the keys of the skills', () => {
     const input = newInput(KEYS, undefined, ['goblin-shot', 'bandage']);
 
     expect(pressAll(input)).toEqual([use('goblin-shot'), use('bandage')]);
+  });
+
+  // Snuff is not there yet, which is to be his fifth (docs/milestones/m5.md).
+  it('ask the Rogue for his five: his bandage on B, and nothing on 2', () => {
+    const own = byKey(entry(CHARACTERS, 'rogue').skills);
+    expect(pressAll(newInput(KEYS, undefined, own))).toEqual(
+      ['stab', 'backstab', 'poisoned-blade', 'throw-sand', 'bandage'].map(use),
+    );
+    const input = newInput(KEYS, undefined, own);
+
+    input.press('Digit2');
+    expect(given(input, newSim())).toEqual([]);
+    input.press('KeyB');
+    expect(given(input, newSim())).toEqual([use('bandage')]);
+  });
+
+  it('leave the Warrior’s six where they are', () => {
+    expect(byKey(skills)).toEqual(skills);
   });
 
   it('send nothing for a place without a skill, and call nothing off', () => {

@@ -56,13 +56,13 @@ A blow that meets a guard is another matter (below), and one that meets a dodge 
 
 ## Guard
 
-One button. The guard goes up at once when a free character wants it, and covers an arc in front of it: 150 degrees for the Warrior, 120 for a goblin. A held button raises it as soon as the character is free.
+One button. The guard goes up at once when a free character wants it, and covers an arc in front of it: 150 degrees for the Warrior, 90 for the Rogue, 120 for a goblin. A held button raises it as soon as the character is free.
 
 A raised guard stays up for at least 12 ticks, whatever the button does. A skill or a dodge asked for in those ticks waits for them to end. Only a stagger or death takes it down sooner.
 
 With the guard up a character walks at 0.6 of its walking speed, cannot run, turns as usual, and regains energy at half speed.
 
-**Block.** A hit that meets the guard takes no health and does not stagger. It takes energy: the skill's guard cost times the defender's factor (a goblin's is 0.5). It is heard like any blow, and the one who blocked knows who struck.
+**Block.** A hit that meets the guard takes no health and does not stagger. It takes energy: the skill's guard cost times the defender's factor (a goblin's is 0.5, the Rogue's 1.6). It is heard like any blow, and the one who blocked knows who struck.
 
 **Broken guard.** A block that empties the energy, or that finds it empty, breaks the guard: a stagger of 72 ticks, as after a parry. That blow still takes no health. A block that costs nothing breaks nothing.
 
@@ -79,7 +79,7 @@ So a tap is a parry attempt and a hold is a block. A guard raised on the tick of
 
 ## Dodge
 
-A dodge costs 25 energy, paid at once, and a goblin skirmisher 40. It goes 3 m in 18 ticks (the skirmisher 2 m, the archer 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls and goes over edges ([falls](#falls)). It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
+A dodge costs 25 energy, paid at once, the Rogue 20 and a goblin skirmisher 40. It goes 3 m in 18 ticks (the Rogue 4 m, the skirmisher 2 m, the archer 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls and goes over edges ([falls](#falls)). It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
 
 No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery, and 18 for the skirmisher. All of it is committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves, by the character's [tread](#noise).
 
@@ -105,7 +105,7 @@ Raising the guard during an uncommitted windup drops the attack. It costs 10 ene
 A staggered character cannot act, move or turn, and has no guard. It lasts for as many ticks after the hit as its cause says: the skill, a parry or a broken guard.
 
 - **Poise** is a character's say in the stagger of a blow. A skill whose own stagger is shorter than the character's least does not stagger it at all. Any other staggers for its own time times the factor. So a brute (factor 0.4, least 0.3 s) shrugs off a Cleave (0.25 s), and a Shield Bash (0.6 s) staggers him for 0.24 s. Poise has no say in a parry or a broken guard.
-- A Shield Bash interrupts, so it breaks off even a committed Slam, the brute's too: that is the tool against the slow.
+- A Shield Bash interrupts, so it breaks off even a committed Slam, the brute's too: that is the tool against the slow. The Rogue's Throw Sand interrupts too, from 3 m, and a guard stops it.
 - A new stagger moves the end later. It never adds to what is left.
 - A hit never frees anyone sooner from a recovery or a dodge. A short stagger on a long recovery lasts as long as the recovery would have.
 - A hit on an uncommitted attack drops it. Nothing was paid, and nothing is owed.
@@ -141,7 +141,7 @@ The line runs from the middle of one body to the middle of the other. So a parap
 
 A hit takes health: the skill's damage, times the target's **resistance** to its kind of harm (slash, pierce or blunt). From the rear 120 degrees it takes 1.5 times as much. Where the attacker stands decides this, also for a circle. A hit on one who is staggered is multiplied by a number of its own, now 1; from behind, both apply.
 
-**Ambush.** A skill states `ambush`, a factor on its damage for one who has not been alerted to the attacker: 1 for no difference, and every skill in `content/` states 1 so far. It counts when the [stage](senses.md#stages) of the one hit towards the attacker is not alerted as the blow lands: unaware, suspicious, searching or gave up. It is the stage from before the blow, so the hit that alerts him still counts. All blows of a tick are judged before any of them alerts, so a second one on that tick counts as well. What he knows of others has no say, and every character has stages, the player's and a dummy too. It multiplies with the factors for the rear and for stagger: a skill of 24 damage and factor 2.5 takes 60, from behind 90, and from behind on one who is alerted 36. It changes damage alone: a blocked blow costs the same, and it makes no hit critical. The event `hit` says whether it counted, with `ambush`.
+**Ambush.** A skill states `ambush`, a factor on its damage for one who has not been alerted to the attacker: 1 for no difference. In `content/` the Rogue's Backstab states 2.5 and every other skill 1. It counts when the [stage](senses.md#stages) of the one hit towards the attacker is not alerted as the blow lands: unaware, suspicious, searching or gave up. It is the stage from before the blow, so the hit that alerts him still counts. All blows of a tick are judged before any of them alerts, so a second one on that tick counts as well. What he knows of others has no say, and every character has stages, the player's and a dummy too. It multiplies with the factors for the rear and for stagger: a skill of 24 damage and factor 2.5 takes 60, from behind 90, and from behind on one who is alerted 36. It changes damage alone: a blocked blow costs the same, and it makes no hit critical. The event `hit` says whether it counted, with `ambush`.
 
 A hit is **critical** when its target could not have guarded it: from the rear, or on one who is staggered. No dice decide it. It is what cuts and wounds.
 
@@ -211,11 +211,13 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 
 | Effect | What it does | Lasts | Stacks | Given by |
 |---|---|---|---|---|
-| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Whirlwind, Stab, Lunge or Hew |
+| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Whirlwind, Stab (the goblin's or the Rogue's), Lunge or Hew |
 | Head wound | sight cone × 0.6, sight ranges × 0.7 | until treated | no | Overhead Smash and the brute's Slam |
 | Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a critical hit of a goblin arrow |
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
 | Poison | 1 health a second | 6 s | no | a goblin arrow |
+| Venom | 3 health a second | 8 s | no | Poisoned Blade |
+| Blinded | sight cone × 0, sight ranges × 0 | 3 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
 
@@ -270,19 +272,19 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running, and so does a [landing](#falls) from 1 m or less. A deeper one carries 14 m. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
 
-**Quiet.** A skill states `quiet`, and every skill in `content/` states false so far. The windup and the active part of a quiet skill are not loud, and a blow of it that gets through is no noise of the attacker. The one hit cries as loud as ever if he lives after the blows of the tick. If he has no health left then, no quiet blow of that tick makes a noise of him, whichever of them took the last, so neither the list nor the order of the blows decides anything. A blow of another skill on the same tick is as loud as ever. A blow that is blocked or parried, or that breaks the guard, is steel on steel: both are loud, as with any skill. An arrow of a quiet skill is the same to the one that it hits. The senses hear nothing of the [dead](senses.md#what-is-kept) in any case, so what `quiet` adds to a kill is that the striker is not heard.
+**Quiet.** A skill states `quiet`, and in `content/` the Rogue's Backstab alone is quiet. The windup and the active part of a quiet skill are not loud, and a blow of it that gets through is no noise of the attacker. The one hit cries as loud as ever if he lives after the blows of the tick. If he has no health left then, no quiet blow of that tick makes a noise of him, whichever of them took the last, so neither the list nor the order of the blows decides anything. A blow of another skill on the same tick is as loud as ever. A blow that is blocked or parried, or that breaks the guard, is steel on steel: both are loud, as with any skill. An arrow of a quiet skill is the same to the one that it hits. The senses hear nothing of the [dead](senses.md#what-is-kept) in any case, so what `quiet` adds to a kill is that the striker is not heard.
 
-**Tread.** A character states `tread`, a factor from 0 to 2 on the noise of its steps, sneaking, walking or running, and of its dodge: 1 for everyone in `content/` so far. It is none on the work of its hand, on its fighting or on its fall.
+**Tread.** A character states `tread`, a factor from 0 to 2 on the noise of its steps, sneaking, walking or running, and of its dodge: 0.5 for the Rogue, 1 for everyone else in `content/`. It is none on the work of its hand, on its fighting or on its fall.
 
 ## What the numbers keep
 
-`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`. A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
+`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`, and again with each other [class](../glossary.md) in the player's place. A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
 
 | Rule | Unless |
 |---|---|
 | No attack staggers for so long that the next one, at its quickest, lands in the stagger. | – |
 | One attack at least lands sooner after it commits than the opponent reacts, so that its feint can fool. | – |
-| Every attack winds up for 3 ticks more than the opponent reacts, at least. | Beyond the duel's two, one that does under 10 damage need not. |
+| Every attack winds up for 3 ticks more than the opponent reacts, at least. | Beyond the duel's two, one that does under 10 damage need not. It is there so that the player can answer: it asks nothing of the attacks of a class other than the Warrior. |
 | A parry pays: the slowest attack of the one who parries lands in the stagger. | It asks nothing of one who never parries. |
 | A broken guard pays: the quickest attack of 10 damage or more lands in the stagger. | – |
 

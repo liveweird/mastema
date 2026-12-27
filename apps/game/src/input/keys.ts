@@ -2,6 +2,23 @@
 // keyboard, whatever the layout prints on it. A mouse button is `Mouse0`, `Mouse1` or `Mouse2`.
 import type { Bindings } from './input';
 
+/** How many places the keys of the skills ask for. */
+const PLACES = 6;
+
+/**
+ * The place that the keys ask for, of the skill at `place` among `count`: the last, which is every
+ * class's bandage, is on the last key, `B`, however few a class has.
+ */
+export const keyPlace = (place: number, count: number): number =>
+  place === count - 1 ? PLACES - 1 : place;
+
+/** A player's skills by the places that the keys ask for, with a gap where there is none. */
+export function byKey(skills: readonly string[]): readonly (string | undefined)[] {
+  const keyed = new Array<string | undefined>(PLACES).fill(undefined);
+  for (const [place, skill] of skills.entries()) keyed[keyPlace(place, skills.length)] = skill;
+  return keyed;
+}
+
 export const KEYS: Bindings = {
   KeyW: { act: 'move', right: 0, up: 1 },
   KeyS: { act: 'move', right: 0, up: -1 },
@@ -10,8 +27,7 @@ export const KEYS: Bindings = {
   ShiftLeft: { act: 'run' },
   ShiftRight: { act: 'run' },
   KeyC: { act: 'sneak' },
-  // A key asks for a skill by its place among those of the player's character, so that the keys
-  // serve every class.
+  // A key asks for a skill by its place (`byKey`), so that the keys serve every class.
   Mouse0: { act: 'use', place: 0 },
   // A tap parries, a hold blocks, and a press during an early windup feints.
   Mouse2: { act: 'guard' },

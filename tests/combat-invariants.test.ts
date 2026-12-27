@@ -4,10 +4,16 @@
 // only a skill that harms is an attack; beyond the duel's pair, a skill of under 10 harm need not be
 // answerable, for the Shield Bash is the tool against the slow; a parry must pay only for those who
 // parry; and a channel counts from when it is broken off.
+//
+// The other classes (docs/milestones/m5.md) meet everyone in the Warrior's place. That every attack
+// can be answered is there for what is done to the player: it is held for what is done to each class,
+// and for the Warrior's own as before, but not for what another class does. The Rogue's Stab and
+// Backstab are quicker than an orc can answer, and are meant to be.
 import { secondsToTicks } from '@mastema/sim';
 import type { Skill, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { CLASSES, DEFAULT_CLASS } from '../apps/game/src/classes';
 import {
   AMMUNITION,
   CHARACTERS,
@@ -18,6 +24,7 @@ import {
   ROOMS,
   SKILLS,
 } from '../apps/game/src/content';
+import { roomOf, withClass } from '../apps/game/src/duel';
 
 /** How many ticks longer than the opponent's reaction every windup is, at least. */
 const TO_ANSWER = 3;
@@ -56,9 +63,26 @@ function fighterOf({ character, personality }: Spawn) {
 
 type Fighter = ReturnType<typeof fighterOf>;
 
-const duel = entry(ROOMS, 'duel').spawns;
+const otherClasses = Object.entries(CLASSES).flatMap(([name, its]) =>
+  name === DEFAULT_CLASS ? [] : [its],
+);
+/** Whether it is the player as a class other than the Warrior. */
+const isAnotherClass = ({ id }: { readonly id: string }): boolean =>
+  otherClasses.some(({ character }) => character === id);
+
+/** The duel room, as content has it and with each other class in the player's place. */
+const inDuel = [
+  entry(ROOMS, 'duel'),
+  ...otherClasses.map((its) => withClass(entry(ROOMS, 'duel'), its)),
+].map(({ spawns }) => spawns);
 /** Who starts in the duel room, and in each fight. */
-const meetings = [duel, ...Object.values(FIGHTS).map(({ spawns }) => spawns)];
+const meetings = [
+  ...inDuel,
+  ...Object.values(FIGHTS).flatMap((fight) => {
+    const room = roomOf(fight);
+    return [room, ...otherClasses.map((its) => withClass(room, its))].map(({ spawns }) => spawns);
+  }),
+];
 const fighters = [
   ...new Map(meetings.flat().map((spawn) => [fighterOf(spawn).name, fighterOf(spawn)])).values(),
 ];
@@ -73,7 +97,7 @@ function opponentsOf({ name }: Fighter): Fighter[] {
   return fighters.filter((other) => met.some((one) => one.name === other.name));
 }
 
-const duellists = duel.map((spawn) => fighterOf(spawn).name);
+const duellists = inDuel.flat().map((spawn) => fighterOf(spawn).name);
 /** The pair that the rules were made for, which keeps them as M1 wrote them. */
 const isTheDuel = (a: Fighter, b: Fighter): boolean =>
   duellists.includes(a.name) && duellists.includes(b.name);
@@ -90,15 +114,24 @@ it('holds them for everyone who meets in content', () => {
     'goblin-archer': 12,
     'orc-warrior': 18,
     'orc-brute': 21,
+    rogue: 17,
   });
   const pairs = fighters.flatMap((fighter) =>
     opponentsOf(fighter).map((other) => `${fighter.id} against ${other.id}`),
   );
   expect(pairs.sort()).toEqual([
+    'goblin-archer against rogue',
     'goblin-archer against warrior',
+    'goblin-skirmisher against rogue',
     'goblin-skirmisher against warrior',
+    'orc-brute against rogue',
     'orc-brute against warrior',
+    'orc-warrior against rogue',
     'orc-warrior against warrior',
+    'rogue against goblin-archer',
+    'rogue against goblin-skirmisher',
+    'rogue against orc-brute',
+    'rogue against orc-warrior',
     'warrior against goblin-archer',
     'warrior against goblin-skirmisher',
     'warrior against orc-brute',
@@ -140,16 +173,19 @@ describe.each(fighters)('$name', (fighter) => {
     }
   });
 
-  it('can have every attack answered, or every one that hurts much', () => {
-    for (const opponent of opponentsOf(fighter)) {
-      const least = isTheDuel(fighter, opponent) ? 0 : WORTH_A_BREAK;
-      for (const skill of skills.filter((skill) => mostOf(skill) >= least)) {
-        expect(windup(skill), `${skill.id} against ${opponent.id}`).toBeGreaterThanOrEqual(
-          opponent.reaction + TO_ANSWER,
-        );
+  it.skipIf(isAnotherClass(fighter))(
+    'can have every attack answered, or every one that hurts much',
+    () => {
+      for (const opponent of opponentsOf(fighter)) {
+        const least = isTheDuel(fighter, opponent) ? 0 : WORTH_A_BREAK;
+        for (const skill of skills.filter((skill) => mostOf(skill) >= least)) {
+          expect(windup(skill), `${skill.id} against ${opponent.id}`).toBeGreaterThanOrEqual(
+            opponent.reaction + TO_ANSWER,
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
   it.runIf(fighter.parries)('is paid by a parry: its slowest skill lands in the stagger', () => {
     const longest = Math.max(...skills.map(windup));

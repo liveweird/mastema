@@ -28,7 +28,7 @@ import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
 import { createInput, type Input, listen, listenForPanel } from './input/input';
-import { KEYS } from './input/keys';
+import { byKey, KEYS } from './input/keys';
 import { createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
 import { buildArrows } from './render/arrow-view';
@@ -97,7 +97,7 @@ function createPlayer(
   const input = createInput({
     character: id,
     bindings: KEYS,
-    skills: entry(CHARACTERS, spawn.character).skills,
+    skills: byKey(entry(CHARACTERS, spawn.character).skills),
     aimAt,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
     restart,

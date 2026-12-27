@@ -6,7 +6,7 @@ import { CHARACTERS, entry, FEEL, LIGHT_SOURCES, PIECES, ROOMS, SKILLS } from '.
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
-import { KEYS } from '../src/input/keys';
+import { keyPlace, KEYS } from '../src/input/keys';
 import {
   createHudReader,
   FLASH_TICKS,
@@ -378,6 +378,14 @@ describe('the skill row', () => {
     ]);
     expect(keyOf(KEYS, 'guard')).toBe('RMB');
     expect(keyOf(KEYS, 'dodge')).toBe('Space');
+    // A class with fewer than six still has its last, the bandage, on B.
+    expect([0, 1, 2, 3, 4].map((place) => keyOf(KEYS, keyPlace(place, 5)))).toEqual([
+      'LMB',
+      'Q',
+      'E',
+      '1',
+      'B',
+    ]);
     // No key asks for a seventh.
     expect(keyOf(KEYS, 6)).toBe('');
     expect(keyOf(KEYS, 'orc-roar')).toBe('');

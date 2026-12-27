@@ -1,0 +1,18 @@
+{
+  "id": "blinded",
+  "name": "Blinded",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 0,
+    "sightRange": 0,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": 3,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true
+}

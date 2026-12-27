@@ -3,6 +3,7 @@ import { SKILLS, entry } from '../content';
 import type { Duel, Pose } from '../duel';
 import { spotOf, type Spot } from '../input/aim';
 import type { Bindings } from '../input/input';
+import { keyPlace } from '../input/keys';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
 import type { PlayerView } from '../render/view';
 import type { Restart } from '../restart';
@@ -55,9 +56,10 @@ export function createHud(options: HudOptions): (part: number) => void {
 
   const read = createHudReader(duel, player, limited, options.running);
   // The skills come first in the row, in their order: the slot of one is at its place.
+  const skills = duel.sim.characters[player]?.skills.length ?? 0;
   const labels = read().slots.map(({ skill }, place) => ({
     skill,
-    key: keyOf(bindings, Object.hasOwn(NAMES, skill) ? skill : place),
+    key: keyOf(bindings, Object.hasOwn(NAMES, skill) ? skill : keyPlace(place, skills)),
     name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
   const bars = createBars(find('#vitals'), labels, keyOf(bindings, 'interact'));
