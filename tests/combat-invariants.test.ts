@@ -8,7 +8,8 @@
 // The other classes (docs/milestones/m5.md) meet everyone in the Warrior's place. That every attack
 // can be answered is there for what is done to the player: it is held for what is done to each class,
 // and for the Warrior's own as before, but not for what another class does. The Rogue's Stab and
-// Backstab are quicker than an orc can answer, and are meant to be.
+// Backstab are quicker than an orc can answer, and are meant to be. Nor does a broken
+// guard pay for the shot after which the Hunter has to load: RELOADS.
 import { secondsToTicks } from '@mastema/sim';
 import type { Skill, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +26,12 @@ import {
   SKILLS,
 } from '../apps/game/src/content';
 import { roomOf, withClass } from '../apps/game/src/duel';
+
+/**
+ * The Hunter's Crippling Bolt: its recovery is the reload of his crossbow (docs/milestones/m5.md, 2.2),
+ * longer than the stagger of a broken guard.
+ */
+const RELOADS = 'crippling-bolt';
 
 /** How many ticks longer than the opponent's reaction every windup is, at least. */
 const TO_ANSWER = 3;
@@ -124,17 +131,26 @@ it('holds them for everyone who meets in content', () => {
     'orc-warrior': 18,
     'orc-brute': 21,
     rogue: 17,
+    hunter: 17,
   });
   const pairs = fighters.flatMap((fighter) =>
     opponentsOf(fighter).map((other) => `${fighter.id} against ${other.id}`),
   );
   expect(pairs.sort()).toEqual([
+    'goblin-archer against hunter',
     'goblin-archer against rogue',
     'goblin-archer against warrior',
+    'goblin-skirmisher against hunter',
     'goblin-skirmisher against rogue',
     'goblin-skirmisher against warrior',
+    'hunter against goblin-archer',
+    'hunter against goblin-skirmisher',
+    'hunter against orc-brute',
+    'hunter against orc-warrior',
+    'orc-brute against hunter',
     'orc-brute against rogue',
     'orc-brute against warrior',
+    'orc-warrior against hunter',
     'orc-warrior against rogue',
     'orc-warrior against warrior',
     'rogue against goblin-archer',
@@ -208,7 +224,7 @@ describe.each(fighters)('$name', (fighter) => {
     const broken = secondsToTicks(rules.guard.breakStagger);
     expect(broken).toBeGreaterThanOrEqual(reaction + fastest);
     // Whichever skill broke it: its own recovery comes before the next blow.
-    for (const skill of skills) {
+    for (const skill of skills.filter(({ id }) => id !== RELOADS)) {
       expect(broken, skill.id).toBeGreaterThanOrEqual(freeAfter(skill) + fastest);
     }
   });

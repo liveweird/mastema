@@ -1,0 +1,32 @@
+{
+  "id": "quick-shot",
+  "name": "Quick Shot",
+  "aim": {
+    "kind": "line",
+    "length": 14,
+    "scatter": 2
+  },
+  "timing": "instant",
+  "windup": 0.35,
+  "active": 0.05,
+  "recovery": 0.3,
+  "energy": 10,
+  "damage": 4,
+  "ambush": 1,
+  "quiet": true,
+  "quenches": false,
+  "guardCost": 0,
+  "stagger": 0,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0.3,
+  "leap": 0,
+  "harm": "pierce",
+  "needsHand": true,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": "arrow",
+  "channel": null,
+  "gives": []
+}

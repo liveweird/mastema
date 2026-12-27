@@ -1,0 +1,32 @@
+{
+  "id": "kick",
+  "name": "Kick",
+  "aim": {
+    "kind": "target",
+    "reach": 1.4,
+    "arc": 70
+  },
+  "timing": "instant",
+  "windup": 0.2,
+  "active": 0.1,
+  "recovery": 0.4,
+  "energy": 20,
+  "damage": 4,
+  "ambush": 1,
+  "quiet": false,
+  "quenches": false,
+  "guardCost": 10,
+  "stagger": 0.65,
+  "interrupts": true,
+  "cooldown": 5,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "blunt",
+  "needsHand": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
+}

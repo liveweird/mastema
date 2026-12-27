@@ -53,3 +53,4 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - A material is made with its view, never at an event, and hangs on a mesh or an entity that is there at the load: the build switches on what is off or hidden, but no light and no camera. What swaps a material at an event or first shows with it, a new twin of a material, a new look of a light and a new pass of the frame need a line in `Buildable` and a state in `statesOf`.
 - A `warm` returns what undoes it, and only the build calls it.
 - `e2e/built.spec.ts` fails on a shader or pipeline made after `ready`. Bring what is new into one of its scripts, and run it after an upgrade of PlayCanvas.
+- A new skill with damage needs a motion in `MOTIONS` (`characters/stance.ts`).

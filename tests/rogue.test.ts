@@ -257,13 +257,17 @@ describe('the bot of the Rogue', () => {
   const bot = entry(PERSONALITIES, 'average-rogue');
   const warrior = entry(PERSONALITIES, 'average-player');
 
-  // docs/milestones/m5.md, section 4: only its habits differ.
-  it('has the numbers of an average person as the Warrior’s bot has them', () => {
-    const human = ['reaction', 'lapses', 'timingError', 'randomness', 'parryShare'] as const;
-    if (bot.brain !== 'utility' || warrior.brain !== 'utility') throw new Error('Both score');
+  // docs/milestones/m5.md, section 4: only its habits differ. The same holds for the Hunter's.
+  it.each(['average-rogue', 'average-hunter'])(
+    'has the numbers of an average person as the Warrior’s bot has them: %s',
+    (id) => {
+      const human = ['reaction', 'lapses', 'timingError', 'randomness', 'parryShare'] as const;
+      const its = entry(PERSONALITIES, id);
+      if (its.brain !== 'utility' || warrior.brain !== 'utility') throw new Error('Both score');
 
-    expect(human.map((number) => bot[number])).toEqual(human.map((number) => warrior[number]));
-  });
+      expect(human.map((number) => its[number])).toEqual(human.map((number) => warrior[number]));
+    },
+  );
 
   // The late player of the measure: everything reaches him a quarter of a second later.
   it('has a late twin that differs only in reacting 0.25 s later', () => {

@@ -77,6 +77,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. That of a skill names a place among the player's skills, not the skill. A class with fewer than six still has its last, the bandage, on `B`. |
 | **Class** | What the player is, such as the Warrior: the character and the bot that he has in place of those of the content. `class=` in the address picks it (`apps/game/src/classes.ts`). |
 | **Rogue** | The class that is quick, quiet and frail: it strikes hardest one who has not noticed it (`content/characters/rogue.json`). |
+| **Hunter** | The class that fights from far off with a bow and a crossbow, and is frail up close: it has a kick and a knife for that (`content/characters/hunter.json`). |
 | **Glow** | Light that a shape gives off in the picture only. It lights nothing and does not change the light level. |
 | **Debug panel** | The numbers of `content/`, changed while the game runs. |
 | **Overlay** | What the senses and the brains know, drawn over the picture while the panel is open. |
@@ -146,6 +147,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Supplies** | The ammunition and bandages that a character carries, as counts. |
 | **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
+| **Bolt** | The ammunition of the Hunter's crossbow, which he loads in the recovery of Crippling Bolt. It is no arrow: it has a quiver of its own. |
 | **Shot** | The use of a skill that looses an arrow. Its [numbers](design/combat.md#arrows) are the skill's and the arrow's, added. |
 | **Scatter** | How far off its aim a shot can fly to either side, in degrees. A skill states it on its line. |
 | **Mark** (of a shot) | The enemy that a shot is meant for, to whose middle it is sloped. See [combat](design/combat.md#the-mark). |

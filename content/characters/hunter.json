@@ -1,0 +1,67 @@
+{
+  "id": "hunter",
+  "side": "adventurers",
+  "radius": 0.4,
+  "height": 1.8,
+  "eyeHeight": 1.6,
+  "health": 70,
+  "energy": 100,
+  "speed": {
+    "sneak": 1.8,
+    "walk": 3.4,
+    "run": 5.6
+  },
+  "turnSpeed": 720,
+  "sight": {
+    "cone": 120,
+    "lit": 18,
+    "dark": 6,
+    "around": 2,
+    "flame": 24,
+    "readsLate": 0.1
+  },
+  "hearing": 1.1,
+  "tread": 0.8,
+  "guard": {
+    "arc": 60,
+    "costFactor": 2
+  },
+  "dodge": {
+    "energy": 25,
+    "distance": 3,
+    "duration": 0.3,
+    "invulnerable": 0.25,
+    "recovery": 0.15
+  },
+  "carry": {
+    "forward": 0.25,
+    "left": 0.25,
+    "height": 1.5
+  },
+  "skills": ["quick-shot", "aimed-shot", "crippling-bolt", "kick", "knife", "bandage"],
+  "shield": false,
+  "poise": {
+    "factor": 1,
+    "least": 0
+  },
+  "resists": {
+    "slash": 1,
+    "pierce": 1,
+    "blunt": 1
+  },
+  "supplies": {
+    "ammunition": [
+      {
+        "kind": "arrow",
+        "count": 20,
+        "most": 20
+      },
+      {
+        "kind": "bolt",
+        "count": 10,
+        "most": 10
+      }
+    ],
+    "bandages": 2
+  }
+}
