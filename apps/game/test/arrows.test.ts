@@ -306,31 +306,6 @@ describe('the arrows in the scene', () => {
     expect(enabled()).toEqual(arrowsIn(duel.sim).map(isLoose));
   });
 
-  it('draws one unseen for the first frame alone, so that its shader is ready', () => {
-    const { app, view } = built();
-    const done = view.warm();
-    view.draw(1);
-
-    const warm = shapes(app).filter((shape) => shape.enabled);
-    expect(warm).toHaveLength(1);
-    // Under the floor.
-    expect(warm[0]?.getPosition().y).toBeLessThan(-0.3);
-    done();
-    view.draw(1);
-    expect(shapes(app).filter((shape) => shape.enabled)).toEqual([]);
-  });
-
-  // A paused game draws no second frame: the one under the floor stays there.
-  it('never says of that one that it is drawn', () => {
-    const { app, view } = built();
-    const done = view.warm();
-    view.draw(1);
-    done();
-
-    expect(shapes(app).filter((shape) => shape.enabled)).toHaveLength(1);
-    expect(view.shown().map(({ drawn }) => drawn)).toEqual(shapes(app).map(() => false));
-  });
-
   it('lies flat once it has fallen, however it flew', () => {
     // The Warrior 4 m before the archer, whose eyes are above his middle: the shot goes down.
     const spawns = room.spawns.map((spawn, id) =>

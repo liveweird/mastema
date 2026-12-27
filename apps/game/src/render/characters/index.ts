@@ -31,5 +31,5 @@ export async function buildCharacters(
   figures: Options['figures'],
 ): Promise<CharacterView> {
   const built = figures === 'models' ? await buildModels(fight) : buildShapes(fight);
-  return followFigures(fight.app, fight.duel, fight.view, built);
+  return followFigures(fight.duel, fight.view, built);
 }

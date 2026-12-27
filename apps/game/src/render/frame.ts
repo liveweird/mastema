@@ -195,6 +195,11 @@ export interface Frame {
   readonly set: (off: readonly Switch[]) => void;
   /** Whether a wound narrows the player's sight. */
   readonly wounded: (hurt: boolean) => void;
+  /**
+   * Builds the blur of a wound into the frame, none of which shows, until the function that it gives
+   * is called: for the build before the run (built.ts).
+   */
+  readonly warm: () => () => void;
   /** While it does: how far from the camera he stands, in metres. It allocates nothing. */
   readonly focus: (depth: number) => void;
   /**
@@ -237,7 +242,7 @@ export function createFrame(
   const formats = frame.rendering.renderFormats;
   let left = off;
   let hurt = false;
-  let warm = true;
+  let warm = false;
   const apply = (): void => {
     applyAtmosphere(frame, atmosphere, left);
     applyWound(frame, atmosphere, wound, { hurt, warm }, left);
@@ -257,15 +262,15 @@ export function createFrame(
     }
   };
   apply();
-  // The first frame is drawn with the blur of a wound, none of which shows. It is taken away on the
-  // next tick of the engine, outside the drawing of a frame.
-  app.once('postrender', () => {
-    app.once('update', () => {
-      warm = false;
-      apply();
-    });
-  });
   return {
+    warm: () => {
+      warm = true;
+      apply();
+      return () => {
+        warm = false;
+        apply();
+      };
+    },
     set: (next) => {
       left = next;
       apply();

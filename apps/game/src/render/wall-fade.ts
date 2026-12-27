@@ -133,15 +133,11 @@ export interface WallFade {
   /** Draws each thing as it is `part` of the way through the last tick. */
   readonly draw: (part: number) => void;
   /**
-   * Has `draw` take every thing for a faded one that leaves nothing out, until the function that it
-   * gives is called. The engine builds the shader of what a faded thing is drawn with when it first
-   * draws with it, which has taken half a second: call that function after the first frame.
+   * Has `draw` draw this share of every thing, whatever hides or cuts it, until the function that it
+   * gives is called: for the build before the run (built.ts).
    */
-  readonly warm: () => () => void;
+  readonly warm: (share: number) => () => void;
 }
-
-/** So near to all of a thing that the dither leaves out no dot of it. */
-const ALL_BUT = 0.999;
 
 /** How many ticks of a way are gone, after the last tick and after the one before it. */
 interface Way {
@@ -202,8 +198,8 @@ export function createWallFade(
   const whole = (): number => Math.max(1, secondsToTicks(numbers.duration));
   /** How many ticks a way counts to. */
   let ticks = whole();
-  /** The most of a thing that is drawn. */
-  let most = 1;
+  /** What is drawn of every thing, or `null` for what hides and cuts it. */
+  let forced: number | null = null;
   const start = (): Way => ({ now: 0, before: 0 });
   const all: Faded[] = things.map((thing) => ({
     thing,
@@ -274,7 +270,7 @@ export function createWallFade(
         if (wall) share = Math.min(share, leftOf(wall, part, on, cut));
       }
     }
-    return Math.min(most, Math.max(share, numbers.door * along(faded.read, part)));
+    return Math.max(share, numbers.door * along(faded.read, part));
   };
 
   return {
@@ -304,10 +300,10 @@ export function createWallFade(
         if (faded) faded.drawn = Number.NaN;
       }
     },
-    warm: () => {
-      most = ALL_BUT;
+    warm: (share) => {
+      forced = share;
       return () => {
-        most = 1;
+        forced = null;
       };
     },
     draw: (part) => {
@@ -316,7 +312,7 @@ export function createWallFade(
       for (let i = 0; i < all.length; i++) {
         const faded = all[i];
         if (!faded) continue;
-        const share = shareOf(faded, part, on, cut);
+        const share = forced ?? shareOf(faded, part, on, cut);
         if (share === faded.drawn) continue;
         faded.drawn = share;
         faded.thing.setOpacity(share);

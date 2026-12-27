@@ -185,6 +185,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Occlusion** | The darkening of corners and crevices in the picture. |
 | **Shadow proxy** | The hidden copy of a box that a model draws. It casts the shadow, and the model casts none. A door's comes and goes and is one of its own; those of the still boxes are in shadow meshes. |
 | **Shadow mesh** | The one hidden mesh that holds the shadow proxies of all still boxes of an area. |
+| **Build before a run** | What is done before the first frame: every shader and pipeline that the picture can need, state by state ([the look](design/look.md#built-before-the-run)). |
 | **Shadow budget** | The rule for which lights cast shadows: the player's torch and the nearest, 8 at most. |
 | **Shadow atlas** | The one texture that holds the shadows of every light. |
 | **Look-ahead** | How far the camera looks past the player's character towards the cursor. See [look](design/look.md#the-camera). |

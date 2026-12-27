@@ -13,16 +13,7 @@ export interface ArrowView {
   readonly draw: (part: number) => void;
   /** What the last frame has of each arrow of the run, for the debug hook. */
   readonly shown: () => readonly ShownArrow[];
-  /**
-   * Has `draw` put one arrow under the floor, until the function that it gives is called: call that
-   * after the first frame. The engine builds the shader of a material when it first draws with it,
-   * which would stall the game as the first arrow is loosed.
-   */
-  readonly warm: () => () => void;
 }
-
-/** Under the floor, in metres. */
-const UNSEEN = -1;
 
 function arrowMaterial(): pc.StandardMaterial {
   const material = new pc.StandardMaterial();
@@ -77,14 +68,10 @@ export function buildArrows(
     },
   });
   const at: DrawnArrow = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0 };
-  let warming = false;
-  /** The one that stands under the floor, which is not drawn for all that it is switched on. */
-  let unseen: pc.Entity | undefined;
 
   return {
     draw: (part) => {
       const on = isOn('arrows');
-      unseen = undefined;
       for (let place = 0; place < all.length; place++) {
         const entity = all[place];
         if (!entity) continue;
@@ -92,11 +79,6 @@ export function buildArrows(
         if (entity.enabled) {
           entity.setLocalPosition(at.x, at.y, at.z);
           entity.setLocalEulerAngles(at.pitch, at.yaw, 0);
-        } else if (warming && place === 0) {
-          const near = duel.sim.characters[player ?? 0]?.position;
-          entity.enabled = true;
-          entity.setLocalPosition(near?.x ?? 0, UNSEEN, near?.z ?? 0);
-          unseen = entity;
         }
       }
     },
@@ -105,15 +87,9 @@ export function buildArrows(
         const entity = all[place];
         return {
           state,
-          drawn: entity?.enabled === true && entity !== unseen,
+          drawn: entity?.enabled === true,
           position: { x: position.x, y: position.y, z: position.z },
         };
       }),
-    warm: () => {
-      warming = true;
-      return () => {
-        warming = false;
-      };
-    },
   };
 }

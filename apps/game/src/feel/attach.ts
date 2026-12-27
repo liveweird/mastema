@@ -24,6 +24,8 @@ export interface AttachedFeel {
   readonly sounds: () => readonly string[];
   /** Call when the numbers of content/feel have been changed. */
   readonly retune: () => void;
+  /** Lights up every figure for the build before the run (`feel/view.ts`). */
+  readonly warm: () => () => void;
 }
 
 export interface AttachOptions {
@@ -77,6 +79,7 @@ export function attachFeel({
       return slowAim.pass(seconds, skill, ready);
     },
     sounds: feel.sounds,
+    warm: flash.warm,
     retune: () => {
       // The rest of the numbers are read where they are used.
       flash.retune();

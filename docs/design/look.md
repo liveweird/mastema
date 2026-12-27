@@ -37,8 +37,8 @@ A wall that hides the player's character, or an enemy he sees, fades (`render/wa
 - **What is underfoot** hides nobody: a box whose top is no more than 0.1 m over someone's feet. A floor higher than that hides him as a wall does, so the floor round a pit fades while he stands in it. What the player stands on himself fades for nobody: looking down from a rim at an enemy below, he would seem to stand on air.
 - **Who:** who is seen is asked of the [limited view](senses.md#what-the-player-is-shown). A wall that faded for an enemy he does not see would show where that one is. None fades for the dead.
 - **No light comes through.** The shadow proxy stays, and a box of stone, which casts by what is drawn of it, casts its whole shadow: what casts is never hidden.
-- **The first frame** draws every thing that can be drawn in part with its dithered twin, at a share that leaves no dot out. Nothing is [cut](#what-is-in-the-way) yet, for that begins with the first tick, so what is cut later has its shader too. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
-- **The fight begins after two frames** (`createStart`, `loop.ts`): the first builds the shaders of the twins, the second those of the plain materials. Until the GPU has finished both, no tick runs and the page says that it is loading. Paused, nothing runs by itself.
+- **The twins are built before the run** ([the build](#built-before-the-run)), of every thing, faded or cut or not. Building one as the first wall faded stalled a frame for up to 0.7 s.
+- **The fight begins after the build and two frames** (`createStart`, `loop.ts`). Until the GPU has finished them, no tick runs and the page says that it is loading. Paused, nothing runs by itself.
 - **At the start of a fight**, and after `R`, what is faded or cut is so from the first tick, with no way there.
 - `off=fade` stops the fading for hiding somebody. The cut [below](#what-is-in-the-way) has a switch of its own. `calibration=1` does neither: the twins keep the grain of the stone.
 
@@ -258,6 +258,16 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - To scale UVs in metres, set every map's tiling to `1 / metres` and its offset to `(0, 1 - 1 / metres)`. The engine counts v from the other end, and without the offset the texture slides off the stones.
 - `arm`: `aoMap` reads `r`; `glossMap` reads `g` with `glossInvert`; `metalnessMap` reads `b`. `occludeDirect` lets the occlusion darken torchlight too, for there is almost no ambient light.
 - `setOpacity` of a drawn piece dithers it, so nothing needs sorting. Its shadow stays, for the proxies cast it.
+
+## Built before the run
+
+The engine builds a shader and a pipeline when it first draws with them, in that frame. So everything that the picture can need is built before the run (`render/built.ts`), and the first blow costs what the hundredth does.
+
+- **How.** The engine's `precompile` walks the whole scene without drawing, with the camera's culling off, and builds pipelines off the main thread. It is asked once for each state of the picture, then once as the picture is, each time with every entity that is off switched on and every hidden mesh shown.
+- **The states** (`statesOf`): the dithered twin of every thing, with what is at a light as it burns and as it is out, and the blur of a wound; then, at each place to stand, the plain materials with everyone there, once as they are and once lit by a blow.
+- **The places** (`placesOf`): below the first fixed light that casts of each shape, a ball or a cone, for the engine draws their shadows with different shaders. The camera looks there, for a light out of its sight casts nothing, and the light casts whether or not the budget gives it a shadow.
+- **A new material** is made when its view is made, never at an event, and hangs on an entity or a mesh that the build can switch on. What swaps a material at an event, or first shows with it, gets a line in `Buildable`. So does a new shape of light, and a new effect of the frame that comes and goes.
+- `e2e/built.spec.ts` plays fights, a door and a walk through a dungeon, and fails on a shader or pipeline made after `ready`.
 
 ## Characters
 

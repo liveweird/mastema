@@ -100,7 +100,7 @@ The time cannot be told from the noise. The price is memory, which a small graph
 | `off=blind` | One flat mesh of two parts on the floor, and the edges of the sight cone rebuilt once | Not measured |
 
 - The plan keeps the depth of field only if it costs under 1 ms in Chrome on the Mac. Nobody has measured it there. If it costs more, `fringing` with the vignette takes its place; that is not built.
-- The engine builds the passes of the frame anew when the blur comes and when it goes. How long that frame takes is not measured either. The first frame of the game builds the blur once and takes it away again, so that its shaders are ready.
+- The engine builds the passes of the frame anew when the blur comes and when it goes. How long that frame takes is not measured either. The [build before a run](../design/look.md#built-before-the-run) builds the blur once, so that its shaders are ready.
 - The blur is made from the picture as it is before `fire-colour`. So where the grading is pale, as in `catacomb`, a fire out of focus loses its colour. No fight wounds a head there yet.
 - While a wound lasts, only the focus is written each frame (`dof.update`); the frame is not rebuilt.
 
@@ -157,6 +157,18 @@ Draw calls of a whole frame at the named shots with both savings, counted on 202
 | `dungeon-nave` | 1,833 | 1,059 | 1,059 | 973 to 199 | 837 to 837 |
 | `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,039 | 1,024 to 218 | 795 to 795 |
 | `?room=bay`, tick 120 | 364 | 268 | 268 | 144 to 48 | 200 to 200 |
+
+**Built before the run** ([slice 21](../milestones/m4-near.md)): every shader and pipeline that the picture can need is made before the first frame ([the look](../design/look.md#built-before-the-run)). It has no switch, for no frame pays for it and the picture is the same. Before it, the fights and walks of `e2e/built.spec.ts` made 20 to 43 pipelines each during play, and none since.
+
+Time from the start of the page to `ready`, in ms: the median of 5 loads, before and after turn about, on SwiftShader at 640x360 on 2026-12-27, in the `dev` container on 5 CPUs of a busy machine.
+
+| | Running, before | Running, after | Paused, before | Paused, after | Of which the build, running and paused |
+|---|---|---|---|---|---|
+| `?dungeon=1` | 13,539 | 9,932 | 13,780 | 11,068 | 1,526 and 1,780 |
+| `?room=catacomb` | 18,587 | 11,738 | 15,201 | 14,533 | 1,609 and 2,128 |
+| `?room=duel` | 7,747 | 5,463 | 9,054 | 7,271 | 1,216 and 1,385 |
+
+The load got shorter. The likely reason, not checked: the first frame made its pipelines one after another as it drew, and the build asks for them all at once, off the main thread. On a graphics card nothing was measured.
 
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 

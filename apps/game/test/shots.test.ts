@@ -42,15 +42,12 @@ function play(shot: Shot) {
   const spawn = player === undefined ? undefined : room.spawns[player];
   const rig = spawn && createCameraRig(entry(CAMERAS, 'standard'), spawn.position);
   if (rig && player !== undefined) followWithRig(rig, duel, player, () => null);
-  const app = new pc.EventHandler();
-  const characters = followFigures(app, duel, view, duel.sim.characters.map(emptyFigure));
+  const characters = followFigures(duel, view, duel.sim.characters.map(emptyFigure));
   const refused: SimEvent[] = [];
   duel.listen({
     ticked: (sim) => refused.push(...sim.events.filter(({ kind }) => kind === 'refused')),
   });
   stepTo(duel.sim, shot.tick, scripted(duel, shot));
-  // The first frame draws everyone once; what counts is what the next has.
-  app.fire('postrender');
   characters.draw(1);
   return { duel, refused, characters, view, camera: rig?.now ?? cameraPlace(room) };
 }
