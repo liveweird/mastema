@@ -38,13 +38,14 @@ export async function buildRoom(
   options: LightOptions & { readonly door: Feel['door'] },
 ): Promise<BuiltRoom> {
   const boxes = boxesOf(room, PIECES);
-  const stone = addBoxes(app, boxes, stoneMaterial);
+  const skipping = (): boolean => options.isOn('skipped');
+  const stone = addBoxes(app, boxes, stoneMaterial, skipping);
   const assets = createAssets(app);
-  const pieces = await buildPieces(app, assets, room);
+  const pieces = await buildPieces(app, assets, room, skipping);
   const mergeShadows = addShadowProxies(app, boxes, room.areas);
   mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door casts from.
-  const doors = await buildDoors(app, assets, duel, room.doorways, options.door);
+  const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
   const lights = buildLights(app, room, boxes, duel, options);
   const place = createPlacing(room.areas, boxes);
   const fixed = [...stone, ...thingsOfPieces(room, pieces), ...lights.looks];

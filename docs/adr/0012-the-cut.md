@@ -1,6 +1,6 @@
 # 12. What is in the way of the player's room is not drawn
 
-Date: 2026-12-26. Status: **accepted** with [the plan of rooms over rooms](../milestones/m4-rooms.md) (slice 19a). Built.
+Date: 2026-12-26. Status: **accepted** with [the plan of rooms over rooms](../milestones/m4-rooms.md) (slice 19a). Built. Point 5 changed on 2026-12-27 with [slice 21b](../milestones/m4-near.md): what casts nothing is no longer drawn at nothing.
 
 ## Context
 
@@ -22,14 +22,14 @@ The camera looks down towards -x and -z. So a full wall of a neighbour towards +
 | A door | No more than any wall that it stands in |
 | Of his own area, above him, while some such thing of his area lies over his place | Nothing |
 
-5. **It is the wall fade at another share** (`render/wall-fade.ts`): dithered, over the same time, by ticks, and there at once with the first tick of a fight. It is never `visible`, so a box casts its shadow as before. The flame, embers and dust of what stands at a light give the share of their light that is drawn of it: none at nothing. Its light burns on.
+5. **It is the wall fade at another share** (`render/wall-fade.ts`): dithered, over the same time, by ticks, and there at once with the first tick of a fight. **What casts is never hidden:** a box of stone at a share of 0 is still drawn, with none of its pixels, so it casts as before. **What casts nothing is then not drawn at all** (`visible`, in `fadeParts`, `scene/pieces.ts`): a piece, a door's leaf and what stands at a light. Its proxy casts for it. `off=skipped` draws it with none of its pixels too, and the picture is the same. The flame, embers and dust of what stands at a light give the share of their light that is drawn of it: none at nothing. Its light burns on.
 6. **What hides somebody fades as before.** A door also goes with the wall that it stands in, open or shut, for hiding somebody and for the cut (slice 20b of [the plan of filling](../milestones/m4-filling.md)). Its walls are what may hide somebody and reaches into its doorway past the middle of its height (`withWalls`, `render/cut.ts`): no floor, no low wall of a template and no wall of the storey above. While the player stands no further from its doorway than his hand reaches, which is a little sooner than he can work it, `view.wallFade.door` of it is left at the least, or he could not see what he works.
 7. **The fog thins from the height of what the camera looks at** (`render/frame.ts`), so that a higher storey is as hazy as the lowest.
 8. `off=cut` draws everything, and so does `calibration=1`.
 
 ## Options that were not taken
 
-- **Hide what is cut** (`visible`, or leave it out of the camera's layer). A box of stone casts by what is drawn of it, so the light would no longer agree with the light level.
+- **Hide all that is cut** (`visible`, or leave it out of the camera's layer). A box of stone casts by what is drawn of it, so the light would no longer agree with the light level. What casts nothing has no such reason against it, and is hidden (point 5).
 - **Cut everything higher than his floor.** A higher room away from the camera hides nothing, and it shows where a stair leads.
 - **A clip plane in the shaders.** It would cut through every material and the shadow pass, and each shader of the engine that we replace already stops the game after an upgrade.
 

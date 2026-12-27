@@ -35,6 +35,9 @@ export const SWITCHES = [
   'shadows',
   // One shadow mesh for each area. Without it every box casts by itself, and the picture is the same.
   'merged',
+  // What is cut and casts no shadow is not drawn at all. Without it, it is drawn with none of its
+  // pixels, and the picture is the same.
+  'skipped',
 ] as const;
 
 export type Switch = (typeof SWITCHES)[number];

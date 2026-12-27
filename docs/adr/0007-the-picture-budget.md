@@ -127,7 +127,7 @@ Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on 
 
 | Switch | What | Cost |
 |---|---|---|
-| `off=cut` | A step over every thing of the room. What is cut or faint is drawn with its dithered twin, and still drawn: no draw call is saved | A step: 2.2 to 2.6 µs over the 240 things of the dungeon of seed 1. **The frame was not measured** |
+| `off=cut` | A step over every thing of the room. What is faint is drawn with its dithered twin. What is cut to nothing is not drawn at all, but for what casts a shadow (`off=skipped`, below) | A step: 2.2 to 2.6 µs over the 240 things of the dungeon of seed 1. **The frame was not measured** |
 
 The step was timed on 2026-12-26 in Node in the `dev` container, at a load of about 3.5, the fastest of 40 rounds of 500 steps, over 17 places of the dungeon. The wall fade's own step took 5.3 to 5.8 µs without it and 7.0 to 7.8 µs with it.
 
@@ -151,6 +151,27 @@ Draw calls of a whole frame at the named shots, counted on 2026-12-27 on SwiftSh
 | `dungeon-nave` | 1,799 | 1,025 | 957 | 183 |
 | `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,024 | 218 |
 | `?room=bay`, tick 120 | 364 | 268 | 144 | 48 |
+
+**Nothing of what is cut** ([slice 21](../milestones/m4-near.md)): what is cut to nothing and casts no shadow is not drawn at all.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=skipped` | A saving: without it what is cut is drawn with none of its pixels. The picture is the same, byte for byte | The draw calls below, in the depth pass and the scene alike. No shadow draw changes. **The time was not measured** |
+
+Draw calls of a whole frame, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`, with the guards at their posts and the shadows merged, so that some are higher than in the table above.
+
+| Shot | All, `off=skipped` | All |
+|---|---|---|
+| `dungeon-start` | 658 | 434 |
+| `dungeon-stair` | 866 | 840 |
+| `dungeon-under-gallery` | 698 | 516 |
+| `dungeon-rim` | 1,613 | 1,613 |
+| `dungeon-pit` | 1,112 | 1,090 |
+| `dungeon-chapel` | 952 | 952 |
+| `dungeon-door` | 780 | 780 |
+| `dungeon-nave` | 1,025 | 1,025 |
+| `?room=catacomb`, tick 120 | 1,039 | 1,039 |
+| `?room=bay`, tick 120 | 268 | 268 |
 
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 

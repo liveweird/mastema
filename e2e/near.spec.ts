@@ -1,6 +1,7 @@
 // What a frame draws, counted from WebGPU itself (e2e/draws.ts): the savings that leave the picture
-// as it is, and the ceiling of a frame (docs/adr/0007).
-import { expect, type JSHandle } from '@playwright/test';
+// as it is, and the ceiling of a frame (docs/adr/0007). A picture is compared within one load: two
+// loads may differ in a few pixels.
+import { expect, type JSHandle, type Page } from '@playwright/test';
 
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
@@ -33,6 +34,13 @@ const castersOf = async (game: JSHandle<DebugHook>): Promise<string[]> =>
     )
     .sort();
 
+/** What a frame of this tick draws, what it looks like and what casts in it. */
+const lookAt = async (page: Page, game: JSHandle<DebugHook>, tick: number) => ({
+  frame: await countFrame(page, game, tick),
+  picture: await canvasOf(page, game),
+  casting: await castersOf(game),
+});
+
 const tableOf = (frames: Readonly<Record<string, Frame>>): void => {
   console.table(
     Object.fromEntries(
@@ -58,16 +66,11 @@ test('casts the same shadows from one mesh for each area', async ({ page }) => {
   const game = await openPanel(page, `shot=dungeon-pit&${QUICK}`, tick);
   await open(page, 'Picture');
   const merged = page.getByRole('checkbox', { name: 'merged' });
-  const look = async () => ({
-    frame: await countFrame(page, game, tick),
-    picture: await canvasOf(page, game),
-    casting: await castersOf(game),
-  });
 
   await expect(merged).toBeChecked();
-  const together = await look();
+  const together = await lookAt(page, game, tick);
   await merged.click();
-  const apart = await look();
+  const apart = await lookAt(page, game, tick);
   tableOf({ together: together.frame, apart: apart.frame });
 
   expect(apart.picture.equals(together.picture), 'the same picture, to the byte').toBe(true);
@@ -98,6 +101,36 @@ test('casts each box by itself from the first frame where the address asks for i
 
   expect(together.shadows.draws).toBeGreaterThan(0);
   expect(apart.shadows.draws).toBeGreaterThan(2 * together.shadows.draws);
+});
+
+test('draws the same picture without what is fully cut', async ({ page }) => {
+  test.setTimeout(180_000);
+  await countDraws(page);
+  const tick = tickOf('dungeon-start');
+  const game = await openPanel(page, `shot=dungeon-start&${QUICK}`, tick);
+  await open(page, 'Picture');
+  const skipped = page.getByRole('checkbox', { name: 'skipped' });
+
+  await expect(skipped).toBeChecked();
+  const without = await lookAt(page, game, tick);
+  await skipped.click();
+  const drawn = await lookAt(page, game, tick);
+  await skipped.click();
+  const again = await lookAt(page, game, tick);
+  tableOf({ without: without.frame, drawn: drawn.frame });
+
+  expect(drawn.picture.equals(without.picture), 'the same picture, to the byte').toBe(true);
+  for (const pass of ['depth', 'scene'] as const) {
+    expect(without.frame[pass].draws, pass).toBeGreaterThan(0);
+    expect(without.frame[pass].draws, pass).toBeLessThan(drawn.frame[pass].draws);
+  }
+  // What casts is drawn either way.
+  expect(without.frame.shadows).toEqual(drawn.frame.shadows);
+  expect(without.casting.length).toBeGreaterThan(100);
+  expect(drawn.casting).toEqual(without.casting);
+  // Switched back on while the game is paused, it takes effect at once.
+  expect(again.frame).toEqual(without.frame);
+  expect(again.picture.equals(without.picture)).toBe(true);
 });
 
 for (const [name, query, tick] of [

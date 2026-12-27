@@ -125,6 +125,11 @@ export interface WallFade {
   step(eye: Point, people: readonly Someone[], count: number, cut?: ArrayLike<number>): void;
   /** Everything is whole again, and what the next step asks for is there at once. */
   reset(): void;
+  /**
+   * Forgets what each thing was told, so that the next `draw` tells all of them again: for when
+   * something else has changed what telling them does, as the switch `skipped` does.
+   */
+  readonly refresh: () => void;
   /** Draws each thing as it is `part` of the way through the last tick. */
   readonly draw: (part: number) => void;
   /**
@@ -291,6 +296,13 @@ export function createWallFade(
     reset: () => {
       for (const way of ways) put(way, false, ticks);
       fresh = true;
+    },
+    refresh: () => {
+      for (let i = 0; i < all.length; i++) {
+        const faded = all[i];
+        // No share is equal to this.
+        if (faded) faded.drawn = Number.NaN;
+      }
     },
     warm: () => {
       most = ALL_BUT;

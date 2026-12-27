@@ -383,6 +383,20 @@ describe('the lights of a room', () => {
     expect(shown('flames')).toBe(flames);
   });
 
+  it.each<[string, Switch[], boolean]>([
+    ['is not drawn at all', [], false],
+    ['is drawn all the same with the switch off', ['skipped'], true],
+  ])('have a stand that casts nothing, which at nothing %s', (_, off, visible) => {
+    const { app, looks } = draw(row(1), ['flames', 'specks', ...off]);
+    const renders = app.root.findComponent('light')?.entity.findComponents('render') ?? [];
+    const meshes = renders.flatMap((render) => render.meshInstances);
+    expect(meshes).not.toEqual([]);
+
+    looks[0]?.setOpacity(0);
+
+    expect(meshes.map((mesh) => mesh.visible)).toEqual(meshes.map(() => visible));
+  });
+
   it('show a flame and embers as faint as what they burn on', () => {
     const { app, follow, looks } = draw(row(1), []);
     /** The numbers of each card of a kind. */

@@ -34,7 +34,7 @@ import { isPlaced, type Placing } from './render/markings/placing';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
-import { attachWallFade, createWallFade } from './render/wall-fade';
+import { attachWallFade, createWallFade, type WallFade } from './render/wall-fade';
 import { createRestart, otherSeed, type Restart, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
@@ -121,8 +121,8 @@ function createRoomFade(
   view: PlayerView,
   player: Player | undefined,
   isOn: (name: Switch) => boolean,
-): (part: number) => void {
-  if (!player || calibration) return () => undefined;
+): Pick<WallFade, 'draw' | 'refresh'> {
+  if (!player || calibration) return { draw: () => undefined, refresh: () => undefined };
   const fade = createWallFade(
     things,
     numbers.wallFade,
@@ -133,7 +133,7 @@ function createRoomFade(
   attachWallFade(fade, { duel, view, rig: player.rig, player: player.id, cut });
   // Or the first wall to fade would stall the game, as the first enemy to come into sight would.
   app.once('postrender', fade.warm());
-  return fade.draw;
+  return fade;
 }
 
 /** Restarts that write a new seed into the URL, without a reload. */
@@ -288,6 +288,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const switches = createSwitches(off, (left) => {
     setLighting(left);
     mergeShadows(!left.includes('merged'));
+    // What `skipped` changes is done as a thing is told its share, so all are told anew.
+    roomFade.refresh();
     characters.retune();
     frame.set(left);
     redraw();
@@ -301,7 +303,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     hands,
     door: entry(FEEL, 'standard').door,
   });
-  const fadeRoom = createRoomFade(
+  const roomFade = createRoomFade(
     app,
     options,
     { things, areas: room.areas },
@@ -383,7 +385,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   const draw = (part: number): void => {
     characters.draw(part);
     // Before the lights: what is cut of them has no flame.
-    fadeRoom(part);
+    roomFade.draw(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);

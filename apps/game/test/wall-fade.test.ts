@@ -244,6 +244,24 @@ describe('a piece that hides him', () => {
     expect(beside.last()).toBeLessThan(1);
   });
 
+  // What the switch `skipped` needs: it changes what being told a share does.
+  it('is told everything anew after a refresh, once', () => {
+    const faded = thing(at(1.5, 0));
+    const whole = thing(at(-3, 0));
+    const fade = createWallFade([faded.fadeable, whole.fadeable], NUMBERS);
+    for (let tick = 0; tick < 12; tick++) fade.step(EYE, [HIM], 1);
+    fade.draw(1);
+
+    fade.refresh();
+    fade.draw(1);
+    fade.draw(1);
+
+    const share = expect.closeTo(NUMBERS.opacity, 9) as number;
+    expect(faded.drawn).toEqual([share, share]);
+    // Even what has been whole all along, and so was never told.
+    expect(whole.drawn).toEqual([1]);
+  });
+
   it('is drawn between two ticks, told only of what changes, and whole again after a reset', () => {
     const { fadeable, drawn, last } = thing(at(1.5, 0));
     const other = thing(at(-3, 0));

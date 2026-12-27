@@ -36,8 +36,8 @@ A wall that hides the player's character, or an enemy he sees, fades (`render/wa
 - **What fades:** a piece with `fades` in `content/pieces/`, and a box of the room drawn as `stone` `wall`. A whole piece or box goes at once, so a long wall fades from end to end.
 - **What is underfoot** hides nobody: a box whose top is no more than 0.1 m over someone's feet. A floor higher than that hides him as a wall does, so the floor round a pit fades while he stands in it. What the player stands on himself fades for nobody: looking down from a rim at an enemy below, he would seem to stand on air.
 - **Who:** who is seen is asked of the [limited view](senses.md#what-the-player-is-shown). A wall that faded for an enemy he does not see would show where that one is. None fades for the dead.
-- **No light comes through.** Only the drawing is dithered. The shadow proxy stays, and a box of stone casts its whole shadow.
-- **The first frame** draws every thing that can be drawn in part with its dithered twin, at a share that leaves no dot out. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
+- **No light comes through.** The shadow proxy stays, and a box of stone, which casts by what is drawn of it, casts its whole shadow: what casts is never hidden.
+- **The first frame** draws every thing that can be drawn in part with its dithered twin, at a share that leaves no dot out, but for what is [cut](#what-is-in-the-way) to nothing and casts nothing. The engine builds a shader when it first draws with it, and building this one when the first wall faded stalled a frame for up to 0.7 s.
 - **The fight begins after two frames** (`createStart`, `loop.ts`): the first builds the shaders of the twins, the second those of the plain materials. Until the GPU has finished both, no tick runs and the page says that it is loading. Paused, nothing runs by itself.
 - **At the start of a fight**, and after `R`, what is faded or cut is so from the first tick, with no way there.
 - `off=fade` stops the fading for hiding somebody. The cut [below](#what-is-in-the-way) has a switch of its own. `calibration=1` does neither: the twins keep the grain of the stone.
@@ -51,7 +51,8 @@ What hides the room that the player is in is not drawn (`render/cut.ts`, [ADR 00
 - **A neighbour's wall** towards the camera fades to what is left of a faded wall.
 - **A storey above** that is in the way of his area is not drawn at all, and no part of it is left standing.
 - **A gallery over his own head** is not drawn while he stands under it, with the walls and the torches on it.
-- **The shadows stay**, for it is the same fade, and nothing is ever hidden. The floor under a cut gallery is as dark as under a whole one.
+- **The shadows stay.** A box of stone casts by what is drawn of it, so at nothing it is still drawn, with none of its pixels, and never hidden. The floor under a cut gallery is as dark as under a whole one.
+- **What casts nothing is not drawn at all** once nothing of it is left: a piece, a leaf of a door, what stands at a light (`fadeParts`, `scene/pieces.ts`). `off=skipped` draws it with none of its pixels again. The picture is the same, byte for byte, and `e2e/near.spec.ts` holds it so.
 - The fog thins upwards from the height of what the camera looks at, so that a gallery is as hazy as the floor below it.
 - `off=cut` draws everything, and so does `calibration=1`.
 
