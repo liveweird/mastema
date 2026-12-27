@@ -23,7 +23,7 @@
 
 ## Input, HUD and loading
 
-- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id: every class lists `bandage` last and has at most 6 skills.
+- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills.
 - `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot is always the Warrior's.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
@@ -37,6 +37,7 @@
 - Slowed time while the player places an attack is held by the loop as well (`feel/slow-aim.ts`). A skill that is placed (`isPlaced`, `render/markings/placing.ts`) is asked for when its key is let go, so a browser test presses and releases it.
 - A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
 - A door sounds `doorOpen` by the player's own hand, `doorForced` by another's and `doorShut` as it shuts. Each carries the `noise` of its event from where the worker stands, and one below `combat.door.noise` sounds at `sound.quietDoor` of its loudness. The thud of `doorShut` is at `door.slide` of the feel, in `audio/sounds.ts`: change both.
+- What tells a pace by a character's noise reckons its `tread` in (`feel/motion.ts`).
 - Picking up is silent to the simulation: only the player's own treasure is heard, and no arrow or torch.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 
