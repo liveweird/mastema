@@ -6,8 +6,8 @@ A dark fantasy dungeon crawler for the browser, built with PlayCanvas and TypeSc
 Never install anything on the machine. Node, npm, `tsc`, ESLint and every other tool run in the `dev` container. You need only Docker, Make and Git LFS. The host Make is 3.81, so keep the `Makefile` simple.
 
 ## Make targets
-- `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over seven machines.
-- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
+- `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over eight machines.
+- `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). It fails too when one tick of the fight in the third hall of dungeon 1, checkpoint and all, takes 8 ms (`apps/game/test/dearest.ts`). Never raise either without asking.
 - `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and of some of them whether everyone can stand where he is put and nobody notices the player for 5 s (`tests/proof/`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
 - `make test`: unit tests only.

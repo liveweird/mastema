@@ -11,6 +11,7 @@ The catacomb wants fog, soft corners, fire and many shadows at once. M3 and M4 w
 - **At 2560x1440 in Chrome on the Mac, 99 of 100 frames take at most 16.7 ms** with everything on. The aim is 11 ms.
 - **At most 8 lights cast shadows at once**, the player's torch and the nearest ([the look](../design/look.md#shadows)). The shadow texture stays 4096 pixels wide.
 - **A frame takes at most 2,000 draw calls** at the shots that `e2e/near.spec.ts` names, counted from WebGPU itself (`e2e/draws.ts`). Time is not the same twice on a shared machine; draw calls are. Only the user raises it.
+- **No tick of a fight in a dungeon takes more than 8 ms** of a frame's 16.7. `check:cost` holds it in one fight, beside the mean of 1,000 µs.
 - **Every effect has a switch** for `off=`, so it can be measured alone, and so has every saving. A new one gets a row below.
 
 ## Measurements
@@ -197,11 +198,25 @@ Fires that keep their shadows (21e) are built only if `off=shadows` saves more t
 
 While the game runs, the line top left says the mean frame and the longest of the last second, what the page itself does for a frame (from the engine's `frameupdate` to its `frameend`) in the mean and at the longest, the longest tick, and the draw calls of the frame before, as the engine counts them (`app.stats.drawCalls.total`).
 
+**The dearest tick** of the simulation ([slice 21](../milestones/m4-near.md)) is the game's whole tick but for the picture, with its recorder. `check:cost` takes the fight in the third hall of a dungeon, 600 ticks, and for each tick the fastest of 9 runs. Measured on 2026-12-27 in the `dev` container on the same Mac:
+
+| Dungeon | Dearest tick | One `hashSim` | Held |
+|---|---|---|---|
+| 1 | 2.3 to 2.4 ms, to 3.7 ms beside other work | 1.8 to 2.7 ms | 8 ms |
+| 12 | 1.6 to 2.6 ms | 1.5 to 2.2 ms | Printed only |
+| 47 | 2.0 to 3.3 ms, once 4.8 ms | 1.8 to 2.7 ms | Printed only |
+
+- The dearest tick is one with a checkpoint, which the recorder takes once a second. Its `hashSim` is most of it.
+- CI's ARM runners are slower. By their lines of slice 20, about 5 ms are expected there. That is not measured.
+- Whole runs were timed once by the same method, with a script that is not kept: a Warrior who cannot die walks to the exit of 14 dungeons, and up to 7 know of him at once. The first tick, which asks a route, took 1.8 to 7.4 ms. No later tick took more than 3.7 ms.
+- "One far route a tick" would hardly help: of the six dearest ticks of each of these runs, only one asked a second route, and it took 2.1 ms. It is not built.
+- The longest tick in Chrome is not measured yet. The readout shows it.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.
 
 ## Consequences
 
-- In the catacomb a frame takes the GPU 7 to 8.5 ms with the limit off, so about 8 ms of the 16.7 are left on this machine. A slower one has less: cut occlusion or shadows first.
+- In the catacomb a frame takes the GPU 7 to 8.5 ms with the limit off, so about 8 ms of the 16.7 are left on this machine. A slower one has less: cut occlusion or shadows first. A tick takes its share of them, 8 ms at the most.
 - A room may hold more than 8 torches, but those without a shadow shine through walls.
