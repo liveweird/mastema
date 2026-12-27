@@ -132,8 +132,27 @@ function byPlace(items: { readonly position: Point }[]): void {
   }
 }
 
-/** The enemy that a shot is meant for: of those it has noticed, the nearest to where it aims. */
-function markOf(sim: RunningSim, { id, intent, stats }: SimCharacter, within: number): number {
+// Written anew for each question, so that a tick allocates nothing.
+const eyes = { x: 0, y: 0, z: 0 };
+const middle = { x: 0, y: 0, z: 0 };
+
+/** Whether nothing solid stands between the eyes of one and the middle of another. */
+function hasLine(sim: RunningSim, one: SimCharacter, other: SimCharacter): boolean {
+  eyes.x = one.position.x;
+  eyes.y = one.position.y + one.stats.eyeHeight;
+  eyes.z = one.position.z;
+  middle.x = other.position.x;
+  middle.y = other.position.y + other.stats.height / 2;
+  middle.z = other.position.z;
+  return sim.world.lineOfSight(eyes, middle);
+}
+
+/**
+ * The enemy that a shot is meant for: of those that the archer has noticed and whose middle he has a
+ * clear line to, the nearest to where he aims.
+ */
+function markOf(sim: RunningSim, archer: SimCharacter, within: number): number {
+  const { id, intent, stats } = archer;
   let found = -1;
   let nearest = within * within;
   if (!intent.aiming) return found;
@@ -149,6 +168,8 @@ function markOf(sim: RunningSim, { id, intent, stats }: SimCharacter, within: nu
       (ties && !before(other.position, ofCharacter(sim.characters, found).position))
     )
       continue;
+    // The line last: a ray costs far more than the rest.
+    if (!hasLine(sim, archer, other)) continue;
     found = other.id;
     nearest = far;
   }

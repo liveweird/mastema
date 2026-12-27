@@ -1,10 +1,13 @@
-// The faint line along an archer's aim while he draws: in pieces, each as strong as the light where
-// it lies, so that nothing of it shows in the dark. It says nothing of commitment. No engine here, so
-// that tests run it in Node.
+// The faint line along an archer's aim while he draws, or while the player places it: in pieces, each
+// as strong as the light where it lies, so that nothing of it shows in the dark. It says nothing of
+// commitment. No engine here, so that tests run it in Node.
 import { type Attack, lightLevelAt, type Sim, type SimCharacter } from '@mastema/sim';
 
 /** The longest one piece is, in metres. */
 export const AIM_PIECE = 1;
+
+/** What of an attack the line goes by. One that is being placed has no more. */
+export type Drawn = Pick<Attack, 'skill' | 'phase' | 'area'>;
 /** How strongly the line shows at its clearest, from 0 to 1: far less than a blow's marking. */
 const FAINT = 0.75;
 /** How far before the body of the archer it begins, in metres. */
@@ -61,7 +64,7 @@ const middle = { x: 0, y: 0, z: 0 };
 export function aimLineOf(
   sim: Sim,
   archer: SimCharacter,
-  { skill, phase, area }: Attack,
+  { skill, phase, area }: Drawn,
   own: boolean,
   share: number,
   out: AimLine,

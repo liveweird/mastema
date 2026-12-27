@@ -25,7 +25,7 @@ It stands on one side of the room, 23 m from what it looks at and 42 degrees abo
 
 - **It follows the player's character** (`render/camera-rig.ts`). Once a tick it goes a share of the way to where it should be, so that half of the way takes `halfLife`. A frame draws it between two ticks, as the characters are drawn. So it trails a runner by about 0.7 m.
 - **It looks ahead** by up to `lookAhead` towards the cursor's place on the screen: not at all with the cursor in the middle, all the way with it at an edge. It never goes by the point of the floor under the cursor. Moving the camera moves that point, which would move the camera again.
-- **The aim goes through the camera as it is** after the last tick, so the character turns to what is under the cursor while the camera moves. It is the point under the cursor at the height of the player's feet. Only that aim reaches the simulation, as a command, so a recorded fight replays without a camera.
+- **The aim goes through the camera as it is** after the last tick, so the character turns to what is under the cursor while the camera moves. It is the point under the cursor at the height of the player's feet, but for a cursor on a [flame](combat.md#quenching) or a [figure](combat.md#the-mark) that the skill in hand aims at. Only that aim reaches the simulation, as a command, so a recorded fight replays without a camera.
 - The shake is added when a frame is drawn. The aim knows nothing of it.
 
 ## What hides somebody
@@ -121,7 +121,7 @@ Every arrow of a run exists from the start, so the picture makes one thin shape 
 - **Where.** The head stands where the simulation has the arrow and the shaft goes back along its `way`. In flight it moves between two ticks, as the figures do. One that has fallen lies flat.
 - **It is lit like anything else,** and casts no shadow.
 
-**The line of a draw** (`render/markings/aim-line.ts`) is the marking of an archer: a faint strip on the floor along its aim, for as long as it draws, up to where stone stops a level shot. It lies in pieces of a metre, and each piece of an enemy's is as strong as the floor under it is light, so it has no part in the dark. It looks the same before and after commitment. `off=aim` leaves it out.
+**The line of a draw** (`render/markings/aim-line.ts`) is the marking of an archer: a faint strip on the floor along its aim, for as long as it draws, up to where stone stops a level shot. The player's shows too while he [places](feel.md#slowed-time) a shot, and turns with the cursor. It lies in pieces of a metre, and each piece of an enemy's is as strong as the floor under it is light, so it has no part in the dark. It looks the same before and after commitment. `off=aim` leaves it out.
 
 ## Fire, embers and dust
 

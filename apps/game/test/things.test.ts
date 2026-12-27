@@ -77,7 +77,14 @@ function scene({ lights, at = ORIGIN, boxes = [FLOOR], drawn = () => true }: Sce
     bindings: KEYS,
     skills: byKey(entry(CHARACTERS, 'rogue').skills),
     aimAt: createAim(ASPECT, view),
-    aimAtThing: createThingAim({ running: () => sim, player: 0, view, aspect: ASPECT, drawn }),
+    aimAtThing: createThingAim({
+      running: () => sim,
+      player: 0,
+      view,
+      aspect: ASPECT,
+      drawn,
+      shown: () => true,
+    }),
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
   });
   const tick = (also: readonly Command[] = []): Command[] => {

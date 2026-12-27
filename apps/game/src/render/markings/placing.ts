@@ -1,5 +1,6 @@
 // The area that the player is placing: where the skill whose key he holds would strike, were he turned
-// to the cursor. The simulation works the area out, as for a blow. No engine here.
+// to the cursor. The simulation works the area out, as for a blow; of a line it gives where it starts
+// and which way it lies. No engine here.
 import type { Skill } from '@mastema/contracts';
 import { type Area, areaOf, type Point } from '@mastema/sim';
 
@@ -13,9 +14,9 @@ export interface Placing {
   readonly at: (from: Point, out: { x: number; z: number }) => boolean;
 }
 
-/** Whether the player places a skill before he strikes: one whose area goes by where he aims. */
+/** Whether the player places a skill before he strikes: one that goes by where he aims. */
 export function isPlaced({ aim }: Skill): boolean {
-  return aim.kind === 'cone' || (aim.kind === 'circle' && aim.range > 0);
+  return aim.kind === 'cone' || aim.kind === 'line' || (aim.kind === 'circle' && aim.range > 0);
 }
 
 /** Returns a function that gives the area of a skill of a character, `part` into the next tick. */

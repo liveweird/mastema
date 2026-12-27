@@ -1,10 +1,10 @@
 // The line of an archer's draw on the floor. What it shows and how strongly is said in aim-line.ts.
-import type { Attack, Sim, SimCharacter } from '@mastema/sim';
+import type { Sim, SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { yawDegrees } from '../characters/layout';
 import { meshOf, setStrength, unlitMaterial } from '../flat';
-import { AIM_PIECE, aimLengthOf, aimLineOf, createAimLine } from './aim-line';
+import { AIM_PIECE, aimLengthOf, aimLineOf, createAimLine, type Drawn } from './aim-line';
 import type { FlatGeometry } from './geometry';
 import { OWN_WINDUP, ENEMY_WINDUP } from './look';
 
@@ -36,7 +36,7 @@ export interface AimLineView {
    * Draws the line of this attack, or none for `null` and for an attack that has none. `own` is the
    * player's; `share` is how much of the attacker is drawn.
    */
-  draw(sim: Sim, attack: Attack | null, own: boolean, share: number): void;
+  draw(sim: Sim, attack: Drawn | null, own: boolean, share: number): void;
 }
 
 /** Builds the line of one character, or returns `null` for one that aims along no line. */

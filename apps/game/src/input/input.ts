@@ -1,7 +1,15 @@
 // Keys and mouse buttons turned into commands. A press is never lost between two ticks, and a
 // command is given only when it differs from the last one. No engine and no DOM types here, so
 // that tests run it in Node.
-import type { Command, Pace, Point, SimCharacter } from '@mastema/sim';
+import {
+  type Action as Doing,
+  actionOf,
+  type Command,
+  type Pace,
+  type Point,
+  type Sim,
+  type SimCharacter,
+} from '@mastema/sim';
 
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
@@ -53,8 +61,8 @@ export interface Input extends CommandSource {
   readonly cursor: () => Spot | null;
   /**
    * Writes the point of the floor that he aims at from where he stands, as a command would say it: of
-   * a thing that the cursor is on, where the skill that he places or waits for aims at it. Returns
-   * false, and leaves `out` as it was, while the cursor points nowhere.
+   * a thing that the cursor is on, where the shot that he draws, or the skill that he places or waits
+   * for, aims at it. Returns false, and leaves `out` as it was, while the cursor points nowhere.
    */
   readonly aimFrom: (at: Point, out: { x: number; z: number }) => boolean;
   /** The skill that the player holds to place it, or `null`. Letting go asks for it. */
@@ -78,6 +86,8 @@ export interface InputOptions {
   readonly aimAtThing?: AimAtThing | undefined;
   /** Whether the player places this skill: holds its key to aim and lets go to strike. */
   readonly isPlaced?: ((skill: string) => boolean) | undefined;
+  /** Whether this skill looses a shot, whose mark is taken as its windup ends. */
+  readonly isShot?: ((skill: string) => boolean) | undefined;
   /** Told when a key that asks to fight again is pressed. */
   readonly restart?: ((kind: Restart) => void) | undefined;
 }
@@ -99,6 +109,7 @@ export function createInput({
   aimAt,
   aimAtThing = () => false,
   isPlaced = () => false,
+  isShot = () => false,
   restart,
 }: InputOptions): Input {
   const keys = new Map(
@@ -116,6 +127,9 @@ export function createInput({
   let placing: { readonly code: string; readonly skill: string } | null = null;
   /** The skill that is asked for and not yet begun, which he still aims for. */
   let waiting: string | null = null;
+  /** The shot that he draws, which he aims for until it is loosed. */
+  let drawing: string | null = null;
+  const doing: Doing = { kind: 'free', phase: null, skill: null };
   const spot: Spot = { u: 0, v: 0 };
   let pointed = false;
 
@@ -172,7 +186,7 @@ export function createInput({
 
   const aimFrom = (at: Point, out: { x: number; z: number }): boolean => {
     if (!pointed) return false;
-    const skill = placing?.skill ?? waiting;
+    const skill = drawing ?? placing?.skill ?? waiting;
     // Else on the floor that he stands on, or he would aim past what the cursor is on.
     if (!(skill !== null && aimAtThing(skill, spot, at, under)) && !aimAt(spot, under, at.y)) {
       return false;
@@ -212,6 +226,12 @@ export function createInput({
       if (once?.kind === 'use') return once.skill;
     }
     return request === 'use' ? skill : null;
+  };
+
+  /** The shot that he draws after the last tick, or `null`. */
+  const drawnBy = (sim: Sim): string | null => {
+    const { phase, skill } = actionOf(sim, character, doing);
+    return phase === 'windup' && skill !== null && isShot(skill) ? skill : null;
   };
 
   const releaseAll = (): void => {
@@ -278,6 +298,7 @@ export function createInput({
       readKeys();
       giveMove();
       waiting = stillAsked(player.intent);
+      drawing = drawnBy(sim);
       giveAim(player.position);
       if (guarding !== guard.up) {
         guard.up = guarding;
@@ -296,6 +317,7 @@ export function createInput({
       asked.length = 0;
       placing = null;
       waiting = null;
+      drawing = null;
       sneaking = false;
       move.x = 0;
       move.z = 0;
