@@ -121,7 +121,7 @@
     }
   ],
   "marks": [
-    { "mark": "start", "position": { "x": 4, "y": 0, "z": 4 } },
+    { "mark": "start", "position": { "x": 1.75, "y": 0, "z": 3 } },
     { "mark": "middle", "position": { "x": 4, "y": 0, "z": 4 } }
   ]
 }

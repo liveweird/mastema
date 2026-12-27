@@ -1,8 +1,8 @@
 // The proof over the dungeons that the seeds give (slice 14 of docs/milestones/m4.md): in each, a
-// body finds a way by the real path query from the mark `start` to every other mark and back. In
-// some of them the rooms hold the rules of a room, and a run begins with everyone at rest and
-// nobody aware of the player: a few of the others begin less quietly. Some are gone through from end
-// to end with everyone awake (`way.ts`). `check:dungeons` runs it
+// body finds a way by the real path query from the mark `start` to every other mark and back, and a
+// run begins with nobody aware of the player. In some of them the rooms hold the rules of a room, and
+// those who begin there stand unhurt. Some are gone through from end to end with everyone awake
+// (`way.ts`). `check:dungeons` runs it
 // outside coverage, in files of a tenth each that run side by side. `?dungeon=<seed>` shows a seed
 // that fails.
 import { readFileSync } from 'node:fs';
@@ -187,8 +187,6 @@ function unsettled(seed: number): string[] {
 
 /** How long the player stands still at the start of a run, in ticks. */
 const STANDS = 5 * TICKS_PER_SECOND;
-/** So many of the first seeds are asked for that, besides those that show every stand. */
-const FIRST = 20;
 
 /** Who notices the player while he stands where the run of a dungeon begins, its brains at work. */
 function noticed(seed: number): string[] {
@@ -261,11 +259,9 @@ export function prove(tenth: number): void {
     );
 
     it(
-      'let the player stand 5 s at the start unnoticed, a tenth of the first 20 seeds and of those that show every stand',
+      `let the player stand 5 s at the start unnoticed, ${named(100 * tenth, 100)}`,
       () => {
-        const all = [...new Set([...seeds(0, FIRST), ...showingEveryStand()])];
-
-        expect(share(all).flatMap(noticed)).toEqual([]);
+        expect(seeds(100 * tenth, 100).flatMap(noticed)).toEqual([]);
       },
       LIMIT,
     );

@@ -313,9 +313,9 @@ const offTheGallery = (ticks: number, y: number, z: number): Shot => ({
 });
 
 /** The mark `start` of the dungeon of seed 1. A test holds it to what the generator makes. */
-const DUNGEON_START = [38, -8] as const;
+const DUNGEON_START = [35.75, -9] as const;
 /** From there to the foot of the first stair, which climbs towards −x. */
-const TO_THE_STAIR: readonly Leg[] = [['walk', 36.1, -9.6]];
+const TO_THE_STAIR: readonly Leg[] = [['walk', 35, -10]];
 /** Half way up it. */
 const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', 28, -10]], [22, -10]);
 /** Up it, through the door at its head, into the gallery hall. */
@@ -401,7 +401,7 @@ const DUNGEON_EXIT = way(
   [-38.5, 0],
 );
 /** The mark `start` of the dungeon of seed 47, which has a chapel at the head of its first stair. */
-const BEFORE_THE_CHAPEL = [16, 26] as const;
+const BEFORE_THE_CHAPEL = [13.75, 25] as const;
 /** Up it into the chapel, before the dais. */
 const DUNGEON_CHAPEL = way(
   BEFORE_THE_CHAPEL,
@@ -416,22 +416,14 @@ const DUNGEON_CHAPEL = way(
   [10.75, 4],
 );
 /** The mark `start` of the dungeon of seed 12, whose entrance has an ossuary beside it. */
-const BY_THE_OSSUARY = [-22, 18] as const;
+const BY_THE_OSSUARY = [-24.25, 17] as const;
 /** From there to its door, on the entrance's side towards −x, where the camera sees it. */
-const DUNGEON_DOOR = way(
-  BY_THE_OSSUARY,
-  [
-    ['walk', -23.4, 16.8],
-    ['walk', -24.4, 16],
-  ],
-  [-25.9, 16],
-);
+const DUNGEON_DOOR = way(BY_THE_OSSUARY, [['walk', -24.4, 16]], [-25.9, 16]);
 
 /** Or through that door into the ossuary, to the reliquary on its mark `treasure`. */
 const DUNGEON_TREASURE = way(
   BY_THE_OSSUARY,
   [
-    ['walk', -23.4, 16.8],
     ['walk', -24.4, 16],
     ['open', -25.9, 16],
     ['walk', -27.2, 15.7],
@@ -448,7 +440,10 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     seed: 1,
     script: [],
     tick: 30,
-    places: [{ name: 'the Warrior', x: 38, y: 1, z: -8 }, at('floor by his torch', 37, 0, -6.6)],
+    places: [
+      { name: 'the Warrior', x: 35.75, y: 1, z: -9 },
+      at('floor by his torch', 36.75, 0, -7.6),
+    ],
   },
   'dungeon-stair': {
     dungeon: 1,

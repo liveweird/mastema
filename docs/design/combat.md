@@ -180,7 +180,7 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 
 ### Treasure
 
-A room's `treasures` are places, and may be left out. One who stands before one takes it: that is picking up, 0.6 s and silent. It is then gone for everyone, `sim.treasures` keeps who took it, and the event is `took` with `treasure`. It has no weight and no use: a run only counts it, and the end screen says how many were taken.
+A room's `treasures` are places, and may be left out. One who stands before one takes it: that is picking up, 0.6 s and silent. It is then gone for everyone, `sim.treasures` keeps who took it, and the event is `took` with `treasure`, which the player [hears](feel.md#the-table) when it is his. It has no weight and no use: a run only counts it, and the end screen says how many were taken.
 
 - No brain's hand finds a treasure. Anyone else's does, of any side.
 - It needs no facing: one within reach finds it whichever way one faces. A reliquary stands up from its floor, so the floor under a cursor that rests on it lies behind it, and behind the back of one who stands close by on the far side.

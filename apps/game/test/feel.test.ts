@@ -345,6 +345,82 @@ describe('the table', () => {
   });
 });
 
+describe('what is heard of a treasure and of the way out', () => {
+  const { seconds: leaving, noise: heard } = entry(COMBAT_RULES, 'rules').exit;
+
+  it.each([
+    ['the treasure that he takes', WARRIOR, 'treasure', ['treasure']],
+    // Picking up is silent to the simulation, so another's hand tells him nothing.
+    ['one that another takes', GOBLIN, 'treasure', []],
+    ['an arrow that he picks up', WARRIOR, 'arrow', []],
+    ['a torch that he picks up', WARRIOR, 'torch', []],
+  ] as const)('answers %s', (_, character, item, sounds) => {
+    const { duel, feel, holds, pretend, offset, names } = rig('practice');
+    const { took } = eventsOf(duel.sim);
+
+    pretend([{ ...took, character, item, at: at(duel.sim, character) } as SimEvent]);
+
+    expect(names()).toEqual(sounds);
+    expect(holds).toEqual([]);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+    expect(feel.flashing(character)).toBe(false);
+  });
+
+  /** One who leaves `far` metres from him, the noise of whose work is gone on this tick. */
+  function gone(character: number, far: number) {
+    const made = rig();
+    const warrior = at(made.duel.sim, WARRIOR);
+    const from = { x: warrior.x - far, y: 0, z: warrior.z };
+    made.pretend([{ kind: 'left', character, at: from }], [0, 0]);
+    return made.names();
+  }
+
+  it('answers his leaving with the grate', () => {
+    expect(gone(WARRIOR, 0)).toEqual(['grate']);
+  });
+
+  it('hears another leave no further than the work at a way out carries', () => {
+    expect(gone(GOBLIN, heard - 0.1)).toEqual(['grate']);
+    expect(gone(GOBLIN, heard + 0.1)).toEqual([]);
+  });
+
+  // The whole way in a run: the press, the work and its end.
+  const room = withoutBrains(entry(ROOMS, 'duel'));
+  const [{ position } = expect.fail()] = room.spawns;
+  /** A metre ahead of the Warrior, who faces −x. */
+  const ahead = { x: position.x - 1, y: 0, z: position.z };
+
+  it.each([
+    ['treasure', { treasures: [{ position: ahead }] }, entry(COMBAT_RULES, 'rules').hand.pickUp],
+    [
+      'grate',
+      {
+        exits: [
+          {
+            centre: { ...ahead, y: 1 },
+            size: { x: 0.2, y: 2, z: 1 },
+            side: entry(CHARACTERS, 'warrior').side,
+          },
+        ],
+      },
+      leaving,
+    ],
+  ])('sounds the %s once, as his work is done and not before', (sound, holds, seconds) => {
+    const { run, names } = rig('duel', { ...room, ...holds });
+    const ticks = secondsToTicks(seconds);
+
+    run(ticks, [
+      { kind: 'aim', character: WARRIOR, x: ahead.x, z: ahead.z },
+      { kind: 'interact', character: WARRIOR },
+    ]);
+    expect(names()).toEqual([]);
+    run(1);
+    expect(names()).toEqual([sound]);
+    run(120);
+    expect(names()).toEqual([sound]);
+  });
+});
+
 describe('what is heard of a bow and its arrows', () => {
   const room = roomOf(entry(FIGHTS, 'skirmisher-and-archer'));
   const ARCHER = 2;

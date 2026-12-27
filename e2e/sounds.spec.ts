@@ -41,6 +41,8 @@ const TOLD_APART: readonly SoundName[] = [
   'doorOpen',
   'doorShut',
   'doorForced',
+  'treasure',
+  'grate',
 ];
 /** How long a door takes to slide, in content/feel. */
 const SLIDE = JSON.parse(
@@ -154,4 +156,22 @@ test('lets a door shut with its thud as the leaves meet, deep and short of the n
   expect(shut.loudestAt).toBeLessThanOrEqual(SLIDE.door.slide + 0.04);
   // Wood and stone under the iron: far lower than steel on steel.
   for (const door of [shut, open, forced]) expect(door.centroid).toBeLessThan(parry.centroid / 2);
+});
+
+test('lifts a treasure quietly and dully, and lets the grate sound heavier and longer', async ({
+  page,
+}) => {
+  await openRenderer(page);
+  const rendered = async (name: SoundName) => measure(await render(page, name), RATE);
+  const treasure = await rendered('treasure');
+  const grate = await rendered('grate');
+  const hit = await rendered('hit');
+  const parry = await rendered('parry');
+
+  // A small old thing off stone: quieter than a blow, and no bright chime.
+  expect(treasure.peak).toBeLessThan(hit.peak / 2);
+  expect(treasure.length).toBeLessThan(0.6);
+  // Old iron, not the ring of a blade.
+  for (const sound of [treasure, grate]) expect(sound.centroid).toBeLessThan(parry.centroid / 2);
+  expect(grate.length).toBeGreaterThan(2 * treasure.length);
 });

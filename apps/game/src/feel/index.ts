@@ -95,10 +95,11 @@ export const SOUND_OF: {
   interrupted: () => null,
   loosed: () => 'bowLoose',
   struck: () => 'arrowStone',
-  // A hand that picks a thing up is quiet.
-  took: () => null,
-  // The run is over: nothing is heard of the one who is out.
-  left: () => null,
+  // A hand that picks a thing up is quiet, and picking up makes no noise: so only the treasure that
+  // the player takes himself has a sound, which tells him nothing that he has not done.
+  took: ({ item, character }, _, listener) =>
+    item === 'treasure' && character === listener ? 'treasure' : null,
+  left: () => 'grate',
   called: ({ character }, sim) => callOf(sim, character),
   fled: () => 'shriek',
   // That one has got its courage back nobody hears.
@@ -126,6 +127,7 @@ function reaches() {
   return {
     combat,
     door: combat.door.noise,
+    exit: combat.exit.noise,
     landed: combat.torch.throw.noise,
     call: entry(GROUP_RULES, 'rules').call.reach,
   };
@@ -182,12 +184,14 @@ export function createFeel(options: FeelOptions): FightFeel {
     (SOUND_OF[event.kind] as SoundOf<SimEvent>)(event, sim, listener);
 
   /**
-   * How far an event of a character carries. A work at a light or a door makes its noise while it
-   * lasts, which is gone on the tick that it is done, and a call carries farther than a fight.
+   * How far an event of a character carries. A work at a light, a door or a way out makes its noise
+   * while it lasts, which is gone on the tick that it is done, and a call carries farther than a
+   * fight.
    */
   const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
     if (event.kind === 'called') return rules.call;
     if (event.kind === 'opened' || event.kind === 'shut') return rules.door;
+    if (event.kind === 'left') return rules.exit;
     if (event.kind !== 'quenched' && event.kind !== 'kindled') {
       return sim.characters[event.character]?.noise ?? 0;
     }

@@ -39,7 +39,9 @@ export const TEMPLATES = [
     braziers: [{ x: 5, z: 4, lit: false }],
     torches: [{ side: '-x', at: 6 }],
     marks: [
-      ['start', 4, 4],
+      // Not in the middle: from there a guard saw his torch over the low walls on the first tick in
+      // 12 of 1,000 dungeons. `check:dungeons` asks all of them.
+      ['start', 1.75, 3],
       ['middle', 4, 4],
     ],
   },
