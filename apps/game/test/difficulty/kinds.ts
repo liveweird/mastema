@@ -16,6 +16,8 @@ import {
   TIME_OUT,
   withBot,
 } from './batch';
+import { createRunner } from './runner';
+import { createSniper } from './sniper';
 import { createStabber } from './stabber';
 import { createStalker } from './stalker';
 
@@ -132,54 +134,71 @@ const CAUGHT: Readonly<Record<string, Band>> = {
 };
 
 /**
- * One of the Warrior's kinds as the Rogue has it: opened by his stalker in the room `watch`, where the
- * foes look away from the way in in one half and across it in the other. Whom he fights in a half is
- * whom the Warrior does in his. The room itself holds one goblin that looks away.
+ * One of the Warrior's kinds in the room `watch`, where the foes look away from the way in in one half
+ * and across it in the other. Whom he fights in a half is whom the Warrior does in his. The room
+ * itself holds one goblin that looks away.
  */
-function opened({ name }: Kind): Kind {
+function watched({ name }: Kind): readonly Part[] {
   const away =
     name === ONE_GOBLIN.name
       ? { room: entry(ROOMS, 'watch'), timeOut: TIME_OUT, seeds: { from: 1, to: 1000 } }
       : fought(`watch-${name}-away`, 1, 1000);
-  return asked(
-    {
-      name: `rogue-${name}`,
-      parts: [away, fought(`watch-${name}-across`, 1001, 2000)],
-      as: CLASSES.rogue,
-      script: createStalker,
-    },
-    OPENED[name],
-  );
+  return [away, fought(`watch-${name}-across`, 1001, 2000)];
 }
 
+/** The five as a class opens them, its script first and then its bot. */
+const opened = (
+  as: PlayerClass,
+  script: () => Script,
+  bands: Readonly<Record<string, Band>> = {},
+): readonly Kind[] =>
+  KINDS.map((kind) =>
+    asked(
+      { name: `${as.character}-${kind.name}`, parts: watched(kind), as, script },
+      bands[kind.name],
+    ),
+  );
+
+/** The Warrior's five as they are, face to face, with another in his place: what being caught costs. */
+const caught = (as: PlayerClass, bands: Readonly<Record<string, Band>> = {}): readonly Kind[] =>
+  KINDS.map(({ name, parts }) =>
+    asked({ name: `${as.character}-face-${name}`, parts, as }, bands[name]),
+  );
+
+/** Only watched: the five face to face by a script that has him all of the fight and does one thing. */
+const tricked = (as: PlayerClass, trick: string, script: () => Script): readonly Kind[] =>
+  KINDS.map(({ name, parts }) =>
+    asked({ name: `${as.character}-${trick}-${name}`, parts, as, script }, undefined),
+  );
+
+/** Only watched: the opened ones by one to whom everything comes 0.25 s later. */
+const late = (kinds: readonly Kind[], as: PlayerClass, personality: string): readonly Kind[] =>
+  kinds.map(({ name, parts, script }) =>
+    asked(
+      {
+        name: name.replace(`${as.character}-`, `${as.character}-late-`),
+        parts,
+        as: { ...as, personality },
+        ...(script && { script }),
+      },
+      undefined,
+    ),
+  );
+
 /** Each has a file `<name>.measure.ts`, which `make difficulty` runs. */
-export const ROGUE_KINDS: readonly Kind[] = KINDS.map(opened);
+export const ROGUE_KINDS = opened(CLASSES.rogue, createStalker, OPENED);
+export const ROGUE_FACE = caught(CLASSES.rogue, CAUGHT);
+/** One who only stabs must lose most fights. */
+export const ROGUE_STABS = tricked(CLASSES.rogue, 'stabs', createStabber);
+export const ROGUE_LATE = late(ROGUE_KINDS, CLASSES.rogue, 'late-rogue');
 
-/** The Warrior's five as they are, face to face, with the Rogue in his place: what being caught costs. */
-export const ROGUE_FACE: readonly Kind[] = KINDS.map(({ name, parts }) =>
-  asked({ name: `rogue-face-${name}`, parts, as: CLASSES.rogue }, CAUGHT[name]),
-);
+// The Hunter's have no bands yet: all are watched.
 
-/** Only watched: one who only stabs must lose most fights. */
-export const ROGUE_STABS: readonly Kind[] = KINDS.map(({ name, parts }) =>
-  asked(
-    { name: `rogue-stabs-${name}`, parts, as: CLASSES.rogue, script: createStabber },
-    undefined,
-  ),
-);
-
-/** Only watched: one to whom everything comes 0.25 s later. */
-export const ROGUE_LATE: readonly Kind[] = ROGUE_KINDS.map(({ name, parts }) =>
-  asked(
-    {
-      name: name.replace('rogue-', 'rogue-late-'),
-      parts,
-      as: { ...CLASSES.rogue, personality: 'late-rogue' },
-      script: createStalker,
-    },
-    undefined,
-  ),
-);
+export const HUNTER_KINDS = opened(CLASSES.hunter, createSniper);
+export const HUNTER_FACE = caught(CLASSES.hunter);
+/** One who only runs and shoots must not beat what a band would ask. */
+export const HUNTER_RUNS = tricked(CLASSES.hunter, 'runs', createRunner);
+export const HUNTER_LATE = late(HUNTER_KINDS, CLASSES.hunter, 'late-hunter');
 
 /** The fights of a kind, the bot in the player's place. `ofEach` cuts every part short. */
 export async function runKind(

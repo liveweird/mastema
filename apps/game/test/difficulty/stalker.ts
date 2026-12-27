@@ -8,16 +8,22 @@ import {
   actionOf,
   type Command,
   describeCombat,
-  type PathQuery,
   type Point,
-  recall,
   type Sim,
   type Waypoint,
 } from '@mastema/sim';
-import { handOver } from '@mastema/sim/testing';
 
 import { entry, SKILLS } from '../../src/content';
 import type { Script } from './batch';
+import {
+  far,
+  GIVES_UP,
+  handToBot,
+  isNoticed,
+  type Post,
+  postsOf,
+  surroundingsOf,
+} from './scripted';
 
 const BLOW = 'backstab';
 /** How far behind a foe he goes before he creeps up to it, in metres: the first that he can get to. */
@@ -26,47 +32,10 @@ const BEHIND = [4, 3, 2.5, 2, 1.5];
 const CREEPS = 0.3;
 /** So near to a waypoint, in metres, he is there. */
 const THERE = 0.1;
-/** How far a foe turns, as the cosine of 5 degrees, or moves, in metres, before it shows. */
-const TURNED = Math.cos(Math.PI / 36);
-const MOVED = 0.1;
-/** For how long at most he comes up on it, in ticks: then the bot has him, whatever held him. */
-const GIVES_UP = 60 * 60;
-
-/** Where a foe stands as the fight begins, and which way it faces. */
-interface Post {
-  readonly id: number;
-  readonly radius: number;
-  readonly position: Point;
-  readonly facing: { readonly x: number; readonly z: number };
-}
-
-const far = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
-
-/** Those of the other side, as they stand now. */
-function postsOf({ characters }: Sim): Post[] {
-  const side = characters[0]?.stats.side;
-  return characters
-    .filter(({ stats }) => stats.side !== side)
-    .map(({ id, stats, position, facing }) => ({
-      id,
-      radius: stats.radius,
-      position: { ...position },
-      facing: { x: facing.x, z: facing.z },
-    }));
-}
-
-/** Whether he can see or hear that one of them is not as it was. */
-function isStirred(sim: Sim, { id, position, facing }: Post): boolean {
-  const known = recall(sim, 0, id);
-  // One that stands makes no noise: what he hears of it, it does.
-  if (!known.seen) return known.heard;
-  const turned = known.facing.x * facing.x + known.facing.z * facing.z < TURNED;
-  return turned || known.action !== 'none' || far(known.place, position) > MOVED;
-}
 
 /** The waypoints to the first place behind its mark that a way leads to, or none. */
 function wayBehind(sim: Sim, { position, facing }: Post): Waypoint[] {
-  const { paths } = sim as Sim & { readonly paths: PathQuery };
+  const { paths } = surroundingsOf(sim);
   const he = sim.characters[0];
   if (!he) throw new Error('Nobody is there to stalk');
   const way: Waypoint[] = [];
@@ -95,25 +64,15 @@ export function createStalker(): Script {
   let cameOff = false;
 
   const begin = (sim: Sim): void => {
-    const he = sim.characters[0];
-    if (!he) throw new Error('Nobody is there to stalk');
     posts = postsOf(sim);
-    // The nearest, and of two as near the one with the lesser z: the list decides nothing.
-    [mark] = [...posts].sort(
-      (a, b) =>
-        far(he.position, a.position) - far(he.position, b.position) || a.position.z - b.position.z,
-    );
+    [mark] = posts;
     if (mark) way = wayBehind(sim, mark);
     health = describeCombat(sim, 0).health;
   };
 
-  const isNoticed = (sim: Sim): boolean =>
-    describeCombat(sim, 0).health < health || posts.some((post) => isStirred(sim, post));
-
   const leave = (sim: Sim): readonly Command[] => {
     handed = true;
-    handOver(sim, 0, 'brain');
-    return [];
+    return handToBot(sim);
   };
 
   /** Sneaks towards a place. */
@@ -134,7 +93,9 @@ export function createStalker(): Script {
       const { kind, phase } = actionOf(sim, 0);
       const struck = kind !== 'attack' || phase === 'recovery';
       // Noticed, or his blow is done with.
-      if (isNoticed(sim) || (asked && struck) || sim.tick >= GIVES_UP) return leave(sim);
+      if (isNoticed(sim, posts, health) || (asked && struck) || sim.tick >= GIVES_UP) {
+        return leave(sim);
+      }
       while (way[0] && far(he.position, way[0]) <= THERE) way.shift();
       const to = way[0] ?? mark.position;
       const given: Command[] = [towards(he.position, to)];

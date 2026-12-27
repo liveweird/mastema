@@ -7,10 +7,19 @@ import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { createFight, withClass } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
-import { type FightRecord, fightOut, recordFight, runBatch, withBot } from './difficulty/batch';
+import {
+  type FightRecord,
+  fightOut,
+  recordFight,
+  runBatch,
+  type Script,
+  withBot,
+} from './difficulty/batch';
 import {
   FOR_A_CROWD,
   FOR_ALLIES,
+  HUNTER_KINDS,
+  HUNTER_RUNS,
   ORC_BRUTE,
   ORC_WARRIOR,
   ROGUE_KINDS,
@@ -19,6 +28,8 @@ import {
   TWO_GOBLINS,
 } from './difficulty/kinds';
 import { reportOn } from './difficulty/report';
+import { createRunner } from './difficulty/runner';
+import { createSniper } from './difficulty/sniper';
 import { createStalker } from './difficulty/stalker';
 
 const FIGHTS = 100;
@@ -329,6 +340,123 @@ describe('the stalker', () => {
 
     expect({ control, skills, cameOff }).toEqual({ control: 'brain', skills: [], cameOff: false });
     expect(away).toBeGreaterThan(3);
+  });
+});
+
+describe('100 fights of the Hunter’s bot, each begun by his script', () => {
+  const run = async () => {
+    const all: FightRecord[] = [];
+    for (const kind of HUNTER_KINDS) all.push(...(await runKind(kind, { ofEach: OF_HIS })));
+    return all;
+  };
+  let records: readonly FightRecord[];
+  beforeAll(async () => {
+    records = await run();
+  });
+
+  it('end, but for 3 at most, and are the same again, byte for byte', async () => {
+    expect(records).toHaveLength(2 * HUNTER_KINDS.length * OF_HIS);
+    expect(records.filter(({ timedOut }) => timedOut).length).toBeLessThanOrEqual(3);
+    expect(JSON.stringify(await run())).toBe(JSON.stringify(records));
+  });
+
+  // His shots alone: a foe seldom comes so near in these fights that he kicks or draws his knife.
+  it('show each of his shots in 5 fights or more, and some openings come off', () => {
+    const rare = ['quick-shot', 'aimed-shot', 'crippling-bolt'].filter(
+      (skill) => records.filter(({ deeds }) => deeds[0]?.skills[skill]?.uses).length < 5,
+    );
+
+    expect(rare).toEqual([]);
+    expect(records.filter(({ cameOff }) => cameOff).length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('count what left his bows, and what is left of it', () => {
+    for (const { deeds } of records) {
+      const [he] = deeds;
+      const loosed = he?.shots ?? {};
+      const arrows = (loosed['quick-shot']?.loosed ?? 0) + (loosed['aimed-shot']?.loosed ?? 0);
+      // He fetches some again, so no fewer are left than he did not loose.
+      expect(he?.quivers['arrow']?.left).toBeGreaterThanOrEqual(20 - arrows);
+      expect(he?.quivers['bolt']?.left).toBeGreaterThanOrEqual(
+        10 - (loosed['crippling-bolt']?.loosed ?? 0),
+      );
+    }
+  });
+});
+
+describe('a script of the Hunter', () => {
+  const duel = entry(ROOMS, 'watch');
+  /** The room `watch` with its goblin turned so many degrees from +x, and the Hunter in its dark. */
+  const watched = (facing: number) => {
+    const spawns = duel.spawns.map((spawn) =>
+      spawn.control === 'brain' ? { ...spawn, facing } : spawn,
+    );
+    return withClass({ ...duel, spawns }, CLASSES.hunter);
+  };
+
+  /** Plays it until the bot has him, or for 30 s, and says what he had done by then. */
+  async function played(room: ReturnType<typeof watched>, script: Script) {
+    const world = await createWorld(boxesOf(room, PIECES));
+    const sim = createFight(room, 1, world);
+    const [he, goblin] = sim.characters;
+    if (!he || !goblin) throw new Error('The room holds two');
+    const skills = new Set<string>();
+    while (he.control === 'player' && sim.tick < 30 * 60) {
+      step(sim, script.player(sim));
+      script.seen?.(sim);
+      const { skill } = actionOf(sim, 0);
+      if (skill !== null) skills.add(skill);
+    }
+    const control = he.control;
+    // The arrow is still on its way.
+    for (let tick = 0; tick < 60; tick += 1) {
+      step(sim, script.player(sim));
+      script.seen?.(sim);
+    }
+    world.destroy();
+    const x = he.position.x - goblin.position.x;
+    const z = he.position.z - goblin.position.z;
+    return {
+      control,
+      skills: [...skills],
+      away: Math.hypot(x, z),
+      cameOff: script.cameOff?.(),
+    };
+  }
+
+  it('looses an Aimed Shot from where he stands at one who looks away, and it counts', async () => {
+    const { control, skills, away, cameOff } = await played(watched(180), createSniper());
+
+    expect({ control, skills, cameOff }).toEqual({
+      control: 'brain',
+      skills: ['aimed-shot'],
+      cameOff: true,
+    });
+    // He sees it by its brazier from the way in, so he goes no nearer.
+    expect(away).toBeGreaterThan(12);
+  });
+
+  it('draws on one who looks down the way that he stands in, unseen in his dark', async () => {
+    const { skills, cameOff } = await played(watched(0), createSniper());
+
+    expect({ skills, cameOff }).toEqual({ skills: ['aimed-shot'], cameOff: true });
+  });
+
+  it('only runs and shoots, for all of the fight', async () => {
+    const room = watched(180);
+    const { control, skills } = await played(room, createRunner());
+
+    expect({ control, skills }).toEqual({ control: 'player', skills: ['quick-shot'] });
+  });
+
+  it('runs and shoots no more once his arrows are gone', async () => {
+    const records = await runKind(HUNTER_RUNS[4] ?? ORC_BRUTE, { ofEach: 2 });
+
+    for (const { deeds } of records) {
+      expect(deeds[0]?.skills['aimed-shot']?.uses).toBe(0);
+      expect(deeds[0]?.skills['kick']?.uses).toBe(0);
+      expect(deeds[0]?.shots['quick-shot']?.loosed).toBeLessThanOrEqual(20);
+    }
   });
 });
 

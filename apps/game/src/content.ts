@@ -72,6 +72,7 @@ import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
 import averageHunter from '@mastema/content/personalities/average-hunter.json';
 import averageRogue from '@mastema/content/personalities/average-rogue.json';
+import lateHunter from '@mastema/content/personalities/late-hunter.json';
 import lateRogue from '@mastema/content/personalities/late-rogue.json';
 import archerPersonality from '@mastema/content/personalities/goblin-archer.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
@@ -329,6 +330,7 @@ export const PERSONALITIES = byId([
   averagePlayer as Personality,
   averageRogue as Personality,
   averageHunter as Personality,
+  lateHunter as Personality,
   lateRogue as Personality,
   trainingDummy as Personality,
 ]);

@@ -53,7 +53,7 @@ gallery: ## Draw every named shot into reports/gallery/
 
 .PHONY: difficulty
 difficulty: ## Measure every kind of fight, 2,000 each: the bot must win 80 % to 90 % of the duels
-	$(RUN) npm run --silent difficulty
+	$(RUN) npm run --silent difficulty -- $(ARGS)
 
 .PHONY: fights-update
 fights-update: ## Record the kept fights and hashes again, after the rules version went up

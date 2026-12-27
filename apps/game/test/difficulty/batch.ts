@@ -3,6 +3,7 @@
 // him for the start of a fight, or for all of it.
 import type { Character, Room } from '@mastema/contracts';
 import {
+  arrowsOf,
   type Command,
   commandsOf,
   createRecorder,
@@ -39,6 +40,10 @@ export interface Deeds {
   /** For each of its skills, how often it was committed to it, hit with it, and the health it took. */
   readonly skills: Record<string, { uses: number; hits: number; damage: number }>;
   healthLeft: number;
+  /** For each of its skills that looses: how many arrows left the bow, and how many a guard met. */
+  readonly shots: Record<string, { loosed: number; blocked: number }>;
+  /** For each kind of arrow that it begins with: what is left at the end, and whether it had none. */
+  readonly quivers: Record<string, { left: number; ranDry: boolean }>;
   /** How many of its blows counted for more, on one who had not been alerted to it. */
   ambushes: number;
   /** The skill or the effect that last took its health, or `null`: of the dead, what killed it. */
@@ -92,6 +97,14 @@ function emptyDeeds({ stats, skills }: Sim['characters'][number]): Deeds {
     verbs: { block: 0, parry: 0, dodge: 0, feint: 0 },
     skills: Object.fromEntries(skills.map(({ id }) => [id, { uses: 0, hits: 0, damage: 0 }])),
     healthLeft: 0,
+    shots: Object.fromEntries(
+      skills.flatMap(({ id, ammunition }) =>
+        ammunition === null ? [] : [[id, { loosed: 0, blocked: 0 }]],
+      ),
+    ),
+    quivers: Object.fromEntries(
+      stats.supplies.ammunition.map(({ kind, count }) => [kind, { left: count, ranDry: false }]),
+    ),
     ambushes: 0,
     lastHarm: null,
     took: 0,
@@ -116,6 +129,19 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
   const befell = (id: number, moment: Moment): void => {
     const its = deeds[id];
     if (its) its.moments[moment] += 1;
+  };
+  /** A guard met it: it counts where it was an arrow. */
+  const metGuard = (by: number, skill: string): void => {
+    const shot = deeds[by]?.shots[skill];
+    if (shot) shot.blocked += 1;
+  };
+  const loosed = (id: number, skill: string): void => {
+    const its = deeds[id];
+    const shot = its?.shots[skill];
+    if (shot) shot.loosed += 1;
+    const kind = sim.characters[id]?.skills.find((one) => one.id === skill)?.ammunition;
+    const quiver = kind ? its?.quivers[kind] : undefined;
+    if (kind && quiver && arrowsOf(sim, id, kind) === 0) quiver.ranDry = true;
   };
   const harmed = (id: number, by: string): void => {
     const its = deeds[id];
@@ -142,15 +168,21 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
       case 'guardBroken':
         befell(event.character, 'guardBroken');
         did(event.character, 'block');
+        metGuard(event.by, event.skill);
         break;
       case 'blocked':
         did(event.character, 'block');
+        metGuard(event.by, event.skill);
+        break;
+      case 'loosed':
+        loosed(event.character, event.skill);
         break;
       case 'noticed':
         if (event.stage === 'searching') befell(event.character, 'searched');
         break;
       case 'parried':
         did(event.character, 'parry');
+        metGuard(event.by, event.skill);
         break;
       case 'dodged':
         did(event.character, 'dodge');
@@ -222,7 +254,10 @@ export function fightOut(
       winner = event.winner;
     }
   }
-  for (const [id, its] of deeds.entries()) its.healthLeft = describeCombat(sim, id).health;
+  for (const [id, its] of deeds.entries()) {
+    its.healthLeft = describeCombat(sim, id).health;
+    for (const [kind, quiver] of Object.entries(its.quivers)) quiver.left = arrowsOf(sim, id, kind);
+  }
   return { seed, winner, timedOut: !over, ticks: sim.tick, metAt, deeds };
 }
 

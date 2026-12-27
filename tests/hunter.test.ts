@@ -419,6 +419,14 @@ describe('the bot of the Hunter', () => {
     expect(bot.weights.fetch).toBeGreaterThan(0);
   });
 
+  // The late player of the measure: everything reaches him a quarter of a second later.
+  it('has a late twin that differs only in reacting 0.25 s later', () => {
+    const late = entry(PERSONALITIES, 'late-hunter');
+    if (bot.brain !== 'utility' || late.brain !== 'utility') throw new Error('Both score');
+
+    expect(late).toEqual({ ...bot, id: 'late-hunter', reaction: bot.reaction + 0.25 });
+  });
+
   /** The Hunter under his bot, and what he has of it after a tick. */
   function thinking(foe: Spawn, built: Built = {}) {
     const sim = fight([at('hunter', 0, 0, 0, 'brain'), foe], built) as RunningSim;
