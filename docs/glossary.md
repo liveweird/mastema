@@ -11,7 +11,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Run** | One play of a dungeon, from entering it to death or escape. A run only goes forward. |
 | **Fight** | One run of a single room, from tick 0. A restart builds a new one. As content, in `content/fights/`, it says who stands where in a room. |
 | **Kind** (of fight) | One line of the difficulty measure: its fights and seeds, their time-out and the share that the bot is to win. |
-| **Watched** | A kind whose share is printed and cannot fail the run. None is now. |
+| **Watched** | A line of the difficulty measure that is printed and cannot fail the run. One is now: the run through the halls. See [ai](design/ai.md#the-bot). |
 | **Event** | One thing that happened in a tick, such as a hit. The simulation gives them, the game reads them. |
 | **Hash** | One number that stands for the whole state of a run, to tell that two runs are the same. |
 | **Rules version** | A number that goes up whenever the same setup and commands would run differently. |
@@ -209,6 +209,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
 | **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |
 | **Group** (of a dungeon) | Those whom the kind of dungeon puts into one room, each a character and its personality. See [ADR 0010](adr/0010-the-generator.md#filling). |
+| **Hall** | A main room of a dungeon that lies between the entrance and the exit. |
 | **Stand** | A mark where one of a group begins: a post, or the middle of its room where no post is left. |
 | **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined, where its marks lie and who begins in which room. The room is made beside it. |
 | **Part** (of a template in a plan) | What it is in that dungeon: entrance, main, side, exit, passage, stair or loop. |

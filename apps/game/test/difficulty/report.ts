@@ -5,7 +5,7 @@ import { TICKS_PER_SECOND } from '@mastema/sim';
 import { type Deeds, type FightRecord, type Verb, VERBS } from './batch';
 
 /** The spread of a number over the fights. */
-interface Spread {
+export interface Spread {
   readonly tenth: number;
   readonly median: number;
   readonly ninetieth: number;
@@ -56,11 +56,20 @@ export interface Report {
 
 const round = (value: number, places: number): number => Number(value.toFixed(places));
 
-function spreadOf(values: readonly number[]): Spread {
+export function spreadOf(values: readonly number[]): Spread {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (share: number): number =>
     round(sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? 0, 1);
   return { tenth: at(0.1), median: at(0.5), ninetieth: at(0.9) };
+}
+
+/** A share won in percent, with how far off it may be: see `Report`. */
+export function rateOf(won: number, of: number): { rate: number; margin: number } {
+  const share = won / of;
+  return {
+    rate: round(100 * share, 1),
+    margin: round(196 * Math.sqrt((share * (1 - share)) / of), 1),
+  };
 }
 
 const shareOf = <T>(items: readonly T[], holds: (item: T) => boolean): number =>
@@ -107,14 +116,12 @@ function sideReport(all: readonly Deeds[]): SideReport {
 export function reportOn(kind: string, side: string, records: readonly FightRecord[]): Report {
   const fights = records.length;
   const won = records.filter(({ winner }) => winner === side).length;
-  const share = won / fights;
   const seconds = (ticks: number): number => ticks / TICKS_PER_SECOND;
   return {
     kind,
     fights,
     won,
-    rate: round(100 * share, 1),
-    margin: round(196 * Math.sqrt((share * (1 - share)) / fights), 1),
+    ...rateOf(won, fights),
     timedOut: records.filter(({ timedOut }) => timedOut).length,
     seconds: spreadOf(records.map(({ ticks }) => seconds(ticks))),
     secondsOfFighting: spreadOf(records.map(({ ticks, metAt }) => seconds(ticks - metAt))),
