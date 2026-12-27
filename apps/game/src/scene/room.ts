@@ -4,7 +4,7 @@ import type * as pc from 'playcanvas';
 import { createAssets } from '../assets';
 import { PIECES } from '../content';
 import type { Duel } from '../duel';
-import { createPlacing, type Thing } from '../render/cut';
+import { createPlacing, type Thing, withWalls } from '../render/cut';
 import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
 import { addBoxes } from './boxes';
@@ -50,10 +50,10 @@ export async function buildRoom(
   const fixed = [...stone, ...thingsOfPieces(room, pieces), ...lights.looks];
   return {
     followLights: lights.follow,
-    things: [
+    things: withWalls([
       ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),
       ...doors.walls.map((part) => ({ ...part, ...place(part.boxes), door: true })),
-    ],
+    ]),
     doors,
     mergeShadows,
   };

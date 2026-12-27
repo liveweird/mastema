@@ -20,6 +20,32 @@ export interface Thing extends Fadeable, Placed {
   readonly door: boolean;
 }
 
+/** Whether a box reaches into a doorway, and past the middle of its height. */
+function reachesInto({ centre, size }: Box, doorway: Box): boolean {
+  const meets = (axis: 'x' | 'z'): boolean =>
+    Math.abs(centre[axis] - doorway.centre[axis]) < (size[axis] + doorway.size[axis]) / 2;
+  const middle = doorway.centre.y;
+  return (
+    meets('x') && meets('z') && centre.y - size.y / 2 <= middle && centre.y + size.y / 2 >= middle
+  );
+}
+
+/**
+ * The things, each door with the walls that it stands in: what may hide somebody and reaches into
+ * its doorway past the middle of its height. So neither the floor under it, nor a low wall of a
+ * template, nor a wall of the storey above.
+ */
+export function withWalls(things: readonly Thing[]): Thing[] {
+  return things.map((thing) => {
+    const [doorway] = thing.boxes;
+    if (!thing.door || !doorway) return thing;
+    const standsIn = things.flatMap(({ door, mayHide, boxes }, place) =>
+      !door && mayHide !== false && boxes.some((box) => reachesInto(box, doorway)) ? [place] : [],
+    );
+    return { ...thing, standsIn };
+  });
+}
+
 /** The player: where his feet are, and in which area. */
 export interface Feet extends Point {
   readonly area: number;

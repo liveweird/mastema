@@ -41,7 +41,8 @@
     "wallFade": {
       "duration": 0.2,
       "opacity": 0.15,
-      "margin": 0.6
+      "margin": 0.6,
+      "door": 0.35
     },
     "cut": {
       "above": 2.3,

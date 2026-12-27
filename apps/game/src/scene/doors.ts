@@ -6,10 +6,10 @@ import { type Box, doorOf, type DoorState, secondsToTicks } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import type { Assets } from '../assets';
-import { entry, PIECES } from '../content';
+import { CONTENT, entry, PIECES } from '../content';
 import type { ShownDoor } from '../debug/reports';
 import type { Duel } from '../duel';
-import type { Fadeable } from '../render/wall-fade';
+import { type Fadeable, standsBefore } from '../render/wall-fade';
 import { buildPieces } from './pieces';
 import { createProxy, proxyMaterial } from './shadow-proxies';
 
@@ -23,7 +23,7 @@ export interface Leaf {
 export interface DoorView {
   /** Brings the doors up to the simulated ones, `part` of the way through the last tick. */
   readonly follow: (part: number) => void;
-  /** Each door, which may fade as a wall does. */
+  /** Each door, which may fade as a wall does, and is read from before it. */
   readonly walls: readonly Fadeable[];
   /** Each door as it was last drawn, in the order of the doorways. */
   readonly shown: () => readonly ShownDoor[];
@@ -140,6 +140,7 @@ export function createDoorView(
     });
     walls.push({
       boxes: [box],
+      before: (him) => standsBefore(box, him, entry(CONTENT.combat, 'rules').hand.reach),
       setOpacity: (share) => {
         for (const leaf of pair) leaf.setOpacity(share);
       },

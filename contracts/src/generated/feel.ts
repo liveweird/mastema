@@ -128,6 +128,10 @@ export interface Feel {
        * How near a box of the piece the line from the camera may pass before the piece counts as hiding, in metres.
        */
       margin: number;
+      /**
+       * What is left at the least of a door while the player stands no further from its doorway than his hand reaches, so that it reads as a door: from 0 (nothing) to 1 (all).
+       */
+      door: number;
     };
     /**
      * What is not drawn for being in the way of the room that the Warrior is in. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.

@@ -23,7 +23,7 @@
   "loopCells": 6,
   "attempts": 64,
   "doors": {
-    "into": ["side", "exit"]
+    "into": ["main", "side", "exit"]
   },
   "fights": {
     "halls": [
