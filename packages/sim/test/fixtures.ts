@@ -127,7 +127,7 @@ const HARDY = {
 /** What a skill that only strikes says of everything else. */
 export const PLAIN = {
   harm: 'slash' as const,
-  needsShield: false,
+  needsHand: false,
   reckless: false,
   call: false,
   treats: false,

@@ -531,10 +531,19 @@ describe.each(Object.values(CHARACTERS))('the character $id', (character) => {
 describe.each(Object.values(CHARACTERS))('what the character $id can do', (character) => {
   const skills = character.skills.map((id) => entry(SKILLS, id));
 
-  it('has a shield for every skill that needs one', () => {
-    const needs = skills.filter(({ needsShield }) => needsShield).map(({ id }) => id);
+  // A blow that needs the hand is one of the shield. A shot needs it for the bow.
+  it('has a shield for every blow that needs the hand', () => {
+    const needs = skills
+      .filter(({ needsHand, ammunition }) => needsHand && ammunition === null)
+      .map(({ id }) => id);
 
     expect(character.shield ? [] : needs).toEqual([]);
+  });
+
+  it('needs the hand for every skill that shoots', () => {
+    const free = skills.filter(({ needsHand, ammunition }) => !needsHand && ammunition !== null);
+
+    expect(free.map(({ id }) => id)).toEqual([]);
   });
 
   it('carries arrows exactly when it shoots, and a bandage when it can dress a wound', () => {

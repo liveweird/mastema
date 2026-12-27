@@ -636,8 +636,8 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
 }
 
 function fight(view: View, mind: Mind, rng: Rng, out: Orders): void {
-  // The shield is worth more than the light now, and that burns on where it falls.
-  out.drop = view.own.torch && view.own.shield;
+  // The hand is worth more than the light now, and that burns on where it falls.
+  out.drop = view.own.torch && view.own.needsHand;
   noteRest(view, mind);
   takePart(view, mind, rng);
   if (hasToChoose(view, mind, rng)) choose(view, mind, rng);

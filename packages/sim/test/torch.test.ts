@@ -34,7 +34,7 @@ const RULES_WITH_FIRE = {
     scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }),
   },
 };
-const BASH = { ...CLEAVE, id: 'bash', needsShield: true };
+const BASH = { ...CLEAVE, id: 'bash', needsHand: true };
 const HAMMER = { ...CLEAVE, id: 'hammer', stagger: 0.6, windup: 0.2, energy: 0 };
 const PYRE = source({
   id: 'pyre',
@@ -307,7 +307,7 @@ describe('a torch that is thrown', () => {
 });
 
 describe('the hand that holds a torch', () => {
-  it('has no guard, no parry and no skill that needs the shield, until it lets go', () => {
+  it('has no guard, no parry and no skill that needs the hand, until it lets go', () => {
     const sim = scene([torch()]);
     expect(refusalOf(sim, 0, 'guard')).toBe('hands');
     expect(refusalOf(sim, 0, 'bash')).toBe('hands');

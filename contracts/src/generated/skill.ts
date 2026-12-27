@@ -69,9 +69,9 @@ export interface Skill {
    */
   harm: 'slash' | 'pierce' | 'blunt' | 'none';
   /**
-   * Whether only a character with a shield can use it.
+   * Whether it needs the hand that holds a torch, as a blow of the shield or a bow does: a torch in that hand refuses the skill.
    */
-  needsShield: boolean;
+  needsHand: boolean;
   /**
    * Whether it harms everyone in its area, friend or foe. Any other skill harms only foes.
    */
