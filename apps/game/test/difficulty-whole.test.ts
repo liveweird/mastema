@@ -98,6 +98,42 @@ describe('the runs in sum', () => {
     });
   });
 
+  const tally = { tried: 3, cameOff: 2, passedBy: 0, left: { arrow: 12 }, ranDry: false };
+  const ofAClass = [
+    run({ ofClass: tally }),
+    run({
+      seed: 7,
+      end: 'dead',
+      felledBy: 'hall 1',
+      ticks: 3600,
+      ofClass: { tried: 1, cameOff: 0, passedBy: 2, left: { arrow: 7 }, ranDry: true },
+    }),
+  ];
+
+  it('says of a class its openings, its quivers and how long all its runs took', () => {
+    expect(reportWhole(ofAClass).ofClass).toEqual({
+      tried: 4,
+      cameOff: 2,
+      passedBy: { foes: 2, seeds: [7] },
+      left: { arrow: 9.5 },
+      ranDry: 1,
+      minutes: { tenth: 1, median: 6, ninetieth: 6 },
+    });
+
+    const lines = lineOfWhole('hunter way out', reportWhole(ofAClass), 3);
+
+    expect(lines).toContain(
+      'openings: 4 tried, 2 came off (50 %); 2 foes that he could not open on',
+    );
+    expect(lines).toContain('could not open in seeds 7');
+    expect(lines).toContain('arrow 9.5; a quiver was empty at some time in 1 of 2 runs');
+  });
+
+  it('says nothing of a class of the Warrior', () => {
+    expect(reportWhole(runs)).not.toHaveProperty('ofClass');
+    expect(lineOfWhole('way out', reportWhole(runs), 3)).not.toContain('all runs');
+  });
+
   it('puts it into lines that are marked as watched', () => {
     const lines = lineOfWhole('every room', reportWhole(runs), 12.4);
 

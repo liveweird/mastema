@@ -1,31 +1,17 @@
 // The opening of the Rogue as a script (docs/milestones/m5.md, section 4). He sneaks along the paths
-// to a place behind the nearest foe, creeps up, asks for Backstab, and from then on the bot has him
-// (`handOver`). He is noticed when his own senses show him that a foe turns, moves or does something,
-// or when he is hurt: then the bot has him at once. He knows the way, that is, where each foe stands
-// and which way it faces as the fight begins. Else he reads what his character knows, one reaction
-// late, and never what a foe has noticed. He gives commands alone.
-import {
-  actionOf,
-  type Command,
-  describeCombat,
-  type Point,
-  type Sim,
-  type Waypoint,
-} from '@mastema/sim';
+// to a place behind the foe that he goes for, creeps up, asks for Backstab, and from then on the bot
+// has him (`handOver`). He is noticed when his own senses show him that a foe turns, moves or does
+// something, or when he is hurt: then the bot has him at once. He knows the way, that is, where each
+// foe stands and which way it faces as he begins. Else he reads what his character knows, one
+// reaction late, and never what a foe has noticed. He gives commands alone. In a fight he begins with
+// it, on the nearest foe; in a dungeon on each that he sees unaware (`openings.ts`).
+import { actionOf, type Command, type Point, type Sim, type Waypoint } from '@mastema/sim';
 
 import { entry, SKILLS } from '../../src/content';
 import type { Script } from './batch';
-import {
-  far,
-  GIVES_UP,
-  handToBot,
-  isNoticed,
-  type Post,
-  postsOf,
-  surroundingsOf,
-} from './scripted';
+import { far, GIVES_UP, type Opening, openingScript, type Post, surroundingsOf } from './scripted';
 
-const BLOW = 'backstab';
+export const BLOW = 'backstab';
 /** How far behind a foe he goes before he creeps up to it, in metres: the first that he can get to. */
 const BEHIND = [4, 3, 2.5, 2, 1.5];
 /** How far before its reach he asks for his blow, in metres: he creeps on while it winds up. */
@@ -52,50 +38,34 @@ function wayBehind(sim: Sim, { position, facing }: Post): Waypoint[] {
   return [];
 }
 
-export function createStalker(): Script {
-  let posts: readonly Post[] = [];
-  let mark: Post | undefined;
-  let way: Waypoint[] = [];
-  let health = 0;
+/** Sneaks towards a place. */
+const towards = (from: Point, to: Point): Command => ({
+  kind: 'move',
+  character: 0,
+  x: to.x - from.x,
+  z: to.z - from.z,
+  pace: 'sneak',
+});
+
+export function stalk(sim: Sim, posts: readonly Post[], noticed: (sim: Sim) => boolean): Opening {
+  const [mark] = posts;
+  const way = mark ? wayBehind(sim, mark) : [];
+  const barred = way.length === 0;
+  const began = sim.tick;
   let asked = false;
-  let handed = false;
   /** Whether his blow has been struck, or is not going to be. */
   let over = false;
   let cameOff = false;
 
-  const begin = (sim: Sim): void => {
-    posts = postsOf(sim);
-    [mark] = posts;
-    if (mark) way = wayBehind(sim, mark);
-    health = describeCombat(sim, 0).health;
-  };
-
-  const leave = (sim: Sim): readonly Command[] => {
-    handed = true;
-    return handToBot(sim);
-  };
-
-  /** Sneaks towards a place. */
-  const towards = (from: Point, to: Point): Command => ({
-    kind: 'move',
-    character: 0,
-    x: to.x - from.x,
-    z: to.z - from.z,
-    pace: 'sneak',
-  });
-
   return {
-    player: (sim) => {
-      if (handed) return [];
-      if (sim.tick === 0) begin(sim);
-      const he = sim.characters[0];
-      if (!he || !mark) return leave(sim);
-      const { kind, phase } = actionOf(sim, 0);
+    barred,
+    give: (now) => {
+      const he = now.characters[0];
+      if (!he || !mark) return null;
+      const { kind, phase } = actionOf(now, 0);
       const struck = kind !== 'attack' || phase === 'recovery';
       // Noticed, or his blow is done with.
-      if (isNoticed(sim, posts, health) || (asked && struck) || sim.tick >= GIVES_UP) {
-        return leave(sim);
-      }
+      if (noticed(now) || (asked && struck) || now.tick - began >= GIVES_UP) return null;
       while (way[0] && far(he.position, way[0]) <= THERE) way.shift();
       const to = way[0] ?? mark.position;
       const given: Command[] = [towards(he.position, to)];
@@ -110,17 +80,19 @@ export function createStalker(): Script {
       }
       return given;
     },
-    seen: (sim) => {
+    seen: (now) => {
       if (!asked || over) return;
-      for (const event of sim.events) {
+      for (const event of now.events) {
         if (event.kind !== 'hit' || event.by !== 0 || event.skill !== BLOW) continue;
         cameOff = event.ambush;
         over = true;
       }
       // One blow alone is his: what the bot strikes after it is not.
-      const { kind, phase } = actionOf(sim, 0);
+      const { kind, phase } = actionOf(now, 0);
       if (kind !== 'attack' || phase === 'recovery') over = true;
     },
     cameOff: () => cameOff,
   };
 }
+
+export const createStalker = (): Script => openingScript(stalk);

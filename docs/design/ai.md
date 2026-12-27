@@ -272,6 +272,26 @@ A fight that lasts 5 minutes is given up and printed with its seed. No band, no 
 
 What it does not say: how long a person takes, for the script knows the way and never looks about. Nor how a person fares: the bot does not sneak, gives no first blow that it could choose, does not fall back to a door, and fights the same after it has lost as before.
 
+**The Rogue and the Hunter go by the way out too,** on the same 400 seeds, each in two ways. Everything above holds for them, the bot being that of the class. What a class does besides is in `difficulty/habits.ts`.
+
+| Lines | How he goes |
+|---|---|
+| `rogue way out`, `hunter way out` | From the dark, as the class is meant to be played. |
+| `rogue way out with torch`, `hunter way out with torch` | As the Warrior, with his torch in hand and straight on, to see whether sneaking pays. |
+
+The Hunter picks up his arrows and bolts in both, after a fight: those that he has seen lie or has loosed himself, within 12 m of where he fought or shot, while his quiver has room. A round takes 45 s at most, and what he does not get in it he leaves.
+
+From the dark:
+
+- **No torch.** He lets it fall on the first tick and never takes it up. The dungeon's fires light the rooms.
+- **He sneaks where a foe may be** (`difficulty/sneaking.ts`). A room is cleared once he has been through it, the one that he began in from the start, and knows of no foe in it that he has not seen lie dead. In every other room he sneaks, and from 3 m before the door of one. Else he walks. Whoever sneaks works a door quietly.
+- **He opens on each that he sees unaware** (`difficulty/openings.ts`). While nobody hunts him, he is free and his opening skill is ready, he takes the nearest foe that he sees, or hears in a clear line and then turns to for up to 1 s. On it he makes the opening of his script, the stalker's Backstab or the sniper's Aimed Shot, taking the places where the foes stand as he begins. A foe who turns, moves or does something has noticed him, and the bot has him for 2 s, and on for as long as somebody hunts him.
+- **He is never held up.** Where there is no way behind a foe (the Rogue), where he gets no further for 3 s or has not struck after 60 s, or where he does not come to see it, he lets it be and goes on by the way out, as he does with one who noticed him. Once he has fought, he may try it again. The lines count those that he could not open on and name their seeds.
+
+Their lines say besides how long all runs took, how many openings were tried and came off, what is left of each quiver at the end and in how many runs one was empty.
+
+What these do not say: a person waits, watches a guard's back turn, comes round another side, puts out a fire or goes back to a door. The script does none of that. It tries from where it first sees a foe and else walks on.
+
 A change of the brain changes the bot as well as the goblin, so measure after each. The bot is one kind of player. For the others, such as one who only repeats one skill, play or script them.
 
 The goblin and the costs of the skills were tuned together, with three aims in this order: one who only Cleaves loses most fights and no other single trick wins more than the bot, each of the goblin's verbs shows in a third of the fights or more, and few fights are very short or very long. What came of it:
