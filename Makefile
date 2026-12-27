@@ -23,6 +23,14 @@ check: ## Run every check, in parallel but for the timing, in the container
 check-no-browser: ## Run every check but the browser tests and the thousand dungeons
 	$(RUN) npm run check-no-browser
 
+.PHONY: check-parts
+check-parts: ## Run the checks of check-no-browser but the tests of the whole game
+	$(RUN) npm run check-parts
+
+.PHONY: check-whole
+check-whole: ## Run the tests of the whole game, those in tests/
+	$(RUN) npm run check:whole
+
 .PHONY: check-dungeons
 check-dungeons: ## Look for the ways through a thousand dungeons
 	$(RUN) npm run check:dungeons
