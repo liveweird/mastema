@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   # Together these are `make check`. The browser tests draw without a GPU and take the longest, so
-  # they are shared out over six machines. The thousand dungeons keep every core of one busy.
+  # they are shared out over six machines. The thousand dungeons keep every core of one busy, and
+  # the tests of the whole game another, for with the other tests they came near the limit of time.
   check:
     name: ${{ matrix.name }}
     strategy:
@@ -18,7 +19,9 @@ jobs:
       matrix:
         include:
           - name: checks
-            run: make check-no-browser
+            run: make check-parts
+          - name: whole
+            run: make check-whole
           - name: dungeons
             run: make check-dungeons
           - name: browser-1
