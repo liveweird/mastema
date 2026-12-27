@@ -137,41 +137,26 @@ The step was timed on 2026-12-26 in Node in the `dev` container, at a load of ab
 |---|---|---|
 | `off=merged` | A saving: without it every box casts by itself. The picture is the same, byte for byte | The draw calls below. The shadow pass draws two to three and a half times the triangles, 110,000 at the rim. **The time was not measured** |
 
-Draw calls of a whole frame at the named shots, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`, with the guards at their posts. The counts do not turn on the size of the picture.
-
-| Shot | All, each box by itself | All, merged | Of which shadows, each box | Of which shadows, merged |
-|---|---|---|---|---|
-| `dungeon-start` | 1,157 | 658 | 583 | 84 |
-| `dungeon-stair` | 1,626 | 866 | 889 | 129 |
-| `dungeon-under-gallery` | 1,565 | 698 | 999 | 132 |
-| `dungeon-rim` | 2,633 | 1,613 | 1,232 | 212 |
-| `dungeon-pit` | 2,133 | 1,112 | 1,177 | 156 |
-| `dungeon-chapel` | 1,736 | 952 | 968 | 184 |
-| `dungeon-door` | 1,449 | 780 | 784 | 115 |
-| `dungeon-nave` | 1,799 | 1,025 | 957 | 183 |
-| `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,024 | 218 |
-| `?room=bay`, tick 120 | 364 | 268 | 144 | 48 |
-
 **Nothing of what is cut** ([slice 21](../milestones/m4-near.md)): what is cut to nothing and casts no shadow is not drawn at all.
 
 | Switch | What | Cost |
 |---|---|---|
 | `off=skipped` | A saving: without it what is cut is drawn with none of its pixels. The picture is the same, byte for byte | The draw calls below, in the depth pass and the scene alike. No shadow draw changes. **The time was not measured** |
 
-Draw calls of a whole frame, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`, with the guards at their posts and the shadows merged, so that some are higher than in the table above.
+Draw calls of a whole frame at the named shots with both savings, counted on 2026-12-27 on SwiftShader at 640x360, `off=soft`, with the guards at their posts and the doors of the halls shut. The counts do not turn on the size of the picture.
 
-| Shot | All, `off=skipped` | All |
-|---|---|---|
-| `dungeon-start` | 658 | 434 |
-| `dungeon-stair` | 866 | 840 |
-| `dungeon-under-gallery` | 698 | 516 |
-| `dungeon-rim` | 1,613 | 1,613 |
-| `dungeon-pit` | 1,112 | 1,090 |
-| `dungeon-chapel` | 952 | 952 |
-| `dungeon-door` | 780 | 780 |
-| `dungeon-nave` | 1,025 | 1,025 |
-| `?room=catacomb`, tick 120 | 1,039 | 1,039 |
-| `?room=bay`, tick 120 | 268 | 268 |
+| Shot | Neither, `off=merged,skipped` | Merged, `off=skipped` | Both | Of which shadows, by `merged` | Of which the camera's two passes, by `skipped` |
+|---|---|---|---|---|---|
+| `dungeon-start` | 1,174 | 675 | 451 | 600 to 101 | 553 to 329 |
+| `dungeon-stair` | 1,676 | 916 | 890 | 915 to 155 | 739 to 713 |
+| `dungeon-under-gallery` | 1,590 | 723 | 541 | 1,024 to 157 | 543 to 361 |
+| `dungeon-rim` | 2,698 | 1,678 | 1,678 | 1,257 to 237 | 1,417 to 1,417 |
+| `dungeon-pit` | 2,185 | 1,164 | 1,130 | 1,201 to 180 | 960 to 926 |
+| `dungeon-chapel` | 1,787 | 1,003 | 1,003 | 987 to 203 | 777 to 777 |
+| `dungeon-door` | 1,474 | 805 | 805 | 801 to 132 | 651 to 651 |
+| `dungeon-nave` | 1,833 | 1,059 | 1,059 | 973 to 199 | 837 to 837 |
+| `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,039 | 1,024 to 218 | 795 to 795 |
+| `?room=bay`, tick 120 | 364 | 268 | 268 | 144 to 48 | 200 to 200 |
 
 **A torch that leaves the hand** adds nothing that is drawn anew: its flame and embers are those it had, and it keeps its place among the 8. Two things happen on the tick it leaves a hand or comes into one, and not on others: the engine sorts its casters into that light's shadow again, and the copies of its carrier's parts change their layer. While it is out of the hand its shadow draws one figure more, the one who carried it. **Not measured.** The line of `F` in the HUD asks `handOf` on every frame while the game runs, which casts one ray for each arrow and light within reach.
 
@@ -198,7 +183,7 @@ The Warrior only walks, so they kill him before the 13 s are over: with seed 1 a
 
 Fires that keep their shadows (21e) are built only if `off=shadows` saves more than 1 ms a frame there, with the limit off.
 
-While the game runs, the line top left says the mean frame and the longest of the last second, what the page itself does for a frame (from the engine's `frameupdate` to its `frameend`), the longest tick, and the draw calls of the frame before, as the engine counts them (`app.stats.drawCalls.total`).
+While the game runs, the line top left says the mean frame and the longest of the last second, what the page itself does for a frame (from the engine's `frameupdate` to its `frameend`) in the mean and at the longest, the longest tick, and the draw calls of the frame before, as the engine counts them (`app.stats.drawCalls.total`).
 
 ## The tone curve
 

@@ -72,7 +72,7 @@ The bars and the end screen hide while the game is paused; add `hud=1` to the ad
 
 The end screen counts your wins and deaths since the page opened.
 
-Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, a line in the top left corner says how well it runs, as in `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 0.3 the longest tick | 1,091 draws`. Open http://localhost:5180/?dungeon=1 and watch the longest frame of the last second: up to about 17 ms is smooth, and a number such as 33 is a stumble that you can see. If it stumbles while the work is nearly as long, the game is the brake; if the work stays low, it is the graphics card or another program.
+Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, a line in the top left corner says how well it runs, as in `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 1,091 draws`. Open http://localhost:5180/?dungeon=1 and watch the longest frame of the last second: up to about 17 ms is smooth, and a number such as 33 is a stumble that you can see. If the longest work is nearly as long as the longest frame, the game is the brake. If the longest work stays low, it is the graphics card or another program.
 
 ## Tuning
 

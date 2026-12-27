@@ -13,7 +13,7 @@ const HELD = 4;
  * Returns a function to call once a frame, with the seconds since the frame before it, the tick, the
  * milliseconds that the page worked on it, those of its longest tick and its draw calls. Four times
  * a second it writes into the element the mean frame and work since the last write, and the longest
- * frame and tick of the last second.
+ * frame, work and tick of the last second.
  */
 export function createReadout(element: {
   textContent: string | null;
@@ -23,6 +23,7 @@ export function createReadout(element: {
   let worked = 0;
   // The longest of each write of the last second, that of the next one at `at`.
   const slowest = new Float64Array(HELD);
+  const hardest = new Float64Array(HELD);
   const ticks = new Float64Array(HELD);
   let at = 0;
   const longest = (of: Float64Array): string => Math.max(...of).toFixed(1);
@@ -32,13 +33,14 @@ export function createReadout(element: {
     frames += 1;
     worked += work;
     slowest[at] = Math.max(slowest[at] ?? 0, frame * 1000);
+    hardest[at] = Math.max(hardest[at] ?? 0, work);
     ticks[at] = Math.max(ticks[at] ?? 0, longestTick);
     // A hair less, or a sum of frames could fall just short.
     if (seconds < EVERY - 1e-9) return;
     element.textContent = [
       `tick ${String(tick)}`,
       `${((seconds / frames) * 1000).toFixed(1)} ms a frame, ${longest(slowest)} the longest`,
-      `${(worked / frames).toFixed(1)} ms of work, ${longest(ticks)} the longest tick`,
+      `${(worked / frames).toFixed(1)} ms of work, ${longest(hardest)} the longest, ${longest(ticks)} the longest tick`,
       `${draws.toLocaleString('en-US')} draws`,
     ].join(' | ');
     seconds = 0;
@@ -46,6 +48,7 @@ export function createReadout(element: {
     worked = 0;
     at = (at + 1) % HELD;
     slowest[at] = 0;
+    hardest[at] = 0;
     ticks[at] = 0;
   };
 }

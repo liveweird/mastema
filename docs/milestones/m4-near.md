@@ -243,7 +243,7 @@ Twelve pictures of one tick from as many loads were compared. Nine were the same
 **5. A number that the owner can read.**
 
 - *Today:* the readout shows the screen's interval and hides a hitch. `bench=1` stays in the entrance room.
-- *After 21d, while he plays:* `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 0.3 the longest tick | 1,091 draws`.
+- *After 21d, while he plays:* `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 1,091 draws`.
   - "A frame" is the screen's interval: 8.3 at 120 Hz, 16.7 at 60 Hz.
   - "The longest" is over the last second. Over 16.7 is a frame that he saw stumble.
   - "Work" is what the page itself does for a frame. Near the interval, the page is the brake. Low, with long frames, it is the graphics card or another program.

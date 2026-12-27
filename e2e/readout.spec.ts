@@ -11,7 +11,7 @@ const QUICK = 'width=640&height=360&atlas=2048&off=soft';
 
 /** The whole line. Its one group is the draw calls. */
 const LINE =
-  /^tick \d+ \| [\d.]+ ms a frame, [\d.]+ the longest \| [\d.]+ ms of work, [\d.]+ the longest tick \| ([\d,]+) draws$/;
+  /^tick \d+ \| [\d.]+ ms a frame, [\d.]+ the longest \| [\d.]+ ms of work, [\d.]+ the longest, [\d.]+ the longest tick \| ([\d,]+) draws$/;
 
 /**
  * The draw calls of one frame of a running game, counted from WebGPU. The engine asks for its next

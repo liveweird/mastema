@@ -18,8 +18,9 @@ function element() {
   };
 }
 
-/** The part of the line that tells of the frames, and that of the ticks. */
+/** The parts of the line that tell of the longest frame, the longest work and the longest tick. */
 const longest = (text: string): string | undefined => /([\d.]+) the longest \|/.exec(text)?.[1];
+const longestWork = (text: string): string | undefined => /([\d.]+) the longest,/.exec(text)?.[1];
 const longestTick = (text: string): string | undefined =>
   /([\d.]+) the longest tick/.exec(text)?.[1];
 
@@ -33,11 +34,11 @@ describe('the readout', () => {
 
     readout(0.02, 13, 2.4, 0.3, 1091);
     expect(line.written).toEqual([
-      'tick 13 | 20.0 ms a frame, 20.0 the longest | 2.4 ms of work, 0.3 the longest tick | 1,091 draws',
+      'tick 13 | 20.0 ms a frame, 20.0 the longest | 2.4 ms of work, 2.4 the longest, 0.3 the longest tick | 1,091 draws',
     ]);
   });
 
-  it('gives the mean of a frame and of its work, and the longest frame and tick', () => {
+  it('gives the mean of a frame and of its work, and the longest of each and of a tick', () => {
     const line = element();
     const readout = createReadout(line);
 
@@ -46,26 +47,31 @@ describe('the readout', () => {
     readout(0.1, 3, 4, 0.2, 434);
 
     expect(line.textContent).toBe(
-      'tick 3 | 100.0 ms a frame, 150.0 the longest | 3.0 ms of work, 0.7 the longest tick | 434 draws',
+      'tick 3 | 100.0 ms a frame, 150.0 the longest | 3.0 ms of work, 4.0 the longest, 0.7 the longest tick | 434 draws',
     );
   });
 
-  it('holds a slow frame and a slow tick in the longest for a second, and no longer', () => {
+  it('holds a slow frame, its work and a slow tick in the longest for a second, and no longer', () => {
     const line = element();
     const readout = createReadout(line);
     /** A quarter of a second of frames, of which one is as given. */
-    const quarter = (seconds: number, tick: number): void => {
-      readout(seconds, 1, 1, tick, 1);
+    const quarter = (seconds: number, work: number, tick: number): void => {
+      readout(seconds, 1, work, tick, 1);
       for (let spent = seconds; spent < 0.25 - 1e-9; spent += 0.01) readout(0.01, 1, 1, 0.1, 1);
     };
 
-    quarter(0.1, 9);
-    for (let i = 0; i < 3; i++) quarter(0.01, 0.1);
+    quarter(0.1, 30, 9);
+    for (let i = 0; i < 3; i++) quarter(0.01, 1, 0.1);
     expect(line.written.map(longest)).toEqual(['100.0', '100.0', '100.0', '100.0']);
+    expect(line.written.map(longestWork)).toEqual(['30.0', '30.0', '30.0', '30.0']);
     expect(line.written.map(longestTick)).toEqual(['9.0', '9.0', '9.0', '9.0']);
 
-    quarter(0.01, 0.1);
-    expect([longest(line.textContent), longestTick(line.textContent)]).toEqual(['10.0', '0.1']);
+    quarter(0.01, 1, 0.1);
+    expect([longest, longestWork, longestTick].map((part) => part(line.textContent))).toEqual([
+      '10.0',
+      '1.0',
+      '0.1',
+    ]);
   });
 });
 
@@ -114,7 +120,7 @@ describe('the readout in the running game', () => {
     frame(3, 2, 1091);
 
     expect(line.textContent).toBe(
-      'tick 3 | 300.0 ms a frame, 300.0 the longest | 6.5 ms of work, 3.0 the longest tick | 1,091 draws',
+      'tick 3 | 300.0 ms a frame, 300.0 the longest | 6.5 ms of work, 6.5 the longest, 3.0 the longest tick | 1,091 draws',
     );
   });
 
@@ -134,7 +140,7 @@ describe('the readout in the running game', () => {
       clock.now -= 1;
     }
 
-    expect(line.textContent).toContain('1.0 ms of work, 1.0 the longest tick');
+    expect(line.textContent).toContain('1.0 ms of work, 1.0 the longest, 1.0 the longest tick');
     expect(line.textContent).toContain('300.0 the longest |');
   });
 });
