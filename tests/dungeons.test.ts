@@ -16,7 +16,6 @@ import {
   CONTENT,
   DUNGEONS,
   entry,
-  LIGHT_SOURCES,
   PERSONALITIES,
   PIECES,
   SENSES_RULES,
@@ -24,6 +23,7 @@ import {
 } from '../apps/game/src/content';
 import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { crowded, litOf, MOST_CASTERS, sights } from '../apps/game/test/light-rules';
 import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
@@ -273,17 +273,30 @@ describe('the dungeons of the catacombs', () => {
     expect(found).toEqual([]);
   });
 
-  // The torch of the player is the eighth that casts (render/shadow-budget.ts). Slice 20 of
-  // docs/milestones/m4.md counts what is within sight instead.
-  it('have 7 lit lights that cast at the most', () => {
-    const casters = dungeons.map(
-      ({ room }) =>
-        room.lights.filter(({ lit, source }) => lit && entry(LIGHT_SOURCES, source).castsShadows)
-          .length,
+  // The torch of the player is the eighth that casts (render/shadow-budget.ts). What he lights
+  // himself can pass the 7: that is only printed.
+  it('have 7 lit casters within sight of any place at the most', () => {
+    const most = dungeons.map(({ room, plan }) => {
+      const seen = sights(
+        room,
+        plan.marks.map(({ position }) => position),
+      );
+      return {
+        seed: plan.seed,
+        crowded: crowded(room, seen),
+        lit: Math.max(...seen.map((place) => litOf(room, place).length)),
+        all: Math.max(...seen.map(({ casters }) => casters.length)),
+      };
+    });
+    const over = most.filter(({ all }) => all > MOST_CASTERS).length;
+    process.stdout.write(
+      `most lit casters within sight of a place: ${tally(most.map(({ lit }) => lit))}\n` +
+        `most casters, lit or not: ${tally(most.map(({ all }) => all))}` +
+        ` (${String(over)} seeds over ${String(MOST_CASTERS)})\n`,
     );
 
-    expect(Math.max(...casters)).toBeLessThanOrEqual(7);
-    expect(Math.min(...casters)).toBeGreaterThanOrEqual(1);
+    expect(most.filter((dungeon) => dungeon.crowded.length > 0)).toEqual([]);
+    expect(Math.min(...most.map(({ lit }) => lit))).toBeGreaterThanOrEqual(1);
   });
 
   // A door goes by the doorway of its join, in the full wall 0.1 m beside the border.

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { CAMERAS, entry, ROOMS } from '../src/content';
-import { cameraAround, cameraPlace, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
+import {
+  cameraAround,
+  cameraPlace,
+  floorShown,
+  SCREEN_RIGHT,
+  SCREEN_UP,
+} from '../src/render/camera';
 
 describe('the camera', () => {
   // Decision 18 of M2: the same side as before, 23 m away and 42 degrees above the floor.
@@ -51,5 +57,27 @@ describe('the camera', () => {
     expect(SCREEN_RIGHT).toEqual({ x: -SCREEN_UP.z, z: SCREEN_UP.x });
     expect(SCREEN_RIGHT.x).toBeGreaterThan(0);
     expect(SCREEN_RIGHT.z).toBeLessThan(0);
+  });
+
+  it('shows a floor up to four corners, further up the screen than down', () => {
+    const corners = floorShown(16 / 9, 0).map(({ x, z }) => ({
+      right: (x * SCREEN_RIGHT.x + z * SCREEN_RIGHT.z).toFixed(1),
+      up: (x * SCREEN_UP.x + z * SCREEN_UP.z).toFixed(1),
+    }));
+
+    expect(corners).toEqual([
+      { right: '-8.9', up: '-7.5' },
+      { right: '8.9', up: '-7.5' },
+      { right: '17.2', up: '14.4' },
+      { right: '-17.2', up: '14.4' },
+    ]);
+  });
+
+  it('shows a floor below further up the screen, and more of it', () => {
+    const up = floorShown(16 / 9, -3).map(({ x, z }) =>
+      (x * SCREEN_UP.x + z * SCREEN_UP.z).toFixed(1),
+    );
+
+    expect(up).toEqual(['-5.6', '-5.6', '20.5', '20.5']);
   });
 });

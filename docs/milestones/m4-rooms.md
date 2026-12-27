@@ -195,7 +195,7 @@ Three rules. A thing is drawn at the lowest share that any gives it. It goes the
 - A template holds at most one lit light and at most two unlit ones. All cast shadows.
 - A hall and the exit room have a lit brazier. The entrance has an unlit brazier. Side rooms have one or two unlit wall torches at 1.9 m.
 - A brazier has a box under its fire, or bodies walk through it.
-- A dungeon then has at most 7 lit casters besides the torch: `tests/dungeons.test.ts` counts them over 1,000 seeds. Slice 20 replaces the count with "within sight".
+- A dungeon then has at most 7 lit casters besides the torch: `tests/dungeons.test.ts` counts them over 1,000 seeds. Slice 20h replaced the count with "within sight" ([look](../design/look.md#shadows)).
 - Unlit lights that the player lights can pass 8 near him. That is as in `?room=catacomb`, and slice 20's to measure.
 
 ## 4. The rooms
