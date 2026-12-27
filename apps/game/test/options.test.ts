@@ -70,7 +70,7 @@ describe('readOptions', () => {
     expect(readOptions('?class=warrior').playerClass).toBe('warrior');
   });
 
-  it.each(['', 'rogue', 'Warrior', 'constructor', '__proto__'])(
+  it.each(['', 'wizard', 'Warrior', 'constructor', '__proto__'])(
     'plays the Warrior for a class of "%s"',
     (name) => {
       expect(readOptions(`?class=${name}`).playerClass).toBe('warrior');

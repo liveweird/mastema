@@ -1,0 +1,22 @@
+{
+  "id": "rogue",
+  "side": "adventurers",
+  "radius": 0.4,
+  "height": 1.8,
+  "eyeHeight": 1.6,
+  "health": 75,
+  "energy": 110,
+  "speed": { "sneak": 2.2, "walk": 3.5, "run": 5.8 },
+  "turnSpeed": 720,
+  "sight": { "cone": 120, "lit": 14, "dark": 9, "around": 2, "flame": 24, "readsLate": 0.1 },
+  "hearing": 1.2,
+  "tread": 0.5,
+  "guard": { "arc": 90, "costFactor": 1.6 },
+  "dodge": { "energy": 20, "distance": 4, "duration": 0.3, "invulnerable": 0.25, "recovery": 0.15 },
+  "carry": { "forward": 0.25, "left": 0.25, "height": 1.5 },
+  "skills": ["stab", "backstab", "poisoned-blade", "throw-sand", "bandage"],
+  "shield": false,
+  "poise": { "factor": 1, "least": 0 },
+  "resists": { "slash": 1, "pierce": 1, "blunt": 1 },
+  "supplies": { "arrows": 0, "bandages": 2 }
+}

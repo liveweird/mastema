@@ -74,8 +74,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
 | **Command** | What a character is told to do: move, aim, guard, use a skill or dodge. The player, a brain and the bot act only through these. |
 | **Aim** | The point on the floor that a character turns to. |
-| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. That of a skill names its place among the player's skills, not the skill. |
+| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. That of a skill names a place among the player's skills, not the skill. A class with fewer than six still has its last, the bandage, on `B`. |
 | **Class** | What the player is, such as the Warrior: the character and the bot that he has in place of those of the content. `class=` in the address picks it (`apps/game/src/classes.ts`). |
+| **Rogue** | The class that is quick, quiet and frail: it strikes hardest one who has not noticed it (`content/characters/rogue.json`). |
 | **Glow** | Light that a shape gives off in the picture only. It lights nothing and does not change the light level. |
 | **Debug panel** | The numbers of `content/`, changed while the game runs. |
 | **Overlay** | What the senses and the brains know, drawn over the picture while the panel is open. |
@@ -124,6 +125,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Part** | What a brain does in a fight that it shares: engage, flank or hold back. In the code a role. See [ai](design/ai.md#parts-and-turns). |
 | **Effect** | Something that lies on a character for a time, such as a bleeding or a head wound, as content. |
 | **Wound** | An effect of an injured leg, arm or head. It stays until it is treated. |
+| **Venom** | The harm over time of the Rogue's Poisoned Blade. It is no goblin's poison and no wound. |
+| **Blinded** | Said of one who sees nothing for a time, as after Throw Sand. He still hears. |
 | **Treat** | To take effects off a character, as a bandage does. |
 | **Harm over time** | The health that an effect takes at intervals. No resistance scales it. |
 | **Stack** | How many of one effect lie on a character at once. Only its harm counts them. |

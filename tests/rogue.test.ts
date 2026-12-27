@@ -1,0 +1,236 @@
+// The Rogue with the numbers of content/ (docs/milestones/m5.md, 2.1): he kills one who has not
+// noticed him and nobody hears it, sand breaks a blow and breaks contact, and his bot knows which
+// of his skills is which. It is here, and not under packages/sim, because a package may not read
+// content/.
+import type { Room, Spawn } from '@mastema/contracts';
+import {
+  actionOf,
+  type Command,
+  describeCombat,
+  describeSenses,
+  effectsOf,
+  type Sim,
+  type SimEvent,
+  step,
+} from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import { describe, expect, it } from 'vitest';
+
+import {
+  CHARACTERS,
+  CONTENT,
+  entry,
+  PERSONALITIES,
+  PIECES,
+  SKILLS,
+} from '../apps/game/src/content';
+import { createFight, type FightContent } from '../apps/game/src/duel';
+import { boxesOf } from '../apps/game/src/world/pieces';
+import { moveFor } from '../packages/sim/src/brain/options';
+import type { RunningSim } from '../packages/sim/src/sim';
+
+const ROGUE = 0;
+const GOBLIN = 1;
+const OTHER = 2;
+
+/** One at a place on the floor, turned so many degrees from +x. */
+function at(character: string, x: number, z: number, facing: number): Spawn {
+  const personality = character === 'rogue' ? 'average-rogue' : character;
+  // Nobody commands him but the test.
+  return { character, control: 'player', personality, position: { x, y: 0, z }, facing };
+}
+
+/** An open floor in the dark. */
+function room(spawns: Spawn[]): Room {
+  return {
+    id: 'floor',
+    atmosphere: 'plain',
+    boxes: [{ stone: 'floor', centre: { x: 0, y: -0.15, z: 0 }, size: { x: 30, y: 0.3, z: 30 } }],
+    pieces: [],
+    lights: [],
+    spawns,
+    areas: [],
+    doorways: [],
+    exits: [],
+    treasures: [],
+  };
+}
+
+function fight(spawns: Spawn[], content: FightContent = CONTENT): Sim {
+  const made = room(spawns);
+  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)), content);
+}
+
+/** Runs so many ticks, with these commands on the first, and gives all that happened. */
+function run(sim: Sim, ticks: number, commands: readonly Command[] = []): SimEvent[] {
+  const events: SimEvent[] = [];
+  for (let i = 0; i < ticks; i++) {
+    step(sim, i === 0 ? commands : []);
+    events.push(...sim.events);
+  }
+  return events;
+}
+
+/** One asks for a skill, aimed at another. */
+function use(sim: Sim, by: number, skill: string, on: number): Command[] {
+  const target = sim.characters[on]?.position;
+  if (!target) throw new Error('There is nobody to aim at');
+  return [
+    { kind: 'aim', character: by, x: target.x, z: target.z },
+    { kind: 'use', character: by, skill },
+  ];
+}
+
+const knows = (sim: Sim, observer: number, other: number) =>
+  describeSenses(sim, observer).others[other];
+
+const hitsOn = (events: readonly SimEvent[], character: number) =>
+  events.flatMap((event) => (event.kind === 'hit' && event.character === character ? [event] : []));
+
+describe('a Backstab on a goblin that has not noticed him', () => {
+  // He stands behind it, and the second goblin stands 6 m off and looks away.
+  const spawns = [
+    at('rogue', 0, 0, 0),
+    at('goblin-skirmisher', 1.2, 0, 0),
+    at('goblin-skirmisher', 1.2, 6, 90),
+  ];
+
+  function backstab(content: FightContent) {
+    const sim = fight(spawns, content);
+    // Nobody notices anybody before the first tick.
+    run(sim, 1);
+    const events = run(sim, 90, use(sim, ROGUE, 'backstab', GOBLIN));
+    return { sim, events };
+  }
+
+  it('kills it, and the other stays unaware', () => {
+    const { sim, events } = backstab(CONTENT);
+
+    // 24 by the ambush of 2.5, and half as much again from behind.
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: true, rear: true, damage: 60 }]);
+    expect(describeCombat(sim, GOBLIN).health).toBe(0);
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'died', character: GOBLIN }));
+    expect(knows(sim, OTHER, ROGUE)).toMatchObject({ stage: 'unaware', heard: false });
+  });
+
+  it('wakes the other when it is as loud as other blows', () => {
+    const loud = { ...entry(SKILLS, 'backstab'), quiet: false };
+    const { sim, events } = backstab({ ...CONTENT, skills: { ...SKILLS, backstab: loud } });
+
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'died', character: GOBLIN }));
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: 'noticed', character: OTHER, other: ROGUE }),
+    );
+    expect(knows(sim, OTHER, ROGUE)?.stage).not.toBe('unaware');
+  });
+});
+
+describe('Throw Sand', () => {
+  /** Face to face, 2 m apart: within the goblin's Stab. */
+  const facing = () => fight([at('rogue', 0, 0, 0), at('goblin-skirmisher', 2, 0, 180)]);
+  const health = entry(CHARACTERS, 'rogue').health;
+
+  it('breaks the blow of a goblin that is committed to it', () => {
+    const sim = facing();
+    run(sim, 1);
+    // Committed 14 ticks after it starts, and it would hit after 24.
+    run(sim, 6, use(sim, GOBLIN, 'goblin-stab', ROGUE));
+    const events = run(sim, 60, use(sim, ROGUE, 'throw-sand', GOBLIN));
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: 'staggered', character: GOBLIN, by: ROGUE }),
+    );
+    expect(hitsOn(events, ROGUE)).toEqual([]);
+    expect(describeCombat(sim, ROGUE).health).toBe(health);
+    expect(effectsOf(sim, GOBLIN).map(({ effect }) => effect)).toEqual(['blinded']);
+  });
+
+  it('without the sand that blow lands', () => {
+    const sim = facing();
+    run(sim, 1);
+
+    const events = run(sim, 66, use(sim, GOBLIN, 'goblin-stab', ROGUE));
+
+    expect(hitsOn(events, ROGUE)).toHaveLength(1);
+  });
+
+  it('is stopped by a guard', () => {
+    const sim = facing();
+    run(sim, 1);
+    run(sim, 30, [{ kind: 'guard', character: GOBLIN, up: true }]);
+
+    const events = run(sim, 30, use(sim, ROGUE, 'throw-sand', GOBLIN));
+
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'blocked', character: GOBLIN }));
+    expect(effectsOf(sim, GOBLIN)).toEqual([]);
+  });
+
+  it('breaks contact: after 1.5 s it searches, and the next Backstab counts the ambush', () => {
+    const sim = facing();
+    run(sim, 45);
+    expect(knows(sim, GOBLIN, ROGUE)?.stage).toBe('alerted');
+    run(sim, 20, use(sim, ROGUE, 'throw-sand', GOBLIN));
+
+    // He stands still, so that it neither sees nor hears him.
+    run(sim, 90);
+    expect(knows(sim, GOBLIN, ROGUE)).toMatchObject({
+      stage: 'searching',
+      seen: false,
+      heard: false,
+    });
+
+    // He sneaks to 1.5 m, where its ears do not reach him: 1 m by his tread, times its 1.3.
+    run(sim, 14, [{ kind: 'move', character: ROGUE, x: 1, z: 0, pace: 'sneak' }]);
+    run(sim, 1, [{ kind: 'move', character: ROGUE, x: 0, z: 0, pace: 'sneak' }]);
+    expect(knows(sim, GOBLIN, ROGUE)?.stage).toBe('searching');
+    const events = run(sim, 40, use(sim, ROGUE, 'backstab', GOBLIN));
+
+    // From the front: 24 by the ambush of 2.5.
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ ambush: true, rear: false, damage: 60 }]);
+  });
+});
+
+describe('Poisoned Blade', () => {
+  it('cuts for 6 and its venom takes 3 a second for 8 s', () => {
+    const sim = fight([at('rogue', 0, 0, 0), at('goblin-skirmisher', 1.2, 0, 180)]);
+    run(sim, 1);
+
+    const events = run(sim, 700, use(sim, ROGUE, 'poisoned-blade', GOBLIN));
+
+    expect(hitsOn(events, GOBLIN)).toMatchObject([{ damage: 6 }]);
+    const harm = events.flatMap((event) => (event.kind === 'hurt' ? [event.damage] : []));
+    expect(harm).toEqual(Array.from({ length: 8 }, () => 3));
+    expect(describeCombat(sim, GOBLIN).health).toBe(
+      entry(CHARACTERS, 'goblin-skirmisher').health - 30,
+    );
+    expect(effectsOf(sim, GOBLIN)).toEqual([]);
+    expect(actionOf(sim, ROGUE).kind).toBe('free');
+  });
+});
+
+describe('the bot of the Rogue', () => {
+  const bot = entry(PERSONALITIES, 'average-rogue');
+  const warrior = entry(PERSONALITIES, 'average-player');
+
+  // docs/milestones/m5.md, section 4: only its habits differ.
+  it('has the numbers of an average person as the Warrior’s bot has them', () => {
+    const human = ['reaction', 'lapses', 'timingError', 'randomness', 'parryShare'] as const;
+    if (bot.brain !== 'utility' || warrior.brain !== 'utility') throw new Error('Both score');
+
+    expect(human.map((number) => bot[number])).toEqual(human.map((number) => warrior[number]));
+  });
+
+  it('takes Stab for its quick blow, Backstab for its hard one and the sand to interrupt', () => {
+    const spawns = [at('rogue', 0, 0, 0), at('goblin-skirmisher', 1.2, 0, 180)];
+    const [rogue, goblin] = spawns as [Spawn, Spawn];
+    const sim = fight([{ ...rogue, control: 'brain' }, goblin]) as RunningSim;
+    run(sim, 1);
+    const view = sim.views[ROGUE];
+    const mind = sim.brains[ROGUE]?.mind;
+    if (!view || !mind) throw new Error('The Rogue has no brain');
+
+    expect(moveFor(view, mind, 'attack')?.id).toBe('stab');
+    expect(moveFor(view, mind, 'heavyAttack')?.id).toBe('backstab');
+    expect(moveFor(view, mind, 'interrupt')?.id).toBe('throw-sand');
+  });
+});

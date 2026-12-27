@@ -8,16 +8,19 @@ import goblinArcher from '@mastema/content/characters/goblin-archer.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
 import orcBrute from '@mastema/content/characters/orc-brute.json';
 import orcWarrior from '@mastema/content/characters/orc-warrior.json';
+import rogue from '@mastema/content/characters/rogue.json';
 import warrior from '@mastema/content/characters/warrior.json';
 import combatRules from '@mastema/content/combat/rules.json';
 import catacombs from '@mastema/content/dungeons/catacombs.json';
 import armWound from '@mastema/content/effects/arm-wound.json';
 import bleeding from '@mastema/content/effects/bleeding.json';
+import blinded from '@mastema/content/effects/blinded.json';
 import headWound from '@mastema/content/effects/head-wound.json';
 import holdGroundEffect from '@mastema/content/effects/hold-ground.json';
 import legWound from '@mastema/content/effects/leg-wound.json';
 import poison from '@mastema/content/effects/poison.json';
 import scorched from '@mastema/content/effects/scorched.json';
+import venom from '@mastema/content/effects/venom.json';
 import feelStandard from '@mastema/content/feel/standard.json';
 import ambush from '@mastema/content/fights/ambush.json';
 import doorsFight from '@mastema/content/fights/doors.json';
@@ -52,8 +55,10 @@ import archerLook from '@mastema/content/looks/goblin-archer.json';
 import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
 import bruteLook from '@mastema/content/looks/orc-brute.json';
 import orcLook from '@mastema/content/looks/orc-warrior.json';
+import rogueLook from '@mastema/content/looks/rogue.json';
 import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
+import averageRogue from '@mastema/content/personalities/average-rogue.json';
 import archerPersonality from '@mastema/content/personalities/goblin-archer.json';
 import goblinPersonality from '@mastema/content/personalities/goblin-skirmisher.json';
 import brutePersonality from '@mastema/content/personalities/orc-brute.json';
@@ -134,6 +139,7 @@ import practice from '@mastema/content/rooms/practice.json';
 import storey from '@mastema/content/rooms/storey.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
 import sensesRules from '@mastema/content/senses/rules.json';
+import backstab from '@mastema/content/skills/backstab.json';
 import bandage from '@mastema/content/skills/bandage.json';
 import bruteBackhand from '@mastema/content/skills/brute-backhand.json';
 import bruteSlam from '@mastema/content/skills/brute-slam.json';
@@ -148,7 +154,10 @@ import orcHew from '@mastema/content/skills/orc-hew.json';
 import orcRoar from '@mastema/content/skills/orc-roar.json';
 import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
+import poisonedBlade from '@mastema/content/skills/poisoned-blade.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
+import stab from '@mastema/content/skills/stab.json';
+import throwSand from '@mastema/content/skills/throw-sand.json';
 import whirlwind from '@mastema/content/skills/whirlwind.json';
 import chapel from '@mastema/content/templates/chapel.json';
 import charnelPit from '@mastema/content/templates/charnel-pit.json';
@@ -214,6 +223,7 @@ export const ATMOSPHERES = byId([
 export const CAMERAS = byId([standardCamera satisfies Camera]);
 export const CHARACTERS = byId([
   warrior as Character,
+  rogue as Character,
   goblinSkirmisher as Character,
   goblinArcher as Character,
   orcWarrior as Character,
@@ -229,6 +239,8 @@ export const EFFECTS = byId([
   headWound,
   holdGroundEffect,
   scorched,
+  venom,
+  blinded,
 ] satisfies Effect[]);
 export const FEEL = byId([feelStandard as Feel]);
 export const FIGHTS = byId([
@@ -271,6 +283,7 @@ const asLook = (look: unknown): Look => look as Look;
 /** By the id of the character. */
 export const LOOKS = byId([
   asLook(warriorLook),
+  asLook(rogueLook),
   asLook(goblinLook),
   asLook(archerLook),
   asLook(orcLook),
@@ -282,6 +295,7 @@ export const PERSONALITIES = byId([
   orcPersonality as Personality,
   brutePersonality as Personality,
   averagePlayer as Personality,
+  averageRogue as Personality,
   trainingDummy as Personality,
 ]);
 export const PIECES = byId([
@@ -385,6 +399,10 @@ export const SKILLS = byId([
   bruteBackhand as Skill,
   whirlwind as Skill,
   holdGround as Skill,
+  stab as Skill,
+  backstab as Skill,
+  poisonedBlade as Skill,
+  throwSand as Skill,
   bandage as Skill,
 ]);
 

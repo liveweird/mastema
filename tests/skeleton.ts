@@ -156,6 +156,31 @@ export async function readSkeleton(model: string) {
         .flatMap((channel) => Array.from(channel.getSampler()?.getOutput()?.getArray() ?? []));
       return Math.max(0, ...sizes.map((size) => Math.abs(size - 1)));
     },
+    /**
+     * Every point of every skinned mesh that is shown, in the space of the bone that moves it most.
+     */
+    skinned(shown: (node: Node) => boolean): { readonly bone: string; readonly point: Vector }[] {
+      return Array.from(nodes.values()).flatMap((node) => {
+        const [skin, mesh] = [node.getSkin(), node.getMesh()];
+        if (!skin || !mesh || !shown(node)) return [];
+        const bones = skin.listJoints().map((joint) => joint.getName());
+        const binds = skin.getInverseBindMatrices();
+        return mesh.listPrimitives().flatMap((primitive) => {
+          const [points, joints, weights] = ['POSITION', 'JOINTS_0', 'WEIGHTS_0'].map((name) =>
+            primitive.getAttribute(name),
+          );
+          return Array.from({ length: points?.getCount() ?? 0 }, (_, i) => {
+            const shares = weights?.getElement<number[]>(i, []) ?? [];
+            const most =
+              joints?.getElement<number[]>(i, [])[shares.indexOf(Math.max(...shares))] ?? 0;
+            const at = new pc.Vec3(...(points?.getElement<Vector>(i, [0, 0, 0]) ?? [0, 0, 0]));
+            const bind = new pc.Mat4().set(binds?.getElement(most, []) ?? []);
+            const { x, y, z } = bind.transformPoint(at);
+            return { bone: bones[most] ?? '', point: [x, y, z] as Vector };
+          });
+        });
+      });
+    },
     /** Every point of the mesh of a node, in its own space. */
     points(name: string): Vector[] {
       return (nodeOf(name).getMesh()?.listPrimitives() ?? []).flatMap((primitive) => {

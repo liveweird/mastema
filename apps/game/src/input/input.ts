@@ -69,8 +69,8 @@ export interface InputOptions {
   /** The id of the player's character. */
   readonly character: number;
   readonly bindings: Bindings;
-  /** The ids of the player's skills, in their order. */
-  readonly skills: readonly string[];
+  /** The ids of the player's skills, by the places that the keys ask for (`byKey`). */
+  readonly skills: readonly (string | undefined)[];
   readonly aimAt: AimAt;
   /** Whether the player places this skill: holds its key to aim and lets go to strike. */
   readonly isPlaced?: ((skill: string) => boolean) | undefined;

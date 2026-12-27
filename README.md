@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. Each side room holds a reliquary: `F` takes it, and the end screen says how many you found. There are no classes and no loot yet.
+**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. Each side room holds a reliquary: `F` takes it, and the end screen says how many you found. You play the Warrior. `?class=rogue` makes you the Rogue, whose look and sounds are not finished. There is no loot yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -12,7 +12,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 
 ## See it and work on it
 
-- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit), `?room=doors` (two rooms joined by two doorways, one with a door that `F` opens and shuts) or `?dungeon=1` (a dungeon made from the seed 1: any whole number up to 4294967295 gives its own)
+- `make dev` shows the game at http://localhost:5180: the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?class=rogue` with any of these (to play the Rogue), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit), `?room=doors` (two rooms joined by two doorways, one with a door that `F` opens and shuts) or `?dungeon=1` (a dungeon made from the seed 1: any whole number up to 4294967295 gives its own)
 - `make check` runs every check
 - `make test` runs the unit tests
 - `make e2e` runs the browser tests
@@ -61,6 +61,8 @@ Two more things to add to the address:
 | `N` | On the end screen: a new fight, with a new seed, in the same room. In a dungeon, at any time: another dungeon, on a page of its own |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
+
+That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1` and his two bandages on `B`. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
 
 A skill lands where its marking on the floor is. The marking fills as the windup runs, and turns hot and toothed once the attack can no longer be taken back. An enemy's marking is faint, and in the dark there is none. An archer's is a thin line along its aim while it draws. Its arrows show only where the Warrior sees, in the air, in a wall and on the floor.
 

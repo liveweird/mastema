@@ -51,12 +51,13 @@ export function createMotion(
   const rest = (): number => stride.walk / 2;
 
   /**
-   * The pace that the simulation counted: by its noise, for one who slides along a wall is slower
-   * than he sounds. Louder than a run is fighting, and nobody runs while he fights.
+   * The pace that the simulation counted: by its noise, which is that of the pace as the tread has
+   * it, for one who slides along a wall is slower than he sounds. Louder than a run is fighting, and
+   * nobody runs while he fights.
    */
-  const paceOf = ({ noise: made, intent }: SimCharacter): keyof typeof STEPS => {
-    if (made === noise.running) return 'run';
-    return made === noise.sneaking || intent.pace === 'sneak' ? 'sneak' : 'walk';
+  const paceOf = ({ noise: made, intent, stats }: SimCharacter): keyof typeof STEPS => {
+    if (made === noise.running * stats.tread) return 'run';
+    return made === noise.sneaking * stats.tread || intent.pace === 'sneak' ? 'sneak' : 'walk';
   };
 
   return {
@@ -76,7 +77,7 @@ export function createMotion(
           trace.gone += moved;
           if (trace.gone >= stride[pace]) {
             trace.gone %= stride[pace];
-            emit(STEPS[pace].sound, id, noise[STEPS[pace].noise]);
+            emit(STEPS[pace].sound, id, noise[STEPS[pace].noise] * character.stats.tread);
           }
         }
         actionOf(sim, id, scratch);

@@ -8,12 +8,14 @@ import {
   type Point,
   secondsToTicks,
   soundDistance,
+  step,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import type { SoundName } from '../src/audio/sounds';
+import { CLASSES } from '../src/classes';
 import {
   CHARACTERS,
   COMBAT_RULES,
@@ -28,9 +30,10 @@ import {
   SKILLS,
 } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, type DuelListener, roomOf } from '../src/duel';
+import { createDuel, createFight, type DuelListener, roomOf, withClass } from '../src/duel';
 import type { Placed } from '../src/audio/engine';
 import { createFeel, SOUND_OF } from '../src/feel';
+import { createMotion } from '../src/feel/motion';
 import { SCREEN_UP } from '../src/render/camera';
 import { createPlayerView } from '../src/render/view';
 import { withoutBrains } from './rooms';
@@ -666,6 +669,31 @@ describe('footsteps', () => {
     running.run(60, east('run'));
     expect(running.names()).toContain('stepRun');
     expect(running.played[0]?.gain).toBeLessThan(0.5);
+  });
+});
+
+// The Rogue's `tread` of 0.5 quiets his steps, so their noise is not the pace's own number.
+describe('the footsteps of one who treads softly', () => {
+  const room = withoutBrains(withClass(entry(ROOMS, 'duel'), CLASSES.rogue));
+
+  it.each([
+    ['sneak', 'stepSneak', NOISE.sneaking],
+    ['walk', 'stepWalk', NOISE.walking],
+    ['run', 'stepRun', NOISE.running],
+  ] as const)('sound of a %s, and carry as his tread has it', (pace, sound, reach) => {
+    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+    const motion = createMotion(NUMBERS.sound.stride, NOISE, {});
+    const heard = new Set<string>();
+    motion.reset(sim);
+
+    // He faces −x, so that way he can run.
+    for (let tick = 0; tick < 60; tick++) {
+      step(sim, tick === 0 ? [{ kind: 'move', character: WARRIOR, x: -1, z: 0, pace }] : []);
+      motion.read(sim, (name, _, carries) => heard.add(`${name} ${String(carries)}`));
+    }
+
+    const { tread } = entry(CHARACTERS, 'rogue');
+    expect([...heard]).toEqual([`${sound} ${String(reach * tread)}`]);
   });
 });
 

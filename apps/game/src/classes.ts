@@ -10,6 +10,7 @@ export interface PlayerClass {
 
 export const CLASSES = {
   warrior: { character: 'warrior', personality: 'average-player' },
+  rogue: { character: 'rogue', personality: 'average-rogue' },
 } as const satisfies Readonly<Record<string, PlayerClass>>;
 
 /** The class of a URL that names none, or one that there is not. */
