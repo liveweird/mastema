@@ -14,6 +14,11 @@ jobs:
     # The same architecture as the containers on the Mac.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
+    # Each half has its own machine: the three classes together would come near the limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     steps:
       # Without the LFS objects: the fights need no model and no texture.
       - name: Check out the repository
@@ -22,13 +27,13 @@ jobs:
           persist-credentials: false
 
       - name: Measure the difficulty in the container
-        run: make difficulty
+        run: make difficulty ARGS=--shard=${{ matrix.half }}/2
 
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: difficulty
+          name: difficulty-${{ matrix.half }}
           path: reports/
           if-no-files-found: ignore
           retention-days: 30

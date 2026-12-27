@@ -20,6 +20,10 @@ import { CLASSES } from '../src/classes';
 import { createFight, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import {
+  HUNTER_FACE,
+  HUNTER_KINDS,
+  HUNTER_LATE,
+  HUNTER_RUNS,
   KINDS,
   ONE_GOBLIN,
   ORC_BRUTE,
@@ -368,6 +372,53 @@ describe('the table of the Rogue’s measure', () => {
       ...['face', 'face-one-goblin', 'face-orc-warrior', 'late', 'stabs'].map(
         (way) => `rogue-${way}.measure`,
       ),
+    ];
+
+    for (const file of files) {
+      expect(existsSync(resolve(reports, `${file}.ts`)), file).toBe(true);
+      expect(scripts['difficulty']?.split(' '), file).toContain(file);
+    }
+  });
+});
+
+describe('the table of the Hunter’s measure', () => {
+  const reports = resolve(import.meta.dirname, 'difficulty');
+  const { scripts } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
+  ) as { scripts: Record<string, string> };
+  const all = [...HUNTER_KINDS, ...HUNTER_FACE, ...HUNTER_LATE, ...HUNTER_RUNS];
+
+  // His bands are the user's to give: until then nothing of his can fail the run.
+  it('only watches, 400 fights of each', () => {
+    for (const kind of all) {
+      const fights = kind.parts.reduce((sum, { seeds }) => sum + seeds.to - seeds.from + 1, 0);
+      expect(kind.band, kind.name).toBeUndefined();
+      expect(fights, kind.name).toBe(400);
+      expect(kind.as?.character, kind.name).toBe('hunter');
+    }
+  });
+
+  it('fights the rooms that the Rogue’s fights: opened in watch, the rest in the Warrior’s', () => {
+    const rooms = (kinds: readonly (typeof KINDS)[number][]) =>
+      kinds.map(({ parts }) => parts.map(({ room }) => room.spawns.slice(1)));
+
+    expect(rooms(HUNTER_KINDS)).toEqual(rooms(ROGUE_KINDS));
+    expect(rooms(HUNTER_LATE)).toEqual(rooms(ROGUE_KINDS));
+    expect(rooms(HUNTER_FACE)).toEqual(rooms(KINDS));
+    expect(rooms(HUNTER_RUNS)).toEqual(rooms(KINDS));
+    for (const [index] of KINDS.entries()) {
+      expect(HUNTER_KINDS[index]?.script).toBeDefined();
+      expect(HUNTER_FACE[index]?.script).toBeUndefined();
+      expect(HUNTER_RUNS[index]?.script).toBeDefined();
+      expect(HUNTER_LATE[index]?.script).toBe(HUNTER_KINDS[index]?.script);
+      expect(HUNTER_LATE[index]?.as?.personality).toBe('late-hunter');
+    }
+  });
+
+  it('has `make difficulty` run a file for each', () => {
+    const files = [
+      ...HUNTER_KINDS.map(({ name }) => `${name}.measure`),
+      ...['face', 'late', 'runs'].map((way) => `hunter-${way}.measure`),
     ];
 
     for (const file of files) {

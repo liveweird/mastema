@@ -21,6 +21,8 @@ const fight = (
       verbs: { block, parry, dodge: 1, feint: 1 },
       skills: { cleave: { uses: cleave, hits: 0, damage: 0 } },
       healthLeft: 0,
+      shots: {},
+      quivers: {},
       ambushes: 0,
       lastHarm: null,
       took: 0,

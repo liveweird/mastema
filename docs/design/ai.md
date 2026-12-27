@@ -257,7 +257,7 @@ Its numbers describe a person of average skill who understands the game: he reac
 The table above is the Warrior's. The groups and the orcs are the fights of `content/fights/`, which also say their time-out, and `?fight=` plays them. `ambush`, `warband` and `lair` are set in the catacomb and are not measured. Each group kind has two halves of 1,000 seeds. In the second an archer stands in for one of the skirmishers.
 
 - `reports/difficulty/<kind>.json` holds the lengths, how often each side did what, how often each skill hit and the damage it did. A block that breaks the guard counts among the blocks. When two blows of one tick take the last health, the one listed first is credited with it.
-- `make check` runs 100 duels, 60 fights of each group kind, 40 of each orc and 100 of the Rogue as a net for breakage.
+- `make check` runs 100 duels, 60 fights of each group kind, 40 of each orc, and 100 of the Rogue and of the Hunter each, as a net for breakage.
 
 **The run through the halls** is watched: it has no band and cannot fail. The bot fights the groups that the table of the kind of dungeon puts into its halls, in their order and with one health, each in the room of the duel (`difficulty/run.ts`). It does so 400 times for each number of halls that the generator lays, face to face and with a first blow. With the blow the first of each group, as the table lists it, begins less the damage of one Overhead Smash, by its resistance. It is the damage alone: no wound, no stagger, none of the Warrior's time or energy, and nobody is surprised. Health and bandages go from hall to hall.
 
@@ -323,6 +323,17 @@ Watched only, with 400 fights each, and with them `rogue-one-goblin` and `rogue-
 | `rogue-stabs-…` | The five face to face by a script that only goes at the nearest and stabs (`difficulty/stabber.ts`). |
 
 The brain knows nothing of `ambush`: his bot chooses a Backstab as it would any hard blow, and does not try to get out of sight to strike again.
+
+**The Hunter** has the same five, opened from the dark in the room `watch` (`hunter-one-goblin` and so on) and face to face (`hunter-face-…`). He has no bands yet, so all of his are only watched, with 400 fights each. His bot is `average-hunter.json`.
+
+His script (`difficulty/sniper.ts`) looks first, and sneaks along the paths towards the nearest foe no nearer than it takes. It draws an Aimed Shot on the nearest foe that he has seen for 1.5 s without a break, has in the shot's reach and has a clear line to, keeps its aim on that figure, and gives him to the bot once the arrow is off, or at once when he is noticed. It knows where the foes stood as the fight began, and else reads what his character knows, one reaction late. The opening came off where that arrow struck one who had not been alerted to him. It waits for a steady sight because a foe at the edge of it comes and goes with the flames, and an arrow that leaves while he does not see his mark flies level, over a goblin.
+
+| Lines | What |
+|---|---|
+| `hunter-late-…` | His five with `late-hunter.json`, to whom everything comes 0.25 s later. |
+| `hunter-runs-…` | The five face to face by a script (`difficulty/runner.ts`) that runs from the nearest foe and looses a Quick Shot whenever it can, with no other skill and no picking up. It reads where the foes are, so it is the most that this trick can do. |
+
+His line also says of each shot how many of its arrows hit, were met by a guard and missed, and of each quiver how many are left at the end and in how many fights it was once empty.
 
 ## Seeing what it thinks
 

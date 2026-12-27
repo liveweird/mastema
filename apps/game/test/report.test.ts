@@ -13,6 +13,8 @@ const deeds = (
   verbs: { block: 0, parry, dodge: 0, feint: 0 },
   skills,
   healthLeft,
+  shots: {},
+  quivers: {},
   ambushes: 0,
   lastHarm: null,
   took: 0,
@@ -136,6 +138,31 @@ describe('the line of a class', () => {
     expect(line([of(undefined, 'goblin-stab', 40)])).toBe(
       'rogue-one-goblin: 1 of 1 won, 100.0 % ±0.0, 0 timed out, 3 s (watched); ' +
         'a fight: backstab 2.00 uses 1.00 hits 60.0 damage, 1.00 ambushes; fights 10 s (10 to 10)',
+    );
+  });
+
+  it('adds of each shot what hit, what a guard met and what missed, and what is in the quivers', () => {
+    const hunts = (left: number, ranDry: boolean): FightRecord => ({
+      seed: 1,
+      winner: 'adventurers',
+      timedOut: false,
+      ticks: 600,
+      metAt: 0,
+      deeds: [
+        {
+          ...deeds('hunter', 0, { 'quick-shot': { uses: 4, hits: 2, damage: 32 } }, 40),
+          shots: {
+            'quick-shot': { loosed: 4, blocked: 1 },
+            'aimed-shot': { loosed: 0, blocked: 0 },
+          },
+          quivers: { arrow: { left, ranDry }, bolt: { left: 10, ranDry: false } },
+        },
+      ],
+    });
+
+    expect(line([hunts(16, false), hunts(0, true)])).toContain(
+      '0.00 ambushes; shots: quick-shot 50 % hit, 25 % blocked, 25 % missed; ' +
+        'left at the end: arrow 8.0 (dry in 50.0 %), bolt 10.0 (dry in 0.0 %); fights 10 s',
     );
   });
 });

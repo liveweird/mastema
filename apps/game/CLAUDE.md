@@ -60,4 +60,6 @@
 - A game test that moves the characters itself uses `withoutBrains` from `apps/game/test/rooms.ts`, or the goblin joins in.
 - A test that goes through a dungeon with everyone awake uses `playDungeon` of `apps/game/test/whole-way.ts`: commands alone, and `handOver` of `@mastema/sim/testing` to the brain of the player's personality while someone hunts him. No rule of the game hands a character over.
 - A script that has the player in the measure (`difficulty/stalker.ts`) gives commands alone, and after the first tick reads of a foe only `recall`. A class's kinds are built from the Warrior's (`difficulty/kinds.ts`): a change of a class moves no line of the Warrior's.
+- What two scripts share is in `difficulty/scripted.ts`. An opening (`stalker`, `sniper`) reads what its character knows. A script of one trick (`stabber`, `runner`) reads where the foes truly are, for it is the most that the trick can do.
+- `sniper` draws only on a foe that it has seen for 1.5 s without a break: an arrow loosed at one that it does not see flies level, over a goblin.
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
