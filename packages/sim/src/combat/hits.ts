@@ -36,6 +36,8 @@ interface Blow {
    * `ambush`, or 1 for one that had.
    */
   readonly ambush: number;
+  /** Whether its skill is quiet. */
+  readonly quiet: boolean;
   /** Whether it is an arrow: its archer is out of the reach of a parry, and is not heard. */
   readonly flies: boolean;
   /** Where it comes from. */
@@ -158,6 +160,7 @@ function add(
     does,
     // Read before any hit of this tick has alerted anyone: `resolveHits` tells the senses last.
     ambush: awareness(sim, target.id, attacker.id).stage === 'alerted' ? 1 : skill.ambush,
+    quiet: skill.quiet,
     flies,
     x,
     y,
@@ -226,12 +229,21 @@ function block(sim: RunningSim, rules: SimRules, blow: Blow): void {
   }
 }
 
+/**
+ * Whether it is not heard as it lands: a quiet one that gets through. What meets a guard is steel on
+ * steel, whatever the skill.
+ */
+const hushed = ({ quiet, met }: Blow): boolean => quiet && met === 'body';
+
 /** Deals one blow, and tells what became of it. */
 function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
   const { attacker, target, skill, ambush, rear, met, flies } = blow;
   const { fighting } = rules.senses.noise;
-  if (!flies) attacker.noise = Math.max(attacker.noise, fighting);
-  target.noise = Math.max(target.noise, fighting);
+  // Whom a hushed blow is heard of is asked once all are dealt: `resolveHits`.
+  if (!hushed(blow)) {
+    if (!flies) attacker.noise = Math.max(attacker.noise, fighting);
+    target.noise = Math.max(target.noise, fighting);
+  }
   if (met === 'blocked') {
     block(sim, rules, blow);
     return;
@@ -323,8 +335,13 @@ export function resolveHits(sim: RunningSim): void {
   for (const blow of blows) stun(sim, rules, blow);
   for (const blow of blows) afflict(sim, rules, blow);
   // Whoever was struck and lives knows who did it, whether it got through or not.
-  for (const { attacker, target } of blows) {
-    if (ofCharacter(sim.combat, target.id).health > 0) senseHit(sim, target.id, attacker.id);
+  for (const blow of blows) {
+    const { attacker, target } = blow;
+    if (ofCharacter(sim.combat, target.id).health <= 0) continue;
+    // Who lives through a hushed blow cries. Of one who has died of the tick's blows it makes nothing,
+    // whichever of them took the last of his health.
+    if (hushed(blow)) target.noise = Math.max(target.noise, rules.senses.noise.fighting);
+    senseHit(sim, target.id, attacker.id);
   }
   blows.length = 0;
 }

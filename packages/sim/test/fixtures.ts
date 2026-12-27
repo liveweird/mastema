@@ -122,12 +122,14 @@ export const RULES: SimRules = {
 const HARDY = {
   poise: { factor: 1, least: 0 },
   resists: { slash: 1, pierce: 1, blunt: 1 },
+  tread: 1,
 };
 
 /** What a skill that only strikes says of everything else. */
 export const PLAIN = {
   harm: 'slash' as const,
   ambush: 1,
+  quiet: false,
   needsHand: false,
   reckless: false,
   call: false,

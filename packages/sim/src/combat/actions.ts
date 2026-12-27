@@ -480,11 +480,13 @@ function act(
   stepGuard(guard, fighter.action === 'free' && !torchOf(sim, character.id), tick, rules);
 }
 
-/** Whether it fights so that it is heard: with a skill that harms, until its recovery. */
+/** Whether it fights so that it is heard: with a skill that harms and is not quiet, until its recovery. */
 function isLoud(character: RunningCharacter, fighter: Fighter, tick: number): boolean {
   const striking =
     fighter.action === 'channel' || (fighter.action === 'attack' && tick < fighter.recoversAt);
-  return striking && skillAt(character, fighter.skill).harm !== 'none';
+  if (!striking) return false;
+  const { harm, quiet } = skillAt(character, fighter.skill);
+  return harm !== 'none' && !quiet;
 }
 
 /** Whether it calls its allies on this tick: the first on which a call works. */

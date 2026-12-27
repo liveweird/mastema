@@ -16,6 +16,7 @@
     "turnSpeed",
     "sight",
     "hearing",
+    "tread",
     "guard",
     "dodge",
     "carry",
@@ -147,6 +148,12 @@
       "type": "number",
       "minimum": 0,
       "maximum": 5
+    },
+    "tread": {
+      "description": "Multiplies the noise of its steps, at every pace, and of its dodge. Not that of the work of its hand, of its fighting or of its fall. No unit: 1 is normal, 0 is silent.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
     },
     "guard": {
       "description": "Its raised guard.",

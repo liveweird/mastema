@@ -87,6 +87,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Pace** | How a character moves: sneaking, walking or running. |
 | **Slide** | What a body does with the part of its move that runs along what it met. |
 | **Noise** | How far the loudest thing a character did in a tick carries. |
+| **Tread** | The factor of a character on the noise of its steps and its dodge. See [combat](design/combat.md#noise). |
 | **Sight cone** | The angle in front of a character inside which it sees far. See [senses](design/senses.md). |
 | **Contact** | Seeing, hearing or being hit by another: the only ways to learn anything of it. |
 | **Awareness** | What one character knows of another: its stage and its memory. |
@@ -131,6 +132,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Resistance** | The number that a character scales the damage of one kind of harm by. |
 | **Critical hit** | A hit that its target could not have guarded: from behind, or on one who is staggered. |
 | **Ambush** (of a skill) | The factor on its damage for one who is hit and was not alerted to the attacker before the blow. See [combat](design/combat.md#hits). |
+| **Quiet** (of a skill) | It is not heard in its windup or as it strikes, and a blow of it that kills makes nothing heard of the one hit. A blow that meets a guard is loud. See [combat](design/combat.md#noise). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |

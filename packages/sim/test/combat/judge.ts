@@ -28,6 +28,10 @@ export const met = {
   misses: 0,
   keptOffByAWall: 0,
   fromBehind: 0,
+  /** A hit that counted for more, on one not alerted to its attacker. */
+  ambushes: 0,
+  /** A hit of a skill that could have, on one who was. */
+  ambushesTooLate: 0,
   /** A blow on a committed attacker that did not stop it. */
   traded: 0,
   /** Two who hit each other on the same tick. */
@@ -96,8 +100,10 @@ export const snapshot = (sim: Sim): Before[] =>
     request: intent.request,
   }));
 
-/** A guard and a dodge, followed from the commands and the events alone. */
+/** A guard, a dodge and whom one is alerted to, followed from the commands and the events alone. */
 interface Shadow {
+  /** The ids of those it was alerted to when the last tick ended. */
+  readonly alertedTo: Set<number>;
   held: boolean;
   up: boolean;
   since: number;
@@ -131,6 +137,7 @@ const atMost = (actual: number, most: number, what?: string): void => {
 
 export const createJudge = (sim: Sim): Judge => ({
   shadows: sim.characters.map(() => ({
+    alertedTo: new Set<number>(),
     held: false,
     up: false,
     since: 0,
@@ -340,8 +347,15 @@ function judgeBlows(sim: Sim, before: readonly Before[], { shadows }: Judge): nu
     }
     if (blow.kind === 'hit') {
       expect(blow.rear).toBe(rear);
-      const due = Math.min(health[blow.character] ?? 0, skill.damage * (rear ? 1.5 : 1));
+      // It counts for more on one who did not know of this attacker before the tick's blows.
+      const unaware = !shadow.alertedTo.has(blow.by);
+      const factor = unaware ? skill.ambush : 1;
+      expect(blow.ambush).toBe(factor > 1);
+      const most = skill.damage * factor * (rear ? 1.5 : 1);
+      const due = Math.min(health[blow.character] ?? 0, most);
       expect(blow.damage).toBe(due);
+      if (factor > 1) met.ambushes += 1;
+      else if (skill.ambush > 1) met.ambushesTooLate += 1;
       health[blow.character] = (health[blow.character] ?? 0) - due;
       met.hits += 1;
       if (rear) met.fromBehind += 1;
@@ -582,6 +596,15 @@ function judgeRequests(
   }
 }
 
+/** Every change of a stage is told: so who is alerted to whom is known without asking the senses. */
+function followStages(sim: Sim, { shadows }: Judge): void {
+  for (const { character, other, stage } of ofKind(sim.events, 'noticed')) {
+    const { alertedTo } = at(shadows, character);
+    if (stage === 'alerted') alertedTo.add(other);
+    else alertedTo.delete(other);
+  }
+}
+
 function count(sim: Sim): void {
   met.ticks += 1;
   met.feints += ofKind(sim.events, 'feinted').length;
@@ -614,5 +637,6 @@ export function judgeTick(
   judgeEnergy(sim, before, judge, blocks);
   judgeBodies(sim, before, judge);
   judgeRequests(sim, before, judge, commands);
+  followStages(sim, judge);
   count(sim);
 }

@@ -45,6 +45,10 @@ export interface Skill {
    */
   ambush: number;
   /**
+   * Whether it is not heard: its windup and its active part are not loud, and a blow of it that gets through makes no noise of the attacker. The one hit is heard if he lives, and of one whom it kills it makes no noise. A blow that meets a guard is as loud as any other.
+   */
+  quiet: boolean;
+  /**
    * The energy a blocked hit takes from the defender, before its own factor. No unit.
    */
   guardCost: number;

@@ -162,12 +162,24 @@ export type Fight = typeof fights extends fc.Arbitrary<infer T> ? T : never;
 
 export const FIGHT_RUNS = { ...RUNS, numRuns: 500 };
 
+/**
+ * The `ambush` of the skills, half of them above 1. Two bits of the seed draw each, so that drawing
+ * them moves no other draw of a fight.
+ */
+const AMBUSHES = [1, 1, 1.5, 2.5];
+
 export function start({ seed, sides, two }: Fight): Sim {
+  const drawn = [...WARRIOR_SKILLS, ...GOBLIN_SKILLS].map((skill, place) => ({
+    ...skill,
+    ambush: AMBUSHES[(seed >>> (2 * place)) & 3] ?? 1,
+  }));
   const characters: CharacterSpawn[] = sides.slice(0, two ? 2 : 3).map((each, index) => {
     const stats = index === 0 ? WARRIOR : GOBLIN;
     const health = Math.min(stats.health, each.health);
     const energy = Math.min(stats.energy, each.energy);
-    return placed({ stats: { ...stats, health, energy }, ...each.stand });
+    const skills =
+      index === 0 ? drawn.slice(0, WARRIOR_SKILLS.length) : drawn.slice(WARRIOR_SKILLS.length);
+    return placed({ stats: { ...stats, health, energy }, skills, ...each.stand });
   });
   return createSim({ seed, world, lights: [], rules: RULES, characters });
 }

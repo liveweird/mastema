@@ -9,6 +9,7 @@
   "energy": 20,
   "damage": 20,
   "ambush": 1,
+  "quiet": false,
   "guardCost": 30,
   "stagger": 0.35,
   "interrupts": false,
