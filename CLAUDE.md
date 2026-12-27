@@ -8,7 +8,7 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 ## Make targets
 - `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over six machines.
 - `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
-- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and whether everyone can stand where he is put (`tests/proof/`). A failure names its seed and its URL.
+- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and of some of them whether everyone can stand where he is put and nobody notices the player for 5 s (`tests/proof/`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
@@ -170,6 +170,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A shot (`apps/game/src/debug/shots.ts`) is data and imports no content, for the browser tests import it. In a shot nobody notices a flame, and in a shot of a dungeon those who stand in it have no brain at work (`setupOfShot`). Whatever follows the ticks listens before `boot.ts` plays a shot.
 - What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It is drawn at a share of 0 through the fade and never by `visible`: its shadow stays.
 - Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them.
+- A door is drawn no more than any wall that it stands in (`withWalls`, `render/cut.ts`), but for what is left of it while the player stands before it (`standsBefore`, `view.wallFade.door`), a little sooner than his hand works it.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.
 - What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. A floor fades too, but never the one that the player stands on. `?room=fade` shows it.

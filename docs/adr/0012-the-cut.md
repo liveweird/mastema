@@ -19,10 +19,11 @@ The camera looks down towards -x and -z. So a full wall of a neighbour towards +
 |---|---|
 | Of another area that stands above him and is in the way as a whole | Nothing |
 | Of another area, not above him, no door, whose own box is in the way | The share of a faded wall (`view.wallFade.opacity`) |
+| A door | No more than any wall that it stands in |
 | Of his own area, above him, while some such thing of his area lies over his place | Nothing |
 
 5. **It is the wall fade at another share** (`render/wall-fade.ts`): dithered, over the same time, by ticks, and there at once with the first tick of a fight. It is never `visible`, so a box casts its shadow as before. The flame, embers and dust of what stands at a light give the share of their light that is drawn of it: none at nothing. Its light burns on.
-6. **What hides somebody fades as before.** A door fades only for that: it stays whole in a faded wall.
+6. **What hides somebody fades as before.** A door also goes with the wall that it stands in, open or shut, for hiding somebody and for the cut (slice 20b of [the plan of filling](../milestones/m4-filling.md)). Its walls are what may hide somebody and reaches into its doorway past the middle of its height (`withWalls`, `render/cut.ts`): no floor, no low wall of a template and no wall of the storey above. While the player stands no further from its doorway than his hand reaches, which is a little sooner than he can work it, `view.wallFade.door` of it is left at the least, or he could not see what he works.
 7. **The fog thins from the height of what the camera looks at** (`render/frame.ts`), so that a higher storey is as hazy as the lowest.
 8. `off=cut` draws everything, and so does `calibration=1`.
 

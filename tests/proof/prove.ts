@@ -1,6 +1,7 @@
 // The proof over the dungeons that the seeds give (slice 14 of docs/milestones/m4.md): in each, a
-// body finds a way by the real path query from the mark `start` to every other mark and back, the
-// rooms hold the rules of a room, and a run begins with everyone at rest. `check:dungeons` runs it
+// body finds a way by the real path query from the mark `start` to every other mark and back. In
+// some of them the rooms hold the rules of a room, and a run begins with everyone at rest and
+// nobody aware of the player: a few of the others begin less quietly. `check:dungeons` runs it
 // outside coverage, in files of a tenth each that run side by side. `?dungeon=<seed>` shows a seed
 // that fails.
 import { readFileSync } from 'node:fs';
@@ -125,13 +126,16 @@ function broken(seed: number): string[] {
   );
 }
 
+let everyStand: readonly number[] | undefined;
+
 /**
  * The first seeds of the thousand in which each character stands on each stand that it gets in any of
  * them: a mark of a template that fits a goblin may be too narrow for the brute.
  */
-function showingEveryStand(): number[] {
+function showingEveryStand(): readonly number[] {
   const seen = new Set<string>();
-  return seeds(0, 1000).filter((seed) => {
+  // Two tests of a file ask: the thousand are made once.
+  everyStand ??= seeds(0, 1000).filter((seed) => {
     const { room, plan } = dungeonOf(seed);
     const before = seen.size;
     for (const { placed, spawns } of plan.fights) {
@@ -147,6 +151,7 @@ function showingEveryStand(): number[] {
     }
     return seen.size > before;
   });
+  return everyStand;
 }
 
 /** How long a run is watched as it begins, with no brain at work, in ticks. */
@@ -178,11 +183,37 @@ function unsettled(seed: number): string[] {
   });
 }
 
+/** How long the player stands still at the start of a run, in ticks. */
+const STANDS = 5 * TICKS_PER_SECOND;
+/** So many of the first seeds are asked for that, besides those that show every stand. */
+const FIRST = 20;
+
+/** Who notices the player while he stands where the run of a dungeon begins, its brains at work. */
+function noticed(seed: number): string[] {
+  const { room } = playedOf(seed);
+  const setup = setupOf(room, seed);
+  const sim = simOf(setup, new FakeWorld(setup.boxes));
+  while (sim.tick < STANDS) {
+    step(sim);
+    for (const event of sim.events) {
+      // The player is the first of the spawns.
+      if (event.kind !== 'noticed' || event.other !== 0) continue;
+      const who = room.spawns[event.character];
+      return [
+        `seed ${String(seed)} (?dungeon=${String(seed)}): the ${String(who?.character)} at ` +
+          `${JSON.stringify(who?.position)} notices him on tick ${String(sim.tick)}`,
+      ];
+    }
+  }
+  return [];
+}
+
 const seeds = (from: number, count: number): number[] =>
   Array.from({ length: count }, (_, index) => from + index);
 
 /** The proof of one file: the tenth `tenth` of each share, counted from 0. */
 export function prove(tenth: number): void {
+  const share = (all: readonly number[]): number[] => all.filter((_, i) => i % 10 === tenth);
   const named = (from: number, count: number): string =>
     `seeds ${String(from)} to ${String(from + count - 1)}`;
 
@@ -212,7 +243,17 @@ export function prove(tenth: number): void {
 
         // Far fewer would mean that the stands were not told apart.
         expect(all.length).toBeGreaterThan(20);
-        expect(all.filter((_, i) => i % 10 === tenth).flatMap(unsettled)).toEqual([]);
+        expect(share(all).flatMap(unsettled)).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      'let the player stand 5 s at the start unnoticed, a tenth of the first 20 seeds and of those that show every stand',
+      () => {
+        const all = [...new Set([...seeds(0, FIRST), ...showingEveryStand()])];
+
+        expect(share(all).flatMap(noticed)).toEqual([]);
       },
       LIMIT,
     );

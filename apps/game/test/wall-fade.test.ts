@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 
 import { CAMERAS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
 import { cameraAround, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 import { createCameraRig } from '../src/render/camera-rig';
+import { createPlacing, type Thing, withWalls } from '../src/render/cut';
 import { createPlayerView } from '../src/render/view';
 import {
   attachWallFade,
@@ -15,8 +17,10 @@ import {
   type Fadeable,
   hides,
   type Someone,
+  standsBefore,
 } from '../src/render/wall-fade';
 import { createDoorView } from '../src/scene/doors';
+import { thingsOfPieces } from '../src/scene/pieces';
 import { addShadowProxies } from '../src/scene/shadow-proxies';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
@@ -328,10 +332,172 @@ describe('a door', () => {
       return drawn[1]?.at(-1);
     };
 
-    // The camera looks from +x, so he who is on the far side of the door is behind it.
-    expect(stand(-0.8)).toBeCloseTo(NUMBERS.opacity, 9);
+    // The camera looks from +x, so he who is on the far side of the door is behind it. From so
+    // near his hand reaches it, and so much is left of it that it reads as a door.
+    expect(stand(-0.8)).toBeCloseTo(NUMBERS.door, 9);
     expect(drawn[0]).toEqual(drawn[1]);
     expect(stand(1.4)).toBe(1);
+  });
+});
+
+describe('a door and the wall that it stands in', () => {
+  /** A doorway with its floor at 0, at this place. */
+  const doorway = ({ x, z }: { x: number; z: number }): Box => ({
+    centre: { x, y: 1.35, z },
+    size: { x: 1, y: 3.3, z: 1 },
+  });
+  /** A wall that hides him, and a door far off that does not, which stands in it. */
+  function pair(more: Partial<Fadeable> = {}) {
+    const wall = thing(at(1.5, 0));
+    const door = thing(doorway({ x: -20, z: -20 }));
+    const fade = createWallFade(
+      [wall.fadeable, { ...door.fadeable, standsIn: [0], ...more }],
+      NUMBERS,
+    );
+    const run = (ticks: number, people: readonly Someone[], cut?: readonly number[]): number[] => {
+      for (let tick = 0; tick < ticks; tick++) fade.step(EYE, people, people.length, cut);
+      fade.draw(1);
+      return [wall.last(), door.last()];
+    };
+    return { run, fade };
+  }
+
+  it('is drawn no more than its wall while that hides him, tick by tick', () => {
+    const { run } = pair();
+
+    expect(run(1, [HIM])).toEqual([
+      expect.closeTo(1 - LOST / 12, 9),
+      expect.closeTo(1 - LOST / 12, 9),
+    ]);
+    expect(run(11, [HIM])[1]).toBeCloseTo(NUMBERS.opacity, 9);
+    expect(run(12, [])).toEqual([1, 1]);
+  });
+
+  it('is as faint as its wall that the cut makes faint, and gone with one that it takes', () => {
+    const { run } = pair();
+
+    expect(run(12, [], [NUMBERS.opacity, 1])[1]).toBeCloseTo(NUMBERS.opacity, 9);
+    expect(run(12, [], [0, 1])[1]).toBe(0);
+  });
+
+  it('does not take its wall with it', () => {
+    const { run } = pair();
+
+    expect(run(12, [], [1, NUMBERS.opacity])).toEqual([1, expect.closeTo(NUMBERS.opacity, 9)]);
+  });
+
+  it('keeps so much that it reads as a door while he stands before it', () => {
+    let there = true;
+    const { run } = pair({ before: () => there });
+
+    expect(run(12, [HIM])).toEqual([
+      expect.closeTo(NUMBERS.opacity, 9),
+      expect.closeTo(NUMBERS.door, 9),
+    ]);
+    // It goes as it came, over the time of a fade.
+    there = false;
+    expect(run(6, [HIM])[1]).toBeLessThan(NUMBERS.door);
+    expect(run(6, [HIM])[1]).toBeCloseTo(NUMBERS.opacity, 9);
+    // Nothing is added to a whole one.
+    there = true;
+    expect(run(24, [])[1]).toBe(1);
+  });
+
+  it('is kept for the player alone, not for an enemy who stands before it', () => {
+    const enemy = { ...HIM, x: 0.3 };
+    const { run } = pair({ before: (someone) => someone === enemy });
+
+    expect(run(12, [HIM, enemy])[1]).toBeCloseTo(NUMBERS.opacity, 9);
+    expect(run(12, [enemy, HIM])[1]).toBeCloseTo(NUMBERS.door, 9);
+  });
+
+  it('is before whom his hand reaches from the floor of the door, on either side', () => {
+    const box = doorway({ x: 0, z: 0 });
+    const from = (x: number, z: number, feet: number): boolean =>
+      standsBefore(box, { x, y: feet + 0.9, z, radius: 0.4, feet }, 1.5);
+
+    expect(from(-1.9, 0, 0)).toBe(true);
+    expect(from(1.9, 0, 0)).toBe(true);
+    expect(from(0, 1.9, 0)).toBe(true);
+    expect(from(-2.1, 0, 0)).toBe(false);
+    expect(from(1.6, 1.6, 0)).toBe(false);
+    // A storey over it, and one under it.
+    expect(from(1, 0, 3)).toBe(false);
+    expect(from(1, 0, -3)).toBe(false);
+  });
+});
+
+describe('the walls that a door stands in', () => {
+  const box = (x: number, y: number, z: number, high: number, long: number): Box => ({
+    centre: { x, y: y + high / 2, z },
+    size: { x: 0.3, y: high, z: long },
+  });
+  const stands = (boxes: Box, more: Partial<Thing> = {}): Thing => ({
+    boxes: [boxes],
+    floor: 0,
+    area: 0,
+    door: false,
+    setOpacity: () => undefined,
+    ...more,
+  });
+
+  it('are those that reach into its doorway past the middle of its height', () => {
+    const things = withWalls([
+      // The wall on either side of it.
+      stands(box(0, -0.3, -1.5, 3, 1)),
+      stands(box(0, -0.3, 1.5, 3, 1)),
+      // The floor under it, a low wall beside it, a wall of the storey above and one well apart.
+      stands(box(0, -0.3, 0, 0.3, 4)),
+      stands(box(0, -0.3, 1.5, 1.3, 1)),
+      stands(box(0, 2.7, 0, 3, 4)),
+      stands(box(0, -0.3, 3, 3, 1)),
+      // A wall that never hides anybody is not one.
+      stands(box(0, -0.3, 0, 3, 4), { mayHide: false }),
+      stands(box(0, -0.3, 0, 3.3, 2.1), { door: true }),
+    ]);
+
+    expect(things.map(({ standsIn }) => standsIn)).toEqual([
+      ...Array<undefined>(7).fill(undefined),
+      [0, 1],
+    ]);
+  });
+
+  // In the dungeons of the real templates, a doorway has a wall at each of its ends.
+  it('are one at each end of every door of a dungeon', () => {
+    headlessApp();
+    const wrong: string[] = [];
+    for (let seed = 0; seed < 20; seed++) {
+      const { room } = dungeonOf(seed);
+      const place = createPlacing(room.areas, boxesOf(room, PIECES));
+      const solid = room.pieces.filter(({ piece }) => entry(PIECES, piece).boxes.length > 0);
+      const walls = thingsOfPieces(
+        room,
+        solid.map((standing) => ({
+          standing,
+          place: new pc.Entity(),
+          setOpacity: () => undefined,
+        })),
+      );
+      const doors = room.doorways.filter(({ door }) => door !== 'none');
+      const things = withWalls([
+        ...walls.map((part) => ({ ...part, ...place(part.boxes), door: false })),
+        ...doors.map((doorway) =>
+          stands(doorway, { ...place([doorway]), door: true, boxes: [doorway] }),
+        ),
+      ]);
+      things.slice(walls.length).forEach(({ standsIn = [] }, i) => {
+        const door = doors[i] as Box;
+        const along = door.size.x < door.size.z ? 'z' : 'x';
+        const ends = standsIn.map((wall) =>
+          Math.sign((things[wall]?.boxes[0]?.centre[along] ?? NaN) - door.centre[along]),
+        );
+        if (!ends.includes(-1) || !ends.includes(1)) {
+          wrong.push(`seed ${String(seed)}: door ${String(i)} has ${JSON.stringify(ends)}`);
+        }
+      });
+    }
+
+    expect(wrong).toEqual([]);
   });
 });
 

@@ -6,18 +6,23 @@ import { resolve } from 'node:path';
 
 import type { Room } from '@mastema/contracts';
 import { type Dungeon, type DungeonPlan, generate } from '@mastema/dungeon-gen';
+import { createSim, soundDistance } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
 import {
   CHARACTERS,
+  CONTENT,
   DUNGEONS,
   entry,
   LIGHT_SOURCES,
   PERSONALITIES,
   PIECES,
+  SENSES_RULES,
   TEMPLATES,
 } from '../apps/game/src/content';
+import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
@@ -199,7 +204,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('4ff3e51520d61f14');
+    ).toBe('82a897e5f0a2a7ad');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -301,21 +306,23 @@ describe('the dungeons of the catacombs', () => {
     ).toEqual([]);
   });
 
-  // The exit is reached through a door, and so is every side room with its treasure.
-  it('have a shut door in every doorway into a side room or the exit room, and none elsewhere', () => {
+  // A hall, the exit and every side room with its treasure are each behind a door.
+  it('have a shut door in every doorway into a hall, a side room or the exit room, and none elsewhere', () => {
     const doors: number[] = [];
     expect(
       failing(({ room, plan }) => {
         const holds = plan.joins.map(({ ends }) =>
-          ends.some(({ placed }) => ['side', 'exit'].includes(plan.templates[placed]?.part ?? '')),
+          ends.some(({ placed }) =>
+            ['main', 'side', 'exit'].includes(plan.templates[placed]?.part ?? ''),
+          ),
         );
         doors.push(holds.filter(Boolean).length);
         return room.doorways.every(({ door }, i) => door === (holds[i] ? 'shut' : 'none'));
       }),
     ).toEqual([]);
-    // One for each of the 2 to 3 side rooms and one for the exit, and more where loops come in.
-    expect(Math.min(...doors)).toBe(3);
-    expect(Math.max(...doors)).toBeLessThanOrEqual(8);
+    process.stdout.write(`doors of a dungeon (least / median / most): ${spread(doors)}\n`);
+    expect(Math.min(...doors)).toBe(11);
+    expect(Math.max(...doors)).toBeLessThanOrEqual(18);
   });
 
   // Which doorways have a door is for the kind. Each is asked as if it had one.
@@ -423,5 +430,56 @@ describe('those who begin in the dungeons of the catacombs', () => {
         return onMarks && apart;
       }),
     ).toEqual([]);
+  });
+});
+
+// Doors into the halls (slice 20b of docs/milestones/m4-filling.md): a fight in one hall does not
+// bring those of the next one.
+describe('the halls of the catacombs, with their doors shut', () => {
+  it('hear no fight of the hall next to them', () => {
+    const { fights } = KIND;
+    const keenest = Math.max(
+      ...[...fights.halls, fights.beforeExit, ...fights.side]
+        .flat()
+        .map(({ character }) => entry(CHARACTERS, character).hearing),
+    );
+    /** How far the noise of a fight carries to the keenest ear, in metres. */
+    const carries = entry(SENSES_RULES, 'rules').noise.fighting * keenest;
+    const rules = rulesOf(CONTENT);
+    let pairs = 0;
+    let margin = Infinity;
+    const heard = failing(({ room, plan }) => {
+      const world = new FakeWorld(boxesOf(room, PIECES));
+      const { areas, doorways } = room;
+      const sim = createSim({ seed: 1, world, lights: [], rules, areas, doorways });
+      const halls = plan.fights.filter(({ placed }) => plan.templates[placed]?.part === 'main');
+      let least = Infinity;
+      // A fight can be on any mark where those of a hall begin, and in its middle.
+      const hear = (fought: (typeof halls)[number], listens: (typeof halls)[number]): void => {
+        for (const { mark, placed, position } of plan.marks) {
+          if (placed !== fought.placed || (mark !== 'post' && mark !== 'middle')) continue;
+          for (const i of listens.spawns) {
+            const ear = room.spawns[i]?.position ?? expect.fail();
+            least = Math.min(least, soundDistance(sim.world, position, ear) - carries);
+          }
+        }
+      };
+      halls.slice(1).forEach((next, i) => {
+        const before = halls[i] ?? expect.fail();
+        pairs += 1;
+        hear(before, next);
+        hear(next, before);
+      });
+      margin = Math.min(margin, least);
+      return least > 0;
+    });
+    process.stdout.write(
+      `halls next to one another: ${String(pairs)} pairs, a fight carries ${String(carries)} m, ` +
+        `the smallest margin ${margin.toFixed(2)} m\n`,
+    );
+
+    expect(pairs).toBeGreaterThan(SEEDS);
+    expect(margin).toBeLessThan(Infinity);
+    expect(heard).toEqual([]);
   });
 });

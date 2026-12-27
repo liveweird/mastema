@@ -64,7 +64,8 @@ A door is drawn as it is, not as the player's character last saw it, as every li
 - **Two leaves** (`door-leaf`), each half as long as the doorway's box, stretched to it: 1 to 1 in a dungeon. They hang 5 mm low, or the head of a leaf would lie in one plane with the top of the wall and shimmer. No room or template names the piece, for there it would be solid for ever.
 - **Open and shut.** The simulation changes a door on one tick. The leaves then slide into the walls beside it, or out of them, in `door.slide` seconds of `content/feel`. Open and at rest they are not drawn.
 - **Its shadow** is a proxy of the doorway's box, there exactly while the door is shut. It goes by the truth at once, as the light level does, while the leaves still slide. A proxy casts by the faces that look away from the light, which here would let light from behind reach round a leaf to the near face of the box. So it has a core 1 cm to either side of the middle, inside the planks, that casts from its near side.
-- **It fades** by the doorway's box, as a wall does.
+- **It fades** by the doorway's box, as a wall does, and with the wall that it stands in: no more of it is drawn than of a wall beside it, whether that one hides somebody or is cut ([ADR 0012](../adr/0012-the-cut.md)). Its shadow stays.
+- **Before it, it stays a door.** While the player stands no further from any part of its doorway than his hand reaches, 0.35 of it is left at the least (`view.wallFade.door`): a little more grain than a wall, and it lets him show through. At a faded wall's 0.05 nothing of a door can be seen.
 - **A hand at a door** shows the clip `Interact` and does not duck.
 
 `?room=doors` shows it, and so do the shots `doors-shut` and `doors-open`.

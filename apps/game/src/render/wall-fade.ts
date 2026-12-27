@@ -15,6 +15,16 @@ export interface Fadeable {
   readonly boxes: readonly Box[];
   /** `false` for what never fades for hiding somebody, such as a floor. It can still be cut. */
   readonly mayHide?: boolean;
+  /**
+   * The walls that it stands in, as their places among the things: of it no more is drawn than of
+   * any of them. A door has them (cut.ts).
+   */
+  readonly standsIn?: readonly number[];
+  /**
+   * Set for what has to be read while the player stands before it, such as a door: whether he does.
+   * So long, `door` of the numbers is left of it at the least.
+   */
+  readonly before?: (player: Someone) => boolean;
   /** Draws so much of it, from 0 (nothing) to 1 (all). */
   readonly setOpacity: (share: number) => void;
 }
@@ -90,6 +100,21 @@ function isUnder({ centre, size }: Box, him: Someone): boolean {
   );
 }
 
+/**
+ * Whether someone stands before a box from its floor: his feet between its foot and its middle, and
+ * no further than `reach` from it, seen from above.
+ */
+export function standsBefore(
+  { centre, size }: Box,
+  { x, z, feet }: Someone,
+  reach: number,
+): boolean {
+  if (feet < centre.y - size.y / 2 || feet > centre.y) return false;
+  const beside = Math.max(0, Math.abs(x - centre.x) - size.x / 2);
+  const along = Math.max(0, Math.abs(z - centre.z) - size.z / 2);
+  return Math.sqrt(beside * beside + along * along) <= reach;
+}
+
 export interface WallFade {
   /**
    * Moves every fade on by one tick. Of `people`, the first `count` stand for somebody, and the
@@ -126,6 +151,8 @@ interface Faded {
   /** To faded, and to nothing, for the cut. */
   readonly faint: Way;
   readonly gone: Way;
+  /** To read, while the player stands before it. */
+  readonly read: Way;
   /** What it was last told to draw. */
   drawn: number;
 }
@@ -178,9 +205,15 @@ export function createWallFade(
     hiding: start(),
     faint: start(),
     gone: start(),
+    read: start(),
     drawn: 1,
   }));
-  const ways: readonly Way[] = all.flatMap(({ hiding, faint, gone }) => [hiding, faint, gone]);
+  const ways: readonly Way[] = all.flatMap(({ hiding, faint, gone, read }) => [
+    hiding,
+    faint,
+    gone,
+    read,
+  ]);
   /** Whether the next step begins a fight: there is nothing yet to fade from. */
   let fresh = false;
 
@@ -218,12 +251,25 @@ export function createWallFade(
   const along = ({ now, before }: Way, part: number): number =>
     (before + (now - before) * part) / ticks;
 
-  /** What is to be drawn of a thing then. */
-  const shareOf = ({ hiding, faint, gone }: Faded, part: number, on: boolean, cut: boolean) => {
+  /** What is left of a thing by what it hides and by the cut. */
+  const leftOf = ({ hiding, faint, gone }: Faded, part: number, on: boolean, cut: boolean) => {
     const lost = 1 - numbers.opacity;
     const hidden = on ? 1 - lost * along(hiding, part) : 1;
     const inTheWay = cut ? (1 - lost * along(faint, part)) * (1 - along(gone, part)) : 1;
-    return Math.min(most, hidden, inTheWay);
+    return Math.min(hidden, inTheWay);
+  };
+
+  /** What is to be drawn of a thing then: a door goes with its walls, but is read from before it. */
+  const shareOf = (faded: Faded, part: number, on: boolean, cut: boolean): number => {
+    const { standsIn } = faded.thing;
+    let share = leftOf(faded, part, on, cut);
+    if (standsIn) {
+      for (let k = 0; k < standsIn.length; k++) {
+        const wall = all[standsIn[k] ?? -1];
+        if (wall) share = Math.min(share, leftOf(wall, part, on, cut));
+      }
+    }
+    return Math.min(most, Math.max(share, numbers.door * along(faded.read, part)));
   };
 
   return {
@@ -234,6 +280,8 @@ export function createWallFade(
         if (!faded) continue;
         go(faded.hiding, hidesOne(faded.thing, eye, people, count), ticks);
         goToCut(faded, cut?.[i] ?? 1, ticks);
+        const player = count > 0 ? people[0] : undefined;
+        go(faded.read, player !== undefined && faded.thing.before?.(player) === true, ticks);
       }
       if (!fresh) return;
       fresh = false;

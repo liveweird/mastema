@@ -122,6 +122,27 @@ test("shows what is behind the neighbour's wall from the middle of the hall", as
   expect(Math.abs(faded - whole)).toBeGreaterThan(10);
 });
 
+// The door from the hall is in the full wall of the neighbour, and is as faint as that.
+test('draws the door of a faint wall as faint, and leaves its shadow', async ({ page }) => {
+  // A place where only the door stands before the floor of the hall, in the light.
+  const THE_DOOR = { x: 0.25, y: 1.2, z: -2 };
+  const lookAt = async (more: string) => {
+    const game = await openGame(page, `${AT_THE_START}${more}`);
+    await frame(game, 30);
+    const [door = 0] = await brightnessAt(page, game, [THE_DOOR]);
+    return { door, casting: await game.evaluate((hook) => hook.casting()) };
+  };
+
+  const faint = await lookAt('');
+  const whole = await lookAt(',cut');
+  console.table({ faint: faint.door, whole: whole.door });
+
+  // Whole, its near face is out of the light. Faint, what is behind it shows through.
+  expect(whole.door).toBeLessThan(8);
+  expect(faint.door).toBeGreaterThan(30);
+  expect(faint.casting).toEqual(whole.casting);
+});
+
 test('draws the cut by its tick alone, whatever was drawn before', async ({ page }) => {
   // He walks under the gallery, and comes to its edge some 80 ticks on.
   const pictureAt = async (every: boolean): Promise<Buffer> => {

@@ -48,12 +48,21 @@ const walk = (x: number, z: number): Command => ({
 /** How far the Warrior gets in a tick, in metres. A test holds it to his numbers in content. */
 const METRES_PER_TICK = { sneak: 1.5 / 60, walk: 3.3 / 60 } as const;
 
-/** One straight line of a way: how he goes, and where to. */
-type Leg = readonly [pace: keyof typeof METRES_PER_TICK, x: number, z: number];
+/**
+ * One straight line of a way: how he goes, and where to. Or a door that he opens before he goes on:
+ * where its middle is.
+ */
+type Leg = readonly [pace: keyof typeof METRES_PER_TICK | 'open', x: number, z: number];
 
 /**
- * What the Warrior is told to go from `from` along the legs, stand at the end of the last, and look
- * at `aim`. It gives the tick on which he stands there, too.
+ * After how many ticks of looking at a door he reaches for it, time enough to turn right round, and
+ * when it is surely open.
+ */
+const DOOR_TICKS = { reach: 20, done: 60 } as const;
+
+/**
+ * What the Warrior is told to go from `from` along the legs, open the doors among them, stand at
+ * the end of the last, and look at `aim`. It gives the tick on which he stands there, too.
  */
 function way(
   from: readonly [x: number, z: number],
@@ -64,6 +73,13 @@ function way(
   let [x, z] = from;
   let at = 0;
   for (const [pace, toX, toZ] of legs) {
+    if (pace === 'open') {
+      script.push({ at, command: walk(0, 0) });
+      script.push({ at, command: { kind: 'aim', character: WARRIOR, x: toX, z: toZ } });
+      script.push({ at: at + DOOR_TICKS.reach, command: { kind: 'interact', character: WARRIOR } });
+      at += DOOR_TICKS.done;
+      continue;
+    }
     script.push({
       at,
       command: { kind: 'move', character: WARRIOR, x: toX - x, z: toZ - z, pace },
@@ -302,8 +318,13 @@ const DUNGEON_START = [38, -8] as const;
 const TO_THE_STAIR: readonly Leg[] = [['walk', 36.1, -9.6]];
 /** Half way up it. */
 const DUNGEON_STAIR = way(DUNGEON_START, [...TO_THE_STAIR, ['walk', 28, -10]], [22, -10]);
-/** Up it into the gallery hall at its head. */
-const UPSTAIRS: readonly Leg[] = [...TO_THE_STAIR, ['walk', 20.6, -10]];
+/** Up it, through the door at its head, into the gallery hall. */
+const UPSTAIRS: readonly Leg[] = [
+  ...TO_THE_STAIR,
+  ['walk', 22.9, -10],
+  ['open', 22.1, -10],
+  ['walk', 20.6, -10],
+];
 /** On under the gallery of that hall. */
 const DUNGEON_UNDER_GALLERY = way(
   DUNGEON_START,
@@ -315,8 +336,12 @@ const TO_THE_PIT: readonly Leg[] = [
   ...UPSTAIRS,
   ['walk', 19.4, -7.9],
   ['walk', 19.4, -6.1],
+  ['walk', 19.8, -4.8],
+  ['open', 20, -3.9],
   ['walk', 20.4, -2.6],
   ['walk', 23.6, -1.4],
+  ['walk', 23.6, 3.2],
+  ['open', 24, 4.1],
   ['walk', 23.6, 5.4],
   ['walk', 22, 5.6],
 ];
@@ -341,8 +366,12 @@ const DUNGEON_NAVE = way(
   [
     ...TO_THE_PIT,
     ['walk', 20, 6],
+    ['walk', 15, 5.75],
+    ['open', 14.1, 6],
     ['walk', 12.6, 5.6],
     ['walk', 11.4, 2.4],
+    ['walk', 11, 2.42],
+    ['open', 10.1, 2],
     ['walk', 5.1, 2.6],
     ['walk', 0, 2],
   ],
@@ -356,6 +385,8 @@ const DUNGEON_CHAPEL = way(
   [
     ['walk', 16.1, 25.1],
     ['walk', 17.6, 23.6],
+    ['walk', 17.6, 11],
+    ['open', 18, 10.1],
     ['walk', 17.6, 8.6],
     ['walk', 14, 8],
   ],

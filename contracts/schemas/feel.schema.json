@@ -168,7 +168,7 @@
           "description": "How a piece fades when it hides the Warrior, or an enemy he sees, from the camera.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["duration", "opacity", "margin"],
+          "required": ["duration", "opacity", "margin", "door"],
           "properties": {
             "duration": {
               "description": "How long it takes, in seconds.",
@@ -187,6 +187,12 @@
               "type": "number",
               "minimum": 0,
               "maximum": 5
+            },
+            "door": {
+              "description": "What is left at the least of a door while the player stands no further from its doorway than his hand reaches, so that it reads as a door: from 0 (nothing) to 1 (all).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
             }
           }
         },
