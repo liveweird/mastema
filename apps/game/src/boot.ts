@@ -1,4 +1,5 @@
 import type { Feel, Room, RoomArea, RoomBox } from '@mastema/contracts';
+import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
 import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from './content';
@@ -20,8 +21,15 @@ import { KEYS } from './input/keys';
 import { createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
 import { buildArrows } from './render/arrow-view';
+import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
-import { CAMERA_FOV, cameraPlace, type CameraView, placeCamera } from './render/camera';
+import {
+  CAMERA_FOV,
+  cameraAround,
+  cameraPlace,
+  type CameraView,
+  placeCamera,
+} from './render/camera';
 import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
 import { buildCharacters } from './render/characters';
 import { Hands } from './render/characters/torch';
@@ -88,21 +96,34 @@ function createPlayer(
 
 /**
  * Puts the camera where it belongs, `part` of the way through the last tick. It runs every frame and
- * allocates nothing. `view` is where the camera stands now. Without a player it stands still.
+ * allocates nothing but for the build. `view` is where the camera stands now. Without a player it
+ * stands still.
  */
 function createCameraDraw(
   camera: pc.Entity,
   room: Room,
   player: Player | undefined,
-): { readonly view: CameraView; readonly follow: (part: number) => void } {
+): {
+  readonly view: CameraView;
+  readonly follow: (part: number) => void;
+  /** Has it look at a place instead, for the build before the run. */
+  readonly warm: (at: Point) => () => void;
+} {
   const view = cameraPlace(room);
   placeCamera(camera, view);
+  let looks: CameraView | null = null;
   return {
     view,
     // Placed anew each frame, for the shake moves the camera off its place.
     follow: (part) => {
       player?.rig.between(part, view);
-      placeCamera(camera, view);
+      placeCamera(camera, looks ?? view);
+    },
+    warm: (at) => {
+      looks = cameraAround(at);
+      return () => {
+        looks = null;
+      };
     },
   };
 }
@@ -113,7 +134,6 @@ function createCameraDraw(
  * a twin of its material, which keeps the grain.
  */
 function createRoomFade(
-  app: pc.AppBase,
   { calibration }: Options,
   { things, areas }: { readonly things: readonly Thing[]; readonly areas: readonly RoomArea[] },
   numbers: Feel['view'],
@@ -121,8 +141,11 @@ function createRoomFade(
   view: PlayerView,
   player: Player | undefined,
   isOn: (name: Switch) => boolean,
-): Pick<WallFade, 'draw' | 'refresh'> {
-  if (!player || calibration) return { draw: () => undefined, refresh: () => undefined };
+): Pick<WallFade, 'draw' | 'refresh' | 'warm'> {
+  if (!player || calibration) {
+    const nothing = (): void => undefined;
+    return { draw: nothing, refresh: nothing, warm: () => nothing };
+  }
   const fade = createWallFade(
     things,
     numbers.wallFade,
@@ -131,8 +154,6 @@ function createRoomFade(
   );
   const cut = createCut(things, areas, numbers);
   attachWallFade(fade, { duel, view, rig: player.rig, player: player.id, cut });
-  // Or the first wall to fade would stall the game, as the first enemy to come into sight would.
-  app.once('postrender', fade.warm());
   return fade;
 }
 
@@ -273,7 +294,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   // The engine sizes the element to the resolution. It should fill the window instead.
   canvas.style.width = '100vw';
   canvas.style.height = '100vh';
-  app.autoRender = !options.paused;
+  // Not before the build is done: see `begin`.
+  app.autoRender = false;
 
   fadeAsSimulated(gpu.device);
   // Fire, specks and a wound's blur and fan would lie over what is measured.
@@ -307,9 +329,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     hands,
     door: entry(FEEL, 'standard').door,
   });
-  const { followLights, things, doors, treasures, mergeShadows } = built;
+  const { followLights, warmLights, things, doors, treasures, mergeShadows } = built;
   const roomFade = createRoomFade(
-    app,
     options,
     { things, areas: room.areas },
     entry(FEEL, 'standard').view,
@@ -326,7 +347,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   );
   const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);
   const arrows = buildArrows(app, duel, player?.id, switches.isOn);
-  app.once('postrender', arrows.warm());
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -335,7 +355,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     nearClip: 1,
     farClip: 60,
   });
-  const { view, follow: followCamera } = createCameraDraw(camera, room, player);
+  const { view, follow: followCamera, warm: warmCamera } = createCameraDraw(camera, room, player);
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({
@@ -425,7 +445,6 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
           duel.tick();
         };
     start = createStart(createUpdate(showReadout(app, duel, tick), draw, feel.pause, feel.slowed));
-    app.on('update', start.update);
   }
 
   const renderFrame = async (): Promise<void> => {
@@ -437,15 +456,38 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     });
     await gpu.finished();
   };
+  /** Builds all that the picture can need, so that nothing has to be built once the run begins. */
+  const build = (): Promise<void> => {
+    const stands = (player && duel.sim.characters[player.id]?.position) ?? view.target;
+    const parts = {
+      fade: roomFade,
+      lights: warmLights,
+      figures: characters,
+      flash: feel,
+      frame,
+      camera: { warm: warmCamera },
+    };
+    return buildAll(app, statesOf(parts, placesOf(duel.sim.lights, stands)), () => {
+      draw(1);
+    });
+  };
   const begin = async (): Promise<void> => {
+    await build();
+    // Only now: its drawing would switch things off again between two passes of the build.
+    if (start) app.on('update', start.update);
+    app.autoRender = !options.paused;
     await renderFrame();
     if (!start) return;
-    // The first frame draws much with a twin of its material, and the second what it all looks like.
-    // Each builds shaders, and the fight begins when both are done.
+    // The first drawing of a frame still takes its time, such as for the shadow maps, and the
+    // second too: the fight begins when both are done.
     await renderFrame();
     start.begin();
   };
-  const begun = begin();
+  // The engine builds on its ticks, so the build waits until the app runs.
+  let run: () => void = () => undefined;
+  const begun = new Promise<void>((resolve) => {
+    run = resolve;
+  }).then(begin);
   const bench = options.bench
     ? attachBench({
         app,
@@ -496,8 +538,9 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
   }
 
-  // Puts everyone in place for the first frame, which `begin` has asked for.
+  // Puts everyone in place. What is built, and the first frame, wait for the app to run (`begin`).
   draw(1);
   app.start();
+  run();
   if (start) await begun;
 }

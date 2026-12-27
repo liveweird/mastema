@@ -4,6 +4,7 @@ import type * as pc from 'playcanvas';
 import { createAssets } from '../assets';
 import { PIECES } from '../content';
 import type { Duel } from '../duel';
+import type { Buildable } from '../render/built';
 import { createPlacing, type Thing, withWalls } from '../render/cut';
 import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
@@ -29,6 +30,8 @@ export interface BuiltRoom {
   readonly doors: DoorView;
   /** The treasure. Call `follow` as `followLights`. */
   readonly treasures: TreasureView;
+  /** What the build before the run has the lights be. */
+  readonly warmLights: Buildable['lights'];
   /** The switch `merged`: whether the still boxes cast from one mesh for each area. */
   readonly mergeShadows: (merged: boolean) => void;
 }
@@ -57,6 +60,7 @@ export async function buildRoom(
   const fixed = [...stone, ...thingsOfPieces(room, pieces), ...lights.looks];
   return {
     followLights: lights.follow,
+    warmLights: lights.warm,
     things: withWalls([
       ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),
       ...doors.walls.map((part) => ({ ...part, ...place(part.boxes), door: true })),

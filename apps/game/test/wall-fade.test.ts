@@ -191,24 +191,23 @@ describe('a piece that hides him', () => {
     expect(last()).toBeCloseTo(NUMBERS.opacity, 9);
   });
 
-  it('draws everything with its faded twin, with all its dots, until it is warm', () => {
+  it('draws the share it is warmed with of everything, hidden and cut or not', () => {
     const before = thing(at(1.5, 0));
     const clear = thing(at(-3, 0));
     const fade = createWallFade([before.fadeable, clear.fadeable], NUMBERS);
-
-    const warmed = fade.warm();
+    // The first of the two is cut away whole.
+    fade.reset();
+    fade.step(EYE, [HIM], 1, [0, 1]);
     fade.draw(1);
-    // Less than all of it, so that the twin is drawn, and so near that no dot is left out.
-    expect(clear.last()).toBeLessThan(1);
-    expect(clear.last()).toBeGreaterThan(63.5 / 64);
+    expect(before.last()).toBe(0);
 
-    fade.step(EYE, [HIM], 1);
+    const warmed = fade.warm(0.999);
     fade.draw(1);
-    expect(before.last()).toBeCloseTo(1 - LOST / 12, 9);
+    expect([before.last(), clear.last()]).toEqual([0.999, 0.999]);
 
     warmed();
     fade.draw(1);
-    expect(clear.last()).toBe(1);
+    expect([before.last(), clear.last()]).toEqual([0, 1]);
   });
 
   it('takes changed numbers of the feel at once', () => {

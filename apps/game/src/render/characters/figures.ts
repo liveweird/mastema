@@ -1,7 +1,7 @@
 // What figures drawn with models and with shapes have in common: how much of each is drawn, where it
 // stands and what it gives off. The two kinds differ in what they are built of and how they hold
 // themselves.
-import { lightLevelAt } from '@mastema/sim';
+import { lightLevelAt, type Point } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import type { Duel, Place, Pose } from '../../duel';
@@ -41,6 +41,11 @@ export interface CharacterView {
   readonly draw: (part: number) => void;
   /** Call it when the exposure of the room has changed. */
   readonly retune: () => void;
+  /**
+   * Has `draw` stand everyone at this place, seen or not, until the function that it gives is
+   * called: for the build before the run (render/built.ts).
+   */
+  readonly warm: (at: Point) => () => void;
   /** How much of a figure is drawn, from 0 to 1, as the engine has it. */
   readonly drawn: (id: number) => number;
   /** Where a figure is drawn, as the engine has it, or `null` for one of which nothing is. */
@@ -49,10 +54,9 @@ export interface CharacterView {
 
 /**
  * Keeps the figures where their characters are to be drawn, by id. It runs every frame and allocates
- * nothing that it can avoid. `app` tells when a frame has been rendered.
+ * nothing that it can avoid.
  */
 export function followFigures(
-  app: Pick<pc.AppBase, 'once'>,
   duel: Duel,
   view: PlayerView,
   figures: readonly Figure[],
@@ -77,23 +81,23 @@ export function followFigures(
     if (eyes) glint(eyes, dead ? 0 : eyeGlint(level));
   };
 
-  // The engine builds what it needs to draw a figure when it first does, which takes a few frames'
-  // time. So the first frame draws everyone at the player's place, with none of their pixels, and not
-  // the frame in which one comes into sight. It ends with that frame and not with a call of `draw`,
-  // for there may be more than one before anything is rendered.
-  let warm = view.player !== undefined;
-  app.once('postrender', () => {
-    warm = false;
-  });
+  /** Where everyone stands for the build, or `null`. */
+  let warm: Point | null = null;
 
   return {
+    warm: (at) => {
+      warm = at;
+      return () => {
+        warm = null;
+      };
+    },
     draw: (part) => {
       for (let id = 0; id < figures.length; id++) {
         const figure = figures[id];
         const stats = duel.sim.characters[id]?.stats;
         if (!figure || !stats) continue;
         const share = view.share(id, part);
-        figure.root.enabled = share > 0 || warm;
+        figure.root.enabled = share > 0 || warm !== null;
         if (!figure.root.enabled) {
           figure.holdTorch?.(false);
           continue;
@@ -106,8 +110,9 @@ export function followFigures(
         }
         // One who is seen no more stays as he was on the tick he was seen last.
         const at = view.live(id) ? part : 1;
-        view.poseOf(share > 0 ? id : (view.player ?? id), part, pose);
-        figure.root.setLocalPosition(pose.x, pose.y, pose.z);
+        view.poseOf(id, part, pose);
+        const stands = warm ?? pose;
+        figure.root.setLocalPosition(stands.x, stands.y, stands.z);
         figure.root.setLocalEulerAngles(0, yawDegrees(pose.facingX, pose.facingZ), 0);
         const doing = read(id, at);
         stanceOf(stats, doing, stance);

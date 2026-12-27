@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
 import { type Thrown, thrownOf } from '../flight';
+import type { Buildable } from '../render/built';
 import { cameraPlace } from '../render/camera';
 import { markAsCoal } from '../render/fire-mark';
 import { createFlameView, type FlameView } from '../render/flame-view';
@@ -242,7 +243,16 @@ interface DrawnAt {
     moment: Moment,
     shadow: number,
     views: Views,
+    forced: Forced,
   ) => void;
+}
+
+/** What the build before the run has a light be, whatever the fight says (render/built.ts). */
+interface Forced {
+  /** How what is at it looks: as while it burns, or as while it is out; `null` for as it is. */
+  lit: boolean | null;
+  /** The light that casts whether the budget gives it a shadow or not, or `null`. */
+  cast: number | null;
 }
 
 /** When a frame is drawn: `part` of the way through a tick, `seconds` into the fight. */
@@ -358,8 +368,10 @@ function addLight(
   const speck: SpeckShown = { x: 0, y: 0, z: 0, size: 0, strength: 0, age: 0 };
 
   const flame: FlamePose = createFlamePose();
-  /** Whether its layers are those of a carried light. */
+  /** Whether it is carried. */
   let carried = light.carriedBy !== null;
+  /** The layers that it shines on. */
+  let shines = carried ? CARRIED_LAYERS : LIT_LAYERS;
 
   const addSpecks = (view: SpeckView, at: Place, seconds: number, share: number): void => {
     for (let i = 0; i < (look.embers?.count ?? 0); i++) {
@@ -394,17 +406,21 @@ function addLight(
     look,
     dust,
     thing,
-    follow: (now, light, hand, moment, shadow, views) => {
-      copyLight(now, light, drawn, shadow);
-      // Only when it has left a hand or come into one, for the engine sorts its casters anew.
-      if (carried !== (now.carriedBy !== null)) {
-        carried = now.carriedBy !== null;
-        component.layers = carried ? CARRIED_LAYERS : LIT_LAYERS;
+    follow: (now, light, hand, moment, shadow, views, forced) => {
+      const cast = forced.cast === index;
+      copyLight(now, light, drawn, cast ? 1 : shadow);
+      carried = now.carriedBy !== null;
+      // One that is made to cast shines on all, or the shadow of who carries it would be left out.
+      const layers = carried && !cast ? CARRIED_LAYERS : LIT_LAYERS;
+      // Only when they change, for the engine sorts its casters anew.
+      if (shines !== layers) {
+        shines = layers;
+        component.layers = layers;
       }
       const at = hand ?? light;
       const share = shareOfPlain(now);
       const lit = now.brightness > 0;
-      shapes.glow(share, lit);
+      shapes.glow(share, forced.lit ?? lit);
       const thrown = look.pivot === null ? null : thrownOf(now);
       const lies = look.pivot !== null && !carried && !thrown;
       flamePoseOf(lies, thrown, flame);
@@ -445,6 +461,8 @@ export interface BuiltLights {
   readonly follow: (part: number) => void;
   /** What is drawn at each light that stays where it is, as things that can be drawn in part. */
   readonly looks: readonly Fadeable[];
+  /** What the build before the run has the lights be. */
+  readonly warm: Buildable['lights'];
 }
 
 /** Builds the lights of the room, whose solid boxes are `boxes`. */
@@ -496,6 +514,7 @@ export function buildLights(
 
   const at: Place = { x: 0, y: 0, z: 0 };
   const views: Views = { flames, specks };
+  const forced: Forced = { lit: null, cast: null };
   const moment: Moment = { tick: 0, part: 1, seconds: 0 };
   const follow = (part: number): void => {
     views.flames = isOn('flames') ? flames : null;
@@ -513,10 +532,24 @@ export function buildLights(
       if (!light) continue;
       duel.lightBetween(index, part, at);
       const hand = light.carriedBy === null ? null : hands.of(light.carriedBy);
-      all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views);
+      all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views, forced);
     }
     flames.end();
     specks.end();
   };
-  return { follow, looks: all.flatMap(({ thing }) => (thing ? [thing] : [])) };
+  const warm: Buildable['lights'] = {
+    warmSurfaces: (lit) => {
+      forced.lit = lit;
+      return () => {
+        forced.lit = null;
+      };
+    },
+    warmCast: (index) => {
+      forced.cast = index;
+      return () => {
+        forced.cast = null;
+      };
+    },
+  };
+  return { follow, looks: all.flatMap(({ thing }) => (thing ? [thing] : [])), warm };
 }

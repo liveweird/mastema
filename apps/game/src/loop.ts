@@ -71,7 +71,7 @@ export interface Start {
 
 /**
  * Holds a run at its first tick, drawn anew for each frame, until it is told to begin. The first
- * frames build the shaders, and a fight that had begun would stand still in the middle of it.
+ * frames take long, and a fight that had begun would stand still in the middle of them.
  */
 export function createStart(update: (seconds: number) => void): Start {
   let begun = false;

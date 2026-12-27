@@ -16,6 +16,11 @@ export interface FlashView {
   (id: number, lit: boolean, share: number): void;
   /** Takes the colour and the glow anew, for they may have been changed. */
   readonly retune: () => void;
+  /**
+   * Has every figure that is asked about lit up at a share of nothing, until the function that it
+   * gives is called: for the build before the run (render/built.ts). The next call puts it back.
+   */
+  readonly warm: () => () => void;
 }
 
 /**
@@ -27,7 +32,10 @@ export function createFlashView(app: pc.AppBase, numbers: Feel['flash']): FlashV
   const flashes: (pc.StandardMaterial | undefined)[] = [];
   /** By id, while a figure is lit: what each of its meshes had. */
   const kept: (readonly (readonly [pc.MeshInstance, pc.Material | null])[] | undefined)[] = [];
-  const light = (id: number, lit: boolean, share: number): void => {
+  let warming = false;
+  const light = (id: number, asked: boolean, seen: number): void => {
+    const lit = warming || asked;
+    const share = warming ? 0 : seen;
     const had = kept[id];
     const flash = flashes[id];
     if (lit && flash) drawShare(flash, share);
@@ -48,6 +56,12 @@ export function createFlashView(app: pc.AppBase, numbers: Feel['flash']): FlashV
     for (const mesh of meshes) mesh.material = over;
   };
   return Object.assign(light, {
+    warm: () => {
+      warming = true;
+      return () => {
+        warming = false;
+      };
+    },
     retune: () => {
       for (const flash of flashes) {
         if (!flash) continue;

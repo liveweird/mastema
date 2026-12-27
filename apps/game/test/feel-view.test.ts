@@ -43,6 +43,25 @@ describe('the flash', () => {
   });
 });
 
+describe('the flash in the build before the run', () => {
+  it('lights up every figure it is asked about, at a share of nothing', () => {
+    const own = new pc.StandardMaterial();
+    const mesh = { material: own as pc.Material | null };
+    const figure = { findComponents: () => [{ meshInstances: [mesh] }] };
+    const app = { root: { findByTag: () => [figure] } } as unknown as pc.AppBase;
+    const flash = createFlashView(app, entry(FEEL, 'standard').flash);
+
+    const warmed = flash.warm();
+    flash(0, false, 1);
+    expect(mesh.material).not.toBe(own);
+    expect((mesh.material as unknown as pc.StandardMaterial).alphaDither).toBe(0);
+
+    warmed();
+    flash(0, false, 1);
+    expect(mesh.material).toBe(own);
+  });
+});
+
 describe('the sparks', () => {
   it('take their colours and glows anew when they have changed', () => {
     const room = entry(ROOMS, 'practice');

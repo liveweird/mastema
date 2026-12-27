@@ -44,7 +44,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
   const boxes = boxesOf(room, PIECES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
   const hands = new Hands();
-  const { follow, looks } = buildLights(app, room, boxes, duel, {
+  const { follow, looks, warm } = buildLights(app, room, boxes, duel, {
     shadows,
     hands,
     isOn: (name) => !off.includes(name),
@@ -61,6 +61,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
     duel,
     follow,
     looks,
+    warm,
     strengths,
     casting: (): number[] => strengths().flatMap((strength, i) => (strength > 0 ? [i] : [])),
   };
@@ -86,6 +87,59 @@ describe('the lights of a room', () => {
     duel.restart();
     follow(1);
     expect(casting()).toEqual(nearest);
+  });
+
+  // For the build before the run.
+  it('have one cast that the budget gives no shadow, while it is warmed', () => {
+    const { warm, follow, casting } = draw(row(11));
+
+    const warmed = warm.warmCast(10);
+    follow(1);
+    expect(casting()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 10]);
+
+    warmed();
+    follow(1);
+    expect(casting()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('have a warmed one that is carried shine on who carries it, too', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const { app, warm, follow } = draw([own]);
+    const component = app.root.findComponent('light') as pc.LightComponent;
+
+    const warmed = warm.warmCast(0);
+    follow(1);
+    expect(component.layers).toEqual(LIT_LAYERS);
+
+    warmed();
+    follow(1);
+    expect(component.layers).toEqual(CARRIED_LAYERS);
+  });
+
+  it('look as they do burning and out, whichever they are, while they are warmed', () => {
+    const { app, warm, follow } = draw(
+      row(2).map((light, i) => ({ ...light, lit: i > 0 })),
+      ['flames', 'specks'],
+    );
+    const materials = () =>
+      app.root
+        .findComponents('render')
+        .flatMap((render) => render.meshInstances.map(({ material }) => material));
+    const asItIs = materials();
+    const shown = (lit: boolean): ReturnType<typeof materials> => {
+      const warmed = warm.warmSurfaces(lit);
+      follow(1);
+      const found = materials();
+      warmed();
+      return found;
+    };
+
+    const burning = shown(true);
+    const out = shown(false);
+    follow(1);
+
+    expect(burning).not.toEqual(out);
+    expect(materials()).toEqual(asItIs);
   });
 
   it('fade one shadow out and the next one in as the player walks', () => {

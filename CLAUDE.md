@@ -6,7 +6,7 @@ A dark fantasy dungeon crawler for the browser, built with PlayCanvas and TypeSc
 Never install anything on the machine. Node, npm, `tsc`, ESLint and every other tool run in the `dev` container. You need only Docker, Make and Git LFS. The host Make is 3.81, so keep the `Makefile` simple.
 
 ## Make targets
-- `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over six machines.
+- `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over seven machines.
 - `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). Never raise that without asking.
 - `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and of some of them whether everyone can stand where he is put and nobody notices the player for 5 s (`tests/proof/`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
@@ -196,7 +196,10 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 
 ## Feel
 - What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.
-- A running fight stands still until its first two frames are done, for they build the shaders (`createStart`, `loop.ts`). Wait for `ready` of the hook, not for the hook alone.
+- Every shader and pipeline is built before a run (`buildAll`, `render/built.ts`), or its first use stalls a frame. Then two frames are drawn, and the run begins (`createStart`, `loop.ts`). Wait for `ready` of the hook, not for the hook alone. Nothing updates or draws until the build is done.
+- A material is made with its view, never at an event, and hangs on a mesh or an entity that is there at the load: the build switches on what is off or hidden, but no light and no camera. What swaps a material at an event or first shows with it, a new twin of a material, a new look of a light and a new pass of the frame need a line in `Buildable` and a state in `statesOf`.
+- A `warm` returns what undoes it, and only the build calls it.
+- `e2e/built.spec.ts` fails on a shader or pipeline made after `ready`. Bring what is new into one of its scripts, and run it after an upgrade of PlayCanvas.
 - Hit pause is held by the loop (`feel/hit-pause.ts`), never by the simulation, and `frame` and `run` ignore it.
 - Slowed time while the player places an attack is held by the loop as well (`feel/slow-aim.ts`). A skill that is placed (`isPlaced`, `render/markings/placing.ts`) is asked for when its key is let go, so a browser test presses and releases it.
 - A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
