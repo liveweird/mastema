@@ -28,6 +28,9 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - A skill's `ambush` multiplies the damage of a blow on one whose stage towards the striker is not `alerted`. `add` (`combat/hits.ts`) reads the stage, and `resolveHits` tells the senses only after all blows are dealt: keep that order. An arrow takes that of the skill that loosed it.
+- A quiet skill is hushed in two places: `isLoud` (`combat/actions.ts`) and `hushed` (`combat/hits.ts`). The one hit cries after all blows are dealt, if he lives: never ask it blow by blow.
+- `tread` multiplies the noise of steps and of the dodge, in `movement.ts` alone. So a character's noise does not tell its pace.
+- `packages/sim/test/combat/judge.ts` and `tests/combat-invariants.test.ts` write the rules of a blow a second time: a new factor goes into both.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 
