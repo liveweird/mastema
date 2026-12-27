@@ -178,9 +178,12 @@ export function buildMarkings(
     return -1;
   };
 
-  /** Draws the outline of what the player places. Returns the place of its group, or -1. */
+  /**
+   * Draws the outline of what the player places, but in a run that he has left. Returns the place of
+   * its group, or -1.
+   */
   const drawPlacing = (id: number, one: Marked, part: number): number => {
-    const wanted = id === view.player ? placing.skill() : null;
+    const wanted = id === view.player && !duel.ending?.escaped ? placing.skill() : null;
     if (wanted === null || view.share(id, part) <= 0) return -1;
     const him = duel.sim.characters[id];
     if (!him || him.dead) return -1;

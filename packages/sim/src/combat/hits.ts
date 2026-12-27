@@ -6,14 +6,9 @@ import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
 import { letFall } from '../carried';
-import {
-  contested,
-  ofCharacter,
-  placeOf,
-  type RunningCharacter,
-  type SimCharacter,
-} from '../characters';
+import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give } from '../effects';
+import { isDecided } from '../exits';
 import { ammunitionOf } from '../projectiles';
 import { senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
@@ -227,8 +222,11 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
     sim.events.push({ kind: 'parried', ...event });
     return;
   }
-  const taken = damage(ofCharacter(sim.combat, target.id), harmOf(rules, blow), attacker.id);
+  const fighter = ofCharacter(sim.combat, target.id);
+  const taken = damage(fighter, harmOf(rules, blow), attacker.id);
   sim.events.push({ kind: 'hit', ...event, damage: taken, rear });
+  // What gets through to his body breaks off a leaving, whether it staggers him or not.
+  if (fighter.hand.work === 'leave') release(fighter);
 }
 
 /**
@@ -340,18 +338,23 @@ export function countDead(sim: RunningSim): void {
 }
 
 /**
- * Who is left, at the end of the tick. The fight is over when fewer than two sides have someone
- * alive. Only a death brings that about. It is told once: a reckless blow may still fell someone
- * afterwards, but before that death the fight was over already.
+ * Who is left, at the end of the tick. A run is decided when fewer than two sides have someone alive,
+ * or with an exit, when one has left or nobody of the exit's side lives (`exits.ts`). Only a death or
+ * a leaving brings that about. It is told once: a reckless blow may still fell someone afterwards,
+ * but before that death the run was decided already.
  */
 export function stepOutcome(sim: RunningSim): void {
-  let died = false;
-  for (const { kind } of sim.events) died ||= kind === 'died';
-  if (!died || contested(sim.characters)) return;
+  let happened = false;
+  for (const { kind } of sim.events) happened ||= kind === 'died' || kind === 'left';
+  if (!happened || !isDecided(sim)) return;
+  const left = sim.exits?.left ?? null;
   const lived = ({ id, dead }: SimCharacter): boolean =>
     !dead || sim.events.some((event) => event.kind === 'died' && event.character === id);
-  if (!contested(sim.characters, lived)) return;
+  // Whoever has left, nobody had before: from then on a step comes to nothing.
+  if (left === null && isDecided(sim, lived)) return;
   const winner: Character['side'] | null =
-    sim.characters.find(({ dead }) => !dead)?.stats.side ?? null;
+    left === null
+      ? (sim.characters.find(({ dead }) => !dead)?.stats.side ?? null)
+      : ofCharacter(sim.characters, left).stats.side;
   sim.events.push({ kind: 'ended', winner });
 }

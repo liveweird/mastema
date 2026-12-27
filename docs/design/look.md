@@ -189,7 +189,7 @@ Nobody writes `content/templates/` by hand: `make templates` does, from `tools/t
 - **A pit** (`pit`, `charnel-pit`) is the hole in a solid floor of the upper storey. Its two faces towards the camera are walls of a storey, and a stair climbs out on its side towards the camera.
 - **A stair** has a landing as wide as its flights, 2.2 m, then its four flights. Its full walls stand on the lowest tread beside each module. Its low walls stand one tread above that, or higher, where they would be stepped onto. Under a raised low wall a second module stands 3 cm behind it.
 - **Fire.** A hall and the exit room have a lit brazier, the entrance an unlit one and an unlit torch, a side room an unlit torch. The flame of a brazier is 1.7 m over what it stands on: its bowl then shades that floor 1.1 m each way, and 2.6 m at 1.3 m. On the dais of the chapel it stands right before the tomb: further from the rim than the bowl shades a floor below it, and with no room behind it, where a tall body would not get at whoever stood there.
-- **The exit** is marked by the stair well of `?room=catacomb`, against the wall at −z and beside the mark `exit`: between the walls of its head, 1.42 m apart, the brute would not be sure of its way. It is drawn only: its trigger comes later.
+- **The exit** is the stair well of `?room=catacomb`, against the wall at −z, with a grate (`well-grate`) between the walls of its head: bars that light and sight pass between and no body does, with a lock plate and a ring at the height of a hand. The mark `exit` is before it, where the brute, the widest of all, has room to stand.
 
 ## Shadows
 

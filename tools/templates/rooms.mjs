@@ -110,14 +110,15 @@ export const TEMPLATES = [
     roles: ['exit'],
     cells: [3, 3],
     sockets: [socket('-x', 1), socket('+x', 1), socket('-z', 1), socket('+z', 1)],
-    // The well beside the mark `exit`: the walls of its head stand out of the wall at −z, and its
-    // stair goes down under that wall. It lies 2 cm low. The walls stand 1.42 m apart, too close for
-    // the brute to be sure of a way between them, so the mark is beside them and not between. The two
-    // squares of slabs over the stair are open, and a slab to either side, 5 mm low, ends under a wall
-    // of the head.
+    // The well: the walls of its head stand out of the wall at −z, and its stair goes down under that
+    // wall. It lies 2 cm low. A grate closes it between the ends of the walls, 1.42 m apart, and the
+    // mark `exit` is before the grate, where the brute, the widest of all, has room to stand. The two
+    // squares of slabs over the stair are open, and a slab to either side, 5 mm low, ends under a
+    // wall of the head.
     things: [
       ['stair-head', 3.5, 2.45],
       ['stair-down', 3.5, 2.45, 0, -0.02],
+      ['well-grate', 3.5, 2.88],
       ['floor-slab-b', 1.75, 1, 90, -0.005],
       ['floor-slab-c', 5.25, 1, 270, -0.005],
       ['pier-broken', 1.5, 8.5],
@@ -130,7 +131,7 @@ export const TEMPLATES = [
     braziers: [{ x: 1.5, z: 4.75, lit: true }],
     marks: [
       ['middle', 6, 6],
-      ['exit', 2, 2],
+      ['exit', 3.5, 3.75],
       ['post', 4, 4],
     ],
   },

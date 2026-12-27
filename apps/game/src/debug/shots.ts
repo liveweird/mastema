@@ -360,22 +360,45 @@ const DUNGEON_PIT = way(
   ],
   [22, 12],
 );
-/** Or from the rim through a passage into the nave, between its rows of piers. */
-const DUNGEON_NAVE = way(
+/** Or from the rim through a passage into the nave. */
+const TO_THE_NAVE: readonly Leg[] = [
+  ...TO_THE_PIT,
+  ['walk', 20, 6],
+  ['walk', 15, 5.75],
+  ['open', 14.1, 6],
+  ['walk', 12.6, 5.6],
+  ['walk', 11.4, 2.4],
+  ['walk', 11, 2.42],
+  ['open', 10.1, 2],
+  ['walk', 5.1, 2.6],
+];
+/** Between its rows of piers. */
+const DUNGEON_NAVE = way(DUNGEON_START, [...TO_THE_NAVE, ['walk', 0, 2]], [-6, 2]);
+/**
+ * Or on from the nave into the hall of the brute, past where it stands and up the stair behind it,
+ * into the last hall and to the mark `exit`, before the grate over the well.
+ */
+const DUNGEON_EXIT = way(
   DUNGEON_START,
   [
-    ...TO_THE_PIT,
-    ['walk', 20, 6],
-    ['walk', 15, 5.75],
-    ['open', 14.1, 6],
-    ['walk', 12.6, 5.6],
-    ['walk', 11.4, 2.4],
-    ['walk', 11, 2.42],
-    ['open', 10.1, 2],
-    ['walk', 5.1, 2.6],
-    ['walk', 0, 2],
+    ...TO_THE_NAVE,
+    ['walk', -5, 2.4],
+    ['open', -5.9, 2],
+    ['walk', -7.4, 2.4],
+    ['walk', -7.5, 3.2],
+    ['open', -8, 4.1],
+    ['walk', -7.6, 4.6],
+    ['walk', -9.4, 6.4],
+    ['walk', -12.9, 6.4],
+    ['walk', -14.6, 5.8],
+    ['walk', -17, 5.8],
+    ['open', -17.9, 6],
+    ['walk', -29, 5.7],
+    ['open', -29.9, 6],
+    ['walk', -31.4, 5.65],
+    ['walk', -38.5, 3.75],
   ],
-  [-6, 2],
+  [-38.5, 0],
 );
 /** The mark `start` of the dungeon of seed 47, which has a chapel at the head of its first stair. */
 const BEFORE_THE_CHAPEL = [16, 26] as const;
@@ -461,6 +484,18 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
       { name: 'the Warrior', x: 0, y: 4, z: 2 },
       at('a pier of the far row', -2, 4.5, -0.5),
       at('floor down the middle', -3, 3, 2),
+    ],
+  },
+  'dungeon-exit': {
+    dungeon: 1,
+    seed: 1,
+    script: DUNGEON_EXIT.script,
+    tick: DUNGEON_EXIT.there + 30,
+    // For the bar of his leaving and the end screen, which a browser test brings about from here.
+    hud: true,
+    places: [
+      { name: 'the Warrior', x: -38.5, y: 7, z: 3.75 },
+      at('the floor before the grate', -38.5, 6, 3.3),
     ],
   },
   'dungeon-door': {

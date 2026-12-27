@@ -147,7 +147,7 @@ Whoever is hit and lives is alerted at once and knows where the blow came from (
 
 **All hits of a tick are found first and dealt together.** Commands come before hits, so a guard raised or a dodge started on the tick of a hit counts: a tie goes to the defender. Two who strike each other on one tick both land. Who is listed first makes no difference: the blows on one target are dealt in the order of where their attackers stand, by x, then z, then height, and that says which of two blows took the last health or broke the guard. Health is taken by `damage()` alone (`combat/damage.ts`) and never goes below 0. Whoever is left with none dies when the dead are counted, after the hits and the effects.
 
-The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss.
+The fight is over when no two sides both have someone alive. If the last of both fall on one tick, nobody has won, and for the player that is a loss. A run with a way out [ends by other rules](simulation.md#leaving).
 
 ### Height
 
@@ -169,11 +169,12 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out) or a [door](#doors). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet, with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors) or a [way out](simulation.md#leaving). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet, with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
-- It is done standing still. A stagger or a dodge ends it. Work at a light or a door is also dropped by a new wish to walk or to guard, as a channel is.
-- Of two whose hands are done with one thing on the same tick, the nearer has it.
+- It is done standing still. A stagger or a dodge ends it. Work at a light, a door or a way out is also dropped by a new wish to walk or to guard, as a channel is.
+- Leaving takes 2 s, is heard 6 m all the while, and ends the run when it is done (`exit` in `content/combat/rules.json`). Only one of the exit's side finds it, and none whom a brain commands. What is reached is the face, towards him, of what closes the way, such as the grate of the well: the place of it nearest to him, at the height of his eyes (`exitHandle`). So one who stands anywhere before the grate and looks at it finds it. A blow or an arrow that gets through to his body breaks it off, whether it staggers him or not, so holding his ground does not let him out under blows.
+- Of two whose hands are done with one thing on the same tick, the nearer has it. All exits of a run are one thing here.
 - A torch that another lets go of is not there for a hand until the next tick, so that it does not matter who is listed first.
 - `handOf` says what the hand would do now, and `workOf` what it is at, for the picture.
 
@@ -248,7 +249,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 **Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them. A spark shows as much as the one who guards.
 
-**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Once the fight is over, the end screen says who won and offers the same seed again or a new one.
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
 
 ## Noise
 

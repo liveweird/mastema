@@ -1,6 +1,5 @@
 // Puts the feel of a fight together in the browser: the pause for the loop, the flashes, the shake
 // and the sparks for the picture, and the sound.
-import { type Action, actionOf, refusalOf } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import { createSoundEngine, listenForSound } from '../audio/engine';
@@ -10,7 +9,7 @@ import type { Listening } from '../input/input';
 import type { PlayerView } from '../render/view';
 import { createFeel } from './index';
 import { createHitPause, type HitPause } from './hit-pause';
-import { createSlowAim } from './slow-aim';
+import { createSlowAim, isReady } from './slow-aim';
 import { createSparkView } from './spark-view';
 import { createSparks } from './sparks';
 import { createFlashView, shakeCamera } from './view';
@@ -37,14 +36,6 @@ export interface AttachOptions {
   readonly keys: Listening;
   /** The skill that the player holds a key for, to place it, or `null`. */
   readonly placing: () => string | null;
-}
-
-const action: Action = { kind: 'free', phase: null, skill: null };
-
-/** Whether he could strike at once: time slows down for nobody who is busy or would be refused. */
-function isReady({ sim }: Duel, player: number, skill: string): boolean {
-  const { kind } = actionOf(sim, player, action);
-  return (kind === 'free' || kind === 'guard') && refusalOf(sim, player, skill) === null;
 }
 
 export function attachFeel({

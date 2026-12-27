@@ -90,6 +90,7 @@
     { "piece": "storey-low-a", "position": { "x": 10, "y": 0, "z": 11.55 }, "turn": 180 },
     { "piece": "stair-head", "position": { "x": 3.5, "y": 0, "z": 2.45 }, "turn": 0 },
     { "piece": "stair-down", "position": { "x": 3.5, "y": -0.02, "z": 2.45 }, "turn": 0 },
+    { "piece": "well-grate", "position": { "x": 3.5, "y": 0, "z": 2.88 }, "turn": 0 },
     { "piece": "floor-slab-b", "position": { "x": 1.75, "y": -0.005, "z": 1 }, "turn": 90 },
     { "piece": "floor-slab-c", "position": { "x": 5.25, "y": -0.005, "z": 1 }, "turn": 270 },
     { "piece": "pier-broken", "position": { "x": 1.5, "y": 0, "z": 8.5 }, "turn": 0 },
@@ -142,7 +143,7 @@
   ],
   "marks": [
     { "mark": "middle", "position": { "x": 6, "y": 0, "z": 6 } },
-    { "mark": "exit", "position": { "x": 2, "y": 0, "z": 2 } },
+    { "mark": "exit", "position": { "x": 3.5, "y": 0, "z": 3.75 } },
     { "mark": "post", "position": { "x": 4, "y": 0, "z": 4 } }
   ]
 }

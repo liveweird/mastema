@@ -368,14 +368,14 @@ describe('what a duel remembers of a fight', () => {
 
     const at = duel.sim.tick;
     expect(duel.sim.characters[DUMMY]?.dead).toBe(true);
-    expect(duel.ending).toEqual({ at, winner: 'adventurers' });
+    expect(duel.ending).toEqual({ at, winner: 'adventurers', escaped: false });
     expect(duel.diedAt(DUMMY)).toBe(at);
     expect(duel.diedAt(WARRIOR)).toBeNull();
     expect(toldAt).toBe(at);
 
     // It is told once, and what was told stays.
     duel.tick();
-    expect(duel.ending).toEqual({ at, winner: 'adventurers' });
+    expect(duel.ending).toEqual({ at, winner: 'adventurers', escaped: false });
   });
 
   it('forgets it all at a restart', () => {

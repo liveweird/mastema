@@ -374,7 +374,8 @@
         "fell",
         "landed",
         "opened",
-        "shut"
+        "shut",
+        "left"
       ],
       "properties": {
         "skillStarted": {
@@ -611,6 +612,14 @@
         },
         "shut": {
           "description": "When a hand has shut a door.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "left": {
+          "description": "When a character has left a run by an exit.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

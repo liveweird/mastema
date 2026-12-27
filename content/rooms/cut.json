@@ -924,5 +924,6 @@
       "between": [0, 1],
       "door": "shut"
     }
-  ]
+  ],
+  "exits": []
 }

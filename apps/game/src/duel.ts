@@ -60,10 +60,14 @@ function spawnsOf({ spawns }: Room, content: FightContent): CharacterSpawn[] {
   }));
 }
 
-/** The rules of a run that are the same for every character, from these tables. */
-export function rulesOf(content: FightContent): SimRules {
+/**
+ * The rules of a run that are the same for every character, from these tables. Only a run with an
+ * exit has those of leaving, so that the setup of one without, and what is kept of it, are as before.
+ */
+export function rulesOf(content: FightContent, exits = false): SimRules {
+  const { exit, ...without } = entry(content.combat, 'rules');
   return {
-    combat: entry(content.combat, 'rules'),
+    combat: exits ? { ...without, exit } : without,
     senses: entry(content.senses, 'rules'),
     effects: content.effects,
     ammunition: content.ammunition,
@@ -77,10 +81,11 @@ export function setupOf(room: Room, seed: number, content: FightContent = CONTEN
     seed,
     boxes: boxesOf(room, PIECES),
     lights: lightsOf(room, content),
-    rules: rulesOf(content),
+    rules: rulesOf(content, room.exits.length > 0),
     characters: spawnsOf(room, content),
-    // A room without doorways has neither key, so that its setup, and what is kept of it, are as before.
+    // A room without doorways or exits has none of their keys, for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
+    ...(room.exits.length > 0 && { exits: room.exits }),
   };
 }
 
@@ -138,6 +143,8 @@ export interface Ending {
   readonly at: number;
   /** The side that is left; `null` when the last of both fell at once. */
   readonly winner: Character['side'] | null;
+  /** Whether one of that side left by an exit, rather than outlived the others. */
+  readonly escaped: boolean;
 }
 
 export interface Duel {
@@ -243,7 +250,10 @@ export function createDuel({
     for (let i = 0; i < sim.events.length; i++) {
       const event = sim.events[i];
       if (event?.kind === 'died') deaths.set(event.character, sim.tick);
-      else if (event?.kind === 'ended') ending = { at: sim.tick, winner: event.winner };
+      else if (event?.kind === 'ended') {
+        const escaped = sim.events.some(({ kind }) => kind === 'left');
+        ending = { at: sim.tick, winner: event.winner, escaped };
+      }
     }
   };
 

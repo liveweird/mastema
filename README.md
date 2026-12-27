@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. Nothing happens at the exit yet, and there are no classes and no treasure.
+**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. There are no classes and no treasure yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -52,13 +52,13 @@ Two more things to add to the address:
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
-| `F` | Use the free hand: pick up an arrow or a torch, put out a light, light one with the torch in the hand, or open or shut a door. A line above the bars names what it would do |
+| `F` | Use the free hand: pick up an arrow or a torch, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |
 | `Space` | Dodge the way he walks, or backwards when he stands |
 | `R` | On the end screen: the same fight again. In a dungeon: the same one from its start, at any time |
-| `N` | On the end screen, and in a dungeon at any time: a new fight, with a new seed. The room or the dungeon and its guards stay the same |
+| `N` | On the end screen: a new fight, with a new seed, in the same room. In a dungeon, at any time: another dungeon, on a page of its own |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
@@ -66,11 +66,11 @@ A skill lands where its marking on the floor is. The marking fills as the windup
 
 You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds. A door grinds as it opens and thuds as it shuts, and one that somebody else heaves open sounds unlike your own: you hear it as far as its noise carries, by way of the doorways.
 
-Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing. With a torch in the hand the shield is on your back, and there is no guard.
+Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages left and why one cannot be used. A bar above them runs while you whirl or bandage, and while you leave a dungeon. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing, or why you did not get out. With a torch in the hand the shield is on your back, and there is no guard.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. The line of `F` shows only while the game runs. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 
-The end screen counts your wins and deaths since the page opened.
+The end screen counts your wins and deaths since the page opened. Getting out of a dungeon counts as a win. `N` in a dungeon opens another page, so the count starts again there.
 
 Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, a line in the top left corner says how well it runs, as in `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 1,091 draws`. Open http://localhost:5180/?dungeon=1 and watch the longest frame of the last second: up to about 17 ms is smooth, and a number such as 33 is a stumble that you can see. If the longest work is nearly as long as the longest frame, the game is the brake. If the longest work stays low, it is the graphics card or another program.
 

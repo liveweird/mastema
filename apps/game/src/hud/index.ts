@@ -29,6 +29,8 @@ export interface HudOptions {
   readonly limited: PlayerView;
   /** Whether the game runs by itself: paused, the line of the free hand stays empty. */
   readonly running: boolean;
+  /** The number of the dungeon that is played, or `null` for a room. */
+  readonly dungeon: number | null;
   readonly restart: (kind: Restart) => void;
   /** Why the last restart could not be made, or `null`. */
   readonly refusal: () => string | null;
@@ -58,7 +60,7 @@ export function createHud(options: HudOptions): (part: number) => void {
     name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
   const bars = createBars(find('#vitals'), labels, keyOf(bindings, 'interact'));
-  const endScreen = createEndScreen(find('#end'), restart, refusal);
+  const endScreen = createEndScreen(find('#end'), restart, refusal, options.dungeon);
   const foes = find('#foes');
   const foeBars = new Map<number, FoeBar>(
     read().foes.map(({ id }) => [id, createFoeBar(foes, id)]),

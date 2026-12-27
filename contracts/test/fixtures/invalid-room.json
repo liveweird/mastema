@@ -165,5 +165,6 @@
       "door": "locked"
     }
   ],
+  "exits": [],
   "roof": true
 }

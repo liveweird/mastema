@@ -8,7 +8,8 @@ export interface Tally {
 
 /**
  * Counts each fight as it ends, over every restart. It gives the same object, kept up to date. A
- * fight that leaves the player's side is a win; any other, also one in which both fell, is a death.
+ * fight that leaves the player's side is a win, and so is a run that he leaves by its exit; any
+ * other, also one in which both fell, is a death. Another dungeon is a new page, which starts at 0.
  */
 export function createTally(duel: Pick<Duel, 'sim' | 'listen'>, player: number): Tally {
   const tally = { wins: 0, deaths: 0 };

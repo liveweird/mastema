@@ -3,7 +3,8 @@
 // where a move takes a body over an edge, and where a door that opens takes its floor away.
 // docs/design/combat.md says the same in words.
 import { letFall } from '../carried';
-import { isOver, ofCharacter, placeOf, type RunningCharacter } from '../characters';
+import { ofCharacter, placeOf, type RunningCharacter } from '../characters';
+import { isOver } from '../exits';
 import { footingAt, landingAt } from '../footing';
 import type { RunningSim, SimRules } from '../sim';
 import { moreThanStep, TOUCH } from '../sweep';
@@ -101,7 +102,7 @@ export function land(sim: RunningSim, character: RunningCharacter, rules: SimRul
   const depth = fighter.fall.from - fighter.fall.onto;
   // Rounding makes no harm: 2.2 less 1.2 is a hair over 1.
   const hard = depth > safe + TOUCH;
-  const harms = hard && !isOver(sim.characters);
+  const harms = hard && !isOver(sim);
   const taken = damage(fighter, harms ? (depth - safe) * damagePerMetre : 0, null);
   release(fighter);
   character.noise = Math.max(character.noise, hard ? noise : rules.senses.noise.running);

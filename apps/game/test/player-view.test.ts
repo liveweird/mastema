@@ -1,4 +1,4 @@
-import { type Command, describeSenses, hasNoticed } from '@mastema/sim';
+import { type Command, describeSenses, hasNoticed, secondsToTicks } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +10,7 @@ import { createPosedReader } from '../src/render/characters/posed';
 import { createAttackReader } from '../src/render/markings/attacks';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
-import { withoutBrains } from './rooms';
+import { withExit, withoutBrains } from './rooms';
 
 const WARRIOR = 0;
 const GOBLIN = 1;
@@ -189,6 +189,45 @@ describe('what the player is shown', () => {
     expect(ringShows()).toBe(false);
     expect(view.live(GOBLIN)).toBe(true);
     expect(view.share(GOBLIN, 1)).toBeCloseTo(1 / 9, 9);
+  });
+
+  // Nothing is sensed in a run that is over: what was heard on its last tick stays in the senses.
+  it('has no new ring once he has left, and those that were open run out', () => {
+    const { duel, view } = rig(withExit(withoutBrains(duelRoom)));
+    const ringShows = () => [0, 1].some((slot) => view.ring(GOBLIN, slot, 1, floorMark()));
+    /** The goblin walks to and fro behind him, where he only hears it, as he leaves. */
+    const leave = () => {
+      // His back to it, and long enough to have turned. It comes nearer, to be heard.
+      run(
+        duel,
+        120,
+        { kind: 'aim', character: WARRIOR, x: 60, z: 0 },
+        { kind: 'aim', character: GOBLIN, x: 60, z: -3.5 },
+        { kind: 'move', character: GOBLIN, x: 1, z: 0, pace: 'run' },
+      );
+      duel.play([{ kind: 'interact', character: WARRIOR }]);
+      for (let tick = 0; tick < 300 && !duel.ending; tick++) {
+        const x = tick % 60 < 30 ? 1 : -1;
+        run(duel, 1, { kind: 'move', character: GOBLIN, x, z: 0, pace: 'walk' });
+      }
+    };
+    leave();
+    expect(duel.ending?.escaped).toBe(true);
+    expect(describeSenses(duel.sim, WARRIOR).others[GOBLIN]).toMatchObject({
+      seen: false,
+      heard: true,
+    });
+    expect(ringShows()).toBe(true);
+
+    run(duel, secondsToTicks(NUMBERS.ring.lasts) + 1);
+    for (let tick = 0; tick < 3 * secondsToTicks(NUMBERS.ring.every); tick++) {
+      run(duel, 1);
+      expect(ringShows()).toBe(false);
+    }
+
+    duel.restart();
+    leave();
+    expect(ringShows()).toBe(true);
   });
 
   it('is everybody, as they are, in a room without a player', () => {

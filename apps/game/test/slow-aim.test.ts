@@ -1,7 +1,12 @@
+import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { createSlowAim } from '../src/feel/slow-aim';
+import { entry, PIECES, ROOMS } from '../src/content';
+import { createDuel } from '../src/duel';
+import { createSlowAim, isReady } from '../src/feel/slow-aim';
 import { createUpdate } from '../src/loop';
+import { boxesOf } from '../src/world/pieces';
+import { withExit } from './rooms';
 
 const FRAME = 1 / 60;
 const NUMBERS = { speed: 0.25, most: 1.5, refill: 3, ease: 0.1 };
@@ -106,5 +111,20 @@ describe('slowed time', () => {
     expect(ticks).toBeGreaterThanOrEqual(15);
     expect(ticks).toBeLessThanOrEqual(20);
     expect(new Set(parts.slice(-4).map((part) => part.toFixed(2))).size).toBe(4);
+  });
+});
+
+describe('whether he could strike at once', () => {
+  it('is so while he is free, and not in a run that he has left', () => {
+    const room = withExit(entry(ROOMS, 'practice'));
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    duel.tick();
+    expect(isReady(duel, 0, 'cleave')).toBe(true);
+
+    duel.play([{ kind: 'interact', character: 0 }]);
+    for (let tick = 0; tick < 121; tick++) duel.tick();
+
+    expect(duel.ending?.escaped).toBe(true);
+    expect(isReady(duel, 0, 'cleave')).toBe(false);
   });
 });

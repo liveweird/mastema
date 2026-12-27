@@ -5,8 +5,16 @@ import { describe, expect, it } from 'vitest';
 import { entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, createFight, type Duel, playerOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
-import { createRestart, END_DELAY, otherSeed, withSeed } from '../src/restart';
+import {
+  createRestart,
+  END_DELAY,
+  endShows,
+  otherSeed,
+  withDungeon,
+  withSeed,
+} from '../src/restart';
 import { boxesOf } from '../src/world/pieces';
+import { withExit } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -174,6 +182,83 @@ describe('a restart in the middle of a dungeon', () => {
     const { restart } = newRestart(running(), 9);
 
     expect([restart('same'), restart('new')]).toEqual([false, false]);
+  });
+});
+
+// In a dungeon another dungeon takes another page (docs/milestones/m4-filling.md, "The exit").
+describe('a new dungeon', () => {
+  /** A dungeon's restarts, which count how often a new page is asked for. */
+  function newPages(duel: Duel) {
+    const asked: number[] = [];
+    const restart = createRestart({
+      duel,
+      anyTime: true,
+      newSeed: () => 9,
+      showSeed: () => undefined,
+      refused: () => undefined,
+      elsewhere: () => {
+        asked.push(duel.sim.tick);
+      },
+    });
+    return { restart, asked };
+  }
+  const ticked = (): Duel => {
+    const duel = createDuel({ room, seed: 7, world });
+    duel.tick();
+    return duel;
+  };
+
+  it('is asked of another page by N, and the run here stays', () => {
+    const duel = ticked();
+    const { restart, asked } = newPages(duel);
+
+    expect(restart('new')).toBe(true);
+
+    expect(asked).toEqual([1]);
+    expect([duel.sim.tick, duel.seed]).toEqual([1, 7]);
+  });
+
+  it('is no matter to R, which gives the same one again', () => {
+    const duel = ticked();
+    const { restart, asked } = newPages(duel);
+
+    expect(restart('same')).toBe(true);
+
+    expect([asked, duel.sim.tick]).toEqual([[], 0]);
+  });
+
+  it('is not what the debug panel asks for: it keeps what it has changed', () => {
+    const duel = ticked();
+    const { restart, asked } = newPages(duel);
+
+    expect(restart('new', true)).toBe(true);
+
+    expect([asked, duel.seed, duel.sim.tick]).toEqual([[], 9, 0]);
+  });
+});
+
+describe('the end screen after an escape', () => {
+  it('does not wait, as it does for a fall to be seen', () => {
+    const duel = createDuel({ room: withExit(room), seed: 1, world });
+    duel.play([{ kind: 'interact', character: 0 }]);
+    while (!duel.ending && duel.sim.tick < 200) {
+      expect(endShows(duel)).toBe(false);
+      duel.tick();
+    }
+
+    expect(duel.ending).toEqual({ at: duel.sim.tick, winner: 'adventurers', escaped: true });
+    expect(endShows(duel)).toBe(true);
+    expect(newRestart(duel, 9).restart('same')).toBe(true);
+  });
+});
+
+describe('the dungeon in the URL', () => {
+  it.each([
+    ['http://localhost:5180/?dungeon=1', 'http://localhost:5180/?dungeon=9'],
+    ['http://localhost:5180/?dungeon=1&seed=4&hud=1', 'http://localhost:5180/?dungeon=9&hud=1'],
+    ['http://localhost:5180/?shot=dungeon-exit', 'http://localhost:5180/?dungeon=9'],
+  ])('of %s is put into it, and nothing of the last one stays', (before, after) => {
+    expect(withDungeon(before, 9)).toBe(after);
   });
 });
 

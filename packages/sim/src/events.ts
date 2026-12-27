@@ -158,6 +158,8 @@ export type SimEvent =
       readonly door: number;
       readonly at: Point;
     }
+  /** It left the run by an exit. `at` is where it stood. */
+  | { readonly kind: 'left'; readonly character: number; readonly at: Point }
   /** It called its allies. */
   | { readonly kind: 'called'; readonly character: number; readonly at: Point }
   /** It took flight, or turned to fight again. */
@@ -173,8 +175,9 @@ export type SimEvent =
       readonly at: Point;
     }
   /**
-   * The fight is over: no two sides both have someone alive. `winner` is the side that is left, or
-   * `null` when the last of both fell on one tick. The player has then lost.
+   * The run is over: no two sides both have someone alive, or in a run with an exit, one has left or
+   * nobody of the exit's side lives. `winner` is the side that left or is left, or `null` when the
+   * last of both fell on one tick. The player has then lost.
    */
   | { readonly kind: 'ended'; readonly winner: Character['side'] | null };
 

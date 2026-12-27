@@ -161,22 +161,33 @@ export function createDoorQuery(
 }
 
 /**
- * Writes where a hand works the door of this box, for one who stands at `from` with its eyes `eye`
- * above its feet: on the face of its thin side that is towards him, 1 cm off it, in the middle of
- * its long side, at the height of his eyes and no higher or lower than the door.
+ * Writes where a hand gets at the face of a box, for one who stands at `from` with its eyes `eye`
+ * above its feet: 1 cm off the face of its thin side that is towards him, at the height of his eyes
+ * and no higher or lower than the box. The place along its long side is the caller's to write, and
+ * its axis is returned.
  */
-export function handleOf(
+export function onFace(
   { centre, size }: Box,
   from: Point,
   eye: number,
   out: { x: number; y: number; z: number },
-): void {
+): 'x' | 'z' {
   const thin = size.x < size.z ? 'x' : 'z';
-  const long = thin === 'x' ? 'z' : 'x';
   const side = from[thin] < centre[thin] ? -1 : 1;
   out[thin] = centre[thin] + side * (size[thin] / 2 + CLEARANCE);
-  out[long] = centre[long];
   out.y = Math.min(centre.y + size.y / 2, Math.max(centre.y - size.y / 2, from.y + eye));
+  return thin === 'x' ? 'z' : 'x';
+}
+
+/** Where a hand works the door of this box: on its face, in the middle of its long side. */
+export function handleOf(
+  box: Box,
+  from: Point,
+  eye: number,
+  out: { x: number; y: number; z: number },
+): void {
+  const long = onFace(box, from, eye, out);
+  out[long] = box.centre[long];
 }
 
 // Scratch, made once so that a tick allocates nothing.

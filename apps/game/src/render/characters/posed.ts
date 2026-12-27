@@ -145,7 +145,7 @@ export function createPosedReader(
 
   const isAtDoor = (id: number): boolean => {
     const work = workOf(duel.sim, id);
-    return work === 'open' || work === 'shut';
+    return work === 'open' || work === 'shut' || work === 'leave';
   };
 
   const readAt = (id: number): void => {

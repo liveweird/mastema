@@ -114,6 +114,7 @@ function solid(
       spawns: [],
       areas: [],
       doorways: [],
+      exits: [],
     },
     PIECES,
   );
@@ -959,6 +960,32 @@ describe('a template with more than its floor', () => {
       expect(heightsOf(walked), character.id).toEqual(heights);
     }
   });
+});
+
+// The grate across it (docs/milestones/m4-filling.md, "The well").
+describe('the well of the exit hall', () => {
+  const template = entry(TEMPLATES, 'crypt-exit');
+  const world = new FakeWorld(solid(template));
+  /** Between the inner faces of the walls of its head, and behind the grate. */
+  const inWell = ({ x, z }: Place): boolean => Math.abs(x - 3.5) < 0.7 && z > 0.9 && z < 2.88;
+  const mark = template.marks.find(({ mark }) => mark === 'exit')?.position;
+
+  it.each(Object.values(CHARACTERS))(
+    'keeps the $id out, which comes to the mark from every socket',
+    (body) => {
+      const walked = walkedFrom(
+        world,
+        body,
+        template.sockets.map((socket) => inside(template, socket)),
+      );
+
+      expect(walked.filter(inWell)).toEqual([]);
+      const near = walked.filter(
+        ({ x, z }) => mark && Math.abs(x - mark.x) < 0.2 && Math.abs(z - mark.z) < 0.2,
+      );
+      expect(near.length).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe('two templates side by side', () => {

@@ -5,7 +5,8 @@ import type { Skill } from '@mastema/contracts';
 
 import { letFall, throwTorch, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
-import { give, isTreatable } from '../effects';
+import { endEffects, give, isTreatable } from '../effects';
+import { hasLeft } from '../exits';
 import { arrowsOf } from '../projectiles';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
@@ -492,11 +493,30 @@ const calls = (character: RunningCharacter, fighter: Fighter, tick: number): boo
   tick === fighter.activeAt &&
   skillAt(character, fighter.skill).call;
 
+/**
+ * The run is over, for one has left it: everyone lets go of what he was at, and nothing lies on the
+ * one who is out. Nothing is stepped after this, so it is how the run stands for good.
+ */
+function settle(sim: RunningSim, rules: SimRules): void {
+  for (const character of sim.characters) {
+    if (character.dead) continue;
+    const fighter = ofCharacter(sim.combat, character.id);
+    // A fall is begun and ended in `fall.ts` alone.
+    if (fighter.action !== 'fall') release(fighter);
+    lowerGuard(fighter.guard, sim.tick, rules);
+    if (character.id === sim.exits?.left) endEffects(sim, rules, character);
+  }
+}
+
 /** Actions and timers, after the commands and before movement. */
 export function stepActions(sim: RunningSim): void {
   const { rules, tick } = sim;
   if (!rules) return;
   finishWork(sim);
+  if (hasLeft(sim)) {
+    settle(sim, rules);
+    return;
+  }
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);

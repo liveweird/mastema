@@ -83,6 +83,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
 - [new] **A quiet start in every dungeon.** In 12 of 1,000 seeds, such as `?dungeon=76`, a guard sees the Warrior's torch across open space on the first tick.
 - [new] **Show from across a room where a door is** in a wall that faded: until he stands within reach nothing of it can be seen.
+- [new] **`F` at a door from close by and aside.** The hand works a door in its middle, so one who stands near it and beside the middle may be offered nothing. The exit had this and now takes the nearest place of its face. Not tried on a door.
+- [new] **An exit that says more that it is one.** Its grate reads as bars before a stair down, half hidden by the wall beside it.
 - [new] **A sound for a treasure** that is taken.
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
 - [new] **Rooms two doorways away are not drawn.** It saves 20 to 31 % of what the camera draws in the halls of a dungeon, and such a room is then black until he steps through a doorway ([slice 21](docs/milestones/m4-near.md), decision 1). It could go with the lit edges above.

@@ -59,3 +59,16 @@ export function raised(room: Room, by: number): Room {
     })),
   };
 }
+
+/**
+ * The room with a way out where the player stands, and with no brain at work: his hand finds it at
+ * once. A fight in it has not ended when the enemy dies.
+ */
+export function withExit(room: Room): Room {
+  const alone = withoutBrains(room);
+  const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
+  // What closes it goes through his own place, so that he finds it whichever way he faces.
+  const centre = { ...start, y: start.y + 1 };
+  const size = { x: 0.1, y: 2, z: 1 };
+  return { ...alone, exits: [{ centre, size, side: 'adventurers' }] };
+}

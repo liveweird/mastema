@@ -120,6 +120,7 @@ import wallLowA from '@mastema/content/pieces/wall-low-a.json';
 import wallLowB from '@mastema/content/pieces/wall-low-b.json';
 import wallLowC from '@mastema/content/pieces/wall-low-c.json';
 import wallRuin from '@mastema/content/pieces/wall-ruin.json';
+import wellGrate from '@mastema/content/pieces/well-grate.json';
 import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
 import cutRoom from '@mastema/content/rooms/cut.json';
@@ -344,19 +345,25 @@ export const PIECES = byId([
   wallLowB,
   wallLowC,
   wallRuin,
+  wellGrate,
 ] satisfies Piece[]);
-export const ROOMS = byId([
-  bay as Room,
-  catacombRoom as Room,
-  duel as Room,
-  practice as Room,
-  fade as Room,
-  heights as Room,
-  torchRoom as Room,
-  lightKinds as Room,
-  doorsRoom as Room,
-  storey as Room,
-  cutRoom as Room,
+/**
+ * A room as the compiler reads its file. Of an empty list of exits it knows only that it is a list
+ * of nothing, which it does not compare with a list of exits. All else of a room it does compare.
+ */
+type RoomFile = Omit<Room, 'exits'> & { exits: never[] };
+export const ROOMS: Table<Room> = byId([
+  bay as RoomFile,
+  catacombRoom as RoomFile,
+  duel as RoomFile,
+  practice as RoomFile,
+  fade as RoomFile,
+  heights as RoomFile,
+  torchRoom as RoomFile,
+  lightKinds as RoomFile,
+  doorsRoom as RoomFile,
+  storey as RoomFile,
+  cutRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

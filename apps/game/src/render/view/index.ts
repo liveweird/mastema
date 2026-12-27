@@ -37,6 +37,7 @@ export function createPlayerView(
     ticked: (sim: Sim) => {
       if (player === undefined) return;
       over = sim.characters[player]?.dead === true;
+      if (duel.ending?.escaped) view.hush();
       for (let id = 0; id < sim.characters.length; id++) {
         if (id === player) continue;
         const shown = over || sim.characters[id]?.dead === true;

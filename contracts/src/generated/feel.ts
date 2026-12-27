@@ -351,6 +351,10 @@ export interface Feel {
      * When a hand has shut a door.
      */
     shut: Answer;
+    /**
+     * When a character has left a run by an exit.
+     */
+    left: Answer;
   };
 }
 /**
