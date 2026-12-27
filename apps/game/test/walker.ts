@@ -31,8 +31,15 @@ export interface Walk {
   readonly high: number;
 }
 
-/** Walks character 0 to `to` and lets him stand there. `seen` is called after each tick. */
-export function walkTo(sim: Sim, to: Point, seen: (sim: Sim) => void = () => undefined): Walk {
+/** The commands of a walk, tick for tick. It returns whether he got there. */
+export type Walking = Generator<readonly Command[], boolean, void>;
+
+/**
+ * What takes character 0 to `to` and lets him stand there: the commands for each tick, only those
+ * that change what he does. The caller steps with each before it asks for the next, and may leave the
+ * walk off at any tick.
+ */
+export function* walking(sim: Sim, to: Point): Walking {
   const { paths, doors } = sim as Sim & {
     readonly paths: PathQuery;
     readonly doors: { readonly doorways: readonly Box[] } | null;
@@ -41,8 +48,6 @@ export function walkTo(sim: Sim, to: Point, seen: (sim: Sim) => void = () => und
   const walker = sim.characters[0];
   if (!walker) throw new Error('Nobody is there to walk');
   const { position, stats } = walker;
-  const script: { at: number; command: Command }[] = [];
-  let [low, high] = [position.y, position.y];
   const away = (point: Point): number => Math.hypot(point.x - position.x, point.z - position.z);
   let last = '';
   const handle = { x: 0, y: 0, z: 0 };
@@ -53,30 +58,24 @@ export function walkTo(sim: Sim, to: Point, seen: (sim: Sim) => void = () => und
       handleOf(doorway, position, 0, handle);
       return away(handle) < BEFORE_A_DOOR && Math.abs(doorway.centre.y - position.y) < 3;
     });
-  const tick = (x: number, z: number): void => {
+  const tick = (x: number, z: number): readonly Command[] => {
     const command: Command = { kind: 'move', character: 0, x, z, pace: 'walk' };
     // To a hundredth, so that a straight leg is told once.
     const told = `${x.toFixed(2)} ${z.toFixed(2)}`;
-    if (told !== last) script.push({ at: sim.tick, command });
     const given = told === last ? [] : [command];
     last = told;
-    step(sim, given);
-    low = Math.min(low, position.y);
-    high = Math.max(high, position.y);
-    seen(sim);
+    return given;
   };
 
   /** Opens the door before him, standing. */
-  const open = (door: number): void => {
-    tick(0, 0);
-    const commands: Command[] = [
+  function* open(door: number): Generator<readonly Command[], void, void> {
+    yield tick(0, 0);
+    yield [
       { kind: 'aim', character: 0, x: handle.x, z: handle.z },
       { kind: 'interact', character: 0 },
     ];
-    for (const command of commands) script.push({ at: sim.tick, command });
-    step(sim, commands);
-    for (let i = 0; i < MOST_FOR_A_DOOR && doorOf(sim, door)?.shut; i++) tick(0, 0);
-  };
+    for (let i = 0; i < MOST_FOR_A_DOOR && doorOf(sim, door)?.shut; i++) yield tick(0, 0);
+  }
 
   const way: Waypoint[] = [];
   const arrived = (): boolean => away(to) <= THERE && Math.abs(to.y - position.y) < 0.3;
@@ -89,12 +88,30 @@ export function walkTo(sim: Sim, to: Point, seen: (sim: Sim) => void = () => und
       if (!next) break;
       for (let spent = 0; away(next) > THERE && spent < MOST_FOR_A_LEG; spent++) {
         const door = shutDoor();
-        if (door >= 0) open(door);
+        if (door >= 0) yield* open(door);
         const length = away(next);
-        tick((next.x - position.x) / length, (next.z - position.z) / length);
+        yield tick((next.x - position.x) / length, (next.z - position.z) / length);
       }
     }
   }
-  tick(0, 0);
-  return { arrived: arrived(), script, low, high };
+  yield tick(0, 0);
+  return arrived();
+}
+
+/** Walks character 0 to `to` and lets him stand there. `seen` is called after each tick. */
+export function walkTo(sim: Sim, to: Point, seen: (sim: Sim) => void = () => undefined): Walk {
+  const position = sim.characters[0]?.position;
+  if (!position) throw new Error('Nobody is there to walk');
+  const script: { at: number; command: Command }[] = [];
+  let [low, high] = [position.y, position.y];
+  const way = walking(sim, to);
+  let next = way.next();
+  for (; !next.done; next = way.next()) {
+    for (const command of next.value) script.push({ at: sim.tick, command });
+    step(sim, next.value);
+    low = Math.min(low, position.y);
+    high = Math.max(high, position.y);
+    seen(sim);
+  }
+  return { arrived: next.value, script, low, high };
 }

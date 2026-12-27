@@ -1,7 +1,8 @@
 // The proof over the dungeons that the seeds give (slice 14 of docs/milestones/m4.md): in each, a
 // body finds a way by the real path query from the mark `start` to every other mark and back. In
 // some of them the rooms hold the rules of a room, and a run begins with everyone at rest and
-// nobody aware of the player: a few of the others begin less quietly. `check:dungeons` runs it
+// nobody aware of the player: a few of the others begin less quietly. Some are gone through from end
+// to end with everyone awake (`way.ts`). `check:dungeons` runs it
 // outside coverage, in files of a tenth each that run side by side. `?dungeon=<seed>` shows a seed
 // that fails.
 import { readFileSync } from 'node:fs';
@@ -41,6 +42,7 @@ import {
 import { heightsOf } from '../../apps/game/test/standing';
 import { withinStep } from '../../packages/sim/src/footing';
 import { firesOf } from '../../packages/sim/src/fires';
+import { faultsOfTheWay } from './way';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
@@ -211,6 +213,16 @@ function noticed(seed: number): string[] {
 const seeds = (from: number, count: number): number[] =>
   Array.from({ length: count }, (_, index) => from + index);
 
+/** So many seeds of each file are gone through from end to end. */
+const WAYS = 8;
+
+/** The ways through the dungeons of these seeds, one after another: each has a world of Jolt. */
+async function faultsOfTheWays(all: readonly number[]): Promise<string[]> {
+  const faults: string[] = [];
+  for (const seed of all) faults.push(...(await faultsOfTheWay(seed)));
+  return faults;
+}
+
 /** The proof of one file: the tenth `tenth` of each share, counted from 0. */
 export function prove(tenth: number): void {
   const share = (all: readonly number[]): number[] => all.filter((_, i) => i % 10 === tenth);
@@ -254,6 +266,14 @@ export function prove(tenth: number): void {
         const all = [...new Set([...seeds(0, FIRST), ...showingEveryStand()])];
 
         expect(share(all).flatMap(noticed)).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `let an undying Warrior through every room and out, everyone awake, ${named(WAYS * tenth, WAYS)}`,
+      async () => {
+        expect(await faultsOfTheWays(seeds(WAYS * tenth, WAYS))).toEqual([]);
       },
       LIMIT,
     );

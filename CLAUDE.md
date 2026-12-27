@@ -8,14 +8,14 @@ Never install anything on the machine. Node, npm, `tsc`, ESLint and every other 
 ## Make targets
 - `make check`: every check, in parallel, and then `check:cost` alone, for beside the others it times them too. Run it before each commit. CI runs the same checks, shared out over eight machines.
 - `check:cost`, a part of `make check`, times the two measuring dungeons, twelve catacombs and twelve rooms with doors, and dungeon 1, without coverage and fails at 1,000 µs a tick (`apps/game/test/twelve-catacombs.cost.ts`). It fails too when one tick of the fight in the third hall of dungeon 1, checkpoint and all, takes 8 ms (`apps/game/test/dearest.ts`). Never raise either without asking.
-- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and of some of them whether everyone can stand where he is put and nobody notices the player for 5 s (`tests/proof/`). A failure names its seed and its URL.
+- `check:dungeons`, a part of `make check`, asks the paths about the dungeons of 1,000 seeds, the rules of a room about the first 20, and of some of them whether everyone can stand where he is put and nobody notices the player for 5 s (`tests/proof/`). It also takes a Warrior who cannot die through every room of 80 dungeons and out, with everyone awake (`tests/proof/way.ts`). A failure names its seed and its URL.
 - `make check-no-browser`: all but the browser tests and the thousand dungeons. `make check-dungeons`: these alone.
 - `make test`: unit tests only.
 - `make dev`: the game at http://localhost:5180. `make build`: its production build.
 - `make e2e`: the browser tests, or some of them with `ARGS=e2e/duel.spec.ts`.
 - `make e2e-update SPEC=duel`: redraw one reference screenshot after an intended change to the look. Look at the new picture and give the reason in the pull request.
 - `make gallery`: draw every named shot into `reports/gallery/`. Look at the pictures after a change to the look.
-- `make difficulty`: the bot fights 2,000 fights of each kind in `apps/game/test/difficulty/kinds.ts`. Each kind has a band there, 80 % to 90 % for the duel, and a rate outside its band fails. It also runs the bot through the halls of the dungeon's table with one health (`difficulty/run.ts`), which is only watched ([ai](docs/design/ai.md#the-bot)). Run it before a pull request that changes `content/` or `packages/sim`, and put its lines in the text.
+- `make difficulty`: the bot fights 2,000 fights of each kind in `apps/game/test/difficulty/kinds.ts`. Each kind has a band there, 80 % to 90 % for the duel, and a rate outside its band fails. It also runs the bot through the halls of the dungeon's table with one health (`difficulty/run.ts`) and through whole dungeons (`difficulty/whole.ts`), which are only watched ([ai](docs/design/ai.md#the-bot)). Run it before a pull request that changes `content/` or `packages/sim`, and put its lines in the text.
 - `make fights-update`: record `e2e/fights/` and the hashes of the measuring dungeon (`apps/game/test/kept/`) again, after raising `RULES_VERSION`. It refuses while the rules have changed and the version has not. It also refuses to give `duel-1` or `duel-2` other commands or another length: add `DUEL=changed` when that is meant. After a change of `content/` alone, the dungeon's hashes are recorded again without a new version.
 - `make format`: reformat code, JSON and YAML.
 - `make contracts`: regenerate the types from the schemas.
@@ -136,6 +136,7 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
 - In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
 - `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
+- A test that goes through a dungeon with everyone awake uses `playDungeon` of `apps/game/test/whole-way.ts`: commands alone, and `handOver` of `@mastema/sim/testing` to the brain of the player's personality while someone hunts him. No rule of the game hands a character over.
 - The end screen waits for a fall to be seen, but not after an escape: ask `endShows`.
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
