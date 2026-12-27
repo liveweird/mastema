@@ -1,0 +1,71 @@
+# Rules for the simulation
+
+Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a change of a brain.
+
+## The tick
+
+- All chance comes from the seeded generator (`packages/sim/src/rng.ts`). `step` runs 60 times a second: it changes state in place.
+- The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
+- One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently, then run `make fights-update`.
+- The hand is done before anyone moves or strikes, so leaving beats all that comes on its tick. After `left` a step only counts its tick.
+- The hands act in the order of the list. What one asks for must not turn on what another did on the same tick: a torch just let go is not there yet (`leftBy`, `carried.ts`).
+- `sim.views` is rewritten every tick and is not hashed. What a brain must remember goes in its `Mind`. Every option gives a reason with its score (`docs/design/ai.md`).
+- Who is listed first decides nothing. Play a rule that two characters share with the list both ways round, as `packages/sim/test/combat/order.test.ts` does.
+
+## Bodies and floors
+
+- A character's position changes only in `movement.ts`, which moves a body by `stride.ts`: through the sweep, or straight down in a fall to the height that `landingAt` (`footing.ts`) gave. A body left inside a box can never leave it.
+- A blow reaches no further up or down than `blowHeight` between the feet (`atBlowHeight`, `combat/areas.ts`); an arrow goes by its flight. A hand's reach has a height too: `isNearHand` and `inHand` take places with a `y`.
+- What is let go comes down by `restOf` (`rest.ts`), never to y = 0. `sim.bottom` is the floor of last resort.
+- A walk stops at an edge; a dodge and a leap go over it. Only characters whose heights overlap stop each other.
+- A fall is the action `fall`, begun and ended by `combat/fall.ts` alone. The dead can be in it: what skips the dead must not skip their fall. What staggers, releases or lets go of a torch asks first whether the character is falling.
+- What holds a body up is `footingAt` (`footing.ts`, ADR 0009): it stands on what is under its middle. Ask it rather than `world.ground`. `moreThanStep` in `sweep.ts` is the one comparison with `STEP`: write no other. No move takes a body further off its ground, and none ends with it in a box.
+- A new question to the world is a method of `IWorldQuery`, and `withDoors` answers it too. What decides a hit is plain arithmetic in the package (`sweep.ts`, `ray.ts`), not Jolt.
+- What asks the world about boxes asks the near grid (`near.ts`) and never loops over all of them. It gives them in no order: test each, and let the lower index win a tie.
+
+## Health, skills and arrows
+
+- Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
+- A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
+- No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
+
+## Paths
+
+- Ways round walls come from `createPaths` (`packages/sim/src/paths`, ADR 0008), behind `PathQuery`. A level keeps a passage at least twice the radius and 0.35 m wide, or a route may miss it.
+- A cell of the path grid is a node for each height at which one can stand, and a waypoint has a height. Ask `PathQuery.straight`, not a sweep, whether a body walks straight to a place. A way goes only where the movement walks: `paths/walk.ts` follows `footing.ts` and `stride.ts`, so change them together.
+- A node of the paths keeps 5 cm from a drop, for a waypoint is passed within 5 cm. `packages/sim/test/paths/walking.test.ts` holds that a body that follows a route comes there.
+- The building of the path grid (`paths/grids.ts`) is held to the last bit to `packages/sim/test/reference/floor-grids.ts`. A change for speed never touches that measure; one that is meant to change routes changes it in the same commit.
+- The paths take a fire by the height of a node, through `reachesHeight` of `fires.ts`, the one rule of whom a fire burns.
+- A test room for paths needs a floor under its boxes: over nothing there is no edge rule to rely on.
+- A question to the paths touches only the cells that it comes to: nothing the size of the grid is cleared or walked over for it. `tests/paths-twelve.test.ts` holds the cost.
+- `packages/sim/test/reference/` holds the sweep, the ray and the paths as they were before they were made faster. It is the measure: never change it to make a test pass.
+
+## Doors and sound
+
+- A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
+- Only a hand's work asks for a door, before anyone moves. All doors of a tick are judged, then flipped, and only then does anything come loose or fall. A living body or a torch in the way holds it (`blocked`), and one who falls counts all the way down.
+- Where a hand works a door is `handleOf`, for the hand, the HUD, the senses and the brain. The hand of a character that a brain commands finds no work at an open door.
+- Only `senses/doors.ts` decides what one knows of a door (`believeDoor`), by the sight rule at its handle. A brain's `view.world` has the doors as it believes them, and its routes know none.
+- A change of the doors leaves every checkpoint of `e2e/fights/` but that of `doors.json`: if another moves, stop.
+- What a door holds up comes down in `changeDoors` (`combat/hand.ts`): arrows by `shakeLoose`, bodies by `fallThrough`, torches by `letDownTorches`. Whatever else takes a floor away calls `fallThrough` too: a body that stands does not fall by itself.
+- A sound goes by areas and doorways (`sound.ts`), never a shorter way than the straight one: `isBeyond` rests on that. A place without doorways is one room to the ear. Ask `soundDistance(sim.world, …)`, never work a way out apart.
+- No list of boxes, no path grid and no body of Jolt holds a door (ADR 0011). `createSim` alone wraps the world that it is given: ask `sim.world`, never the world that the game made.
+
+## Exits and treasure
+
+- A room states its `exits`, `[]` where it has none. An exit is the box of what closes it, and the hand works on its face where that is nearest (`exitHandle`), not in the middle as on a door. `dungeon.ts` takes the box from the `well-grate` by the mark `exit`. `createSim` takes them only with `combat.exit` in the rules, and `rulesOf` leaves `exit` out of a run without one, so that its setup and what is kept of it stay as they were.
+- A run with an exit ends when one of the exit's side leaves (`left`) or the last of that side dies. The death of all others ends nothing. What asks whether a run is decided or over asks `exits.ts`, never `contested` alone.
+- No brain's hand finds the exit. A blow or an arrow that gets through to a body breaks off its leaving, whatever it staggers (`land`, `combat/hits.ts`), so what asks whether a blow stopped him reads `hit` and not `staggered` alone.
+- A room states its `treasures`, `[]` where it has none. The generator writes one at each mark `treasure`. Only a run with treasure has it in its setup and its hash. No brain's hand finds one, and the hand needs no facing for it and takes it before any light that stays where it is: a cursor on a thing that stands up from the floor lies on the floor behind it. Test a new work of the hand from all round, with the aim that a cursor on the thing gives.
+
+## Lights and senses
+
+- A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
+- Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
+- The senses skip only work whose result is known (`senses/far.ts`, `stirLights` in `senses/lights.ts`). A new way to notice another that goes neither by sight nor by his noise needs its case in the skip of `stepSenses`, as a landing torch has. A new way in which a light can change must make `stirLights` count it.
+
+## Tests
+
+- A check that runs on every tick of many random fights compares first and calls `expect` only on a difference: `expect` is slow.
+- Tests that need a world use `FakeWorld` from `@mastema/sim/testing`.
+- In tests of the rules, draw numbers with `between` from the test fixtures, never `fc.double`, whose values are nearly all next to 0. For a rule that matters, break the code once and see the test fail.

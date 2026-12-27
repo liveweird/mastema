@@ -1,0 +1,23 @@
+# Rules for the content
+
+`content/templates/` is built: its rules are in `tools/templates/CLAUDE.md`.
+
+## Numbers and checks
+
+- Every number of the game has one home, in `content/`. Import a new file in `apps/game/src/content.ts`, the one door to content.
+- Content is checked in tests, not while the game runs. Each folder of `content/` is mapped to its schema in `contracts/schema-of.json`, which the tests, the debug panel and the save endpoint read.
+
+## Rooms and pieces
+
+- A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
+- The rules of a room's shape are in `apps/game/test/shape-rules.ts`, asked of content and of generated dungeons.
+- What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.
+- The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
+- The walls on the +x and +z side of a room are ruins, or they hide it from the camera.
+- A stair is treads of 0.125 m on 0.3 m, each solid to the foot and overlapping the next by 5 cm. The heights at which each room can be stood on are listed in `STOOD` of `apps/game/test/content-invariants.test.ts`.
+- Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch, unless a third solid box holds the whole of their contact and reaches 5 cm past it.
+
+## Lights
+
+- A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.
+- Light a brazier or a pyre well above its coals: what holds it shades the floor. The piece `brazier` holds flames from 1.3 m up, but there its bowl darkens the floor 2.6 m each way: the templates light it at 1.7 m, where the shade ends at 1.1 m.

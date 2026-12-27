@@ -1,0 +1,54 @@
+# Rules for the game
+
+`src/render`, `src/scene` and `src/debug` have a file of their own as well.
+
+## The simulation and the picture
+
+- Only commands change the simulation, and they reach it through `apps/game/src/duel.ts`. The picture reads the simulation and never writes it. A restart replaces `duel.sim`, so read it each time.
+- What a skill hits, and how far it has run, comes from `attackOf` and `areaOf` of the simulation. The game draws them and never works out an area, a phase or a refusal itself.
+- The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf`, `refusalOf` and `effectsOf`, and passes an `out` object where there is one.
+- `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
+- What only the player may know, such as the parry window or the ticks without harm, goes by `Posed.own`. An enemy's figure never shows it.
+- A run that is left stands still, and its senses with it: what would go on by the frame or a held key asks `duel.ending?.escaped`, as the rings (`render/view`), the outline and the slowed time of a placed attack and the skill row do.
+- What runs every frame allocates nothing.
+
+## Rooms, fights and dungeons
+
+- Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
+- A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
+- A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
+- In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
+- `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
+- The end screen waits for a fall to be seen, but not after an escape: ask `endShows`.
+
+## Input, HUD and loading
+
+- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
+- The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
+- Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
+- Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
+- Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
+
+## Feel and sound
+
+- What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.
+- Hit pause is held by the loop (`feel/hit-pause.ts`), never by the simulation, and `frame` and `run` ignore it.
+- Slowed time while the player places an attack is held by the loop as well (`feel/slow-aim.ts`). A skill that is placed (`isPlaced`, `render/markings/placing.ts`) is asked for when its key is let go, so a browser test presses and releases it.
+- A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
+- A door sounds `doorOpen` by the player's own hand, `doorForced` by another's and `doorShut` as it shuts. Each carries `combat.door.noise` from where the worker stands. The thud of `doorShut` is at `door.slide` of the feel, in `audio/sounds.ts`: change both.
+- `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
+
+## Physics
+
+- `createWorld` in `apps/game/src/world/world.ts` answers the simulation's questions about the world (ADR 0004). Jolt says what blocks a line of sight. The simulation's own `sweep.ts` moves characters: do not give that to Jolt, which froze them against walls.
+- Files that `apps/game/scripts/physics-probe.mjs` loads run in plain Node: they import no PlayCanvas, and name the `.ts` of a file whose values they import.
+- Jolt frees nothing by itself. Make its objects once and reuse them, or destroy them. A world takes about 10 of Jolt's 128 MB, so `destroy()` it before building the next.
+- Jolt's boxes are 1 mm smaller on every side than `FakeWorld`'s, so that a touch does not block sight.
+
+## Tests and the hook
+
+- `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
+- `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
+- A game test that moves the characters itself uses `withoutBrains` from `apps/game/test/rooms.ts`, or the goblin joins in.
+- A test that goes through a dungeon with everyone awake uses `playDungeon` of `apps/game/test/whole-way.ts`: commands alone, and `handOver` of `@mastema/sim/testing` to the brain of the player's personality while someone hunts him. No rule of the game hands a character over.
+- A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
