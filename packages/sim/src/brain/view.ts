@@ -203,9 +203,10 @@ export interface Own extends Kind {
   canDodge: boolean;
   bandages: number;
   arrows: number;
-  /** Whether a torch is in the hand that its shield needs, and whether it has a shield. */
+  /** Whether it holds a torch, and whether it fights with that hand too: a shield or a skill of its
+   * needs it. */
   torch: boolean;
-  readonly shield: boolean;
+  readonly needsHand: boolean;
   /** How many things lie on it that a bandage takes away, each as often as it is stacked. */
   wounds: number;
   /** The ids of the effects on it. */
@@ -420,7 +421,7 @@ export function createView(
       bandages: stats.supplies.bandages,
       arrows: stats.supplies.arrows,
       torch: false,
-      shield: stats.shield,
+      needsHand: stats.shield || self.skills.some((skill) => skill.needsHand),
       wounds: 0,
       bears: [],
     },

@@ -20,7 +20,7 @@
   "leap": 0,
   "mana": 5,
   "harm": "slash",
-  "needsShield": false,
+  "needsHand": false,
   "reckless": false,
   "call": false,
   "treats": false,

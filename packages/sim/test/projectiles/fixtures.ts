@@ -41,6 +41,7 @@ export const SHOT: Skill = {
   cooldown: 1.5,
   walkShare: 0,
   harm: 'none',
+  needsHand: true,
   ammunition: 'goblin-arrow',
 };
 

@@ -303,7 +303,7 @@ describe.each(looks)('the look of $id', (look) => {
         stands,
         false,
       );
-      const shield = skill.needsShield ? look.shield : null;
+      const shield = skill.needsHand ? look.shield : null;
       const held = shield ?? look.weapon;
       const tip = shield ? ([0, 0, 0] as Vector) : tipOf(held);
       const node = bones.findByName(held.node);

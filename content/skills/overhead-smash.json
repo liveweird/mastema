@@ -15,7 +15,7 @@
   "walkShare": 0,
   "leap": 0,
   "harm": "blunt",
-  "needsShield": false,
+  "needsHand": false,
   "reckless": false,
   "call": false,
   "treats": false,

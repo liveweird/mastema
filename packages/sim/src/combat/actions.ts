@@ -46,7 +46,7 @@ export type Refusal =
   | 'nothing'
   /** Something is in the way of a door that would shut. */
   | 'blocked'
-  /** The torch is in the hand that the shield needs. */
+  /** The torch is in the hand that the guard, or the skill, needs. */
   | 'hands';
 
 /** What one character's fighting has got to. Plain data, for the hash walks it. */
@@ -205,7 +205,7 @@ function hindrance(
     return 'supplies';
   }
   if (skill.treats && !isTreatable(sim, rules, character.id)) return 'unhurt';
-  if (skill.needsShield && torchOf(sim, character.id)) return 'hands';
+  if (skill.needsHand && torchOf(sim, character.id)) return 'hands';
   if (fighter.energy < skill.energy) return 'energy';
   if (skill.aim.kind === 'target' && targetOf(sim, character, rules) < 0) return 'target';
   return null;

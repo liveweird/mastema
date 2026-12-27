@@ -7,6 +7,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - All chance comes from the seeded generator (`packages/sim/src/rng.ts`). `step` runs 60 times a second: it changes state in place.
 - The light level is computed in the simulation, never read from the screen (`docs/design/light.md`).
 - One tick runs in the order that `step` writes down (`docs/design/simulation.md`). Commands go in, events come out. Raise `RULES_VERSION` with every change that makes the same setup and commands run differently, then run `make fights-update`.
+- `hashSim` walks each character's skills: a new key of a skill moves every kept hash, though nothing plays otherwise. Then compare what happens with that key left out.
 - The hand is done before anyone moves or strikes, so leaving beats all that comes on its tick. After `left` a step only counts its tick.
 - The hands act in the order of the list. What one asks for must not turn on what another did on the same tick: a torch just let go is not there yet (`leftBy`, `carried.ts`).
 - `sim.views` is rewritten every tick and is not hashed. What a brain must remember goes in its `Mind`. Every option gives a reason with its score (`docs/design/ai.md`).
@@ -61,6 +62,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 ## Lights and senses
 
 - A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
+- A torch fills the hand of the shield and of the bow. A skill that takes that hand states `needsHand`, as every shot does, and a brain with a shield or such a skill lets its torch fall to fight (`own.needsHand`, `brain/view.ts`).
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - The senses skip only work whose result is known (`senses/far.ts`, `stirLights` in `senses/lights.ts`). A new way to notice another that goes neither by sight nor by his noise needs its case in the skip of `stepSenses`, as a landing torch has. A new way in which a light can change must make `stirLights` count it.
 

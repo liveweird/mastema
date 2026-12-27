@@ -241,7 +241,7 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
 | `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
 | `blocked` | A door does not shut: something is in the way. |
-| `hands` | The guard, or a skill that needs the shield, with a torch in that hand. |
+| `hands` | The guard, or a skill that needs the hand (`needsHand`), with a torch in that hand. |
 
 ## What the player sees
 

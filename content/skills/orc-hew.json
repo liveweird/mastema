@@ -19,7 +19,7 @@
   "walkShare": 0.3,
   "leap": 0,
   "harm": "slash",
-  "needsShield": false,
+  "needsHand": false,
   "reckless": false,
   "call": false,
   "treats": false,

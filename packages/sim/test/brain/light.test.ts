@@ -8,8 +8,9 @@ import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
 import { GOBLIN, placed, WARRIOR } from '../combat/fixtures';
 import { effect, EFFECTS } from '../effects/fixtures';
+import { archer, ARCHER, STRAIGHT } from '../projectiles/fixtures';
 import { RULES, source, spawn } from '../fixtures';
-import { givenTo, GOBLINS } from './scenes';
+import { givenTo, GOBLINS, LIT, personalityOf } from './scenes';
 
 const rules = { ...RULES, effects: { ...EFFECTS, scorched: effect('scorched', { lasts: 1 }) } };
 
@@ -19,7 +20,7 @@ const STONE: Box = { centre: { x: 20, y: 1, z: 20 }, size: { x: 1, y: 2, z: 1 } 
 describe('a torch in the hand of a brain', () => {
   it.each([
     ['falls when it fights and has a shield', true],
-    ['stays when it has none', false],
+    ['stays when it has none, and no skill of its needs the hand', false],
   ])('%s', (_what, shield) => {
     const thinker = placed({ stats: { ...WARRIOR, shield }, x: 0 });
     const sim = createSim({
@@ -43,6 +44,33 @@ describe('a torch in the hand of a brain', () => {
     expect(droppedAt > 0).toBe(shield);
     // Not before it was sure of the enemy.
     if (shield) expect(droppedAt).toBeGreaterThan(30);
+  });
+
+  it('falls when it fights with a bow, which it then draws', () => {
+    const thinker = placed(archer(0, 0, { facing: 0 }));
+    const sim = createSim({
+      seed: 1,
+      world: new FakeWorld([]),
+      lights: [{ source: source(), position: { x: 0, y: 0, z: 0 }, carriedBy: 0 }, ...LIT],
+      rules: STRAIGHT,
+      characters: [
+        { ...thinker, control: 'brain', personality: personalityOf({ keepDistance: 9 }) },
+        spawn({ ...WARRIOR, health: 10_000 }, 9, 0, 180),
+      ],
+    });
+
+    let droppedAt = 0;
+    let loosedAt = 0;
+    for (let tick = 0; tick < 600 && loosedAt === 0; tick += 1) {
+      step(sim);
+      if (sim.events.some(({ kind }) => kind === 'dropped')) droppedAt = sim.tick;
+      if (sim.events.some(({ kind }) => kind === 'loosed')) loosedAt = sim.tick;
+    }
+
+    // It has no shield: the bow alone asks for the hand.
+    expect(ARCHER.shield).toBe(false);
+    expect(droppedAt).toBeGreaterThan(30);
+    expect(loosedAt).toBeGreaterThan(droppedAt);
   });
 });
 
