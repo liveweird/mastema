@@ -20,6 +20,8 @@ import {
 } from './mind';
 import {
   atPeace,
+  backingFrom,
+  backingLook,
   blocksUntil,
   canParry,
   canTreat,
@@ -33,9 +35,8 @@ import {
   noteRest,
   rangeOf,
   scoreOptions,
-  withinBackingOff,
 } from './options';
-import { isTaken, middleOfFoes, surrounding } from './others';
+import { isTaken, surrounding } from './others';
 import { isTurn, noWayTo, onItsFloor, waypointTo } from './path';
 import { awayFrom, fearOf, hasAllies, runsOn, takeFlight } from './morale';
 import { roam } from './roam';
@@ -97,7 +98,7 @@ const LOOK_ROUND = 100;
 /** How much of a distance off the one it keeps it makes good while it circles. */
 const PULL = 0.8;
 // Scratch, made once so that a tick allocates nothing.
-const middle: Way = { x: 0, z: 0 };
+const from: Way = { x: 0, z: 0 };
 const toStriker: Way = { x: 0, z: 0 };
 const escape: Way = { x: 0, z: 0 };
 const dodged: Way = { x: 0, z: 0 };
@@ -261,7 +262,7 @@ function choose(view: View, mind: Mind, rng: Rng): void {
   mind.option = option;
   // It keeps to this one until it chooses again, though another may become the better. A blow under
   // way stays the same: it chooses only before it is committed, and until then the blow is ready.
-  mind.blow = moveFor(view, option)?.place ?? -1;
+  mind.blow = moveFor(view, mind, option)?.place ?? -1;
   mind.asked = false;
   // What becomes of a feint that is cut short is no feint, and nor is the next attack.
   if (option !== 'feint') mind.feintAt = 0;
@@ -346,20 +347,13 @@ function walkIn(view: View, mind: Mind, stopAt: number, out: Orders): void {
  * Away from its enemy, or from the middle of all that are near, so that they come in front of it.
  */
 function backAway(view: View, mind: Mind, out: Orders): void {
-  const { towards, own } = view;
-  let { x, z } = towards;
-  if (middleOfFoes(view, withinBackingOff(view), middle)) {
-    // With one on each side the way out is across, and there is no middle to face.
-    const across = middle.x === 0 && middle.z === 0;
-    x = across ? towards.z * mind.side : middle.x;
-    z = across ? -towards.x * mind.side : middle.z;
-    // A guard that answers a blow is turned to that blow instead.
-    if (!across && mind.answer.kind === 'none') {
-      aimAt(out, own.position.x + x, own.position.z + z);
-    }
+  const { own } = view;
+  // A guard that answers a blow is turned to that blow instead.
+  if (backingFrom(view, mind, from) && mind.answer.kind === 'none') {
+    aimAt(out, own.position.x + from.x, own.position.z + from.z);
   }
   // A way to go, with no place at its end.
-  steer(view, mind, -x, -z, own.radius * 3, out.move, false);
+  steer(view, mind, -from.x, -from.z, backingLook(view), out.move, false);
 }
 
 /**

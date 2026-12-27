@@ -34,7 +34,7 @@ import {
   strays,
   wantsArrow,
 } from './shots';
-import { clearance, dodgeWay, leapsOff, type Way } from './steer';
+import { dodgeWay, isFreeAhead, leapsOff, type Way } from './steer';
 import { throwEnd } from './throw';
 import { type Care, isLevel, type Move, type View } from './view';
 
@@ -68,13 +68,46 @@ const LEFT_IN_PEACE = 3;
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
-/** How near an enemy is one that it backs away from, in metres. */
-export const withinBackingOff = (view: View): number => keepsOff(view) + FAR_ENOUGH;
+/** How far behind it one that backs away looks for what is in its way, in its radii. */
+const LOOKS_BACK = 3;
+/** How near behind it something corners one who has no shot to make room for, in metres. */
+const WALL_BEHIND = 0.6;
 
 // Scratch, made once so that a tick allocates nothing.
 const middle = { x: 0, z: 0 };
 const dodged: Way = { x: 0, z: 0 };
 const landing = { x: 0, y: 0, z: 0 };
+const from: Way = { x: 0, z: 0 };
+
+/**
+ * Writes into `out` the unit vector away from which one backs: towards its enemy, or towards the
+ * middle of all that are near, so that they come in front of it. With one on each side the way out is
+ * across. Returns whether it is such a middle, to which it can turn.
+ */
+export function backingFrom(view: View, { side }: Mind, out: Way): boolean {
+  const { towards } = view;
+  out.x = towards.x;
+  out.z = towards.z;
+  if (!middleOfFoes(view, keepsOff(view) + FAR_ENOUGH, middle)) return false;
+  const across = middle.x === 0 && middle.z === 0;
+  out.x = across ? towards.z * side : middle.x;
+  out.z = across ? -towards.x * side : middle.z;
+  return !across;
+}
+
+/** How far along that way its walk looks for what is in it, in metres. */
+export const backingLook = ({ own }: View): number => own.radius * LOOKS_BACK;
+
+/**
+ * Whether there is room to go back. One who has a shot asks what its walk asks, as far as it looks:
+ * else, where it cannot get back and does not count as cornered, it neither goes nor shoots. Whoever
+ * has none is cornered only with something right behind it.
+ */
+function hasRoomBack(view: View, mind: Mind): boolean {
+  backingFrom(view, mind, from);
+  const far = shotOf(view) ? backingLook(view) : WALL_BEHIND;
+  return isFreeAhead(view, -from.x, -from.z, far);
+}
 
 const IN_THE_WAY = 'something stands in the way of its blow';
 
@@ -141,9 +174,9 @@ const isSteady = ({ own }: View): boolean =>
  * Its quickest skill that does not interrupt, the hardest other one that it can use at once or else
  * the hardest of all, and one that interrupts. Among several enemies its hardest is the one that
  * strikes all round. An archer attacks with its bow, as long as it has arrows and its enemy is not
- * upon it.
+ * upon it. One that cannot go back draws it on whoever its blade does not reach.
  */
-export function moveFor(view: View, option: Option): Move | null {
+export function moveFor(view: View, mind: Mind, option: Option): Move | null {
   const { own } = view;
   let quickest: Move | null = null;
   let interrupting: Move | null = null;
@@ -156,7 +189,10 @@ export function moveFor(view: View, option: Option): Move | null {
   if (option === 'attack') {
     const shot = shotOf(view);
     if (shot && (!quickest || !isLevel(view, view.known.place))) return shot;
-    if (shot && quickest && view.distance > rangeOf(view, quickest) + STEP_IN) return shot;
+    if (shot && quickest && view.distance > rangeOf(view, quickest)) {
+      if (view.distance > rangeOf(view, quickest) + STEP_IN || !hasRoomBack(view, mind))
+        return shot;
+    }
   }
   if (option === 'attack' || option === 'feint') return quickest ?? interrupting;
   if (option !== 'heavyAttack') return null;
@@ -414,7 +450,7 @@ const waryBelow = (courage: number): number =>
   TUNED_COURAGE * ((1 - courage) / (1 - TUNED_COURAGE));
 
 function retreat(view: View, mind: Mind, threat: Move | null): void {
-  const { own, known, distance, personality, towards } = view;
+  const { own, known, distance, personality } = view;
   const wary = waryBelow(personality.courage);
   const keepDistance = keepsOff(view);
   const useful = clamp(1 - (distance - keepDistance) / FAR_ENOUGH);
@@ -431,9 +467,7 @@ function retreat(view: View, mind: Mind, threat: Move | null): void {
     else say(near, near > 0 ? 'the enemy is too near' : 'it is far enough away');
   }
   // With a wall behind it there is nowhere to go.
-  const crowded = middleOfFoes(view, withinBackingOff(view), middle);
-  const { x, z } = crowded && (middle.x !== 0 || middle.z !== 0) ? middle : towards;
-  const walled = value > 0 && clearance(view, -x, -z, 0.6) < 1;
+  const walled = value > 0 && !hasRoomBack(view, mind);
   if (walled || (value > 0 && isAtBay(view))) say(value * 0.4, 'cornered');
   // One to whom it has to go it does not draw back from.
   if (view.outOfReach && !isStranded(view, mind)) say(0, 'he is out of reach there');
@@ -625,10 +659,10 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
     case 'attack':
     case 'heavyAttack':
     case 'interrupt':
-      attack(view, mind, moveFor(view, option));
+      attack(view, mind, moveFor(view, mind, option));
       break;
     case 'feint':
-      feint(view, mind, moveFor(view, option));
+      feint(view, mind, moveFor(view, mind, option));
       break;
     case 'block':
       block(view, mind, threat);
@@ -660,7 +694,7 @@ function consider(view: View, mind: Mind, option: Option, threat: Move | null): 
 /** Notes whether it has to win back its energy: from when it is low until it is high again. */
 export function noteRest(view: View, mind: Mind): void {
   const { own } = view;
-  const low = (moveFor(view, 'attack')?.energy ?? 0) + own.dodgeEnergy;
+  const low = (moveFor(view, mind, 'attack')?.energy ?? 0) + own.dodgeEnergy;
   if (own.energy < Math.min(low, RESTED * own.mostEnergy)) mind.resting = true;
   else if (own.stamina >= RESTED) mind.resting = false;
 }

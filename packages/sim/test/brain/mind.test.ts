@@ -37,7 +37,7 @@ describe('the skills of a brain', () => {
     const view = (sim as RunningSim).views[goblin];
     if (!view) throw new Error('It has no view');
     return (['attack', 'heavyAttack', 'interrupt', 'feint', 'circle'] as const).map(
-      (option) => moveFor(view, option)?.id ?? null,
+      (option) => moveFor(view, mindOf(sim, goblin), option)?.id ?? null,
     );
   };
 
@@ -56,7 +56,7 @@ describe('the skills of a brain', () => {
     if (!view) throw new Error('It has no view');
     const heavy = (energy: number, slamReady: number) => {
       Object.assign(view.own, { energy, readyAt: [slamReady, 0, 0] });
-      return moveFor(view, 'heavyAttack')?.id;
+      return moveFor(view, mindOf(sim, goblin), 'heavyAttack')?.id;
     };
 
     expect(heavy(100, 0)).toBe('brute-slam');

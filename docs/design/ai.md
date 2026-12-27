@@ -69,8 +69,8 @@ It scores fifteen options. The score is what speaks for the option times its wei
 |---|---|---|
 | `approach` | Comes to the distance it keeps, or all the way to one who is [out of reach](#stairs-edges-and-floors), or while [something stands in the way](#a-blow-needs-a-line) of its blow. | The enemy is far away, or out of sight, or out of reach and a way leads to him, or something is in the way of its blow. Not while that would lead into a blow, and hardly while it has allies to call or a light to put out: those come first. |
 | `circle` | Goes round at that distance, but not into a blow. | It stands at about that distance. Not below or above one to whom a way leads. |
-| `retreat` | Backs away. | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
-| `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step. | An opening, or a long wait. Never a shot while a friend is in the line. |
+| `retreat` | [Backs away](#backing-away). | It can walk out of reach of a blow, unless an attack of its own holds it. It is resting. The enemy is too near. It fears for its life. |
+| `attack` | Its quickest skill. An archer's bow, as long as it has arrows and its enemy is further away than its blade and a step, or, when it is [cornered](#backing-away), than its blade. | An opening, or a long wait. Never a shot while a friend is in the line. |
 | `heavyAttack` | Its hardest other skill of those that are ready and that it can pay for, or else the hardest of all. Its channelled one all round itself, while two enemies or more are within half a metre of that and it can pay for all of it. | The same, but it risks a long recovery less gladly. For the one all round: that nothing can throw it back. |
 | `interrupt` | A skill that interrupts. | It would land before the enemy's blow. |
 | `feint` | Starts its quickest skill and drops it. | Its attacks have failed. |
@@ -97,13 +97,24 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 
 **A channel of its own.** It stands still from its windup on, whatever it chooses meanwhile, for a step would break it off. Only a dodge or its guard may end it. It breaks off a bandage when an enemy comes near or a blow is coming, and a blow all round itself when nobody is left in it. While it knows of nobody, or has lost him, it dresses its wounds before it does anything else.
 
-**With a bow** (`shots.ts`). It shoots up and down wherever the line from its eye to the middle of its enemy is free. An archer whose enemy is nearer than 5 m backs away rather than draws, unless it has nowhere to go. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When its last arrow is gone it fetches one that it has seen, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
+**With a bow** (`shots.ts`). It shoots up and down wherever the line from its eye to the middle of its enemy is free. An archer whose enemy is nearer than 5 m backs away rather than draws, unless it is [cornered](#backing-away): then it shoots as soon as a shot is worth more than trying to get back. From there to `keepDistance` it is content where it stands: if it drew back further, it would lose sight of one who stands in the dark. It does not shoot while the body of a friend whom it sees or hears comes within `clearOfAllies` of the line to its enemy: it goes round until the line is free, and lets the bow down for one who walks in before it is committed. When its last arrow is gone it fetches one that it has seen, and remembers where. Meanwhile it keeps no further off than its blade needs, so if it knows of none, or its enemy stands within 3 m of it, it draws that. One that it cannot get at in 10 s it leaves alone for as long. What became of a shot does not count as a failure.
 
 **Against a bow.** A brain reckons with a shot as with a blow that lands later, by the time of flight over the distance. It answers with its guard or a dodge, or it goes on circling when that takes it out of the line after the archer can no longer turn. A committed shot whose line passes it by is no threat. To stay away is no way out of a shot, so an archer keeps nobody from coming on. A shot from one it does not see it does not answer.
 
 **What failure teaches.** An attack that a guard stops, or that meets nothing, counts as a failure, and a parry counts for three. One that breaks the guard changes nothing. One that gets past it, from the side or from behind, is a hit. The more failures, the more it feints and the less it risks a long recovery. A hit wipes them out, a feint takes one off, and so do 3 s.
 
 **Rest.** It rests from when it has too little energy for its quickest skill and a dodge until it has three quarters of it again. While it rests it attacks only into openings, and a stagger is always one.
+
+### Backing away
+
+It backs from its enemy, or from the middle of all that are nearer than `keepDistance` and 1.5 m more, and turns to them. With one on each side it goes across. Its walk looks three of its radii back, and no walk looks further than 1.2 m: 0.9 m for a goblin, 1.2 m for an orc and for the bot.
+
+**Cornered.** Something is so close behind it, a wall, a shut door, an edge, a fire or a body, that `retreat` is worth 0.4 of what it was. How close that is turns on whether it has a shot.
+
+- **With a bow and an arrow** it is what stops its walk: the test asks the same way and the same length (`backingFrom` and `backingLook` in `options.ts`). So one that is not cornered goes straight back. When the test looked less far than the walk, an archer in an alcove stepped from side to side for minutes: it could not go back and did not count as cornered.
+- **Without,** 0.6 m, though its walk turns off the straight way from further off.
+
+**A cornered archer draws** on whoever its blade does not reach. Else its bow is for one who is further off than its blade and a step, and within that step the blade was worth too little to be chosen: it did neither.
 
 ### A blow needs a line
 

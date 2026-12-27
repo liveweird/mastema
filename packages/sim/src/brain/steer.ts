@@ -138,6 +138,18 @@ function tryTurns(
 }
 
 /**
+ * Whether the straight way along a unit vector is free for a walk of up to `length` metres, as far
+ * ahead as a walk looks. Where it is not, `steer` turns off it.
+ */
+export const isFreeAhead = (
+  view: View,
+  x: number,
+  z: number,
+  length: number,
+  goal: Readonly<Way> | null = null,
+): boolean => clearance(view, x, z, Math.min(length, AHEAD), goal) >= 1;
+
+/**
  * Writes into `out` the free way nearest to the unit vector `x`, `z`, for a walk of up to `length`
  * metres. It keeps to the side it has begun to go round, so that it does not turn back and forth
  * before a wall. Returns whether the straight way was free. With `arrives`, a place lies at the end
@@ -160,7 +172,7 @@ export function steer(
   const goal = arrives ? end : null;
   out.x = x;
   out.z = z;
-  if (clearance(view, x, z, ahead, goal) >= 1) {
+  if (isFreeAhead(view, x, z, length, goal)) {
     mind.veer = 0;
     return true;
   }
