@@ -1,0 +1,32 @@
+{
+  "id": "knife",
+  "name": "Knife",
+  "aim": {
+    "kind": "cone",
+    "reach": 1.6,
+    "arc": 50
+  },
+  "timing": "instant",
+  "windup": 0.35,
+  "active": 0.1,
+  "recovery": 0.4,
+  "energy": 12,
+  "damage": 12,
+  "ambush": 1,
+  "quiet": false,
+  "quenches": false,
+  "guardCost": 12,
+  "stagger": 0,
+  "interrupts": false,
+  "cooldown": 0,
+  "walkShare": 0.5,
+  "leap": 0,
+  "harm": "pierce",
+  "needsHand": false,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": null,
+  "channel": null,
+  "gives": []
+}

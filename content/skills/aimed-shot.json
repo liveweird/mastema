@@ -1,0 +1,32 @@
+{
+  "id": "aimed-shot",
+  "name": "Aimed Shot",
+  "aim": {
+    "kind": "line",
+    "length": 18,
+    "scatter": 0.5
+  },
+  "timing": "instant",
+  "windup": 0.9,
+  "active": 0.05,
+  "recovery": 0.4,
+  "energy": 25,
+  "damage": 26,
+  "ambush": 1.5,
+  "quiet": true,
+  "quenches": false,
+  "guardCost": 0,
+  "stagger": 0.35,
+  "interrupts": false,
+  "cooldown": 3,
+  "walkShare": 0,
+  "leap": 0,
+  "harm": "pierce",
+  "needsHand": true,
+  "reckless": false,
+  "call": false,
+  "treats": false,
+  "ammunition": "arrow",
+  "channel": null,
+  "gives": []
+}

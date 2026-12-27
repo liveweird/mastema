@@ -127,6 +127,13 @@ describe('the keys of the skills', () => {
     );
   });
 
+  it('ask the Hunter for his six: Kick on 1, Knife on 2 and his bandage on B', () => {
+    const own = byKey(entry(CHARACTERS, 'hunter').skills);
+    expect(pressAll(newInput(KEYS, undefined, own))).toEqual(
+      ['quick-shot', 'aimed-shot', 'crippling-bolt', 'kick', 'knife', 'bandage'].map(use),
+    );
+  });
+
   it('leave the Warrior’s six where they are', () => {
     expect(byKey(skills)).toEqual(skills);
   });

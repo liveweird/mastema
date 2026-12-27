@@ -1,11 +1,13 @@
 // The one typed door to content/. No engine here.
 import arrow from '@mastema/content/ammunition/arrow.json';
+import bolt from '@mastema/content/ammunition/bolt.json';
 import calibration from '@mastema/content/atmospheres/calibration.json';
 import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinArcher from '@mastema/content/characters/goblin-archer.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
+import hunter from '@mastema/content/characters/hunter.json';
 import orcBrute from '@mastema/content/characters/orc-brute.json';
 import orcWarrior from '@mastema/content/characters/orc-warrior.json';
 import rogue from '@mastema/content/characters/rogue.json';
@@ -62,11 +64,13 @@ import wood from '@mastema/content/materials/wood.json';
 import worn from '@mastema/content/materials/worn.json';
 import archerLook from '@mastema/content/looks/goblin-archer.json';
 import goblinLook from '@mastema/content/looks/goblin-skirmisher.json';
+import hunterLook from '@mastema/content/looks/hunter.json';
 import bruteLook from '@mastema/content/looks/orc-brute.json';
 import orcLook from '@mastema/content/looks/orc-warrior.json';
 import rogueLook from '@mastema/content/looks/rogue.json';
 import warriorLook from '@mastema/content/looks/warrior.json';
 import averagePlayer from '@mastema/content/personalities/average-player.json';
+import averageHunter from '@mastema/content/personalities/average-hunter.json';
 import averageRogue from '@mastema/content/personalities/average-rogue.json';
 import lateRogue from '@mastema/content/personalities/late-rogue.json';
 import archerPersonality from '@mastema/content/personalities/goblin-archer.json';
@@ -150,22 +154,27 @@ import storey from '@mastema/content/rooms/storey.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
 import watchRoom from '@mastema/content/rooms/watch.json';
 import sensesRules from '@mastema/content/senses/rules.json';
+import aimedShot from '@mastema/content/skills/aimed-shot.json';
 import backstab from '@mastema/content/skills/backstab.json';
 import bandage from '@mastema/content/skills/bandage.json';
 import bruteBackhand from '@mastema/content/skills/brute-backhand.json';
 import bruteSlam from '@mastema/content/skills/brute-slam.json';
 import bruteSweep from '@mastema/content/skills/brute-sweep.json';
 import cleave from '@mastema/content/skills/cleave.json';
+import cripplingBolt from '@mastema/content/skills/crippling-bolt.json';
 import goblinLunge from '@mastema/content/skills/goblin-lunge.json';
 import goblinShot from '@mastema/content/skills/goblin-shot.json';
 import goblinShout from '@mastema/content/skills/goblin-shout.json';
 import goblinStab from '@mastema/content/skills/goblin-stab.json';
 import holdGround from '@mastema/content/skills/hold-ground.json';
+import kick from '@mastema/content/skills/kick.json';
+import knife from '@mastema/content/skills/knife.json';
 import orcHew from '@mastema/content/skills/orc-hew.json';
 import orcRoar from '@mastema/content/skills/orc-roar.json';
 import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import poisonedBlade from '@mastema/content/skills/poisoned-blade.json';
+import quickShot from '@mastema/content/skills/quick-shot.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
 import snuff from '@mastema/content/skills/snuff.json';
 import stab from '@mastema/content/skills/stab.json';
@@ -226,7 +235,7 @@ export function entry<T>(table: Table<T>, id: string): T {
 
 // `make check` validates every file in content/ against its schema, so a cast is enough where the
 // compiler reads a plain string for a name. Elsewhere `satisfies` lets it check the shape itself.
-export const AMMUNITION = byId([arrow as Ammunition]);
+export const AMMUNITION = byId([arrow as Ammunition, bolt as Ammunition]);
 export const ATMOSPHERES = byId([
   calibration as Atmosphere,
   catacomb as Atmosphere,
@@ -236,6 +245,7 @@ export const CAMERAS = byId([standardCamera satisfies Camera]);
 export const CHARACTERS = byId([
   warrior as Character,
   rogue as Character,
+  hunter as Character,
   goblinSkirmisher as Character,
   goblinArcher as Character,
   orcWarrior as Character,
@@ -305,6 +315,7 @@ const asLook = (look: unknown): Look => look as Look;
 export const LOOKS = byId([
   asLook(warriorLook),
   asLook(rogueLook),
+  asLook(hunterLook),
   asLook(goblinLook),
   asLook(archerLook),
   asLook(orcLook),
@@ -317,6 +328,7 @@ export const PERSONALITIES = byId([
   brutePersonality as Personality,
   averagePlayer as Personality,
   averageRogue as Personality,
+  averageHunter as Personality,
   lateRogue as Personality,
   trainingDummy as Personality,
 ]);
@@ -427,6 +439,11 @@ export const SKILLS = byId([
   poisonedBlade as Skill,
   throwSand as Skill,
   snuff as Skill,
+  quickShot as Skill,
+  aimedShot as Skill,
+  cripplingBolt as Skill,
+  kick as Skill,
+  knife as Skill,
   bandage as Skill,
 ]);
 

@@ -1,0 +1,984 @@
+{
+  "id": "hunter",
+  "model": "knight",
+  "scale": 0.82,
+  "bones": [
+    {
+      "bone": "spine",
+      "scale": 0.86,
+      "length": 1,
+      "lean": 0
+    },
+    {
+      "bone": "chest",
+      "scale": 0.86,
+      "length": 1.4,
+      "lean": 0
+    },
+    {
+      "bone": "head",
+      "scale": 0.42,
+      "length": 1.15,
+      "lean": -4
+    },
+    {
+      "bone": "upperarm.l",
+      "scale": 1.12,
+      "length": 1.25,
+      "lean": 0
+    },
+    {
+      "bone": "upperarm.r",
+      "scale": 1.12,
+      "length": 1.25,
+      "lean": 0
+    },
+    {
+      "bone": "lowerarm.l",
+      "scale": 1,
+      "length": 1.35,
+      "lean": 0
+    },
+    {
+      "bone": "lowerarm.r",
+      "scale": 1,
+      "length": 1.35,
+      "lean": 0
+    },
+    {
+      "bone": "wrist.l",
+      "scale": 1,
+      "length": 1.15,
+      "lean": 0
+    },
+    {
+      "bone": "wrist.r",
+      "scale": 1,
+      "length": 1.15,
+      "lean": 0
+    },
+    {
+      "bone": "hand.l",
+      "scale": 0.85,
+      "length": 1,
+      "lean": 0
+    },
+    {
+      "bone": "hand.r",
+      "scale": 0.85,
+      "length": 1,
+      "lean": 0
+    },
+    {
+      "bone": "lowerleg.l",
+      "scale": 1,
+      "length": 2.3,
+      "lean": 0
+    },
+    {
+      "bone": "lowerleg.r",
+      "scale": 1,
+      "length": 2.3,
+      "lean": 0
+    },
+    {
+      "bone": "foot.l",
+      "scale": 0.86,
+      "length": 3.2,
+      "lean": 0
+    },
+    {
+      "bone": "foot.r",
+      "scale": 0.86,
+      "length": 3.2,
+      "lean": 0
+    }
+  ],
+  "rests": 0.2,
+  "without": [],
+  "attached": [
+    {
+      "bone": "chest",
+      "shapes": [
+        {
+          "what": "quiver",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 7,
+          "sharp": true,
+          "rings": [
+            {
+              "up": -0.42,
+              "x": 0,
+              "z": 0,
+              "wide": 0.14,
+              "deep": 0.14
+            },
+            {
+              "up": -0.38,
+              "x": 0,
+              "z": 0,
+              "wide": 0.2,
+              "deep": 0.2
+            },
+            {
+              "up": 0.32,
+              "x": 0,
+              "z": 0,
+              "wide": 0.27,
+              "deep": 0.27
+            },
+            {
+              "up": 0.38,
+              "x": 0,
+              "z": 0,
+              "wide": 0.29,
+              "deep": 0.29
+            }
+          ]
+        },
+        {
+          "what": "grip",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 4,
+          "sharp": true,
+          "rings": [
+            {
+              "up": 0.3,
+              "x": -0.06,
+              "z": 0.02,
+              "wide": 0.025,
+              "deep": 0.025
+            },
+            {
+              "up": 0.64,
+              "x": -0.108,
+              "z": 0.036,
+              "wide": 0.025,
+              "deep": 0.025
+            }
+          ]
+        },
+        {
+          "what": "fletching",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 4,
+          "sharp": true,
+          "rings": [
+            {
+              "up": 0.58,
+              "x": -0.102,
+              "z": 0.034,
+              "wide": 0.02,
+              "deep": 0.01
+            },
+            {
+              "up": 0.67,
+              "x": -0.108,
+              "z": 0.036,
+              "wide": 0.11,
+              "deep": 0.02
+            },
+            {
+              "up": 0.78,
+              "x": -0.114,
+              "z": 0.038,
+              "wide": 0.0,
+              "deep": 0.0
+            }
+          ]
+        },
+        {
+          "what": "grip",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 4,
+          "sharp": true,
+          "rings": [
+            {
+              "up": 0.3,
+              "x": 0.05,
+              "z": -0.03,
+              "wide": 0.025,
+              "deep": 0.025
+            },
+            {
+              "up": 0.56,
+              "x": 0.09,
+              "z": -0.054,
+              "wide": 0.025,
+              "deep": 0.025
+            }
+          ]
+        },
+        {
+          "what": "fletching",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 4,
+          "sharp": true,
+          "rings": [
+            {
+              "up": 0.5,
+              "x": 0.085,
+              "z": -0.051,
+              "wide": 0.02,
+              "deep": 0.01
+            },
+            {
+              "up": 0.59,
+              "x": 0.09,
+              "z": -0.054,
+              "wide": 0.11,
+              "deep": 0.02
+            },
+            {
+              "up": 0.7,
+              "x": 0.095,
+              "z": -0.057,
+              "wide": 0.0,
+              "deep": 0.0
+            }
+          ]
+        },
+        {
+          "what": "grip",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 4,
+          "sharp": true,
+          "rings": [
+            {
+              "up": 0.3,
+              "x": 0.01,
+              "z": 0.06,
+              "wide": 0.025,
+              "deep": 0.025
+            },
+            {
+              "up": 0.7,
+              "x": 0.018,
+              "z": 0.108,
+              "wide": 0.025,
+              "deep": 0.025
+            }
+          ]
+        },
+        {
+          "what": "fletching",
+          "at": {
+            "x": -0.2,
+            "y": 0.0,
+            "z": -0.36
+          },
+          "turn": {
+            "x": -10,
+            "y": 0,
+            "z": 28
+          },
+          "mirrored": false,
+          "sides": 4,
+          "sharp": true,
+          "rings": [
+            {
+              "up": 0.64,
+              "x": 0.017,
+              "z": 0.102,
+              "wide": 0.02,
+              "deep": 0.01
+            },
+            {
+              "up": 0.73,
+              "x": 0.018,
+              "z": 0.108,
+              "wide": 0.11,
+              "deep": 0.02
+            },
+            {
+              "up": 0.84,
+              "x": 0.019,
+              "z": 0.114,
+              "wide": 0.0,
+              "deep": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "bone": "handslot.l",
+      "shapes": [
+        {
+          "what": "bow",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": -127
+          },
+          "mirrored": false,
+          "sides": 6,
+          "sharp": false,
+          "rings": [
+            {
+              "up": -0.9,
+              "x": 0,
+              "z": 0.288,
+              "wide": 0.04,
+              "deep": 0.04
+            },
+            {
+              "up": -0.81,
+              "x": 0,
+              "z": 0.36,
+              "wide": 0.08,
+              "deep": 0.08
+            },
+            {
+              "up": -0.54,
+              "x": 0,
+              "z": 0.162,
+              "wide": 0.11,
+              "deep": 0.11
+            },
+            {
+              "up": -0.27,
+              "x": 0,
+              "z": 0.02,
+              "wide": 0.13,
+              "deep": 0.13
+            },
+            {
+              "up": 0,
+              "x": 0,
+              "z": 0,
+              "wide": 0.12,
+              "deep": 0.12
+            },
+            {
+              "up": 0.27,
+              "x": 0,
+              "z": 0.02,
+              "wide": 0.13,
+              "deep": 0.13
+            },
+            {
+              "up": 0.54,
+              "x": 0,
+              "z": 0.162,
+              "wide": 0.11,
+              "deep": 0.11
+            },
+            {
+              "up": 0.81,
+              "x": 0,
+              "z": 0.36,
+              "wide": 0.08,
+              "deep": 0.08
+            },
+            {
+              "up": 0.9,
+              "x": 0,
+              "z": 0.288,
+              "wide": 0.04,
+              "deep": 0.04
+            }
+          ]
+        },
+        {
+          "what": "string",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": -127
+          },
+          "mirrored": false,
+          "sides": 3,
+          "sharp": false,
+          "rings": [
+            {
+              "up": -0.828,
+              "x": 0,
+              "z": 0.3528,
+              "wide": 0.028,
+              "deep": 0.028
+            },
+            {
+              "up": 0.828,
+              "x": 0,
+              "z": 0.3528,
+              "wide": 0.028,
+              "deep": 0.028
+            }
+          ]
+        },
+        {
+          "what": "rags",
+          "at": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "turn": {
+            "x": 0,
+            "y": 0,
+            "z": -127
+          },
+          "mirrored": false,
+          "sides": 6,
+          "sharp": true,
+          "rings": [
+            {
+              "up": -0.1,
+              "x": 0,
+              "z": 0,
+              "wide": 0.13,
+              "deep": 0.13
+            },
+            {
+              "up": 0.1,
+              "x": 0,
+              "z": 0,
+              "wide": 0.13,
+              "deep": 0.13
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "eyes": null,
+  "gear": [],
+  "weapon": {
+    "model": "knight",
+    "node": "1H_Sword",
+    "size": 1.1,
+    "brightness": 1.3,
+    "shapes": [
+      {
+        "what": "blade",
+        "at": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "turn": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "mirrored": false,
+        "sides": 4,
+        "sharp": true,
+        "rings": [
+          {
+            "up": 0.1,
+            "x": 0,
+            "z": 0,
+            "wide": 0.14,
+            "deep": 0.04
+          },
+          {
+            "up": 0.7,
+            "x": 0,
+            "z": 0,
+            "wide": 0.11,
+            "deep": 0.035
+          },
+          {
+            "up": 0.9,
+            "x": 0,
+            "z": 0,
+            "wide": 0.07,
+            "deep": 0.025
+          },
+          {
+            "up": 1.02,
+            "x": 0,
+            "z": 0,
+            "wide": 0,
+            "deep": 0
+          }
+        ]
+      },
+      {
+        "what": "buckle",
+        "at": {
+          "x": 0,
+          "y": 0.09,
+          "z": 0
+        },
+        "turn": {
+          "x": 0,
+          "y": 0,
+          "z": 90
+        },
+        "mirrored": false,
+        "sides": 4,
+        "sharp": true,
+        "rings": [
+          {
+            "up": -0.15,
+            "x": 0,
+            "z": 0,
+            "wide": 0.05,
+            "deep": 0.05
+          },
+          {
+            "up": 0,
+            "x": 0,
+            "z": 0,
+            "wide": 0.07,
+            "deep": 0.07
+          },
+          {
+            "up": 0.15,
+            "x": 0,
+            "z": 0,
+            "wide": 0.05,
+            "deep": 0.05
+          }
+        ]
+      },
+      {
+        "what": "grip",
+        "at": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "turn": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "mirrored": false,
+        "sides": 6,
+        "sharp": false,
+        "rings": [
+          {
+            "up": -0.22,
+            "x": 0,
+            "z": 0,
+            "wide": 0.06,
+            "deep": 0.06
+          },
+          {
+            "up": 0.08,
+            "x": 0,
+            "z": 0,
+            "wide": 0.065,
+            "deep": 0.065
+          }
+        ]
+      }
+    ]
+  },
+  "shield": null,
+  "torch": {
+    "bone": "hand.l",
+    "at": {
+      "x": 0,
+      "y": 0.05,
+      "z": 0.02
+    },
+    "above": 0.55,
+    "shield": null
+  },
+  "palette": [
+    {
+      "what": "plate",
+      "column": 3,
+      "row": 0,
+      "top": [0.27, 0.19, 0.11],
+      "bottom": [0.11, 0.08, 0.05],
+      "metal": 0.05,
+      "rough": 0.7
+    },
+    {
+      "what": "edges of the plate",
+      "column": 7,
+      "row": 0,
+      "top": [0.2, 0.14, 0.09],
+      "bottom": [0.09, 0.065, 0.04],
+      "metal": 0.05,
+      "rough": 0.7
+    },
+    {
+      "what": "mail",
+      "column": 7,
+      "row": 1,
+      "top": [0.1, 0.1, 0.07],
+      "bottom": [0.05, 0.05, 0.035],
+      "metal": 0.1,
+      "rough": 0.8
+    },
+    {
+      "what": "buckle",
+      "column": 2,
+      "row": 1,
+      "top": [0.33, 0.27, 0.18],
+      "bottom": [0.15, 0.12, 0.08],
+      "metal": 0.6,
+      "rough": 0.5
+    },
+    {
+      "what": "greaves",
+      "column": 3,
+      "row": 3,
+      "top": [0.18, 0.13, 0.08],
+      "bottom": [0.08, 0.055, 0.035],
+      "metal": 0.05,
+      "rough": 0.75
+    },
+    {
+      "what": "straps",
+      "column": 6,
+      "row": 0,
+      "top": [0.15, 0.095, 0.06],
+      "bottom": [0.07, 0.045, 0.03],
+      "metal": 0,
+      "rough": 0.65
+    },
+    {
+      "what": "lining",
+      "column": 4,
+      "row": 0,
+      "top": [0.11, 0.105, 0.1],
+      "bottom": [0.055, 0.05, 0.05],
+      "metal": 0,
+      "rough": 0.9
+    },
+    {
+      "what": "cloth",
+      "column": 0,
+      "row": 1,
+      "top": [0.09, 0.16, 0.07],
+      "bottom": [0.04, 0.07, 0.03],
+      "metal": 0,
+      "rough": 0.95
+    },
+    {
+      "what": "badge",
+      "column": 1,
+      "row": 1,
+      "top": [0.2, 0.17, 0.11],
+      "bottom": [0.11, 0.09, 0.06],
+      "metal": 0,
+      "rough": 0.9
+    },
+    {
+      "what": "skin",
+      "column": 0,
+      "row": 0,
+      "top": [0.13, 0.1, 0.08],
+      "bottom": [0.07, 0.05, 0.04],
+      "metal": 0,
+      "rough": 0.6
+    },
+    {
+      "what": "hair",
+      "column": 1,
+      "row": 0,
+      "top": [0.08, 0.06, 0.05],
+      "bottom": [0.04, 0.03, 0.03],
+      "metal": 0,
+      "rough": 0.8
+    },
+    {
+      "what": "eyes",
+      "column": 2,
+      "row": 0,
+      "top": [0.03, 0.03, 0.03],
+      "bottom": [0.01, 0.01, 0.01],
+      "metal": 0,
+      "rough": 0.5
+    },
+    {
+      "what": "grip",
+      "column": 6,
+      "row": 1,
+      "top": [0.14, 0.09, 0.06],
+      "bottom": [0.07, 0.05, 0.035],
+      "metal": 0,
+      "rough": 0.8
+    },
+    {
+      "what": "rags",
+      "column": 0,
+      "row": 3,
+      "top": [0.25, 0.2, 0.16],
+      "bottom": [0.12, 0.095, 0.075],
+      "metal": 0,
+      "rough": 0.95
+    },
+    {
+      "what": "quiver",
+      "column": 4,
+      "row": 3,
+      "top": [0.3, 0.14, 0.07],
+      "bottom": [0.14, 0.07, 0.04],
+      "metal": 0,
+      "rough": 0.75
+    },
+    {
+      "what": "bow",
+      "column": 5,
+      "row": 3,
+      "top": [0.5, 0.37, 0.19],
+      "bottom": [0.27, 0.18, 0.09],
+      "metal": 0,
+      "rough": 0.6
+    },
+    {
+      "what": "string",
+      "column": 6,
+      "row": 3,
+      "top": [0.6, 0.56, 0.46],
+      "bottom": [0.4, 0.36, 0.28],
+      "metal": 0,
+      "rough": 0.7
+    },
+    {
+      "what": "fletching",
+      "column": 7,
+      "row": 3,
+      "top": [0.66, 0.08, 0.04],
+      "bottom": [0.38, 0.04, 0.02],
+      "metal": 0,
+      "rough": 0.8
+    },
+    {
+      "what": "blade",
+      "column": 3,
+      "row": 1,
+      "top": [0.76, 0.8, 0.86],
+      "bottom": [0.45, 0.48, 0.54],
+      "metal": 0.3,
+      "rough": 0.35
+    }
+  ],
+  "clips": {
+    "idle": {
+      "clip": "Idle",
+      "seconds": 1.0667
+    },
+    "sneak": {
+      "clip": "Walking_A",
+      "seconds": 1.0667,
+      "metres": 1.58,
+      "towards": 0
+    },
+    "walk": {
+      "clip": "Running_B",
+      "seconds": 1.0667,
+      "metres": 4.96,
+      "towards": 0
+    },
+    "run": {
+      "clip": "Running_B",
+      "seconds": 1.0667,
+      "metres": 4.96,
+      "towards": 0
+    },
+    "left": {
+      "clip": "Running_Strafe_Left",
+      "seconds": 0.8,
+      "metres": 7.35,
+      "towards": 60
+    },
+    "right": {
+      "clip": "Running_Strafe_Right",
+      "seconds": 0.8,
+      "metres": 7.35,
+      "towards": -60
+    },
+    "guard": {
+      "clip": "Block",
+      "from": 0.1,
+      "to": 0.36
+    },
+    "parry": {
+      "clip": "Block_Attack",
+      "from": 0.33,
+      "to": 0.46
+    },
+    "jarred": {
+      "clip": "Block_Hit",
+      "from": 0.05,
+      "to": 1.0667
+    },
+    "flinch": {
+      "clip": "Hit_A",
+      "from": 0.04,
+      "to": 0.6667
+    },
+    "reel": {
+      "clip": "Hit_B",
+      "from": 0.05,
+      "to": 0.8667
+    },
+    "feint": {
+      "clip": "Dodge_Backward",
+      "from": 0.03,
+      "to": 0.2
+    },
+    "death": {
+      "clip": "Death_A",
+      "from": 0,
+      "to": 0.8
+    },
+    "interact": {
+      "clip": "Interact",
+      "from": 0.1,
+      "to": 1.2
+    },
+    "pickUp": {
+      "clip": "PickUp",
+      "from": 0.1,
+      "to": 1.2
+    },
+    "throw": {
+      "clip": "Throw",
+      "from": 0.2,
+      "to": 1.1
+    },
+    "dodge": {
+      "ahead": {
+        "clip": "Dodge_Forward",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "back": {
+        "clip": "Dodge_Backward",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "left": {
+        "clip": "Dodge_Left",
+        "from": 0.05,
+        "to": 0.4
+      },
+      "right": {
+        "clip": "Dodge_Right",
+        "from": 0.05,
+        "to": 0.4
+      }
+    }
+  },
+  "strikes": [
+    {
+      "skill": "quick-shot",
+      "clip": "2H_Ranged_Shoot",
+      "drawn": 0.3,
+      "contact": 0.4,
+      "through": 0.45,
+      "end": 1.0
+    },
+    {
+      "skill": "aimed-shot",
+      "clip": "2H_Ranged_Shoot",
+      "drawn": 0.3,
+      "contact": 0.4,
+      "through": 0.45,
+      "end": 1.0
+    },
+    {
+      "skill": "crippling-bolt",
+      "clip": "2H_Ranged_Shoot",
+      "drawn": 0.3,
+      "contact": 0.4,
+      "through": 0.45,
+      "end": 1.0
+    },
+    {
+      "skill": "kick",
+      "clip": "1H_Melee_Attack_Stab",
+      "drawn": 0.3,
+      "contact": 0.43,
+      "through": 0.5,
+      "end": 1.0667
+    },
+    {
+      "skill": "knife",
+      "clip": "1H_Melee_Attack_Stab",
+      "drawn": 0.3,
+      "contact": 0.43,
+      "through": 0.5,
+      "end": 1.0667
+    },
+    {
+      "skill": "bandage",
+      "clip": "Use_Item",
+      "drawn": 0.3,
+      "contact": 0.5,
+      "through": 1.3,
+      "end": 1.6
+    }
+  ]
+}

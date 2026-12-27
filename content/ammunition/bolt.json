@@ -1,0 +1,20 @@
+{
+  "id": "bolt",
+  "name": "Bolt",
+  "speed": 34,
+  "range": 24,
+  "damage": 30,
+  "harm": "pierce",
+  "guardCost": 8,
+  "stagger": 0.15,
+  "survives": {
+    "body": 0.5,
+    "stone": 0.25
+  },
+  "gives": [
+    {
+      "effect": "leg-wound",
+      "on": "hit"
+    }
+  ]
+}
