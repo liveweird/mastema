@@ -104,7 +104,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M3 Wounds and groups ([plan](milestones/m3.md), with six decisions for you):** the wound system, all four greenskins, ammunition (archers need it first), group roles and morale, burning objects, reactions to light. *Done when* the bot meets the difficulty targets.
 - **M4 Catacombs (built, [plan](milestones/m4.md), [playtest](playtests/m4.md) owed):** generate a room graph (main path, loops, side treasure), then place handmade rooms with stairs, galleries, pits and crypts on several heights, and place the lights. *Done when* 1,000 seeds all produce fully reachable dungeons.
 - **M5 Rogue and Hunter (in work, [plan](milestones/m5.md), [playtest](playtests/m5.md) owed):** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
-- **M6 Version 0.1 ([draft of the plan](milestones/m6.md)):** simple treasure, restart the same dungeon or a new one, save on exit, menus, HUD, sound and music. *Done when* you can play a full run from start to death or escape.
+- **M6 Version 0.1 ([draft of the plan](milestones/m6.md)):** simple treasure, restart the same dungeon or a new one, save on exit, menus, difficulty levels, signs that you were noticed, HUD and sound. Music comes later. *Done when* you can play a full run from start to death or escape.
 - **No inventory or loot system in 0.1:** each class has a fixed set of weapons. Treasure lies in set places and only adds to your score for the run. Arrows, bolts and bandages are plain counters.
 - **Later:** everything in the "Later" sections of `BACKLOG.md`, such as inventory, loot, bosses, magic, fire, water and new dungeon types.
 

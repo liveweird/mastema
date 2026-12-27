@@ -57,10 +57,12 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Range of hearing.** How far a character can hear, limited by terrain and obstacles.
 - [new] **No reaction without noticing.** Enemies do not react to a character they neither see nor hear.
 - [new] **Different senses per enemy type.** Each has its own sight and hearing.
+- [new] **Signs that you were noticed.** A guard starts as it notices you, and a threat mark over each enemy that you see tells whether it is unaware, suspicious or hunting you ([M6](docs/milestones/m6.md)).
 - [new] **A shout that tells where the foe is,** not only where the caller stands.
 
 ## World and enemies (0.1)
 
+- [new] **Difficulty levels,** from several numbers of the enemies such as health, stamina, reflexes and morale ([M6](docs/milestones/m6.md)).
 - [new] **Random dungeons.** Generated underground levels where you search for treasure and glory.
 - [new] **Death ends the run.** The player then restarts the same dungeon or enters a new one.
 - [new] **Cathedral catacombs**, the first location.
@@ -146,6 +148,10 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Bosses.**
 - [new] **Traps.**
 - [new] **A minimap.**
+
+## Later: sound
+
+- [new] **Music.** The user may prepare some later. No priority for now.
 
 ## Later: items
 
