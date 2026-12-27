@@ -2,7 +2,18 @@ import type { Feel, Room, RoomArea, RoomBox } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
-import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from './content';
+import { CLASSES } from './classes';
+import {
+  ATMOSPHERES,
+  CAMERAS,
+  CHARACTERS,
+  entry,
+  FEEL,
+  FIGHTS,
+  PIECES,
+  ROOMS,
+  SKILLS,
+} from './content';
 import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
 import { attachBench } from './debug/bench';
@@ -11,7 +22,7 @@ import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
 import { attachReadout } from './debug/readout';
 import { scripted, setupOfShot } from './debug/shots';
-import { createDuel, type Duel, playerOf, roomOf } from './duel';
+import { createDuel, type Duel, playerOf, roomOf, withClass } from './duel';
 import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
@@ -86,6 +97,7 @@ function createPlayer(
   const input = createInput({
     character: id,
     bindings: KEYS,
+    skills: entry(CHARACTERS, spawn.character).skills,
     aimAt,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
     restart,
@@ -241,10 +253,14 @@ function attachDebugTools(options: DebugToolsOptions): (part: number) => void {
   };
 }
 
-/** The room that the options ask for: a dungeon of a seed, that of a fight, or one of content. */
-function chosenRoom({ dungeon, fight, room }: Options): Room {
-  if (dungeon !== null) return dungeonOf(dungeon).room;
-  return fight === null ? entry(ROOMS, room) : roomOf(entry(FIGHTS, fight));
+/**
+ * The room that the options ask for: a dungeon of a seed, that of a fight, or one of content, with
+ * the player of their class in it.
+ */
+function chosenRoom({ dungeon, fight, room, playerClass }: Options): Room {
+  const played = entry(CLASSES, playerClass);
+  if (dungeon !== null) return dungeonOf(dungeon, played).room;
+  return withClass(fight === null ? entry(ROOMS, room) : roomOf(entry(FIGHTS, fight)), played);
 }
 
 /**

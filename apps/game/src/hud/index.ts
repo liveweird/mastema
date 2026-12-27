@@ -54,9 +54,10 @@ export function createHud(options: HudOptions): (part: number) => void {
   hud.hidden = false;
 
   const read = createHudReader(duel, player, limited, options.running);
-  const labels = read().slots.map(({ skill }) => ({
+  // The skills come first in the row, in their order: the slot of one is at its place.
+  const labels = read().slots.map(({ skill }, place) => ({
     skill,
-    key: keyOf(bindings, skill),
+    key: keyOf(bindings, Object.hasOwn(NAMES, skill) ? skill : place),
     name: NAMES[skill] ?? entry(SKILLS, skill).name,
   }));
   const bars = createBars(find('#vitals'), labels, keyOf(bindings, 'interact'));

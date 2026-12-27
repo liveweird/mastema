@@ -1,10 +1,12 @@
+import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
 
 /**
  * Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`,
- * or `?fight=two-skirmishers`, which names its own room, or `?dungeon=1`, which makes one.
+ * or `?fight=two-skirmishers`, which names its own room, or `?dungeon=1`, which makes one, each with
+ * `class=` for the player's class.
  */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
@@ -22,6 +24,8 @@ export interface Options {
   readonly fight: string | null;
   /** The seed of the dungeon to play in place of a room, or `null`. A fight takes its own room. */
   readonly dungeon: number | null;
+  /** The player's class (`class=`), as named in classes.ts. A shot is the Warrior's. */
+  readonly playerClass: string;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
   /** The effects of the picture to leave out, e.g. `off=fog,bloom`. */
@@ -54,7 +58,11 @@ const LARGEST_SEED = 0xffff_ffff;
 /** The room of a URL that names none, or one that content does not have. */
 const DEFAULT_ROOM = 'duel';
 
-export function readOptions(query: string, shots: Readonly<Record<string, Shot>> = SHOTS): Options {
+export function readOptions(
+  query: string,
+  shots: Readonly<Record<string, Shot>> = SHOTS,
+  classes: Readonly<Record<string, PlayerClass>> = CLASSES,
+): Options {
   const params = new URLSearchParams(query);
   /** A whole number above 0, else the fallback. */
   const count = <T>(key: string, fallback: T): number | T => {
@@ -78,6 +86,8 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
   // A fight names its room.
   const asked = fight === null ? room : entry(FIGHTS, fight).room;
   const dungeon = shot ? (shot.dungeon ?? null) : fight === null ? seedOf('dungeon') : null;
+  const chosen = params.get('class') ?? '';
+  const playerClass = !shot && Object.hasOwn(classes, chosen) ? chosen : DEFAULT_CLASS;
   return {
     width: count('width', 2560),
     height: count('height', 1440),
@@ -88,6 +98,7 @@ export function readOptions(query: string, shots: Readonly<Record<string, Shot>>
     room: shot?.room ?? (Object.hasOwn(ROOMS, asked) ? asked : DEFAULT_ROOM),
     fight,
     dungeon,
+    playerClass,
     calibration: params.get('calibration') === '1',
     off: shot?.off ? SWITCHES.filter((one) => off.includes(one) || shot.off?.includes(one)) : off,
     atlas: count('atlas', null),

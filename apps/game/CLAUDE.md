@@ -16,14 +16,15 @@
 
 - Rooms are content, in `content/rooms/`. `room=` in the URL picks one, and `duel` is the default. Browser tests of M0's room pass `room=torch-room`, whose picture changes only with a reason.
 - A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
-- A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
+- A dungeon is a room: `apps/game/src/dungeon.ts` adds the player of his class (the Warrior unless another is asked for) and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the player first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
 - In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
 - `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
 - The end screen waits for a fall to be seen, but not after an escape: ask `endShows`.
 
 ## Input, HUD and loading
 
-- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd.
+- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id: every class lists `bandage` last and has at most 6 skills.
+- `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot is always the Warrior's.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.

@@ -10,15 +10,17 @@ export const KEYS: Bindings = {
   ShiftLeft: { act: 'run' },
   ShiftRight: { act: 'run' },
   KeyC: { act: 'sneak' },
-  Mouse0: { act: 'use', skill: 'cleave' },
+  // A key asks for a skill by its place among those of the player's character, so that the keys
+  // serve every class.
+  Mouse0: { act: 'use', place: 0 },
   // A tap parries, a hold blocks, and a press during an early windup feints.
   Mouse2: { act: 'guard' },
   Space: { act: 'dodge' },
-  KeyQ: { act: 'use', skill: 'shield-bash' },
-  KeyE: { act: 'use', skill: 'overhead-smash' },
-  Digit1: { act: 'use', skill: 'whirlwind' },
-  Digit2: { act: 'use', skill: 'hold-ground' },
-  KeyB: { act: 'use', skill: 'bandage' },
+  KeyQ: { act: 'use', place: 1 },
+  KeyE: { act: 'use', place: 2 },
+  Digit1: { act: 'use', place: 3 },
+  Digit2: { act: 'use', place: 4 },
+  KeyB: { act: 'use', place: 5 },
   // The free hand and the torch.
   KeyF: { act: 'interact' },
   KeyG: { act: 'drop' },

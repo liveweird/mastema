@@ -88,7 +88,7 @@ export function withSeed(href: string, seed: number): string {
 
 /**
  * The URL of this other dungeon. Its run takes its own seed, which the URL then need not say, and a
- * shot is of one dungeon alone.
+ * shot is of one dungeon alone. All else that it says stays, the player's class among it.
  */
 export function withDungeon(href: string, dungeon: number): string {
   const url = new URL(href);

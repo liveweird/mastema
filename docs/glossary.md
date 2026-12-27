@@ -74,7 +74,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
 | **Command** | What a character is told to do: move, aim, guard, use a skill or dodge. The player, a brain and the bot act only through these. |
 | **Aim** | The point on the floor that a character turns to. |
-| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. |
+| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. That of a skill names its place among the player's skills, not the skill. |
+| **Class** | What the player is, such as the Warrior: the character and the bot that he has in place of those of the content. `class=` in the address picks it (`apps/game/src/classes.ts`). |
 | **Glow** | Light that a shape gives off in the picture only. It lights nothing and does not change the light level. |
 | **Debug panel** | The numbers of `content/`, changed while the game runs. |
 | **Overlay** | What the senses and the brains know, drawn over the picture while the panel is open. |

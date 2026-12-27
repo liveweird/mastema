@@ -20,8 +20,11 @@ export type Action =
   | { readonly act: 'guard' }
   /** Ask for a dodge, at each press. */
   | { readonly act: 'dodge' }
-  /** Ask for a skill, at each press; for one that the player places, at each release. */
-  | { readonly act: 'use'; readonly skill: string }
+  /**
+   * Ask for the skill at this place among the player's, from 0, at each press; for one that the
+   * player places, at each release.
+   */
+  | { readonly act: 'use'; readonly place: number }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
   | { readonly act: 'interact' | 'drop' | 'throw' }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
@@ -66,6 +69,8 @@ export interface InputOptions {
   /** The id of the player's character. */
   readonly character: number;
   readonly bindings: Bindings;
+  /** The ids of the player's skills, in their order. */
+  readonly skills: readonly string[];
   readonly aimAt: AimAt;
   /** Whether the player places this skill: holds its key to aim and lets go to strike. */
   readonly isPlaced?: ((skill: string) => boolean) | undefined;
@@ -86,6 +91,7 @@ type CommandOf<K extends Command['kind']> = Extract<Command, { kind: K }>;
 export function createInput({
   character,
   bindings,
+  skills,
   aimAt,
   isPlaced = () => false,
   restart,
@@ -206,7 +212,9 @@ export function createInput({
       const { action } = key;
       if (action.act === 'sneak') sneaking = !sneaking;
       else if (action.act === 'use') {
-        const { skill } = action;
+        const skill = skills[action.place];
+        // A place without a skill sends nothing, and calls nothing off.
+        if (skill === undefined) return true;
         // Another skill takes the place of the one that is held.
         placing = isPlaced(skill) ? { code, skill } : null;
         if (!placing) asked.push({ kind: 'use', character, skill });

@@ -126,6 +126,11 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Landing on an enemy** as a blow, from a ledge or a gallery.
 - [new] **Stepping off a low ledge** by walking. In M4 every edge stops a walk.
 - [new] **More classes.**
+- [new] **A bow held drawn,** at the cost of energy, let go when the shot is right (M5, decision 3).
+- [new] **Caltrops** for the Hunter (M5, decision 5).
+- [new] **A push** that moves an enemy, over an edge too (M5, decision 5).
+- [new] **Arrows from a fallen archer's quiver.**
+- [new] **The weapon in the hand by skill:** the crossbow of M5 hangs on the back.
 
 ## Later: world and enemies
 
