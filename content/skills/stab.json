@@ -5,7 +5,7 @@
   "timing": "instant",
   "windup": 0.25,
   "active": 0.1,
-  "recovery": 0.3,
+  "recovery": 0.33,
   "energy": 15,
   "damage": 11,
   "ambush": 1,

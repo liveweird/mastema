@@ -296,7 +296,17 @@ The groups and the orcs were tuned after it, with numbers that the bot's duel do
 
 ### Another class
 
-**The Rogue** has the Warrior's five kinds, `rogue-one-goblin` and so on, with the same bands. His foes are the Warrior's, the archers too. None of them can fail the run yet: what he is to win is not settled, for a Backstab from the dark kills a goblin and all but kills an orc warrior, so that a lone foe who has not noticed him is no fight. His bot is `average-rogue.json`: the numbers of a person and the weights are the frozen file's, and only how far off he keeps differs. When he circled and dodged half as much again, he won 72 % of his fights with one goblin face to face rather than 92 %.
+**The Rogue** has the Warrior's five kinds, `rogue-one-goblin` and so on, against the Warrior's foes, and bands of his own, which the user set. A Backstab from the dark kills a goblin and all but kills an orc warrior, and that is meant: so a lone foe who has not noticed him has no band, and he is held to how he does when it catches him. His bot is `average-rogue.json`: it is the frozen file, but that he is less ready to guard. When he circled and dodged half as much again, he won 72 % of his fights with one goblin face to face rather than 92 %.
+
+| Kind | He is to win |
+|---|---|
+| Two goblins, opened from the dark | 60 to 75 % |
+| Three goblins, opened from the dark | 5 to 15 % |
+| The brute, opened from the dark | 55 to 65 % |
+| One goblin, face to face | 70 to 80 % |
+| An orc warrior, face to face | 50 to 60 % |
+
+What holds him there, each found by trying: **sand blinds for 2 s**, not 3, which costs him most when he is caught by one; **a cut hurts him 1.7 times as much**, which only the orc's Hew is, so that two of them kill him; and **Stab costs 15 energy**, not 10, or one who only stabs beats a goblin 83 times in 100.
 
 His fights are opened his way, in the room `watch`: a brazier where the foes stand, and 16 m of dark before it. Half the seeds have them looking away from the way in, and half across it: two on either side of the fire then have their backs to it, and in that half an archer stands in for one skirmisher. `?class=rogue&fight=watch-two-goblins-across` plays one; `?class=rogue&room=watch` is one goblin looking away.
 
@@ -304,11 +314,11 @@ The **stalker** (`difficulty/stalker.ts`) has him first. It sneaks by the paths 
 
 His line also says how often the opening came off, what each skill did a fight, how many of his blows counted for more on one not alerted (ambushes), by what he died and how long the fights took.
 
-Watched only, with 400 fights each:
+Watched only, with 400 fights each, and with them `rogue-one-goblin` and `rogue-orc-warrior`:
 
 | Lines | What |
 |---|---|
-| `rogue-face-…` | The five face to face in the Warrior's rooms: what being caught costs him. |
+| `rogue-face-…` | The three that he has no band for, face to face in the Warrior's rooms. |
 | `rogue-late-…` | His five with `late-rogue.json`, to whom everything comes 0.25 s later. |
 | `rogue-stabs-…` | The five face to face by a script that only goes at the nearest and stabs (`difficulty/stabber.ts`). |
 

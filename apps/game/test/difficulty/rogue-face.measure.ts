@@ -1,5 +1,5 @@
-// `make difficulty`: the five face to face, only watched.
+// `make difficulty`: the Rogue caught by those that he has no band for, only watched.
 import { ROGUE_FACE } from './kinds';
 import { measure } from './measured';
 
-for (const kind of ROGUE_FACE) measure(kind);
+for (const kind of ROGUE_FACE.filter(({ band }) => !band)) measure(kind);

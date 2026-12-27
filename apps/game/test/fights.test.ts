@@ -237,12 +237,12 @@ describe('the table of the measure', () => {
   ) as { scripts: Record<string, string> };
 
   it('holds every kind to the band that the user gave it', () => {
-    expect(KINDS.map(({ name, band, gated }) => [name, band.from, band.to, gated])).toEqual([
-      ['one-goblin', 80, 90, true],
-      ['two-goblins', 40, 50, true],
-      ['three-goblins', 5, 15, true],
-      ['orc-warrior', 55, 65, true],
-      ['orc-brute', 55, 65, true],
+    expect(KINDS.map(({ name, band }) => [name, band?.from, band?.to])).toEqual([
+      ['one-goblin', 80, 90],
+      ['two-goblins', 40, 50],
+      ['three-goblins', 5, 15],
+      ['orc-warrior', 55, 65],
+      ['orc-brute', 55, 65],
     ]);
   });
 
@@ -294,15 +294,24 @@ describe('the table of the Rogue’s measure', () => {
   const { scripts } = JSON.parse(
     readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
   ) as { scripts: Record<string, string> };
-  const watched = [...ROGUE_FACE, ...ROGUE_LATE, ...ROGUE_STABS];
+  const watched = [...ROGUE_KINDS, ...ROGUE_FACE, ...ROGUE_LATE, ...ROGUE_STABS].filter(
+    ({ band }) => !band,
+  );
   const spawnsOf = (id: string) => (id === 'watch' ? entry(ROOMS, id) : roomOf(entry(FIGHTS, id)));
 
-  // docs/milestones/m5.md, decision 1. Not gated until his numbers are tuned.
-  it('holds each of the Warrior’s five to his band, and gates none yet', () => {
-    expect(ROGUE_KINDS.map(({ name, band, gated }) => [name, band, gated])).toEqual(
-      KINDS.map(({ name, band }) => [`rogue-${name}`, band, false]),
+  // docs/milestones/m5.md, decision 1.
+  it('holds five of his kinds to the bands that the user gave them, and only watches the others', () => {
+    const asked = [...ROGUE_KINDS, ...ROGUE_FACE, ...ROGUE_LATE, ...ROGUE_STABS].filter(
+      ({ band }) => band,
     );
-    expect(watched.filter(({ gated }) => gated)).toEqual([]);
+
+    expect(asked.map(({ name, band }) => [name, band?.from, band?.to])).toEqual([
+      ['rogue-two-goblins', 60, 75],
+      ['rogue-three-goblins', 5, 15],
+      ['rogue-orc-brute', 55, 65],
+      ['rogue-face-one-goblin', 70, 80],
+      ['rogue-face-orc-warrior', 50, 60],
+    ]);
   });
 
   it.each(KINDS.map(({ name }, index) => [name, index] as const))(
@@ -315,7 +324,8 @@ describe('the table of the Rogue’s measure', () => {
         ids.map((id, half) => ({
           room: spawnsOf(id),
           timeOut: secondsToTicks(id === 'watch' ? 90 : entry(FIGHTS, id).timeOut),
-          seeds: { from: 1 + 1000 * half, to: 1000 * (half + 1) },
+          // One that is only watched is fought 400 times.
+          seeds: { from: 1 + 1000 * half, to: 1000 * half + (kind?.band ? 1000 : 200) },
         })),
       );
       expect(kind?.as).toEqual(CLASSES.rogue);
@@ -355,7 +365,9 @@ describe('the table of the Rogue’s measure', () => {
   it('has `make difficulty` run a file for each', () => {
     const files = [
       ...ROGUE_KINDS.map(({ name }) => `${name}.measure`),
-      ...['face', 'late', 'stabs'].map((way) => `rogue-${way}.measure`),
+      ...['face', 'face-one-goblin', 'face-orc-warrior', 'late', 'stabs'].map(
+        (way) => `rogue-${way}.measure`,
+      ),
     ];
 
     for (const file of files) {
