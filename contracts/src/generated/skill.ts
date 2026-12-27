@@ -41,6 +41,10 @@ export interface Skill {
    */
   damage: number;
   /**
+   * The factor on its damage when the one hit is not alerted to the attacker as the blow lands: 1 for no difference. An arrow takes that of the skill that loosed it. No unit.
+   */
+  ambush: number;
+  /**
    * The energy a blocked hit takes from the defender, before its own factor. No unit.
    */
   guardCost: number;

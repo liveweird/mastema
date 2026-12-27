@@ -105,7 +105,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     skillStarted: { kind: 'skillStarted', ...who, skill: 'goblin-stab' },
     committed: { kind: 'committed', ...who, skill: 'goblin-stab' },
     feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
-    hit: { kind: 'hit', ...blow, damage: 20, rear: false },
+    hit: { kind: 'hit', ...blow, damage: 20, rear: false, ambush: false },
     blocked: { kind: 'blocked', ...blow, energy: 20 },
     parried: { kind: 'parried', ...blow },
     guardBroken: { kind: 'guardBroken', ...blow },
@@ -505,7 +505,7 @@ describe('what is heard of a bow and its arrows', () => {
   /** A blow of the shot, or of a skill, on the Warrior. */
   const blow = (sim: Sim, kind: 'hit' | 'blocked' | 'parried' | 'guardBroken', skill: string) => {
     const base = { character: WARRIOR, by: ARCHER, skill, at: at(sim, WARRIOR) };
-    if (kind === 'hit') return { kind, ...base, damage: 12, rear: false } as const;
+    if (kind === 'hit') return { kind, ...base, damage: 12, rear: false, ambush: false } as const;
     if (kind === 'blocked') return { kind, ...base, energy: 8 } as const;
     return { kind, ...base } as const;
   };

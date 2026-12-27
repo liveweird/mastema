@@ -90,6 +90,7 @@ describe('the phases of each skill of content, in ticks', () => {
         skill: 'cleave',
         damage: 20,
         rear: false,
+        ambush: false,
         at: there,
         tick: 29,
       },

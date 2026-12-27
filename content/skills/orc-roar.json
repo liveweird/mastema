@@ -10,6 +10,7 @@
   "recovery": 0.3,
   "energy": 0,
   "damage": 0,
+  "ambush": 1,
   "guardCost": 0,
   "stagger": 0,
   "interrupts": false,

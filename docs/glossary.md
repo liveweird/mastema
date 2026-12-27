@@ -130,6 +130,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Kind of harm** | Slash, pierce or blunt. |
 | **Resistance** | The number that a character scales the damage of one kind of harm by. |
 | **Critical hit** | A hit that its target could not have guarded: from behind, or on one who is staggered. |
+| **Ambush** (of a skill) | The factor on its damage for one who is hit and was not alerted to the attacker before the blow. See [combat](design/combat.md#hits). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
