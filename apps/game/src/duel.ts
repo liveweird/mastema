@@ -83,9 +83,10 @@ export function setupOf(room: Room, seed: number, content: FightContent = CONTEN
     lights: lightsOf(room, content),
     rules: rulesOf(content, room.exits.length > 0),
     characters: spawnsOf(room, content),
-    // A room without doorways or exits has none of their keys, for the same reason.
+    // A room without doorways, exits or treasure has none of their keys, for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
     ...(room.exits.length > 0 && { exits: room.exits }),
+    ...(room.treasures.length > 0 && { treasures: room.treasures }),
   };
 }
 

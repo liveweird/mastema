@@ -100,5 +100,7 @@ export function hashSim(sim: Sim): number {
   if (doors) hash = addValue(hash, [doors.shut, doors.since, doors.known]);
   // And only one with an exit, who has left by it.
   if (running.exits) hash = addValue(hash, running.exits.left);
+  // And only one with treasure, who has taken what.
+  if (running.treasures) hash = addValue(hash, running.treasures.takenBy);
   return hash >>> 0;
 }

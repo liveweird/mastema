@@ -115,6 +115,7 @@ function solid(
       areas: [],
       doorways: [],
       exits: [],
+      treasures: [],
     },
     PIECES,
   );

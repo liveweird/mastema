@@ -40,6 +40,8 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 - **After `left`** a step only counts its tick: no flame flickers, no brain thinks, no command is taken and nothing is told. On the tick of leaving, everyone who lives lets go of what he was at and lowers his guard, and what lies on the one who left ends without a word.
 - **Who wins a tick.** The hand is done in step 5, before anyone moves, flies or strikes. So one whose work ends on a tick is out of all that comes on it: a blow, an arrow, a fire, bleeding, his own step or dodge. A blow or an arrow that gets through to his body a tick earlier breaks it off, whether it staggers him or not (`combat/hits.ts`), and the work is lost. Of two hands done at exits on one tick, the nearer to its own exit leaves (two as near go by their places), and the list decides nothing.
 
+`treasures` are those of a room and may be left out too. They end nothing: what a run keeps of them is who took each ([treasure](combat.md#treasure)).
+
 ## The order within a tick
 
 1. The events are emptied, and every noise.

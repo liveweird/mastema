@@ -163,6 +163,9 @@ export function emit(
       doorways: board.joins.map((join) => doorwayOf(board, join, cornerOf, kind)),
       // Whose way out the mark `exit` is, the game says, which puts the player in.
       exits: [],
+      treasures: marks
+        .filter(({ mark }) => mark === 'treasure')
+        .map(({ position }) => ({ position })),
     },
     plan: {
       version,

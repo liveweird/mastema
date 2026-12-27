@@ -13,7 +13,8 @@
     "spawns",
     "areas",
     "doorways",
-    "exits"
+    "exits",
+    "treasures"
   ],
   "properties": {
     "id": {
@@ -77,9 +78,52 @@
       "items": {
         "$ref": "#/definitions/exit"
       }
+    },
+    "treasures": {
+      "description": "What is there to be taken by hand and counted. A room with none has none.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/treasure"
+      }
     }
   },
   "definitions": {
+    "treasure": {
+      "title": "RoomTreasure",
+      "description": "A thing that the hand of a character takes, if no brain commands him. It has no weight and no use: a run only counts it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position"],
+      "properties": {
+        "position": {
+          "description": "Where it stands: the middle of its foot, on the top of its floor, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    },
     "exit": {
       "title": "RoomExit",
       "description": "A way out of a run: a character of its side that no brain commands leaves by it with its hand. It is stated by the box of what closes it, such as the grate of a well. That box is not solid of itself: the pieces of the room are. The hand works on its face towards the one who leaves, at the place of that face nearest to him, at the height of his eyes and no higher or lower than the box. It is thinner along the axis in which one leaves.",

@@ -39,6 +39,7 @@ const DRAWN_ONLY = [
   'ledger-a',
   'ledger-b',
   'ledger-c',
+  'reliquary',
   'skulls',
   'stair-down',
   'steps',

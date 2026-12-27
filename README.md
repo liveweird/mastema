@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. There are no classes and no treasure yet.
+**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. Each side room holds a reliquary: `F` takes it, and the end screen says how many you found. There are no classes and no loot yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -52,7 +52,7 @@ Two more things to add to the address:
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
-| `F` | Use the free hand: pick up an arrow or a torch, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
+| `F` | Use the free hand: pick up an arrow or a torch, take a treasure, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |

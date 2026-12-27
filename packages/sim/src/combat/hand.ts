@@ -1,6 +1,6 @@
-// What a character does with its free hand: it picks up an arrow or a torch, lights a light and puts
-// one out, opens or shuts a door, and leaves a run by an exit. docs/design/combat.md says the same
-// in words.
+// What a character does with its free hand: it picks up an arrow or a torch, takes a treasure,
+// lights a light and puts one out, opens or shuts a door, and leaves a run by an exit.
+// docs/design/combat.md says the same in words.
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
@@ -9,6 +9,7 @@ import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
+import { treasureHandle } from '../treasures';
 import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
@@ -16,18 +17,27 @@ import { fallThrough } from './fall';
 import { inHand, isNearHand } from './reach';
 
 /**
- * To pick up an arrow or a torch, to put out a light or to light one with the torch in the hand, to
- * light that torch at a fire, to open or shut a door, or to leave.
+ * To pick up an arrow or a torch, to take a treasure, to put out a light or to light one with the
+ * torch in the hand, to light that torch at a fire, to open or shut a door, or to leave.
  */
 export type Work =
-  'none' | 'arrow' | 'torch' | 'quench' | 'kindle' | 'relight' | 'open' | 'shut' | 'leave';
+  | 'none'
+  | 'arrow'
+  | 'torch'
+  | 'treasure'
+  | 'quench'
+  | 'kindle'
+  | 'relight'
+  | 'open'
+  | 'shut'
+  | 'leave';
 
 /** What a hand is at. Plain data, for the hash walks it. */
 export interface HandState {
   work: Work;
   /**
-   * The place of the thing among the arrows of the run, its lights, its doorways or its exits; -1
-   * for none.
+   * The place of the thing among the arrows of the run, its lights, its treasures, its doorways or
+   * its exits; -1 for none.
    */
   thing: number;
   /** How far it is heard, in metres. */
@@ -151,9 +161,34 @@ function seekExit(
 }
 
 /**
+ * As `seekDoor`, for a treasure that is still there, before all else. The hand of no brain finds one.
+ * It needs no facing: a reliquary stands up from its floor, so the floor under a cursor that rests on
+ * it lies behind it, and behind the back of one who stands on the far side of it, close by.
+ */
+function seekTreasure(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
+  const { treasures } = sim;
+  let best: Point | null = null;
+  if (!treasures || character.control === 'brain') return best;
+  for (let place = 0; place < treasures.places.length; place += 1) {
+    const treasure = treasures.places[place];
+    if (!treasure || treasures.takenBy[place] !== -1) continue;
+    treasureHandle(treasure, handle);
+    if (best && !isNearer(towards, handle, best)) continue;
+    const { position, stats } = character;
+    if (!isNearHand(position, handle, rules.combat.hand)) continue;
+    if (!isOpen(sim, position, stats, handle)) continue;
+    best = Object.assign(nearestHandle, handle);
+    found.work = 'treasure';
+    found.thing = place;
+  }
+  return best;
+}
+
+/**
  * Writes into `found` what the hand of a character would do now. Of all that it can get at it is the
  * nearest to where it aims, or to itself while it has not aimed; of two as near, the one that comes
- * first by where it is.
+ * first by where it is. But a treasure goes before every light that stays where it is: a wall torch
+ * behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is.
  */
 function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   const { position, intent } = character;
@@ -161,7 +196,8 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   towards.z = intent.aiming ? intent.aim.z : position.z;
   found.work = 'none';
   found.thing = -1;
-  let best: Point | null = null;
+  let best = seekTreasure(sim, character, rules);
+  const treasure = best !== null;
   for (let place = 0; place < sim.arrows.length; place += 1) {
     const arrow = sim.arrows[place];
     if (!arrow || !atRest(arrow)) continue;
@@ -174,6 +210,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   for (let place = 0; place < sim.lights.length; place += 1) {
     const light = sim.lights[place];
     if (!light || (best && !isNearer(towards, light.position, best))) continue;
+    if (treasure && light.lastCarrier === null) continue;
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
@@ -187,9 +224,9 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
 }
 
 /**
- * What a hand would do if asked now, and at which arrow, light, doorway or exit by its place in the
- * run, for the picture. It gives the same object, filled again. It does not say whether the
- * character is free.
+ * What a hand would do if asked now, and at which arrow, light, treasure, doorway or exit by its
+ * place in the run, for the picture. It gives the same object, filled again. It does not say whether
+ * the character is free.
  */
 export function handOf(sim: Sim, character: number): Readonly<Found> {
   const running = sim as RunningSim;
@@ -217,6 +254,7 @@ function costOf(
   switch (work) {
     case 'arrow':
     case 'torch':
+    case 'treasure':
       return { seconds: rules.combat.hand.pickUp, noise: NO_NOISE };
     case 'quench':
       return light ? putOutOf(light, rules) : null;
@@ -275,7 +313,8 @@ export function beginWork(
   return null;
 }
 
-const picksUp = (work: Work): boolean => work === 'arrow' || work === 'torch';
+const picksUp = (work: Work): boolean =>
+  work === 'arrow' || work === 'torch' || work === 'treasure';
 
 /**
  * Whether it leaves a light or a door alone after all, for it wants to walk or to guard. To pick
@@ -294,8 +333,9 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
   action === 'interact' && tick >= until;
 
 /** Which list of the run the thing of a work is in. */
-function listOf(work: Work): 'arrows' | 'lights' | 'doorways' | 'exits' {
+function listOf(work: Work): 'arrows' | 'lights' | 'treasures' | 'doorways' | 'exits' {
   if (work === 'arrow') return 'arrows';
+  if (work === 'treasure') return 'treasures';
   if (work === 'leave') return 'exits';
   return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
 }
@@ -305,6 +345,7 @@ function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined
   const list = listOf(work);
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
   if (list === 'exits') return sim.exits?.places[thing]?.centre;
+  if (list === 'treasures') return sim.treasures?.places[thing]?.position;
   return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
 }
 
@@ -358,10 +399,26 @@ function leave(sim: RunningSim, character: RunningCharacter, place: number): voi
   sim.events.push({ kind: 'left', character: character.id, at: placeOf(character) });
 }
 
+/** Gives one the treasure that its hand was at, if nobody has it. Nothing can have moved it. */
+function take(sim: RunningSim, character: RunningCharacter, place: number): void {
+  if (sim.treasures?.takenBy[place] !== -1) return;
+  sim.treasures.takenBy[place] = character.id;
+  sim.events.push({
+    kind: 'took',
+    character: character.id,
+    item: 'treasure',
+    at: placeOf(character),
+  });
+}
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, { work, thing }: HandState): void {
   if (work === 'leave') {
     leave(sim, character, thing);
+    return;
+  }
+  if (work === 'treasure') {
+    take(sim, character, thing);
     return;
   }
   if (work === 'arrow') {

@@ -224,5 +224,6 @@
       "door": "none"
     }
   ],
-  "exits": []
+  "exits": [],
+  "treasures": []
 }

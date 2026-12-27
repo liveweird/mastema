@@ -257,6 +257,7 @@ const REJECTED: [string, string[]][] = [
       '/areas/0/size/x: must be >= 0.05 {"comparison":">=","limit":0.05}',
       '/doorways/0/between/1: must be <= 63 {"comparison":"<=","limit":63}',
       '/doorways/0/door: must be equal to one of the allowed values {"allowedValues":["none","open","shut"]}',
+      '/treasures/0/position/z: must be <= 100 {"comparison":"<=","limit":100}',
     ],
   ],
   [

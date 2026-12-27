@@ -144,11 +144,11 @@ export type SimEvent =
       readonly broke: boolean;
       readonly at: Point;
     }
-  /** It picked a thing up from the floor. */
+  /** It picked a thing up from the floor, or took a treasure. */
   | {
       readonly kind: 'took';
       readonly character: number;
-      readonly item: 'arrow' | 'torch';
+      readonly item: 'arrow' | 'torch' | 'treasure';
       readonly at: Point;
     }
   /** Its hand opened a door, or shut it. `door` is the place of its doorway, `at` where it stood. */

@@ -27,6 +27,7 @@ import type { PlayerView } from '../render/view';
 import { endShows } from '../restart';
 import { type ChipView, createChips, type Harm, harmOf } from './effects';
 import { createTally, type Tally } from './tally';
+import { createTreasureLine } from './treasure';
 
 /** How long a refused skill flashes, in ticks. */
 export const FLASH_TICKS = 30;
@@ -96,6 +97,11 @@ export interface HudView {
   readonly channel: ChannelView;
   readonly hand: HandLineView;
   outcome: 'victory' | 'defeat' | 'escape' | null;
+  /**
+   * What the end screen says of the treasure: `null` while he plays, for no number of it shows then,
+   * and in a place without any.
+   */
+  treasure: string | null;
   seed: number;
   readonly tally: Tally;
 }
@@ -149,6 +155,8 @@ export function promptFor(work: Work, source: string | undefined): string | null
       return 'Pick up the arrow';
     case 'torch':
       return 'Pick up the torch';
+    case 'treasure':
+      return 'Take the treasure';
     case 'relight':
       return 'Light your torch';
     case 'open':
@@ -233,10 +241,12 @@ export function createHudReader(
     channel: { name: null, share: 0 },
     hand: { ask: false, text: null },
     outcome: null,
+    treasure: null,
     seed: duel.seed,
     tally: createTally(duel, player),
   };
   const chips = createChips(player);
+  const treasureLine = createTreasureLine();
   /** The skills that spend a bandage. */
   const treating = new Set(
     characters[player]?.skills.filter(({ treats }) => treats).map(({ id }) => id),
@@ -399,6 +409,7 @@ export function createHudReader(
       const won = ending.escaped ? 'escape' : 'victory';
       view.outcome = ending.winner === who.stats.side ? won : 'defeat';
     }
+    view.treasure = view.outcome === null ? null : treasureLine(sim);
     view.seed = duel.seed;
     return view;
   };

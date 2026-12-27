@@ -91,6 +91,7 @@ import pierBroken from '@mastema/content/pieces/pier-broken.json';
 import pierFallen from '@mastema/content/pieces/pier-fallen.json';
 import pierStump from '@mastema/content/pieces/pier-stump.json';
 import pyreBed from '@mastema/content/pieces/pyre-bed.json';
+import reliquary from '@mastema/content/pieces/reliquary.json';
 import rubbleA from '@mastema/content/pieces/rubble-a.json';
 import rubbleB from '@mastema/content/pieces/rubble-b.json';
 import sarcophagusA from '@mastema/content/pieces/sarcophagus-a.json';
@@ -315,6 +316,7 @@ export const PIECES = byId([
   pierFallen,
   pierStump,
   pyreBed,
+  reliquary,
   rubbleA,
   rubbleB,
   sarcophagusA,
@@ -348,10 +350,11 @@ export const PIECES = byId([
   wellGrate,
 ] satisfies Piece[]);
 /**
- * A room as the compiler reads its file. Of an empty list of exits it knows only that it is a list
- * of nothing, which it does not compare with a list of exits. All else of a room it does compare.
+ * A room as the compiler reads its file. Of an empty list of exits or of treasures it knows only that
+ * it is a list of nothing, which it does not compare with a list of them. All else of a room it does
+ * compare.
  */
-type RoomFile = Omit<Room, 'exits'> & { exits: never[] };
+type RoomFile = Omit<Room, 'exits' | 'treasures'> & { exits: never[]; treasures: never[] };
 export const ROOMS: Table<Room> = byId([
   bay as RoomFile,
   catacombRoom as RoomFile,

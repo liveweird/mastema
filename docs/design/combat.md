@@ -169,7 +169,7 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors) or a [way out](simulation.md#leaving). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet, with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure) or a [way out](simulation.md#leaving). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure needs [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light, a door or a way out is also dropped by a new wish to walk or to guard, as a channel is.
@@ -177,6 +177,17 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 - Of two whose hands are done with one thing on the same tick, the nearer has it. All exits of a run are one thing here.
 - A torch that another lets go of is not there for a hand until the next tick, so that it does not matter who is listed first.
 - `handOf` says what the hand would do now, and `workOf` what it is at, for the picture.
+
+### Treasure
+
+A room's `treasures` are places, and may be left out. One who stands before one takes it: that is picking up, 0.6 s and silent. It is then gone for everyone, `sim.treasures` keeps who took it, and the event is `took` with `treasure`. It has no weight and no use: a run only counts it, and the end screen says how many were taken.
+
+- No brain's hand finds a treasure. Anyone else's does, of any side.
+- It needs no facing: one within reach finds it whichever way one faces. A reliquary stands up from its floor, so the floor under a cursor that rests on it lies behind it, and behind the back of one who stands close by on the far side.
+- It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
+- What is reached is the point 1 cm over its place. A torch that lies on it lies higher, so of the two the treasure is found first where one aims at both, and the torch after it.
+- A run with treasure has it in its setup and its hash, and a run without any is as it was before there was treasure.
+- `treasureOf` says who took each, for the picture and the end screen.
 
 ### Doors
 

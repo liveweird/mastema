@@ -44,7 +44,7 @@ The heights are fixed, for the rules of the fight go by them.
 ## Things for the rooms
 
 - **At most 5,000 triangles** for each thing.
-- **Wanted first:** a reliquary, about 0.5 m, which is the treasure of the side rooms. Then coffins, urns, statues of saints, candle stands, chains, broken furniture, cobwebs, and skulls and bones in heaps.
+- **Wanted first:** a better reliquary than the one that `make assets` builds, about 0.8 m long with its step, which is the treasure of the side rooms. Then coffins, urns, statues of saints, candle stands, chains, broken furniture, cobwebs, and skulls and bones in heaps.
 - **Say its size.** What is solid gets boxes, written by hand in `content/pieces/`. So upright, simple outlines are easier than leaning ones.
 - **A brazier or a torch** stands without its flame. Say where the flame belongs.
 

@@ -1,9 +1,9 @@
-// What stands on the floor of a catacomb: sarcophagi, the brazier and the bier.
+// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier and a reliquary.
 
 import { limb, skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
 import { block } from './masonry.mjs';
-import { ALL_FACES, ellipsoid, lathe, stone, tube } from './shapes.mjs';
+import { ALL_FACES, ellipsoid, extrude, lathe, stone, tube } from './shapes.mjs';
 
 /**
  * A stone whose longer side may run along z. It is built along x and turned, so that it lies along
@@ -290,6 +290,83 @@ function pyreBed(mesh) {
   }
 }
 
+/**
+ * The casket of a saint's bones on a stone step: a little house of pale silver under a gabled roof,
+ * with gilt along its edges, dark arches in its walls and a cross on its ridge. It is the treasure
+ * of a side room, seen there by a torch alone, so it is paler than the floor and the stone about it.
+ * The pale and the gilt are two places in the atlas of the props.
+ */
+function reliquary(mesh) {
+  const next = random(167);
+  const silver = [0.062, 0.38];
+  const gilt = [0.938, 0.62];
+  const plate = (colour, shape) => {
+    const part = new Mesh();
+    shape(part);
+    for (const made of part.parts.values()) {
+      mesh.add(
+        'props',
+        made.positions,
+        made.normals,
+        made.positions.map(() => colour),
+        made.indices,
+      );
+    }
+  };
+  const box = (colour, min, max) => {
+    plate(colour, (part) => stone(part, 'props', { min, max, bevel: 0.008, cells: [1, 1, 1] }));
+  };
+  slab(mesh, next, [-0.38, -0.01, -0.26], [0.38, 0.16, 0.26], {
+    bevel: 0.025,
+    chip: 0.02,
+    material: 'dressed',
+    even: true,
+  });
+  for (const x of [-0.27, 0.27]) {
+    for (const z of [-0.12, 0.12]) box(gilt, [x - 0.04, 0.15, z - 0.04], [x + 0.04, 0.22, z + 0.04]);
+  }
+  box(gilt, [-0.325, 0.21, -0.175], [0.325, 0.245, 0.175]);
+  box(silver, [-0.3, 0.24, -0.15], [0.3, 0.46, 0.15]);
+  box(gilt, [-0.33, 0.455, -0.18], [0.33, 0.49, 0.18]);
+  // Three arches in each long wall, and one in each end.
+  const arch = [
+    [-0.055, 0],
+    [0.055, 0],
+    [0.055, 0.09],
+    [0, 0.15],
+    [-0.055, 0.09],
+  ];
+  for (const x of [-0.18, 0, 0.18]) {
+    for (const z of [-0.156, 0.144]) {
+      const niche = arch.map(([u, v]) => [x + u, 0.27 + v]);
+      extrude(mesh, 'coal', niche, z, z + 0.012);
+    }
+  }
+  // The roof is built across x and turned, so that its ridge runs along x.
+  const gable = [
+    [-0.17, 0],
+    [0.17, 0],
+    [0, 0.17],
+  ];
+  plate(silver, (part) => {
+    const roof = new Mesh();
+    extrude(roof, 'props', gable, -0.315, 0.315);
+    place(part, roof, { y: 90 }, [0, 0.485, 0]);
+  });
+  // Ribs up both slopes to the ridge, the ridge itself and a knob at each end of it.
+  plate(gilt, (part) => {
+    for (const x of [-0.31, -0.105, 0.105, 0.31]) {
+      for (const side of [-1, 1]) {
+        tube(part, 'props', [[x, 0.49, side * 0.172], [x, 0.66, 0]], 0.014, 5);
+      }
+    }
+    tube(part, 'props', [[-0.33, 0.66, 0], [0.33, 0.66, 0]], 0.022, 6);
+    for (const x of [-0.33, 0.33]) ellipsoid(part, 'props', [x, 0.675, 0], [0.036, 0.042, 0.036], 8, 5);
+  });
+  box(gilt, [-0.024, 0.65, -0.018], [0.024, 0.86, 0.018]);
+  box(gilt, [-0.085, 0.755, -0.018], [0.085, 0.8, 0.018]);
+}
+
 export const FURNITURE = [
   { id: 'sarcophagus-a', build: sarcophagus(111, false) },
   { id: 'sarcophagus-b', build: sarcophagus(113, true) },
@@ -299,4 +376,5 @@ export const FURNITURE = [
   { id: 'fire-basket', build: fireBasket },
   { id: 'pyre-bed', build: pyreBed },
   { id: 'bier', build: bier },
+  { id: 'reliquary', build: reliquary },
 ];

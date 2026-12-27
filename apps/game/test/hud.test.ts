@@ -18,7 +18,7 @@ import {
 import { createTally, createTallyLine } from '../src/hud/tally';
 import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
-import { strikeUntil, withBrute, withExit, withoutBrains } from './rooms';
+import { strikeUntil, withBrute, withExit, withoutBrains, withTreasure } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -835,4 +835,72 @@ it('fills the same objects again on every frame', () => {
   expect(read()).toBe(first);
   expect(read().slots).toBe(slots);
   expect(read().foes).toBe(foes);
+});
+
+describe('the treasure', () => {
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const escape = withExit(withTreasure(room, 2));
+  /** The ticks that taking takes, and those that leaving does. */
+  const TAKE = 37;
+  const LEAVE = 121;
+
+  it('is offered, and not counted while he plays', () => {
+    const { duel, read } = newHud(withTreasure(room, 2));
+    expect(read().hand).toEqual({ ask: true, text: 'Take the treasure' });
+    expect(read().treasure).toBeNull();
+
+    run(duel, TAKE, interact);
+
+    expect(read().hand).toEqual({ ask: false, text: null });
+    expect(read().treasure).toBeNull();
+  });
+
+  it('is counted by the end screen after an escape', () => {
+    const { duel, read } = newHud(escape);
+    run(duel, TAKE, interact);
+
+    run(duel, LEAVE, interact);
+
+    expect(read()).toMatchObject({ outcome: 'escape', treasure: 'Treasure 1 of 3' });
+  });
+
+  it('is counted by the end screen after a death', () => {
+    const { duel, read } = newHud(withTreasure(withBrute(room), 1));
+    run(duel, TAKE, interact);
+    const slam: Command = { kind: 'use', character: DUMMY, skill: 'brute-slam' };
+
+    for (let tick = 0; tick < 2000 && read().outcome === null; tick++) run(duel, 1, slam);
+
+    expect(read()).toMatchObject({ outcome: 'defeat', treasure: 'Treasure 1 of 2' });
+  });
+
+  // With the way out at his feet too, the treasure is the nearer of the two, and is taken first.
+  it('is all there again after a restart', () => {
+    const { duel, read } = newHud(escape);
+    run(duel, TAKE, interact);
+    run(duel, LEAVE, interact);
+    expect(read().treasure).toBe('Treasure 1 of 3');
+
+    duel.restart(1);
+    duel.tick();
+
+    expect(read()).toMatchObject({ treasure: null, hand: { text: 'Take the treasure' } });
+  });
+
+  it('is counted when none of it was taken', () => {
+    const none = { ...escape, treasures: [{ position: { x: 90, y: 0, z: 0 } }] };
+    const { duel, read } = newHud(none);
+
+    run(duel, LEAVE, interact);
+
+    expect(read().treasure).toBe('Treasure 0 of 1');
+  });
+
+  it('says nothing in a place without any', () => {
+    const { duel, read } = newHud(withExit(room));
+
+    run(duel, LEAVE, interact);
+
+    expect(read()).toMatchObject({ outcome: 'escape', treasure: null });
+  });
 });
