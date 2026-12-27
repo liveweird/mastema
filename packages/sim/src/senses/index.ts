@@ -144,7 +144,7 @@ function look(
     known.fell = sim.tick;
   }
   if (known.seen || known.heard) {
-    // A hit of this tick stays known as one: whoever lands it is nearly always heard as well.
+    // A hit of this tick stays known as one, also where he who landed it is seen or heard as well.
     const hit = known.sense === 'hit' && known.tick === sim.tick;
     remember(known, other.position, sim.tick, hit ? 'hit' : known.seen ? 'sight' : 'hearing');
   }

@@ -20,6 +20,7 @@
     "flame": 24,
     "readsLate": 0.15
   },
+  "tread": 1,
   "guard": {
     "arc": 150,
     "costFactor": 1

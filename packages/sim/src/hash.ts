@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 27;
+export const RULES_VERSION = 29;
 
 // FNV-1a, over bytes.
 const OFFSET = 0x811c9dc5;

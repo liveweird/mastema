@@ -264,7 +264,8 @@ function costOf(
       return torchOf(sim, character.id)?.source.kindle ?? null;
     case 'open':
     case 'shut':
-      return rules.combat.door;
+      // Settled as the work begins: a change of pace later changes neither its time nor its noise.
+      return character.intent.pace === 'sneak' ? rules.combat.door.quiet : rules.combat.door;
     case 'leave':
       // A run with an exit has them: `createSim` sees to it.
       return rules.combat.exit ?? null;
@@ -478,6 +479,7 @@ interface Flip {
   readonly character: RunningCharacter;
   readonly work: Work;
   readonly door: number;
+  readonly noise: number;
 }
 
 // Scratch, made once so that a tick in which no hand is done allocates nothing.
@@ -492,10 +494,10 @@ const flips: Flip[] = [];
 function changeDoors(sim: RunningSim): void {
   const { doors, rules, tick } = sim;
   if (!doors || !rules) return;
-  for (const { character, work, door } of flips) {
+  for (const { character, work, door, noise } of flips) {
     flipDoor(doors, door, tick);
     const kind = work === 'open' ? 'opened' : 'shut';
-    sim.events.push({ kind, character: character.id, door, at: placeOf(character) });
+    sim.events.push({ kind, character: character.id, door, noise, at: placeOf(character) });
   }
   let opened = false;
   for (const { work, door } of flips) {
@@ -525,9 +527,9 @@ export function finishWork(sim: RunningSim): void {
   }
   for (const character of done) {
     const { hand } = ofCharacter(sim.combat, character.id);
-    const { work, thing } = hand;
+    const { work, thing, noise } = hand;
     if (listOf(work) === 'doorways' && givesWay(sim, character, hand)) {
-      flips.push({ character, work, door: thing });
+      flips.push({ character, work, door: thing, noise });
     }
   }
   for (const character of done) {

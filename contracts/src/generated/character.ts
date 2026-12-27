@@ -87,6 +87,10 @@ export interface Character {
    */
   hearing: number;
   /**
+   * Multiplies the noise of its steps, at every pace, and of its dodge. Not that of the work of its hand, of its fighting or of its fall. No unit: 1 is normal, 0 is silent.
+   */
+  tread: number;
+  /**
    * Its raised guard.
    */
   guard: {

@@ -19,7 +19,7 @@ With today's numbers that is 6 m in the dark and 14 m in full light.
 
 ## Hearing
 
-A noise has a reach: standing 0 m, sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. One hears another when that reach, times the listener's hearing, covers the distance. A goblin's hearing is 1.3, so it hears a walker at 7.8 m. Hearing works on every side.
+A noise has a reach: standing 0 m, sneaking 2 m, walking 6 m, running 12 m, fighting 20 m. A character's [tread](combat.md#noise) multiplies the reach of its steps and its dodge, and a [quiet](combat.md#noise) skill is not loud. One hears another when that reach, times the listener's hearing, covers the distance. A goblin's hearing is 1.3, so it hears a walker at 7.8 m. Hearing works on every side.
 
 The distance is the **way of the sound** (`packages/sim/src/sound.ts`).
 
@@ -104,7 +104,7 @@ All of it is counted in ticks, so the same tick gives the same picture whatever 
 
 Nobody sleeps, however far from the player: a call goes on from one to the next. In a large place most pairs are too far apart to notice anything, so the senses leave out the work whose result they know. No rule changes, and a replay cannot tell.
 
-- **A pair of which nothing is kept**, with the other farther than the observer sees in any light and farther than the noise of that tick carries to it, is not looked at (`senses/far.ts`). Sight and hearing are asked as they are on that tick, for an effect may let one see further. On the tick on which a torch lands, everyone is looked at, for it may be heard far from its thrower.
+- **A pair of which nothing is kept**, with the other farther than the observer sees in any light and farther than the noise of that tick carries to it, is not looked at (`senses/far.ts`). Sight and hearing are asked as they are on that tick, for an effect may let one see further. The noise is the very number that hearing asks, written by all that made noise on the tick: no rule's loudest is taken for it, so a tread above 1 carries past it and a quiet skill less far. On the tick on which a torch lands, everyone is looked at, for it may be heard far from its thrower.
 - **Once every copy that the reaction keeps of such a pair is blank**, none is written again.
 - **A light that is as it started** is news to nobody. Only one that has been lit, put out, carried or thrown can be unexpected, so only those are asked about (`senses/lights.ts`).
 

@@ -354,6 +354,7 @@ function loreOf({ combat, groups, senses }: SimRules): Lore {
     clearOfAllies: groups.clearOfAllies,
     hand: combat.hand,
     pickUp: secondsToTicks(combat.hand.pickUp),
+    // No brain sneaks, so its own door is never the quiet one.
     door: secondsToTicks(combat.door.seconds),
     near: groups.near,
     keepsRole: secondsToTicks(groups.keeps.role),

@@ -21,6 +21,7 @@
     "readsLate": 0.1
   },
   "hearing": 0.8,
+  "tread": 1,
   "guard": {
     "arc": 140,
     "costFactor": 0.6

@@ -130,7 +130,7 @@ The other rules that go by height are with their own: how far up and down a blow
 
 ## Noise
 
-A character's noise is how far the loudest thing it did this tick carries. Walking sets it from the pace. One who stands, or who is held where it is, makes the noise of standing. Fighting is louder: see [combat](combat.md).
+A character's noise is how far the loudest thing it did this tick carries. Walking sets it from the pace, times the character's [tread](combat.md#noise). One who stands, or who is held where it is, makes the noise of standing. Fighting is louder: see [combat](combat.md).
 
 ## Replay
 

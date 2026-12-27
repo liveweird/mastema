@@ -126,7 +126,8 @@ function reaches() {
   const combat = entry(COMBAT_RULES, 'rules');
   return {
     combat,
-    door: combat.door.noise,
+    /** A door that was heard less far than this was worked quietly. */
+    loudDoor: combat.door.noise,
     exit: combat.exit.noise,
     landed: combat.torch.throw.noise,
     call: entry(GROUP_RULES, 'rules').call.reach,
@@ -165,8 +166,8 @@ export function createFeel(options: FeelOptions): FightFeel {
   const heard: SoundName[] = [];
   motion.reset(duel.sim);
 
-  /** Plays a sound if the player hears it. */
-  const sound = (sim: Sim, name: SoundName, { from, reach, own }: Source): void => {
+  /** Plays a sound if the player hears it, at `share` of the loudness that its way gives it. */
+  const sound = (sim: Sim, name: SoundName, { from, reach, own }: Source, share = 1): void => {
     const ears = listener === undefined ? undefined : sim.characters[listener];
     if (!ears) return;
     const placed = placeSound(
@@ -177,7 +178,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     );
     if (!placed) return;
     heard.push(name);
-    player.play(name, placed);
+    player.play(name, { gain: placed.gain * share, pan: placed.pan });
   };
 
   const nameOf = (sim: Sim, event: SimEvent): SoundName | null =>
@@ -186,11 +187,11 @@ export function createFeel(options: FeelOptions): FightFeel {
   /**
    * How far an event of a character carries. A work at a light, a door or a way out makes its noise
    * while it lasts, which is gone on the tick that it is done, and a call carries farther than a
-   * fight.
+   * fight. A door tells how far its own work was heard.
    */
   const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
     if (event.kind === 'called') return rules.call;
-    if (event.kind === 'opened' || event.kind === 'shut') return rules.door;
+    if (event.kind === 'opened' || event.kind === 'shut') return event.noise;
     if (event.kind === 'left') return rules.exit;
     if (event.kind !== 'quenched' && event.kind !== 'kindled') {
       return sim.characters[event.character]?.noise ?? 0;
@@ -199,6 +200,13 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (!light) return 0;
     if (event.kind === 'kindled') return light.source.kindle?.noise ?? 0;
     return putOutOf(light, rules)?.noise ?? 0;
+  };
+
+  /** The share of its loudness that an event sounds at: a door that was worked quietly is softer. */
+  const loudnessOf = (event: SimEvent): number => {
+    const quiet =
+      (event.kind === 'opened' || event.kind === 'shut') && event.noise < rules.loudDoor;
+    return quiet ? feel.sound.quietDoor : 1;
   };
 
   /** A thrown torch that came down on this tick, of which no event tells. */
@@ -258,7 +266,7 @@ export function createFeel(options: FeelOptions): FightFeel {
       character === listener || ('by' in event && event.by === listener) || seesArcher(sim, event);
     // Only the player is told what he cannot do.
     if (event.kind === 'refused' && !own) return;
-    sound(sim, name, { from: event.at, reach: reachOf(sim, event), own });
+    sound(sim, name, { from: event.at, reach: reachOf(sim, event), own }, loudnessOf(event));
   };
 
   /** A sound of a character that no event tells of. */

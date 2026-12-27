@@ -129,8 +129,9 @@ function paceOf({ intent, facing }: RunningCharacter, { combat }: SimRules): Pac
 }
 
 /**
- * Moves the character at its pace, and gives it the noise of what it did. Held to a share of its
- * walking speed, it does not run, and goes no faster than the share nor than its pace.
+ * Moves the character at its pace, and gives it the noise of what it did: that of a step as its tread
+ * has it. Held to a share of its walking speed, it does not run, and goes no faster than the share nor
+ * than its pace.
  */
 function walk(
   sim: RunningSim,
@@ -150,7 +151,7 @@ function walk(
     move(sim, rules, character, intent.move.x * length, intent.move.z * length, false);
     // One who is held where it stands makes no noise of walking.
     if (Math.abs(position.x - x) > STILL || Math.abs(position.z - z) > STILL) {
-      reachOfNoise = rules.senses.noise[NOISE[pace]];
+      reachOfNoise = rules.senses.noise[NOISE[pace]] * stats.tread;
     }
   }
   character.noise = Math.max(character.noise, reachOfNoise);
@@ -158,7 +159,7 @@ function walk(
 
 /**
  * Makes the move of a dodge or a leap, through the same sweep as a step. A dodge is as loud as
- * running; a leap says nothing that its windup did not.
+ * running, by the same tread; a leap says nothing that its windup did not.
  */
 function hurl(
   sim: RunningSim,
@@ -167,7 +168,8 @@ function hurl(
   { by, thrown }: Steering,
 ): void {
   move(sim, rules, character, thrown.x, thrown.z, true);
-  const loud = rules.senses.noise[by === 'dodge' ? 'running' : 'standing'];
+  const { running, standing } = rules.senses.noise;
+  const loud = by === 'dodge' ? running * character.stats.tread : standing;
   character.noise = Math.max(character.noise, loud);
 }
 

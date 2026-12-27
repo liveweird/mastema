@@ -10,7 +10,7 @@ An attack has three parts.
 
 | Part | What happens |
 |---|---|
-| **Windup** | It cannot hit yet. The attacker is loud. |
+| **Windup** | It cannot hit yet. The attacker is loud, unless the skill is [quiet](#noise). |
 | **Active phase** | It hits whatever enemy is in its area, and with a reckless skill whoever is. |
 | **Recovery** | It cannot hit, and the attacker is not yet free. |
 
@@ -81,7 +81,7 @@ So a tap is a parry attempt and a hold is a block. A guard raised on the tick of
 
 A dodge costs 25 energy, paid at once, and a goblin skirmisher 40. It goes 3 m in 18 ticks (the skirmisher 2 m, the archer 2.5 m) the way the character is moving, or backwards when it stands. The way is fixed when it starts. It slides along walls and goes over edges ([falls](#falls)). It ends at a body that it goes straight at, so nobody dodges through an enemy to reach its back; one that only grazes a body slides past ([simulation](simulation.md)).
 
-No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery, and 18 for the skirmisher. All of it is committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves.
+No hit lands in its first 15 ticks. A blow that is still active after them can still hit. After the movement come 9 ticks of recovery, and 18 for the skirmisher. All of it is committed: no turning, no walking, no guard, no skill. It is as loud as running while it moves, by the character's [tread](#noise).
 
 It can start when the character is free, when it guards, and in an uncommitted windup, which it drops: nothing is paid but the dodge. So a dodge is the dearer, safer way out of an attack, and a feint the cheaper one.
 
@@ -91,7 +91,7 @@ A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dod
 
 - **Straight down.** It is `gravity × t² / 2` below where it began, at 20 m/s², and the tick on which it lands is known from the start: 3 m take 33 ticks. The dodge or the blow that carried it is over, and with a dodge its ticks without harm. What was paid stays paid.
 - **In the air** it cannot turn, walk, guard, use a skill, dodge or work with its hand. A wish to do so waits as [any does](#asking-too-early). A torch stays in the hand, and one to be let go is let go after the landing. It can be hit, by one whose [blow reaches](#height) as high as it is just then. A hit on it counts as one on a staggered character, so it is critical, but it does not stagger.
-- **Landing** is on the highest thing under the disc, or with nothing there on the lowest top of the room (`sim.bottom`). A fall of more than 1 m takes 15 health for each metre beyond, through `damage()`, by nobody: no guard, side or resistance has a say. Once the fight is over it takes none, as harm over time takes none. It staggers for 24 ticks, whatever the poise, and is heard 14 m. A shallower one takes nothing, does not stagger and is as loud as a dodge.
+- **Landing** is on the highest thing under the disc, or with nothing there on the lowest top of the room (`sim.bottom`). A fall of more than 1 m takes 15 health for each metre beyond, through `damage()`, by nobody: no guard, side or resistance has a say. Once the fight is over it takes none, as harm over time takes none. It staggers for 24 ticks, whatever the poise, and is heard 14 m. A shallower one takes nothing, does not stagger and is as loud as running, whatever the [tread](#noise).
 - **Death.** A fall can take the last health: `died` by nobody, and no stagger. One who dies in the air falls on, and lets go of its torch where it lands. A body that comes down is heard, also by those who did not see it, though the dead are otherwise not noticed.
 
 The numbers are `fall` in `content/combat/rules.json`. The events are `fell` and `landed`.
@@ -162,7 +162,7 @@ The code is in `packages/sim/src/projectiles`. **All arrows of a run are there f
 - **The shot.** A skill with an `ammunition` looses one arrow on the tick on which its windup ends. The archer turns with its aim until commitment and no more after it. So whoever moves aside gets away: the archer does not lead a target. A draw that is dropped or broken off costs no arrow. With an empty quiver the skill is refused.
 - **The flight.** Straight, from the archer's eyes, along its facing and off by up to the bow's scatter. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down on whatever lies under it, over a pit on the floor of the pit, and with nothing there on the lowest top of the room (`sim.bottom`).
 - **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. At the lowest top of the room it lies; into anything higher, a floor as much as a tomb or a wall, it sticks. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
-- **The hit** is dealt with the blows of the tick and is one of them, with the numbers of the arrow and not of the skill, but for the [ambush](#hits) of the skill that loosed it, which it keeps when its archer has died. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes and not where it was loosed.
+- **The hit** is dealt with the blows of the tick and is one of them, with the numbers of the arrow and not of the skill, but for the [ambush](#hits) of the skill that loosed it, which it keeps when its archer has died. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes, as a blow is ([noise](#noise)), and not where it was loosed.
 - **After it.** Half of those that hit a body can be used again, and a quarter of those that hit stone. The generator for rules decides. One that struck a body lies at its feet.
 - **Picking up** is work of [the free hand](#the-free-hand). Whoever takes an arrow has it in his quiver, but only one with a bow has a use for it.
 - What a fallen archer has left stays in its quiver.
@@ -193,8 +193,9 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 ### Doors
 
-Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`.
+Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`, with how far the work was heard.
 
+- **One who sneaks is quiet and slow at it:** 1.2 s, heard 2 m, to open and to shut (`door.quiet`). His [pace](../glossary.md) as the work begins settles both, the pace that he holds whether or not he walks. A change of pace after that changes neither the time nor the noise, so nobody begins quietly and is done as fast as the loud way. A press that waits for a free hand goes by the pace at which the work then begins. It is for everyone, but no brain sneaks.
 - **The handle** is where the hand works it, and what it reaches and sees: on the face of the door towards the worker, 1 cm off, in the middle of its long side, at the height of his eyes and no higher or lower than the door (`handleOf`). So one who stands on a door can open it under his own feet.
 - **He must face it,** to open it and to shut it, unlike a [treasure](#treasure): nobody shuts a door behind him as he runs. The user decided it on 2026-12-27. It has a price: one who comes to a door towards the camera with the cursor on its upper part is offered nothing, for the floor under that cursor lies behind him.
 - **To shut,** nothing may be in the way: a living body that the door's box would leave no room, or a torch that nobody carries and that lies in the box or flies through it. It is asked when the hand begins and again when it is done, and the refusal is `blocked`. When the hand begins, a torch that was let go or thrown on that very tick does not count yet. One who falls counts with all the way that he has still to go down, or he would land inside. One who dies in the air holds the door for the torch in his hand until he has landed. The other dead and arrows do not hold it.
@@ -268,6 +269,10 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 ## Noise
 
 A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running, and so does a [landing](#falls) from 1 m or less. A deeper one carries 14 m. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
+
+**Quiet.** A skill states `quiet`, and every skill in `content/` states false so far. The windup and the active part of a quiet skill are not loud, and a blow of it that gets through is no noise of the attacker. The one hit cries as loud as ever if he lives after the blows of the tick. If he has no health left then, no quiet blow of that tick makes a noise of him, whichever of them took the last, so neither the list nor the order of the blows decides anything. A blow of another skill on the same tick is as loud as ever. A blow that is blocked or parried, or that breaks the guard, is steel on steel: both are loud, as with any skill. An arrow of a quiet skill is the same to the one that it hits. The senses hear nothing of the [dead](senses.md#what-is-kept) in any case, so what `quiet` adds to a kill is that the striker is not heard.
+
+**Tread.** A character states `tread`, a factor from 0 to 2 on the noise of its steps, sneaking, walking or running, and of its dodge: 1 for everyone in `content/` so far. It is none on the work of its hand, on its fighting or on its fall.
 
 ## What the numbers keep
 

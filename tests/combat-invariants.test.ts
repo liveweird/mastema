@@ -26,6 +26,12 @@ const WORTH_A_BREAK = 10;
 
 const rules = entry(COMBAT_RULES, 'rules');
 
+/**
+ * The most that a blow of it takes from the front: on one who has not been alerted to the attacker it
+ * counts for `ambush` times its damage, and such a one has still to be able to answer it.
+ */
+const mostOf = ({ damage, ambush }: Skill): number => damage * ambush;
+
 /** An attack is a skill that harms, itself or by its arrow, whose numbers are then the arrow's. */
 function attacksOf(skill: Skill): Skill[] {
   if (skill.ammunition === null) return skill.harm === 'none' ? [] : [skill];
@@ -137,7 +143,7 @@ describe.each(fighters)('$name', (fighter) => {
   it('can have every attack answered, or every one that hurts much', () => {
     for (const opponent of opponentsOf(fighter)) {
       const least = isTheDuel(fighter, opponent) ? 0 : WORTH_A_BREAK;
-      for (const skill of skills.filter(({ damage }) => damage >= least)) {
+      for (const skill of skills.filter((skill) => mostOf(skill) >= least)) {
         expect(windup(skill), `${skill.id} against ${opponent.id}`).toBeGreaterThanOrEqual(
           opponent.reaction + TO_ANSWER,
         );
@@ -151,6 +157,7 @@ describe.each(fighters)('$name', (fighter) => {
   });
 
   it('is paid by a broken guard: its quickest skill worth the name lands in the stagger', () => {
+    // By its plain damage: who has blocked him is alerted to him, so no ambush counts here.
     const worth = skills.filter(({ damage }) => damage >= WORTH_A_BREAK);
     const fastest = Math.min(...worth.map(windup));
     const broken = secondsToTicks(rules.guard.breakStagger);

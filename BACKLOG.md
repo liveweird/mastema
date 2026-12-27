@@ -57,7 +57,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **No reaction without noticing.** Enemies do not react to a character they neither see nor hear.
 - [new] **Different senses per enemy type.** Each has its own sight and hearing.
 - [new] **A shout that tells where the foe is,** not only where the caller stands.
-- [new] **A quiet door for one who sneaks.**
 
 ## World and enemies (0.1)
 

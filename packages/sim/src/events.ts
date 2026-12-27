@@ -153,11 +153,15 @@ export type SimEvent =
       readonly item: 'arrow' | 'torch' | 'treasure';
       readonly at: Point;
     }
-  /** Its hand opened a door, or shut it. `door` is the place of its doorway, `at` where it stood. */
+  /**
+   * Its hand opened a door, or shut it. `door` is the place of its doorway, `at` where it stood, and
+   * `noise` how far the work was heard while it lasted, in metres: less for one who sneaked to it.
+   */
   | {
       readonly kind: 'opened' | 'shut';
       readonly character: number;
       readonly door: number;
+      readonly noise: number;
       readonly at: Point;
     }
   /** It left the run by an exit. `at` is where it stood. */

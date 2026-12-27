@@ -28,6 +28,9 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - A skill's `ambush` multiplies the damage of a blow on one whose stage towards the striker is not `alerted`. `add` (`combat/hits.ts`) reads the stage, and `resolveHits` tells the senses only after all blows are dealt: keep that order. An arrow takes that of the skill that loosed it.
+- A quiet skill is hushed in two places: `isLoud` (`combat/actions.ts`) and `hushed` (`combat/hits.ts`). The one hit cries after all blows are dealt, if he lives: never ask it blow by blow.
+- `tread` multiplies the noise of steps and of the dodge, in `movement.ts` alone. So a character's noise does not tell its pace.
+- `packages/sim/test/combat/judge.ts` and `tests/combat-invariants.test.ts` write the rules of a blow a second time: a new factor goes into both.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 
@@ -46,6 +49,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
 - Only a hand's work asks for a door, before anyone moves. All doors of a tick are judged, then flipped, and only then does anything come loose or fall. A living body or a torch in the way holds it (`blocked`), and one who falls counts all the way down.
+- A door's work takes `combat.door`, or `door.quiet` for one whose pace is sneak as it begins (`costOf`, `combat/hand.ts`). The hand keeps its end and its noise, so a later change of pace changes nothing. No brain sneaks: one that did would need the quiet time in its `Lore`.
 - Where a hand works a door is `handleOf`, for the hand, the HUD, the senses and the brain. The hand of a character that a brain commands finds no work at an open door.
 - Only `senses/doors.ts` decides what one knows of a door (`believeDoor`), by the sight rule at its handle. A brain's `view.world` has the doors as it believes them, and its routes know none.
 - A change of the doors leaves every checkpoint of `e2e/fights/` but that of `doors.json`: if another moves, stop.

@@ -85,7 +85,7 @@ export const RULES: SimRules = {
     hand: { reach: 1.5, arc: 120, above: 2.5, below: 0.5, pickUp: 0.6 },
     fall: { gravity: 20, safe: 1, damagePerMetre: 15, stagger: 0.4, noise: 14 },
     blowHeight: 1.2,
-    door: { seconds: 0.5, noise: 6 },
+    door: { seconds: 0.5, noise: 6, quiet: { seconds: 1.2, noise: 2 } },
     exit: { seconds: 2, noise: 6 },
     torch: {
       lies: 0.3,
@@ -122,12 +122,14 @@ export const RULES: SimRules = {
 const HARDY = {
   poise: { factor: 1, least: 0 },
   resists: { slash: 1, pierce: 1, blunt: 1 },
+  tread: 1,
 };
 
 /** What a skill that only strikes says of everything else. */
 export const PLAIN = {
   harm: 'slash' as const,
   ambush: 1,
+  quiet: false,
   needsHand: false,
   reckless: false,
   call: false,
