@@ -8,6 +8,7 @@ export {
   type Attack,
   attackOf,
   type AttackPhase,
+  canQuench,
   cooldownOf,
   describeCombat,
   type Dodge,

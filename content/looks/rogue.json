@@ -505,6 +505,14 @@
       "end": 1.3667
     },
     {
+      "skill": "snuff",
+      "clip": "Throw",
+      "drawn": 0.62,
+      "contact": 0.77,
+      "through": 0.85,
+      "end": 1.3667
+    },
+    {
       "skill": "bandage",
       "clip": "Use_Item",
       "drawn": 0.3,

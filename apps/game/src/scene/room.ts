@@ -21,6 +21,8 @@ export interface BuiltRoom {
    * before a frame is drawn.
    */
   readonly followLights: (part: number) => void;
+  /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
+  readonly lightDrawn: (light: number) => boolean;
   /**
    * All of the room that can be drawn in part: every stone box, piece, reliquary and door, and what
    * is at every light that stays where it is. Each with its floor and its area, for the cut.
@@ -60,6 +62,7 @@ export async function buildRoom(
   const fixed = [...stone, ...thingsOfPieces(room, pieces), ...lights.looks];
   return {
     followLights: lights.follow,
+    lightDrawn: lights.drawn,
     warmLights: lights.warm,
     things: withWalls([
       ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),

@@ -44,7 +44,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
   const boxes = boxesOf(room, PIECES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
   const hands = new Hands();
-  const { follow, looks, warm } = buildLights(app, room, boxes, duel, {
+  const { follow, looks, drawn, warm } = buildLights(app, room, boxes, duel, {
     shadows,
     hands,
     isOn: (name) => !off.includes(name),
@@ -61,6 +61,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
     duel,
     follow,
     looks,
+    drawn,
     warm,
     strengths,
     casting: (): number[] => strengths().flatMap((strength, i) => (strength > 0 ? [i] : [])),
@@ -176,6 +177,20 @@ describe('the lights of a room', () => {
 
     expect(casting()).toContain(8);
     expect(casting()).toHaveLength(8);
+  });
+
+  // For the aim on a flame: a flame that is cut takes no cursor.
+  it('say of each whether anything of what is at it is drawn', () => {
+    const { looks, drawn } = draw([
+      { ...torch, source: 'brazier', mount: 'none', position: { x: 0, y: 1.25, z: 0 } },
+      ...row(1),
+    ]);
+    expect([drawn(0), drawn(1), drawn(2)]).toEqual([true, true, false]);
+
+    looks[0]?.setOpacity(0);
+    expect([drawn(0), drawn(1)]).toEqual([false, true]);
+    looks[0]?.setOpacity(0.05);
+    expect(drawn(0)).toBe(true);
   });
 
   it('show flames and specks only while those are switched on', () => {

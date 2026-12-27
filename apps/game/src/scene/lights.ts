@@ -230,6 +230,8 @@ interface DrawnAt {
    * as much of their light as is drawn of it; its own light burns on.
    */
   readonly thing: Fadeable | null;
+  /** Whether anything of it is drawn: not while all of it is cut. */
+  readonly drawn: () => boolean;
   /** The specks of a shaft. */
   readonly dust: number;
   /**
@@ -406,6 +408,7 @@ function addLight(
     look,
     dust,
     thing,
+    drawn: () => drawnShare > 0,
     follow: (now, light, hand, moment, shadow, views, forced) => {
       const cast = forced.cast === index;
       copyLight(now, light, drawn, cast ? 1 : shadow);
@@ -461,6 +464,8 @@ export interface BuiltLights {
   readonly follow: (part: number) => void;
   /** What is drawn at each light that stays where it is, as things that can be drawn in part. */
   readonly looks: readonly Fadeable[];
+  /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
+  readonly drawn: (index: number) => boolean;
   /** What the build before the run has the lights be. */
   readonly warm: Buildable['lights'];
 }
@@ -551,5 +556,10 @@ export function buildLights(
       };
     },
   };
-  return { follow, looks: all.flatMap(({ thing }) => (thing ? [thing] : [])), warm };
+  return {
+    follow,
+    looks: all.flatMap(({ thing }) => (thing ? [thing] : [])),
+    drawn: (index) => all[index]?.drawn() ?? false,
+    warm,
+  };
 }

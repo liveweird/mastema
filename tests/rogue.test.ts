@@ -22,6 +22,7 @@ import {
   entry,
   PERSONALITIES,
   PIECES,
+  ROOMS,
   SKILLS,
 } from '../apps/game/src/content';
 import { createFight, type FightContent } from '../apps/game/src/duel';
@@ -205,6 +206,50 @@ describe('Poisoned Blade', () => {
     );
     expect(effectsOf(sim, GOBLIN)).toEqual([]);
     expect(actionOf(sim, ROGUE).kind).toBe('free');
+  });
+});
+
+describe('Snuff in the catacomb', () => {
+  const crypt = entry(ROOMS, 'catacomb');
+  // Without the torch of the room's player, so that he stands where the other flames leave him.
+  const lights = crypt.lights.filter(({ carriedBy }) => carriedBy === null);
+
+  it.each([
+    // The flame, where he stands, and where the goblin stands by it with its back to him.
+    ['a wall torch', 'torch', [-5.2, -6.5], [1.8, -4.5], at('goblin-skirmisher', -4, -5, 180)],
+    ['a brazier', 'brazier', [4.2, 5], [-3, 3], at('goblin-skirmisher', 5.5, 4, 0)],
+  ] as const)('puts out %s from 7 m, and the goblin stays unaware', (_, source, flame, his, by) => {
+    const index = lights.findIndex(
+      ({ position }) => position.x === flame[0] && position.z === flame[1],
+    );
+    expect(lights[index]).toMatchObject({ source, lit: true });
+    const far = Math.hypot(flame[0] - his[0], flame[1] - his[1]);
+    expect(far).toBeGreaterThan(7);
+    expect(far).toBeLessThan(8);
+    const made = { ...crypt, lights, spawns: [at('rogue', his[0], his[1], 0), by] };
+    const sim = createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)));
+    const events = run(sim, 60);
+
+    events.push(
+      ...run(sim, 90, [
+        { kind: 'aim', character: ROGUE, x: flame[0], z: flame[1] },
+        { kind: 'use', character: ROGUE, skill: 'snuff' },
+      ]),
+    );
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: 'quenched', character: ROGUE, light: index, noise: 0 }),
+    );
+    expect(sim.lights[index]?.lit).toBe(false);
+    // He may see it: it is the goblin that must learn nothing.
+    expect(
+      events.filter((event) => event.kind === 'noticed' && event.character === GOBLIN),
+    ).toEqual([]);
+    expect(knows(sim, GOBLIN, ROGUE)).toMatchObject({
+      stage: 'unaware',
+      seen: false,
+      heard: false,
+    });
   });
 });
 

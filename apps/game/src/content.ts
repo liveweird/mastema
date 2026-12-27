@@ -156,6 +156,7 @@ import orcShieldPunch from '@mastema/content/skills/orc-shield-punch.json';
 import overheadSmash from '@mastema/content/skills/overhead-smash.json';
 import poisonedBlade from '@mastema/content/skills/poisoned-blade.json';
 import shieldBash from '@mastema/content/skills/shield-bash.json';
+import snuff from '@mastema/content/skills/snuff.json';
 import stab from '@mastema/content/skills/stab.json';
 import throwSand from '@mastema/content/skills/throw-sand.json';
 import whirlwind from '@mastema/content/skills/whirlwind.json';
@@ -403,6 +404,7 @@ export const SKILLS = byId([
   backstab as Skill,
   poisonedBlade as Skill,
   throwSand as Skill,
+  snuff as Skill,
   bandage as Skill,
 ]);
 

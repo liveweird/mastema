@@ -327,22 +327,26 @@ describe.each(looks)('the look of $id', (look) => {
     // A blow of the hand has a place where it hits. A shot, a call and what is done to oneself do not.
     const reaches = skill.aim.kind !== 'line' && skill.aim.kind !== 'self';
 
-    it.skipIf(!reaches)('is where it can hit, on the first tick on which it can', () => {
-      const body = fighters[0];
-      if (!body) throw new Error('The practice room is empty');
-      const ahead: SimCharacter = {
-        ...body,
-        position: { x: 0, y: 0, z: 0 },
-        facing: { x: 0, z: 1 },
-        intent: { ...body.intent, aiming: false },
-      };
-      const area = areaOf(ahead, skill);
-      const [x, , z] = blowAt(windup);
+    // Nor does a wave of the hand that puts out a flame across the room: no blade gets there.
+    it.skipIf(!reaches || skill.quenches)(
+      'is where it can hit, on the first tick on which it can',
+      () => {
+        const body = fighters[0];
+        if (!body) throw new Error('The practice room is empty');
+        const ahead: SimCharacter = {
+          ...body,
+          position: { x: 0, y: 0, z: 0 },
+          facing: { x: 0, z: 1 },
+          intent: { ...body.intent, aiming: false },
+        };
+        const area = areaOf(ahead, skill);
+        const [x, , z] = blowAt(windup);
 
-      expect(Math.hypot(x - area.x, z - area.z)).toBeLessThan(area.radius);
-      const angle = Math.abs((Math.atan2(x - area.x, z - area.z) * 180) / Math.PI);
-      if (area.kind === 'cone') expect(angle).toBeLessThan(area.arc / 2);
-    });
+        expect(Math.hypot(x - area.x, z - area.z)).toBeLessThan(area.radius);
+        const angle = Math.abs((Math.atan2(x - area.x, z - area.z) * 180) / Math.PI);
+        if (area.kind === 'cone') expect(angle).toBeLessThan(area.arc / 2);
+      },
+    );
 
     it.skipIf(!reaches)('is quick when it strikes, and slower before and after', () => {
       const speeds = Array.from({ length: windup + active + recovery - 1 }, (_, i) => {

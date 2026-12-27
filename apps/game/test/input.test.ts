@@ -120,18 +120,11 @@ describe('the keys of the skills', () => {
     expect(pressAll(input)).toEqual([use('goblin-shot'), use('bandage')]);
   });
 
-  // Snuff is not there yet, which is to be his fifth (docs/milestones/m5.md).
-  it('ask the Rogue for his five: his bandage on B, and nothing on 2', () => {
+  it('ask the Rogue for his six: Snuff on 2 and his bandage on B', () => {
     const own = byKey(entry(CHARACTERS, 'rogue').skills);
     expect(pressAll(newInput(KEYS, undefined, own))).toEqual(
-      ['stab', 'backstab', 'poisoned-blade', 'throw-sand', 'bandage'].map(use),
+      ['stab', 'backstab', 'poisoned-blade', 'throw-sand', 'snuff', 'bandage'].map(use),
     );
-    const input = newInput(KEYS, undefined, own);
-
-    input.press('Digit2');
-    expect(given(input, newSim())).toEqual([]);
-    input.press('KeyB');
-    expect(given(input, newSim())).toEqual([use('bandage')]);
   });
 
   it('leave the Warrior’s six where they are', () => {

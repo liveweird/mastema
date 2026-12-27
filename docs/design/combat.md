@@ -209,7 +209,7 @@ Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while
 
 ## Quenching
 
-A skill that states `quenches` puts out a flame from afar (`combat/quench.ts`). No skill in `content/` does so far. **As it becomes active,** on the tick on which its windup ends, one light goes out in its area, the one nearest to the middle; of two as near, the one listed first. It goes out only if all of these hold:
+A skill that states `quenches` puts out a flame from afar (`combat/quench.ts`). In `content/` the Rogue's Snuff alone does: it costs 10 energy, waits 4 s, and lays a circle of 0.6 m up to 8 m off, which lies still from its first tick. **As it becomes active,** on the tick on which its windup ends, one light goes out in its area, the one nearest to the middle; of two as near, the one listed first. It goes out only if all of these hold:
 
 - It burns, it can be [put out](light.md#lighting-and-putting-out), and no hand holds it. So a torch on the floor goes out, of either side, and one in a hand or in the air does not. A pyre, a shaft, a rune and fungus never do.
 - It is of the floor of the area: no more than 2.5 m above it and 0.5 m below it, the [heights of the hand](#the-free-hand). So a flame on another storey burns on.
@@ -220,6 +220,8 @@ With no such flame in the area nothing happens. It is not refused: the skill is 
 The event is `quenched`, as for the hand, and it tells how far it was heard: as far as the skill is loud, so **not at all** for one that harms nobody. A light that goes out is [news to nobody](senses.md#unexpected-lights).
 
 All skills that become active on a tick are judged before any light goes out, so two who choose one flame both put it out, and the list decides nothing. All that was let go or thrown on the tick lies or flies by then.
+
+**The aim on a flame.** The circle lies on the floor and the camera looks down, so a cursor on a flame points at the floor well behind it. So while the player places such a skill, and while it waits for him to be free, a cursor near a flame on the screen aims at the foot of that flame (`input/things.ts`): within `aim.near` of `content/feel`, a share of the height of the picture, and of two the nearer one. It takes only a flame that the skill could put out and that the player is shown: one that burns, can be put out, is held by no hand, is not in the air, is of his floor, is within the picture and not all [cut](look.md#what-is-in-the-way) from it, and that his eyes have a clear line to. Else the cursor aims at the floor, as for any other skill. Range is not asked: the circle of a flame further off is pulled in towards it. This is the game's doing alone: the commands say a point of the floor as ever.
 
 ## Effects
 

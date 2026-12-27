@@ -2,7 +2,7 @@
 // holds. docs/design/combat.md says the same in words.
 import { ofCharacter, type RunningCharacter } from '../characters';
 import { putOutOf, setLit } from '../fires';
-import type { RunningLight, RunningSim, SimRules } from '../sim';
+import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { skillAt } from './actions';
 import { type Area, areaOf, emptyArea, overlaps } from './areas';
 import { isOpen } from './hand';
@@ -22,6 +22,22 @@ const scratch = emptyArea();
 const isPassedBy = ({ lit, carriedBy, thrown }: RunningLight): boolean =>
   !lit || carriedBy !== null || thrown !== null;
 
+/** Whether a skill whose circle lies on a floor of this height can put a light out. */
+const goesOut = (light: RunningLight, floor: number, rules: SimRules): boolean =>
+  !isPassedBy(light) &&
+  putOutOf(light, rules) !== null &&
+  atHandHeight(floor, light.position.y, rules.combat.hand);
+
+/**
+ * Whether a skill that quenches could put out the light in this place on a floor of this height, for
+ * the aim of the player. It says nothing of the way to it: neither how far it is nor what is between.
+ */
+export function canQuench(sim: Sim, light: number, floor: number): boolean {
+  const { lights, rules } = sim as RunningSim;
+  const found = lights[light];
+  return found !== undefined && rules !== undefined && goesOut(found, floor, rules);
+}
+
 /**
  * The flame that goes out for one whose skill lands there: in the area, as high as a hand on its
  * floor gets, and open to his eyes. The nearest to the middle, and of two as near the one listed
@@ -37,9 +53,7 @@ function flameIn(
   let nearest = Infinity;
   for (const light of sim.lights) {
     const flame = light.position;
-    if (isPassedBy(light) || putOutOf(light, rules) === null) continue;
-    if (!overlaps(area, flame.x, flame.z, 0)) continue;
-    if (!atHandHeight(area.y, flame.y, rules.combat.hand)) continue;
+    if (!goesOut(light, area.y, rules) || !overlaps(area, flame.x, flame.z, 0)) continue;
     const x = flame.x - area.x;
     const z = flame.z - area.z;
     const far = x * x + z * z;
