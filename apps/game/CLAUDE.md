@@ -25,7 +25,7 @@
 
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills.
 - The facing, the marking and the command all aim through `aimFrom` (`input/input.ts`): a new way of aiming goes in there, never into one of them. A cursor on a thing that the skill aims at takes the place of that thing (`input/things.ts`), within `aim.near` of the feel: so far a flame, for a skill that quenches. Only what the player is shown counts, and what his eyes have a clear line to.
-- `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot is always the Warrior's.
+- `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot takes no class from the address: it is the Warrior's unless it names a `playerClass`.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
@@ -39,6 +39,7 @@
 - A sound must not tell the player what the simulation keeps from him: it goes by the noise rule, and commitment makes none. A bow and an arrow on stone have no noise in the simulation, so the player also hears those that he sees.
 - A door sounds `doorOpen` by the player's own hand, `doorForced` by another's and `doorShut` as it shuts. Each carries the `noise` of its event from where the worker stands, and one below `combat.door.noise` sounds at `sound.quietDoor` of its loudness. The thud of `doorShut` is at `door.slide` of the feel, in `audio/sounds.ts`: change both.
 - What tells a pace by a character's noise reckons its `tread` in (`feel/motion.ts`).
+- A quiet skill has sounds of its own in `feel/index.ts`, and none of them carries. A skill that harms nobody sounds as it becomes active only with a row in `SWINGS`.
 - Picking up is silent to the simulation: only the player's own treasure is heard, and no arrow or torch.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 
