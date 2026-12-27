@@ -12,10 +12,10 @@ import { hasNoticed } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { TICKS_PER_SECOND } from '../time';
 import type { Box, Point } from '../world-query';
-import { ammunitionOf, atRest, isNearer } from './ammunition';
+import { ammunitionOf, atRest, type Harm, isNearer, shotHarm } from './ammunition';
 import { entersBody } from './flight';
 
-export { ammunitionOf, atRest, isNearer };
+export { atRest, isNearer };
 
 /** One arrow. Plain data, for the hash walks it. */
 export interface Arrow {
@@ -80,6 +80,25 @@ export function createArrows(
   });
 }
 
+/**
+ * What the arrow of each skill that shoots does, worked out once, so that no tick has to. A skill
+ * looses one ammunition alone, and no run changes either.
+ */
+export function createShots(
+  characters: readonly SimCharacter[],
+  rules: SimRules | undefined,
+): ReadonlyMap<Skill, Harm> {
+  const shots = new Map<Skill, Harm>();
+  if (!rules) return shots;
+  for (const { skills } of characters) {
+    for (const skill of skills) {
+      const { ammunition } = skill;
+      if (ammunition !== null) shots.set(skill, shotHarm(skill, ammunitionOf(rules, ammunition)));
+    }
+  }
+  return shots;
+}
+
 /** How many arrows a character has, of one kind or of any. */
 export function arrowsOf(sim: Sim, character: number, ammunition: string | null = null): number {
   let count = 0;
@@ -134,8 +153,8 @@ function markOf(sim: RunningSim, { id, intent, stats }: SimCharacter, within: nu
 const LEAST_AWAY = 0.5;
 
 /**
- * Lets an arrow fly from the eye of its archer, along its facing and off by its scatter: up or down
- * to the middle of the enemy that it is meant for, or level when there is none.
+ * Lets an arrow fly from the eye of its archer, along its facing and off by the scatter of its skill:
+ * up or down to the middle of the enemy that it is meant for, or level when there is none.
  */
 function loose(sim: RunningSim, rules: SimRules, archer: RunningCharacter, skill: Skill): void {
   let arrow: Arrow | undefined;
@@ -145,7 +164,8 @@ function loose(sim: RunningSim, rules: SimRules, archer: RunningCharacter, skill
   }
   if (!arrow) return;
   const { position, facing, stats } = archer;
-  const { scatter } = ammunitionOf(rules, arrow.ammunition);
+  // Only a line states one. The draw is made all the same, for the order of the draws is kept.
+  const scatter = skill.aim.kind === 'line' ? skill.aim.scatter : 0;
   const off = (2 * sim.chance.next() - 1) * scatter;
   const cos = cosDegrees(off);
   const sin = sinDegrees(off);

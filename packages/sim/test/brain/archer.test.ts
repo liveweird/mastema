@@ -24,7 +24,7 @@ import {
   use,
   WARRIOR,
 } from '../combat/fixtures';
-import { ARCHER, arrowsIn, rulesWith, SHOT, STRAIGHT } from '../projectiles/fixtures';
+import { AIMED, ARCHER, ARCHERY, arrowsIn, QUICK, SCATTERED, SHOT } from '../projectiles/fixtures';
 import { decisionOf, LIT, mindOf, personalityOf, runFor, viewOf } from './scenes';
 
 type Told = SimEvent & { readonly tick: number };
@@ -57,7 +57,7 @@ interface Cast {
   readonly archer?: Placed;
   readonly world?: IWorldQuery;
   readonly lights?: readonly LightPlacement[];
-  readonly rules?: typeof STRAIGHT;
+  readonly rules?: typeof ARCHERY;
   readonly seed?: number;
 }
 
@@ -67,7 +67,7 @@ function scene({
   archer = {},
   world = new FakeWorld([]),
   lights = LIT,
-  rules = STRAIGHT,
+  rules = ARCHERY,
   seed = 1,
 }: Cast): Sim {
   const it = placed({ stats: ARCHER, skills: [SHOT, STAB], control: 'brain', ...archer });
@@ -193,6 +193,18 @@ describe('an archer', () => {
     expect(ofKind(events, 'hit').filter(({ skill }) => skill === STAB.id)).not.toEqual([]);
   });
 
+  it('looses its hard shot whenever that is ready, and the other in between', () => {
+    const sim = scene({
+      others: [{ stats: STURDY, x: 9, facing: 180 }],
+      archer: { skills: [QUICK, AIMED, STAB] },
+    });
+
+    const loosed = ofKind(watch(sim, 600), 'loosed').map(({ skill }) => skill);
+
+    expect(loosed.slice(0, 2)).toEqual([AIMED.id, QUICK.id]);
+    expect(loosed.filter((skill) => skill === AIMED.id).length).toBeGreaterThan(1);
+  });
+
   it('never looses through an ally it sees, and does once that one is out of the way', () => {
     const friend: Placed = { stats: { ...GOBLIN, health: 1000 }, x: 4, z: 0, facing: 0 };
     let shots = 0;
@@ -200,7 +212,7 @@ describe('an archer', () => {
       const sim = scene({
         others: [{ stats: STURDY, x: 9, facing: 180 }, friend],
         seed,
-        rules: rulesWith(),
+        archer: { skills: [SCATTERED, STAB] },
       });
       const events = watch(sim, 900);
 
@@ -354,7 +366,7 @@ describe('one who is shot at', () => {
       seed: 1,
       world: new FakeWorld([]),
       lights: LIT,
-      rules: STRAIGHT,
+      rules: ARCHERY,
       characters: [
         { ...him, personality: personalityOf({ lapses: 0, parryShare: 0, ...weights }) },
         bow,

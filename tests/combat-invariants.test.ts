@@ -39,11 +39,20 @@ const rules = entry(COMBAT_RULES, 'rules');
  */
 const mostOf = ({ damage, ambush }: Skill): number => damage * ambush;
 
-/** An attack is a skill that harms, itself or by its arrow, whose numbers are then the arrow's. */
+/**
+ * An attack is a skill that harms, itself or by its arrow. The numbers of a shot are then its own and
+ * its arrow's, added, and of the arrow's kind of harm.
+ */
 function attacksOf(skill: Skill): Skill[] {
   if (skill.ammunition === null) return skill.harm === 'none' ? [] : [skill];
-  const { damage, harm, guardCost, stagger } = entry(AMMUNITION, skill.ammunition);
-  return [{ ...skill, damage, harm, guardCost, stagger }];
+  const arrow = entry(AMMUNITION, skill.ammunition);
+  const numbers = {
+    damage: skill.damage + arrow.damage,
+    harm: arrow.harm,
+    guardCost: skill.guardCost + arrow.guardCost,
+    stagger: skill.stagger + arrow.stagger,
+  };
+  return [{ ...skill, ...numbers }];
 }
 
 /** A character as it is fought: what it can do, how late it reacts and whether it parries. */

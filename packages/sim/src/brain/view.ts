@@ -15,7 +15,7 @@ import type { Fighter } from '../combat/actions';
 import { isBlow, withinBlowHeight } from '../combat/areas';
 import type { Active } from '../effects';
 import { effectOf } from '../effects/stats';
-import { ammunitionOf } from '../projectiles/ammunition';
+import { ammunitionOf, shotHarm } from '../projectiles/ammunition';
 import type { RunningAwareness } from '../senses/awareness';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
@@ -300,13 +300,13 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
     radius: stats.radius,
     height: stats.height,
     guardHalf: stats.guard.arc / 2,
-    // Its blows and its shots. What a shot does, its arrow does.
+    // Its blows and its shots. What a shot does, it and its arrow do together.
     moves: skills.flatMap((skill, place) => {
       const { aim } = skill;
       if (aim.kind === 'self' || !isBlow(skill)) return [];
       const windup = windupOf(skill, character);
       const arrow = skill.ammunition === null ? null : ammunitionOf(rules, skill.ammunition);
-      const { damage, guardCost, stagger } = arrow ?? skill;
+      const { damage, guardCost, stagger } = arrow ? shotHarm(skill, arrow) : skill;
       return {
         id: skill.id,
         place,

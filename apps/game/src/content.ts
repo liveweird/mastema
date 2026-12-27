@@ -1,5 +1,5 @@
 // The one typed door to content/. No engine here.
-import goblinArrow from '@mastema/content/ammunition/goblin-arrow.json';
+import arrow from '@mastema/content/ammunition/arrow.json';
 import calibration from '@mastema/content/atmospheres/calibration.json';
 import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
@@ -226,7 +226,7 @@ export function entry<T>(table: Table<T>, id: string): T {
 
 // `make check` validates every file in content/ against its schema, so a cast is enough where the
 // compiler reads a plain string for a name. Elsewhere `satisfies` lets it check the shape itself.
-export const AMMUNITION = byId([goblinArrow as Ammunition]);
+export const AMMUNITION = byId([arrow as Ammunition]);
 export const ATMOSPHERES = byId([
   calibration as Atmosphere,
   catacomb as Atmosphere,

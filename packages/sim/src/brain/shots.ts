@@ -35,11 +35,21 @@ export const flightOf = ({ speed }: Move, distance: number): number =>
 export const landsOn = ({ since, move, distance }: Blow): number =>
   move ? since + move.windup + flightOf(move, distance) : since;
 
-/** Its shot, or `null` when it has none or no arrow for it. */
-export function shotOf({ own }: View): Move | null {
+/**
+ * Its shot: the hardest one that is ready and that it can pay for, or else its first. `null` when it
+ * has none or no arrow for it.
+ */
+export function shotOf({ own, tick }: View): Move | null {
   if (own.arrows === 0) return null;
-  for (const move of own.moves) if (flies(move)) return move;
-  return null;
+  let first: Move | null = null;
+  let hardest: Move | null = null;
+  for (const move of own.moves) {
+    if (!flies(move)) continue;
+    first ??= move;
+    if (own.energy < move.energy || tick < (own.readyAt[move.place] ?? 0)) continue;
+    if (!hardest || move.damage > hardest.damage) hardest = move;
+  }
+  return hardest ?? first;
 }
 
 /** Whether it has a bow and nothing to loose from it. */

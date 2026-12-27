@@ -35,7 +35,7 @@ import {
   WARRIOR,
   WARRIOR_SKILLS,
 } from '../combat/fixtures';
-import { ARCHER, rulesWith, SHOT, STRAIGHT } from '../projectiles/fixtures';
+import { ARCHER, ARCHERY, SCATTERED, SHOT } from '../projectiles/fixtures';
 import { slab, stair } from '../walks';
 import { GOBLINS, LIT, personalityOf, viewOf } from './scenes';
 
@@ -51,7 +51,7 @@ function among(others: readonly Placing[], self: Placing = {}): View {
   const me = createCharacter(placed({ stats: GOBLIN, ...self }), 0);
   me.position.y = self.y ?? 0;
   const them = others.map((other, index) => createCharacter(placed(other), index + 1));
-  const view = createView(me, them, GOBLINS, rulesWith(), new FakeWorld([]), createAwareness);
+  const view = createView(me, them, GOBLINS, ARCHERY, new FakeWorld([]), createAwareness);
   view.others.forEach((other, index) => {
     const { x = 0, y = 0, z = 0 } = others[index] ?? {};
     other.known.seen = true;
@@ -296,7 +296,7 @@ const GALLERY = stair(24, 0.125, 0.3);
 function scene(
   boxes: readonly Box[],
   cast: readonly (Placing & { readonly brain?: boolean })[],
-  rules = rulesWith(),
+  rules = ARCHERY,
   seed = 1,
 ): Sim {
   const sim = createSim({
@@ -319,7 +319,7 @@ function scene(
 const STURDY = { ...WARRIOR, health: 100_000, speed: { sneak: 0, walk: 0, run: 0 } };
 const archer: Placing & { brain: boolean } = {
   stats: ARCHER,
-  skills: [SHOT, STAB],
+  skills: [SCATTERED, STAB],
   brain: true,
 };
 
@@ -411,7 +411,7 @@ describe('an archer', () => {
         { stats: STURDY, x: 5 },
         { ...archer, facing: 0 },
       ],
-      STRAIGHT,
+      ARCHERY,
     );
     const { arrows } = sim as RunningSim;
     const arrow = arrows[0];
@@ -435,7 +435,7 @@ describe('an archer', () => {
         { stats: STURDY, x: -5 },
         { ...archer, facing: 0 },
       ],
-      STRAIGHT,
+      ARCHERY,
     );
     const arrow = (sim as RunningSim).arrows[0];
     if (!arrow) throw new Error('There is no arrow');

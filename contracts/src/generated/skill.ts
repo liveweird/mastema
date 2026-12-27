@@ -37,7 +37,7 @@ export interface Skill {
    */
   energy: number;
   /**
-   * The health a hit takes, before the resistance of the one hit. No unit.
+   * The health a hit takes, before the resistance of the one hit. A shot adds that of its ammunition. No unit.
    */
   damage: number;
   /**
@@ -53,11 +53,11 @@ export interface Skill {
    */
   quenches: boolean;
   /**
-   * The energy a blocked hit takes from the defender, before its own factor. No unit.
+   * The energy a blocked hit takes from the defender, before its own factor. A shot adds that of its ammunition. No unit.
    */
   guardCost: number;
   /**
-   * How long a hit staggers, in seconds.
+   * How long a hit staggers, in seconds. A shot adds that of its ammunition.
    */
   stagger: number;
   /**
@@ -77,7 +77,7 @@ export interface Skill {
    */
   leap: number;
   /**
-   * The kind of harm of its damage, which the resistances of a character scale. none: the skill harms nobody itself, as a shout, or a shot whose arrow does.
+   * The kind of harm of its damage, which the resistances of a character scale. none: the skill harms nobody itself, as a shout, or a shot whose arrow does. All the damage of a shot is of the kind of its ammunition, whatever stands here.
    */
   harm: 'slash' | 'pierce' | 'blunt' | 'none';
   /**
@@ -105,7 +105,7 @@ export interface Skill {
    */
   channel: null | Channel;
   /**
-   * The effects that it gives.
+   * The effects that it gives. A shot gives those of its ammunition too.
    */
   gives: Gift[];
 }
@@ -155,6 +155,10 @@ export interface LineAim {
    * How far along the line it is aimed at the most, in metres.
    */
   length: number;
+  /**
+   * How far off its aim what it looses can fly to either side, in degrees.
+   */
+  scatter: number;
 }
 /**
  * The character itself.

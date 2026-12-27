@@ -156,7 +156,7 @@ const QUIVERED: Start = {
   stats: { ...WARRIOR, supplies: { arrows: 1, bandages: 0 } },
   skills: [SHOT],
 };
-const ARCHERY = rulesWith({ scatter: 0 });
+const ARCHERY = rulesWith();
 
 describe('a hand', () => {
   it('opens a shut door and shuts an open one, after the seconds of the rules', () => {

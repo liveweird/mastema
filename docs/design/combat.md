@@ -162,9 +162,10 @@ The area is flat and lies at the height of the attacker's feet. A blow lands onl
 The code is in `packages/sim/src/projectiles`. **All arrows of a run are there from the start**, each in a quiver, in flight, stuck in stone, lying or broken. None is made and none is lost, and the hash covers them.
 
 - **The shot.** A skill with an `ammunition` looses one arrow on the tick on which its windup ends. The archer turns with its aim until commitment and no more after it. So whoever moves aside gets away: the archer does not lead a target. A draw that is dropped or broken off costs no arrow. With an empty quiver the skill is refused.
-- **The flight.** Straight, from the archer's eyes, along its facing and off by up to the bow's scatter. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down on whatever lies under it, over a pit on the floor of the pit, and with nothing there on the lowest top of the room (`sim.bottom`).
+- **The flight.** Straight, from the archer's eyes, along its facing and off by up to the scatter of the skill, a key of its line aim: 0 flies straight. It is sloped to the middle of the noticed enemy nearest to the point aimed at, within 3 m of it, or level when there is none. After its range it comes down on whatever lies under it, over a pit on the floor of the pit, and with nothing there on the lowest top of the room (`sim.bottom`).
 - **What it meets.** The first thing on its way, whichever of stone and bodies that is, friend or foe, but never its own archer. At the lowest top of the room it lies; into anything higher, a floor as much as a tomb or a wall, it sticks. It passes one who is dodging and flies on. How far a line gets through the boxes is `ray` (`ray.ts`), plain arithmetic and the same in the game and in tests ([ADR 0004](../adr/0004-physics-engine.md)).
-- **The hit** is dealt with the blows of the tick and is one of them, with the numbers of the arrow and not of the skill, but for the [ambush](#hits) of the skill that loosed it, which it keeps when its archer has died. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes, as a blow is ([noise](#noise)), and not where it was loosed.
+- **Its numbers** are those of the arrow and of the skill that loosed it, added: damage, guard cost and stagger. It gives what both give, the skill's first. All of its damage is of the arrow's kind of harm. A skill that states 0 and gives nothing leaves the arrow as it is. The arrow, `arrow` in `content/ammunition`, is anybody's, and gives a leg wound on a critical hit. What is the goblins' own is in their shot, `goblin-shot`: it poisons and scatters 2.5°. The sum is `shotHarm` (`projectiles/ammunition.ts`), which the [brains](ai.md#options) ask too.
+- **The hit** is dealt with the blows of the tick and is one of them. It has the [ambush](#hits) of the skill that loosed it, which it keeps when its archer has died, and it stops no committed attack. Where it comes from is the way that it flew: from there a guard stops it, or it is a hit from behind. To parry it costs nothing, and the archer does not stagger, for he stands out of reach. It is loud where it strikes, as a blow is ([noise](#noise)), and not where it was loosed.
 - **After it.** Half of those that hit a body can be used again, and a quarter of those that hit stone. The generator for rules decides. One that struck a body lies at its feet.
 - **Picking up** is work of [the free hand](#the-free-hand). Whoever takes an arrow has it in his quiver, but only one with a bow has a use for it.
 - What a fallen archer has left stays in its quiver.
@@ -231,9 +232,9 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 |---|---|---|---|---|
 | Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Whirlwind, Stab (the goblin's or the Rogue's), Lunge or Hew |
 | Head wound | sight cone × 0.6, sight ranges × 0.7 | until treated | no | Overhead Smash and the brute's Slam |
-| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a critical hit of a goblin arrow |
+| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a critical hit of an arrow |
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
-| Poison | 1 health a second | 6 s | no | a goblin arrow |
+| Poison | 1 health a second | 6 s | no | a goblin's shot |
 | Venom | 3 health a second | 8 s | no | Poisoned Blade |
 | Blinded | sight cone × 0, sight ranges × 0 | 2 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |

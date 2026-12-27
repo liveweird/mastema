@@ -8,7 +8,7 @@ import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
 import { GOBLIN, placed, WARRIOR } from '../combat/fixtures';
 import { effect, EFFECTS } from '../effects/fixtures';
-import { archer, ARCHER, STRAIGHT } from '../projectiles/fixtures';
+import { archer, ARCHER, ARCHERY } from '../projectiles/fixtures';
 import { RULES, source, spawn } from '../fixtures';
 import { givenTo, GOBLINS, LIT, personalityOf } from './scenes';
 
@@ -52,7 +52,7 @@ describe('a torch in the hand of a brain', () => {
       seed: 1,
       world: new FakeWorld([]),
       lights: [{ source: source(), position: { x: 0, y: 0, z: 0 }, carriedBy: 0 }, ...LIT],
-      rules: STRAIGHT,
+      rules: ARCHERY,
       characters: [
         { ...thinker, control: 'brain', personality: personalityOf({ keepDistance: 9 }) },
         spawn({ ...WARRIOR, health: 10_000 }, 9, 0, 180),

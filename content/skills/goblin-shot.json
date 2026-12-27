@@ -3,7 +3,8 @@
   "name": "Shot",
   "aim": {
     "kind": "line",
-    "length": 16
+    "length": 16,
+    "scatter": 2.5
   },
   "timing": "instant",
   "windup": 0.9,
@@ -25,7 +26,12 @@
   "reckless": false,
   "call": false,
   "treats": false,
-  "ammunition": "goblin-arrow",
+  "ammunition": "arrow",
   "channel": null,
-  "gives": []
+  "gives": [
+    {
+      "effect": "poison",
+      "on": "hit"
+    }
+  ]
 }

@@ -417,6 +417,19 @@ describe('content', () => {
     ]);
   });
 
+  // The fixture of a skill is aimed as a cone: of a line it can show nothing.
+  it('is rejected for a line that states no scatter', async () => {
+    const shot = JSON.parse(await readFile(join(content, 'skills/goblin-shot.json'), 'utf8')) as {
+      aim: { kind: string; length: number };
+    };
+    const bare = { ...shot, aim: { kind: 'line', length: shot.aim.length } };
+    const root = await contentWith({ 'skills/bad.json': JSON.stringify(bare) });
+
+    expect(await contentProblems(root)).toContain(
+      `skills/bad.json/aim: must have required property 'scatter' {"missingProperty":"scatter"}`,
+    );
+  });
+
   it('cannot have a folder or a file that no schema covers', async () => {
     const root = await contentWith({ 'monsters/rat.json': '{}', 'loose.json': '{}' });
 

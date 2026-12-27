@@ -31,7 +31,17 @@ import {
   use,
   WARRIOR,
 } from '../combat/fixtures';
-import { archer, ARCHER, ARROW, arrowsIn, inState, range, rulesWith, SHOT } from './fixtures';
+import {
+  archer,
+  ARCHER,
+  ARROW,
+  arrowsIn,
+  inState,
+  range,
+  rulesWith,
+  SCATTERED,
+  SHOT,
+} from './fixtures';
 
 const interact = (character: number): Command => ({ kind: 'interact', character });
 const STURDY = { ...WARRIOR, health: 10_000 };
@@ -192,7 +202,7 @@ describe('what an arrow meets', () => {
     const world = new FakeWorld([wall]);
     const sim = range([{ stats: STURDY }, archer(6)], {
       world,
-      rules: rulesWith({ scatter: 0, survives: { body: 1, stone: 1 } }),
+      rules: rulesWith({ survives: { body: 1, stone: 1 } }),
     });
 
     const events = run(sim, 100, aim(1, 0, 0), use(1, SHOT));
@@ -213,7 +223,7 @@ describe('what an arrow meets', () => {
 
   it('comes down to the floor after its range', () => {
     const sim = range([{ x: 0, z: 20 }, archer(6)], {
-      rules: rulesWith({ scatter: 0, survives: { body: 1, stone: 1 } }),
+      rules: rulesWith({ survives: { body: 1, stone: 1 } }),
     });
 
     const events = run(sim, 200, use(1, SHOT));
@@ -246,11 +256,8 @@ describe('what an arrow meets', () => {
             .filter(({ x, z, a, b }) => Math.abs(x) - a / 2 > 0.5 || Math.abs(z) - b / 2 > 0.5)
             .map(({ x, z, a, b, h }) => box(x, z, a, b, h));
           const world = new FakeWorld(boxes);
-          const sim = range([archer(0, 0, { facing }), { x: 40 }], {
-            world,
-            seed,
-            rules: rulesWith(),
-          });
+          const bow = archer(0, 0, { facing, skills: [SCATTERED, STAB] });
+          const sim = range([bow, { x: 40 }], { world, seed });
           let from = { x: 0, y: 1.05, z: 0 };
           step(sim, [use(0, SHOT)]);
           for (let tick = 0; tick < 130; tick += 1) {
@@ -323,7 +330,7 @@ describe('a quiver', () => {
 });
 
 describe('a hand', () => {
-  const KEPT = rulesWith({ scatter: 0, survives: { body: 1, stone: 1 } });
+  const KEPT = rulesWith({ survives: { body: 1, stone: 1 } });
 
   it('picks up what lies within its reach in 0.6 s, whoever it is', () => {
     const sim = range([{ stats: STURDY }, archer(6)], { rules: KEPT });
@@ -465,8 +472,8 @@ describe('over random fights with bows', () => {
   const cast: Placed[] = [
     { stats: { ...STURDY, health: 200 }, skills: [STAB] },
     { stats: { ...STURDY, health: 200 }, skills: [STAB], x: -2, z: 2 },
-    archer(4, 1, { stats: { ...ARCHER, health: 200 } }),
-    archer(4, -2, { stats: { ...ARCHER, health: 200 } }),
+    archer(4, 1, { stats: { ...ARCHER, health: 200 }, skills: [SCATTERED, STAB] }),
+    archer(4, -2, { stats: { ...ARCHER, health: 200 }, skills: [SCATTERED, STAB] }),
   ];
   const commandOf = ({ who, act, way }: Orders[number]): Command[] => {
     const x = Math.cos((way * Math.PI) / 180);
@@ -538,7 +545,7 @@ describe('over random fights with bows', () => {
     const after = (order: number[]) => {
       const sim = range(
         order.map((who) => cast[who] ?? {}),
-        { rules: rulesWith(), seed: 5 },
+        { seed: 5 },
       );
       const id = (who: number) => order.indexOf(who);
       const events = run(
@@ -567,7 +574,7 @@ describe('over random fights with bows', () => {
 
 it('refuses a run whose arrows or whose skill have no ammunition', () => {
   expect(() => range([{}, archer(6)], { rules: { ...rulesWith(), ammunition: {} } })).toThrow(
-    /no ammunition 'goblin-arrow'/,
+    /no ammunition 'arrow'/,
   );
   expect(() => range([{}, archer(6, 0, { skills: [STAB] })])).toThrow(/no skill that looses/);
   expect(ARROW.id).toBe(SHOT.ammunition);

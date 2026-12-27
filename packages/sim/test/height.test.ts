@@ -65,7 +65,7 @@ function scene({
   boxes = FLOOR,
   lights = [],
   characters = [{ stats: HARDY }],
-  rules = { ...RULES, ammunition: rulesWith({ scatter: 0 }).ammunition, effects: EFFECTS },
+  rules = { ...RULES, ammunition: rulesWith().ammunition, effects: EFFECTS },
 }: Options = {}): Sim {
   return createSim({
     seed: 1,
@@ -291,7 +291,7 @@ describe('a hand', () => {
 });
 
 describe('an arrow', () => {
-  const short = rulesWith({ scatter: 0, range: 6 });
+  const short = rulesWith({ range: 6 });
 
   /** An archer at the origin that shoots level along +x, at nobody. */
   const shoot = (boxes: readonly Box[], y = 0): Arrow => {
@@ -328,7 +328,7 @@ describe('an arrow', () => {
   it('that hits one on a gallery comes down at his feet', () => {
     const sim = scene({
       boxes: platform(3),
-      rules: rulesWith({ scatter: 0 }),
+      rules: rulesWith(),
       characters: [
         { ...archer(-6, 0, { facing: 0 }), y: 3 },
         { stats: HARDY, x: -2, y: 3, facing: 180 },
@@ -342,7 +342,7 @@ describe('an arrow', () => {
 
   it('shot down into the bottom lies there, and is not stuck in it', () => {
     const sim = scene({
-      rules: rulesWith({ scatter: 0, survives: { body: 1, stone: 1 } }),
+      rules: rulesWith({ survives: { body: 1, stone: 1 } }),
       characters: [
         { ...archer(0, 0, { facing: 0 }), y: 3 },
         { stats: HARDY, x: 4, facing: 180 },
@@ -374,7 +374,7 @@ describe('an arrow', () => {
     const boxes = pit(6);
     const sim = scene({
       boxes,
-      rules: rulesWith({ scatter: 0 }),
+      rules: rulesWith(),
       characters: [archer(-0.1, 0, { facing: 0 }), { stats: HARDY, x: 3, y: -2, facing: 180 }],
     });
     step(sim);

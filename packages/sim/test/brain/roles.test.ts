@@ -8,7 +8,7 @@ import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, GOBLIN_SKILLS, STAB, use, WARRIOR } from '../combat/fixtures';
 import { RULES, source } from '../fixtures';
-import { ARCHER, SHOT, STRAIGHT } from '../projectiles/fixtures';
+import { ARCHER, ARCHERY, SHOT } from '../projectiles/fixtures';
 import { gather, type Member, ORDERS, thinker } from './casts';
 import { decisionOf, LIT, mindOf, ordersOf, personalityOf, runFor, viewOf } from './scenes';
 
@@ -405,7 +405,7 @@ describe('who counts as at the fight', () => {
       engager(0.5, { x: 0.5, z: 3.4, facing: 262 }),
       { stats: TARGET, facing: 0 },
     ];
-    const { sim } = gather(cast, undefined, undefined, 1, LIT, STRAIGHT);
+    const { sim } = gather(cast, undefined, undefined, 1, LIT, ARCHERY);
     runFor(sim, 150);
 
     expect(roleOf(sim, 0)).toEqual(['hold', 'it shoots from afar']);

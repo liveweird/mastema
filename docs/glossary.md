@@ -145,7 +145,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
-| **Shot** | The use of a skill that looses an arrow. |
+| **Shot** | The use of a skill that looses an arrow. Its [numbers](design/combat.md#arrows) are the skill's and the arrow's, added. |
+| **Scatter** | How far off its aim a shot can fly to either side, in degrees. A skill states it on its line. |
 | **Thing** | What is drawn as one and fades as one: a stone box, a piece, a door, or what is at a light that stays where it is. |
 | **Floor of a thing** | The height of the floor that it stands on: the highest top of a box under its middle, at most 0.4 m above its lowest point. |
 | **Above him** | A thing whose floor is 2.3 m or more over the player's feet. |

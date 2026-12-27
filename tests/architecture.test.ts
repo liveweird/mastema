@@ -228,7 +228,7 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
     // What the rules say of an effect that lies on its own body.
     'src/effects/stats': ['effectOf'],
     // What the rules say of the arrow of a skill.
-    'src/projectiles/ammunition': ['ammunitionOf'],
+    'src/projectiles/ammunition': ['ammunitionOf', 'shotHarm'],
   },
   // What holds a body up, by the movement's own rule, in the world of walls that it is given.
   'src/brain/floor.ts': { 'src/footing': ['footingAt', 'OFF', 'withinStep'] },
