@@ -1162,6 +1162,7 @@
     "node": "Knife",
     "size": 1.15,
     "brightness": 1.6,
+    "only": null,
     "shapes": [
       {
         "what": "blade",
@@ -1324,6 +1325,7 @@
       }
     ]
   },
+  "second": null,
   "shield": null,
   "torch": null,
   "palette": [
@@ -1605,7 +1607,8 @@
       "drawn": 0.3,
       "contact": 0.4,
       "through": 0.45,
-      "end": 1.0
+      "end": 1.0,
+      "recovery": null
     },
     {
       "skill": "goblin-stab",
@@ -1613,7 +1616,8 @@
       "drawn": 0.3,
       "contact": 0.41,
       "through": 0.5,
-      "end": 1.6
+      "end": 1.6,
+      "recovery": null
     },
     {
       "skill": "goblin-shout",
@@ -1621,7 +1625,8 @@
       "drawn": 0.4,
       "contact": 0.7,
       "through": 0.9,
-      "end": 1.6
+      "end": 1.6,
+      "recovery": null
     }
   ]
 }

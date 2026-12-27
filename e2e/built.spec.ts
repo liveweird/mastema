@@ -233,6 +233,48 @@ test('builds nothing as the Rogue drops his torch and takes up his dagger', asyn
   expect(late).toEqual([]);
 });
 
+test('builds nothing as the Hunter shoots, reloads, kicks and cuts', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `class=hunter&room=practice&${PAUSED}`);
+  const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
+
+  // A shot of each kind at the dummy, then up to it for the foot and the knife.
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: use('quick-shot') },
+      { at: 50, command: use('crippling-bolt') },
+      { at: 190, command: move(-1, 0) },
+      { at: 204, command: move(0, 0) },
+      { at: 210, command: use('kick') },
+      { at: 260, command: use('knife') },
+    ],
+    until: 310,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['loosed', 'hit']));
+  expect(late).toEqual([]);
+});
+
+test('builds nothing as the Hunter drops his torch and takes up his bow', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `class=hunter&room=doors&${PAUSED}`);
+
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: { kind: 'drop', character: WARRIOR } },
+      { at: 60, command: { kind: 'use', character: WARRIOR, skill: 'aimed-shot' } },
+    ],
+    until: 160,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['dropped', 'loosed']));
+  expect(late).toEqual([]);
+});
+
 test('builds nothing on a walk through a dungeon', async ({ page }) => {
   test.setTimeout(900_000);
   const nave = SHOTS['dungeon-nave'];

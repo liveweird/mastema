@@ -67,7 +67,9 @@ describe.each(strikes)('the clip of $id', ({ look, strike, id }) => {
   it('never runs backwards within an action, and never jumps', () => {
     let before = at(0);
     expect(before).toBe(0);
-    for (let elapsed = 1; elapsed < total; elapsed++) {
+    // A recovery with a clip of its own starts that one from where it says.
+    const until = strike.recovery ? windup + active : total;
+    for (let elapsed = 1; elapsed < until; elapsed++) {
       for (let frame = 1; frame <= 10; frame++) {
         const now = at(elapsed, frame / 10);
         expect(now).toBeGreaterThanOrEqual(before);
@@ -88,6 +90,26 @@ describe.each(strikes)('the clip of $id', ({ look, strike, id }) => {
 
     expect(show(secret, STANDS, look)).toEqual(show(doing, STANDS, look));
   });
+});
+
+// The Hunter reloads his crossbow with the clip of a reload, over all of his long recovery.
+it('shows another clip over the whole recovery, where the strike names one', () => {
+  const look = entry(LOOKS, 'hunter');
+  const strike = look.strikes.find(({ skill }) => skill === 'crippling-bolt');
+  const reload = strike?.recovery;
+  if (!strike || !reload) throw new Error('The bolt has no reload');
+  const { windup, active, recovery } = ticks('crippling-bolt');
+  const at = (elapsed: number): Shown =>
+    show({ kind: 'attack', skill: strike.skill, windup, active, recovery, elapsed }, STANDS, look);
+  const last = windup + active - 1;
+
+  expect(at(last)).toMatchObject({ clip: strike.clip, time: strike.through });
+  expect(at(last + 1).clip).toBe(reload.clip);
+  expect(at(last + 1).time).toBeCloseTo(reload.from + (reload.to - reload.from) / recovery, 9);
+  expect(at(windup + active + recovery - 1)).toMatchObject({ clip: reload.clip, time: reload.to });
+  for (let elapsed = last + 2; elapsed < windup + active + recovery; elapsed++) {
+    expect(at(elapsed).time).toBeGreaterThan(at(elapsed - 1).time);
+  }
 });
 
 it('strikes even when a blow has a windup and an active phase of one tick', () => {

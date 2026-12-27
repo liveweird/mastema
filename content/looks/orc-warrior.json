@@ -1200,6 +1200,7 @@
     "node": "1H_Axe",
     "size": 0.75,
     "brightness": 1.3,
+    "only": null,
     "shapes": [
       {
         "what": "haft",
@@ -1419,11 +1420,13 @@
       }
     ]
   },
+  "second": null,
   "shield": {
     "model": "barbarian",
     "node": "Barbarian_Round_Shield",
     "size": 0.95,
     "brightness": 0.9,
+    "only": null,
     "shapes": [
       {
         "what": "planks",
@@ -1970,7 +1973,8 @@
       "drawn": 0.3,
       "contact": 0.4,
       "through": 0.45,
-      "end": 1.0
+      "end": 1.0,
+      "recovery": null
     },
     {
       "skill": "orc-shield-punch",
@@ -1978,7 +1982,8 @@
       "drawn": 0.2667,
       "contact": 0.4,
       "through": 0.4667,
-      "end": 0.8
+      "end": 0.8,
+      "recovery": null
     },
     {
       "skill": "orc-roar",
@@ -1986,7 +1991,8 @@
       "drawn": 0.4,
       "contact": 0.7,
       "through": 0.9,
-      "end": 1.6
+      "end": 1.6,
+      "recovery": null
     }
   ]
 }

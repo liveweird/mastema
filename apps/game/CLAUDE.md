@@ -41,6 +41,8 @@
 - A door sounds `doorOpen` by the player's own hand, `doorForced` by another's and `doorShut` as it shuts. Each carries the `noise` of its event from where the worker stands, and one below `combat.door.noise` sounds at `sound.quietDoor` of its loudness. The thud of `doorShut` is at `door.slide` of the feel, in `audio/sounds.ts`: change both.
 - What tells a pace by a character's noise reckons its `tread` in (`feel/motion.ts`).
 - A quiet skill has sounds of its own in `feel/index.ts`, and none of them carries. A skill that harms nobody sounds as it becomes active only with a row in `SWINGS`.
+- A sound ends within 1.2 s. What lasts longer is two of them, as the crossbow's reload (`RELOADS` in `feel/index.ts`).
+- A skill with ammunition sounds no swing. What the player's own arrow does to another holds no tick and shakes nothing.
 - Picking up is silent to the simulation: only the player's own treasure is heard, and no arrow or torch.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 

@@ -571,6 +571,26 @@ const atTheDoor = (script: Shot['script'], tick: number): Shot => ({
   places: [floor('floor beside him', 1.4, -1.8), { name: 'the doorway', x: 0.3, y: 1.5, z: -3.5 }],
 });
 
+/** One line of the script of a shot of the Hunter: the way he walks, or the skill that he uses. */
+type Told = readonly [at: number, 'move', x: number, z: number] | readonly [number, 'use', string];
+
+/**
+ * A shot of the Hunter before the dummy of the practice room, with his bars. `x` is where he stands
+ * on its tick.
+ */
+const ofTheHunter = (told: readonly Told[], tick: number, x: number): Shot => ({
+  room: 'practice',
+  seed: 1,
+  playerClass: 'hunter',
+  script: told.map((line) => ({
+    at: line[0],
+    command: line[1] === 'use' ? use(line[2]) : walk(line[2], line[3]),
+  })),
+  tick,
+  hud: true,
+  places: [{ name: 'the Hunter', x, y: 1, z: 0 }, floor('floor beside him', 1.8, 1.8)],
+});
+
 export const SHOTS: Readonly<Record<string, Shot>> = {
   ...DUNGEON,
   // The pieces of a storey beside a wall of 4 m, by which the height of the new walls is judged.
@@ -641,7 +661,7 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // In the air, 25 ticks into a dodge off the gallery, and on the floor below it.
   'heights-fall': offTheGallery(25, 3, -2.58),
   'heights-landed': offTheGallery(50, 0.9, -2.58),
-  // The Rogue, lit, as his sand leaves his hand: the only shot of another class than the Warrior.
+  // The Rogue, lit, as his sand leaves his hand.
   'rogue-sand': {
     room: 'practice',
     seed: 1,
@@ -651,6 +671,27 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
     hud: true,
     places: [{ name: 'the Rogue', x: 1, y: 1, z: 0 }, floor('floor in the marking', -0.3, 0)],
   },
+  // The Hunter, a step back from the dummy: at full draw, as he reloads his crossbow, and as he
+  // kicks it.
+  'hunter-draw': ofTheHunter(
+    [
+      [0, 'move', 1, 0],
+      [20, 'move', 0, 0],
+      [21, 'use', 'aimed-shot'],
+    ],
+    70,
+    2.1,
+  ),
+  'hunter-reload': ofTheHunter([[0, 'use', 'crippling-bolt']], 90, 1),
+  'hunter-kick': ofTheHunter(
+    [
+      [0, 'move', -1, 0],
+      [12, 'move', 0, 0],
+      [14, 'use', 'kick'],
+    ],
+    27,
+    0.3,
+  ),
   // The room of the doors, with the door shut in the player's hand, and then open and at rest.
   'doors-shut': atTheDoor([], 30),
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),

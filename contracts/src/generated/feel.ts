@@ -215,6 +215,10 @@ export interface Feel {
      */
     quietDoor: number;
     /**
+     * The share of its loudness at which a bow is drawn and loosed by a skill that is quiet, from 0 (silent) to 1. No unit.
+     */
+    quietDraw: number;
+    /**
      * The most sounds that play at once.
      */
     voices: number;

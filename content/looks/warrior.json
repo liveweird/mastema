@@ -537,6 +537,7 @@
     "node": "1H_Sword",
     "size": 1.1,
     "brightness": 1.3,
+    "only": null,
     "shapes": [
       {
         "what": "blade and boss",
@@ -703,11 +704,13 @@
       }
     ]
   },
+  "second": null,
   "shield": {
     "model": "knight",
     "node": "Badge_Shield",
     "size": 1.0,
     "brightness": 1,
+    "only": null,
     "shapes": [
       {
         "what": "buckle",
@@ -1199,7 +1202,8 @@
       "drawn": 0.2,
       "contact": 0.25,
       "through": 0.32,
-      "end": 1.0667
+      "end": 1.0667,
+      "recovery": null
     },
     {
       "skill": "shield-bash",
@@ -1207,7 +1211,8 @@
       "drawn": 0.2667,
       "contact": 0.4,
       "through": 0.4667,
-      "end": 0.8
+      "end": 0.8,
+      "recovery": null
     },
     {
       "skill": "overhead-smash",
@@ -1215,7 +1220,8 @@
       "drawn": 0.5,
       "contact": 0.6,
       "through": 0.6667,
-      "end": 1.0667
+      "end": 1.0667,
+      "recovery": null
     },
     {
       "skill": "whirlwind",
@@ -1223,7 +1229,8 @@
       "drawn": 0.05,
       "contact": 0.1,
       "through": 0.6,
-      "end": 0.66
+      "end": 0.66,
+      "recovery": null
     },
     {
       "skill": "hold-ground",
@@ -1231,7 +1238,8 @@
       "drawn": 0.3,
       "contact": 0.6,
       "through": 0.8,
-      "end": 1.6
+      "end": 1.6,
+      "recovery": null
     },
     {
       "skill": "bandage",
@@ -1239,7 +1247,8 @@
       "drawn": 0.3,
       "contact": 0.5,
       "through": 1.3,
-      "end": 1.6
+      "end": 1.6,
+      "recovery": null
     }
   ]
 }

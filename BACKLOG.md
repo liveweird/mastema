@@ -129,7 +129,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Caltrops** for the Hunter (M5, decision 5).
 - [new] **A push** that moves an enemy, over an edge too (M5, decision 5).
 - [new] **Arrows from a fallen archer's quiver.**
-- [new] **The weapon in the hand by skill:** the crossbow of M5 hangs on the back.
+- [new] **An arrow on the string** while a bow is drawn: neither the Hunter's bow nor the goblin archer's shows one.
 
 ## Later: world and enemies
 

@@ -18,7 +18,7 @@ import type { Duel } from '../duel';
 import { landedOn, thrownOf } from '../flight';
 import type { HitPause } from './hit-pause';
 import { placeSound, type Source } from './heard';
-import { createMotion, type Emit } from './motion';
+import { createMotion, type Reloads, type Emit } from './motion';
 import { createShake, type Offset } from './shake';
 
 /**
@@ -29,6 +29,8 @@ const STARTS: Readonly<Record<string, SoundName>> = {
   'goblin-stab': 'callStab',
   'goblin-lunge': 'callLunge',
   bandage: 'bandage',
+  // A crossbow is brought up already spanned: it has no draw.
+  'crippling-bolt': 'windup',
 };
 
 /** What a skill sounds like as it begins to act, where that is not a swing. */
@@ -36,6 +38,19 @@ const SWINGS: Readonly<Record<string, SoundName>> = {
   whirlwind: 'whirlwind',
   backstab: 'hushedSwing',
   'throw-sand': 'sand',
+  kick: 'kick',
+  knife: 'knifeStroke',
+};
+
+/** What looses with another sound than a bow's. */
+const LOOSES: Readonly<Record<string, SoundName>> = { 'crippling-bolt': 'crossbowLoose' };
+
+/** What is loaded again in the recovery, and what that sounds like, over its 1.6 s. */
+const RELOADS: Reloads = {
+  'crippling-bolt': [
+    { after: 0, sound: 'crossbowReload' },
+    { after: 1.2, sound: 'crossbowNock' },
+  ],
 };
 
 /** Whether a skill looses an arrow: it then sounds of a bow, and its blows of an arrow. */
@@ -44,10 +59,13 @@ const shoots = (skill: string): boolean => entry(SKILLS, skill).ammunition !== n
 /** Whether the simulation makes no noise of a skill of the hand that does hurt. */
 const isQuiet = (skill: string): boolean => entry(SKILLS, skill).quiet;
 
-/** What a skill with no row of its own sounds like as it starts. */
+/**
+ * What a skill with no row of its own sounds like as it starts. A drawn bow sounds like a bow, a
+ * quiet one too, but softly.
+ */
 function readying(skill: string): SoundName {
-  if (isQuiet(skill)) return 'hushedReady';
-  return shoots(skill) ? 'bowDraw' : 'windup';
+  if (shoots(skill)) return 'bowDraw';
+  return isQuiet(skill) ? 'hushedReady' : 'windup';
 }
 
 /** What a skill sounds like in a body, or `null` for one that hurts nobody: what it gives sounds. */
@@ -87,6 +105,13 @@ function callOf(sim: Sim, character: number): SoundName | null {
 
 type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
 
+/** A blow that landed somewhere: its skill is the striker's. */
+const isBlow = (event: SimEvent): event is EventOf<'hit' | 'blocked' | 'parried' | 'guardBroken'> =>
+  event.kind === 'hit' ||
+  event.kind === 'blocked' ||
+  event.kind === 'parried' ||
+  event.kind === 'guardBroken';
+
 /** What names the sound of an event. `listener` is the one whose ears the player has. */
 type SoundOf<E extends SimEvent> = (
   event: E,
@@ -119,7 +144,7 @@ export const SOUND_OF: {
   relieved: () => null,
   hurt: () => null,
   interrupted: () => null,
-  loosed: () => 'bowLoose',
+  loosed: ({ skill }) => LOOSES[skill] ?? 'bowLoose',
   struck: () => 'arrowStone',
   // A hand that picks a thing up is quiet, and picking up makes no noise: so only the treasure that
   // the player takes himself has a sound, which tells him nothing that he has not done.
@@ -185,7 +210,7 @@ export function createFeel(options: FeelOptions): FightFeel {
   // simulation does.
   const carried = { ...noise };
   let rules = reaches();
-  const motion = createMotion(feel.sound.stride, carried, SWINGS);
+  const motion = createMotion(feel.sound.stride, carried, SWINGS, RELOADS);
   /** By id: the first tick on which the character flashes no more. */
   const flashUntil: number[] = [];
   const heard: SoundName[] = [];
@@ -228,11 +253,16 @@ export function createFeel(options: FeelOptions): FightFeel {
     return sim.characters[event.character]?.noise ?? 0;
   };
 
-  /** The share of its loudness that an event sounds at: a door that was worked quietly is softer. */
+  /**
+   * The share of its loudness that an event sounds at: a door that was worked quietly is softer, and
+   * so is the bow of a quiet shot.
+   */
   const loudnessOf = (event: SimEvent): number => {
-    const quiet =
-      (event.kind === 'opened' || event.kind === 'shut') && event.noise < rules.loudDoor;
-    return quiet ? feel.sound.quietDoor : 1;
+    if (event.kind === 'opened' || event.kind === 'shut') {
+      return event.noise < rules.loudDoor ? feel.sound.quietDoor : 1;
+    }
+    const bow = event.kind === 'skillStarted' || event.kind === 'loosed';
+    return bow && shoots(event.skill) && isQuiet(event.skill) ? feel.sound.quietDraw : 1;
   };
 
   /** A thrown torch that came down on this tick, of which no event tells. */
@@ -253,12 +283,28 @@ export function createFeel(options: FeelOptions): FightFeel {
     awareness(sim, listener, event.character).seen;
 
   /**
+   * Whether this is what the player's own arrow did to another, on the tick on which it did: he is
+   * not there to feel it. The blows of the tick say what it was done with.
+   */
+  const byHisArrow = (sim: Sim, event: SimEvent): boolean => {
+    if (!('by' in event) || !('character' in event)) return false;
+    const { by, character } = event;
+    if (by !== listener || character === listener) return false;
+    return sim.events.some(
+      (each) =>
+        isBlow(each) && each.by === by && each.character === character && shoots(each.skill),
+    );
+  };
+
+  /**
    * The numbers of the event, as far as they are felt here. A shallow landing is nothing to feel. A
    * deep one shakes only for the player's own, or the shake would tell of a fall that he cannot see,
-   * and flashes only one whom it cost health.
+   * and flashes only one whom it cost health. What his arrow does to another holds and shakes
+   * nothing: the flash and the sound tell him.
    */
-  const feltOf = (event: SimEvent): Feel['events']['landed'] => {
+  const feltOf = (sim: Sim, event: SimEvent): Feel['events']['landed'] => {
     const numbers = feel.events[event.kind];
+    if (byHisArrow(sim, event)) return { ...numbers, pause: 0, trauma: 0 };
     if (event.kind !== 'landed') return numbers;
     return {
       pause: event.hard ? numbers.pause : 0,
@@ -268,7 +314,7 @@ export function createFeel(options: FeelOptions): FightFeel {
   };
 
   const answer = (sim: Sim, event: SimEvent): void => {
-    const { pause: seconds, trauma, flash } = feltOf(event);
+    const { pause: seconds, trauma, flash } = feltOf(sim, event);
     if (seconds > 0) pause.hold(seconds);
     if (trauma > 0) shake.add(trauma, sim.tick);
     // Stone has no noise of its own: the arrow in it is heard by one who sees the place, or shot it.

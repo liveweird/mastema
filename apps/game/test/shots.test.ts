@@ -80,6 +80,7 @@ const emptyFigure = (): Figure => ({
 const BODIES: Readonly<Record<string, string>> = {
   'the Warrior': 'warrior',
   'the Rogue': 'rogue',
+  'the Hunter': 'hunter',
   'the goblin': 'goblin-skirmisher',
 };
 

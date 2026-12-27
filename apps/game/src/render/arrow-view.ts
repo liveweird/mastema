@@ -6,7 +6,13 @@ import * as pc from 'playcanvas';
 import type { Switches } from '../debug/picture';
 import type { ShownArrow } from '../debug/reports';
 import type { Duel } from '../duel';
-import { arrowGeometry, createArrowPool, createArrowReader, type DrawnArrow } from './arrows';
+import {
+  arrowGeometry,
+  buildOfArrow,
+  createArrowPool,
+  createArrowReader,
+  type DrawnArrow,
+} from './arrows';
 
 export interface ArrowView {
   /** Brings the arrows up to the fight, `part` of the way through its last tick. Every frame. */
@@ -72,9 +78,12 @@ export function buildArrows(
   return {
     draw: (part) => {
       const on = isOn('arrows');
+      const arrows = arrowsIn(duel.sim);
       for (let place = 0; place < all.length; place++) {
         const entity = all[place];
         if (!entity) continue;
+        const { wide, long } = buildOfArrow(arrows[place]?.ammunition ?? '');
+        entity.setLocalScale(wide, wide, long);
         entity.enabled = on && read(place, part, at);
         if (entity.enabled) {
           entity.setLocalPosition(at.x, at.y, at.z);
