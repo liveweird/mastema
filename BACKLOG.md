@@ -57,6 +57,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Range of hearing.** How far a character can hear, limited by terrain and obstacles.
 - [new] **No reaction without noticing.** Enemies do not react to a character they neither see nor hear.
 - [new] **Different senses per enemy type.** Each has its own sight and hearing.
+- [new] **Sneaking up behind an enemy that a person can manage.** Whoever comes within 2 m is noticed on any side, sneaking or not, which leaves a third of a second for a Backstab ([playtest](docs/playtests/m5.md)). One who sneaks behind its back could be noticed only much nearer.
+- [new] **A sign on the HUD that you sneak.** Only the bent knees tell it.
 - [new] **A shout that tells where the foe is,** not only where the caller stands.
 
 ## World and enemies (0.1)
