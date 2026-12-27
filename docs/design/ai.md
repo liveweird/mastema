@@ -109,10 +109,10 @@ A skill is named by what it is for, so a new enemy needs data only. An attack th
 
 A blow lands only where the middle of the striker's body has a clear line to the middle of the other ([combat](combat.md#hits)). Its eyes may look over what stands on that line: the bowl of a fire, the lip of a dais, the side of a stair.
 
-- **No blow without the line.** A blow that does not fly, and a feint of one, is worth nothing where no line leads to the middle of the foe where it knows him: `something stands in the way of its blow`. For a leap the line is asked from where the leap ends (`throw.ts`). It asks once more just before it strikes.
-- **It goes round.** With no line from where it stands, and no arrow to loose, coming nearer is worth much, and it does not stop at the distance it keeps: it walks its way round to him. One who holds back stays where it is.
+- **No blow without the line.** A blow that does not fly, and a feint of one, is worth nothing where no line leads to the middle of the foe that it fights, where it knows him: `something stands in the way of its blow`. For a leap the line is asked from where the leap ends (`throw.ts`). It asks once more just before it strikes, and in a blow without a leap it does not creep on where the next tick would lose the line. It does not foresee what moves after that: he may step behind something while the blow runs. Nor does it ask about others whom a blow all round would hit.
+- **It goes round.** With no line from where it stands, and no arrow to loose, coming nearer is worth much, and it does not stop at the distance it keeps: it walks its way round to him. One who holds back stays where it is. Where it knows of no way to him, coming nearer is worth nothing: `there is no way to him`. It takes that for a few seconds and then tries once more (`path.ts`).
 
-`tests/blows-reach.test.ts` asks the halls.
+`tests/blows-reach.test.ts` asks a sample of the places of the halls.
 
 ## When it decides
 

@@ -4,6 +4,7 @@ import type { Skill, UtilityPersonality } from '@mastema/contracts';
 import * as fc from 'fast-check';
 
 import {
+  type Box,
   type CharacterSpawn,
   type Command,
   createSim,
@@ -72,6 +73,8 @@ export const personalityOf = ({
 export interface Setting {
   readonly seed?: number;
   readonly world?: IWorldQuery;
+  /** What is solid in `world`, for the paths. Left out, there are none. */
+  readonly boxes?: readonly Box[];
   readonly lights?: readonly LightPlacement[];
   readonly personality?: UtilityPersonality;
   readonly warrior?: Placed;
@@ -91,6 +94,7 @@ export const LIT: readonly LightPlacement[] = [
 export function meeting({
   seed = 1,
   world = new FakeWorld([]),
+  boxes,
   lights = LIT,
   personality = GOBLINS,
   warrior = {},
@@ -106,6 +110,7 @@ export function meeting({
   const sim = createSim({
     seed,
     world,
+    ...(boxes ? { boxes } : {}),
     lights,
     rules,
     characters: goblinFirst ? [it, him] : [him, it],

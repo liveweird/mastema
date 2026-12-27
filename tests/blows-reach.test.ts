@@ -3,11 +3,11 @@
 // eyes look over the bowl of a fire, so before that it stood there and swung. docs/design/ai.md says
 // the same in words. docs/milestones/m4.md, step 20d.
 //
-// The whole of it asks every place of a grid of 1 m in every hall, against both orcs from every post,
-// and in a hall with a stair the goblin too: some 4,000 fights, too many for `make check`. Before the
-// rule he was hit within a minute in each of them, but blows were struck at things. Kept here are
-// every fight of those, some of the goblin's from the floor beside a stair, which a sweep every half
-// metre found, and of the rest each fourth place, from one post and against one foe by turns.
+// The whole of it asks every place of a grid of 1 m in every hall, against both orcs and the goblin
+// from every post: some 4,800 fights, too many for `make check`. Before the rule he was hit within a
+// minute in each of them, but in 42 a blow was struck at a thing. Kept here are all of those, some
+// that a sweep every half metre found, two of the nave in which one who does not come round never
+// hits him, and of the rest each fourth place, from one post and against one foe by turns.
 import type { Template } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
@@ -23,15 +23,19 @@ const HALLS = Object.values(TEMPLATES).filter(({ roles }) => roles.includes('hal
 const APART = 1;
 /** Of those, the sample asks each so many. */
 const EACH = 4;
-const ORCS = ['orc-brute', 'orc-warrior'];
 const BRUTE = 'orc-brute';
 const ORC = 'orc-warrior';
 const GOBLIN = 'goblin-skirmisher';
+/** Everyone who is put to guard a hall. */
+const FOES = [BRUTE, ORC, GOBLIN];
 
 /** A fight: the foe, where it starts, and where he stands. */
 type Asked = readonly [string, readonly number[], readonly number[]];
 
-/** Fights in which a blow was struck at a thing before the rule, by the template. */
+/**
+ * Fights in which a blow was struck at a thing before the rule, or in which he is never hit without
+ * it, by the template.
+ */
 const NAMED: Readonly<Record<string, readonly Asked[]>> = {
   chapel: [[BRUTE, [3, 0.75, 4.6], [3, 0.75, 7]]],
   'charnel-pit': [
@@ -40,6 +44,27 @@ const NAMED: Readonly<Record<string, readonly Asked[]>> = {
     [BRUTE, [14, 3, 6], [6, 0, 6]],
     [GOBLIN, [8, 0, 6], [10.5, 0.25, 8]],
     [GOBLIN, [8.5, 0, 6], [10, 0.5, 8.5]],
+  ],
+  collapse: [
+    [GOBLIN, [3, 0, 2], [8, 0, 4]],
+    [GOBLIN, [3, 0, 2], [7, 0, 4]],
+    [GOBLIN, [3, 0, 2], [7, 0, 5]],
+    [GOBLIN, [3, 0, 2], [7, 0, 3]],
+    [GOBLIN, [5.6, 0, 6], [7, 0, 3]],
+    [GOBLIN, [3, 0, 2], [7, 0.19799999999999998, 2]],
+    [GOBLIN, [10.2, 0, 3], [5, 0, 4]],
+    [GOBLIN, [10.2, 0, 3], [5, 0, 3]],
+    [GOBLIN, [5.6, 0, 6], [6, 0, 2]],
+    [GOBLIN, [10.2, 0, 3], [10, 0, 6]],
+  ],
+  'crypt-chamber': [
+    [GOBLIN, [3, 0, 3], [6, 0, 4]],
+    [GOBLIN, [3, 0, 3], [6, 0, 5]],
+    [GOBLIN, [3, 0, 3], [6, 0, 3]],
+    [GOBLIN, [9, 0, 5], [6, 0, 3]],
+    [GOBLIN, [9, 0, 5], [3, 0, 4]],
+    [GOBLIN, [3, 0, 3], [9, 0, 4]],
+    [GOBLIN, [3, 0, 3], [5, 0, 6]],
   ],
   'crypt-hall': [
     [BRUTE, [3, 0, 3], [7, 0, 6]],
@@ -71,6 +96,12 @@ const NAMED: Readonly<Record<string, readonly Asked[]>> = {
     [BRUTE, [8, 0, 2], [9, 0.19799999999999998, 5]],
     [BRUTE, [2.5, 0, 6], [10, 0, 8]],
     [BRUTE, [2.5, 0, 6], [10, 0, 9]],
+    [ORC, [8, 0, 2], [8, 0.19799999999999998, 4.5]],
+    [GOBLIN, [8, 0, 2], [14, 0, 6]],
+    [GOBLIN, [8, 0, 2], [13, 0, 6]],
+    // Without the coming round he is never hit in these two.
+    [GOBLIN, [2.5, 0, 6], [13, 0, 5]],
+    [GOBLIN, [13.5, 0, 6], [11, 0, 5]],
   ],
 };
 
@@ -87,13 +118,11 @@ function sampleOf(template: Template): Asked[] {
     template.marks.map(({ position }) => position),
   ).filter(({ x, z }) => x % APART === 0 && z % APART === 0);
   const posts = template.marks.filter(({ mark }) => mark === 'post');
-  const storeyed = template.sockets.some(({ storey }) => storey > 0);
-  const foes = storeyed ? [...ORCS, GOBLIN] : ORCS;
   return places
     .filter((_, index) => index % EACH === 0)
     .flatMap((stands, turn): Asked[] => {
       const from = posts[turn % posts.length]?.position;
-      const foe = foes[turn % foes.length];
+      const foe = FOES[turn % FOES.length];
       if (!from || !foe) return [];
       // Nobody begins where the other stands.
       if (from.y === stands.y && Math.hypot(from.x - stands.x, from.z - stands.z) < 1.2) return [];

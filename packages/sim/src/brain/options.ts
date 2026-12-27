@@ -95,6 +95,16 @@ export function isScreened(view: View, move: Move): boolean {
 }
 
 /**
+ * Whether the next tick of its creep, along x, z, would lose the line that a blow without a leap has
+ * from where it stands. A leap is asked from its end, past its creep.
+ */
+export function losesLine(view: View, { leap, creep }: Move, x: number, z: number): boolean {
+  if (leap !== 0 || (x === 0 && z === 0) || isScreenedAt(view, view.own.position)) return false;
+  throwEnd(view, x, z, 0, 0, creep, 1, landing);
+  return isScreenedAt(view, landing);
+}
+
+/**
  * Whether it has to get round something to strike at all: it has no shot, and something stands
  * between it and its enemy where it stands. One who holds back leaves that to the others.
  */
@@ -104,6 +114,10 @@ export const mustGoRound = (view: View): boolean =>
 /** Whether it knows of no way to where its enemy stands. */
 const isStranded = (view: View, mind: Mind): boolean =>
   noWayTo(view, mind.route, view.known.place, view.lore.blowHeight, view.lore.blowHeight);
+
+/** Whether it goes round to him: it must, and knows of no reason to think that no way leads there. */
+export const goesRound = (view: View, mind: Mind): boolean =>
+  mustGoRound(view) && !isStranded(view, mind);
 
 /** How near its edge an enemy counts as in a blow all round, in metres: he comes in to strike. */
 const COMES_IN = 0.5;
@@ -358,11 +372,12 @@ function approach(view: View, mind: Mind): void {
 
 /** What coming nearer to an enemy that it sees is worth: to get round a thing it comes all the way. */
 function comeNearer(view: View, mind: Mind, keeps: number, beyond: number): void {
-  const round = mustGoRound(view);
-  if (beyond <= 0.3 && !round) say(0, 'it is near enough');
+  const screened = mustGoRound(view);
+  if (screened && isStranded(view, mind)) say(0, 'there is no way to him');
+  else if (beyond <= 0.3 && !screened) say(0, 'it is near enough');
   else if (wouldReach(view, mind, keeps)) say(0.05, 'it would step into a blow');
   else if (mind.resting) say(0.1, 'it is resting');
-  else if (round) say(0.9, IN_THE_WAY);
+  else if (screened) say(0.9, IN_THE_WAY);
   else say(0.35 + EAGER * beyond, 'the enemy is too far away');
 }
 

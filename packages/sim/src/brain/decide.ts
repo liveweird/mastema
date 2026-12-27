@@ -26,9 +26,10 @@ import {
   careFor,
   isScreened,
   LATE,
+  losesLine,
   maySnuff,
   moveFor,
-  mustGoRound,
+  goesRound,
   noteRest,
   rangeOf,
   scoreOptions,
@@ -441,6 +442,11 @@ function followThrough(view: View, mind: Mind, move: Move, out: Orders): void {
     return;
   }
   walkIn(view, mind, move.reach * CLOSE_IN, out);
+  // It does not creep to where something would stop the blow.
+  if (losesLine(view, move, out.move.x, out.move.z)) {
+    out.move.x = 0;
+    out.move.z = 0;
+  }
 }
 
 /** Goes to the arrow that it knows of and picks it up as soon as its hand gets at it. */
@@ -566,8 +572,8 @@ function facedBy(view: View, mind: Mind): View['known'] {
  * Whether one that approaches stops at the distance it keeps: it sees its enemy, and where it has
  * come near enough nothing is in the way of its blow.
  */
-const stopsShort = (view: View): boolean =>
-  view.known.seen && !(view.distance <= keepsOff(view) && mustGoRound(view));
+const stopsShort = (view: View, mind: Mind): boolean =>
+  view.known.seen && !(view.distance <= keepsOff(view) && goesRound(view, mind));
 
 /** Carries out what it has chosen, on this tick. */
 function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
@@ -583,7 +589,7 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
     case 'approach':
       // A long way is run. The simulation lets it run only the way it looks.
       if (distance > keeps + 1 || view.outOfReach) out.pace = 'run';
-      walkIn(view, mind, stopsShort(view) ? keeps : THERE, out);
+      walkIn(view, mind, stopsShort(view, mind) ? keeps : THERE, out);
       break;
     case 'circle':
       goRound(view, mind, out);

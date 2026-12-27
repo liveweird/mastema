@@ -3,17 +3,26 @@
 // docs/design/ai.md says the same in words.
 import { describe, expect, it } from 'vitest';
 
-import { type Box, type Command, secondsToTicks, type Sim, step } from '../../src';
+import {
+  actionOf,
+  type Box,
+  type Command,
+  type Option,
+  secondsToTicks,
+  type Sim,
+  step,
+} from '../../src';
 import { mustGoRound } from '../../src/brain/options';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { LUNGE, STAB } from '../combat/fixtures';
+import { box } from '../paths/scenes';
 import {
   decisionOf,
   meeting,
-  mindOf,
   only,
   ordersOf,
   personalityOf,
+  runFor,
   type Setting,
   viewOf,
 } from './scenes';
@@ -138,6 +147,29 @@ describe('a line that is lost after the choice', () => {
 
     expect(used).toEqual([]);
   });
+
+  it('is not lost by its own creep, for it stops short of that', () => {
+    // From where it stands the line goes just over the thing, and a few steps nearer into it.
+    const boxes = [bowl(1.3, 0.775)];
+    const personality = personalityOf({ weights: only('attack'), lapses: 0, randomness: 0 });
+    const { sim, goblin, warrior } = meeting({
+      personality,
+      world: new FakeWorld(boxes),
+      warrior: { x: 2 },
+    });
+    const clear = new Set<boolean>();
+    let hit = false;
+
+    runFor(sim, 90, undefined, () => {
+      if (actionOf(sim, goblin).phase === 'active') clear.add(inLine(sim, boxes, goblin));
+      hit ||= sim.events.some((event) => event.kind === 'hit' && event.character === warrior);
+    });
+
+    expect([...clear]).toEqual([true]);
+    expect(hit).toBe(true);
+    // It did creep, as far as the line let it.
+    expect(sim.characters[goblin]?.position.x).toBeGreaterThan(0);
+  });
 });
 
 /** Every order to begin a blow. */
@@ -160,46 +192,82 @@ function inLine({ characters }: Sim, boxes: readonly Box[], goblin: number): boo
 }
 
 /** A goblin and a Warrior who stands still with a thing between them, until he is hit. */
-function behindABowl(seed: number, setting: Setting, ticks = secondsToTicks(30)) {
+function behindABowl(seed: number, ...options: readonly Option[]) {
   const boxes = [bowl(1.1, 0.85, 1)];
   const { sim, goblin, warrior } = meeting({
     seed,
+    personality: personalityOf({ weights: only(...options) }),
     world: new FakeWorld(boxes),
     warrior: { x: 2.2 },
-    ...setting,
   });
+  const chosen = new Set<string | null>();
   let hit = false;
   let blind = 0;
-  const commands: Command[][] = [];
-  while (sim.tick < ticks && !hit) {
+  while (sim.tick < secondsToTicks(30) && !hit) {
     const could = inLine(sim, boxes, goblin);
     step(sim);
-    const orders = ordersOf(sim);
-    commands.push(orders);
-    if (blows(orders).includes(STAB.id) && !could) blind += 1;
+    chosen.add(decisionOf(sim, goblin).option);
+    if (blows(ordersOf(sim)).includes(STAB.id) && !could) blind += 1;
     hit = sim.events.some((event) => event.kind === 'hit' && event.character === warrior);
   }
-  return { sim, hit, blind, commands, mind: mindOf(sim, goblin) };
+  return { hit, blind, chosen };
 }
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 
 describe('one that a thing keeps from its blow', () => {
-  it.each(SEEDS)('goes round it and hits, and never swings at it: seed %i', (seed) => {
-    const { hit, blind } = behindABowl(seed, {});
+  // Only the blows are held back here: with nothing that it may do, it circles, and so finds a line.
+  it.each(SEEDS)('does not swing at it, though it thinks of nothing else: seed %i', (seed) => {
+    const { hit, blind } = behindABowl(seed, 'attack');
 
-    expect(hit).toBe(true);
     expect(blind).toBe(0);
+    expect(hit).toBe(true);
   });
 
-  it('comes round though it is as near as it likes to be and only approaches and attacks', () => {
-    const personality = personalityOf({ weights: only('approach', 'attack') });
+  it.each(SEEDS)('comes round by coming nearer, though it is near enough: seed %i', (seed) => {
+    const { hit, chosen } = behindABowl(seed, 'approach', 'attack');
 
-    for (const seed of SEEDS) {
-      const { hit, blind } = behindABowl(seed, { personality });
+    // It circles only where nothing is worth doing: it was never left so.
+    expect(chosen).not.toContain('circle');
+    expect(hit).toBe(true);
+  });
+});
 
-      expect(hit).toBe(true);
-      expect(blind).toBe(0);
-    }
+/** A floor with walls round it, and at x = 3, across the whole of it, a wall that nobody gets past. */
+const PARTED: readonly Box[] = [
+  box(-3, 9, -6, 6, -0.3, 0),
+  box(-3, 9, -6.3, -6, 0, 2.6),
+  box(-3, 9, 6, 6.3, 0, 2.6),
+  box(-3.3, -3, -6, 6, 0, 2.6),
+  box(9, 9.3, -6, 6, 0, 2.6),
+  box(2.85, 3.15, -6, 6, 0, 0.85),
+];
+
+describe('one that no way leads round', () => {
+  it('does not walk to and fro before the thing, and says why', () => {
+    const { sim, goblin } = meeting({
+      boxes: PARTED,
+      world: new FakeWorld(PARTED),
+      warrior: { x: 3.7 },
+    });
+    const whys = new Set<string>();
+    let at = 0;
+    let going = 0;
+    let turns = 0;
+
+    runFor(sim, secondsToTicks(60), undefined, () => {
+      const x = sim.characters[goblin]?.position.x ?? NaN;
+      const moved = x - at;
+      at = x;
+      if (Math.abs(moved) < 0.005) return;
+      if (moved * going < 0) turns += 1;
+      going = moved;
+      whys.add(decisionOf(sim, goblin).scores.approach.why);
+    });
+
+    // Towards the thing and back. One that only circles there turns about 100 times; one that kept
+    // coming up to the thing turned over 700 times.
+    expect(turns).toBeLessThan(200);
+    expect(whys).toContain('there is no way to him');
   });
 });
