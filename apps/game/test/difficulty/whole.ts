@@ -1,10 +1,12 @@
 // The watched run through whole dungeons, everyone in them awake: what one way through
-// (`../whole-way.ts`) is measured by, and what many say in sum. What it does not tell is in
-// docs/design/ai.md.
+// (`../whole-way.ts`) is measured by, and what many say in sum, for the Warrior and for each other
+// class (`habits.ts`). What it does not tell is in docs/design/ai.md.
 import type { Dungeon } from '@mastema/dungeon-gen';
-import { describeCombat, TICKS_PER_SECOND } from '@mastema/sim';
+import { describeCombat, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
-import { everyRoom, playDungeon, wayOut } from '../whole-way';
+import { CLASSES, type PlayerClass } from '../../src/classes';
+import { everyRoom, playDungeon, type Setting, wayOut } from '../whole-way';
+import { type ClassHabits, HABITS, type Tally } from './habits';
 import { rateOf, type Spread, spreadOf } from './report';
 
 /** Where a guard began. */
@@ -81,21 +83,50 @@ export interface WholeRun extends Fights {
   readonly alive: number;
   /** Whose guard took the last of his health, for one who died. */
   readonly felledBy: string | null;
+  /** For one who is not the Warrior. */
+  readonly ofClass?: Tally;
 }
+
+/** How a way is gone: what he sets out to do, who he is and what he does besides. */
+type Gone = Pick<Setting, 'errands' | 'undying' | 'playerClass'> & {
+  readonly habits?: (room: Dungeon['room'], sim: Sim) => ClassHabits;
+};
+
+const { rogue, hunter } = CLASSES;
+const byWayOut = (playerClass: PlayerClass, way: keyof typeof HABITS): Gone => ({
+  errands: wayOut,
+  playerClass,
+  habits: HABITS[way],
+});
+
+export const WAYS = {
+  'way out': { errands: wayOut },
+  'every room': { errands: everyRoom, undying: true },
+  'rogue way out': byWayOut(rogue, 'rogue way out'),
+  'rogue way out with torch': byWayOut(rogue, 'rogue way out with torch'),
+  'hunter way out': byWayOut(hunter, 'hunter way out'),
+  'hunter way out with torch': byWayOut(hunter, 'hunter way out with torch'),
+} satisfies Readonly<Record<string, Gone>>;
+
+export type Way = keyof typeof WAYS;
 
 /**
  * One run through the dungeon of a seed. By the way out he can die and leaves the side rooms be;
  * through every room he cannot, as in the proof.
  */
-export async function goWhole(seed: number, way: 'way out' | 'every room'): Promise<WholeRun> {
+export async function goWhole(seed: number, way: Way): Promise<WholeRun> {
   let count: ReturnType<typeof createFights> | undefined;
   let homes: ReadonlyMap<number, Home> = new Map();
+  let habits: ClassHabits | undefined;
+  const { habits: habitsOf, ...gone }: Gone = WAYS[way];
   const {
     sim,
     way: { end, ticks },
   } = await playDungeon(seed, {
-    errands: way === 'way out' ? wayOut : everyRoom,
-    undying: way === 'every room',
+    ...gone,
+    ...(habitsOf && {
+      habits: ({ room }, sim) => (habits = habitsOf(room, sim)),
+    }),
     seen: (dungeon) => {
       homes = homesOf(dungeon);
       const fights = createFights(homes);
@@ -121,7 +152,23 @@ export async function goWhole(seed: number, way: 'way out' | 'every room'): Prom
     guards: guards.length,
     alive: guards.filter(({ dead }) => !dead).length,
     felledBy: end === 'dead' ? felledBy() : null,
+    ...(habits && { ofClass: habits.tally() }),
   };
+}
+
+/** What many runs of a class say beside what those of the Warrior do. */
+export interface ClassReport {
+  /** The openings of all runs, and those that came off. */
+  readonly tried: number;
+  readonly cameOff: number;
+  /** The foes that he could not open on, and the seeds where there was one. */
+  readonly passedBy: { readonly foes: number; readonly seeds: readonly number[] };
+  /** What is left of each kind of ammunition at the end of a run, in the mean. */
+  readonly left: Readonly<Record<string, number>>;
+  /** The runs in which a quiver was empty at some time. */
+  readonly ranDry: number;
+  /** The length of a run, however it ended, in minutes. */
+  readonly minutes: Spread;
 }
 
 export interface WholeReport {
@@ -145,6 +192,7 @@ export interface WholeReport {
   /** The guards of a run, and those still alive at its end, in the mean. */
   readonly guards: number;
   readonly alive: number;
+  readonly ofClass?: ClassReport;
 }
 
 export function reportWhole(runs: readonly WholeRun[]): WholeReport {
@@ -153,6 +201,29 @@ export function reportWhole(runs: readonly WholeRun[]): WholeReport {
   const mean = (of: (run: WholeRun) => number): number =>
     Number((sum(of) / runs.length).toFixed(2));
   const out = runs.filter(({ end }) => end === 'left');
+  const minutesOf = (some: readonly WholeRun[]): Spread =>
+    spreadOf(some.map(({ ticks }) => ticks / (60 * TICKS_PER_SECOND)));
+  const ofClass = (): ClassReport => {
+    const tally = (of: (tally: Tally) => number): number =>
+      sum((run) => (run.ofClass ? of(run.ofClass) : 0));
+    const kinds = Object.keys(runs[0]?.ofClass?.left ?? {});
+    return {
+      tried: tally(({ tried }) => tried),
+      cameOff: tally(({ cameOff }) => cameOff),
+      passedBy: {
+        foes: tally(({ passedBy }) => passedBy),
+        seeds: runs.flatMap(({ seed, ofClass }) => (ofClass?.passedBy ? [seed] : [])),
+      },
+      left: Object.fromEntries(
+        kinds.map((kind) => [
+          kind,
+          Number((tally(({ left }) => left[kind] ?? 0) / runs.length).toFixed(1)),
+        ]),
+      ),
+      ranDry: tally(({ ranDry }) => Number(ranDry)),
+      minutes: minutesOf(runs),
+    };
+  };
   const felled = runs.flatMap(({ felledBy }) => felledBy ?? []).sort();
   return {
     runs: runs.length,
@@ -164,14 +235,42 @@ export function reportWhole(runs: readonly WholeRun[]): WholeReport {
     stuck: runs
       .filter(({ end }) => end !== 'left' && end !== 'dead')
       .map(({ seed, end }) => ({ seed, end })),
-    minutes: spreadOf(out.map(({ ticks }) => ticks / (60 * TICKS_PER_SECOND))),
+    minutes: minutesOf(out),
     fighting: Number((sum(({ fighting }) => fighting) / sum(({ ticks }) => ticks)).toFixed(3)),
     fights: mean(({ fights }) => fights),
     joined: mean(({ joined }) => joined),
     joinedHalls: mean(({ joinedHalls }) => joinedHalls),
     guards: mean(({ guards }) => guards),
     alive: mean(({ alive }) => alive),
+    ...(runs.some((run) => run.ofClass) && { ofClass: ofClass() }),
   };
+}
+
+/** The lines that only a class has. */
+function linesOfClass({ runs, ofClass }: WholeReport): string[] {
+  if (!ofClass) return [];
+  const { tried, cameOff, passedBy, left, ranDry, minutes } = ofClass;
+  const lines = [
+    `  all runs: ${String(minutes.median)} min in the median (${String(minutes.tenth)} to ` +
+      `${String(minutes.ninetieth)} for eight in ten)`,
+  ];
+  if (tried > 0 || passedBy.foes > 0) {
+    const share = tried > 0 ? Math.round((100 * cameOff) / tried) : 0;
+    lines.push(
+      `  openings: ${String(tried)} tried, ${String(cameOff)} came off (${String(share)} %); ` +
+        `${String(passedBy.foes)} foes that he could not open on`,
+    );
+  }
+  if (passedBy.seeds.length > 0)
+    lines.push(`  could not open in seeds ${passedBy.seeds.join(', ')}`);
+  const quivers = Object.entries(left).map(([kind, count]) => `${kind} ${String(count)}`);
+  if (quivers.length > 0) {
+    lines.push(
+      `  left at the end in the mean: ${quivers.join(', ')}; a quiver was empty at some time in ` +
+        `${String(ranDry)} of ${String(runs)} runs`,
+    );
+  }
+  return lines;
 }
 
 /** The lines for a pull request. `took`: how long the measuring did, in seconds. */
@@ -187,6 +286,7 @@ export function lineOfWhole(name: string, report: WholeReport, took: number): st
     `  ${String(Math.round(100 * fighting))} % of the time hunted, ${String(fights)} fights a run, ` +
       `joined by another room ${String(joined)}, by another hall ${String(joinedHalls)}; ` +
       `${String(alive)} of ${String(guards)} guards alive at the end`,
+    ...linesOfClass(report),
     ...stuck.map(
       ({ seed, end }) => `  stuck: seed ${String(seed)} (?dungeon=${String(seed)}): ${end}`,
     ),

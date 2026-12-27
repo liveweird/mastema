@@ -1,10 +1,12 @@
 // Walks the player of a run somewhere with commands alone, by the ways that the simulation's paths
-// give: as keys would, never by moving him. A shut door that he comes to he opens with his hand.
+// give: as keys would, never by moving him. A shut door that he comes to he opens with his hand, and
+// quietly if he sneaks.
 import {
   type Box,
   type Command,
   doorOf,
   handleOf,
+  type Pace,
   type PathQuery,
   type Point,
   type Sim,
@@ -25,6 +27,10 @@ const MOST_FOR_A_LEG = 3600;
 const BEFORE_A_DOOR = 1;
 /** The most ticks that he waits for a door to open: twice what the hand takes. */
 const MOST_FOR_A_DOOR = 60;
+/** As `MOST_FOR_A_DOOR`, for one who sneaks, whose hand takes longer over it. */
+const MOST_FOR_A_QUIET_DOOR = 150;
+/** How far the foot of a door on his own floor is above or below his feet at most, in metres. */
+const ON_HIS_FLOOR = 1;
 
 export interface Walk {
   /** Whether he got there, within reach of the point and at its height. */
@@ -42,9 +48,12 @@ export type Walking = Generator<readonly Command[], boolean, void>;
 /**
  * What takes character 0 to `to` and lets him stand there: the commands for each tick, only those
  * that change what he does. The caller steps with each before it asks for the next, and may leave the
- * walk off at any tick.
+ * walk off at any tick. Left out, he walks, and as the Warrior has always gone: a shut door a storey
+ * above or below counts as one before him too, at which he presses in vain. One who is given a `pace`,
+ * asked on every tick, takes only a door of his own floor for one: where he has no torch in his hand,
+ * a press in vain takes the one at his feet.
  */
-export function* walking(sim: Sim, to: Point): Walking {
+export function* walking(sim: Sim, to: Point, pace?: () => Pace): Walking {
   const { paths, doors } = sim as Sim & {
     readonly paths: PathQuery;
     readonly doors: { readonly doorways: readonly Box[] } | null;
@@ -63,12 +72,16 @@ export function* walking(sim: Sim, to: Point): Walking {
     doorways.findIndex((doorway, door) => {
       if (!doorOf(sim, door)?.shut) return false;
       handleOf(doorway, position, 0, handle);
-      return away(handle) < BEFORE_A_DOOR && Math.abs(doorway.centre.y - position.y) < 3;
+      const { centre, size } = doorway;
+      const near = pace
+        ? Math.abs(centre.y - size.y / 2 - position.y) < ON_HIS_FLOOR
+        : Math.abs(centre.y - position.y) < 3;
+      return away(handle) < BEFORE_A_DOOR && near;
     });
   const tick = (x: number, z: number): readonly Command[] => {
-    const command: Command = { kind: 'move', character: 0, x, z, pace: 'walk' };
+    const command: Command = { kind: 'move', character: 0, x, z, pace: pace?.() ?? 'walk' };
     // To a hundredth, so that a straight leg is told once.
-    const told = `${x.toFixed(2)} ${z.toFixed(2)}`;
+    const told = `${command.pace} ${x.toFixed(2)} ${z.toFixed(2)}`;
     const given = told === last ? [] : [command];
     last = told;
     return given;
@@ -76,12 +89,13 @@ export function* walking(sim: Sim, to: Point): Walking {
 
   /** Opens the door before him, standing. */
   function* open(door: number): Generator<readonly Command[], void, void> {
+    const most = pace?.() === 'sneak' ? MOST_FOR_A_QUIET_DOOR : MOST_FOR_A_DOOR;
     yield tick(0, 0);
     yield [
       { kind: 'aim', character: 0, x: handle.x, z: handle.z },
       { kind: 'interact', character: 0 },
     ];
-    for (let i = 0; i < MOST_FOR_A_DOOR && doorOf(sim, door)?.shut; i++) yield tick(0, 0);
+    for (let i = 0; i < most && doorOf(sim, door)?.shut; i++) yield tick(0, 0);
   }
 
   const way: Waypoint[] = [];

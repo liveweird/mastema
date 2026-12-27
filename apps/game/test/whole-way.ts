@@ -3,7 +3,9 @@
 // came for and leaves by the grate. While somebody whom he knows of hunts him, the brain of his
 // personality has him (`handOver`), so a blow or a body that keeps him from walking on brings the
 // brain in. Whatever else holds him is not worked round: the errand is given up, which is told. The
-// proof (`tests/proof/`) and the measure (`difficulty/whole.ts`) both go through this.
+// player is the Warrior, unless a class is asked for, and his `Habits` say what one of another class
+// does besides. The proof (`tests/proof/`) and the measure (`difficulty/whole.ts`) both go through
+// this.
 import type { Dungeon } from '@mastema/dungeon-gen';
 import {
   actionOf,
@@ -11,6 +13,7 @@ import {
   type Command,
   describeCombat,
   effectsOf,
+  type Pace,
   type Point,
   type Sim,
   step,
@@ -19,6 +22,7 @@ import {
 } from '@mastema/sim';
 import { handOver } from '@mastema/sim/testing';
 
+import type { PlayerClass } from '../src/classes';
 import { CHARACTERS, CONTENT, EFFECTS, entry, PIECES } from '../src/content';
 import { createFight, type FightContent } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
@@ -126,7 +130,25 @@ const FOR_A_FIGHT = 5 * 60 * TICKS_PER_SECOND;
 const FOR_THE_WAY = 40 * 60 * TICKS_PER_SECOND;
 
 /** What he gives, tick for tick, until the thing is done or given up. */
-type Doing = Generator<readonly Command[], void, void>;
+export type Doing = Generator<readonly Command[], void, void>;
+
+/** After each tick of a way. `hunters` went into it, and `brain` says who had him. */
+export type Seen = (sim: Sim, hunters: readonly number[], brain: boolean) => void;
+
+/** What one of another class does on his way beside what the Warrior does. Each may be left out. */
+export interface Habits {
+  /** The pace at which he walks now. */
+  readonly pace?: () => Pace;
+  /** Whether he picks his torch up again where it lies. He does unless this says no. */
+  readonly keepsTorch?: boolean;
+  /** What he breaks off his way for, asked on each tick that is his, free and on the way. */
+  readonly detour?: () => Doing | null;
+  /** What breaks in on all that he does, asked on each tick that is his and on which he is free. */
+  readonly breaksIn?: () => Doing | null;
+  /** Whether the bot has him now, though nobody hunts him. */
+  readonly keeps?: () => boolean;
+  readonly seen?: Seen;
+}
 
 const stand: Command = { kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' };
 const hand: Command = { kind: 'interact', character: 0 };
@@ -152,9 +174,9 @@ function* untilFree(sim: Sim): Doing {
 }
 
 /** Walks until he is so near to the place, or as far as the walker takes him. */
-function* comeBy(sim: Sim, to: Point, within: number): Doing {
+export function* comeBy(sim: Sim, to: Point, within: number, pace?: () => Pace): Doing {
   const { position } = he(sim);
-  const way = walking(sim, to);
+  const way = walking(sim, to, pace);
   for (let next = way.next(); !next.done; next = way.next()) {
     if (isNear(position, to, within)) break;
     yield next.value;
@@ -163,7 +185,7 @@ function* comeBy(sim: Sim, to: Point, within: number): Doing {
 }
 
 /** Stands, turns to the thing and puts his hand to it, until it is done or he gives it up. */
-function* putHandTo(sim: Sim, thing: Point, done: () => boolean): Doing {
+export function* putHandTo(sim: Sim, thing: Point, done: () => boolean): Doing {
   for (let tries = 0; tries < TRIES && !done(); tries++) {
     yield [stand, aimAt(thing)];
     yield* wait(TURNS);
@@ -215,14 +237,17 @@ export interface Way {
   readonly missed: readonly string[];
 }
 
-/** One tick of a way, after it has run. `hunters` went into it, and `brain` says who had him. */
-export type Seen = (sim: Sim, hunters: readonly number[], brain: boolean) => void;
-
 /**
  * Takes him through the errands in their order, in a run at tick 0. It ends when he has left, when
- * the run is over, or when an errand, a fight or the whole way has taken longer than it may.
+ * the run is over, or when an errand, a fight or the whole way has taken longer than it may. What
+ * his habits have him do is no part of an errand, and so not of its time.
  */
-export function goThrough(sim: Sim, errands: readonly Errand[], seen: Seen = () => undefined): Way {
+export function goThrough(
+  sim: Sim,
+  errands: readonly Errand[],
+  seen: Seen = () => undefined,
+  habits: Habits = {},
+): Way {
   const self = he(sim);
   const { position } = self;
   const passed = new Set<Errand>();
@@ -235,18 +260,22 @@ export function goThrough(sim: Sim, errands: readonly Errand[], seen: Seen = () 
   let spent = 0;
   let current: Errand | undefined;
   let torchGivenUp = false;
+  // Whether what he is at is a habit of his, and not on the way to his errand; and whether that is
+  // one that broke in.
+  let aside = false;
+  let broken = false;
 
   let left = false;
   function* doErrand(errand: Errand): Doing {
     if (errand.work === 'pass') {
-      yield* comeBy(sim, errand.at, BY);
+      yield* comeBy(sim, errand.at, BY, habits.pace);
       if (isNear(position, errand.at, BY)) passed.add(errand);
     } else if (errand.work === 'leave') {
-      yield* comeBy(sim, errand.at, 0);
+      yield* comeBy(sim, errand.at, 0, habits.pace);
       yield* putHandTo(sim, errand.grate ?? errand.at, () => left);
     } else {
       const work = errand.work;
-      yield* comeBy(sim, errand.at, 0);
+      yield* comeBy(sim, errand.at, 0, habits.pace);
       yield* putHandTo(sim, errand.at, () => treasureOf(sim, work) !== -1);
     }
     // Only a try that was not broken off counts.
@@ -256,10 +285,10 @@ export function goThrough(sim: Sim, errands: readonly Errand[], seen: Seen = () 
   /** What he does next of his own, or `null` when nothing is left. */
   function choose(): Doing | null {
     if (wantsBandage(sim)) return use(sim, 'bandage');
-    const torch = lostTorch(sim);
+    const torch = habits.keepsTorch === false ? undefined : lostTorch(sim);
     if (torch && !torchGivenUp) {
       return (function* fetch() {
-        yield* comeBy(sim, torch.position, AT_THE_TORCH);
+        yield* comeBy(sim, torch.position, AT_THE_TORCH, habits.pace);
         yield* putHandTo(sim, torch.position, () => torch.carriedBy === 0);
         torchGivenUp = torch.carriedBy !== 0;
       })();
@@ -283,9 +312,20 @@ export function goThrough(sim: Sim, errands: readonly Errand[], seen: Seen = () 
 
   /** The commands of one tick of his own, or `null` when there is nothing left to do. */
   const own = (): readonly Command[] | null => {
-    if (current && ++spent > FOR_AN_ERRAND) end = `did not get to ${current.what}`;
+    if (actionOf(sim, 0).kind === 'free' && !wantsBandage(sim)) {
+      const breaking = broken ? null : habits.breaksIn?.();
+      const habit = breaking ?? (aside ? null : habits.detour?.());
+      if (habit) {
+        doing = habit;
+        aside = true;
+        broken = Boolean(breaking);
+      }
+    }
+    if (current && !aside && ++spent > FOR_AN_ERRAND) end = `did not get to ${current.what}`;
     let next = doing?.next();
     while (!next || next.done) {
+      aside = false;
+      broken = false;
       doing = choose();
       if (!doing) return null;
       next = doing.next();
@@ -296,10 +336,13 @@ export function goThrough(sim: Sim, errands: readonly Errand[], seen: Seen = () 
   while (end === '') {
     const hunters = huntersOf(sim);
     const commands: Command[] = [];
-    if (hunters.length > 0 || (brain && actionOf(sim, 0).kind !== 'free')) {
+    const busy = brain && actionOf(sim, 0).kind !== 'free';
+    if (hunters.length > 0 || busy || habits.keeps?.()) {
       if (!brain) handOver(sim, 0, 'brain');
       brain = true;
       doing = null;
+      aside = false;
+      broken = false;
       Object.assign(heading, { x: 0, z: 0 });
       if (++fought > FOR_A_FIGHT) end = 'a fight that does not end';
     } else {
@@ -326,6 +369,7 @@ export function goThrough(sim: Sim, errands: readonly Errand[], seen: Seen = () 
     }
     step(sim, commands);
     for (const event of sim.events) if (event.kind === 'left') left = true;
+    habits.seen?.(sim, hunters, brain);
     seen(sim, hunters, brain);
     if (left) end = 'left';
     else if (self.dead) end = 'dead';
@@ -360,19 +404,22 @@ export interface Setting {
   readonly errands: (dungeon: Dungeon) => readonly Errand[];
   readonly undying?: boolean;
   readonly seen?: (dungeon: Dungeon) => Seen;
+  /** Left out, he is the Warrior. */
+  readonly playerClass?: PlayerClass;
+  readonly habits?: (dungeon: Dungeon, sim: Sim) => Habits;
 }
 
 /** The dungeon of a seed with everyone in it awake, in the game's own world, from start to end. */
 export async function playDungeon(
   seed: number,
-  { errands, undying = false, seen }: Setting,
+  { errands, undying = false, seen, playerClass, habits }: Setting,
 ): Promise<Journey> {
-  const dungeon = dungeonOf(seed);
+  const dungeon = dungeonOf(seed, playerClass);
   const world = await createWorld(boxesOf(dungeon.room, PIECES));
   try {
     const content = undying ? undyingContent() : CONTENT;
     const sim = createFight(dungeon.room, seed, world, content);
-    const way = goThrough(sim, errands(dungeon), seen?.(dungeon));
+    const way = goThrough(sim, errands(dungeon), seen?.(dungeon), habits?.(dungeon, sim));
     return { dungeon, sim, way };
   } finally {
     world.destroy();

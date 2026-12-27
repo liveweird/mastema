@@ -28,7 +28,8 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **A picture of a fall.** It shows the pose of a stagger. The galleries and the pits make falls common.
 - [new] **The sight cone lies over rims.**
 
-- [new] **A blow from behind that counts.** None does now: an attack is heard from its windup, and the foe has turned before the blow lands.
+- [new] **A blow from behind that counts, for every class.** Only the Rogue's Backstab does now: any other attack is heard from its windup, and the foe has turned before the blow lands.
+- [new] **A fight that neither side ends.** With 1 health left, the bot's Hunter and an archer on a stair kept each other going for five minutes, the archer after an arrow and the Hunter in and out of its sight (`?class=hunter&dungeon=142`).
 
 ## Classes (0.1)
 
