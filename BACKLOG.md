@@ -22,8 +22,8 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 - [new] **Wounds with consequences.** They slow you down, impair vision, poison you and so on.
 - [new] **Two resources: health and energy.**
 - [new] **Realistic ammunition.** Arrows and bolts are counted and run out. Some can be recovered, some break, and enemy archers run out too.
-- [new] **An arrow takes its mark by the place seen from above** (`markOf`, `packages/sim/src/projectiles/index.ts`): with a room under his, one shot at an enemy on his floor could be aimed at one below. To settle before a second adventurer or the Hunter: only one who shoots with two enemies to choose from can meet it, and the Warrior has no bow.
-- [new] **Aiming at a place on another floor.** The aim lies on the plane at the player's feet, so a place on another floor is missed by 0.67 m along x and 0.88 m along z for each metre of height.
+- [new] **Aiming at a place on another floor.** The aim lies on the plane at the player's feet, so a place on another floor is missed by 0.67 m along x and 0.88 m along z for each metre of height. A cursor on a [flame](docs/design/combat.md#quenching) or on an enemy's [figure](docs/design/combat.md#the-mark) takes its place; a place with nothing on it, such as where an Overhead Smash should land, does not.
+- [new] **Two enemies one above the other.** When both stand at the same place seen from above, as at a ledge, and the archer has a clear line to both, a shot is meant for the lower one, even with the cursor on the upper. The aim is a point of the floor and says nothing of height.
 - [new] **Markings that follow treads and rims.** They lie level: on a stair they cut into it, and at a rim they hang over it.
 - [new] **A picture of a fall.** It shows the pose of a stagger. The galleries and the pits make falls common.
 - [new] **The sight cone lies over rims.**

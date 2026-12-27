@@ -148,6 +148,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Shot** | The use of a skill that looses an arrow. Its [numbers](design/combat.md#arrows) are the skill's and the arrow's, added. |
 | **Scatter** | How far off its aim a shot can fly to either side, in degrees. A skill states it on its line. |
+| **Mark** (of a shot) | The enemy that a shot is meant for, to whose middle it is sloped. See [combat](design/combat.md#the-mark). |
+| **Figure** | An enemy's body as it is seen, from its feet to its head: what a cursor can be on. See [combat](design/combat.md#the-mark). |
 | **Thing** | What is drawn as one and fades as one: a stone box, a piece, a door, or what is at a light that stays where it is. |
 | **Floor of a thing** | The height of the floor that it stands on: the highest top of a box under its middle, at most 0.4 m above its lowest point. |
 | **Above him** | A thing whose floor is 2.3 m or more over the player's feet. |
@@ -159,7 +161,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Stirred light** | A light that is not as it was when the run began: lit, put out, carried or thrown since. Only such a light can be unexpected. |
 | **To read late** | Of a brain: to learn later than its reaction what it sees in poor light. |
 | **At rest** | Of an arrow: stuck in stone or lying on the floor, so that it can be picked up. |
-| **Line of a draw** | The marking of an archer: a faint line on the floor along its aim while it draws. |
+| **Line of a draw** | The marking of an archer: a faint line on the floor along its aim while it draws, or while the player places a shot. |
 | **Windup, active phase, recovery** | The three parts of an attack: before it can hit, while it can, and after. |
 | **Commitment** | The tick in the windup from which an attack can no longer be dropped. |
 | **Guard** | What a character raises to take a hit on energy instead of health. |

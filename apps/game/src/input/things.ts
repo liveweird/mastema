@@ -1,7 +1,9 @@
 // What the cursor is on, of the things that a skill aims at, and the place that it then aims at. The
 // camera looks down on the floor, so a cursor on a thing that stands over it points behind that
-// thing. Flames for a skill that quenches, so far. No engine here, so that tests run it in Node.
-import { canQuench, type Point, type Sim, type SimLight } from '@mastema/sim';
+// thing. A flame for a skill that quenches, and the figure of an enemy for a skill that looses a shot
+// or has a target. No engine here, so that tests run it in Node.
+import type { Skill } from '@mastema/contracts';
+import { canQuench, type Point, type Sim, type SimCharacter, type SimLight } from '@mastema/sim';
 
 import { entry, FEEL, SKILLS } from '../content';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
@@ -28,7 +30,13 @@ export interface ThingAimOptions {
   readonly aspect: number;
   /** Whether anything of what is at the light in this place is drawn. */
   readonly drawn: (light: number) => boolean;
+  /** Whether a character is drawn as it is now: not from memory, and not left out. */
+  readonly shown: (character: number) => boolean;
 }
+
+/** Whether a skill aims at a figure: it looses a shot, or picks its target. */
+const aimsAtFigures = ({ ammunition, aim }: Skill): boolean =>
+  ammunition !== null || aim.kind === 'target';
 
 export function createThingAim({
   running,
@@ -36,46 +44,107 @@ export function createThingAim({
   view,
   aspect,
   drawn,
+  shown,
 }: ThingAimOptions): AimAtThing {
   const seen: Spot = { u: 0, v: 0 };
+  const top: Spot = { u: 0, v: 0 };
+  const nearest: Spot = { u: 0, v: 0 };
   const eyes = { x: 0, y: 0, z: 0 };
+  const head = { x: 0, y: 0, z: 0 };
+  const middle = { x: 0, y: 0, z: 0 };
 
   /**
-   * How far the cursor is from where a point is seen, as a share of the height of the picture, and
-   * Infinity for a point that the picture does not hold.
+   * How far the cursor is from a spot, as a share of the height of the picture, and Infinity for a
+   * spot that the picture does not hold.
    */
-  const farOnScreen = (spot: Spot, point: Point): number => {
-    if (!spotOf(view, CAMERA_FOV, aspect, point, seen)) return Infinity;
-    if (seen.u < 0 || seen.u > 1 || seen.v < 0 || seen.v > 1) return Infinity;
-    const x = (seen.u - spot.u) * aspect;
-    const y = seen.v - spot.v;
+  const farFrom = (spot: Spot, at: Spot): number => {
+    if (at.u < 0 || at.u > 1 || at.v < 0 || at.v > 1) return Infinity;
+    const x = (at.u - spot.u) * aspect;
+    const y = at.v - spot.v;
     return Math.sqrt(x * x + y * y);
   };
 
-  return (skill, spot, from, out) => {
-    if (!SKILLS[skill]?.quenches) return false;
-    const sim = running();
-    const stats = sim.characters[player]?.stats;
-    if (!stats) return false;
-    eyes.x = from.x;
-    eyes.y = from.y + stats.eyeHeight;
-    eyes.z = from.z;
+  /** The same for where a point is seen. */
+  const farOnScreen = (spot: Spot, point: Point): number =>
+    spotOf(view, CAMERA_FOV, aspect, point, seen) ? farFrom(spot, seen) : Infinity;
+
+  /** The same for a figure: the upright line from its feet to its head. */
+  const farFromFigure = (spot: Spot, { position, stats }: SimCharacter): number => {
+    head.x = position.x;
+    head.y = position.y + stats.height;
+    head.z = position.z;
+    if (!spotOf(view, CAMERA_FOV, aspect, position, seen)) return Infinity;
+    if (!spotOf(view, CAMERA_FOV, aspect, head, top)) return Infinity;
+    // The nearest spot of the line between the two, which is a line in the picture too.
+    const x = (top.u - seen.u) * aspect;
+    const y = top.v - seen.v;
+    const square = x * x + y * y;
+    const towards = (spot.u - seen.u) * aspect * x + (spot.v - seen.v) * y;
+    const along = square > 0 ? Math.min(1, Math.max(0, towards / square)) : 0;
+    nearest.u = seen.u + (top.u - seen.u) * along;
+    nearest.v = seen.v + (top.v - seen.v) * along;
+    return farFrom(spot, nearest);
+  };
+
+  // Read where it is used: the debug panel changes it while the game runs.
+  const near = (): number => entry(FEEL, 'standard').aim.near;
+
+  const atFlame = (sim: Sim, spot: Spot, from: Point, out: { x: number; z: number }): boolean => {
     let found: SimLight | undefined;
-    // Read where it is used: the debug panel changes it while the game runs.
-    let nearest = entry(FEEL, 'standard').aim.near;
+    let least = near();
     for (let i = 0; i < sim.lights.length; i++) {
       const light = sim.lights[i];
       // How far off it is has no say: the skill's range pulls the circle in.
       if (!light || !canQuench(sim, i, from.y)) continue;
       const far = farOnScreen(spot, light.position);
       // He learns nothing of a flame that he is not shown: one that is cut, or behind a wall.
-      if (far > nearest || !drawn(i) || !sim.world.lineOfSight(eyes, light.position)) continue;
+      if (far > least || !drawn(i) || !sim.world.lineOfSight(eyes, light.position)) continue;
       found = light;
-      nearest = far;
+      least = far;
     }
     if (!found) return false;
     out.x = found.position.x;
     out.z = found.position.z;
     return true;
+  };
+
+  const atFigure = (
+    sim: Sim,
+    { stats }: SimCharacter,
+    spot: Spot,
+    out: { x: number; z: number },
+  ): boolean => {
+    let found: SimCharacter | undefined;
+    let least = near();
+    for (let i = 0; i < sim.characters.length; i++) {
+      const other = sim.characters[i];
+      if (!other || other.dead || other.stats.side === stats.side) continue;
+      const far = farFromFigure(spot, other);
+      // He learns nothing of an enemy that he is not shown.
+      if (far > least || !shown(i)) continue;
+      middle.x = other.position.x;
+      middle.y = other.position.y + other.stats.height / 2;
+      middle.z = other.position.z;
+      if (!sim.world.lineOfSight(eyes, middle)) continue;
+      found = other;
+      least = far;
+    }
+    if (!found) return false;
+    out.x = found.position.x;
+    out.z = found.position.z;
+    return true;
+  };
+
+  return (skill, spot, from, out) => {
+    const data = SKILLS[skill];
+    const flames = data?.quenches === true;
+    if (!data || !(flames || aimsAtFigures(data))) return false;
+    const sim = running();
+    const he = sim.characters[player];
+    if (!he) return false;
+    eyes.x = from.x;
+    eyes.y = from.y + he.stats.eyeHeight;
+    eyes.z = from.z;
+    return flames ? atFlame(sim, spot, from, out) : atFigure(sim, he, spot, out);
   };
 }

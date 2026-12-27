@@ -86,7 +86,7 @@ function createPlayer(
   room: Room,
   { width, height, shot, bench }: Options,
   restart: (kind: Restart) => void,
-  things: Pick<ThingAimOptions, 'running' | 'drawn'>,
+  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'shown'>,
 ): Player | undefined {
   const id = playerOf(room);
   const spawn = id === undefined ? undefined : room.spawns[id];
@@ -105,6 +105,7 @@ function createPlayer(
     aimAt,
     aimAtThing,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
+    isShot: (skill) => entry(SKILLS, skill).ammunition !== null,
     restart,
   });
   listen(input, { keys: window, canvas, picture: { width, height } });
@@ -289,7 +290,12 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     (kind) => {
       restart(kind);
     },
-    { running: () => duel.sim, drawn: (light) => lightDrawn(light) },
+    {
+      running: () => duel.sim,
+      drawn: (light) => lightDrawn(light),
+      // The view is made below, before the first tick.
+      shown: (character) => limited.live(character),
+    },
   );
   const duel = createDuel({
     room,

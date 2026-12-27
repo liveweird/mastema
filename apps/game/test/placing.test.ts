@@ -1,8 +1,9 @@
 import { areaOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
+import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
+import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { buildMarkings } from '../src/render/markings';
 import { createLook, placingLook } from '../src/render/markings/look';
@@ -18,6 +19,74 @@ const CLEAVE = entry(SKILLS, 'cleave');
 const SMASH = entry(SKILLS, 'overhead-smash');
 const empty = () =>
   ({ kind: 'cone', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 0 }) as const;
+
+const SHOT = entry(SKILLS, 'goblin-shot');
+
+/** The practice room where the player has the goblin's shot and its arrows. */
+const bowman = () =>
+  createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES)),
+    adapt: (setup) => ({
+      ...setup,
+      characters: setup.characters.map((spawn, id) => {
+        if (id !== 0) return spawn;
+        const { supplies } = entry(CHARACTERS, 'goblin-archer');
+        return { ...spawn, character: { ...spawn.character, supplies }, skills: [SHOT] };
+      }),
+    }),
+  });
+
+it('a shot is placed, as every line is', () => {
+  expect(isPlaced(SHOT)).toBe(true);
+});
+
+it('a shot that is placed shows its line, which turns with the cursor and goes as he lets go', () => {
+  const duel = bowman();
+  const he = duel.sim.characters[0];
+  if (!he) throw new Error('Nobody is there');
+  const app = headlessApp();
+  const view = createPlayerView(duel, 0, entry(FEEL, 'standard').view);
+  const aim = { x: he.position.x + 3, z: he.position.z };
+  let held: string | null = null;
+  const off = new Set<string>();
+  const draw = buildMarkings(app, duel, view, (name) => !off.has(name), {
+    skill: () => held,
+    at: (_from, out) => {
+      Object.assign(out, aim);
+      return true;
+    },
+  });
+  /** The yaw of each piece of the line that shows. */
+  const line = (): number[] =>
+    app.root.children.flatMap((child) =>
+      child instanceof pc.Entity && child.name === 'aim line' && child.enabled
+        ? [child.getLocalEulerAngles().y]
+        : [],
+    );
+  duel.tick();
+  draw(1);
+  expect(line()).toEqual([]);
+
+  held = SHOT.id;
+  draw(1);
+  expect(line().length).toBeGreaterThan(3);
+  expect(line()[0]).toBeCloseTo(90, 4);
+
+  Object.assign(aim, { x: he.position.x, z: he.position.z + 3 });
+  draw(1);
+  expect(line()[0]).toBeCloseTo(0, 4);
+
+  off.add('aim');
+  draw(1);
+  expect(line()).toEqual([]);
+
+  off.clear();
+  held = null;
+  draw(1);
+  expect(line()).toEqual([]);
+});
 
 it('the Cleave and the Smash are placed, and nothing else that the Warrior can do', () => {
   const skills = newDuel().sim.characters[0]?.skills ?? [];
