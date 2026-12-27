@@ -6,7 +6,7 @@ import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
-import { withoutBrains } from './rooms';
+import { withExit, withoutBrains } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -304,5 +304,15 @@ describe('what a hand is at', () => {
     run(duel, 90, { kind: 'drop', character: WARRIOR });
     run(duel, 5, { kind: 'aim', character: WARRIOR, x: 1.4, z: -4 }, interact);
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: false });
+  });
+
+  it('is worked upright at a way out, as at a door', () => {
+    const out = withExit(entry(ROOMS, 'practice'));
+    const duel = createDuel({ room: out, seed: 1, world: new FakeWorld(boxesOf(out, PIECES)) });
+    const read = createPosedReader(duel, always);
+
+    run(duel, 5, interact);
+
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true });
   });
 });

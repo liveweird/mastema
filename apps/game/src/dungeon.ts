@@ -1,10 +1,11 @@
 // A dungeon as the game plays it (`?dungeon=<seed>`): the room that the generator makes from the
-// seed, with the Warrior and his torch at its mark `start`, before those whom its kind puts there.
-// To all that takes a room it is one. No engine here, so that tests run it in Node.
+// seed, with the Warrior and his torch at its mark `start`, before those whom its kind puts there,
+// and his way out at its mark `exit`. To all that takes a room it is one. No engine here, so that
+// tests run it in Node.
 import type { Room } from '@mastema/contracts';
 import { type Dungeon, generate } from '@mastema/dungeon-gen';
 
-import { DUNGEONS, entry, TEMPLATES } from './content';
+import { CHARACTERS, DUNGEONS, entry, TEMPLATES } from './content';
 
 /** The kind of dungeon that is opened, as named in content/dungeons/. */
 const KIND = 'catacombs';
@@ -41,5 +42,9 @@ export function dungeonOf(seed: number): Dungeon {
     towards: null,
     carriedBy: 0,
   };
-  return { plan, room: { ...room, spawns, lights: [torch, ...room.lights] } };
+  const { side } = entry(CHARACTERS, 'warrior');
+  const exits = plan.marks
+    .filter(({ mark }) => mark === 'exit')
+    .map(({ position }) => ({ position, side }));
+  return { plan, room: { ...room, spawns, lights: [torch, ...room.lights], exits } };
 }

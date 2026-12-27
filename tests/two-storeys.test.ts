@@ -48,6 +48,7 @@ function alone(template: Template, character: string, position: Point): Room {
     spawns: [{ character, control: 'player', personality: 'average-player', position, facing: 0 }],
     areas: [],
     doorways: [],
+    exits: [],
   };
 }
 

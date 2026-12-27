@@ -1,8 +1,10 @@
 // What a character does with its free hand: it picks up an arrow or a torch, lights a light and puts
-// one out, and opens or shuts a door. docs/design/combat.md says the same in words.
+// one out, opens or shuts a door, and leaves a run by an exit. docs/design/combat.md says the same
+// in words.
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
+import { exitHandle, isWayOut } from '../exits';
 import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
@@ -15,14 +17,18 @@ import { inHand, isNearHand } from './reach';
 
 /**
  * To pick up an arrow or a torch, to put out a light or to light one with the torch in the hand, to
- * light that torch at a fire, or to open or shut a door.
+ * light that torch at a fire, to open or shut a door, or to leave.
  */
-export type Work = 'none' | 'arrow' | 'torch' | 'quench' | 'kindle' | 'relight' | 'open' | 'shut';
+export type Work =
+  'none' | 'arrow' | 'torch' | 'quench' | 'kindle' | 'relight' | 'open' | 'shut' | 'leave';
 
 /** What a hand is at. Plain data, for the hash walks it. */
 export interface HandState {
   work: Work;
-  /** The place of the thing among the arrows of the run, its lights or its doorways; -1 for none. */
+  /**
+   * The place of the thing among the arrows of the run, its lights, its doorways or its exits; -1
+   * for none.
+   */
   thing: number;
   /** How far it is heard, in metres. */
   noise: number;
@@ -95,16 +101,16 @@ const nearestHandle = { x: 0, y: 0, z: 0 };
 
 /**
  * Takes a door for `found` whose handle the hand can get at and that is nearer to where it aims than
- * `best`, the place of what was found so far.
+ * `best`, the place of what was found so far. It returns the place of what is found now.
  */
 function seekDoor(
   sim: RunningSim,
   character: SimCharacter,
   rules: SimRules,
   best: Point | null,
-): void {
+): Point | null {
   const { doors } = sim;
-  if (!doors) return;
+  if (!doors) return best;
   const { position, stats } = character;
   // Only the doors about it, for this is asked on every frame. A handle is that little off its box.
   const count = doors.near.find(position, position, rules.combat.hand.reach + CLEARANCE);
@@ -119,6 +125,28 @@ function seekDoor(
     best = Object.assign(nearestHandle, handle);
     found.work = work;
     found.thing = door;
+  }
+  return best;
+}
+
+/** As `seekDoor`, for a way out that is one for him. */
+function seekExit(
+  sim: RunningSim,
+  character: SimCharacter,
+  rules: SimRules,
+  best: Point | null,
+): void {
+  const { exits } = sim;
+  if (!exits) return;
+  for (let place = 0; place < exits.places.length; place += 1) {
+    const exit = exits.places[place];
+    if (!exit || !isWayOut(exit, character)) continue;
+    exitHandle(exit, character.stats.eyeHeight, handle);
+    if (best && !isNearer(towards, handle, best)) continue;
+    if (!reaches(sim, character, rules, handle)) continue;
+    best = Object.assign(nearestHandle, handle);
+    found.work = 'leave';
+    found.thing = place;
   }
 }
 
@@ -155,13 +183,13 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     found.work = work;
     found.thing = place;
   }
-  seekDoor(sim, character, rules, best);
+  seekExit(sim, character, rules, seekDoor(sim, character, rules, best));
 }
 
 /**
- * What a hand would do if asked now, and at which arrow, light or doorway by its place in the run,
- * for the picture. It gives the same object, filled again. It does not say whether the character is
- * free.
+ * What a hand would do if asked now, and at which arrow, light, doorway or exit by its place in the
+ * run, for the picture. It gives the same object, filled again. It does not say whether the
+ * character is free.
  */
 export function handOf(sim: Sim, character: number): Readonly<Found> {
   const running = sim as RunningSim;
@@ -199,6 +227,9 @@ function costOf(
     case 'open':
     case 'shut':
       return rules.combat.door;
+    case 'leave':
+      // A run with an exit has them: `createSim` sees to it.
+      return rules.combat.exit ?? null;
     case 'none':
       return null;
   }
@@ -263,8 +294,9 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
   action === 'interact' && tick >= until;
 
 /** Which list of the run the thing of a work is in. */
-function listOf(work: Work): 'arrows' | 'lights' | 'doorways' {
+function listOf(work: Work): 'arrows' | 'lights' | 'doorways' | 'exits' {
   if (work === 'arrow') return 'arrows';
+  if (work === 'leave') return 'exits';
   return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
 }
 
@@ -272,12 +304,21 @@ function listOf(work: Work): 'arrows' | 'lights' | 'doorways' {
 function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined {
   const list = listOf(work);
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
+  if (list === 'exits') return sim.exits?.places[thing]?.position;
   return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
 }
 
 /**
- * Whether another, whose hand is done with the same thing on this tick, is nearer to it. Two as near
- * go by their places, for the list decides nothing.
+ * Whether two hands are at one thing. A run ends once, so all of its exits are one thing to them.
+ */
+function atOne(a: HandState, b: HandState): boolean {
+  const list = listOf(a.work);
+  return list === listOf(b.work) && (list === 'exits' || a.thing === b.thing);
+}
+
+/**
+ * Whether another, whose hand is done with the same thing on this tick, is nearer to it, each to the
+ * exit that he is at. Two as near go by their places, for the list decides nothing.
  */
 function isBeaten(
   sim: RunningSim,
@@ -285,19 +326,18 @@ function isBeaten(
   hand: HandState,
   thing: Point,
 ): boolean {
-  const from = ({ position }: SimCharacter): number =>
-    (position.x - thing.x) * (position.x - thing.x) +
-    (position.z - thing.z) * (position.z - thing.z);
+  const from = ({ position }: SimCharacter, at: Point): number =>
+    (position.x - at.x) * (position.x - at.x) + (position.z - at.z) * (position.z - at.z);
   const { position } = character;
   for (const other of sim.characters) {
     const fighter = ofCharacter(sim.combat, other.id);
     if (other === character || other.dead || !isDone(fighter, sim.tick)) continue;
-    const { work, thing: its } = fighter.hand;
-    if (its !== hand.thing || listOf(work) !== listOf(hand.work)) continue;
+    const { work } = fighter.hand;
+    if (!atOne(fighter.hand, hand)) continue;
     // A flame that one takes is there for the next.
     if (work === 'relight' && hand.work === 'relight') continue;
     const by =
-      from(other) - from(character) ||
+      from(other, placeAt(sim, fighter.hand) ?? thing) - from(character, thing) ||
       other.position.x - position.x ||
       other.position.z - position.z ||
       other.position.y - position.y;
@@ -306,8 +346,24 @@ function isBeaten(
   return false;
 }
 
+/** Takes one out of the run by the exit that its hand was at, if it still gets at it. */
+function leave(sim: RunningSim, character: RunningCharacter, place: number): void {
+  const exit = sim.exits?.places[place];
+  if (!sim.exits || !exit || !sim.rules || !isWayOut(exit, character)) return;
+  const { position, stats } = character;
+  exitHandle(exit, stats.eyeHeight, handle);
+  if (!isNearHand(position, handle, sim.rules.combat.hand)) return;
+  if (!isOpen(sim, position, stats, handle)) return;
+  sim.exits.left = character.id;
+  sim.events.push({ kind: 'left', character: character.id, at: placeOf(character) });
+}
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, { work, thing }: HandState): void {
+  if (work === 'leave') {
+    leave(sim, character, thing);
+    return;
+  }
   if (work === 'arrow') {
     const arrow = sim.arrows[thing];
     if (!arrow || !atRest(arrow)) return;

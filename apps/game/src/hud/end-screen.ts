@@ -7,7 +7,14 @@ import { createTallyLine } from './tally';
 
 const WORDS = {
   victory: { title: 'Victory', tale: 'Nothing else moves here.' },
+  escape: { title: 'You are out', tale: 'The dark lets you go, this once.' },
   defeat: { title: 'You have died', tale: 'The dark keeps what it takes.' },
+};
+
+/** What the two buttons say in a dungeon; the page says what they say of a fight. */
+const IN_A_DUNGEON: Readonly<Record<Restart, string>> = {
+  same: 'This dungeon again',
+  new: 'Another dungeon',
 };
 
 function part(of: Element, selector: string): Element {
@@ -18,12 +25,13 @@ function part(of: Element, selector: string): Element {
 
 /**
  * `screen` is in the page, hidden. Its buttons ask for the two restarts, as R and N do, and
- * `refusal` says why the last could not be made.
+ * `refusal` says why the last could not be made. `dungeon` is the number of the dungeon, or `null`.
  */
 export function createEndScreen(
   screen: HTMLElement,
   restart: (kind: Restart) => void,
   refusal: () => string | null,
+  dungeon: number | null,
 ): (view: HudView) => void {
   const title = part(screen, 'h2');
   const tale = part(screen, '[data-tale]');
@@ -31,8 +39,10 @@ export function createEndScreen(
   const tally = part(screen, '[data-tally]');
   const refused = part(screen, '[data-refused]');
   for (const button of screen.querySelectorAll<HTMLButtonElement>('button[data-restart]')) {
+    const kind = button.dataset.restart === 'new' ? 'new' : 'same';
+    if (dungeon !== null) part(button, 'span').textContent = IN_A_DUNGEON[kind];
     button.addEventListener('click', () => {
-      restart(button.dataset.restart === 'new' ? 'new' : 'same');
+      restart(kind);
     });
   }
   const outcome = onChange((now: HudView['outcome']) => {
@@ -42,7 +52,7 @@ export function createEndScreen(
     tale.textContent = WORDS[now].tale;
   });
   const writeSeed = onChange((value: number) => {
-    seed.textContent = `Seed ${String(value)}`;
+    seed.textContent = dungeon === null ? `Seed ${String(value)}` : `Dungeon ${String(dungeon)}`;
   });
   const writeTally = createTallyLine((line) => {
     tally.textContent = line;

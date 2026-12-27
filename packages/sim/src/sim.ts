@@ -7,6 +7,7 @@ import type {
   LightSource,
   RoomArea,
   RoomDoorway,
+  RoomExit,
   SensesRules,
 } from '@mastema/contracts';
 
@@ -40,6 +41,7 @@ import { createDoorQuery, createDoors, type Doors, withDoors } from './doors';
 import { type Active, createEffects, stepEffects } from './effects';
 import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
+import { createExits, type Exits, hasLeft } from './exits';
 import { firesOf, stepFires } from './fires';
 import {
   advanceFlicker,
@@ -86,7 +88,8 @@ export interface LightPlacement {
  * a rule reads only how long a brain keeps to its enemy and how far an archer keeps from its friends.
  */
 export interface SimRules {
-  readonly combat: CombatRules;
+  /** Only a run with an exit needs the rules of leaving. */
+  readonly combat: Omit<CombatRules, 'exit'> & Partial<Pick<CombatRules, 'exit'>>;
   readonly senses: SensesRules;
   readonly effects: Readonly<Record<string, Effect>>;
   readonly ammunition: Readonly<Record<string, Ammunition>>;
@@ -106,6 +109,8 @@ export type SimOptions = {
   /** The rooms to the ear, and the gaps between them, in which the doors are. */
   readonly areas?: readonly RoomArea[];
   readonly doorways?: readonly RoomDoorway[];
+  /** The ways out. With one, the run ends as `exits.ts` says. */
+  readonly exits?: readonly RoomExit[];
 } & (
   | { readonly characters?: never; readonly rules?: SimRules }
   | { readonly characters: readonly CharacterSpawn[]; readonly rules: SimRules }
@@ -184,6 +189,8 @@ export interface RunningSim extends Sim {
   readonly paths: PathQuery | null;
   /** The doors, or `null` in a run without a doorway, which hashes nothing of them. */
   readonly doors: Doors | null;
+  /** The ways out, or `null` in a run without one, which hashes nothing of them. */
+  readonly exits: Exits | null;
 }
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -196,12 +203,15 @@ export function bottomOf(boxes: readonly Box[]): number {
  * a number changed afterwards waits for the next run. It throws when a character
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
- * that there is not, and for arrows in the quiver of one who cannot shoot.
+ * that there is not, for arrows in the quiver of one who cannot shoot, and for an exit without the
+ * rules of leaving.
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world: given, boxes } = options;
   const rules = options.rules && copyOf(options.rules);
   const characters = (options.characters ?? []).map(createCharacter);
+  const exits = createExits(options.exits);
+  if (exits && !rules?.combat.exit) throw new Error('A run with an exit needs the rules of one');
   // Each light draws from a generator of its own, so one more at the end leaves the others as they were.
   const seeds = createRng(seed);
   const bodies = characters.map(({ stats }) => stats);
@@ -271,6 +281,7 @@ export function createSim(options: SimOptions): Sim {
     views: createViews(characters, surroundings, rules, paths, bottom, areas),
     paths,
     doors,
+    exits,
   };
   for (const character of sim.characters) {
     for (const { gives, ammunition } of character.skills) {
@@ -296,7 +307,7 @@ const NO_COMMANDS: readonly Command[] = [];
 
 /**
  * Advances the simulation by one tick, with the commands given for it. It runs 60 times a second, so
- * it changes the state in place.
+ * it changes the state in place. Once one has left the run by an exit, only its tick is counted.
  */
 export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void {
   // Every Sim comes from createSim.
@@ -305,6 +316,7 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   // What happened and what was heard belong to one tick.
   running.events.length = 0;
   for (const character of running.characters) character.noise = 0;
+  if (hasLeft(running)) return;
   for (const light of running.lights) {
     advanceFlicker(light.flicker, light.source.flicker.perSecond);
     light.brightness = light.lit ? flickeredBrightness(light.source, light.flicker) : 0;
@@ -315,6 +327,13 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   for (const command of running.orders) applyCommand(running, command);
   for (const command of commands) applyCommand(running, command);
   stepActions(running);
+  // The hand is done before anyone moves or strikes: one who leaves on this tick is out of it all.
+  if (!hasLeft(running)) stepRest(running);
+  stepOutcome(running);
+}
+
+/** What happens in a tick once every hand is done. */
+function stepRest(running: RunningSim): void {
   stepMovement(running);
   stepArrows(running);
   resolveHits(running);
@@ -325,5 +344,4 @@ export function step(sim: Sim, commands: readonly Command[] = NO_COMMANDS): void
   carryLights(running);
   stepSenses(running);
   stepEnergy(running);
-  stepOutcome(running);
 }

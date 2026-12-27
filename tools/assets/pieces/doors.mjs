@@ -1,6 +1,6 @@
 // The leaf of a door: upright planks bound with iron, and a ring to pull it by. Two of them close a
 // doorway, the second turned by half a turn, so that they meet at the +x end of each. Both faces
-// are finished, for a door is seen from both rooms.
+// are finished, for a door is seen from both rooms. And the grate that stands across a stair well.
 
 import { random } from './mesh.mjs';
 import { ellipsoid, stone, tube } from './shapes.mjs';
@@ -112,4 +112,37 @@ function leaf(mesh) {
   rings(mesh, 0.33, 1.15);
 }
 
-export const DOORS = [{ id: 'door-leaf', build: leaf }];
+/** Where the bars of the well grate stand, and the heights of its rails. */
+const BARS = [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6];
+const RAILS = [0.28, 1.15, 1.95];
+
+/**
+ * The grate across the head of a stair: spiked bars on three rails, whose ends go into the walls
+ * beside them, and on its front, towards +z, a lock plate with a ring at the height of a hand. Its
+ * boxes are its bars, rails and plate, so that light passes between them.
+ */
+function wellGrate(mesh) {
+  for (const x of BARS) {
+    const path = [[x, -0.05, 0], [x, 1, 0], [x, 2.04, 0], [x, 2.2, 0]];
+    tube(mesh, 'iron', path, [0.03, 0.03, 0.03, 0.006], 8);
+  }
+  for (const y of RAILS) {
+    stone(mesh, 'iron', { min: [-0.77, y - 0.035, -0.055], max: [0.77, y + 0.035, 0.055], bevel: 0.008 });
+    for (const x of BARS) {
+      ellipsoid(mesh, 'iron', [x, y, 0.055], [0.018, 0.018, 0.012], 6, 4);
+    }
+  }
+  stone(mesh, 'iron', { min: [-0.15, 1.02, -0.07], max: [0.15, 1.28, 0.07], bevel: 0.012, cells: [1, 1, 1] });
+  const steps = 16;
+  const path = Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = (i / steps) * 2 * Math.PI;
+    return [0.075 * Math.sin(angle), 1.075 + 0.075 * Math.cos(angle), 0.09];
+  });
+  tube(mesh, 'iron', path, 0.016, 6);
+  ellipsoid(mesh, 'iron', [0, 1.15, 0.075], [0.035, 0.035, 0.025], 8, 5);
+}
+
+export const DOORS = [
+  { id: 'door-leaf', build: leaf },
+  { id: 'well-grate', build: wellGrate },
+];

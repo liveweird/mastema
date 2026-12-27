@@ -40,6 +40,12 @@ export interface Room {
    * @maxItems 64
    */
   doorways: RoomDoorway[];
+  /**
+   * Where a run can be left. A room with none has none, and its fight ends as ever; one with an exit is over only when one of the exit's side has left or none of them lives.
+   *
+   * @maxItems 64
+   */
+  exits: RoomExit[];
 }
 /**
  * A solid box.
@@ -299,4 +305,30 @@ export interface RoomDoorway {
    * Whether it has a door, and how that stands at the start. With none it is a gap for good.
    */
   door: 'none' | 'open' | 'shut';
+}
+/**
+ * A way out of a run: a character of its side that no brain commands leaves by it with its hand.
+ */
+export interface RoomExit {
+  /**
+   * Where the feet of one who leaves stand, in metres. The hand works it at the height of the eyes over it.
+   */
+  position: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * The side whose way out it is.
+   */
+  side: 'adventurers' | 'greenskins';
 }

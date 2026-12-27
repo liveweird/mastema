@@ -65,6 +65,13 @@ describe('the dungeon of a seed', () => {
     expect(room.spawns.slice(1).every(({ control }) => control === 'brain')).toBe(true);
   });
 
+  it('lets the Warrior out at the mark exit, which the run takes', () => {
+    const { room, plan } = dungeonOf(1);
+    const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
+
+    expect(room.exits).toEqual([{ position: exit, side: 'adventurers' }]);
+  });
+
   it('is the same for the same seed and another for another', () => {
     expect(dungeonOf(7)).toEqual(dungeonOf(7));
     expect(dungeonOf(8).room.boxes).not.toEqual(dungeonOf(7).room.boxes);

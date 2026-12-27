@@ -37,6 +37,10 @@ Version 4, [slice 20a](../milestones/m4-filling.md). Who stands where is the gen
 
 The room's schema did not change, for a spawn was there already.
 
+## The way out
+
+Version 5, [slice 20f](../milestones/m4-filling.md). The room has `exits`, and the generator's is empty. Whose way out the mark `exit` is, the game says, as it puts the player into the room.
+
 ## Rooms over rooms
 
 A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).

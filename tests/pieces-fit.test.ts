@@ -427,6 +427,18 @@ describe('openings', () => {
     expect(inside('gate', [0.1, 1, 0.36])).toBe(true);
   });
 
+  it('light passes between the bars of the well grate and not through them', () => {
+    // Beside the lock plate, and between the rails over and under it.
+    for (const x of [-0.66, -0.48, -0.24, 0.24, 0.48]) {
+      expect(inside('well-grate', [x, 0.8, 0]), String(x)).toBe(false);
+      expect(inside('well-grate', [x, 1.6, 0]), String(x)).toBe(false);
+    }
+    expect(inside('well-grate', [0, 0.8, 0])).toBe(false);
+    for (const x of [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]) {
+      expect(inside('well-grate', [x, 0.8, 0]), String(x)).toBe(true);
+    }
+  });
+
   it('light passes between the bars of the KayKit gate and not through them', () => {
     for (const x of [-1, -0.5, 0, 0.5, 1]) {
       for (const y of [1.3, 1.85, 2.35]) {

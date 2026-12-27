@@ -18,7 +18,7 @@ import {
 import { createTally, createTallyLine } from '../src/hud/tally';
 import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
-import { strikeUntil, withBrute, withoutBrains } from './rooms';
+import { strikeUntil, withBrute, withExit, withoutBrains } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -563,6 +563,78 @@ describe('the end screen', () => {
     duel.restart(5);
 
     expect(read()).toMatchObject({ outcome: null, seed: 5, health: 100 });
+  });
+});
+
+describe('leaving a dungeon', () => {
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const out = withExit(room);
+  const guard = (up: boolean): Command => ({ kind: 'guard', character: WARRIOR, up });
+
+  it('is offered, and shown as far as he is', () => {
+    const { duel, read } = newHud(out);
+    expect(read().hand).toEqual({ ask: true, text: 'Leave the dungeon' });
+    expect(read().channel.name).toBeNull();
+
+    run(duel, 61, interact);
+
+    expect(read().channel.name).toBe('Leaving');
+    expect(read().channel.share).toBeCloseTo(0.5, 1);
+  });
+
+  it('ends with the end screen at once, which says that he is out', () => {
+    const { duel, read } = newHud(out);
+
+    run(duel, 121, interact);
+
+    expect(read().outcome).toBe('escape');
+    expect(read().hand).toEqual({ ask: false, text: null });
+    expect(read().channel.name).toBeNull();
+  });
+
+  it('counts as a win', () => {
+    const duel = createDuel({ room: out, seed: 1, world });
+    const tally = createTally(duel, WARRIOR);
+
+    run(duel, 200, interact);
+
+    expect(tally).toEqual({ wins: 1, deaths: 0 });
+  });
+
+  it('broken off by his own doing is told so', () => {
+    const { duel, read } = newHud(out);
+    run(duel, 30, interact);
+
+    run(duel, 1, guard(true));
+
+    expect(read().hand).toEqual({ ask: false, text: 'You broke off' });
+    expect(read().channel.name).toBeNull();
+    run(duel, NOTICE_TICKS + 1);
+    expect(read().hand.text).toBe('Leave the dungeon');
+  });
+
+  it('broken off by a blow is told so', () => {
+    const { duel, read } = newHud(withExit(withBrute(room)));
+    run(duel, 1, interact, { kind: 'use', character: DUMMY, skill: 'brute-backhand' });
+
+    let told: string | null = null;
+    for (let tick = 0; tick < 100 && told === null; tick++) {
+      duel.tick();
+      told = read().hand.text;
+    }
+
+    expect(told).toBe('A blow stopped you');
+    expect(read().health).toBeLessThan(100);
+  });
+
+  it('broken off says nothing after a restart', () => {
+    const { duel, read } = newHud(out);
+    run(duel, 30, interact);
+
+    duel.restart(1);
+    duel.tick();
+
+    expect(read().hand.text).toBe('Leave the dungeon');
   });
 });
 

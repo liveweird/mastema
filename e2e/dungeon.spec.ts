@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 
+import { SHOTS } from '../apps/game/src/debug/shots';
 import { openGame } from './game';
 import { test } from './test';
 
@@ -29,4 +30,34 @@ test('has those of its kind in it, and R starts it over while they live', async 
   await page.keyboard.press('KeyR');
 
   expect(await game.evaluate((hook) => hook.tick)).toBe(0);
+});
+
+// He stands before the grate of the last hall, as the shot walks him there (slice 20f of M4). A shot
+// is paused, so the line of the free hand does not show: the hud tests hold its words.
+test('is left by the grate over the well, and the end screen says that he is out', async ({
+  page,
+}) => {
+  const { tick = 0 } = SHOTS['dungeon-exit'] ?? {};
+  const game = await openGame(page, 'shot=dungeon-exit&width=640&height=360&atlas=2048&off=soft');
+  await game.evaluate((hook) => hook.play([{ kind: 'interact', character: 0 }]));
+  await game.evaluate((hook, to) => hook.frame(to), tick + 60);
+  await expect(page.locator('#hud')).toContainText('Leaving');
+
+  await game.evaluate((hook, to) => hook.frame(to), tick + 122);
+  await expect(page.locator('#hud')).toContainText('You are out');
+  await expect(page.locator('#hud')).toContainText('Wins 1 · Deaths 0');
+  await expect(page.locator('#end')).toContainText('Dungeon 1');
+  await expect(page.getByRole('button', { name: 'This dungeon again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Another dungeon' })).toBeVisible();
+});
+
+test('opens another dungeon on N, by a page of its own', async ({ page }) => {
+  await openGame(page, 'dungeon=1&width=640&height=360&atlas=2048&off=soft&seed=4');
+
+  await page.keyboard.press('KeyN');
+
+  await page.waitForURL(
+    (url) => url.searchParams.get('dungeon') !== '1' && !url.searchParams.has('seed'),
+  );
+  await page.waitForFunction(() => window.__mastema !== undefined);
 });

@@ -4,7 +4,17 @@
   "description": "A place to fight in: what stands in it, what lights it and who starts where. y is up. Most floors are at height 0, and a body stands on any top that is under it.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "atmosphere", "boxes", "pieces", "lights", "spawns", "areas", "doorways"],
+  "required": [
+    "id",
+    "atmosphere",
+    "boxes",
+    "pieces",
+    "lights",
+    "spawns",
+    "areas",
+    "doorways",
+    "exits"
+  ],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -59,9 +69,57 @@
       "items": {
         "$ref": "#/definitions/doorway"
       }
+    },
+    "exits": {
+      "description": "Where a run can be left. A room with none has none, and its fight ends as ever; one with an exit is over only when one of the exit's side has left or none of them lives.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/exit"
+      }
     }
   },
   "definitions": {
+    "exit": {
+      "title": "RoomExit",
+      "description": "A way out of a run: a character of its side that no brain commands leaves by it with its hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "side"],
+      "properties": {
+        "position": {
+          "description": "Where the feet of one who leaves stand, in metres. The hand works it at the height of the eyes over it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "side": {
+          "description": "The side whose way out it is.",
+          "type": "string",
+          "enum": ["adventurers", "greenskins"]
+        }
+      }
+    },
     "area": {
       "title": "RoomArea",
       "description": "A room to the ear: a box that holds a part of the room.",

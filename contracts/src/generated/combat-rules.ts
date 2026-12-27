@@ -111,6 +111,19 @@ export interface CombatRules {
     damage: number;
   };
   /**
+   * Leaving a run by an exit with a free hand. It is all or nothing, at the end.
+   */
+  exit: {
+    /**
+     * How long it takes, in seconds.
+     */
+    seconds: number;
+    /**
+     * How far it is heard while it lasts, in metres.
+     */
+    noise: number;
+  };
+  /**
    * Opening or shutting a door with a free hand. It is all or nothing, at the end.
    */
   door: {

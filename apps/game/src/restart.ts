@@ -1,11 +1,11 @@
 // The two ways to fight again: the same seed, or a new one. The player has them once a fight has
-// ended, and in a dungeon at any time, as the debug panel does everywhere. No engine and no DOM
-// here, so that tests run it in Node.
+// ended, and in a dungeon at any time, as the debug panel does everywhere. In a dungeon a new one is
+// another dungeon, which takes a new page. No engine and no DOM here, so that tests run it in Node.
 import type { Duel } from './duel';
 
 export type Restart = 'same' | 'new';
 
-/** How long after the end the end screen waits, in ticks, so that the fall is seen. */
+/** How long after a death the end screen waits, in ticks, so that the fall is seen. */
 export const END_DELAY = 45;
 
 /**
@@ -21,6 +21,11 @@ export function overFor({ ending, sim }: Duel): number {
   return ending ? sim.tick - ending.at : -1;
 }
 
+/** Whether the end screen shows. It does not wait for one who has left: nobody falls there. */
+export function endShows(duel: Duel): boolean {
+  return duel.ending !== null && overFor(duel) >= (duel.ending.escaped ? 0 : END_DELAY);
+}
+
 export interface RestartOptions {
   readonly duel: Duel;
   /** A seed other than the one given. */
@@ -31,22 +36,33 @@ export interface RestartOptions {
   readonly refused: (reason: string | null) => void;
   /** Whether the player need not wait for an end, as in a dungeon: a run is given up where it is. */
   readonly anyTime: boolean;
+  /**
+   * What `N` does where a new fight is another place, as in a dungeon: it asks for a new page.
+   * Left out, `N` is the same place with a new seed.
+   */
+  readonly elsewhere?: (() => void) | undefined;
 }
 
 /**
- * Does nothing until the end screen shows, unless any time will do: in a dungeon, or where the call
- * says so, as the debug panel's does, or where the fight is one that cannot end. It returns whether
- * it restarted: content that the panel has changed may make no fight.
+ * Does nothing until the end screen shows, unless any time will do: in a dungeon, or where the debug
+ * panel asks, or where the fight is one that cannot end. The panel starts the fight that is here
+ * again, for a new page would lose what it has changed. It returns whether it did anything: content
+ * that the panel has changed may make no fight.
  */
 export function createRestart({
   duel,
   newSeed,
   showSeed,
   refused,
-  anyTime: always,
-}: RestartOptions): (kind: Restart, anyTime?: boolean) => boolean {
-  return (kind, anyTime = always) => {
-    if (!anyTime && !uncontested(duel) && overFor(duel) < END_DELAY) return false;
+  anyTime,
+  elsewhere,
+}: RestartOptions): (kind: Restart, byPanel?: boolean) => boolean {
+  return (kind, byPanel = false) => {
+    if (!byPanel && !anyTime && !uncontested(duel) && !endShows(duel)) return false;
+    if (!byPanel && kind === 'new' && elsewhere) {
+      elsewhere();
+      return true;
+    }
     const seed = kind === 'same' ? duel.seed : newSeed(duel.seed);
     const reason = duel.restart(seed);
     refused(reason);
@@ -67,5 +83,17 @@ export function otherSeed(current: number, draw: () => number): number {
 export function withSeed(href: string, seed: number): string {
   const url = new URL(href);
   url.searchParams.set('seed', String(seed));
+  return url.href;
+}
+
+/**
+ * The URL of this other dungeon. Its run takes its own seed, which the URL then need not say, and a
+ * shot is of one dungeon alone.
+ */
+export function withDungeon(href: string, dungeon: number): string {
+  const url = new URL(href);
+  url.searchParams.set('dungeon', String(dungeon));
+  url.searchParams.delete('seed');
+  url.searchParams.delete('shot');
   return url.href;
 }

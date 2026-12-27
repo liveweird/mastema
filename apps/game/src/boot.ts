@@ -35,7 +35,7 @@ import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
 import { attachWallFade, createWallFade, type WallFade } from './render/wall-fade';
-import { createRestart, otherSeed, type Restart, withSeed } from './restart';
+import { createRestart, otherSeed, type Restart, withDungeon, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
 import { boxesOf } from './world/pieces';
@@ -136,12 +136,12 @@ function createRoomFade(
   return fade;
 }
 
-/** Restarts that write a new seed into the URL, without a reload. */
+/** Restarts that write a new seed into the URL, or in a dungeon open the page of another. */
 function restartsOf(
   duel: Duel,
   { dungeon }: Options,
   refused: (reason: string | null) => void,
-): (kind: Restart, anyTime?: boolean) => void {
+): (kind: Restart, byPanel?: boolean) => void {
   const draw = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
   const restart = createRestart({
     duel,
@@ -151,15 +151,22 @@ function restartsOf(
     },
     refused,
     anyTime: dungeon !== null,
+    // Jolt frees nothing by itself, and a new page is the sure way to another dungeon.
+    elsewhere:
+      dungeon === null
+        ? undefined
+        : () => {
+            location.assign(withDungeon(location.href, otherSeed(dungeon, draw)));
+          },
   });
-  return (kind, anyTime) => {
-    restart(kind, anyTime);
+  return (kind, byPanel) => {
+    restart(kind, byPanel);
   };
 }
 
 /** The bars, the skill row and the end screen, in a room with a player and when they are wanted. */
 function createPlayerHud(
-  { hud, width, height, paused }: Options,
+  { hud, width, height, paused, dungeon }: Options,
   duel: Duel,
   view: CameraView,
   limited: PlayerView,
@@ -169,7 +176,8 @@ function createPlayerHud(
   if (!hud || player === undefined) return () => undefined;
   const aspect = width / height;
   const running = !paused;
-  return createHud({ duel, player, bindings: KEYS, aspect, view, limited, running, ...restarts });
+  const place = { aspect, running, dungeon };
+  return createHud({ duel, player, bindings: KEYS, view, limited, ...place, ...restarts });
 }
 
 /**

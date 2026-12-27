@@ -17,13 +17,14 @@ import {
   type Vitals,
   vitalsOf,
   type Work,
+  workOf,
 } from '@mastema/sim';
 
 import { entry, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import type { Bindings } from '../input/input';
 import type { PlayerView } from '../render/view';
-import { END_DELAY, overFor } from '../restart';
+import { endShows } from '../restart';
 import { type ChipView, createChips, type Harm, harmOf } from './effects';
 import { createTally, type Tally } from './tally';
 
@@ -67,9 +68,9 @@ export interface FoeView {
   harm: Harm | null;
 }
 
-/** A channel that the player runs. */
+/** A channel that the player runs, or his way out. */
 export interface ChannelView {
-  /** The name of its skill, or `null` when none runs. */
+  /** The name of its skill, or of what he does; `null` when neither runs. */
   name: string | null;
   /** How much of its time has run, from 0 to 1. */
   share: number;
@@ -94,7 +95,7 @@ export interface HudView {
   effects: readonly ChipView[];
   readonly channel: ChannelView;
   readonly hand: HandLineView;
-  outcome: 'victory' | 'defeat' | null;
+  outcome: 'victory' | 'defeat' | 'escape' | null;
   seed: number;
   readonly tally: Tally;
 }
@@ -123,6 +124,12 @@ const NOTICES: ReadonlyMap<string, string> = new Map([
 /** What a press says when a door does not shut for what stands or lies in it. */
 const BLOCKED = 'Something is in the way';
 
+/** Why his leaving was broken off: a blow, or what he did himself. */
+const STRUCK = 'A blow stopped you';
+const STAYED = 'You broke off';
+/** What the bar says while he leaves. */
+const LEAVING = 'Leaving';
+
 /** What is written of a light that a hand can put out or light, by the kind of its source. */
 const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>> = new Map([
   ['torch', { quench: 'Put out the torch', kindle: 'Light the torch' }],
@@ -148,6 +155,8 @@ export function promptFor(work: Work, source: string | undefined): string | null
       return 'Open the door';
     case 'shut':
       return 'Shut the door';
+    case 'leave':
+      return 'Leave the dungeon';
     case 'quench':
     case 'kindle':
       return ((source !== undefined && LIGHTS.get(source)) || A_FIRE)[work];
@@ -246,6 +255,19 @@ export function createHudReader(
   const refusedAt = new Map<string, number>();
   /** Why the last press of a key of the hand or the torch got nothing, and since which tick. */
   let notice: { readonly text: string; readonly at: number } | null = null;
+  /** Whether he was leaving after the last tick. */
+  let leaving = false;
+  /** Says why, when he is leaving no more and has not left. */
+  const readLeaving = (sim: Sim): void => {
+    const still = workOf(sim, player) === 'leave';
+    if (leaving && !still && !sim.events.some(({ kind }) => kind === 'left')) {
+      const struck = sim.events.some(
+        (event) => event.kind === 'staggered' && event.character === player,
+      );
+      notice = { text: struck ? STRUCK : STAYED, at: sim.tick };
+    }
+    leaving = still;
+  };
   duel.listen({
     ticked: (sim) => {
       for (let i = 0; i < sim.events.length; i++) {
@@ -259,10 +281,12 @@ export function createHudReader(
         if (event?.kind === 'relieved' && event.character === player) countSupplies(sim);
       }
       for (const foe of view.foes) if (limited.live(foe.id)) readFoe(sim, foe);
+      readLeaving(sim);
     },
     restarted: (sim) => {
       refusedAt.clear();
       notice = null;
+      leaving = false;
       // The new fight may have been made with another cost.
       const cost = sim.characters[player]?.stats.dodge.energy ?? null;
       for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
@@ -307,10 +331,16 @@ export function createHudReader(
 
   /** Room for the simulation to write into. */
   let attack: Attack | undefined;
+  /** The bar of what takes a while: a channelled skill, or his way out. */
   const readChannel = (sim: Sim): void => {
     const { channel } = view;
     channel.name = null;
     channel.share = 0;
+    if (action.kind === 'interact' && workOf(sim, player) === 'leave') {
+      channel.name = LEAVING;
+      channel.share = vitals.elapsed / (vitals.elapsed + vitals.left);
+      return;
+    }
     if (action.kind !== 'channel') return;
     const running = attackOf(sim, player, attack);
     if (!running) return;
@@ -363,8 +393,9 @@ export function createHudReader(
     view.effects = chips(sim);
     readFoes(sim, part);
     view.outcome = null;
-    if (ending && overFor(duel) >= END_DELAY) {
-      view.outcome = ending.winner === who.stats.side ? 'victory' : 'defeat';
+    if (ending && endShows(duel)) {
+      const won = ending.escaped ? 'escape' : 'victory';
+      view.outcome = ending.winner === who.stats.side ? won : 'defeat';
     }
     view.seed = duel.seed;
     return view;

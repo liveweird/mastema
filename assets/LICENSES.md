@@ -62,6 +62,7 @@ Written by `make assets`. Do not edit it.
 | pieces/wall-low-b.glb | tools/assets/pieces | Mastema | this repository | MIT | af53efc4000c69ee0a0cca8873bfda2e976740d1aeed1ac6f99f30a5fec650f0 |
 | pieces/wall-low-c.glb | tools/assets/pieces | Mastema | this repository | MIT | 62e329997badb0038f41a20890dcb0caf6fcca3d210cc209533f0a5842c635a9 |
 | pieces/wall-ruin.glb | tools/assets/pieces | Mastema | this repository | MIT | 7a684bf8b5435416021f81f8fa98dd6b6c2847566c37029b93424b424fdaa050 |
+| pieces/well-grate.glb | tools/assets/pieces | Mastema | this repository | MIT | c2d9cf3696dd8caae4269e6d9e358bc0dac3d41636a1a70205057999bf956bbb |
 | props/kaykit-barrel.glb | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | Kay Lousberg | b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07 | CC0-1.0 | d0b423c47dbe59e2fddeafcc03e247e974c887e0e6bdd5552e20dc891e61bc48 |
 | props/kaykit-candles.glb | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | Kay Lousberg | b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07 | CC0-1.0 | b074ebeab722736e0d49126ff587a5961a16c05705e821963c888ca4be9008d5 |
 | props/kaykit-floor.glb | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | Kay Lousberg | b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07 | CC0-1.0 | 01a7820bfe63b4e17a9f79f6af4f0e09c1252c2e61e401b9baf27e3d510d22a1 |

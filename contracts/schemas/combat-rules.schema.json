@@ -20,7 +20,8 @@
     "torch",
     "fall",
     "blowHeight",
-    "door"
+    "door",
+    "exit"
   ],
   "properties": {
     "id": {
@@ -181,6 +182,26 @@
           "type": "number",
           "minimum": 1,
           "maximum": 5
+        }
+      }
+    },
+    "exit": {
+      "description": "Leaving a run by an exit with a free hand. It is all or nothing, at the end.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "noise"],
+      "properties": {
+        "seconds": {
+          "description": "How long it takes, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "noise": {
+          "description": "How far it is heard while it lasts, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
         }
       }
     },

@@ -120,6 +120,7 @@ import wallLowA from '@mastema/content/pieces/wall-low-a.json';
 import wallLowB from '@mastema/content/pieces/wall-low-b.json';
 import wallLowC from '@mastema/content/pieces/wall-low-c.json';
 import wallRuin from '@mastema/content/pieces/wall-ruin.json';
+import wellGrate from '@mastema/content/pieces/well-grate.json';
 import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
 import cutRoom from '@mastema/content/rooms/cut.json';
@@ -344,19 +345,22 @@ export const PIECES = byId([
   wallLowB,
   wallLowC,
   wallRuin,
+  wellGrate,
 ] satisfies Piece[]);
+/** The compiler cannot tell what the empty list of exits of a room is a list of. */
+const asRoom = (room: unknown): Room => room as Room;
 export const ROOMS = byId([
-  bay as Room,
-  catacombRoom as Room,
-  duel as Room,
-  practice as Room,
-  fade as Room,
-  heights as Room,
-  torchRoom as Room,
-  lightKinds as Room,
-  doorsRoom as Room,
-  storey as Room,
-  cutRoom as Room,
+  asRoom(bay),
+  asRoom(catacombRoom),
+  asRoom(duel),
+  asRoom(practice),
+  asRoom(fade),
+  asRoom(heights),
+  asRoom(torchRoom),
+  asRoom(lightKinds),
+  asRoom(doorsRoom),
+  asRoom(storey),
+  asRoom(cutRoom),
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

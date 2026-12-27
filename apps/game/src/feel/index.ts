@@ -97,6 +97,8 @@ export const SOUND_OF: {
   struck: () => 'arrowStone',
   // A hand that picks a thing up is quiet.
   took: () => null,
+  // The run is over: nothing is heard of the one who is out.
+  left: () => null,
   called: ({ character }, sim) => callOf(sim, character),
   fled: () => 'shriek',
   // That one has got its courage back nobody hears.

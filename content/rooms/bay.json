@@ -568,5 +568,6 @@
   ],
   "spawns": [],
   "areas": [],
-  "doorways": []
+  "doorways": [],
+  "exits": []
 }

@@ -34,6 +34,7 @@ export type {
   RoomArea,
   RoomBox,
   RoomDoorway,
+  RoomExit,
   RoomLight,
   RoomPiece,
   Spawn,

@@ -217,6 +217,7 @@
       "pause": 0,
       "trauma": 0,
       "flash": 0
-    }
+    },
+    "left": { "pause": 0, "trauma": 0, "flash": 0 }
   }
 }

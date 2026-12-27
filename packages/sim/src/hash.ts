@@ -98,5 +98,7 @@ export function hashSim(sim: Sim): number {
   // Only a run with doorways has doors, so one without takes nothing here.
   const { doors } = running;
   if (doors) hash = addValue(hash, [doors.shut, doors.since, doors.known]);
+  // And only one with an exit, who has left by it.
+  if (running.exits) hash = addValue(hash, running.exits.left);
   return hash >>> 0;
 }

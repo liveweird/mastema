@@ -64,6 +64,10 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A brain takes a blow that does not fly only where the line of the hit to the foe that it fights is clear (`middlesSee`, `combat/areas.ts`), a leap from where it ends (`isScreened`, `brain/options.ts`), and creeps no further than the line lasts (`losesLine`). Without the line it comes round where it knows of a way (`goesRound`). `tests/blows-reach.test.ts` holds this in a sample of the halls.
 - A skill aimed at oneself is no blow: a brain finds it among its `cares` and not its `Move`s, so the index of a `Move` is not the skill's place among the character's skills. A shot is a `Move` with a `speed`: ask `landsOn` (`brain/shots.ts`) when it lands, never `since + windup`.
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
+- A room states its `exits`, `[]` where it has none. `createSim` takes them only with `combat.exit` in the rules, and `rulesOf` leaves `exit` out of a run without one, so that its setup and what is kept of it stay as they were.
+- A run with an exit ends when one of the exit's side leaves (`left`) or the last of that side dies. The death of all others ends nothing. What asks whether a run is decided or over asks `exits.ts`, never `contested` alone.
+- The hand is done before anyone moves or strikes, so leaving beats all that comes on its tick. After `left` a step only counts its tick.
+- No brain's hand finds the exit, and every blow of an enemy staggers the Warrior, or it would not break off his leaving.
 - A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
 - Only a hand's work asks for a door, before anyone moves. All doors of a tick are judged, then flipped, and only then does anything come loose or fall. A living body or a torch in the way holds it (`blocked`), and one who falls counts all the way down.
 - Where a hand works a door is `handleOf`, for the hand, the HUD, the senses and the brain. The hand of a character that a brain commands finds no work at an open door.
@@ -129,6 +133,8 @@ Every package has a `typecheck` script and its own `tsconfig.json` covering `src
 - A fight in `content/fights/` is a room with other spawns, and `fight=` picks one. `roomOf` in `apps/game/src/duel.ts` makes its room. The first spawn is the player's, and a light that the room has carried stays with the same place in the list. The fight's schema repeats the room's spawn: change both.
 - A dungeon is a room: `apps/game/src/dungeon.ts` adds the Warrior and his torch to what `generate` made, and `dungeon=` picks the seed. The game puts the Warrior first, so his torch is `carriedBy: 0`. Only the restart and the shots ask whether a room is a dungeon.
 - In a dungeon, and where nobody stands against anybody so that no fight can end, `R` and `N` do not wait for an end (`restart.ts`).
+- `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
+- The end screen waits for a fall to be seen, but not after an escape: ask `endShows`.
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.
 - `window.__mastema.frame(tick)` steps to that tick and draws it, `run(tick)` only steps. A run only goes forward: reload to start again.
 - `duel.recording()` returns the running fight as a file, and `__mastema.replay(file)` runs one.
