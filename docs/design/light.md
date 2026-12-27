@@ -65,6 +65,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 - To light one takes a lit torch in the hand.
 - A torch that has gone out is lit again at anything that burns: a wall torch, a brazier, the pyre. A rune or a fungus lights nothing.
+- A skill can put one out from afar: [quenching](combat.md#quenching).
 - `lit` changes in `fires.ts` alone. The light level changes on that very tick.
 
 ## Fire that burns

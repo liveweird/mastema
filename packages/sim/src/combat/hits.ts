@@ -14,7 +14,7 @@ import { awareness, senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
-import { areaOf, atBlowHeight, emptyArea, middlesSee, overlaps } from './areas';
+import { areaOf, atBlowHeight, emptyArea, isBlow, middlesSee, overlaps } from './areas';
 import { works } from './channel';
 import { damage } from './damage';
 import { invulnerable } from './dodge';
@@ -114,7 +114,7 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
   const fighter = ofCharacter(sim.combat, attacker.id);
   if (attacker.dead || (fighter.action !== 'attack' && fighter.action !== 'channel')) return;
   const skill = skillAt(attacker, fighter.skill);
-  if (!canHit(fighter, skill, sim.tick)) return;
+  if (!isBlow(skill) || !canHit(fighter, skill, sim.tick)) return;
   const area = fighter.area ?? areaOf(attacker, skill, scratch);
   for (const target of sim.characters) {
     if (

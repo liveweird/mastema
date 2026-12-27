@@ -130,6 +130,7 @@ export const PLAIN = {
   harm: 'slash' as const,
   ambush: 1,
   quiet: false,
+  quenches: false,
   needsHand: false,
   reckless: false,
   call: false,

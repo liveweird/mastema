@@ -222,9 +222,9 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
   // Whether the line that a blow needs is clear, by the rule of the hit, in the world of walls that
   // it is given.
   'src/brain/options.ts': { 'src/combat/areas': ['middlesSee'] },
-  // Whether a blow reaches from one height to another.
+  // Which skill is a blow, and whether one reaches from one height to another.
   'src/brain/view.ts': {
-    'src/combat/areas': ['withinBlowHeight'],
+    'src/combat/areas': ['isBlow', 'withinBlowHeight'],
     // What the rules say of an effect that lies on its own body.
     'src/effects/stats': ['effectOf'],
     // What the rules say of the arrow of a skill.

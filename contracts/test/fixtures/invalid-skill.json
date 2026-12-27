@@ -24,6 +24,7 @@
   "harm": "slash",
   "needsHand": false,
   "reckless": false,
+  "quenches": false,
   "call": false,
   "treats": false,
   "ammunition": null,

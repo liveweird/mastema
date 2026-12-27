@@ -59,7 +59,7 @@ function reaches(
 }
 
 /** Whether nothing solid stands between the eyes of one who stands there and a thing. */
-function isOpen(
+export function isOpen(
   { world }: RunningSim,
   position: Point,
   { eyeHeight }: SimCharacter['stats'],
@@ -413,7 +413,8 @@ function take(sim: RunningSim, character: RunningCharacter, place: number): void
 }
 
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
-function finish(sim: RunningSim, character: RunningCharacter, { work, thing }: HandState): void {
+function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
+  const { work, thing, noise } = hand;
   if (work === 'leave') {
     leave(sim, character, thing);
     return;
@@ -444,8 +445,8 @@ function finish(sim: RunningSim, character: RunningCharacter, { work, thing }: H
   if (work === 'torch') pickUp(sim, character, light);
   else if (work === 'relight') {
     const torch = torchOf(sim, character.id);
-    if (torch) setLit(sim, character, torch, true);
-  } else setLit(sim, character, light, work === 'kindle');
+    if (torch) setLit(sim, character, torch, true, noise);
+  } else setLit(sim, character, light, work === 'kindle', noise);
 }
 
 /**

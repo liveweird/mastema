@@ -137,6 +137,8 @@ The target of a target skill is the enemy the attacker sees or hears now that is
 
 On each active tick the skill hits every enemy whose body reaches into the area, that is [at the height](#height) of the blow, and that the attacker has a clear line to. A **reckless** skill, such as the brute's Slam or Sweep, hits allies in its area too, though never its own user. To touch the edge is enough. Each use hits each enemy once at most, and a channelled one once each time that it works.
 
+**No blow.** A skill that harms nobody, gives nothing and looses no arrow hits nobody, whoever stands in its area, and so makes no noise and alerts nobody. One that only [quenches](#quenching) is such a skill. A brain does not [count it](ai.md#a-personality) among its skills.
+
 The line runs from the middle of one body to the middle of the other. So a parapet 1 m high stops a blow, and a kerb does not.
 
 A hit takes health: the skill's damage, times the target's **resistance** to its kind of harm (slash, pierce or blunt). From the rear 120 degrees it takes 1.5 times as much. Where the attacker stands decides this, also for a circle. A hit on one who is staggered is multiplied by a number of its own, now 1; from behind, both apply.
@@ -205,6 +207,20 @@ Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while
 - **What is on the way meets the new door.** An arrow in the air inside a door that shuts sticks there. A thrown torch keeps the way that the throw gave it. If that ends on the top of a door which is open by then, the torch comes down from there on that tick.
 - Every hand that is done on a tick meets the doors, and what lies in them, as they stood: the doors are judged first and changed last. Of two who are done with one door the nearer to its middle has done it.
 
+## Quenching
+
+A skill that states `quenches` puts out a flame from afar (`combat/quench.ts`). No skill in `content/` does so far. **As it becomes active,** on the tick on which its windup ends, one light goes out in its area, the one nearest to the middle; of two as near, the one listed first. It goes out only if all of these hold:
+
+- It burns, it can be [put out](light.md#lighting-and-putting-out), and no hand holds it. So a torch on the floor goes out, of either side, and one in a hand or in the air does not. A pyre, a shaft, a rune and fungus never do.
+- It is of the floor of the area: no more than 2.5 m above it and 0.5 m below it, the [heights of the hand](#the-free-hand). So a flame on another storey burns on.
+- Nothing solid stands between the eyes of the user and the flame: no wall, floor or shut door.
+
+With no such flame in the area nothing happens. It is not refused: the skill is paid for and its cooldown runs, as with any area that is put down on nobody. One that is broken off before it is active puts nothing out.
+
+The event is `quenched`, as for the hand, and it tells how far it was heard: as far as the skill is loud, so **not at all** for one that harms nobody. A light that goes out is [news to nobody](senses.md#unexpected-lights).
+
+All skills that become active on a tick are judged before any light goes out, so two who choose one flame both put it out, and the list decides nothing. All that was let go or thrown on the tick lies or flies by then.
+
 ## Effects
 
 A wound, a bleeding, a poison or a strengthening is an **effect**: data in `content/effects`, and the code in `packages/sim/src/effects`. A skill lists the effects that it gives, each with whom: to whom it **hits**, to whom it hits **critically**, or to its own user on **use**, on the tick on which its windup ends. A blow that is blocked, parried, dodged or that takes the last health gives none.
@@ -270,7 +286,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 ## Noise
 
-A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running, and so does a [landing](#falls) from 1 m or less. A deeper one carries 14 m. A bandage and Hold Ground make no noise. Lighting a light and putting one out are heard as far as the light source says.
+A skill that harms, until its recovery, a hit and a blow taken, blocked or parried make the noise of fighting, which carries 20 m. A dodge carries as far as running, and so does a [landing](#falls) from 1 m or less. A deeper one carries 14 m. A bandage and Hold Ground make no noise. Lighting a light and putting one out by hand are heard as far as the light source says, or for a torch on the floor the rules; a flame that a skill [quenches](#quenching) is heard as far as that skill.
 
 **Quiet.** A skill states `quiet`, and in `content/` the Rogue's Backstab alone is quiet. The windup and the active part of a quiet skill are not loud, and a blow of it that gets through is no noise of the attacker. The one hit cries as loud as ever if he lives after the blows of the tick. If he has no health left then, no quiet blow of that tick makes a noise of him, whichever of them took the last, so neither the list nor the order of the blows decides anything. A blow of another skill on the same tick is as loud as ever. A blow that is blocked or parried, or that breaks the guard, is steel on steel: both are loud, as with any skill. An arrow of a quiet skill is the same to the one that it hits. The senses hear nothing of the [dead](senses.md#what-is-kept) in any case, so what `quiet` adds to a kill is that the striker is not heard.
 

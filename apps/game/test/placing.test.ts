@@ -25,6 +25,34 @@ it('the Cleave and the Smash are placed, and nothing else that the Warrior can d
   expect(skills.filter(isPlaced).map(({ id }) => id)).toEqual(['cleave', 'overhead-smash']);
 });
 
+/** A circle set down far off that only puts out a flame, as Snuff of the Rogue is to be. */
+const QUENCH = {
+  ...SMASH,
+  timing: 'instant',
+  aim: { kind: 'circle', radius: 0.6, range: 8 },
+  damage: 0,
+  harm: 'none',
+  quenches: true,
+} as const;
+
+it('a circle that quenches is placed as any other, and drawn where the cursor puts it', () => {
+  const duel = newDuel();
+  const he = duel.sim.characters[0];
+  if (!he) throw new Error('Nobody is there');
+  const area = createPlacingArea(duel, (from, out) => {
+    Object.assign(out, { x: from.x + 20, z: from.z });
+    return true;
+  });
+
+  expect(isPlaced(QUENCH)).toBe(true);
+  expect(area(0, QUENCH, 1, { ...empty() })).toMatchObject({
+    kind: 'circle',
+    x: he.position.x + 8,
+    z: he.position.z,
+    radius: 0.6,
+  });
+});
+
 describe('the area that is placed', () => {
   it('is where the blow lands once he has turned to the cursor', () => {
     const duel = newDuel();

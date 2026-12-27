@@ -12,7 +12,7 @@ import type {
 import { unitOf } from '../angles';
 import type { SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
-import { withinBlowHeight } from '../combat/areas';
+import { isBlow, withinBlowHeight } from '../combat/areas';
 import type { Active } from '../effects';
 import { effectOf } from '../effects/stats';
 import { ammunitionOf } from '../projectiles/ammunition';
@@ -303,7 +303,7 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
     // Its blows and its shots. What a shot does, its arrow does.
     moves: skills.flatMap((skill, place) => {
       const { aim } = skill;
-      if (aim.kind === 'self') return [];
+      if (aim.kind === 'self' || !isBlow(skill)) return [];
       const windup = windupOf(skill, character);
       const arrow = skill.ammunition === null ? null : ammunitionOf(rules, skill.ammunition);
       const { damage, guardCost, stagger } = arrow ?? skill;

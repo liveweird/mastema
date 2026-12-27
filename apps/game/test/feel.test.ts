@@ -23,7 +23,6 @@ import {
   FEEL,
   FIGHTS,
   GROUP_RULES,
-  LIGHT_SOURCES,
   PIECES,
   ROOMS,
   SENSES_RULES,
@@ -128,8 +127,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     called: { kind: 'called', ...who },
     fled: { kind: 'fled', ...who },
     rallied: { kind: 'rallied', ...who },
-    kindled: { kind: 'kindled', ...who, light: 0 },
-    quenched: { kind: 'quenched', ...who, light: 0 },
+    kindled: { kind: 'kindled', ...who, light: 0, noise: 4 },
+    quenched: { kind: 'quenched', ...who, light: 0, noise: 4 },
     dropped: { kind: 'dropped', ...who, light: 0 },
     fell: { kind: 'fell', ...who },
     landed: { kind: 'landed', ...who, damage: 30, hard: true },
@@ -894,19 +893,24 @@ function putLights(sim: Sim, lights: readonly unknown[]): void {
 describe('what is heard of a torch and a fire', () => {
   const room = withoutBrains(entry(ROOMS, 'catacomb'));
   const RULES = entry(COMBAT_RULES, 'rules').torch;
-  /** The place of each light of the catacomb in the run. */
+  /** The place of the Warrior's torch among the lights of the run. */
   const TORCH = 0;
-  const BRAZIER = 5;
 
   /** The catacomb, and a way to say that something happens `far` metres behind the Warrior. */
   function there() {
     const made = rig('duel', room);
     made.run(1);
     const warrior = at(made.duel.sim, WARRIOR);
-    const event = (kind: 'kindled' | 'quenched', light: number, far: number): SimEvent => ({
+    const event = (
+      kind: 'kindled' | 'quenched',
+      far: number,
+      noise: number,
+      character = GOBLIN,
+    ): SimEvent => ({
       kind,
-      character: GOBLIN,
-      light,
+      character,
+      light: TORCH,
+      noise,
       at: { x: warrior.x + far, y: 0, z: warrior.z },
     });
     /** Whether he hears it, with no noise on the goblin's part to go by. */
@@ -919,33 +923,27 @@ describe('what is heard of a torch and a fire', () => {
     return { ...made, warrior, event, hears };
   }
 
-  // Each as far as the noise of the work, which content gives.
+  // Not by the source of the light nor by the rules: a skill may put it out without a sound.
   it.each([
-    ['quenched', 'quench', BRAZIER, entry(LIGHT_SOURCES, 'brazier').putOut?.noise ?? NaN],
-    ['quenched', 'quench', 1, entry(LIGHT_SOURCES, 'torch').putOut?.noise ?? NaN],
-    ['kindled', 'kindle', BRAZIER, entry(LIGHT_SOURCES, 'brazier').kindle?.noise ?? NaN],
-  ] as const)('is the %s of a light as far as its noise: %s', (kind, sound, light, reach) => {
+    ['quenched', 'quench'],
+    ['kindled', 'kindle'],
+  ] as const)('is the %s of a light as far as the event says', (kind, sound) => {
     const { event, hears } = there();
 
-    expect(hears(sound, event(kind, light, reach - 0.1))).toBe(true);
-    expect(hears(sound, event(kind, light, reach + 0.1))).toBe(false);
+    expect(hears(sound, event(kind, 6.9, 7))).toBe(true);
+    expect(hears(sound, event(kind, 7.1, 7))).toBe(false);
   });
 
-  it('is the stamping out of a torch on the floor as far as the rules say', () => {
-    // The rules and the torch's source give one number today, so the test gives the rules another.
-    const putOut = RULES.putOut as { noise: number };
-    const { noise } = putOut;
-    putOut.noise = noise + 3;
-    try {
-      const { duel, event, hears, run } = there();
-      run(1, [{ kind: 'drop', character: WARRIOR }]);
-      expect(duel.sim.lights[TORCH]?.lastCarrier).toBe(WARRIOR);
+  it('is nothing of a flame that another puts out without a sound, however near', () => {
+    const { event, hears } = there();
 
-      expect(hears('quench', event('quenched', TORCH, noise + 2.9))).toBe(true);
-      expect(hears('quench', event('quenched', TORCH, noise + 3.1))).toBe(false);
-    } finally {
-      putOut.noise = noise;
-    }
+    expect(hears('quench', event('quenched', 0.1, 0))).toBe(false);
+  });
+
+  it('is his own such flame', () => {
+    const { event, hears } = there();
+
+    expect(hears('quench', event('quenched', 0, 0, WARRIOR))).toBe(true);
   });
 
   it('is his torch falling as he lets it go, once', () => {

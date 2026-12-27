@@ -171,11 +171,20 @@ export type SimEvent =
   /** It took flight, or turned to fight again. */
   | { readonly kind: 'fled' | 'rallied'; readonly character: number; readonly at: Point }
   /**
-   * It lit or put out a light, or a torch left its hand. `light` is the light's place among the
-   * lights of the run.
+   * It lit or put out a light, by its hand or by a skill. `light` is the light's place among the
+   * lights of the run, `at` where it stood, and `noise` how far that was heard, in metres: 0 for a
+   * skill that is not loud.
    */
   | {
-      readonly kind: 'kindled' | 'quenched' | 'dropped';
+      readonly kind: 'kindled' | 'quenched';
+      readonly character: number;
+      readonly light: number;
+      readonly noise: number;
+      readonly at: Point;
+    }
+  /** A torch left its hand. `light` is its place among the lights of the run. */
+  | {
+      readonly kind: 'dropped';
       readonly character: number;
       readonly light: number;
       readonly at: Point;

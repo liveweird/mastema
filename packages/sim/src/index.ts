@@ -65,7 +65,6 @@ export {
   type SimRules,
   step,
 } from './sim';
-export { putOutOf } from './fires';
 export { type Footing, footingAt, landingAt } from './footing';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
