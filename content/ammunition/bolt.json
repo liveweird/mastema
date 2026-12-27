@@ -3,7 +3,7 @@
   "name": "Bolt",
   "speed": 34,
   "range": 24,
-  "damage": 30,
+  "damage": 18,
   "harm": "pierce",
   "guardCost": 8,
   "stagger": 0.15,

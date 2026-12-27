@@ -42,7 +42,7 @@ The way out sounds as the run ends: the grate groans, clanks and falls back. The
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
-Some sounds have no event: `swing`, at the first active tick of an attack that does not shoot, a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`, and the reload over the 1.6 s of the recovery of a Crippling Bolt: `crossbowReload` as it begins, the string hauled back tooth by tooth, and `crossbowNock` 1.2 s later, a bolt laid in. Only the one who loads hears them. Some skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing`, Throw Sand of `sand`, a dry hiss, the Kick of `kick` and the Knife of `knifeStroke`.
+Some sounds have no event: `swing`, at the first active tick of an attack that does not shoot, a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`, and the reload over the 1.8 s of the recovery of a Crippling Bolt: `crossbowReload` as it begins, the string hauled back tooth by tooth, and `crossbowNock` 1.4 s later, a bolt laid in. Only the one who loads hears them. Some skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing`, Throw Sand of `sand`, a dry hiss, the Kick of `kick` and the Knife of `knifeStroke`.
 
 The Hunter's two shots of the bow are quiet to the goblins and are a bow all the same: he hears `bowDraw` and `bowLoose` at the share `sound.quietDraw` of their loudness. The enemies hear his Kick and his Knife, so those are louder than any sound of his shots, and `e2e/sounds.spec.ts` holds it.
 

@@ -242,13 +242,13 @@ test('builds nothing as the Hunter shoots, reloads, kicks and cuts', async ({ pa
   const { late, happened } = await play(game, {
     script: [
       { at: 0, command: use('quick-shot') },
-      { at: 50, command: use('crippling-bolt') },
-      { at: 190, command: move(-1, 0) },
-      { at: 204, command: move(0, 0) },
-      { at: 210, command: use('kick') },
-      { at: 260, command: use('knife') },
+      { at: 75, command: use('crippling-bolt') },
+      { at: 235, command: move(-1, 0) },
+      { at: 249, command: move(0, 0) },
+      { at: 255, command: use('kick') },
+      { at: 305, command: use('knife') },
     ],
-    until: 310,
+    until: 355,
     every: 10,
   });
 

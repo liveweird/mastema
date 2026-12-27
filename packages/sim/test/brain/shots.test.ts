@@ -66,6 +66,44 @@ describe.each([
   });
 });
 
+describe('of two shots, with an enemy who comes at it', () => {
+  /** The same with a goblin so far off, middle to middle, whom it attends to. */
+  function facing(distance: number, ...skills: Skill[]): View {
+    const self = createCharacter(placed(archer(0, 0, { skills })), 0);
+    const foe = createCharacter(placed({ stats: WARRIOR, skills: [STAB], x: distance }), 1);
+    const view = createView(self, [foe], GOBLINS, ARCHERY, new FakeWorld([]), createAwareness);
+    [view.foe] = [view.others[0] ?? null];
+    view.distance = distance;
+    return view;
+  }
+  /** How far off a foe must be for a draw to end before he is upon it. */
+  function needed(view: View, id: string): number {
+    const { own, foe } = view;
+    const move = own.moves.find((one) => one.id === id);
+    const blade = Math.max(...(foe?.moves ?? []).map(({ reach, leap }) => reach + leap));
+    return own.radius + blade + (move?.windup ?? 0) * own.run;
+  }
+
+  it('it takes the harder only if that is loosed before he is upon it', () => {
+    const far = needed(facing(20, QUICK, AIMED), AIMED.id);
+
+    expect(chosen(facing(far + 0.01, QUICK, AIMED))).toBe(AIMED.id);
+    expect(chosen(facing(far - 0.01, QUICK, AIMED))).toBe(QUICK.id);
+  });
+
+  it('it takes the quickest that is ready when none is loosed in time', () => {
+    const slow: Skill = { ...AIMED, id: 'slow', windup: 2 * AIMED.windup, damage: 90 };
+    const swift: Skill = { ...QUICK, windup: AIMED.windup / 2 };
+
+    expect(chosen(facing(0.5, slow, AIMED))).toBe(AIMED.id);
+    expect(chosen(facing(0.5, AIMED, slow, swift))).toBe(swift.id);
+  });
+
+  it('and one that has a single shot takes that, however near he is', () => {
+    expect(chosen(facing(0.5, AIMED, STAB))).toBe(AIMED.id);
+  });
+});
+
 it('one shot is the shot, ready or not', () => {
   const view = viewWith(SHOT, STAB);
   view.own.energy = 0;

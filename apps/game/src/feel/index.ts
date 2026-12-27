@@ -45,11 +45,11 @@ const SWINGS: Readonly<Record<string, SoundName>> = {
 /** What looses with another sound than a bow's. */
 const LOOSES: Readonly<Record<string, SoundName>> = { 'crippling-bolt': 'crossbowLoose' };
 
-/** What is loaded again in the recovery, and what that sounds like, over its 1.6 s. */
+/** What is loaded again in the recovery, and what that sounds like, over its 1.8 s. */
 const RELOADS: Reloads = {
   'crippling-bolt': [
     { after: 0, sound: 'crossbowReload' },
-    { after: 1.2, sound: 'crossbowNock' },
+    { after: 1.4, sound: 'crossbowNock' },
   ],
 };
 

@@ -111,9 +111,13 @@ test('places an Aimed Shot, looses it as the key is let go, and uses each weapon
   await expect(stock(page, 'aimed-shot')).toHaveText('19');
   await expect(stock(page, 'quick-shot')).toHaveText('19');
 
-  // The dummy strikes back every two seconds: each is asked for between its blows.
-  await play(game, 160, use('crippling-bolt'), 290);
-  await play(game, 300, use('knife'), 350);
+  // The dummy strikes back every two seconds and can lunge, and he reloads for almost as long: he
+  // runs out of its reach first.
+  const go = (x: number): Command => ({ kind: 'move', character: HUNTER, x, z: 0, pace: 'run' });
+  await play(game, 140, go(1), 190);
+  await play(game, 191, go(0), 195);
+  await play(game, 200, use('crippling-bolt'), 350);
+  await play(game, 360, use('knife'), 410);
 
   expect(await loosed(game)).toEqual(['aimed-shot', 'crippling-bolt']);
   await expect(stock(page, 'crippling-bolt')).toHaveText('9');
