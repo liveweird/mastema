@@ -8,7 +8,7 @@ import { moveFor } from '../../src/brain/options';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { placed, STAB, WARRIOR } from '../combat/fixtures';
-import { ARCHER, SHOT, STRAIGHT } from '../projectiles/fixtures';
+import { ARCHER, ARCHERY, SHOT } from '../projectiles/fixtures';
 import { block, slab } from '../walks';
 import { LIT, mindOf, personalityOf } from './scenes';
 
@@ -122,7 +122,7 @@ function scene({ boxes, doorways = [], foe }: Back, skills: readonly Skill[]): S
     world: new FakeWorld(boxes),
     boxes,
     lights: LIT,
-    rules: STRAIGHT,
+    rules: ARCHERY,
     doorways,
     characters: [
       { ...archer, personality: BOWMAN },

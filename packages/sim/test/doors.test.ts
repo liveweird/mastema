@@ -24,7 +24,7 @@ import type { RunningSim } from '../src/sim';
 import { FakeWorld } from '../src/testing/fake-world';
 import { between, GOBLIN, source, spawn, WARRIOR } from './fixtures';
 import { placed } from './combat/fixtures';
-import { archer, arrowsIn, SHOT, STRAIGHT } from './projectiles/fixtures';
+import { archer, ARCHERY, arrowsIn, SHOT } from './projectiles/fixtures';
 import { block } from './walks';
 
 const at = (x: number, y: number, z: number): Point => ({ x, y, z });
@@ -56,7 +56,7 @@ function hall(door: RoomDoorway['door'], more: Partial<Parameters<typeof createS
     world: WORLD,
     boxes: WALLS,
     lights: [],
-    rules: STRAIGHT,
+    rules: ARCHERY,
     doorways: [doorway(door)],
     ...more,
   });

@@ -207,7 +207,7 @@ describe('two blows on one tick', () => {
 
   it('of one striker, an arrow and a blade, neither loses it to the other', () => {
     // So slow that it needs 58 ticks, and lands on tick 113 as the stab does that is asked on tick 89.
-    const rules = rulesWith({ scatter: 0, speed: 1.15 });
+    const rules = rulesWith({ speed: 1.15 });
     const shot = { ...SHOT, ambush: 2 };
     const stab = { ...STAB, ambush: 3 };
     const sim = range([{ stats: numb(WARRIOR) }, archer(1.5, 0, { skills: [shot, stab] })], {
@@ -234,7 +234,8 @@ describe('an arrow', () => {
 
   /** A shot at a numb Warrior who holds `stage` of the archer as it arrives. */
   function shotWith(skill: Skill, stage: Stage) {
-    const sim = range([{ stats: numb(WARRIOR) }, archer(10, 0, { skills: [SHOT, AMBUSH_SHOT] })]);
+    const skills = [SHOT, skill === SHOT ? AMBUSH_SHOT : skill];
+    const sim = range([{ stats: numb(WARRIOR) }, archer(10, 0, { skills })]);
     play(sim, ARRIVES - 1, { 2: [aim(1, 0, 0), use(1, skill)] });
     hold(sim, 0, 1, stage);
     return ofKind(run(sim, 1), 'hit').map(({ damage, ambush }) => [damage, ambush]);
@@ -244,6 +245,13 @@ describe('an arrow', () => {
     expect(shotWith(AMBUSH_SHOT, 'unaware')).toEqual([[24, true]]);
     expect(shotWith(AMBUSH_SHOT, 'alerted')).toEqual([[12, false]]);
     expect(shotWith(SHOT, 'unaware')).toEqual([[12, false]]);
+  });
+
+  it('counts it on what the skill and the arrow take, added', () => {
+    const heavy: Skill = { ...AMBUSH_SHOT, damage: 26, harm: 'pierce' };
+
+    expect(shotWith(heavy, 'unaware')).toEqual([[76, true]]);
+    expect(shotWith(heavy, 'alerted')).toEqual([[38, false]]);
   });
 
   it('keeps it when its archer dies while it flies', () => {

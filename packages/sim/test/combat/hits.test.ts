@@ -248,7 +248,7 @@ describe('a hit', () => {
 
   it.each([
     ['at oneself', { kind: 'self' as const }],
-    ['along a line', { kind: 'line' as const, length: 16 }],
+    ['along a line', { kind: 'line' as const, length: 16, scatter: 0 }],
   ])('of a skill aimed %s lands on nobody, for that aim has no rule yet', (_name, aimed) => {
     const skill: Skill = { ...STAB, id: 'aimless', aim: aimed };
     // As near as two bodies get.

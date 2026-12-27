@@ -12,7 +12,7 @@ import { createRng, type Rng } from '../../src/rng';
 import { type Awareness, createAwareness } from '../../src/senses/awareness';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { CLEAVE, GOBLIN, placed, WARRIOR } from '../combat/fixtures';
-import { SHOT, STRAIGHT } from '../projectiles/fixtures';
+import { ARCHERY, SHOT } from '../projectiles/fixtures';
 import { personalityOf } from './scenes';
 
 type Told = Partial<Pick<Awareness, 'seen' | 'heard' | 'stage' | 'tick'>> & {
@@ -31,7 +31,7 @@ function knowing(told: readonly Told[], stats = WARRIOR, skills = [CLEAVE]): Vie
     self,
     others,
     personalityOf(),
-    STRAIGHT,
+    ARCHERY,
     new FakeWorld([]),
     createAwareness,
   );

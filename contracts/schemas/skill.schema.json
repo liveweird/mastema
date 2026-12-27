@@ -90,7 +90,7 @@
       "maximum": 1000
     },
     "damage": {
-      "description": "The health a hit takes, before the resistance of the one hit. No unit.",
+      "description": "The health a hit takes, before the resistance of the one hit. A shot adds that of its ammunition. No unit.",
       "type": "number",
       "minimum": 0,
       "maximum": 1000
@@ -110,13 +110,13 @@
       "type": "boolean"
     },
     "guardCost": {
-      "description": "The energy a blocked hit takes from the defender, before its own factor. No unit.",
+      "description": "The energy a blocked hit takes from the defender, before its own factor. A shot adds that of its ammunition. No unit.",
       "type": "number",
       "minimum": 0,
       "maximum": 1000
     },
     "stagger": {
-      "description": "How long a hit staggers, in seconds.",
+      "description": "How long a hit staggers, in seconds. A shot adds that of its ammunition.",
       "type": "number",
       "minimum": 0,
       "maximum": 5
@@ -144,7 +144,7 @@
       "maximum": 10
     },
     "harm": {
-      "description": "The kind of harm of its damage, which the resistances of a character scale. none: the skill harms nobody itself, as a shout, or a shot whose arrow does.",
+      "description": "The kind of harm of its damage, which the resistances of a character scale. none: the skill harms nobody itself, as a shout, or a shot whose arrow does. All the damage of a shot is of the kind of its ammunition, whatever stands here.",
       "type": "string",
       "enum": ["slash", "pierce", "blunt", "none"]
     },
@@ -173,7 +173,7 @@
       "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/channel" }]
     },
     "gives": {
-      "description": "The effects that it gives.",
+      "description": "The effects that it gives. A shot gives those of its ammunition too.",
       "type": "array",
       "items": {
         "$ref": "#/definitions/gift"
@@ -238,7 +238,7 @@
       "description": "A straight line from the character the way it faces, as a shot goes.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "length"],
+      "required": ["kind", "length", "scatter"],
       "properties": {
         "kind": {
           "description": "A straight line.",
@@ -250,6 +250,12 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 50
+        },
+        "scatter": {
+          "description": "How far off its aim what it looses can fly to either side, in degrees.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
         }
       }
     },

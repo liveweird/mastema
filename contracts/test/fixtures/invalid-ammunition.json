@@ -3,7 +3,6 @@
   "name": "Broken arrow",
   "speed": 0,
   "range": 18,
-  "scatter": 2.5,
   "damage": 12,
   "harm": "fire",
   "guardCost": 8,

@@ -9,7 +9,7 @@ import { letFall } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give } from '../effects';
 import { isDecided } from '../exits';
-import { ammunitionOf } from '../projectiles';
+import type { Harm } from '../projectiles/ammunition';
 import { awareness, senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
@@ -20,9 +20,6 @@ import { damage } from './damage';
 import { invulnerable } from './dodge';
 import { inSteps, spend } from './energy';
 import { lowerGuard, parrying } from './guard';
-
-/** What a blow does to whom it hits: the numbers that a skill and an arrow have in common. */
-type Harm = Pick<Skill, 'damage' | 'harm' | 'guardCost' | 'stagger' | 'gives'>;
 
 /** A hit found and not yet dealt. */
 interface Blow {
@@ -179,13 +176,20 @@ function skillOf({ id, skills }: RunningCharacter, skill: string): Skill {
   return found;
 }
 
+/** What the arrow of this skill does, as `createShots` worked it out. */
+function shotOf(sim: RunningSim, skill: Skill): Harm {
+  const found = sim.shots.get(skill);
+  if (!found) throw new Error(`The skill '${skill.id}' looses nothing`);
+  return found;
+}
+
 /** Adds the arrows that met a body on this tick. Each comes from where it flew from. */
 function collectArrows(sim: RunningSim, rules: SimRules): void {
   for (const { arrow, by, target: struck } of sim.arrowHits) {
     const target = ofCharacter(sim.characters, struck);
-    const does = ammunitionOf(rules, arrow.ammunition);
     const attacker = ofCharacter(sim.characters, by);
     const skill = skillOf(attacker, arrow.skill);
+    const does = shotOf(sim, skill);
     const x = target.position.x - arrow.way.x;
     const y = target.position.y - arrow.way.y;
     const z = target.position.z - arrow.way.z;

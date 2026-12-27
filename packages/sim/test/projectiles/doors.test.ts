@@ -28,7 +28,7 @@ const doorway = (door: RoomDoorway['door']): RoomDoorway => ({
   door,
 });
 /** No arrow breaks, and none leaves its way. */
-const SURE = rulesWith({ scatter: 0, survives: { body: 1, stone: 1 } });
+const SURE = rulesWith({ survives: { body: 1, stone: 1 } });
 
 /** A Warrior a metre before the door on one side, and an archer on the other. */
 function range(door: RoomDoorway['door']): Sim {

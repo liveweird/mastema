@@ -10,6 +10,7 @@ import type {
   RoomExit,
   RoomTreasure,
   SensesRules,
+  Skill,
 } from '@mastema/contracts';
 
 import {
@@ -56,7 +57,8 @@ import {
 import { hasRoom, stepMovement } from './movement';
 import { createNear } from './near';
 import { createPaths } from './paths';
-import { type Arrow, type ArrowHit, createArrows, stepArrows } from './projectiles';
+import { type Arrow, type ArrowHit, createArrows, createShots, stepArrows } from './projectiles';
+import type { Harm } from './projectiles/ammunition';
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
 import { createAreaAt } from './sound';
@@ -183,6 +185,8 @@ export interface RunningSim extends Sim {
   readonly arrows: readonly Arrow[];
   /** The arrows that met a body on this tick, for the hits. No part of the state, as `orders`. */
   readonly arrowHits: ArrowHit[];
+  /** What the arrow of each skill that shoots does. Follows from the setup, so the hash leaves it out. */
+  readonly shots: ReadonlyMap<Skill, Harm>;
   /** The chance of the rules, which no flame and no brain draws from: the scatter and the arrows. */
   readonly chance: Rng;
   /**
@@ -284,6 +288,7 @@ export function createSim(options: SimOptions): Sim {
     effects: createEffects(characters),
     arrows: createArrows(characters, rules),
     arrowHits: [],
+    shots: createShots(characters, rules),
     chance: createRng(seed + CHANCE_ROOT),
     views: createViews(characters, surroundings, rules, paths, bottom, areas),
     paths,

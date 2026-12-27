@@ -25,7 +25,7 @@ import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { WITH_EFFECTS } from '../effects/fixtures';
 import { flickering } from '../fixtures';
-import { archer, SHOT, STRAIGHT } from '../projectiles/fixtures';
+import { archer, ARCHERY, SHOT } from '../projectiles/fixtures';
 import { slab } from '../walks';
 import {
   aim,
@@ -80,7 +80,7 @@ const BLEEDING: Effect = {
 const RULED = {
   ...RULES,
   effects: { ...WITH_EFFECTS.effects, bleeding: BLEEDING },
-  ammunition: STRAIGHT.ammunition,
+  ammunition: ARCHERY.ammunition,
 };
 
 interface Options {

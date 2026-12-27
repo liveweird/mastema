@@ -21,23 +21,19 @@ export interface Ammunition {
    */
   range: number;
   /**
-   * How far off its aim it can fly to either side, in degrees.
-   */
-  scatter: number;
-  /**
-   * The health a hit takes, before the resistance of the one hit. No unit.
+   * The health a hit takes, before the resistance of the one hit: that of the skill that looses it is added. No unit.
    */
   damage: number;
   /**
-   * The kind of harm of its damage.
+   * The kind of harm of its damage, and of that which the skill that looses it adds.
    */
   harm: 'slash' | 'pierce' | 'blunt';
   /**
-   * The energy a blocked hit takes from the defender, before its own factor. No unit.
+   * The energy a blocked hit takes from the defender, before its own factor: that of the skill that looses it is added. No unit.
    */
   guardCost: number;
   /**
-   * How long a hit staggers, in seconds.
+   * How long a hit staggers, in seconds: the stagger of the skill that looses it is added.
    */
   stagger: number;
   /**
@@ -54,7 +50,7 @@ export interface Ammunition {
     stone: number;
   };
   /**
-   * The effects that a hit of it gives.
+   * The effects that a hit of it gives, after those of the skill that looses it.
    */
   gives: Gift[];
 }

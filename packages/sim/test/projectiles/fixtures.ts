@@ -9,28 +9,27 @@ import { placed, type Placed, STAB } from '../combat/fixtures';
 import { WITH_EFFECTS } from '../effects/fixtures';
 
 export const ARROW: Ammunition = {
-  id: 'goblin-arrow',
-  name: 'Goblin arrow',
+  id: 'arrow',
+  name: 'Arrow',
   speed: 22,
   range: 18,
-  scatter: 2.5,
   damage: 12,
   harm: 'pierce',
   guardCost: 8,
   stagger: 0.15,
   survives: { body: 0.5, stone: 0.25 },
-  gives: [
-    { effect: 'poison', on: 'hit' },
-    { effect: 'leg-wound', on: 'critical' },
-  ],
+  gives: [{ effect: 'leg-wound', on: 'critical' }],
 };
 
-/** The arrow leaves on tick 54 after the start. */
+/**
+ * The goblin's shot, which poisons, but flies exactly where it is aimed. The arrow leaves on tick 54
+ * after the start.
+ */
 export const SHOT: Skill = {
   ...CLEAVE,
   id: 'goblin-shot',
   name: 'Shot',
-  aim: { kind: 'line', length: 16 },
+  aim: { kind: 'line', length: 16, scatter: 0 },
   windup: 0.9,
   active: 0.05,
   recovery: 0.5,
@@ -42,7 +41,22 @@ export const SHOT: Skill = {
   walkShare: 0,
   harm: 'none',
   needsHand: true,
-  ammunition: 'goblin-arrow',
+  ammunition: 'arrow',
+  gives: [{ effect: 'poison', on: 'hit' }],
+};
+
+/** The same with the scatter that content gives it. */
+export const SCATTERED: Skill = { ...SHOT, aim: { kind: 'line', length: 16, scatter: 2.5 } };
+
+/** Two shots of one bow: a light one, and a hard one that costs more and waits to be used again. */
+export const QUICK: Skill = { ...SHOT, id: 'quick-shot', damage: 4, harm: 'pierce' };
+export const AIMED: Skill = {
+  ...SHOT,
+  id: 'aimed-shot',
+  damage: 26,
+  harm: 'pierce',
+  energy: 25,
+  cooldown: 3,
 };
 
 export const ARCHER: Character = {
@@ -54,10 +68,10 @@ export const ARCHER: Character = {
 };
 
 export function rulesWith(overrides: Partial<Ammunition> = {}): SimRules {
-  return { ...WITH_EFFECTS, ammunition: { 'goblin-arrow': { ...ARROW, ...overrides } } };
+  return { ...WITH_EFFECTS, ammunition: { arrow: { ...ARROW, ...overrides } } };
 }
-/** An arrow that flies exactly where it is aimed. */
-export const STRAIGHT = rulesWith({ scatter: 0 });
+/** The rules with that arrow. */
+export const ARCHERY = rulesWith();
 
 export const archer = (x: number, z = 0, rest: Placed = {}): Placed => ({
   stats: ARCHER,
@@ -73,7 +87,7 @@ export function range(
   characters: readonly Placed[],
   {
     world = open,
-    rules = STRAIGHT,
+    rules = ARCHERY,
     seed = 1,
   }: { world?: IWorldQuery; rules?: SimRules; seed?: number } = {},
 ): Sim {
