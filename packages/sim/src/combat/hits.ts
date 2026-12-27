@@ -222,8 +222,11 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
     sim.events.push({ kind: 'parried', ...event });
     return;
   }
-  const taken = damage(ofCharacter(sim.combat, target.id), harmOf(rules, blow), attacker.id);
+  const fighter = ofCharacter(sim.combat, target.id);
+  const taken = damage(fighter, harmOf(rules, blow), attacker.id);
   sim.events.push({ kind: 'hit', ...event, damage: taken, rear });
+  // What gets through to his body breaks off a leaving, whether it staggers him or not.
+  if (fighter.hand.work === 'leave') release(fighter);
 }
 
 /**

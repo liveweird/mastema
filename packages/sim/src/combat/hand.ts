@@ -141,7 +141,7 @@ function seekExit(
   for (let place = 0; place < exits.places.length; place += 1) {
     const exit = exits.places[place];
     if (!exit || !isWayOut(exit, character)) continue;
-    exitHandle(exit, character.stats.eyeHeight, handle);
+    exitHandle(exit, character.position, character.stats.eyeHeight, handle);
     if (best && !isNearer(towards, handle, best)) continue;
     if (!reaches(sim, character, rules, handle)) continue;
     best = Object.assign(nearestHandle, handle);
@@ -300,11 +300,11 @@ function listOf(work: Work): 'arrows' | 'lights' | 'doorways' | 'exits' {
   return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
 }
 
-/** Where the thing is that a hand is at: of a door the middle. */
+/** Where the thing is that a hand is at: of a door or a way out the middle. */
 function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined {
   const list = listOf(work);
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
-  if (list === 'exits') return sim.exits?.places[thing]?.position;
+  if (list === 'exits') return sim.exits?.places[thing]?.centre;
   return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
 }
 
@@ -351,7 +351,7 @@ function leave(sim: RunningSim, character: RunningCharacter, place: number): voi
   const exit = sim.exits?.places[place];
   if (!sim.exits || !exit || !sim.rules || !isWayOut(exit, character)) return;
   const { position, stats } = character;
-  exitHandle(exit, stats.eyeHeight, handle);
+  exitHandle(exit, position, stats.eyeHeight, handle);
   if (!isNearHand(position, handle, sim.rules.combat.hand)) return;
   if (!isOpen(sim, position, stats, handle)) return;
   sim.exits.left = character.id;

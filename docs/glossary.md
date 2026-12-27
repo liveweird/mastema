@@ -20,7 +20,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
 | **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas and its doorways. |
-| **Exit** (of a room) | A place where one of its side stands to leave the run. See [the simulation](design/simulation.md#leaving). |
+| **Exit** (of a room) | A way out of a run, stated by the box of what closes it. One of its side leaves the run by it. See [the simulation](design/simulation.md#leaving). |
 | **Escape** | A run that ends by leaving. |
 | **Well grate** | The bars that close the stair well at the exit of a dungeon. |
 | **Area** (of a room) | A room to the ear: a box that a room states. A sound goes straight within one and through doorways between two. In a dungeon it is a template's, and those of templates over one another touch. |

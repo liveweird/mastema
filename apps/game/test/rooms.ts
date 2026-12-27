@@ -67,5 +67,8 @@ export function raised(room: Room, by: number): Room {
 export function withExit(room: Room): Room {
   const alone = withoutBrains(room);
   const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
-  return { ...alone, exits: [{ position: { ...start }, side: 'adventurers' }] };
+  // What closes it goes through his own place, so that he finds it whichever way he faces.
+  const centre = { ...start, y: start.y + 1 };
+  const size = { x: 0.1, y: 2, z: 1 };
+  return { ...alone, exits: [{ centre, size, side: 'adventurers' }] };
 }

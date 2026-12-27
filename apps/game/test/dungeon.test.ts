@@ -65,11 +65,19 @@ describe('the dungeon of a seed', () => {
     expect(room.spawns.slice(1).every(({ control }) => control === 'brain')).toBe(true);
   });
 
-  it('lets the Warrior out at the mark exit, which the run takes', () => {
+  it('lets the Warrior out by the grate before the mark exit, stated by its box', () => {
     const { room, plan } = dungeonOf(1);
-    const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
+    const mark = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();
+    const [exit, ...others] = room.exits;
 
-    expect(room.exits).toEqual([{ position: exit, side: 'adventurers' }]);
+    expect([exit?.side, others]).toEqual(['adventurers', []]);
+    // content/pieces/well-grate.json: as wide as its rails, as deep as its lock, as high as its bars.
+    expect(exit?.size.x).toBeCloseTo(1.54);
+    expect(exit?.size.y).toBeCloseTo(2.25);
+    expect(exit?.size.z).toBeCloseTo(0.14);
+    expect(exit?.centre.x).toBeCloseTo(mark.x);
+    expect(exit?.centre.y).toBeCloseTo(mark.y + 1.075);
+    expect(exit?.centre.z).toBeCloseTo(mark.z - 0.87);
   });
 
   it('is the same for the same seed and another for another', () => {

@@ -57,6 +57,12 @@ export interface LimitedView {
    * `shown` is drawn as he is, seen or not: the dead, and everyone once the player's own is dead.
    */
   notice(id: number, tick: number, known: Noticed, shown: boolean): void;
+  /**
+   * No ring opens any more, and those that are open run out: nothing sounds in a run that is left,
+   * though the senses, which stand still with it, hold what was heard on its last tick. Until
+   * `clear`.
+   */
+  hush(): void;
   /** Forgets everything: a new fight has begun. */
   clear(): void;
   /** How much of a body is drawn, from 0 to 1, `part` of the way through the last tick. */
@@ -123,6 +129,7 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
       ringDue: 0,
     }));
   let all = start();
+  let hushed = false;
 
   const of = (id: number): Kept => {
     const kept = all[id];
@@ -200,10 +207,14 @@ export function createLimitedView(times: ViewTimes, characters: number): Limited
       // Nor of one that a sign alone speaks of: he has never noticed him there.
       const noticed = known.sense !== 'none' && known.sense !== 'sign';
       if (shown || !noticed || tick - known.tick >= times.lastSeen) kept.known = false;
-      if (known.heard && !known.seen && tick >= kept.ringDue) openRing(kept, tick);
+      if (!hushed && known.heard && !known.seen && tick >= kept.ringDue) openRing(kept, tick);
+    },
+    hush: () => {
+      hushed = true;
     },
     clear: () => {
       all = start();
+      hushed = false;
     },
     share: (id, part) => shareOf(of(id), part),
     live: (id) => of(id).live,

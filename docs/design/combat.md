@@ -173,7 +173,7 @@ They fly in the order of their places, by x and then z, for they draw on chance 
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light, a door or a way out is also dropped by a new wish to walk or to guard, as a channel is.
-- Leaving takes 2 s, is heard 6 m all the while, and ends the run when it is done (`exit` in `content/combat/rules.json`). Only one of the exit's side finds it, and none whom a brain commands. What is reached is the point over its place at the height of his eyes. A blow that staggers breaks it off, and every blow and arrow of an enemy does.
+- Leaving takes 2 s, is heard 6 m all the while, and ends the run when it is done (`exit` in `content/combat/rules.json`). Only one of the exit's side finds it, and none whom a brain commands. What is reached is the face, towards him, of what closes the way, such as the grate of the well: the place of it nearest to him, at the height of his eyes (`exitHandle`). So one who stands anywhere before the grate and looks at it finds it. A blow or an arrow that gets through to his body breaks it off, whether it staggers him or not, so holding his ground does not let him out under blows.
 - Of two whose hands are done with one thing on the same tick, the nearer has it. All exits of a run are one thing here.
 - A torch that another lets go of is not there for a hand until the next tick, so that it does not matter who is listed first.
 - `handOf` says what the hand would do now, and `workOf` what it is at, for the picture.

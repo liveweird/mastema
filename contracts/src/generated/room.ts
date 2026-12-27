@@ -307,13 +307,13 @@ export interface RoomDoorway {
   door: 'none' | 'open' | 'shut';
 }
 /**
- * A way out of a run: a character of its side that no brain commands leaves by it with its hand.
+ * A way out of a run: a character of its side that no brain commands leaves by it with its hand. It is stated by the box of what closes it, such as the grate of a well. That box is not solid of itself: the pieces of the room are. The hand works on its face towards the one who leaves, at the place of that face nearest to him, at the height of his eyes and no higher or lower than the box. It is thinner along the axis in which one leaves.
  */
 export interface RoomExit {
   /**
-   * Where the feet of one who leaves stand, in metres. The hand works it at the height of the eyes over it.
+   * The middle of the box, in metres.
    */
-  position: {
+  centre: {
     /**
      * Along x, in metres.
      */
@@ -324,6 +324,23 @@ export interface RoomExit {
     y: number;
     /**
      * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * The whole length of the box along each axis, in metres.
+   */
+  size: {
+    /**
+     * The whole length along x, in metres.
+     */
+    x: number;
+    /**
+     * The whole length along y, in metres.
+     */
+    y: number;
+    /**
+     * The whole length along z, in metres.
      */
     z: number;
   };

@@ -23,9 +23,12 @@ import { beginFall } from '../../src/combat/fall';
 import { give } from '../../src/effects';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
+import { WITH_EFFECTS } from '../effects/fixtures';
 import { flickering } from '../fixtures';
+import { archer, SHOT, STRAIGHT } from '../projectiles/fixtures';
 import { slab } from '../walks';
 import {
+  aim,
   dodge,
   GOBLIN,
   guard,
@@ -43,8 +46,14 @@ import {
 const WORK = 120;
 
 const FLOOR = slab(-10, 10, -10, 10, 0);
+/** A grate across x, a metre wide, whose middle is at `x`: thin along x. */
+const grateAt = (x: number): RoomExit => ({
+  centre: { x, y: 1, z: 0 },
+  size: { x: 0.1, y: 2, z: 1 },
+  side: 'adventurers',
+});
 /** A metre ahead of a Warrior at the origin, who faces +x. */
-const EXIT: RoomExit = { position: { x: 1, y: 0, z: 0 }, side: 'adventurers' };
+const EXIT = grateAt(1);
 /** A goblin within the reach of its Stab of the Warrior, ahead of him and a little aside. */
 const BESIDE: Placed = { stats: GOBLIN, x: 1.2, z: 0.6, facing: 210 };
 /** One far off, who is in nobody's way. */
@@ -68,7 +77,11 @@ const BLEEDING: Effect = {
   canDodge: true,
 };
 
-const RULED = { ...RULES, effects: { bleeding: BLEEDING } };
+const RULED = {
+  ...RULES,
+  effects: { ...WITH_EFFECTS.effects, bleeding: BLEEDING },
+  ammunition: STRAIGHT.ammunition,
+};
 
 interface Options {
   readonly exits?: readonly RoomExit[] | undefined;
@@ -128,10 +141,27 @@ describe('the hand at an exit', () => {
     expect(workOf(sim, 0)).toBe('none');
   });
 
-  it('finds it from any side for one who stands on its place', () => {
-    const sim = scene([{ x: 1, facing: 180 }, FAR]);
+  it('finds it whichever way he faces for one who stands right at it', () => {
+    const sim = scene([{ x: 0.6, facing: 180 }, FAR]);
 
     expect(handOf(sim, 0).work).toBe('leave');
+  });
+
+  // Its middle is 1.4 m along the grate from these, and beside them or behind: not in the hand.
+  it.each([
+    [0.3, -1.4, 0],
+    [0.3, 1.4, 0],
+    [1.7, -0.4, 180],
+  ])('gets at the face towards him where it is nearest (x %d, z %d)', (x, z, facing) => {
+    const wide: RoomExit = { ...EXIT, size: { x: 0.1, y: 2, z: 3 } };
+    const sim = scene([{ x, z, facing }, FAR], { exits: [wide] });
+
+    expect(handOf(sim, 0).work).toBe('leave');
+  });
+
+  it('gets at no more of it than its ends', () => {
+    // 1.6 m along from the end of the grate, further than a hand reaches.
+    expect(handOf(scene([{ x: 0.9, z: 2.1, facing: 270 }, FAR]), 0).work).toBe('none');
   });
 
   it('finds nothing in a run without an exit', () => {
@@ -196,6 +226,33 @@ describe('leaving', () => {
     const events = run(sim, WORK + 30, use(1, STAB));
 
     expect(of(events, 'hit')).toHaveLength(1);
+    expect(ends(events)).toEqual([]);
+    expect(workOf(sim, 0)).toBe('none');
+  });
+
+  it('is broken off by a blow that gets through, though nothing staggers him', () => {
+    const sim = scene([{}, BESIDE]);
+    give(running(sim), RULED, running(sim).characters[0] ?? expect.fail(), 'hold-ground', 0);
+    run(sim, 1, interact(0));
+
+    const events = run(sim, WORK + 30, use(1, STAB));
+
+    expect(of(events, 'hit')).toHaveLength(1);
+    expect(of(events, 'staggered')).toEqual([]);
+    expect(ends(events)).toEqual([]);
+    expect(workOf(sim, 0)).toBe('none');
+  });
+
+  it.each([true, false])('is broken off by an arrow (he holds his ground: %s)', (held) => {
+    const sim = scene([{}, archer(8)]);
+    const him = running(sim).characters[0] ?? expect.fail();
+    if (held) give(running(sim), RULED, him, 'hold-ground', 0);
+
+    const events = run(sim, 1, interact(0), aim(1, 0, 0), use(1, SHOT));
+    events.push(...run(sim, WORK + 30));
+
+    expect(of(events, 'hit')).toHaveLength(1);
+    if (held) expect(of(events, 'staggered')).toEqual([]);
     expect(ends(events)).toEqual([]);
     expect(workOf(sim, 0)).toBe('none');
   });
@@ -308,7 +365,7 @@ describe('two hands at one exit', () => {
   });
 
   it.each([true, false])('two exits make one end, listed either way (%s)', (first) => {
-    const other: RoomExit = { position: { x: -5, y: 0, z: 0 }, side: 'adventurers' };
+    const other = grateAt(-5);
     // The one at the other stands 1.4 m from it, the one at the first 1 m.
     const characters = [{}, { x: -6.4 }];
     const sim = scene([...(first ? characters : [...characters].reverse()), FAR], {

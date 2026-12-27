@@ -1,17 +1,30 @@
 // The way out of a dungeon, with the real content (docs/milestones/m4-filling.md, "20f"): a walk to
-// it leaves, and what is meant to stop a leaving does.
-import { actionOf, handOf, type Sim, step, workOf } from '@mastema/sim';
+// it leaves, and the hand finds it from all along its grate.
+import { actionOf, type Command, handOf, type Point, type Sim, step, workOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { AMMUNITION, CHARACTERS, entry, PIECES, SKILLS } from '../apps/game/src/content';
+import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { dungeonOf } from '../apps/game/src/dungeon';
+import { cameraAround } from '../apps/game/src/render/camera';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkTo } from '../apps/game/test/walker';
 
 /** Twice what the work takes. */
 const MOST = 240;
+/** The lock of the grate (content/pieces/well-grate.json): over its floor, and before its middle. */
+const LOCK = { up: 1.15, out: 0.07 };
+/** Metres from the middle of the grate along it, and from the face of its lock away from it. */
+const ASIDE = [-0.7, -0.6, -0.5, -0.4, -0.25, 0, 0.25, 0.4, 0.5, 0.6, 0.7];
+const AWAY = [0.42, 0.5, 0.6, 0.8, 1];
+
+/** The point of the floor under a cursor that rests on `seen`, for the camera that looks at him. */
+function under(seen: Point, him: Point): Point {
+  const { eye } = cameraAround(him);
+  const far = (eye.y - him.y) / (eye.y - seen.y);
+  return { x: eye.x + (seen.x - eye.x) * far, y: him.y, z: eye.z + (seen.z - eye.z) * far };
+}
 
 /** Asks for the work of the hand and plays on, and returns the kinds of what was told. */
 function leave(sim: Sim): string[] {
@@ -26,45 +39,62 @@ function leave(sim: Sim): string[] {
 }
 
 describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
-  const { room } = dungeonOf(seed);
+  const { room, plan } = dungeonOf(seed);
 
   it('has one way out, the Warrior’s', () => {
-    expect(room.exits).toEqual([
-      { position: expect.anything() as unknown, side: entry(CHARACTERS, 'warrior').side },
-    ]);
+    expect(room.exits.map(({ side }) => side)).toEqual([entry(CHARACTERS, 'warrior').side]);
   });
 
-  it('is left by one who walks to it and holds on', () => {
+  const grate = room.pieces.find(({ piece }) => piece === 'well-grate') ?? expect.fail();
+  const { x, y, z } = grate.position;
+  const front = z + LOCK.out;
+  const lock = { x, y: y + LOCK.up, z: front };
+  const aimAt = ({ x, z }: Point): Command => ({ kind: 'aim', character: 0, x, z });
+
+  it('is left by one who walks to the mark before it, looks at its lock and holds on', () => {
     // Alone: with no brain the enemies stand where they are, and one may stand in a doorway.
     const fought = { ...room, spawns: room.spawns.slice(0, 1) };
     const world = new FakeWorld(boxesOf(fought, PIECES));
     const sim = createFight(fought, 1, world);
-    const to = room.exits[0]?.position ?? expect.fail();
+    const to = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();
 
     expect(walkTo(sim, to).arrived).toBe(true);
+    // Long enough to turn right round.
+    step(sim, [aimAt(under(lock, to))]);
+    for (let tick = 0; tick < 30; tick++) step(sim);
     expect(handOf(sim, 0)).toEqual({ work: 'leave', thing: 0 });
 
     expect(leave(sim)).toContain('left');
     expect([workOf(sim, 0), actionOf(sim, 0).kind]).toEqual(['none', 'free']);
   });
-});
 
-// A blow breaks off a leaving only where it staggers, and his poise could shrug a light one off.
-describe('what hurts him', () => {
-  const { poise } = entry(CHARACTERS, 'warrior');
-  const harmful = [
-    ...Object.values(CHARACTERS)
-      .filter(({ side }) => side !== entry(CHARACTERS, 'warrior').side)
-      .flatMap(({ skills }) => skills.map((id) => entry(SKILLS, id))),
-    ...Object.values(AMMUNITION),
-  ].filter(({ damage }) => damage > 0);
+  /** What his hand would do, for one who stands at `from` with his cursor at `aim` on the floor. */
+  function handAt(from: Point, aim: Point, standing = room): string {
+    const facing = (Math.atan2(aim.z - from.z, aim.x - from.x) * 180) / Math.PI;
+    const [warrior] = standing.spawns;
+    if (!warrior) return expect.fail();
+    const fought = { ...standing, spawns: [{ ...warrior, position: from, facing }] };
+    const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES)));
+    step(sim, [aimAt(aim)]);
+    return handOf(sim, 0).work;
+  }
 
-  it('staggers him, every blow and arrow of an enemy', () => {
-    expect(harmful.length).toBeGreaterThan(6);
-    for (const { id, stagger } of harmful) {
-      expect(stagger, id).toBeGreaterThan(0);
-      expect(stagger, id).toBeGreaterThanOrEqual(poise.least);
-      expect(stagger * poise.factor, id).toBeGreaterThan(0);
-    }
+  it('is offered all along its grate to one who has his cursor on the lock', () => {
+    const missed = ASIDE.flatMap((aside) =>
+      AWAY.map((away) => ({ x: x + aside, y, z: front + away }))
+        .filter((from) => handAt(from, under(lock, from)) !== 'leave')
+        .map((from) => `${String(from.x - x)} m aside, ${String(from.z - front)} m off`),
+    );
+
+    expect(missed).toEqual([]);
+  });
+
+  it.each([-1, 1])('is not reached through a wall of its head (side %i)', (side) => {
+    // Beside the well and behind the face of the grate: within reach, with a wall between.
+    const from = { x: x + side * 1.3, y, z: z - 0.6 };
+    const end = { x: x + side * 0.7, y, z };
+    const open = { ...room, pieces: room.pieces.filter(({ piece }) => piece !== 'stair-head') };
+
+    expect([handAt(from, end), handAt(from, end, open)]).toEqual(['none', 'leave']);
   });
 });

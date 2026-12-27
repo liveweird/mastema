@@ -592,6 +592,18 @@ describe('leaving a dungeon', () => {
     expect(read().channel.name).toBeNull();
   });
 
+  it('shows no skill as usable once he is out', () => {
+    const { duel, read } = newHud(out);
+    expect(slot(read(), 'cleave').unusable).toBe(false);
+
+    run(duel, 121, interact);
+
+    const { slots } = read();
+    expect(slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual(
+      slots.map(() => [true, null]),
+    );
+  });
+
   it('counts as a win', () => {
     const duel = createDuel({ room: out, seed: 1, world });
     const tally = createTally(duel, WARRIOR);
@@ -616,6 +628,23 @@ describe('leaving a dungeon', () => {
   it('broken off by a blow is told so', () => {
     const { duel, read } = newHud(withExit(withBrute(room)));
     run(duel, 1, interact, { kind: 'use', character: DUMMY, skill: 'brute-backhand' });
+
+    let told: string | null = null;
+    for (let tick = 0; tick < 100 && told === null; tick++) {
+      duel.tick();
+      told = read().hand.text;
+    }
+
+    expect(told).toBe('A blow stopped you');
+    expect(read().health).toBeLessThan(100);
+  });
+
+  it('broken off by a blow that staggers nothing is told so too', () => {
+    const { duel, read } = newHud(withExit(withBrute(room)));
+    run(duel, 1, use('hold-ground'));
+    run(duel, 30);
+    run(duel, 1, interact, { kind: 'use', character: DUMMY, skill: 'brute-backhand' });
+    expect(read().channel.name).toBe('Leaving');
 
     let told: string | null = null;
     for (let tick = 0; tick < 100 && told === null; tick++) {

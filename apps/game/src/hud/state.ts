@@ -261,8 +261,10 @@ export function createHudReader(
   const readLeaving = (sim: Sim): void => {
     const still = workOf(sim, player) === 'leave';
     if (leaving && !still && !sim.events.some(({ kind }) => kind === 'left')) {
+      // A blow need not stagger to break it off, and what does stagger need not be a blow.
       const struck = sim.events.some(
-        (event) => event.kind === 'staggered' && event.character === player,
+        (event) =>
+          (event.kind === 'hit' || event.kind === 'staggered') && event.character === player,
       );
       notice = { text: struck ? STRUCK : STAYED, at: sim.tick };
     }
@@ -318,10 +320,10 @@ export function createHudReader(
     for (let i = 0; i < view.slots.length; i++) {
       const slot = view.slots[i];
       if (!slot) continue;
-      const dead = sim.characters[player]?.dead === true;
-      // The dead are refused nothing and do nothing, so there is no reason to give.
-      slot.refusal = dead ? null : refusalFor(sim, slot.skill);
-      slot.unusable = dead || slot.refusal !== null;
+      // The dead and one who is out are refused nothing and do nothing: there is no reason to give.
+      const done = sim.characters[player]?.dead === true || duel.ending?.escaped === true;
+      slot.refusal = done ? null : refusalFor(sim, slot.skill);
+      slot.unusable = done || slot.refusal !== null;
       slot.cooldown = cooldownOf(sim, player, slot.skill);
       slot.inUse = inUse(slot.skill);
       const at = refusedAt.get(slot.skill);

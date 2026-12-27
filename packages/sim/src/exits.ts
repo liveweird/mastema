@@ -1,9 +1,11 @@
-// The ways out of a run, and what ends one (docs/design/simulation.md#leaving): where one of a side
-// stands to leave, and whether one has. A run with one is over when one has left or nobody of their
-// side lives, and the death of all others ends nothing. The hand does the leaving (`combat/hand.ts`).
+// The ways out of a run, and what ends one (docs/design/simulation.md#leaving): what closes each,
+// where a hand works it, and whether one has left. A run with one is over when one has left or
+// nobody of their side lives, and the death of all others ends nothing. The hand does the leaving
+// (`combat/hand.ts`).
 import type { RoomExit } from '@mastema/contracts';
 
 import { contested, copyOf, type SimCharacter } from './characters';
+import { onFace } from './doors';
 import type { Point } from './world-query';
 
 export interface Exits {
@@ -30,15 +32,21 @@ export const hasLeft = ({ exits }: Pick<Run, 'exits'>): boolean =>
 export const isWayOut = ({ side }: RoomExit, { stats, control }: SimCharacter): boolean =>
   control !== 'brain' && side === stats.side;
 
-/** Writes into `out` where the hand works an exit: over its place, at the height of his eyes. */
+/**
+ * Writes into `out` where the hand works an exit, for one who stands at `from` with its eyes `eye`
+ * above its feet: on the face of what closes it, as on a door, but at the place nearest to him and
+ * not in the middle. A grate is wide, and from beside its middle one who looks at its lock has the
+ * middle too far aside.
+ */
 export function exitHandle(
-  { position }: RoomExit,
-  eyeHeight: number,
+  exit: RoomExit,
+  from: Point,
+  eye: number,
   out: { x: number; y: number; z: number },
 ): Point {
-  out.x = position.x;
-  out.y = position.y + eyeHeight;
-  out.z = position.z;
+  const long = onFace(exit, from, eye, out);
+  const half = exit.size[long] / 2;
+  out[long] = Math.min(exit.centre[long] + half, Math.max(exit.centre[long] - half, from[long]));
   return out;
 }
 

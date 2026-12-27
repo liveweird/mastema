@@ -34,11 +34,11 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 
 ## Leaving
 
-`exits` are those of a room, and may be left out. An exit is a place where one of its side stands to leave the run, and doing so is work of [the free hand](combat.md#the-free-hand). A run with one needs `exit` in the rules of combat, and a run without one has none there, so that its setup, its hash and what is kept of it are as they were before there were exits.
+`exits` are those of a room, and may be left out. An exit is the box of what closes a way out, such as the grate of a well, with the side whose way it is: one of that side leaves the run by it, and doing so is work of [the free hand](combat.md#the-free-hand). A run with one needs `exit` in the rules of combat, and a run without one has none there, so that its setup, its hash and what is kept of it are as they were before there were exits.
 
 - **The end.** A run with an exit is over when one has left, or nobody of an exit's side lives. The death of all others ends nothing: until he leaves, a fall and harm over time still take health. `exits.ts` asks this for all of the run (`isDecided`, `isOver`). The events are `left` and then `ended`, on one tick, with the side that left as the winner. Where the last of the side dies, the winner is a side that is left, or `null`.
 - **After `left`** a step only counts its tick: no flame flickers, no brain thinks, no command is taken and nothing is told. On the tick of leaving, everyone who lives lets go of what he was at and lowers his guard, and what lies on the one who left ends without a word.
-- **Who wins a tick.** The hand is done in step 5, before anyone moves, flies or strikes. So one whose work ends on a tick is out of all that comes on it: a blow, an arrow, a fire, bleeding, his own step or dodge. A blow a tick earlier staggers him, and the work is lost. Of two hands done at exits on one tick, the nearer to its own exit leaves (two as near go by their places), and the list decides nothing.
+- **Who wins a tick.** The hand is done in step 5, before anyone moves, flies or strikes. So one whose work ends on a tick is out of all that comes on it: a blow, an arrow, a fire, bleeding, his own step or dodge. A blow or an arrow that gets through to his body a tick earlier breaks it off, whether it staggers him or not (`combat/hits.ts`), and the work is lost. Of two hands done at exits on one tick, the nearer to its own exit leaves (two as near go by their places), and the list decides nothing.
 
 ## The order within a tick
 

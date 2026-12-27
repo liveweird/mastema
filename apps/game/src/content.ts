@@ -347,20 +347,23 @@ export const PIECES = byId([
   wallRuin,
   wellGrate,
 ] satisfies Piece[]);
-/** The compiler cannot tell what the empty list of exits of a room is a list of. */
-const asRoom = (room: unknown): Room => room as Room;
-export const ROOMS = byId([
-  asRoom(bay),
-  asRoom(catacombRoom),
-  asRoom(duel),
-  asRoom(practice),
-  asRoom(fade),
-  asRoom(heights),
-  asRoom(torchRoom),
-  asRoom(lightKinds),
-  asRoom(doorsRoom),
-  asRoom(storey),
-  asRoom(cutRoom),
+/**
+ * A room as the compiler reads its file. Of an empty list of exits it knows only that it is a list
+ * of nothing, which it does not compare with a list of exits. All else of a room it does compare.
+ */
+type RoomFile = Omit<Room, 'exits'> & { exits: never[] };
+export const ROOMS: Table<Room> = byId([
+  bay as RoomFile,
+  catacombRoom as RoomFile,
+  duel as RoomFile,
+  practice as RoomFile,
+  fade as RoomFile,
+  heights as RoomFile,
+  torchRoom as RoomFile,
+  lightKinds as RoomFile,
+  doorsRoom as RoomFile,
+  storey as RoomFile,
+  cutRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

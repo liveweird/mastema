@@ -1,8 +1,27 @@
 // Slowed time: while the player holds an attack to place it, the game runs slower. It lives in the
 // loop, as the hit pause does, so the simulation never knows of it. No engine here.
 import type { Feel } from '@mastema/contracts';
+import { type Action, actionOf, refusalOf } from '@mastema/sim';
+
+import type { Duel } from '../duel';
 
 export type SlowAimNumbers = Feel['slowAim'];
+
+const action: Action = { kind: 'free', phase: null, skill: null };
+
+/**
+ * Whether he could strike at once: time slows down for nobody who is busy or would be refused, nor
+ * in a run that he has left.
+ */
+export function isReady(
+  { sim, ending }: Pick<Duel, 'sim' | 'ending'>,
+  player: number,
+  skill: string,
+): boolean {
+  if (ending?.escaped) return false;
+  const { kind } = actionOf(sim, player, action);
+  return (kind === 'free' || kind === 'guard') && refusalOf(sim, player, skill) === null;
+}
 
 export interface SlowAim {
   /**
