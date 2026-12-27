@@ -20,6 +20,7 @@ export type {
   Grip,
   Held,
   Look,
+  Only,
   Part,
   Ring,
   Shape,

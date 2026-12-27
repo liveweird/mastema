@@ -70,6 +70,12 @@ const flutter = (layer: Layer, rate: number, depth: number): Layer => ({
   flutter: { rate, depth },
 });
 
+/** One tooth of a ratchet or one latch of iron, `at` this many seconds. */
+const click = (at: number, gain: number, pitch: number): Layer[] => [
+  dull(6000, noise(at, 0.001, 0.035, gain, band(pitch, pitch * 0.9, 4))),
+  tone('triangle', [pitch * 0.24, pitch * 0.2], at, 0.001, 0.045, gain * 0.07),
+];
+
 export const SOUNDS = {
   // Leather creaks and a breath is drawn.
   windup: {
@@ -478,6 +484,54 @@ export const SOUNDS = {
     layers: [
       dull(5000, flutter(noise(0, 0.14, 0.86, 1.7, band(4500, 2600, 6)), 23, 1)),
       tone('sine', [330, 150], 0, 0.05, 0.3, 0.07),
+    ],
+  },
+  // A crossbow's catch lets go: a short, hard clack of horn and iron and a thump through the
+  // stock.
+  crossbowLoose: {
+    priority: 2,
+    layers: [
+      dull(4000, noise(0, 0.001, 0.05, 1.1, band(1100, 850, 2.5))),
+      tone('triangle', [190, 105], 0, 0.002, 0.09, 0.28),
+      tone('sine', [95, 60], 0.01, 0.002, 0.1, 0.2),
+      dull(3000, noise(0.015, 0.02, 0.08, 0.45, band(2000, 1300, 3))),
+    ],
+  },
+  // It is spanned again: the string is hauled back tooth by tooth, and the catch takes it with a
+  // clack.
+  crossbowReload: {
+    priority: 1,
+    layers: [
+      dull(900, flutter(noise(0, 0.2, 0.9, 1.6, band(300, 460, 7)), 29, 0.9)),
+      ...click(0.05, 0.8, 1550),
+      ...click(0.23, 0.85, 1600),
+      ...click(0.4, 0.9, 1650),
+      ...click(0.56, 0.95, 1700),
+      ...click(0.71, 1, 1750),
+      ...click(0.85, 1.05, 1800),
+      ...click(1.03, 1.5, 1000),
+    ],
+  },
+  // A bolt is laid in the groove: a rub of wood and the small click as it sits.
+  crossbowNock: {
+    priority: 1,
+    layers: [dull(1800, noise(0, 0.02, 0.1, 0.7, band(900, 700, 3))), ...click(0.17, 0.9, 1700)],
+  },
+  // A heel driven out: cloth and air thrown hard, and leather that snaps taut.
+  kick: {
+    priority: 2,
+    layers: [
+      dull(1500, noise(0, 0.05, 0.28, 2.7, band(180, 560, 1.2))),
+      tone('sine', [105, 62], 0, 0.02, 0.22, 0.34),
+      dull(1200, noise(0.09, 0.002, 0.09, 1.9, band(550, 420, 2))),
+    ],
+  },
+  // A short blade cuts the air: quick and close, with the grip's creak before it.
+  knifeStroke: {
+    priority: 1,
+    layers: [
+      dull(700, flutter(noise(0, 0.01, 0.07, 1.8, band(320, 420, 8)), 44, 0.9)),
+      dull(5200, noise(0.02, 0.05, 0.14, 2, band(1100, 3200, 1.8))),
     ],
   },
   // Armour rattles, a body meets the stone and the last breath goes out.

@@ -49,8 +49,10 @@
     "node": "Knife",
     "size": 1.5,
     "brightness": 1.6,
+    "only": null,
     "shapes": []
   },
+  "second": null,
   "shield": null,
   "torch": {
     "bone": "hand.l",
@@ -182,7 +184,8 @@
       "clip": "1H_Melee_Attack_Stab",
       "drawn": 0.3,
       "through": 0.5,
-      "end": 1.6
+      "end": 1.6,
+      "recovery": null
     },
     {
       "skill": "goblin-lunge",
@@ -190,7 +193,8 @@
       "drawn": 0.5,
       "contact": 0.6,
       "through": 0.6667,
-      "end": 1.0667
+      "end": 1.0667,
+      "recovery": null
     }
   ],
   "wings": 2

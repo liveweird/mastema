@@ -305,6 +305,7 @@
         "panWidth",
         "panMost",
         "quietDoor",
+        "quietDraw",
         "voices",
         "vary",
         "stride"
@@ -336,6 +337,12 @@
         },
         "quietDoor": {
           "description": "The share of its loudness at which a door sounds that was worked quietly, by one who sneaked, from 0 (silent) to 1. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "quietDraw": {
+          "description": "The share of its loudness at which a bow is drawn and loosed by a skill that is quiet, from 0 (silent) to 1. No unit.",
           "type": "number",
           "minimum": 0,
           "maximum": 1

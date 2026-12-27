@@ -52,12 +52,21 @@ const FREE: Posed = {
   atDoor: false,
 };
 
-const partsOf = ({ clips }: Look): Part[] => {
+const partsOf = ({ clips, strikes }: Look): Part[] => {
   const { guard, parry, jarred, flinch, reel, feint, death, dodge } = clips;
   const { interact, pickUp, throw: thrown } = clips;
-  const acts = [interact, pickUp, thrown];
+  const acts = [interact, pickUp, thrown, ...strikes.flatMap(({ recovery }) => recovery ?? [])];
   return [guard, parry, jarred, flinch, reel, feint, death, ...acts, ...Object.values(dodge)];
 };
+/** What the hands hold: the weapon and what the right takes besides, and what the left holds. */
+const heldBy = ({ weapon, second, shield }: Look): (Held | null)[] => [weapon, second, shield];
+const RIGHT_HAND = ['handslot.r', 'handslot.r', 'handslot.l'] as const;
+/** What strikes with no thing in a hand, by the skill: the bone that gets there. */
+const LIMBS: Readonly<Record<string, string>> = { kick: 'toes.r' };
+
+const isBow = (item: Held | null): boolean =>
+  item?.shapes.some(({ what }) => what === 'bow') === true;
+
 const stridesOf = ({ clips: { sneak, walk, run, left, right } }: Look): Stride[] => [
   sneak,
   walk,
@@ -66,10 +75,9 @@ const stridesOf = ({ clips: { sneak, walk, run, left, right } }: Look): Stride[]
   right,
 ];
 
-const shapesOf = ({ attached, weapon, shield }: Look): Shape[] => [
-  ...attached.flatMap(({ shapes }) => shapes),
-  ...weapon.shapes,
-  ...(shield?.shapes ?? []),
+const shapesOf = (look: Look): Shape[] => [
+  ...look.attached.flatMap(({ shapes }) => shapes),
+  ...heldBy(look).flatMap((item) => item?.shapes ?? []),
 ];
 
 /**
@@ -145,14 +153,14 @@ const fighters = createDuel({
 
 describe.each(looks)('the look of $id', (look) => {
   let model: Skeleton;
-  /** The models that the weapon and the shield are from. */
+  /** The models that what the hands hold is from. */
   let heldFrom: Skeleton[];
   let bones: pc.Entity;
   let rig: Rig;
   beforeAll(async () => {
     model = await readSkeleton(look.model);
     heldFrom = await Promise.all(
-      [look.weapon, look.shield].map((item) => readSkeleton(item?.model ?? look.model)),
+      heldBy(look).map((item) => readSkeleton(item?.model ?? look.model)),
     );
     const { entity, tracks } = await buildBones(look.model);
     bones = entity;
@@ -182,12 +190,12 @@ describe.each(looks)('the look of $id', (look) => {
 
   it('names gear that the model has', () => {
     for (const name of look.gear) expect(model.nodeOf(name).getMesh(), name).not.toBeNull();
-    for (const [i, item] of [look.weapon, look.shield].entries()) {
+    for (const [i, item] of heldBy(look).entries()) {
       if (!item) continue;
       const node = heldFrom[i]?.nodeOf(item.node);
       expect(node?.getMesh(), item.node).toBeTruthy();
       // One that another model lends goes to the same hand.
-      expect(node?.getParentNode()?.getName()).toBe(i === 0 ? 'handslot.r' : 'handslot.l');
+      expect(node?.getParentNode()?.getName()).toBe(RIGHT_HAND[i]);
     }
   });
 
@@ -208,7 +216,7 @@ describe.each(looks)('the look of $id', (look) => {
         ? look.gear.includes(node.getName())
         : !look.without.includes(node.getName()),
     );
-    for (const [i, item] of [look.weapon, look.shield].entries()) {
+    for (const [i, item] of heldBy(look).entries()) {
       if (!item || item.shapes.length > 0) continue;
       const fields = heldFrom[i]?.fields((node) => node.getName() === item.node);
       for (const field of fields ?? []) used.add(field);
@@ -270,12 +278,60 @@ describe.each(looks)('the look of $id', (look) => {
     }
   });
 
-  // A second blade in a free hand is picture alone: the rules give such a one no shield.
-  it('holds a shield when its character has one, and else nothing or a second blade', () => {
-    const { shield } = entry(CHARACTERS, look.id);
+  // A second blade or a bow in the left hand is picture alone: the rules give such a one no shield.
+  it('holds a shield when its character has one, and else nothing, a second blade or a bow', () => {
+    const { shield, skills } = entry(CHARACTERS, look.id);
     const blade = JSON.stringify(look.shield?.shapes) === JSON.stringify(look.weapon.shapes);
+    const shoots = skills.some((skill) => entry(SKILLS, skill).ammunition !== null);
+    const bow = shoots && isBow(look.shield);
 
-    expect(look.shield === null || blade).toBe(!shield);
+    expect(look.shield === null || blade || bow).toBe(!shield);
+  });
+
+  it('takes a thing up only for skills that its character has', () => {
+    const { skills } = entry(CHARACTERS, look.id);
+    for (const item of heldBy(look)) {
+      for (const skill of item?.only?.for ?? []) expect(skills).toContain(skill);
+    }
+    // What the right hand takes besides the weapon is never there at the same time.
+    if (look.second) {
+      const first = look.weapon.only?.for;
+      expect(first).toBeDefined();
+      for (const skill of look.second.only?.for ?? []) expect(first).not.toContain(skill);
+      expect(look.second.only).not.toBeNull();
+    }
+  });
+
+  it('hangs on its body what it takes up only for some skills, and takes it in hand again', () => {
+    const height = entry(CHARACTERS, look.id).height;
+    rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
+    for (const [i, item] of heldBy(look).entries()) {
+      if (!item?.only) continue;
+      const hand = bones.findByName(RIGHT_HAND[i] ?? '');
+      // The bones of the test carry no meshes: a node of another model stands in as one by its name.
+      let node = hand?.findByName(item.node);
+      if (!node) {
+        node = new pc.GraphNode(item.node);
+        hand?.addChild(node);
+      }
+      const { stowed } = item.only;
+      const bone = bones.findByName(stowed.bone);
+      if (!bone) throw new Error('The model lacks a part');
+      const before = node.getPosition().clone();
+      const put = createSling(node, bone, stowed);
+
+      put(true);
+
+      const at = node.getPosition().clone().mulScalar(look.scale);
+      expect(Math.hypot(at.x, at.z), item.node).toBeLessThan(0.55);
+      expect(at.y, item.node).toBeGreaterThan(height * 0.2);
+      expect(at.y, item.node).toBeLessThan(height * 0.75);
+
+      put(false);
+
+      expect(node.parent).toBe(hand);
+      expect(node.getPosition().distance(before)).toBeLessThan(1e-6);
+    }
   });
 
   it('has a place on its back for what that hand holds, if it can hold a torch', () => {
@@ -310,9 +366,11 @@ describe.each(looks)('the look of $id', (look) => {
     const height = entry(CHARACTERS, look.id).height;
     expect(at.y).toBeGreaterThan(height * 0.45);
     expect(at.y).toBeLessThan(height * 0.8);
-    // Its face, which is along its own +z, looks back.
+    // Its face, which is along its own +z, looks back. A bow has none: its +z is the way it bends,
+    // and it lies flat on the back.
     const face = node.getRotation().transformVector(pc.Vec3.BACK, new pc.Vec3());
-    expect(face.z).toBeLessThan(-0.9);
+    if (isBow(shield)) expect(Math.abs(face.z)).toBeLessThan(0.35);
+    else expect(face.z).toBeLessThan(-0.9);
 
     sling(false);
 
@@ -345,10 +403,12 @@ describe.each(looks)('the look of $id', (look) => {
       );
       const shield = skill.needsHand ? look.shield : null;
       const held = shield ?? look.weapon;
-      const tip = shield ? ([0, 0, 0] as Vector) : tipOf(held);
-      const node = bones.findByName(held.node);
-      if (!node) throw new Error(`There is no '${held.node}'`);
-      const at = new pc.Vec3(...tip).mulScalar(held.size);
+      const limb = LIMBS[strike.skill];
+      const tip = shield || limb ? ([0, 0, 0] as Vector) : tipOf(held);
+      const name = limb ?? held.node;
+      const node = bones.findByName(name);
+      if (!node) throw new Error(`There is no '${name}'`);
+      const at = new pc.Vec3(...tip).mulScalar(limb ? 1 : held.size);
       const { x, y, z } = node.getWorldTransform().transformPoint(at).mulScalar(look.scale);
       return [x, y, z];
     };

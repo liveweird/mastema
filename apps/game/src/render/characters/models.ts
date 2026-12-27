@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
+import { createArms, type Taken } from './arms';
 import { shapesEntity } from './attach';
 import { castShadows } from './casting';
 import { createShown, shownOf } from './clips';
@@ -80,7 +81,7 @@ async function build(
   // The body and the clips come from the look's own model alone.
   const own = file === look.model;
   const clips = clipsOf(look);
-  const held = [look.weapon, look.shield].filter(
+  const held = [look.weapon, look.second, look.shield].filter(
     (item) => item?.model === file && item.shapes.length === 0,
   );
   const drawn = (node: Gltf['nodes'][number]): boolean =>
@@ -123,7 +124,8 @@ async function loadModel(app: pc.AppBase, look: Look, bytes: Bytes, dirt: Dirt):
   const paints = createPaints(app.graphicsDevice, look.id, look.palette);
   const palette = new pc.Asset(`palette of ${look.id}`, 'texture');
   palette.resource = paints.colour;
-  const files = new Set([look.model, look.weapon.model, look.shield?.model ?? look.model]);
+  const held = [look.weapon, look.second, look.shield].flatMap((item) => item?.model ?? []);
+  const files = new Set([look.model, ...held]);
   const containers = new Map(
     await Promise.all(
       Array.from(files, async (file) => {
@@ -233,10 +235,18 @@ function addFigure(
   };
 
   const held: pc.MeshInstance[] = [];
-  /** Where its shield hangs while a torch is in its hand, if it can hold one. */
+  /** What is in the hand for some skills alone. */
+  const taken: Taken[] = [];
+  /** Where the left hand's thing hangs while that hand is not free for it. */
   let sling: ((slung: boolean) => void) | undefined;
+  const boneOf = (name: string): pc.GraphNode => {
+    const bone = body.findByName(name);
+    if (!bone) throw new Error(`The model of '${look.id}' has no bone '${name}'`);
+    return bone;
+  };
   for (const [name, item] of [
     ['weapon', look.weapon],
+    ['weapon', look.second],
     ['shield', look.shield],
   ] as const) {
     if (!item) continue;
@@ -249,10 +259,10 @@ function addFigure(
     paint(name, meshes, item.brightness);
     held.push(...meshes);
     const back = name === 'shield' ? look.torch?.shield : null;
-    if (back && node) {
-      const bone = body.findByName(back.bone);
-      if (!bone) throw new Error(`The model of '${look.id}' has no bone '${back.bone}'`);
-      sling = createSling(node, bone, back);
+    if (back && node) sling = createSling(node, boneOf(back.bone), back);
+    const { only } = item;
+    if (only && node) {
+      taken.push({ only, stow: createSling(node, boneOf(only.stowed.bone), only.stowed) });
     }
   }
   paint(
@@ -280,7 +290,8 @@ function addFigure(
   const lift = (level: number): void => {
     liftBy(lifted, level);
   };
-  return { root, rig, holdTorch, sling, carry, materials, glowing, eyes, lift, retune };
+  const arm = createArms(taken, sling);
+  return { root, rig, holdTorch, arm, carry, materials, glowing, eyes, lift, retune };
 }
 
 /** Loads the models and builds a figure for each character of the fight. */

@@ -75,7 +75,9 @@ class Poser {
 
 /** The names of every clip that a look can ask for. */
 export function clipsOf({ clips: { dodge, ...clips }, strikes }: Look): Set<string> {
-  return new Set([...Object.values(clips), ...Object.values(dodge), ...strikes].map((e) => e.clip));
+  const recoveries = strikes.flatMap(({ recovery }) => recovery ?? []);
+  const all = [...Object.values(clips), ...Object.values(dodge), ...strikes, ...recoveries];
+  return new Set(all.map((e) => e.clip));
 }
 
 const SIDES = ['l', 'r'] as const;

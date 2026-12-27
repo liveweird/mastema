@@ -25,3 +25,4 @@
 - A new effect or ammunition moves the setups in `e2e/fights/` and the fingerprint of the one in `apps/game/test/kept/twelve-catacombs.json`, and no checkpoint.
 - The fights of the room `watch` keep the Warrior's places, 3 m further back. `away` turns everyone from the way in, `across` turns them over it, and no two face each other.
 - A skill with damage 0 states `harm: none`, and then its windup and recovery make no noise. A shot that adds damage states `harm: pierce`, so it needs `quiet` to be as silent.
+- A new required key of a schema goes into every file of its folder and into `contracts/test/fixtures/invalid-*.json`.

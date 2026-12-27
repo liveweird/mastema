@@ -66,6 +66,7 @@
     "panWidth": 8,
     "panMost": 0.8,
     "quietDoor": 0.4,
+    "quietDraw": 0.5,
     "voices": 16,
     "vary": 0.06,
     "stride": {

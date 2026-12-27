@@ -47,6 +47,10 @@ export interface Look {
    */
   weapon: Held;
   /**
+   * What the right hand takes besides the weapon, for skills of its own, or null.
+   */
+  second: Held | null;
+  /**
    * What the left hand holds, or null.
    */
   shield: Held | null;
@@ -314,6 +318,40 @@ export interface Held {
    * What is drawn in place of the mesh of the node, about its origin and in units of the file; none to draw that mesh.
    */
   shapes: Shape[];
+  /**
+   * For a thing that is in the hand for some skills alone, or null for one that always is.
+   */
+  only: Only | null;
+}
+export interface Only {
+  /**
+   * The skills during which it is in the hand, by their ids in content/skills.
+   *
+   * @minItems 1
+   */
+  for: [string, ...string[]];
+  /**
+   * Where it hangs at all other times.
+   */
+  stowed: Slung;
+  /**
+   * Whether it takes both hands: what the left one holds hangs meanwhile where a torch puts it.
+   */
+  both: boolean;
+}
+export interface Slung {
+  /**
+   * The bone of its back that it moves with, as the file names it.
+   */
+  bone: string;
+  /**
+   * Where its own origin is, from the bone.
+   */
+  at: Point;
+  /**
+   * How it is turned there: about x, then y, then z.
+   */
+  turn: Turn;
 }
 export interface Grip {
   /**
@@ -329,23 +367,9 @@ export interface Grip {
    */
   above: number;
   /**
-   * Where its shield hangs while the torch is in this hand, or null for one with no shield.
+   * Where what the left hand holds hangs while the torch is in this hand, or what takes both hands is in the other; null for one whose left hand holds nothing.
    */
   shield: Slung | null;
-}
-export interface Slung {
-  /**
-   * The bone of its back that it moves with, as the file names it.
-   */
-  bone: string;
-  /**
-   * Where its own origin is, from the bone.
-   */
-  at: Point;
-  /**
-   * How it is turned there: about x, then y, then z.
-   */
-  turn: Turn;
 }
 /**
  * One field of the palette. Its colour runs from the top to the bottom.
@@ -465,4 +489,8 @@ export interface Strike {
    * The clip time at which the attacker stands free again, in seconds.
    */
   end: number;
+  /**
+   * The part of another clip that the whole recovery shows, in place of the rest of this one, such as a reload; or null.
+   */
+  recovery: Part | null;
 }

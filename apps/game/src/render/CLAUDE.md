@@ -54,3 +54,4 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - A `warm` returns what undoes it, and only the build calls it.
 - `e2e/built.spec.ts` fails on a shader or pipeline made after `ready`. Bring what is new into one of its scripts, and run it after an upgrade of PlayCanvas.
 - A new skill with damage needs a motion in `MOTIONS` (`characters/stance.ts`).
+- What a hand holds for some skills alone says so in `only` of its look, and `characters/arms.ts` moves it. Keep a stowed thing dark: bright steel on a back reads as a thing of its own.

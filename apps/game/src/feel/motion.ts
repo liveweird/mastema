@@ -1,7 +1,7 @@
 // The sounds that no event tells of: footfalls, and the swing of a blow. They are read from what
 // the characters did in the last tick. No engine here.
 import type { Feel, SensesRules, Skill } from '@mastema/contracts';
-import { type Action, actionOf, type Sim, type SimCharacter } from '@mastema/sim';
+import { type Action, actionOf, secondsToTicks, type Sim, type SimCharacter } from '@mastema/sim';
 
 import type { SoundName } from '../audio/sounds';
 
@@ -30,7 +30,14 @@ interface Trace {
   /** How far it has gone since its last footfall, in metres. */
   gone: number;
   striking: boolean;
+  /** The ticks that it has been loading for, in the recovery of a skill that reloads. */
+  loading: number;
 }
+
+/** What is heard of each skill that loads its weapon again, `after` seconds of its recovery. */
+export type Reloads = Readonly<
+  Record<string, readonly { readonly after: number; readonly sound: SoundName }[]>
+>;
 
 /** The skill that it uses, or `null`. A dodge has an active part too, and its own sound. */
 function skillOf({ skills }: SimCharacter, { kind, skill }: Action): Skill | null {
@@ -41,12 +48,14 @@ function skillOf({ skills }: SimCharacter, { kind, skill }: Action): Skill | nul
 
 /**
  * `swings` names the skills that sound of something else than a swing, as they begin to act. One
- * that hurts nobody sounds only if it is named there.
+ * that hurts nobody, or that shoots, sounds only if it is named there. `reloads` names those that
+ * load again in their recovery, which nobody else hears.
  */
 export function createMotion(
   stride: Feel['sound']['stride'],
   noise: SensesRules['noise'],
   swings: Readonly<Record<string, SoundName>>,
+  reloads: Reloads = {},
 ): Motion {
   let traces: Trace[] = [];
   const scratch: Action = { kind: 'free', phase: null, skill: null };
@@ -86,13 +95,23 @@ export function createMotion(
         actionOf(sim, id, scratch);
         const skill = scratch.phase === 'active' ? skillOf(character, scratch) : null;
         const named = skill ? swings[skill.id] : undefined;
-        const striking = skill !== null && (named !== undefined || skill.harm !== 'none');
+        const stroke = skill !== null && skill.harm !== 'none' && skill.ammunition === null;
+        const striking = skill !== null && (named !== undefined || stroke);
         if (striking && !trace.striking) {
           // The simulation gives a quiet skill, and one that hurts nobody, no noise.
           const heard = skill.harm !== 'none' && !skill.quiet;
           emit(named ?? 'swing', id, heard ? noise.fighting : 0);
         }
         trace.striking = striking;
+        const recovering = scratch.phase === 'recovery' ? skillOf(character, scratch) : null;
+        const reload = recovering ? reloads[recovering.id] : undefined;
+        if (!reload) trace.loading = 0;
+        else {
+          for (const { after, sound } of reload) {
+            if (secondsToTicks(after) === trace.loading) emit(sound, id, 0);
+          }
+          trace.loading += 1;
+        }
       }
     },
     reset: (sim) => {
@@ -101,6 +120,7 @@ export function createMotion(
         z,
         gone: rest(),
         striking: false,
+        loading: 0,
       }));
     },
   };

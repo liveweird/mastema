@@ -759,6 +759,147 @@ describe('the skills of the Rogue', () => {
   });
 });
 
+describe('the skills of the Hunter', () => {
+  /** The practice room with him for the Warrior, and the dummy before him, its back to him. */
+  const practice = withClass(entry(ROOMS, 'practice'), CLASSES.hunter);
+  const withDummyAt = (x: number) =>
+    withoutBrains({
+      ...practice,
+      spawns: practice.spawns.map((spawn, id) =>
+        id === GOBLIN ? { ...spawn, position: { x, y: 0, z: 0 }, facing: 180 } : spawn,
+      ),
+    });
+  const near = withDummyAt(-0.2);
+  const far = withDummyAt(-3);
+  /** A tick to aim at it and see it, and then the skill, for as long as it may take. */
+  const useOnIt = (run: ReturnType<typeof rig>['run'], skill: string): void => {
+    run(1, [{ kind: 'aim', character: WARRIOR, x: -3, z: 0 }]);
+    run(140, [{ kind: 'use', character: WARRIOR, skill }]);
+  };
+
+  // None of them is a stroke that cuts the air: no swing. The Aimed Shot takes the dummy unawares and
+  // fells it.
+  it.each([
+    ['quick-shot', ['arrowBody', 'bowDraw', 'bowLoose', 'wound']],
+    ['aimed-shot', ['arrowBody', 'bowDraw', 'bowLoose', 'hushedDeath']],
+    [
+      'crippling-bolt',
+      ['arrowBody', 'crossbowLoose', 'crossbowNock', 'crossbowReload', 'windup', 'wound'],
+    ],
+  ])('sound of %s as a shot from afar', (skill, sounds) => {
+    const { run, names } = rig('practice', far);
+
+    useOnIt(run, skill);
+
+    expect([...names()].sort()).toEqual(sounds);
+  });
+
+  it.each([
+    ['kick', ['hit', 'kick', 'windup']],
+    ['knife', ['hit', 'knifeStroke', 'windup']],
+  ])('sound of %s as a blow', (skill, sounds) => {
+    const { run, names } = rig('practice', near);
+
+    useOnIt(run, skill);
+
+    expect([...names()].sort()).toEqual(sounds);
+  });
+
+  // His bow is quiet by the rules: a bow all the same, and softer than the goblin's.
+  it.each(['skillStarted', 'loosed'] as const)('draw and loose softly: %s', (kind) => {
+    const { duel, pretend, played } = rig('practice', far);
+    const from = at(duel.sim, WARRIOR);
+    const event = (skill: string): SimEvent =>
+      kind === 'loosed'
+        ? { kind, character: WARRIOR, skill, arrow: 0, at: from }
+        : { kind, character: WARRIOR, skill, at: from };
+
+    pretend([event('goblin-shot'), event('quick-shot')]);
+
+    expect(played.map(({ name }) => name)).toEqual(
+      Array(2).fill(kind === 'loosed' ? 'bowLoose' : 'bowDraw'),
+    );
+    const [loud, soft] = played.map(({ gain }) => gain);
+    expect(soft).toBeCloseTo((loud ?? 0) * NUMBERS.sound.quietDraw, 9);
+    expect(NUMBERS.sound.quietDraw).toBeLessThan(1);
+  });
+
+  // He is not there: the flash and the sound tell him, and nothing jolts him.
+  it.each([
+    ['quick-shot', 0],
+    ['crippling-bolt', 0],
+    ['kick', 1],
+    ['knife', 1],
+  ])('holds and shakes for %s only if it is a blow of the hand', (skill, times) => {
+    const { duel, holds, pretend, offset, feel } = rig('practice', far);
+    const { hit } = eventsOf(duel.sim);
+
+    pretend([{ ...hit, skill } as SimEvent]);
+
+    expect(holds).toHaveLength(times);
+    expect(Math.abs(offset().x) + Math.abs(offset().z) > 0).toBe(times > 0);
+    expect(feel.flashing(GOBLIN)).toBe(true);
+  });
+
+  it('holds nothing as his arrow fells one far off', () => {
+    const { duel, holds, pretend, offset } = rig('practice', far);
+    const { hit, died } = eventsOf(duel.sim);
+
+    pretend([{ ...hit, skill: 'aimed-shot' } as SimEvent, died]);
+
+    expect(holds).toEqual([]);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+  });
+
+  // The skill of an interruption is that of the one interrupted.
+  it('holds for a kick that interrupts an archer', () => {
+    const { duel, holds, pretend } = rig('practice', far);
+    const { hit, interrupted } = eventsOf(duel.sim);
+
+    pretend([
+      { ...hit, skill: 'kick' } as SimEvent,
+      { ...interrupted, skill: 'goblin-shot' } as SimEvent,
+    ]);
+
+    expect(holds).toHaveLength(1);
+  });
+
+  it('holds and shakes for an arrow that meets him, as ever', () => {
+    const { duel, holds, pretend } = rig('practice', far);
+    const { hit } = eventsOf(duel.sim);
+
+    pretend([{ ...hit, character: WARRIOR, by: GOBLIN, skill: 'goblin-shot' } as SimEvent]);
+
+    expect(holds).toEqual([NUMBERS.events.hit.pause]);
+  });
+
+  it('reload the crossbow once in its recovery, in silence for the others', () => {
+    const sim = createFight(far, 1, new FakeWorld(boxesOf(far, PIECES)));
+    const reload = [
+      { after: 0, sound: 'crossbowReload' },
+      { after: 1.2, sound: 'crossbowNock' },
+    ] as const;
+    const motion = createMotion(NUMBERS.sound.stride, NOISE, {}, { 'crippling-bolt': reload });
+    const heard: string[] = [];
+    const ticks: number[] = [];
+    motion.reset(sim);
+
+    for (let tick = 0; tick < 140; tick++) {
+      const commands: Command[] =
+        tick === 1 ? [{ kind: 'use', character: WARRIOR, skill: 'crippling-bolt' }] : [];
+      step(sim, commands);
+      motion.read(sim, (name, _, carries) => {
+        heard.push(`${name} ${String(carries)}`);
+        ticks.push(sim.tick);
+      });
+    }
+
+    expect(heard).toEqual(['crossbowReload 0', 'crossbowNock 0']);
+    // The bolt is laid in 1.2 s after the recovery began.
+    expect((ticks[1] ?? 0) - (ticks[0] ?? 0)).toBe(secondsToTicks(1.2));
+  });
+});
+
 describe('a number that is changed while a fight runs', () => {
   const still = withoutBrains(entry(ROOMS, 'duel'));
   const east: Command[] = [

@@ -15,6 +15,7 @@
     "eyes",
     "gear",
     "weapon",
+    "second",
     "shield",
     "torch",
     "palette",
@@ -90,6 +91,17 @@
       "allOf": [
         {
           "$ref": "#/definitions/held"
+        }
+      ]
+    },
+    "second": {
+      "description": "What the right hand takes besides the weapon, for skills of its own, or null.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/held"
+        },
+        {
+          "type": "null"
         }
       ]
     },
@@ -448,7 +460,7 @@
       "description": "Something a hand holds. Its model may be another than that of the character.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["model", "node", "size", "brightness", "shapes"],
+      "required": ["model", "node", "size", "brightness", "shapes", "only"],
       "properties": {
         "model": {
           "$ref": "#/definitions/model"
@@ -476,6 +488,46 @@
           "items": {
             "$ref": "#/definitions/shape"
           }
+        },
+        "only": {
+          "description": "For a thing that is in the hand for some skills alone, or null for one that always is.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/only"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "only": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["for", "stowed", "both"],
+      "properties": {
+        "for": {
+          "description": "The skills during which it is in the hand, by their ids in content/skills.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stowed": {
+          "description": "Where it hangs at all other times.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/slung"
+            }
+          ]
+        },
+        "both": {
+          "description": "Whether it takes both hands: what the left one holds hangs meanwhile where a torch puts it.",
+          "type": "boolean"
         }
       }
     },
@@ -483,7 +535,7 @@
       "description": "The clip of one skill. It is stretched so that these moments fall on those of the attack.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["skill", "clip", "drawn", "contact", "through", "end"],
+      "required": ["skill", "clip", "drawn", "contact", "through", "end", "recovery"],
       "properties": {
         "skill": {
           "description": "The skill, by its id in content/skills.",
@@ -518,6 +570,17 @@
           "type": "number",
           "minimum": 0,
           "maximum": 10
+        },
+        "recovery": {
+          "description": "The part of another clip that the whole recovery shows, in place of the rest of this one, such as a reload; or null.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/part"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -746,7 +809,7 @@
           "maximum": 2
         },
         "shield": {
-          "description": "Where its shield hangs while the torch is in this hand, or null for one with no shield.",
+          "description": "Where what the left hand holds hangs while the torch is in this hand, or what takes both hands is in the other; null for one whose left hand holds nothing.",
           "oneOf": [
             {
               "$ref": "#/definitions/slung"

@@ -6,11 +6,11 @@ How the game answers what happens, so that the player feels it and, in the dark,
 
 | Event | Hit pause, shake, flash | Sound |
 |---|---|---|
-| skill started | | the call of a goblin skill, `bandage` for the bandage, `bowDraw` for a shot, `hushedReady` for a quiet skill, else `windup` |
+| skill started | | the call of a goblin skill, `bandage` for the bandage, `bowDraw` for a shot of a bow, `hushedReady` for another quiet skill, else `windup`, as for a Crippling Bolt |
 | hit | yes | `hit`, or `arrowBody` for an arrow. `hushedHit` for a quiet blow that it dies of. None for a skill that does no harm: what it gives sounds |
 | blocked | no flash | `block`, or `arrowShield` for an arrow |
 | parried | no flash | `parry`, or `arrowShield` for an arrow |
-| loosed | | `bowLoose` |
+| loosed | | `bowLoose`, or `crossbowLoose` for a Crippling Bolt |
 | struck | | `arrowStone`, whether the arrow broke or not |
 | guard broken | yes | `guardBreak` |
 | died | yes | `death`, or `hushedDeath` by a quiet blow |
@@ -42,7 +42,11 @@ The way out sounds as the run ends: the grate groans, clanks and falls back. The
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
-Two sounds have no event: `swing`, at the first active tick of an attack, and a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`. Three skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing` and Throw Sand of `sand`, a dry hiss.
+Some sounds have no event: `swing`, at the first active tick of an attack that does not shoot, a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`, and the reload over the 1.6 s of the recovery of a Crippling Bolt: `crossbowReload` as it begins, the string hauled back tooth by tooth, and `crossbowNock` 1.2 s later, a bolt laid in. Only the one who loads hears them. Some skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing`, Throw Sand of `sand`, a dry hiss, the Kick of `kick` and the Knife of `knifeStroke`.
+
+The Hunter's two shots of the bow are quiet to the goblins and are a bow all the same: he hears `bowDraw` and `bowLoose` at the share `sound.quietDraw` of their loudness. The enemies hear his Kick and his Knife, so those are louder than any sound of his shots, and `e2e/sounds.spec.ts` holds it.
+
+**His arrow jolts nothing.** What the player's own arrow or bolt does to another, far off, holds no tick and shakes nothing, whether it lands, is blocked, breaks a guard or kills. It flashes and sounds as any blow. A blow of his hand, and an arrow that meets him, hold and shake as ever.
 
 The quiet sounds are those of a [Backstab](combat.md): a glove on the grip, a short stroke of air, a muffled punch and a body eased down, each less than half as loud as what it stands for. The simulation gives the skill no noise, so none of them carries, and only the player's own are heard. One who lives through the blow cries out, so it then sounds as any blow.
 

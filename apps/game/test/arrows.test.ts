@@ -5,8 +5,9 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, FIGHTS, PIECES, SKILLS } from '../src/content';
-import { createDuel, type Duel, roomOf } from '../src/duel';
+import { CLASSES } from '../src/classes';
+import { CHARACTERS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from '../src/content';
+import { createDuel, type Duel, roomOf, withClass } from '../src/duel';
 import {
   arrowGeometry,
   createArrowPool,
@@ -305,6 +306,25 @@ describe('the arrows in the scene', () => {
     off.delete('arrows');
     view.draw(1);
     expect(enabled()).toEqual(arrowsIn(duel.sim).map(isLoose));
+  });
+
+  // One shape serves both, so a bolt is told from an arrow by its build.
+  it('draws a bolt shorter and thicker than an arrow', () => {
+    const hunters = withClass(entry(ROOMS, 'practice'), CLASSES.hunter);
+    const { app, duel, view } = built(new Set(), hunters);
+    view.draw(1);
+    const kinds = arrowsIn(duel.sim).map(({ ammunition }) => ammunition);
+    expect(new Set(kinds)).toEqual(new Set(['arrow', 'bolt']));
+
+    shapes(app).forEach((shape, place) => {
+      const { x, y, z } = shape.getLocalScale();
+      if (kinds[place] === 'arrow') expect([x, y, z]).toEqual([1, 1, 1]);
+      else {
+        expect(x).toBeGreaterThan(1.4);
+        expect(y).toBe(x);
+        expect(z).toBeLessThan(0.75);
+      }
+    });
   });
 
   it('lies flat once it has fallen, however it flew', () => {

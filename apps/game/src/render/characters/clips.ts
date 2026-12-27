@@ -27,7 +27,7 @@ const RELEASE = 3;
  * from the contact through once for each time that it works.
  */
 export function strikeTime(
-  { drawn, contact, through, end }: Omit<Strike, 'skill' | 'clip'>,
+  { drawn, contact, through, end }: Pick<Strike, 'drawn' | 'contact' | 'through' | 'end'>,
   {
     windup,
     active,
@@ -99,8 +99,14 @@ export function shownOf(look: Look, doing: Posed, gait: Gait, out: Shown): Shown
       break;
     case 'attack': {
       const strike = strikeOf(look, doing.skill);
-      out.clip = strike.clip;
-      out.time = strikeTime(strike, doing);
+      // The last tick that can hit, after which a recovery may have a clip of its own.
+      const last = doing.windup + doing.active - 1;
+      if (strike.recovery && at > last) {
+        showPart(strike.recovery, (at - last) / doing.recovery, out);
+      } else {
+        out.clip = strike.clip;
+        out.time = strikeTime(strike, doing);
+      }
       // While it can hit, a leap may carry it. That is no walk.
       const striking = doing.elapsed >= doing.windup && doing.elapsed < doing.windup + doing.active;
       out.legsWalk = gait.stride !== null && !striking;

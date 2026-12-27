@@ -164,6 +164,15 @@ function face(to: ArrowGeometry, corners: readonly Corner[], normal: Corner, col
   }
 }
 
+/** How a bolt is built: the shape of an arrow drawn shorter and thicker. */
+const BOLT = { wide: 1.7, long: 0.6 } as const;
+const ARROW = { wide: 1, long: 1 } as const;
+
+/** How thick and how long the shape of an ammunition is drawn, as a share of the arrow's. */
+export const buildOfArrow = (
+  ammunition: string,
+): { readonly wide: number; readonly long: number } => (ammunition === 'bolt' ? BOLT : ARROW);
+
 /** The shape of one arrow along +z, its head at the origin. */
 export function arrowGeometry(): ArrowGeometry {
   const to: ArrowGeometry = { positions: [], normals: [], colours: [], indices: [] };

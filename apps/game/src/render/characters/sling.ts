@@ -1,10 +1,11 @@
-// The shield of one whose shield hand holds a torch: it hangs on the back until that hand is free.
+// A thing that leaves the hand for a place on the body: the shield of one whose shield hand holds a
+// torch, and what a figure takes up for one skill alone.
 import type { Slung } from '@mastema/contracts';
 import type * as pc from 'playcanvas';
 
 /**
- * Returns a function that hangs what `held` is on `back`, or puts it on the arm again where the file
- * had it. It moves the thing only when that changes, so it may be asked on every frame.
+ * Returns a function that hangs what `held` is on `back`, or puts it in the hand again where the
+ * file had it. It moves the thing only when that changes, so it may be asked on every frame.
  */
 export function createSling(
   held: pc.GraphNode,

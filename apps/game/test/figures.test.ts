@@ -148,7 +148,7 @@ describe('the shield and the shadow of a figure', () => {
       eyes: null,
       hold: () => undefined,
       ...(id === WARRIOR && {
-        sling: (is: boolean) => slung.push(is),
+        arm: (doing: { readonly torch: boolean }) => slung.push(doing.torch),
         carry: (is: boolean) => carried.push(is),
       }),
     }));

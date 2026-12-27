@@ -46,6 +46,10 @@ const TOLD_APART: readonly SoundName[] = [
   'sand',
   'grit',
   'venom',
+  'crossbowLoose',
+  'crossbowReload',
+  'kick',
+  'knifeStroke',
 ];
 /** How long a door takes to slide, in content/feel. */
 const SLIDE = JSON.parse(
@@ -197,4 +201,24 @@ test('keeps a Backstab quiet, and lets sand hiss high and dry', async ({ page })
     expect(quiet.peak).toBeLessThan(loud.peak / 2);
   }
   expect((await rendered('sand')).centroid).toBeGreaterThan(2 * hit.centroid);
+});
+
+// What the enemies hear by the rules must not be softer than what they do not: a kick and a knife
+// against his bow, which is quiet, and his crossbow, which harms nobody by its skill.
+test('lets the Hunter’s blows be louder than his shots', async ({ page }) => {
+  await openRenderer(page);
+  const peakOf = async (name: SoundName) => measure(await render(page, name), RATE).peak;
+  const bow = JSON.parse(
+    readFileSync(new URL('../content/feel/standard.json', import.meta.url), 'utf8'),
+  ) as { readonly sound: { readonly quietDraw: number } };
+  const shots = [
+    (await peakOf('bowDraw')) * bow.sound.quietDraw,
+    (await peakOf('bowLoose')) * bow.sound.quietDraw,
+    await peakOf('crossbowLoose'),
+    await peakOf('crossbowReload'),
+    await peakOf('crossbowNock'),
+  ];
+  for (const blow of [await peakOf('kick'), await peakOf('knifeStroke')]) {
+    for (const shot of shots) expect(blow).toBeGreaterThan(shot);
+  }
 });
