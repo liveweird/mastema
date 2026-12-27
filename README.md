@@ -52,7 +52,7 @@ Two more things to add to the address:
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
-| `F` | Use the free hand: pick up an arrow or a torch, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
+| `F` | Use the free hand: pick up an arrow or a torch, take a treasure, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |

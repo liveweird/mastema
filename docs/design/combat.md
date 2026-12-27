@@ -184,6 +184,7 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 - No brain's hand finds a treasure. Anyone else's does, of any side.
 - It needs no facing: one within reach finds it whichever way one faces. A reliquary stands up from its floor, so the floor under a cursor that rests on it lies behind it, and behind the back of one who stands close by on the far side.
+- It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
 - What is reached is the point 1 cm over its place. A torch that lies on it lies higher, so of the two the treasure is found first where one aims at both, and the torch after it.
 - A run with treasure has it in its setup and its hash, and a run without any is as it was before there was treasure.
 - `treasureOf` says who took each, for the picture and the end screen.

@@ -161,17 +161,13 @@ function seekExit(
 }
 
 /**
- * As `seekDoor`, for a treasure that is still there. The hand of no brain finds one. It needs no
- * facing: a reliquary stands up from its floor, so the floor under a cursor that rests on it lies
- * behind it, and behind the back of one who stands on the far side of it, close by.
+ * As `seekDoor`, for a treasure that is still there, before all else. The hand of no brain finds one.
+ * It needs no facing: a reliquary stands up from its floor, so the floor under a cursor that rests on
+ * it lies behind it, and behind the back of one who stands on the far side of it, close by.
  */
-function seekTreasure(
-  sim: RunningSim,
-  character: SimCharacter,
-  rules: SimRules,
-  best: Point | null,
-): Point | null {
+function seekTreasure(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
   const { treasures } = sim;
+  let best: Point | null = null;
   if (!treasures || character.control === 'brain') return best;
   for (let place = 0; place < treasures.places.length; place += 1) {
     const treasure = treasures.places[place];
@@ -191,7 +187,8 @@ function seekTreasure(
 /**
  * Writes into `found` what the hand of a character would do now. Of all that it can get at it is the
  * nearest to where it aims, or to itself while it has not aimed; of two as near, the one that comes
- * first by where it is.
+ * first by where it is. But a treasure goes before every light that stays where it is: a wall torch
+ * behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is.
  */
 function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   const { position, intent } = character;
@@ -199,7 +196,8 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   towards.z = intent.aiming ? intent.aim.z : position.z;
   found.work = 'none';
   found.thing = -1;
-  let best: Point | null = null;
+  let best = seekTreasure(sim, character, rules);
+  const treasure = best !== null;
   for (let place = 0; place < sim.arrows.length; place += 1) {
     const arrow = sim.arrows[place];
     if (!arrow || !atRest(arrow)) continue;
@@ -212,6 +210,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   for (let place = 0; place < sim.lights.length; place += 1) {
     const light = sim.lights[place];
     if (!light || (best && !isNearer(towards, light.position, best))) continue;
+    if (treasure && light.lastCarrier === null) continue;
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
@@ -221,7 +220,6 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     found.work = work;
     found.thing = place;
   }
-  best = seekTreasure(sim, character, rules, best);
   seekExit(sim, character, rules, seekDoor(sim, character, rules, best));
 }
 

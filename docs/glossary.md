@@ -19,7 +19,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Contract** | A JSON Schema in `contracts/`, with the TypeScript type generated from it. It says what a kind of data looks like. |
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
-| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas and its doorways. |
+| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas, its doorways, its exits and its treasure. |
 | **Exit** (of a room) | A way out of a run, stated by the box of what closes it. One of its side leaves the run by it. See [the simulation](design/simulation.md#leaving). |
 | **Escape** | A run that ends by leaving. |
 | **Treasure** | A thing in a set place that the hand takes and the end screen counts. It has no weight and no use. See [combat](design/combat.md#treasure). |
