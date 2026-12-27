@@ -86,12 +86,18 @@
       .energy i {
         background: linear-gradient(#8f7a45, #524222);
       }
-      /* What the harm of a bleeding or of poison looks like, as the Warrior last saw it. */
+      /* What lies on an enemy, as the player last saw it: bleeding, a poison, or sand in its eyes. */
       .foe[data-harm='bleeding'] i {
         background: linear-gradient(#d0184a, #7d0a2c);
       }
       .foe[data-harm='poison'] i {
         background: linear-gradient(#6f8f2a, #3c5214);
+      }
+      .foe[data-harm='venom'] i {
+        background: linear-gradient(#2f8f66, #15503a);
+      }
+      .foe[data-harm='blinded'] i {
+        background: linear-gradient(#c2a86e, #7a6640);
       }
       /* One row is kept for them, so that the bars stay where they are. */
       .effects {

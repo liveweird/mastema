@@ -12,8 +12,8 @@ export interface ChipView {
   seconds: number | null;
 }
 
-/** The harms that colour an enemy's bar. Of two that lie on it, the one named first. */
-const TINTS = ['poison', 'bleeding'] as const;
+/** The effects that colour an enemy's bar. Of two that lie on it, the one named first. */
+const TINTS = ['blinded', 'venom', 'poison', 'bleeding'] as const;
 export type Harm = (typeof TINTS)[number];
 
 export function harmOf(all: readonly { readonly effect: string }[]): Harm | null {

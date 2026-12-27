@@ -224,7 +224,131 @@
       }
     ]
   },
-  "shield": null,
+  "shield": {
+    "model": "rogue-hooded",
+    "node": "Knife_Offhand",
+    "size": 1.1,
+    "brightness": 1.3,
+    "shapes": [
+      {
+        "what": "blade",
+        "at": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "turn": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "mirrored": false,
+        "sides": 4,
+        "sharp": true,
+        "rings": [
+          {
+            "up": 0.1,
+            "x": 0,
+            "z": 0,
+            "wide": 0.14,
+            "deep": 0.04
+          },
+          {
+            "up": 0.7,
+            "x": 0,
+            "z": 0,
+            "wide": 0.11,
+            "deep": 0.035
+          },
+          {
+            "up": 0.9,
+            "x": 0,
+            "z": 0,
+            "wide": 0.07,
+            "deep": 0.025
+          },
+          {
+            "up": 1.02,
+            "x": 0,
+            "z": 0,
+            "wide": 0,
+            "deep": 0
+          }
+        ]
+      },
+      {
+        "what": "guard",
+        "at": {
+          "x": 0,
+          "y": 0.09,
+          "z": 0
+        },
+        "turn": {
+          "x": 0,
+          "y": 0,
+          "z": 90
+        },
+        "mirrored": false,
+        "sides": 4,
+        "sharp": true,
+        "rings": [
+          {
+            "up": -0.15,
+            "x": 0,
+            "z": 0,
+            "wide": 0.05,
+            "deep": 0.05
+          },
+          {
+            "up": 0,
+            "x": 0,
+            "z": 0,
+            "wide": 0.07,
+            "deep": 0.07
+          },
+          {
+            "up": 0.15,
+            "x": 0,
+            "z": 0,
+            "wide": 0.05,
+            "deep": 0.05
+          }
+        ]
+      },
+      {
+        "what": "grip",
+        "at": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "turn": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "mirrored": false,
+        "sides": 6,
+        "sharp": false,
+        "rings": [
+          {
+            "up": -0.22,
+            "x": 0,
+            "z": 0,
+            "wide": 0.06,
+            "deep": 0.06
+          },
+          {
+            "up": 0.08,
+            "x": 0,
+            "z": 0,
+            "wide": 0.065,
+            "deep": 0.065
+          }
+        ]
+      }
+    ]
+  },
   "torch": {
     "bone": "hand.l",
     "at": {
@@ -233,7 +357,19 @@
       "z": 0.02
     },
     "above": 0.55,
-    "shield": null
+    "shield": {
+      "bone": "chest",
+      "at": {
+        "x": 0.16,
+        "y": -0.34,
+        "z": -0.45
+      },
+      "turn": {
+        "x": 0,
+        "y": 180,
+        "z": 145
+      }
+    }
   },
   "palette": [
     {
@@ -381,9 +517,9 @@
       "towards": 0
     },
     "run": {
-      "clip": "Running_B",
-      "seconds": 1.0667,
-      "metres": 4.96,
+      "clip": "Running_A",
+      "seconds": 0.8,
+      "metres": 7.32,
       "towards": 0
     },
     "left": {
@@ -476,7 +612,7 @@
       "skill": "stab",
       "clip": "1H_Melee_Attack_Stab",
       "drawn": 0.3,
-      "contact": 0.41,
+      "contact": 0.43,
       "through": 0.5,
       "end": 1.0667
     },
@@ -490,17 +626,17 @@
     },
     {
       "skill": "poisoned-blade",
-      "clip": "1H_Melee_Attack_Slice_Diagonal",
-      "drawn": 0.3,
-      "contact": 0.4,
-      "through": 0.45,
-      "end": 1.0
+      "clip": "1H_Melee_Attack_Slice_Horizontal",
+      "drawn": 0.2,
+      "contact": 0.25,
+      "through": 0.32,
+      "end": 1.0667
     },
     {
       "skill": "throw-sand",
       "clip": "Throw",
-      "drawn": 0.62,
-      "contact": 0.77,
+      "drawn": 0.5667,
+      "contact": 0.7667,
       "through": 0.85,
       "end": 1.3667
     },

@@ -1,6 +1,6 @@
 // The sounds that no event tells of: footfalls, and the swing of a blow. They are read from what
 // the characters did in the last tick. No engine here.
-import type { Feel, SensesRules } from '@mastema/contracts';
+import type { Feel, SensesRules, Skill } from '@mastema/contracts';
 import { type Action, actionOf, type Sim, type SimCharacter } from '@mastema/sim';
 
 import type { SoundName } from '../audio/sounds';
@@ -32,14 +32,17 @@ interface Trace {
   striking: boolean;
 }
 
-/** Whether it uses a skill that hurts. A dodge has an active part too, and its own sound. */
-function harms({ skills }: SimCharacter, { kind, skill }: Action): boolean {
-  if (kind !== 'attack' && kind !== 'channel') return false;
-  for (const { id, harm } of skills) if (id === skill) return harm !== 'none';
-  return false;
+/** The skill that it uses, or `null`. A dodge has an active part too, and its own sound. */
+function skillOf({ skills }: SimCharacter, { kind, skill }: Action): Skill | null {
+  if (kind !== 'attack' && kind !== 'channel') return null;
+  for (let i = 0; i < skills.length; i++) if (skills[i]?.id === skill) return skills[i] ?? null;
+  return null;
 }
 
-/** `swings` names the skills that sound of something else than a swing, as they begin to hurt. */
+/**
+ * `swings` names the skills that sound of something else than a swing, as they begin to act. One
+ * that hurts nobody sounds only if it is named there.
+ */
 export function createMotion(
   stride: Feel['sound']['stride'],
   noise: SensesRules['noise'],
@@ -81,9 +84,14 @@ export function createMotion(
           }
         }
         actionOf(sim, id, scratch);
-        const striking = scratch.phase === 'active' && harms(character, scratch);
-        if (striking && !trace.striking)
-          emit(swings[scratch.skill ?? ''] ?? 'swing', id, noise.fighting);
+        const skill = scratch.phase === 'active' ? skillOf(character, scratch) : null;
+        const named = skill ? swings[skill.id] : undefined;
+        const striking = skill !== null && (named !== undefined || skill.harm !== 'none');
+        if (striking && !trace.striking) {
+          // The simulation gives a quiet skill, and one that hurts nobody, no noise.
+          const heard = skill.harm !== 'none' && !skill.quiet;
+          emit(named ?? 'swing', id, heard ? noise.fighting : 0);
+        }
         trace.striking = striking;
       }
     },

@@ -13,9 +13,10 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
+import { CLASSES, DEFAULT_CLASS } from '../src/classes';
 import { CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { scripted, setupOfShot, type Shot, SHOTS } from '../src/debug/shots';
-import { createDuel, playerOf } from '../src/duel';
+import { createDuel, playerOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { spotOf } from '../src/input/aim';
 import { stepTo } from '../src/loop';
@@ -27,8 +28,12 @@ import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
 
 /** The room that a shot is taken in. */
-const roomOfShot = (shot: Shot) =>
-  shot.dungeon === undefined ? entry(ROOMS, shot.room) : dungeonOf(shot.dungeon).room;
+const roomOfShot = (shot: Shot) => {
+  const played = entry(CLASSES, shot.playerClass ?? DEFAULT_CLASS);
+  return shot.dungeon === undefined
+    ? withClass(entry(ROOMS, shot.room), played)
+    : dungeonOf(shot.dungeon, played).room;
+};
 
 /** A shot played to its tick, with what the simulation refused and what the game would draw. */
 function play(shot: Shot) {
@@ -74,6 +79,7 @@ const emptyFigure = (): Figure => ({
 /** A place with one of these names reads the body of that character. */
 const BODIES: Readonly<Record<string, string>> = {
   'the Warrior': 'warrior',
+  'the Rogue': 'rogue',
   'the goblin': 'goblin-skirmisher',
 };
 

@@ -24,7 +24,10 @@ export interface Options {
   readonly fight: string | null;
   /** The seed of the dungeon to play in place of a room, or `null`. A fight takes its own room. */
   readonly dungeon: number | null;
-  /** The player's class (`class=`), as named in classes.ts. A shot is the Warrior's. */
+  /**
+   * The player's class (`class=`), as named in classes.ts. A shot takes none from the URL: it is the
+   * Warrior's unless it names one.
+   */
   readonly playerClass: string;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
@@ -86,8 +89,8 @@ export function readOptions(
   // A fight names its room.
   const asked = fight === null ? room : entry(FIGHTS, fight).room;
   const dungeon = shot ? (shot.dungeon ?? null) : fight === null ? seedOf('dungeon') : null;
-  const chosen = params.get('class') ?? '';
-  const playerClass = !shot && Object.hasOwn(classes, chosen) ? chosen : DEFAULT_CLASS;
+  const chosen = (shot ? shot.playerClass : params.get('class')) ?? '';
+  const playerClass = Object.hasOwn(classes, chosen) ? chosen : DEFAULT_CLASS;
   return {
     width: count('width', 2560),
     height: count('height', 1440),

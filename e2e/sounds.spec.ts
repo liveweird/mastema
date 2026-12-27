@@ -43,6 +43,9 @@ const TOLD_APART: readonly SoundName[] = [
   'doorForced',
   'treasure',
   'grate',
+  'sand',
+  'grit',
+  'venom',
 ];
 /** How long a door takes to slide, in content/feel. */
 const SLIDE = JSON.parse(
@@ -174,4 +177,24 @@ test('lifts a treasure quietly and dully, and lets the grate sound heavier and l
   // Old iron, not the ring of a blade.
   for (const sound of [treasure, grate]) expect(sound.centroid).toBeLessThan(parry.centroid / 2);
   expect(grate.length).toBeGreaterThan(2 * treasure.length);
+});
+
+test('keeps a Backstab quiet, and lets sand hiss high and dry', async ({ page }) => {
+  await openRenderer(page);
+  const rendered = async (name: SoundName) => measure(await render(page, name), RATE);
+  const hit = await rendered('hit');
+  const death = await rendered('death');
+  const swing = await rendered('swing');
+  const windup = await rendered('windup');
+
+  // Each of the quiet ones against the loud one that it stands for.
+  for (const [quiet, loud] of [
+    [await rendered('hushedReady'), windup],
+    [await rendered('hushedSwing'), swing],
+    [await rendered('hushedHit'), hit],
+    [await rendered('hushedDeath'), death],
+  ] as const) {
+    expect(quiet.peak).toBeLessThan(loud.peak / 2);
+  }
+  expect((await rendered('sand')).centroid).toBeGreaterThan(2 * hit.centroid);
 });

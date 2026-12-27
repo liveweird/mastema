@@ -107,6 +107,35 @@ function topOf(bones: pc.Entity, look: Look, model: Skeleton): number {
   return Math.max(...tops);
 }
 
+const stands = { stride: null, time: 0, twist: 0 };
+
+/**
+ * How far a standing foot slides at a pace, as a share of the way that the body goes meanwhile. A
+ * sneak bends the knees.
+ */
+function slideOf(rig: Rig, bones: pc.Entity, look: Look, pace: 'sneak' | 'walk' | 'run'): number {
+  const stride = look.clips[pace];
+  const samples = 400;
+  const places = Array.from({ length: samples + 1 }, (_, i) => {
+    const gait = { stride, time: (i / samples) * stride.seconds, twist: 0 };
+    rig.pose(shownOf(look, FREE, gait, createShown()), gait, pace === 'sneak');
+    return ['toes.l', 'toes.r'].map((toes) => bones.findByName(toes)?.getPosition().clone());
+  });
+  const steps = places.slice(1).flatMap((feet, i) =>
+    feet.flatMap((to, foot) => {
+      const from = places[i]?.[foot];
+      return from && to ? [{ height: from.y, x: to.x - from.x, z: to.z - from.z }] : [];
+    }),
+  );
+  const floor = Math.min(...steps.map(({ height }) => height));
+  const standing = steps.filter(({ height }) => height < floor + 0.01);
+  const slid = standing.reduce(
+    (sum, { x, z }) => sum + Math.hypot(x * samples, z * samples + stride.metres),
+    0,
+  );
+  return slid / standing.length / stride.metres;
+}
+
 const PRACTICE = entry(ROOMS, 'practice');
 const fighters = createDuel({
   room: PRACTICE,
@@ -164,7 +193,6 @@ describe.each(looks)('the look of $id', (look) => {
 
   // A guard has to be read from the figure, from above and at the distance of the camera.
   it('brings its left hand in front of the body when it guards, with a shield or without', () => {
-    const stands = { stride: null, time: 0, twist: 0 };
     const reach = (kind: 'free' | 'guard'): number => {
       const posed: Posed = { ...FREE, kind, elapsed: 60, own: false };
       rig.pose(shownOf(look, posed, stands, createShown()), stands, false);
@@ -242,21 +270,24 @@ describe.each(looks)('the look of $id', (look) => {
     }
   });
 
-  it('holds a shield exactly when its character has one', () => {
-    expect(look.shield !== null).toBe(entry(CHARACTERS, look.id).shield);
+  // A second blade in a free hand is picture alone: the rules give such a one no shield.
+  it('holds a shield when its character has one, and else nothing or a second blade', () => {
+    const { shield } = entry(CHARACTERS, look.id);
+    const blade = JSON.stringify(look.shield?.shapes) === JSON.stringify(look.weapon.shapes);
+
+    expect(look.shield === null || blade).toBe(!shield);
   });
 
-  it('has a place on its back for its shield, if it can hold a torch and has one', () => {
+  it('has a place on its back for what that hand holds, if it can hold a torch', () => {
     if (!look.torch) return;
     expect(look.torch.shield !== null).toBe(look.shield !== null);
   });
 
   // The torch fills the shield hand (docs/design/combat.md).
-  it.skipIf(!look.torch?.shield)('hangs its shield behind its back, and takes it up again', () => {
+  it.skipIf(!look.torch?.shield)('hangs it behind its back, and takes it up again', () => {
     const { shield, torch } = look;
     const back = torch?.shield;
     if (!shield || !back) return;
-    const stands = { stride: null, time: 0, twist: 0 };
     rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
     const node = bones.findByName(shield.node);
     const bone = bones.findByName(back.bone);
@@ -293,7 +324,6 @@ describe.each(looks)('the look of $id', (look) => {
   // The simulation counts its body to this height. Ears may stand higher, as a crest would.
   it('is as tall as its body when it stands', () => {
     const body = entry(CHARACTERS, look.id);
-    const stands = { stride: null, time: 0, twist: 0 };
     rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
     const top = topOf(bones, look, model) * look.scale;
 
@@ -308,7 +338,6 @@ describe.each(looks)('the look of $id', (look) => {
     /** Where the blow is after so many ticks, in metres from the feet, with the body facing +z. */
     const blowAt = (elapsed: number): Vector => {
       const doing = { windup, active, recovery, elapsed, left: 0, part: 1, skill: strike.skill };
-      const stands = { stride: null, time: 0, twist: 0 };
       rig.pose(
         shownOf(look, { ...FREE, ...doing, kind: 'attack' }, stands, createShown()),
         stands,
@@ -359,4 +388,23 @@ describe.each(looks)('the look of $id', (look) => {
       expect(fastest).toBeLessThan(windup + active);
     });
   });
+});
+
+// The crouch of a sneak is in the code and shortens every step alike, so feet are compared by the
+// share of the way that they slide: a faster sneak slides more metres a second.
+describe('the feet of the Rogue', () => {
+  it.each(['sneak', 'walk', 'run'] as const)(
+    'slide no more than those of the Warrior at a %s',
+    async (pace) => {
+      const [rogue = 1, warrior = 0] = await Promise.all(
+        ['rogue', 'warrior'].map(async (id) => {
+          const look = entry(LOOKS, id);
+          const { entity, tracks } = await buildBones(look.model);
+          return slideOf(createRig(entity, look, tracks), entity, look, pace);
+        }),
+      );
+
+      expect(rogue).toBeLessThanOrEqual(warrior + 1e-6);
+    },
+  );
 });

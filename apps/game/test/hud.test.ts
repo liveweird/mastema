@@ -514,13 +514,16 @@ describe('the bar of a channel', () => {
 });
 
 describe('the colour of an enemy’s bar', () => {
-  it('is that of poison before that of bleeding, and of nothing else', () => {
+  it('is that of sand, venom, poison and bleeding, in that order, and of nothing else', () => {
     const of = (...all: string[]) => harmOf(all.map((effect) => ({ effect })));
 
     expect(of()).toBeNull();
     expect(of('head-wound', 'hold-ground')).toBeNull();
     expect(of('bleeding', 'leg-wound')).toBe('bleeding');
     expect(of('bleeding', 'poison')).toBe('poison');
+    expect(of('poison', 'venom')).toBe('venom');
+    // It lasts the shortest, and says the most of what one can do about it.
+    expect(of('venom', 'blinded')).toBe('blinded');
   });
 
   it('takes its colour only from what was last seen', () => {

@@ -31,17 +31,44 @@ const STARTS: Readonly<Record<string, SoundName>> = {
   bandage: 'bandage',
 };
 
-/** What a skill sounds like as it begins to hurt, where that is not a swing. */
+/** What a skill sounds like as it begins to act, where that is not a swing. */
 const SWINGS: Readonly<Record<string, SoundName>> = {
   whirlwind: 'whirlwind',
+  backstab: 'hushedSwing',
+  'throw-sand': 'sand',
 };
 
 /** Whether a skill looses an arrow: it then sounds of a bow, and its blows of an arrow. */
 const shoots = (skill: string): boolean => entry(SKILLS, skill).ammunition !== null;
 
+/** Whether the simulation makes no noise of a skill of the hand that does hurt. */
+const isQuiet = (skill: string): boolean => entry(SKILLS, skill).quiet;
+
+/** What a skill with no row of its own sounds like as it starts. */
+function readying(skill: string): SoundName {
+  if (isQuiet(skill)) return 'hushedReady';
+  return shoots(skill) ? 'bowDraw' : 'windup';
+}
+
+/** What a skill sounds like in a body, or `null` for one that hurts nobody: what it gives sounds. */
+function struck(skill: string, dead: boolean): SoundName | null {
+  if (shoots(skill)) return 'arrowBody';
+  if (entry(SKILLS, skill).harm === 'none') return null;
+  // One who lives through a quiet blow cries out (docs/design/combat.md).
+  return isQuiet(skill) && dead ? 'hushedHit' : 'hit';
+}
+
+/** Whether a quiet blow of this tick was one that it died of. */
+const fellQuietly = (sim: Sim, character: number): boolean =>
+  sim.events.some(
+    (event) => event.kind === 'hit' && event.character === character && isQuiet(event.skill),
+  );
+
 /** What an effect that is no wound sounds like as it takes hold. Every wound sounds alike. */
 const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
   'hold-ground': 'holdGround',
+  venom: 'venom',
+  blinded: 'grit',
   // What a fire gives.
   scorched: 'scorch',
 };
@@ -71,12 +98,12 @@ type SoundOf<E extends SimEvent> = (
 export const SOUND_OF: {
   readonly [K in SimEventKind]: SoundOf<EventOf<K>>;
 } = {
-  skillStarted: ({ skill }) => STARTS[skill] ?? (shoots(skill) ? 'bowDraw' : 'windup'),
+  skillStarted: ({ skill }) => STARTS[skill] ?? readying(skill),
   // Commitment does not show, so it is not heard either.
   committed: () => null,
   feinted: () => 'feint',
   // An arrow in a body or on a shield is told by the kinds of a blow, in place of the blow's sound.
-  hit: ({ skill }) => (shoots(skill) ? 'arrowBody' : 'hit'),
+  hit: ({ skill, character }, sim) => struck(skill, sim.characters[character]?.dead === true),
   blocked: ({ skill }) => (shoots(skill) ? 'arrowShield' : 'block'),
   parried: ({ skill }) => (shoots(skill) ? 'arrowShield' : 'parry'),
   guardBroken: () => 'guardBreak',
@@ -85,7 +112,7 @@ export const SOUND_OF: {
   staggered: () => null,
   refused: () => 'refused',
   noticed: () => null,
-  died: () => 'death',
+  died: ({ character }, sim) => (fellQuietly(sim, character) ? 'hushedDeath' : 'death'),
   ended: () => null,
   afflicted: ({ effect }) =>
     entry(EFFECTS, effect).wound ? 'wound' : (TAKES_HOLD[effect] ?? null),
