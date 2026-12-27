@@ -3,7 +3,9 @@
 /** The effects of the atmosphere, which work on the whole frame. */
 export const FRAME_SWITCHES = ['fog', 'bloom', 'occlusion', 'vignette', 'grading'] as const;
 
-/** One name for each effect: `off=fog,bloom` in the URL turns those two off. */
+/**
+ * One name for each effect and for each saving: `off=fog,bloom` in the URL turns those two off.
+ */
 export const SWITCHES = [
   ...FRAME_SWITCHES,
   // The edges of the sight cone on the floor.
@@ -31,6 +33,8 @@ export const SWITCHES = [
   'soft',
   // Without them every light shines through walls: for measuring only.
   'shadows',
+  // One shadow mesh for each area. Without it every box casts by itself, and the picture is the same.
+  'merged',
 ] as const;
 
 export type Switch = (typeof SWITCHES)[number];

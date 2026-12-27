@@ -305,7 +305,7 @@ const turn = (to: 'it' | 'away'): Command => ({
 describe('a door', () => {
   it('fades when it hides him, as a wall does, and not while he stands before it', () => {
     const app = headlessApp();
-    addShadowProxies(app, []);
+    addShadowProxies(app, [], []);
     const doors = withoutBrains(entry(ROOMS, 'doors'));
     const duel = createDuel({
       room: doors,
