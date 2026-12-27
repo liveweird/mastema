@@ -274,7 +274,16 @@
       "description": "How sounds are placed and played. The shape of each sound is code.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["volume", "fullWithin", "panWidth", "panMost", "voices", "vary", "stride"],
+      "required": [
+        "volume",
+        "fullWithin",
+        "panWidth",
+        "panMost",
+        "quietDoor",
+        "voices",
+        "vary",
+        "stride"
+      ],
       "properties": {
         "volume": {
           "description": "The loudness of everything, from 0 (silent) to 1. No unit.",
@@ -296,6 +305,12 @@
         },
         "panMost": {
           "description": "How far a sound leans to one side at the most, from 0 (not at all) to 1 (one ear only).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "quietDoor": {
+          "description": "The share of its loudness at which a door sounds that was worked quietly, by one who sneaked, from 0 (silent) to 1. No unit.",
           "type": "number",
           "minimum": 0,
           "maximum": 1

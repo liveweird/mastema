@@ -130,8 +130,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     dropped: { kind: 'dropped', ...who, light: 0 },
     fell: { kind: 'fell', ...who },
     landed: { kind: 'landed', ...who, damage: 30, hard: true },
-    opened: { kind: 'opened', ...who, door: 0 },
-    shut: { kind: 'shut', ...who, door: 0 },
+    opened: { kind: 'opened', ...who, door: 0, noise: 6 },
+    shut: { kind: 'shut', ...who, door: 0, noise: 6 },
     left: { kind: 'left', ...who },
   };
 }
@@ -1025,62 +1025,87 @@ describe('what is heard of a door', () => {
     ),
   };
 
-  /** An event of a door that `character` worked, standing `dx`, `dz` from the Warrior. */
+  const soft = NUMBERS.sound.quietDoor;
+
+  /**
+   * An event of a door that `character` worked, heard `noise` metres, standing `dx`, `dz` from the
+   * Warrior.
+   */
   const worked = (
     sim: Sim,
     kind: 'opened' | 'shut',
     character: number,
     dx: number,
     dz: number,
+    noise = RULES.noise,
   ): SimEvent => {
     const warrior = at(sim, WARRIOR);
     const where = { x: warrior.x + dx, y: 0, z: warrior.z + dz };
-    return { kind, character, door: 0, at: where };
+    return { kind, character, door: 0, noise, at: where };
   };
 
-  /** Runs with another noise of the work, which the walk of a character does not have too. */
-  function withDoorNoise(noise: number, test: () => void): void {
-    const door = RULES as { noise: number };
-    const { noise: kept } = door;
-    door.noise = noise;
-    try {
-      test();
-    } finally {
-      door.noise = kept;
-    }
-  }
-
   it.each([
-    ['opened', 'doorForced'],
-    ['shut', 'doorShut'],
-  ] as const)('is as far as its work carries, from where the worker stands: %s', (kind, name) => {
-    const reach = RULES.noise + 3;
-    withDoorNoise(reach, () => {
+    ['opened', 'doorForced', 'a loud', RULES.noise, 1],
+    ['shut', 'doorShut', 'a loud', RULES.noise, 1],
+    ['opened', 'doorForced', 'a quiet', RULES.quiet.noise, soft],
+    ['shut', 'doorShut', 'a quiet', RULES.quiet.noise, soft],
+  ] as const)(
+    'is as far as its work carries, from where the worker stands: %s by %s one',
+    (kind, name, _, reach, share) => {
       const { duel, played, pretend } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
       /** Heard of the goblin's work there, with no noise of its own left to go by. */
       const heard = (dx: number, dz: number) => {
         played.length = 0;
-        pretend([worked(duel.sim, kind, GOBLIN, dx, dz)], [0, 0]);
+        pretend([worked(duel.sim, kind, GOBLIN, dx, dz, reach)], [0, 0]);
         return [...played];
       };
 
-      expect(heard(0, reach - 0.1)).toMatchObject([{ name, gain: fullWithin / (reach - 0.1) }]);
+      const gain: unknown = expect.closeTo(share * Math.min(1, fullWithin / (reach - 0.1)), 9);
+      expect(heard(0, reach - 0.1)).toEqual([expect.objectContaining({ name, gain })]);
       expect(heard(0, reach + 0.1)).toEqual([]);
-      expect(heard(3, -3)[0]?.pan).toBeGreaterThan(0.2);
-      expect(heard(-3, 3)[0]?.pan).toBeLessThan(-0.2);
-    });
+      expect(heard(1, -1)[0]?.pan).toBeGreaterThan(0);
+      expect(heard(-1, 1)[0]?.pan).toBeLessThan(0);
+    },
+  );
+
+  it('is softer for a quiet one, and no nearer to be heard than a loud one', () => {
+    expect(soft).toBeGreaterThan(0);
+    expect(soft).toBeLessThan(1);
+    expect(RULES.quiet.noise).toBeLessThan(RULES.noise);
+    expect(RULES.quiet.seconds).toBeGreaterThan(RULES.seconds);
   });
 
-  it('is always heard where it is his own', () => {
+  it.each([
+    ['loud', RULES.noise, 1],
+    ['quiet', RULES.quiet.noise, soft],
+  ] as const)('is always heard where it is his own, a %s one too', (_, noise, share) => {
     const { duel, played, pretend, names } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
 
     pretend(
-      [worked(duel.sim, 'opened', WARRIOR, 0, 100), worked(duel.sim, 'shut', WARRIOR, 0, 100)],
+      [
+        worked(duel.sim, 'opened', WARRIOR, 0, 100, noise),
+        worked(duel.sim, 'shut', WARRIOR, 0, 100, noise),
+      ],
       [0, 0],
     );
 
     expect(names()).toEqual(['doorOpen', 'doorShut']);
-    expect(played.every(({ gain }) => gain === fullWithin / 100)).toBe(true);
+    const gain: unknown = expect.closeTo((share * fullWithin) / 100, 9);
+    expect(played.map((sound) => sound.gain)).toEqual([gain, gain]);
+  });
+
+  it('takes longer by the hand of one who sneaks, and sounds softer', () => {
+    const { run, played, names } = rig('duel', doors);
+    const sneak: Command = { kind: 'move', character: WARRIOR, x: 0, z: 0, pace: 'sneak' };
+    const work: Command = { kind: 'interact', character: WARRIOR };
+
+    run(secondsToTicks(RULES.quiet.seconds), [sneak, work]);
+    expect(names()).toEqual([]);
+    run(1);
+
+    expect(played.map(({ name, gain }) => ({ name, gain }))).toEqual([
+      { name: 'doorOpen', gain: soft },
+    ]);
   });
 
   it('is heard once as his hand is done with it, open and shut', () => {
@@ -1110,14 +1135,14 @@ describe('what is heard of a door', () => {
    * The room `doors`, and what he hears of another's work at a second door, 2 m from him in a
    * straight line: on his side of the shut door, or past it.
    */
-  function twoMetresOff() {
+  function twoMetresOff(noise = RULES.noise) {
     const made = rig('duel', beyond);
     const ears = at(made.duel.sim, WARRIOR);
     const onHisSide = { x: ears.x + 2, y: 0, z: ears.z };
     const past = { x: ears.x - 2, y: 0, z: ears.z };
     const heard = (from: Point) => {
       made.played.length = 0;
-      made.pretend([{ kind: 'opened', character: GOBLIN, door: 1, at: from }], [0, 0]);
+      made.pretend([{ kind: 'opened', character: GOBLIN, door: 1, noise, at: from }], [0, 0]);
       return made.played.map(({ gain }) => gain);
     };
     const way = () => soundDistance(made.duel.sim.world, past, ears);
@@ -1137,12 +1162,10 @@ describe('what is heard of a door', () => {
   });
 
   it('is as faint as its way through a shut door is long, for one that carries so far', () => {
-    withDoorNoise(20, () => {
-      const { past, heard, way } = twoMetresOff();
+    const { past, heard, way } = twoMetresOff(20);
 
-      // The muffle of the door, and not the 2 m of the straight line.
-      expect(way()).toBeGreaterThan(10);
-      expect(heard(past)).toEqual([fullWithin / way()]);
-    });
+    // The muffle of the door, and not the 2 m of the straight line.
+    expect(way()).toBeGreaterThan(10);
+    expect(heard(past)).toEqual([fullWithin / way()]);
   });
 });

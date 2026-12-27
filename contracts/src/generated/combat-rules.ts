@@ -124,7 +124,7 @@ export interface CombatRules {
     noise: number;
   };
   /**
-   * Opening or shutting a door with a free hand. It is all or nothing, at the end.
+   * Opening or shutting a door with a free hand. It is all or nothing, at the end. The pace of the worker as the work begins settles which way it is done.
    */
   door: {
     /**
@@ -135,6 +135,19 @@ export interface CombatRules {
      * How far it is heard while it lasts, in metres.
      */
     noise: number;
+    /**
+     * The same for one who sneaks, at either work.
+     */
+    quiet: {
+      /**
+       * How long it takes, in seconds.
+       */
+      seconds: number;
+      /**
+       * How far it is heard while it lasts, in metres.
+       */
+      noise: number;
+    };
   };
   /**
    * What a character can do with a free hand.

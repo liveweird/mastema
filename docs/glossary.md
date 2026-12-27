@@ -133,6 +133,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Critical hit** | A hit that its target could not have guarded: from behind, or on one who is staggered. |
 | **Ambush** (of a skill) | The factor on its damage for one who is hit and was not alerted to the attacker before the blow. See [combat](design/combat.md#hits). |
 | **Quiet** (of a skill) | It is not heard in its windup or as it strikes, and a blow of it that kills makes nothing heard of the one hit. A blow that meets a guard is loud. See [combat](design/combat.md#noise). |
+| **Quiet** (of a door's work) | The longer and hardly heard way to open or shut a door, of one who sneaks as the work begins. See [combat](design/combat.md#doors). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The arrows and bandages that a character carries, as counts. |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |

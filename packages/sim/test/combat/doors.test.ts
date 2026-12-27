@@ -167,7 +167,7 @@ describe('a hand', () => {
 
     expect(told(opening)).toEqual([[WORK + 1, 'opened', 0]]);
     expect(ofKind(opening, 'opened')).toEqual([
-      { kind: 'opened', character: 0, door: 0, at: where(sim, 0), tick: WORK + 1 },
+      { kind: 'opened', character: 0, door: 0, noise: 6, at: where(sim, 0), tick: WORK + 1 },
     ]);
     expect(doorOf(sim, 0)).toEqual({ shut: false, since: WORK + 1 });
     expect(action(sim)).toBe('free');
@@ -206,7 +206,10 @@ describe('a hand', () => {
   });
 
   it('is heard as far as the rules say while the work lasts', () => {
-    const rules = { ...RULES, combat: { ...RULES.combat, door: { seconds: 0.5, noise: 9 } } };
+    const rules = {
+      ...RULES,
+      combat: { ...RULES.combat, door: { ...RULES.combat.door, noise: 9 } },
+    };
     const sim = scene([HERE], { rules });
     const heard: number[] = [];
 
@@ -773,7 +776,10 @@ describe('a torch on the top of a door', () => {
   });
 
   it('lands on top when the door has shut again before it gets there', () => {
-    const rules = { ...RULES, combat: { ...RULES.combat, door: { seconds: 0.1, noise: 6 } } };
+    const rules = {
+      ...RULES,
+      combat: { ...RULES.combat, door: { ...RULES.combat.door, seconds: 0.1 } },
+    };
     const sim = above([], { rules });
 
     const events = play(sim, 90, { 1: throwAt(1, 0, 0), 2: [interact(0)], 10: [interact(0)] });

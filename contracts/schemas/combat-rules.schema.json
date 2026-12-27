@@ -206,10 +206,10 @@
       }
     },
     "door": {
-      "description": "Opening or shutting a door with a free hand. It is all or nothing, at the end.",
+      "description": "Opening or shutting a door with a free hand. It is all or nothing, at the end. The pace of the worker as the work begins settles which way it is done.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["seconds", "noise"],
+      "required": ["seconds", "noise", "quiet"],
       "properties": {
         "seconds": {
           "description": "How long it takes, in seconds.",
@@ -222,6 +222,26 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100
+        },
+        "quiet": {
+          "description": "The same for one who sneaks, at either work.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "noise"],
+          "properties": {
+            "seconds": {
+              "description": "How long it takes, in seconds.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "noise": {
+              "description": "How far it is heard while it lasts, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
         }
       }
     },

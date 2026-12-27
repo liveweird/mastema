@@ -202,6 +202,10 @@ export interface Feel {
      */
     panMost: number;
     /**
+     * The share of its loudness at which a door sounds that was worked quietly, by one who sneaked, from 0 (silent) to 1. No unit.
+     */
+    quietDoor: number;
+    /**
      * The most sounds that play at once.
      */
     voices: number;
