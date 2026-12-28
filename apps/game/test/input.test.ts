@@ -73,6 +73,7 @@ describe('the bindings', () => {
       'KeyE',
       'KeyF',
       'KeyG',
+      'KeyM',
       'KeyN',
       'KeyP',
       'KeyQ',
@@ -105,6 +106,7 @@ describe('the bindings', () => {
     expect(KEYS.Backquote).toEqual({ act: 'panel' });
     expect(KEYS.Escape).toEqual({ act: 'halt' });
     expect(KEYS.KeyP).toEqual({ act: 'halt' });
+    expect(KEYS.KeyM).toEqual({ act: 'mute' });
   });
 });
 
@@ -667,6 +669,32 @@ describe('the keys of the halt', () => {
     press({ code: 'Escape' }, { tagName: 'INPUT' });
 
     expect(presses()).toBe(0);
+  });
+
+  // A panel over the menu closes itself on Escape, and the run stays as it is beneath.
+  it.each(['Escape', 'KeyP'])('leaves %s alone while something else has the keys', (code) => {
+    const keys = new EventTarget();
+    let open = true;
+    let presses = 0;
+    listenForHalt(
+      keys,
+      KEYS,
+      () => {
+        presses += 1;
+      },
+      () => open,
+    );
+    const press = (): Event => {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), { code });
+      keys.dispatchEvent(event);
+      return event;
+    };
+
+    expect(press().defaultPrevented).toBe(false);
+    expect(presses).toBe(0);
+    open = false;
+    expect(press().defaultPrevented).toBe(true);
+    expect(presses).toBe(1);
   });
 });
 

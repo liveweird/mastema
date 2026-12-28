@@ -35,7 +35,7 @@ const drawsOfAFrame = (page: Page): Promise<number> =>
 test('says what a frame costs, with the draw calls that WebGPU is given', async ({ page }) => {
   test.setTimeout(180_000);
   await countDraws(page);
-  await openGame(page, `dungeon=1&${QUICK}`);
+  await openGame(page, `dungeon=1&readout=1&${QUICK}`);
   const readout = page.locator('#readout');
   await expect(readout).toHaveText(LINE, { timeout: 60_000 });
 

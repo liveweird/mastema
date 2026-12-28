@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   resolution: null,
   quality: 'high',
   shake: 100,
-  readout: true,
+  readout: false,
 };
 
 /** The most pixels of a side: the widest texture that every WebGPU device makes. */
@@ -66,4 +66,27 @@ export function readSettings(store: Store): Settings {
 /** Whether they are stored. */
 export function writeSettings(store: Store, settings: Settings): boolean {
   return store.write(KEY, JSON.stringify(settings));
+}
+
+/** The settings as a page holds them: what the store refuses is kept until the page is closed. */
+export interface PageSettings {
+  readonly read: () => Settings;
+  /** Takes the change, and stores it. Returns whether it is stored. */
+  readonly change: (changed: Partial<Settings>) => boolean;
+}
+
+export function createPageSettings(store: Store): PageSettings {
+  /** What the store refused, else `null`. */
+  let kept: Settings | null = null;
+  // Read at each use: another page of the game may have stored something since.
+  const read = (): Settings => ({ ...(kept ?? readSettings(store)) });
+  return {
+    read,
+    change: (changed) => {
+      const next = { ...read(), ...changed };
+      const stored = writeSettings(store, next);
+      kept = stored ? null : next;
+      return stored;
+    },
+  };
 }

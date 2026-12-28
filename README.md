@@ -59,8 +59,8 @@ Two more things to add to the address:
 | `Space` | Dodge the way he walks, or backwards when he stands |
 | `R` | On the end screen: the same fight again. In a dungeon: the same one from its start, at any time |
 | `N` | On the end screen: a new fight, with a new seed, in the same room. In a dungeon, at any time: another dungeon, on a page of its own |
-| `M` | Mute or unmute the sound, which starts with your first key or click |
-| `Escape` or `P` | Pause, and resume. The menu has Resume, this dungeon again (in a room: begin again) and the way to the title. In a dungeon that has not ended, the game also pauses by itself when the window loses focus, the tab is hidden or full screen is left, and it stays paused until you resume |
+| `M` | Mute or unmute the sound, which starts with your first key or click. It goes on top of the loudness of the [settings](#settings) and is not kept |
+| `Escape` or `P` | Pause, and resume. The menu has Resume, the [settings](#settings), full screen and the way back from it, this dungeon again (in a room: begin again) and the way to the title. In a dungeon that has not ended, the game also pauses by itself when the window loses focus, the tab is hidden or full screen is left, and it stays paused until you resume |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
 That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1`, Snuff on `2` and his two bandages on `B`. Snuff puts out a flame up to 8 m off: put the cursor on it. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
@@ -77,7 +77,13 @@ The bars and the end screen hide while the game is paused; add `hud=1` to the ad
 
 The end screen counts your wins and deaths since the page opened. Beside its two ways to fight again, a third button leads to the title. Getting out of a dungeon counts as a win. `N` in a dungeon opens another page, so the count starts again there.
 
-Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. While the game runs, a line in the top left corner says how well it runs, as in `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 1,091 draws`. Open http://localhost:5180/?dungeon=1 and watch the longest frame of the last second: up to about 17 ms is smooth, and a number such as 33 is a stumble that you can see. If the longest work is nearly as long as the longest frame, the game is the brake. If the longest work stays low, it is the graphics card or another program.
+Keys go by their place on the keyboard, not by the letter printed on them. Keys held with `Ctrl`, `Alt` or `Cmd` are left to the browser. With `readout=1` in the address, or the frame-time line of the [settings](#settings), a line in the top left corner of a running game says how well it runs, as in `tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 1,091 draws`. Open http://localhost:5180/?dungeon=1&readout=1 and watch the longest frame of the last second: up to about 17 ms is smooth, and a number such as 33 is a stumble that you can see. If the longest work is nearly as long as the longest frame, the game is the brake. If the longest work stays low, it is the graphics card or another program.
+
+## Settings
+
+"Settings", on the title and in the pause menu, chooses the loudness, how much the camera shakes, the resolution, the quality (high, medium or low) and the frame-time line. The browser keeps them. Loudness, shake and the line change at once; resolution and quality when a page next loads.
+
+With no resolution chosen, the picture is drawn at the largest 16:9 size that fits your screen, from 1280x720 to 2560x1440. What the address says wins: `width=` and `height=`, `atlas=`, and `readout=1` or `readout=0`. `off=` adds to what the quality leaves out. A shot, `paused=1` and `bench=1` take no setting and are drawn at 2560x1440 on every screen, so that pictures and measurements are the same on every machine.
 
 ## Tuning
 

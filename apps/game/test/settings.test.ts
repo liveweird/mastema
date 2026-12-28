@@ -3,7 +3,12 @@ import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '@mastema/contracts';
 import schema from '../../../contracts/schemas/settings.schema.json';
-import { DEFAULT_SETTINGS, readSettings, writeSettings } from '../src/store/settings';
+import {
+  DEFAULT_SETTINGS,
+  createPageSettings,
+  readSettings,
+  writeSettings,
+} from '../src/store/settings';
 import { createStore } from '../src/store/store';
 import { fakeStorage } from './fake-storage';
 
@@ -15,7 +20,7 @@ const TODAY: Settings = {
   resolution: null,
   quality: 'high',
   shake: 100,
-  readout: true,
+  readout: false,
 };
 
 /** No default stands in it, so that a field that falls back shows. */
@@ -24,7 +29,7 @@ const OTHER: Settings = {
   resolution: { width: 1280, height: 720 },
   quality: 'low',
   shake: 0,
-  readout: false,
+  readout: true,
 };
 
 /** The settings that a store gives whose text for them is `text`. */
@@ -138,6 +143,36 @@ describe('the settings', () => {
     read.loudness = 3;
 
     expect(DEFAULT_SETTINGS.loudness).toBe(100);
+  });
+});
+
+describe('the settings as a page holds them', () => {
+  it('stores a change at once, over what is stored by then', () => {
+    const storage = fakeStorage();
+    const store = createStore(() => storage);
+    const page = createPageSettings(store);
+
+    expect(page.change({ loudness: 40 })).toBe(true);
+    // As another page of the game would.
+    writeSettings(store, { ...readSettings(store), shake: 20 });
+    expect(page.change({ quality: 'low' })).toBe(true);
+
+    const kept = { ...TODAY, loudness: 40, shake: 20, quality: 'low' };
+    expect(readSettings(store)).toEqual(kept);
+    expect(page.read()).toEqual(kept);
+  });
+
+  it('keeps what the store refuses, until the page is closed', () => {
+    const page = createPageSettings(
+      createStore(() => {
+        throw new Error('refused');
+      }),
+    );
+
+    expect(page.change({ loudness: 40 })).toBe(false);
+    expect(page.change({ shake: 20 })).toBe(false);
+
+    expect(page.read()).toEqual({ ...TODAY, loudness: 40, shake: 20 });
   });
 });
 

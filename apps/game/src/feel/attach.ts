@@ -5,7 +5,9 @@ import type * as pc from 'playcanvas';
 import { createSoundEngine, listenForSound } from '../audio/engine';
 import { entry, FEEL, SENSES_RULES } from '../content';
 import type { Duel } from '../duel';
-import type { Listening } from '../input/input';
+import { type Listening, listenForMute } from '../input/input';
+import { KEYS } from '../input/keys';
+import type { Live } from '../page/game';
 import type { PlayerView } from '../render/view';
 import { createFeel } from './index';
 import { createHitPause, type HitPause } from './hit-pause';
@@ -24,6 +26,8 @@ export interface AttachedFeel {
   readonly sounds: () => readonly string[];
   /** Call when a halt begins or ends, for the sounds. */
   readonly followHalt: () => void;
+  /** Takes what the player has chosen of the loudness and the shake, at once. */
+  readonly apply: (live: Live) => void;
   /** Call when the numbers of content/feel have been changed. */
   readonly retune: () => void;
   /** Lights up every figure for the build before the run (`feel/view.ts`). */
@@ -64,6 +68,10 @@ export function attachFeel({
   const open = (): AudioContext => new AudioContext();
   const player = createSoundEngine({ open, numbers: numbers.sound, halted });
   listenForSound(keys, player);
+  listenForMute(keys, KEYS, () => {
+    player.toggleMute();
+  });
+  let shakeShare = 1;
   const feel = createFeel({
     duel,
     listener: view.player,
@@ -71,6 +79,7 @@ export function attachFeel({
     noise: entry(SENSES_RULES, 'rules').noise,
     pause,
     player,
+    shakeShare: () => shakeShare,
   });
   const flash = createFlashView(app, numbers.flash);
   const struck = createSparks(duel, numbers.sparks, view.share);
@@ -87,6 +96,10 @@ export function attachFeel({
     sounds: feel.sounds,
     followHalt: () => {
       player.follow();
+    },
+    apply: ({ loudness, shake }) => {
+      if (loudness !== undefined) player.setLoudness(loudness / 100);
+      if (shake !== undefined) shakeShare = shake / 100;
     },
     warm: flash.warm,
     retune: () => {

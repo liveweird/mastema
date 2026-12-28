@@ -47,6 +47,8 @@ export const KEYS: Bindings = {
   // The halt, which the player sees as "Paused": each begins it and ends it.
   Escape: { act: 'halt' },
   KeyP: { act: 'halt' },
+  // The sound, off and on. It is not stored.
+  KeyM: { act: 'mute' },
   // The debug panel, for tuning: it opens and closes it, in every room. The second is what a Mac
   // with an ISO keyboard sends for the key left of 1.
   Backquote: { act: 'panel' },

@@ -48,6 +48,20 @@ describe('the shake', () => {
     expect(at(shake, 10)).toEqual({ x: 0, z: 0 });
   });
 
+  it('moves by the share that the player has chosen, asked at each use', () => {
+    let share = 0.5;
+    const shake = createShake(NUMBERS, () => share);
+    shake.add(1, 0);
+
+    expect(length(at(shake, 0))).toBeCloseTo(NUMBERS.maxOffset / 2, 9);
+    share = 1;
+    expect(length(at(shake, 0))).toBeCloseTo(NUMBERS.maxOffset, 9);
+    share = 0;
+    expect(length(at(shake, 0))).toBe(0);
+    // The trauma is the same: only how far it moves the camera is chosen.
+    expect(shake.trauma(0)).toBe(1);
+  });
+
   it('moves by trauma squared', () => {
     const shake = createShake(NUMBERS);
     shake.add(0.5, 600);

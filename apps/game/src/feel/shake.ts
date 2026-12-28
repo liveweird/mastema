@@ -45,8 +45,11 @@ function jolt(n: number, out: Jolt): void {
   out.up = length > 0 ? up / length : 0;
 }
 
-/** The numbers are read on each use, so that a change of them applies at once. */
-export function createShake(numbers: Feel['shake']): Shake {
+/**
+ * The numbers are read on each use, so that a change of them applies at once, and so is `share`: how
+ * much of the move the player has chosen, from 0 to 1.
+ */
+export function createShake(numbers: Feel['shake'], share: () => number = () => 1): Shake {
   /** The trauma on tick `since`. */
   let level = 0;
   let since = 0;
@@ -70,7 +73,7 @@ export function createShake(numbers: Feel['shake']): Shake {
       jolt(Math.floor(step), from);
       jolt(Math.floor(step) + 1, to);
       const part = step - Math.floor(step);
-      const far = numbers.maxOffset * now * now;
+      const far = numbers.maxOffset * share() * now * now;
       const right = (from.right * (1 - part) + to.right * part) * far;
       const up = (from.up * (1 - part) + to.up * part) * far;
       out.x = SCREEN_RIGHT.x * right + SCREEN_UP.x * up;

@@ -44,7 +44,9 @@ export type Action =
    */
   | { readonly act: 'panel' }
   /** Halt the run, or let it go on. No command either: `listenForHalt` answers it. */
-  | { readonly act: 'halt' };
+  | { readonly act: 'halt' }
+  /** Mute the sound, or unmute it, at each press. No command either: `listenForMute` answers it. */
+  | { readonly act: 'mute' };
 
 /** The actions by the code of the key. */
 export type Bindings = Readonly<Record<string, Action>>;
@@ -431,17 +433,21 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
   });
 }
 
-/** Calls `told` at each press of a key with this act, and keeps the browser from acting on it. */
+/**
+ * Calls `told` at each press of a key with this act, and keeps the browser from acting on it. While
+ * `elsewhere` says so, the key is something else's: nothing is told, and the browser acts on it.
+ */
 function listenForAct(
   keys: Listening,
   bindings: Bindings,
   act: Action['act'],
   told: () => void,
+  elsewhere: () => boolean = () => false,
 ): void {
   keys.addEventListener('keydown', (event) => {
     const pressed = event as Pressed;
     if (bindings[pressed.code]?.act !== act) return;
-    if (forTheBrowser(pressed) || typed(pressed)) return;
+    if (forTheBrowser(pressed) || typed(pressed) || elsewhere()) return;
     pressed.preventDefault();
     if (pressed.repeat !== true) told();
   });
@@ -454,8 +460,19 @@ export function listenForPanel(keys: Listening, bindings: Bindings, toggle: () =
 
 /**
  * Calls `press` at each press of a key of the halt. An Escape that nobody takes, a repeat of a held
- * one too, would close the menu again, for a modal dialog closes itself on it.
+ * one too, would close the menu again, for a modal dialog closes itself on it. `elsewhere` says
+ * whether such a dialog lies over the menu: then Escape is left to it.
  */
-export function listenForHalt(keys: Listening, bindings: Bindings, press: () => void): void {
-  listenForAct(keys, bindings, 'halt', press);
+export function listenForHalt(
+  keys: Listening,
+  bindings: Bindings,
+  press: () => void,
+  elsewhere?: () => boolean,
+): void {
+  listenForAct(keys, bindings, 'halt', press, elsewhere);
+}
+
+/** Calls `toggle` at each press of the key that mutes. */
+export function listenForMute(keys: Listening, bindings: Bindings, toggle: () => void): void {
+  listenForAct(keys, bindings, 'mute', toggle);
 }

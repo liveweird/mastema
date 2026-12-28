@@ -47,6 +47,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 
 - A new effect gets a row with its cost in ADR 0007.
 - A new effect's switch must also act while the game runs, through the `createSwitches` callback in `boot.ts`.
+- A switch that the rules of play or fairness need goes on no list of `render/quality.ts`: name it in `test/quality.test.ts`.
 - A saving of the picture gets a switch, and a test that the same tick is the same bytes without it, within one load: two loads may differ in a few pixels.
 - `e2e/near.spec.ts` holds a frame of a dungeon to 2,000 draw calls. Never raise that without asking.
 - Every shader and pipeline is built before a run (`buildAll`, `render/built.ts`), or its first use stalls a frame. Then two frames are drawn, and the run begins (`createStart`, `loop.ts`). Wait for `ready` of the hook, not for the hook alone. Nothing updates or draws until the build is done.
