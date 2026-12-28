@@ -153,7 +153,7 @@ describe('the hand at a find', () => {
   });
 
   it('gives way to a treasure that is nearer to the aim, and the other way round', () => {
-    const treasures = [{ position: { x: 1, y: 0, z: 0.8 } }];
+    const treasures = [{ position: { x: 1, y: 0, z: 0.8 }, worth: 100 }];
     const sim = scene([{}, FAR], { treasures });
 
     run(sim, 1, aim(0, 1, 0.8));

@@ -13,7 +13,8 @@
   "doors": { "into": ["side", "cellar", "side"] },
   "fights": {
     "halls": [[{ "character": "", "personality": "cellar-rat", "facing": 90 }]],
-    "beforeExit": [{ "character": "cellar-rat" }]
+    "beforeExit": [{ "character": "cellar-rat" }],
+    "side": [{ "group": [], "worth": 10001, "facing": 90 }, {}]
   },
   "finds": [{ "items": [""], "count": { "least": -1, "most": 1 } }, { "items": [] }],
   "drops": [

@@ -29,7 +29,7 @@ Option 1, in `packages/dungeon-gen`. It takes a seed, a kind of dungeon and temp
 
 Version 4, [slice 20a](../milestones/m4-filling.md). Who stands where is the generator's, by the table `fights` of the kind, so the same seed gives the same enemies and the tests over 1,000 seeds can ask. The game only puts the player before them.
 
-- **Which group.** The halls are the templates of part `main`, in the order of the plan. The room before the exit gets `fights.beforeExit`. The others get `fights.halls` in turn from the entrance, and the last group again where there are more of them. Each side room draws one of `fights.side`.
+- **Which group.** The halls are the templates of part `main`, in the order of the plan. The room before the exit gets `fights.beforeExit`. The others get `fights.halls` in turn from the entrance, and the last group again where there are more of them. Each side room draws a row of `fights.side`, which names its group.
 - **Where.** On the marks `post` of its room in a drawn order, then on its `middle`. A group that is larger than these stands is an error, and a content test holds that there is none.
 - **Which way.** To the nearest lit light of its template, or else to the doorway of the first join of its room, to the nearest of eight directions. That is by comparisons, for a package has no `atan2`.
 - **A stream of chance of its own,** `streamSeed(streamSeed(seed, attempt), FILL)`, drawn after the layout: a change of the table moves no layout. Rooms go in the order of the plan, a room's group before its posts.
@@ -44,6 +44,8 @@ Version 5, [slice 20f](../milestones/m4-filling.md). The room has `exits`, and t
 ## Treasure
 
 Version 6, [slice 20g](../milestones/m4-filling.md). The room has `treasures`, one at each mark `treasure`, in the order of the plan. Only a side room's templates have that mark, which `tests/templates.test.ts` holds. No template, join or mark moved.
+
+Since version 10, [step 7 of M7](../milestones/m7.md), each treasure has a `worth`. A row of `fights.side` is a group and a worth. A side room draws a row where it drew a group, with the same numbers of chance, so no guard moved, and every treasure of the room gets the worth of its row, also of a row with nobody. With no rows the worth is 0. The plan does not hold it.
 
 ## Finds
 

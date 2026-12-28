@@ -139,4 +139,4 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Consumables.** Antidotes.
 - [new] **Food system.**
 - [new] **Debuffs from what you find,** such as a bad draught. No enemy strengthens itself or another.
-- [new] **Varied loot and treasure.** Today a treasure is only counted: one with a worth of its own would be the first step.
+- [new] **Varied loot and treasure.** Every treasure looks the same, and its worth goes by its guard alone: treasure of more kinds is open.

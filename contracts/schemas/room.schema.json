@@ -153,10 +153,10 @@
     },
     "treasure": {
       "title": "RoomTreasure",
-      "description": "A thing that the hand of a character takes, if no brain commands him. It has no weight and no use: a run only counts it.",
+      "description": "A thing that the hand of a character takes, if no brain commands him. It has no weight and buys nothing: a run counts it and adds up its worth.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["position"],
+      "required": ["position", "worth"],
       "properties": {
         "position": {
           "description": "Where it stands: the middle of its foot, on the top of its floor, in metres.",
@@ -183,6 +183,12 @@
               "maximum": 100
             }
           }
+        },
+        "worth": {
+          "description": "What it is worth, without a unit. It is only a score.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
         }
       }
     },

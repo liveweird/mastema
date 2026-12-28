@@ -8,7 +8,7 @@ import { isRunFile, readRunFile } from './read';
 import { isRecordedRun, readRecord, RECORD_SIZE } from './record';
 import { RUN_FORMAT } from './run-file';
 import { findSavedRun } from './saved';
-import { type Check, isObject, listOf, shaped, whole } from './shape';
+import { type Check, isObject, listOf, shaped, whole, WORTH_OF_A_RUN } from './shape';
 import { readKeptRun } from './stored';
 
 /** The version of the shape of the file. It goes up with that shape as `RUN_FORMAT` does. */
@@ -21,18 +21,19 @@ export type ExportedRun = NonNullable<ExportFile['run']>;
 
 const TREASURES = whole(0, 1_000_000);
 
-const RUN: Readonly<Record<keyof ExportedRun, Check>> = {
+const RUN: Readonly<Record<Exclude<keyof ExportedRun, 'worth'>, Check>> = {
   file: isRunFile,
   taken: TREASURES,
   treasures: TREASURES,
 };
+const EXPORTED_RUN = shaped(RUN, WORTH_OF_A_RUN);
 
 const RUNS = listOf(isRecordedRun);
 
 const FILE: Readonly<Record<keyof ExportFile, Check>> = {
   format: whole(1, 1000),
   record: (value) => RUNS(value) && (value as unknown[]).length <= RECORD_SIZE,
-  run: (value) => value === null || shaped(RUN)(value),
+  run: (value) => value === null || EXPORTED_RUN(value),
 };
 
 /** Whether a value has the shape that the schema states. */
@@ -59,7 +60,7 @@ export function exportOf(store: Store): Exported {
   // First, for it removes what is left of a run that has ended.
   const saved = findSavedRun(store) !== null;
   const kept = saved ? readKeptRun(store) : null;
-  const run = shaped(RUN)(kept) && reads(kept as ExportedRun) ? (kept as ExportedRun) : null;
+  const run = EXPORTED_RUN(kept) && reads(kept as ExportedRun) ? (kept as ExportedRun) : null;
   return {
     file: { format: EXPORT_FORMAT, record: readRecord(store), run },
     leftOut: saved && run === null,

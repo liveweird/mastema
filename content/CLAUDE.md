@@ -23,6 +23,10 @@
 - Make a level easier or harder for the player by `harmTaken`, never by the damage of an enemy's skill or ammunition: an arrow is the Hunter's too.
 - Every number of an enemy is multiplied by it, so a number set here is Normal's. Run `tests/combat-invariants.test.ts`, which asks every level.
 
+## Dungeons
+
+- A row of `fights.side` of a kind of dungeon (`content/dungeons/`) pairs a group with the worth of the treasure that it guards: the harder the guard, the more. A change of a worth alone refuses the saved runs of a dungeon that has such a treasure, for it is in their setup, and moves the first digest of `tests/dungeons.test.ts`.
+
 ## Lights
 
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.

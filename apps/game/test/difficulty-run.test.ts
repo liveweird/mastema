@@ -25,7 +25,8 @@ const whole = { health: he.health, bandages: he.supplies.bandages };
 
 describe('the row of halls', () => {
   it("is the kind's table, the group before the exit last, for each count of its main rooms", () => {
-    const fights = { halls: [archer, warrior], beforeExit: brute, side: [skirmisher] };
+    const side = [{ group: skirmisher, worth: 100 }];
+    const fights = { halls: [archer, warrior], beforeExit: brute, side };
 
     const rows = rowsOf({ ...kind, mainRooms: { least: 5, most: 7 }, fights });
 

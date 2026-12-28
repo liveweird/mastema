@@ -263,6 +263,10 @@ describe('the guard and the schema', () => {
       'runs of another level',
       exportFile([ended('a', 0, { level: 'easy' })], savedRun('b', 9, { level: 'hard' })),
     ],
+    [
+      'runs with the worth of what was taken',
+      exportFile([ended('a', 0, { worth: 350 })], { ...run, worth: 100 }),
+    ],
   ])('take %s', (_what, value) => {
     expect(validate(value), JSON.stringify(validate.errors)).toBe(true);
     expect(isExportFile(value)).toBe(true);
@@ -291,6 +295,10 @@ describe('the guard and the schema', () => {
     ['a broken run', { ...whole, run: { ...run, file: { ...run.file, ticks: 0 } } }],
     ['less than no treasure', { ...whole, run: { ...run, taken: -1 } }],
     ['half a treasure', { ...whole, run: { ...run, treasures: 0.5 } }],
+    ['less than no worth', { ...whole, run: { ...run, worth: -1 } }],
+    ['half a worth', { ...whole, run: { ...run, worth: 0.5 } }],
+    ['a worth that is null', { ...whole, run: { ...run, worth: null } }],
+    ['less than no worth of an entry', { ...whole, record: [{ ...ended('a'), worth: -1 }] }],
     [
       'a level of an entry that there is not',
       { ...whole, record: [{ ...ended('a'), level: 'x' }] },

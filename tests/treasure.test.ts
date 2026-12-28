@@ -76,7 +76,7 @@ function cutOut(room: Room, { x, y, z }: Point): { room: Room; boxes: Box[] } {
       doorways: [],
       exits: [],
       lights: [...own, ...lights],
-      treasures: [{ position: { x: 0, y: 0, z: 0 } }],
+      treasures: [{ position: { x: 0, y: 0, z: 0 }, worth: 100 }],
     },
     boxes,
   };
@@ -107,7 +107,7 @@ describe('the reliquary and the hand', () => {
     boxes: [floor],
     pieces: [],
     lights: [],
-    treasures: [{ position: { x: 0, y: 0, z: 0 } }],
+    treasures: [{ position: { x: 0, y: 0, z: 0 }, worth: 100 }],
   };
   const places = [
     { name: 'on a bare floor', room: bare, boxes: boxesOf(bare, PIECES) },

@@ -41,7 +41,10 @@ export const FILLED: DungeonKind = {
   fights: {
     halls: [[member('first')], [member('second')], [member('third'), member('fourth')]],
     beforeExit: [member('last')],
-    side: [[member('side-one')], [member('side-two')]],
+    side: [
+      { group: [member('side-one')], worth: 100 },
+      { group: [member('side-two')], worth: 250 },
+    ],
   },
 };
 

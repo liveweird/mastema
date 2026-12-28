@@ -28,6 +28,20 @@ describe('the list of runs', () => {
     expect(lines[0]?.again).toEqual({ dungeon: 7, playerClass: 'hunter' });
   });
 
+  it('names what the treasure he took was worth, and no worth of 0 or of an older run', () => {
+    const lines = linesOf([
+      ended('a', 0, { taken: 2, worth: 350 }),
+      ended('b', 1, { taken: 0, worth: 0 }),
+      ended('c', 2),
+    ]);
+
+    expect(lines.map(({ rest }) => rest.split(' · ')[0])).toEqual([
+      'Treasure 1 of 3',
+      'Treasure 0 of 3',
+      'Treasure 2 of 3, worth 350',
+    ]);
+  });
+
   it('offers no dungeon again for a class that there is not', () => {
     expect(linesOf([ended('a', 0, { playerClass: 'bard' })])[0]?.again).toBeNull();
   });

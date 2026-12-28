@@ -160,11 +160,11 @@
           ]
         },
         "side": {
-          "description": "The groups of which each side room draws one. None puts nobody there.",
+          "description": "The rows of which each side room draws one: who guards it, and what its treasure is worth. With no rows nobody stands there, and its treasure is worth 0.",
           "type": "array",
           "maxItems": 32,
           "items": {
-            "$ref": "#/definitions/group"
+            "$ref": "#/definitions/sideRow"
           }
         }
       }
@@ -225,6 +225,29 @@
             "type": "string",
             "minLength": 1
           }
+        }
+      }
+    },
+    "sideRow": {
+      "title": "DungeonSideRow",
+      "description": "A group that guards a side room, and the worth of each treasure of that room.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["group", "worth"],
+      "properties": {
+        "group": {
+          "description": "Who stands in the room.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/group"
+            }
+          ]
+        },
+        "worth": {
+          "description": "What each treasure of the room is worth, without a unit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
         }
       }
     },

@@ -426,7 +426,11 @@ describe('what is heard of a treasure and of the way out', () => {
   const ahead = { x: position.x - 1, y: 0, z: position.z };
 
   it.each([
-    ['treasure', { treasures: [{ position: ahead }] }, entry(COMBAT_RULES, 'rules').hand.pickUp],
+    [
+      'treasure',
+      { treasures: [{ position: ahead, worth: 100 }] },
+      entry(COMBAT_RULES, 'rules').hand.pickUp,
+    ],
     [
       'find',
       { finds: [{ item: POTION, position: ahead, heldBy: null }] },

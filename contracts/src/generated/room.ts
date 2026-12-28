@@ -362,7 +362,7 @@ export interface RoomExit {
   side: 'adventurers' | 'greenskins';
 }
 /**
- * A thing that the hand of a character takes, if no brain commands him. It has no weight and no use: a run only counts it.
+ * A thing that the hand of a character takes, if no brain commands him. It has no weight and buys nothing: a run counts it and adds up its worth.
  */
 export interface RoomTreasure {
   /**
@@ -382,6 +382,10 @@ export interface RoomTreasure {
      */
     z: number;
   };
+  /**
+   * What it is worth, without a unit. It is only a score.
+   */
+  worth: number;
 }
 /**
  * An item that lies on a floor, or that a spawn holds until he falls. The hand of a character picks it up where it lies, if no brain commands him and he has room for one more.

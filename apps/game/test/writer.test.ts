@@ -12,13 +12,13 @@ import { createRestart } from '../src/restart';
 import { readRunFile, type RunRead } from '../src/save/read';
 import { readRecord, recordRun } from '../src/save/record';
 import { MOST_TICKS } from '../src/save/run-file';
-import { readSavedRun } from '../src/save/stored';
+import { headOfStore, readSavedRun } from '../src/save/stored';
 import { createWriter } from '../src/save/writer';
 import { type Backing, createStore } from '../src/store/store';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FakeStorage, fakeStorage } from './fake-storage';
-import { withExit } from './rooms';
+import { withExit, withTreasure } from './rooms';
 
 const DUNGEON = 1;
 const BEGAN = '2026-12-28T12:00:00.000Z';
@@ -234,6 +234,35 @@ const frail: DuelOptions['adapt'] = (setup) => ({
   ),
 });
 
+describe('the treasure of a run', () => {
+  it('is saved and recorded with the worth of what was taken', async () => {
+    const room = withTreasure(entry(ROOMS, 'practice'), 1, 250);
+    const world = await createWorld(boxesOf(room, PIECES));
+    const duel = createDuel({ room, seed: 1, world });
+    const storage = fakeStorage();
+    const store = createStore(() => storage);
+    const writer = createWriter({
+      duel,
+      store,
+      dungeon: DUNGEON,
+      playerClass: 'warrior',
+      build: 'test',
+      newId: () => 'a-1',
+      now: () => new Date(BEGAN),
+      told: () => undefined,
+    });
+
+    duel.play([{ kind: 'interact', character: 0 }]);
+    for (let tick = 0; tick < 60; tick++) duel.tick();
+    writer.write();
+    world.destroy();
+
+    expect(headOfStore(store)).toMatchObject({ taken: 1, treasures: 2, worth: 250 });
+    duel.abandon();
+    expect(readRecord(store)).toMatchObject([{ taken: 1, treasures: 2, worth: 250 }]);
+  });
+});
+
 describe('the end of a run', () => {
   it('removes the save and records the death on the very tick of it, and writes no more', () => {
     const { storage, written } = counted();
@@ -264,6 +293,7 @@ describe('the end of a run', () => {
         outcome: 'died',
         taken: 0,
         treasures: 0,
+        worth: 0,
         ticks: duel.ending?.at,
         began: BEGAN,
       },

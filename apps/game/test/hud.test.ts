@@ -29,6 +29,7 @@ import {
   stateText,
 } from '../src/hud/state';
 import { createTally, createTallyLine } from '../src/hud/tally';
+import { createTreasureLine } from '../src/hud/treasure';
 import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
 import {
@@ -1362,8 +1363,54 @@ describe('the treasure', () => {
     expect(read()).toMatchObject({ treasure: null, hand: { text: 'Take the treasure' } });
   });
 
+  it('says at hand what it is worth', () => {
+    const { read } = newHud(withTreasure(room, 2, 250));
+
+    expect(read().hand).toEqual({ ask: true, text: 'Take the treasure, worth 250' });
+  });
+
+  /** One worth 250 and one worth 100 at his feet, and one out of reach. */
+  const feet = escape.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
+  const rich = {
+    ...escape,
+    treasures: [
+      { position: { ...feet }, worth: 250 },
+      { position: { ...feet }, worth: 100 },
+      { position: { x: 90, y: 0, z: 0 }, worth: 250 },
+    ],
+  };
+
+  it('adds up the worth of what he took, and names no sum while he plays', () => {
+    const { duel, read } = newHud(rich);
+    run(duel, TAKE, interact);
+    expect(read()).toMatchObject({
+      treasure: null,
+      hand: { text: 'Take the treasure, worth 100' },
+    });
+    run(duel, TAKE, interact);
+    expect(read().treasure).toBeNull();
+
+    run(duel, LEAVE, interact);
+
+    expect(read()).toMatchObject({ outcome: 'escape', treasure: 'Treasure 2 of 3, worth 350' });
+  });
+
+  it('writes the line anew where the counts are the same and the worth is not', () => {
+    const line = createTreasureLine();
+    const sims = [250, 100].map((worth) => {
+      const { duel } = newHud(withTreasure(room, 2, worth));
+      run(duel, TAKE, interact);
+      return duel.sim;
+    });
+
+    expect(sims.map((sim) => line(sim))).toEqual([
+      'Treasure 1 of 3, worth 250',
+      'Treasure 1 of 3, worth 100',
+    ]);
+  });
+
   it('is counted when none of it was taken', () => {
-    const none = { ...escape, treasures: [{ position: { x: 90, y: 0, z: 0 } }] };
+    const none = { ...escape, treasures: [{ position: { x: 90, y: 0, z: 0 }, worth: 250 }] };
     const { duel, read } = newHud(none);
 
     run(duel, LEAVE, interact);

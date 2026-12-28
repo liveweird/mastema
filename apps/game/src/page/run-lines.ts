@@ -2,6 +2,7 @@
 import type { RecordedRun, RunFile, RunRecord } from '@mastema/contracts';
 
 import { CLASSES } from '../classes';
+import { treasureWords } from '../hud/treasure-words';
 import { keptLevel, type LevelName } from '../level';
 import type { ExportRefusal } from '../save/export-file';
 import type { Imported } from '../save/import';
@@ -34,9 +35,9 @@ export interface RunLine {
 }
 
 function runLineOf(run: RecordedRun): RunLine {
-  const { playerClass, dungeon, level, outcome, taken, treasures, ticks, began } = run;
+  const { playerClass, dungeon, level, outcome, treasures, ticks, began } = run;
   const name = [...namesOf(playerClass, dungeon, level), OUTCOMES[outcome]];
-  const treasure = treasures > 0 ? [`Treasure ${String(taken)} of ${String(treasures)}`] : [];
+  const treasure = treasures > 0 ? [treasureWords(run)] : [];
   return {
     name: name.join(' · '),
     rest: [...treasure, timeOf(ticks), dayOf(began)].join(' · '),

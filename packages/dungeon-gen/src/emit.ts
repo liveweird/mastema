@@ -150,7 +150,7 @@ export function emit(
       at: metres(x + DOORWAY[side].x, storey, z + DOORWAY[side].z),
     };
   });
-  const { spawns, fights } = fill({ board, cornerOf, joins }, kind, seed, attempt);
+  const { spawns, fights, worths } = fill({ board, cornerOf, joins }, kind, seed, attempt);
 
   return {
     room: {
@@ -166,7 +166,7 @@ export function emit(
       exits: [],
       treasures: marks
         .filter(({ mark }) => mark === 'treasure')
-        .map(({ position }) => ({ position })),
+        .map(({ position, placed }) => ({ position, worth: worths.get(placed) ?? 0 })),
       finds: [
         ...layFinds(board, marks, kind, seed, attempt),
         ...layDrops(spawns, kind, seed, attempt),

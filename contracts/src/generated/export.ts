@@ -54,6 +54,10 @@ export interface RecordedRun {
    */
   treasures: number;
   /**
+   * What the treasures that he took were worth together. Left out by a run from before treasure had a worth.
+   */
+  worth?: number;
+  /**
    * How long it was played, in ticks, 60 a second.
    */
   ticks: number;
@@ -75,6 +79,10 @@ export interface ExportedRun {
    * How many treasures the run has.
    */
   treasures: number;
+  /**
+   * What the treasures that he has taken are worth together. Left out by a run from before treasure had a worth.
+   */
+  worth?: number;
 }
 /**
  * A run of a dungeon as it is kept: what it was made from, the commands it was given and what came of them. It carries no setup, which is built again from the content.

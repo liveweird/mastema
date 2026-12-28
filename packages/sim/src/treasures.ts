@@ -1,6 +1,6 @@
-// The treasure of a run (docs/design/combat.md#treasure): where each stands, and who has taken
-// it. It is only there or gone: nothing is in its way and nobody senses it. The hand does the taking
-// (`combat/hand.ts`).
+// The treasure of a run (docs/design/combat.md#treasure): where each stands, what it is worth, and
+// who has taken it. Nothing reads the worth: it is only carried. A treasure is only there or gone:
+// nothing is in its way and nobody senses it. The hand does the taking (`combat/hand.ts`).
 import type { RoomTreasure } from '@mastema/contracts';
 
 import { copyOf } from './characters';
@@ -22,6 +22,10 @@ export function createTreasures(places: readonly RoomTreasure[] | undefined): Tr
 /** Who has taken a treasure of the run, -1 while it is there, or `null` where there is no such one. */
 export const treasureOf = (sim: Sim, treasure: number): number | null =>
   (sim as RunningSim).treasures?.takenBy[treasure] ?? null;
+
+/** What a treasure of the run is worth, or `null` where there is no such one. */
+export const worthOf = (sim: Sim, treasure: number): number | null =>
+  (sim as RunningSim).treasures?.places[treasure]?.worth ?? null;
 
 /**
  * Writes into `out` where the hand gets at a thing that stands on a floor, as a treasure or a find:

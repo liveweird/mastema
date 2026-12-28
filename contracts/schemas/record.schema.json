@@ -60,6 +60,12 @@
           "minimum": 0,
           "maximum": 1000000
         },
+        "worth": {
+          "description": "What the treasures that he took were worth together. Left out by a run from before treasure had a worth.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
         "ticks": {
           "description": "How long it was played, in ticks, 60 a second.",
           "type": "integer",

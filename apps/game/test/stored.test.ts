@@ -2,9 +2,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { readRecord } from '../src/save/record';
-import { giveUpSavedRun, readSavedRun, removeSavedRun } from '../src/save/stored';
+import {
+  giveUpSavedRun,
+  readKeptRun,
+  readSavedRun,
+  removeSavedRun,
+  writeSavedRun,
+} from '../src/save/stored';
 import { createStore } from '../src/store/store';
 import { fakeStorage } from './fake-storage';
+import { savedRun } from './saved-files';
 
 const HEAD = {
   format: 1,
@@ -48,6 +55,10 @@ describe('the saved run', () => {
     });
   });
 
+  it('keeps the worth of the head out of the file', () => {
+    expect(readSavedRun(held({ ...HEAD, worth: 350 }).store)).not.toHaveProperty('worth');
+  });
+
   it.each<[string, unknown, number[]?]>([
     ['nothing', null, []],
     ['a head that is no JSON', '{'],
@@ -86,6 +97,36 @@ describe('the saved run', () => {
       },
     ]);
     expect([...storage.items.keys()]).toEqual([...OTHERS, 'mastema.record']);
+  });
+
+  it('given up, goes into the record with the worth of what was taken', () => {
+    const { store } = held({ ...HEAD, worth: 350 });
+
+    giveUpSavedRun(store);
+
+    expect(readRecord(store)).toMatchObject([{ taken: 1, worth: 350 }]);
+  });
+
+  // A head from before treasure had a worth states none, and none is made up for it.
+  it('given up, names no worth where its head has none', () => {
+    const { store } = held(HEAD);
+
+    giveUpSavedRun(store);
+
+    expect(readRecord(store)[0]).not.toHaveProperty('worth');
+    expect(readKeptRun(held(HEAD).store)).not.toHaveProperty('worth');
+  });
+
+  it.each<[string, { worth?: number }]>([
+    ['its worth', { worth: 350 }],
+    ['no worth where it has none', {}],
+  ])('is written and read back with %s', (_what, worth) => {
+    const { store } = held(null, []);
+    const run = { ...savedRun('a'), ...worth };
+
+    writeSavedRun(store, run);
+
+    expect(readKeptRun(store)).toStrictEqual(run);
   });
 
   it.each<[string, unknown]>([
