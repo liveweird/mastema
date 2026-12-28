@@ -352,6 +352,13 @@ describe('before anything is sent, the draft', () => {
     await expect(tryDraft(panel())).resolves.toBeUndefined();
   });
 
+  it('is refused when a level would start the player with more than he can carry', async () => {
+    const sections = panel();
+    write(sections, 'items/healing-potion.json', ['most'], 1);
+
+    await refusedToSend(sections, /Nobody can carry so many/);
+  });
+
   it('is refused when two bodies would start inside each other', async () => {
     const sections = panel();
     write(sections, 'characters/warrior.json', ['radius'], 2);

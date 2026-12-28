@@ -51,7 +51,7 @@ Three things tell a character of a foe that it does not notice itself (`senses/c
 
 It then grows suspicious of every living foe that it does not see or hear and is not alerted to or suspicious of by its own senses. Of several signs at once the first in this list counts, and of two alike the nearer. **What it learns is the place of the sign**: where the caller stood, never where the foe is. A call is gone by for 10 s (`call.heeded`) before the search begins, or until the foe is found.
 
-So a torch in the hand gives its bearer away as far as `sight.flame`, 24 m for a goblin's eyes and 20 m for an orc's, wherever there is a line to it. The player is shown nothing of the sign itself: no mark lies on the floor where only a sign speaks of somebody. What it does to an enemy's [stage](#stages) shows [on one that he sees](#that-he-was-noticed).
+So a torch in the hand gives its bearer away as far as `sight.flame`, 24 m for a goblin's eyes and 20 m for an orc's, wherever there is a line to it. The player is shown nothing of the sign itself: no mark lies on the floor where only a sign speaks of somebody. What it does to an enemy's [stage](#stages) shows [on one that he sees](#that-he-was-noticed). But while he sneaks with a lit torch in his hand, the [HUD](look.md#wounds) warns him that it gives him away: that goes by his own hand alone, and tells nothing of who sees it.
 
 ## What is kept
 

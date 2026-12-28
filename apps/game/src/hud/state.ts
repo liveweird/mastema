@@ -111,6 +111,8 @@ export interface HudView {
   readonly foes: readonly FoeView[];
   /** Whether he sneaks, standing still too. */
   sneaking: boolean;
+  /** Whether, as he sneaks, a lit torch in his hand gives him away. */
+  torchShows: boolean;
   /** What lies on the player. */
   effects: readonly ChipView[];
   readonly channel: ChannelView;
@@ -287,6 +289,7 @@ export function createHudReader(
       .filter(({ stats }) => stats.side !== characters[player]?.stats.side)
       .map(({ id }) => ({ id, shown: false, share: 1, strength: 0, harm: null })),
     sneaking: false,
+    torchShows: false,
     effects: [],
     channel: { name: null, share: 0 },
     hand: { ask: false, text: null },
@@ -432,6 +435,15 @@ export function createHudReader(
     }
   };
 
+  /** Whether the light in his hand burns. It runs on every frame, so it makes nothing. */
+  const holdsFlame = (sim: Sim): boolean => {
+    for (let i = 0; i < sim.lights.length; i++) {
+      const light = sim.lights[i];
+      if (light?.carriedBy === player) return light.lit;
+    }
+    return false;
+  };
+
   /** Room for the simulation to write into. */
   let attack: Attack | undefined;
   /** The bar of what takes a while: a channelled skill, his way out, or his drinking. */
@@ -504,6 +516,7 @@ export function createHudReader(
     readChannel(sim);
     readHand(sim);
     view.sneaking = who.intent.pace === 'sneak' && !who.dead && !duel.ending;
+    view.torchShows = view.sneaking && holdsFlame(sim);
     view.effects = chips(sim);
     readFoes(sim, part);
     view.outcome = null;

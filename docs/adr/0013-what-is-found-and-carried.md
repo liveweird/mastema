@@ -4,7 +4,7 @@ Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md
 
 ## Context
 
-A side room is to be worth its danger. What it holds is carried and used up, the healing potion first. Every run starts from nothing, and there is no bag. The keys ask for six skills, each class has six, and every kept fight and banded fight is to run as before.
+A side room is to be worth its danger. What it holds is carried and used up, the healing potion first. Every run starts from nothing (but on Easy with two potions, [levels](../design/levels.md#what-the-player-gets)), and there is no bag. The keys ask for six skills, each class has six, and every kept fight and banded fight is to run as before.
 
 ## Options
 
@@ -21,5 +21,5 @@ Option 2.
 - **What is carried is a part of the run of its own** (`sim.finds`, `finds.ts`), as a list of item ids for each character, with who took each find, `null` in a run without items or finds, which hashes nothing of it. It is on no fighter and in no character's supplies, for the hash walks both. A run without them has neither their rules nor a key for them in its setup, so it is as before, but for the rules version.
 - **A find is not treasure:** a list of the room of its own, `finds`, on a mark of its own, `find`, so that no treasure moves and the end screen counts none. The rules of taking one are in [combat](../design/combat.md#finds).
 - **A drop is a find that somebody holds** (`heldBy`), not a thing that comes into the run as he dies, which would have a place of its own in the hash for the same sight. Where it lies is worked out from the body of its holder and the world, by the rule of [combat](../design/combat.md#drops): beside what is drawn of the body and not under it, in the simulation, so that the hand and the picture agree.
-- **What one carries at the start is for tests** (`carries` of a spawn). The game leaves it out.
+- **What one carries at the start** (`carries` of a spawn) is given by the [level](../design/levels.md#what-the-player-gets), and by tests. Only Easy gives anything: on Normal and Hard the game leaves it out.
 - **No brain drinks,** and no file of a brain changes.

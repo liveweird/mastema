@@ -1,12 +1,12 @@
 # Levels
 
-How hard a run is: Easy, Normal or Hard. A level is one file of `content/levels/`, six factors that are put on every enemy as the game makes the setup of a run (`apps/game/src/level-factors.ts`). The simulation knows of no level.
+How hard a run is: Easy, Normal or Hard. A level is one file of `content/levels/`: factors, and what the player carries at the start. They are put on the characters as the game makes the setup of a run (`setupOf`, with `apps/game/src/level-factors.ts`). The simulation knows of no level.
 
 **Normal** is every factor 1: the game as it was made, and the only level for which `make difficulty` has bands.
 
-A level changes nothing of the player, of the bot, of the dungeon (the same rooms with the same foes in the same places), of light or of the senses.
+Six of the factors are on the enemies. Of the player a level changes two things, and only Easy does: [what a blow takes from him and what he carries](#what-the-player-gets). No level changes the personality of his bot, the dungeon (the same rooms with the same foes in the same places), light or the senses.
 
-## What it changes
+## What it changes of the enemies
 
 An enemy is a character of the side `greenskins`. Each factor multiplies one number of it, within the bounds that the number's schema gives. A factor of 1 leaves it as it is, and a number that is 0 stays 0.
 
@@ -19,11 +19,24 @@ An enemy is a character of the side `greenskins`. Each factor multiplies one num
 | `lapses` | `lapses` of the personality | 0 to 1 | 2 | 0.7 |
 | `courage` | `courage` of the personality | 0 to 1 | 0.8 | 1.15 |
 
-Nothing else changes, for the rest is what a foe is and not how good it is: its skills, their windups and damage, its speed, its senses, and what it prefers to do.
+Nothing else of a foe changes, for the rest is what a foe is and not how good it is: its skills, their windups and damage, its speed, its senses, and what it prefers to do.
 
 **Health is 1 on every level.** A goblin that takes twice as many blows is duller, not harder, and health moves which blows kill. A skirmisher's 60 is one Backstab from the dark or three Cleaves: above it they no longer kill, and at 56 or less one Aimed Shot does.
 
 **Easy leaves the reaction.** Every attack can be answered ([combat](combat.md#what-the-numbers-keep)), and two numbers stand at that limit: a skirmisher reacts after 12 ticks to the 15 of a Shield Bash, and a brute after 21 to the 24 of a Cleave. `tests/combat-invariants.test.ts` holds this for every level.
+
+## What the player gets
+
+| Field | What it says | Easy | Normal | Hard |
+|---|---|---|---|---|
+| `harmTaken` | Multiplies the `resists` (slash, pierce, blunt) of the player and of his allies, within 0 to 10 | 0.5 | 1 | 1 |
+| `carries` | The items that the player carries as a run begins | two [healing potions](combat.md#potions) | nothing | nothing |
+
+Easy was made easier so on 2026-12-28, for the user found its enemies merciless.
+
+- **Half of every blow and arrow.** The damage goes through what he resists, not through the enemies' skills and ammunition: the goblin archer and the Hunter loose the same `arrow`, so a weaker arrow would have weakened the Hunter too.
+- **What does not go through the resists is as on Normal:** what an [effect](combat.md#effects) takes, such as bleeding, poison or a fire's burn, and what a [fall](combat.md#falls) takes. A blocked blow takes the same energy.
+- **The potions are the player's alone,** and his bot's where it stands in his place. Where the list is empty the setup has no key for it, so a run on Normal or Hard is made as before. `R` gives them again. A run in which somebody carries an item has the rules of items, finds or none.
 
 ## Choosing one
 
@@ -33,19 +46,19 @@ The saved run, the record and the export say the level only where it is not Norm
 
 ## Measured
 
-What the bot ([ai](ai.md#the-bot)) wins, in percent. The fights are the kinds of `make difficulty` that have a band on Normal, 2,000 of each, which is exact to about 2 points. The way out is 400 whole dungeons, exact to about 2 points where so few get out.
+What the bot ([ai](ai.md#the-bot)) wins, in percent. The fights are the kinds of `make difficulty` that have a band on Normal, 2,000 of each, which is exact to about 2 points. The way out is 400 whole dungeons, exact to about 2 points where so few get out and to about 4 on Easy. On Easy the bot starts with two potions and drinks between its fights, as a person could; its ways out drink 1.0 of them a run for the Warrior, 0.4 for the Rogue and 0.2 for the Hunter.
 
 | | Easy | Normal | Hard |
 |---|---|---|---|
-| Warrior, one goblin | 95.2 | 82.2 | 66.8 |
-| Warrior, two goblins | 64.4 | 48.6 | 34.9 |
-| Warrior, way out | 3.0 | 1.8 | 1.8 |
-| Rogue, one goblin, face to face | 94.9 | 78.3 | 56.3 |
-| Rogue, two goblins, opened from the dark | 81.3 | 73.3 | 61.5 |
-| Rogue, way out | 3.3 | 2.3 | 1.5 |
-| Hunter, one goblin, face to face | 82.9 | 75.2 | 67.3 |
-| Hunter, two goblins, face to face | 58.0 | 50.9 | 44.1 |
-| Hunter, way out | 4.5 | 3.0 | 1.8 |
+| Warrior, one goblin | 99.7 | 82.2 | 66.8 |
+| Warrior, two goblins | 89.5 | 48.6 | 34.9 |
+| Warrior, way out | 26.3 | 1.8 | 1.8 |
+| Rogue, one goblin, face to face | 99.9 | 78.3 | 56.3 |
+| Rogue, two goblins, opened from the dark | 96.6 | 73.3 | 61.5 |
+| Rogue, way out | 10.8 | 2.3 | 1.5 |
+| Hunter, one goblin, face to face | 98.4 | 75.2 | 67.3 |
+| Hunter, two goblins, face to face | 75.6 | 50.9 | 44.1 |
+| Hunter, way out | 8.5 | 3.0 | 1.8 |
 
 `make difficulty` watches the same for Easy and Hard with 400 fights a kind, exact to about 5 points, and 100 dungeons (`level-easy.measure.ts`, `level-hard.measure.ts`). None can fail the run.
 

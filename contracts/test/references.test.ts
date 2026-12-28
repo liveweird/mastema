@@ -9,6 +9,8 @@ import type {
   Character,
   DungeonKind,
   Fight,
+  Item,
+  Level,
   LightSource,
   Look,
   Room,
@@ -172,6 +174,24 @@ function referenceProblems(files: Content): string[] {
       }
     }
   }
+  const items = (files['items'] ?? {}) as Record<string, Item>;
+  for (const [name, value] of Object.entries(files['levels'] ?? {})) {
+    const file = `levels/${name}.json`;
+    const held = new Map<Item['slot'], { count: number; most: number }>();
+    for (const id of (value as Level).carries) {
+      known('items', id, file);
+      const item = Object.hasOwn(items, id) ? items[id] : undefined;
+      if (!item) continue;
+      const slot = held.get(item.slot) ?? { count: 0, most: item.most };
+      held.set(item.slot, { ...slot, count: slot.count + 1 });
+    }
+    for (const [slot, { count, most }] of held) {
+      if (count <= most) continue;
+      problems.push(
+        `${file}: carries ${String(count)} of the slot ${slot}, of which he can hold ${String(most)}`,
+      );
+    }
+  }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
     const { atmosphere, pieces, lights, spawns, finds } = value as Room;
     known('atmospheres', atmosphere, `rooms/${name}.json`);
@@ -295,6 +315,20 @@ describe('the names in content', () => {
       "templates/nook.json: names 'candle', which light-sources/ does not have",
       'templates/nook.json: light 0 is carried by spawn 0, which the template does not have',
       "dungeons/mine.json: names 'fair', which atmospheres/ does not have",
+    ]);
+  });
+
+  it('would be caught starting a run with what is not there, or with more than he can hold', () => {
+    const broken: Content = {
+      items: { pebble: { id: 'pebble', slot: 'potion', most: 2 } },
+      levels: {
+        gentle: { id: 'gentle', carries: ['pebble', 'pebble', 'pebble', 'feather'] },
+      },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      "levels/gentle.json: names 'feather', which items/ does not have",
+      'levels/gentle.json: carries 3 of the slot potion, of which he can hold 2',
     ]);
   });
 

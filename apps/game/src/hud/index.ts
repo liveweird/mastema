@@ -70,6 +70,7 @@ export function createHud(options: HudOptions): (part: number) => void {
   const bars = createBars(find('#vitals'), labels, {
     hand: keyOf(bindings, 'interact'),
     sneak: keyOf(bindings, 'sneak'),
+    drop: keyOf(bindings, 'drop'),
   });
   const { dungeon, level } = options;
   const keys = {

@@ -186,21 +186,39 @@ function handLine(to: Element, key: string): (view: HandLineView) => void {
   };
 }
 
-/** The sign that he sneaks, with the key that ends it. */
-function sneakSign(to: Element, key: string): (sneaking: boolean) => void {
+/**
+ * The sign that he sneaks, with the key that ends it. While a lit torch gives him away it says so,
+ * with the key that lets it fall.
+ */
+function sneakSign(to: Element, { sneak, drop }: OtherKeys): (view: HudView) => void {
   const element = add(to, 'div', 'sneaking');
   element.hidden = true;
-  add(element, 'kbd').textContent = key;
-  add(element, 'span').textContent = 'Sneaking';
-  return onChange((sneaking: boolean) => {
-    element.hidden = !sneaking;
+  add(element, 'kbd').textContent = sneak;
+  const words = add(element, 'span');
+  const press = add(element, 'kbd');
+  press.textContent = drop;
+  const undo = add(element, 'span');
+  undo.textContent = 'drops it';
+  const hidden = onChange((value: boolean) => {
+    element.hidden = value;
   });
+  const warns = onChange((lit: boolean) => {
+    words.textContent = lit ? 'Sneaking, but your torch gives you away' : 'Sneaking';
+    press.hidden = !lit;
+    undo.hidden = !lit;
+    element.toggleAttribute('data-torch', lit);
+  });
+  return ({ sneaking, torchShows }) => {
+    hidden(!sneaking);
+    warns(torchShows);
+  };
 }
 
 /** What is printed on the keys that are no skill's. */
 export interface OtherKeys {
   readonly hand: string;
   readonly sneak: string;
+  readonly drop: string;
 }
 
 /**
@@ -219,7 +237,7 @@ export function createBars(
   const slots = labels.map((label) => slot(row, label));
   const channel = channelBar(panel);
   const hand = handLine(panel, keys.hand);
-  const sneaking = sneakSign(panel, keys.sneak);
+  const sneaking = sneakSign(panel, keys);
   return (view) => {
     // Up for health, so that the living never show 0; down for energy, so that 29 is not 30.
     health(view.healthShare, Math.ceil(view.health));
@@ -229,7 +247,7 @@ export function createBars(
       if (each) slots[i]?.(each);
     }
     effects(view.effects);
-    sneaking(view.sneaking);
+    sneaking(view);
     channel(view.channel);
     hand(view.hand);
   };
