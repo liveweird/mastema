@@ -5,6 +5,7 @@ export type { Character } from './generated/character';
 export type { CombatRules } from './generated/combat-rules';
 export type { CountRange, DungeonGroup, DungeonKind, DungeonMember } from './generated/dungeon';
 export type { Effect, HarmOverTime } from './generated/effect';
+export type { ExportFile } from './generated/export';
 export type { Feel } from './generated/feel';
 export type { Fight } from './generated/fight';
 export type { GroupRules } from './generated/group-rules';

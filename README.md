@@ -89,6 +89,8 @@ With no resolution chosen, the picture is drawn at the largest 16:9 size that fi
 
 The browser saves a run of a dungeon as you play, one run at a time. "Continue" on the title takes it up where you left it, paused; a long run takes some seconds, for the game plays it through again. A reload, or the address of the same dungeon and class, does the same. Death, escape, `R` and `N` end the run. Starting another dungeon or class, from the title or by its address, asks first. A save belongs to one version of the rules: after an update the game may say that it cannot take the run up, and offers its dungeon again. A practice, a room and a fight are not saved.
 
+"Your runs" on the title lists the runs that have ended, each to begin again. "Export" writes them and the saved run to one file, and "Import" adds such a file to what the browser holds: it never brings back a run that either of them knows as ended.
+
 ## Tuning
 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.

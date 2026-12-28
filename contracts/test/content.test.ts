@@ -13,8 +13,8 @@ const content = resolve(contracts, '../content');
 
 const ajv = new Ajv({ strict: true, allErrors: true });
 
-/** The schemas of no folder of content/: what the game stores in the browser. */
-const STORED = ['record', 'save', 'settings'];
+/** The schemas of no folder of content/: what the game stores in the browser, or writes to a file. */
+const STORED = ['export', 'record', 'save', 'settings'];
 const EVERY_SCHEMA = [...Object.values(SCHEMA_OF), ...STORED];
 
 async function readJson(path: string): Promise<unknown> {

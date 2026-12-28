@@ -53,6 +53,8 @@
 - Only a hash that differs marks a save as refused. A game that fails on the way stands still and leaves the save.
 - A saved run is taken up by running its commands again (`save/catch-up.ts`), which gives them to `duel.tick`, so the keys are not asked. What listens hears every tick, as in play. What keeps something for the player to feel or see for a moment drops it on `takenUp` as on `restarted`. A listener that only draws may say `drawsOnly`: it hears no tick of the catch-up and makes all of it up on `takenUp`.
 - Tests are checked without the DOM's types: what one imports keeps the DOM out, as `page/offer.ts` and `page/resume.ts` do.
+- An import adds to the record and never replaces it, and takes up no run that either side knows as ended: `save/import.ts` asks the ids of the whole joined list, before `writeRecord` cuts it to its size. It is whole or not at all (`allOrNothing` of `store/store.ts`).
+- The export file (`save/export-file.ts`) holds a run file and runs of the record as they are now. A change of `RUN_FORMAT` or of a run of the record must still read an older export, or what a player has exported is lost.
 
 ## Feel and sound
 

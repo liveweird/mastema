@@ -8,6 +8,8 @@ import { find } from './find';
 import { type Offer, offerOf } from './offer';
 
 export interface SavedRunPanel {
+  /** Looks again at what is saved, and shows it. */
+  readonly show: () => void;
   /** Goes, or asks first where a run is saved: a new one gives it up. */
   readonly beforeStart: (go: () => void) => void;
   /** Puts the focus on the button that goes on with the run, if there is one. */
@@ -93,6 +95,7 @@ export function attachSavedRun(
   show();
 
   return {
+    show,
     beforeStart: (go) => {
       // Asked anew: another tab may have saved or ended a run since.
       show();

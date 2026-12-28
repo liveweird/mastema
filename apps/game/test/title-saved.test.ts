@@ -5,8 +5,11 @@ import { type Asking, savedRunOfTitle } from '../src/page/title-saved';
 
 /** A title over a store that holds a run or not, and what its parts have been asked. */
 function title(saved: boolean, broken = false) {
-  const state = { saved, loads: 0, asks: 0, starts: 0, failures: [] as unknown[] };
+  const state = { saved, loads: 0, shows: 0, asks: 0, starts: 0, failures: [] as unknown[] };
   const panel: Asking = {
+    show: () => {
+      state.shows += 1;
+    },
     beforeStart: () => {
       state.asks += 1;
     },
@@ -56,6 +59,20 @@ describe('the title', () => {
     await settled();
 
     expect(state).toMatchObject({ loads: 1, asks: 2, starts: 0 });
+  });
+
+  it('shows the run that an import has brought, and nothing while there is none', async () => {
+    const { state, opened } = title(false);
+    const asking = await opened;
+
+    asking?.show();
+    await settled();
+    expect(state).toMatchObject({ loads: 0, shows: 0 });
+    state.saved = true;
+    asking?.show();
+    await settled();
+
+    expect(state).toMatchObject({ loads: 1, shows: 1 });
   });
 
   it('is not shown where the panel cannot be fetched, for it would start unasked', async () => {
