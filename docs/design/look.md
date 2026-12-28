@@ -196,13 +196,26 @@ Nobody writes `content/templates/` by hand: `make templates` does, from `tools/t
 - **A pit** (`pit`, `charnel-pit`) is the hole in a solid floor of the upper storey. Its two faces towards the camera are walls of a storey, and a stair climbs out on its side towards the camera.
 - **A stair** has a landing as wide as its flights, 2.2 m, then its four flights. Its full walls stand on the lowest tread beside each module. Its low walls stand one tread above that, or higher, where they would be stepped onto. Under a raised low wall a second module stands 3 cm behind it.
 - **Fire.** A hall and the exit room have a lit brazier, the entrance an unlit one and an unlit torch, a side room an unlit torch. The flame of a brazier is 1.7 m over what it stands on: its bowl then shades that floor 1.1 m each way, and 2.6 m at 1.3 m. On the dais of the chapel it stands right before the tomb: further from the rim than the bowl shades a floor below it, and with no room behind it, where a tall body would not get at whoever stood there.
-- **The exit** is the stair well of `?room=catacomb`, against the wall at −z, with a grate (`well-grate`) between the walls of its head: bars that light and sight pass between and no body does, with a lock plate and a ring at the height of a hand. The mark `exit` is before it, where the brute, the widest of all, has room to stand.
+- **The exit** is the stair well of `?room=catacomb`, against the wall at −z, closed between the walls of its head by the [way out](#the-way-out). The mark `exit` is before it, where the brute, the widest of all, has room to stand.
 
 ## The reliquary
 
 The treasure of a side room is the piece `reliquary`, about 0.75 m long and 0.85 m high: a casket on a stone step, under a gabled roof with a cross. A side room is dark, so it is paler than anything about it, by two pale places in the atlas of the props, and it needs no light and no new material. Seen with a torch at one's back it reads at once; with the torch beyond it, the face towards the camera is dark and its pale edges draw it.
 
 It is drawn where `treasureOf` says nobody has taken it (`scene/treasures.ts`). It is not among the boxes of its room: nobody bumps into it and it casts no shadow. The cut takes it as any thing of a room, and it never fades for hiding somebody.
+
+## The way out
+
+A dungeon is [left](simulation.md#leaving) by the piece `well-grate` in its last hall. One who has never played has to know it for the way out as it comes into view, with no text, no marker and no light of its own. So it is shaped as nothing else is:
+
+- **A round arch of pale stone** (`pier`) on two jambs, up to 2.62 m, over the walls of the well. It is what reads from across the hall and by a torch alone.
+- **A stair up,** behind the bars and on to the wall at the back. Little light gets in there, so the front edge of each step has a pale grey of the atlas of the props. The stair down of the template lies under it and is not seen.
+- **A rising sun** of iron rays in the head of the arch, over spiked bars on three rails with a lock plate and a ring at the height of a hand.
+- **Two pale flags** before it.
+
+It has no gilt and nothing stands free on the floor, so it is not taken for a [reliquary](#the-reliquary).
+
+The boxes are the bars, the rails and the plate alone: light and sight pass between them and no body does. The arch, the stair and the flags are only drawn, so no light level, shadow or save knows of them. They stand where no body goes, which `tests/pieces-fit.test.ts` holds. Nothing of the way out moves while it is opened.
 
 ## Shadows
 
@@ -244,7 +257,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - The GLB holds no textures. Each primitive's material has only a name, which is the id of a material in `content/materials/`.
 - Positions, normals and tangents are stored as whole numbers. The model's node carries the scale and the offset, so place a copy by moving a parent of it.
 - The boxes are in `content/pieces/`, written by hand: `make assets` builds the model alone. They are what blocks bodies, sight and light, and what casts shadows. Walls reach 5 cm past their module, so that neighbours overlap. `tests/pieces-fit.test.ts` holds every piece and prop with boxes to this:
-  - No point of the model is more than 5 cm from the nearest box.
+  - No point of the model is more than 5 cm from the nearest box, but for the stone of the [way out](#the-way-out).
   - The boxes together reach at most 5 cm past the model's bounds.
   - Each side of each box has some of the model within 5 cm of it.
   - Two boxes of a piece overlap by 5 cm or more, or are at least 5 cm apart. So a bar of the gate ends 5 cm inside the stone above it, and each step of the arch covers a bar's box wholly or stands clear of it.

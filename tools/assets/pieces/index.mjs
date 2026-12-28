@@ -2,6 +2,7 @@
 // content: content/pieces/.
 
 import { DOORS } from './doors.mjs';
+import { EXIT } from './exit.mjs';
 import { FURNITURE } from './furniture.mjs';
 import { GROUND } from './ground.mjs';
 import { Mesh } from './mesh.mjs';
@@ -9,7 +10,7 @@ import { PIERS } from './piers.mjs';
 import { STOREY } from './storey.mjs';
 import { WALLS } from './walls.mjs';
 
-export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE, ...DOORS, ...STOREY];
+export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE, ...DOORS, ...STOREY, ...EXIT];
 
 /** A piece's triangles, by material. */
 export function buildPiece({ build }) {
