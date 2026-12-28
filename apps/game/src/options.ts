@@ -57,6 +57,26 @@ export interface Options {
   readonly crowd: number | null;
 }
 
+/** Every key of the address that `readOptions` reads. An address that names none is the title. */
+export const OPTION_KEYS = [
+  'width',
+  'height',
+  'paused',
+  'hud',
+  'seed',
+  'room',
+  'fight',
+  'dungeon',
+  'class',
+  'calibration',
+  'off',
+  'atlas',
+  'figures',
+  'shot',
+  'bench',
+  'crowd',
+] as const;
+
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
 const LARGEST_SEED = 0xffff_ffff;
 

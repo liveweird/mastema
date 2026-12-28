@@ -26,7 +26,16 @@ export default defineConfig({
     // Jolt, with its WebAssembly inside, is the largest part of the game (ADR 0004). It hardly ever
     // changes, so it has a file of its own, which a browser can keep when the game changes.
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: 'jolt', test: /jolt-physics/ }] } },
+      output: {
+        codeSplitting: {
+          groups: [
+            // Vite's helper for a dynamic import, which the title needs: left to itself it goes into
+            // Jolt's file, and the title would fetch all of Jolt for it.
+            { name: 'preload', test: /vite\/preload-helper/, priority: 1 },
+            { name: 'jolt', test: /jolt-physics/ },
+          ],
+        },
+      },
     },
     chunkSizeWarningLimit: 5000,
   },

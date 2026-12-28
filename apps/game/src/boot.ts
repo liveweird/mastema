@@ -55,7 +55,7 @@ import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
 import { attachWallFade, createWallFade, type WallFade } from './render/wall-fade';
-import { createRestart, otherSeed, type Restart, withDungeon, withSeed } from './restart';
+import { createRestart, drawSeed, otherSeed, type Restart, withDungeon, withSeed } from './restart';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
 import { boxesOf } from './world/pieces';
@@ -181,10 +181,9 @@ function restartsOf(
   { dungeon }: Options,
   refused: (reason: string | null) => void,
 ): (kind: Restart, byPanel?: boolean) => void {
-  const draw = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
   const restart = createRestart({
     duel,
-    newSeed: (current) => otherSeed(current, draw),
+    newSeed: (current) => otherSeed(current, drawSeed),
     showSeed: (seed) => {
       history.replaceState(history.state, '', withSeed(location.href, seed));
     },
@@ -195,7 +194,7 @@ function restartsOf(
       dungeon === null
         ? undefined
         : () => {
-            location.assign(withDungeon(location.href, otherSeed(dungeon, draw)));
+            location.assign(withDungeon(location.href, otherSeed(dungeon, drawSeed)));
           },
   });
   return (kind, byPanel) => {
