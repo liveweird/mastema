@@ -56,10 +56,27 @@ const eye = { x: 0, y: 0, z: 0 };
 const end = { x: 0, y: 0, z: 0 };
 const middle = { x: 0, y: 0, z: 0 };
 
+/** Where stone would stop a level shot along it, at the most `length` out. */
+function stoneAt(
+  sim: Sim,
+  { x, y, z, dirX, dirZ }: Drawn['area'],
+  eyeHeight: number,
+  length: number,
+): number {
+  eye.x = x;
+  eye.y = y + eyeHeight;
+  eye.z = z;
+  end.x = eye.x + dirX * length;
+  end.y = eye.y;
+  end.z = eye.z + dirZ * length;
+  return Math.min(1, sim.world.ray(eye, end)) * length;
+}
+
 /**
  * Writes into `out` the line of an attack of `archer` that is being drawn, and returns it. It has no
  * pieces for any other attack or part of one. `own` is the player's; `share` is how much of the
- * archer is drawn. It ends where stone would stop a level shot.
+ * archer is drawn. It ends `endsAt` metres out, as the player's does where his shot would
+ * (`shot-sight.ts`); without that, where stone would stop a level shot.
  */
 export function aimLineOf(
   sim: Sim,
@@ -68,6 +85,7 @@ export function aimLineOf(
   own: boolean,
   share: number,
   out: AimLine,
+  endsAt?: number,
 ): AimLine {
   out.count = 0;
   const length = phase === 'windup' ? aimLengthOf(archer, skill) : 0;
@@ -77,13 +95,7 @@ export function aimLineOf(
   out.z = area.z;
   out.dirX = area.dirX;
   out.dirZ = area.dirZ;
-  eye.x = area.x;
-  eye.y = area.y + archer.stats.eyeHeight;
-  eye.z = area.z;
-  end.x = eye.x + area.dirX * length;
-  end.y = eye.y;
-  end.z = eye.z + area.dirZ * length;
-  const reach = Math.min(1, sim.world.ray(eye, end)) * length;
+  const reach = endsAt ?? stoneAt(sim, area, archer.stats.eyeHeight, length);
 
   for (let from = archer.stats.radius + CLEAR; from < reach; from += AIM_PIECE) {
     const long = Math.min(AIM_PIECE, reach - from);

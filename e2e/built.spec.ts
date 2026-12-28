@@ -191,6 +191,30 @@ test('builds nothing as an unlit torch is lit', async ({ page }) => {
   expect(late).toEqual([]);
 });
 
+test('builds nothing as the Hunter draws on an enemy, sure of him and not', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `class=hunter&room=practice&${PAUSED}`);
+  const aimAt = (z: number): Command => ({ kind: 'aim', character: WARRIOR, x: -1, z });
+  const shoot: Command = { kind: 'use', character: WARRIOR, skill: 'quick-shot' };
+
+  // The dummy stands 2 m before him: the ring under it is closed, and then, aimed at its edge,
+  // in parts.
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: aimAt(0) },
+      { at: 1, command: shoot },
+      { at: 130, command: aimAt(0.28) },
+      { at: 131, command: shoot },
+    ],
+    until: 190,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toContain('loosed');
+  expect(late).toEqual([]);
+});
+
 test('builds nothing as the Rogue stabs, throws sand and poisons', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `class=rogue&room=practice&${PAUSED}`);

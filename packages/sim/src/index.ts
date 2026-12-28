@@ -72,6 +72,7 @@ export {
 export { type Footing, footingAt, landingAt } from './footing';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
+export { type AskedShot, foreseeShot, type ForeseenShot } from './projectiles/foresee';
 export { secondsToTicks, TICKS_PER_SECOND } from './time';
 export { createGround } from './ground';
 export { createNear, type Near } from './near';

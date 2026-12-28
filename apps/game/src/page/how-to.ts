@@ -58,7 +58,8 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
   'poisoned-blade': 'A cut whose venom goes on harming.',
   'throw-sand': 'Blinds the foes before you for a moment, and stops their attacks.',
   snuff: 'Puts out a flame from afar: put the cursor on it.',
-  'quick-shot': 'A quick, quiet arrow along your aim.',
+  'quick-shot':
+    'A quick, quiet arrow along your aim. As you aim, a ring marks whom a shot would hit; broken, it may miss.',
   'aimed-shot': 'A stronger arrow, far harder on a foe who has not noticed you.',
   'crippling-bolt': 'A crossbow bolt that wounds the leg. Then you load for a while, slow.',
   kick: 'Stops the attack of the foe by the cursor and staggers him.',
