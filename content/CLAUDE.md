@@ -19,7 +19,8 @@
 
 ## Levels
 
-- `content/levels/` scales the enemies of a run ([levels](../docs/design/levels.md)): `normal.json` stays all 1. A change to another refuses the saved runs of its level.
+- `content/levels/` says how hard a run is ([levels](../docs/design/levels.md)): factors on the enemies, `harmTaken` on the player and his allies, and `carries`, what he starts with. `normal.json` stays all 1 and carries nothing. A change to another refuses the saved runs of its level.
+- Make a level easier or harder for the player by `harmTaken`, never by the damage of an enemy's skill or ammunition: an arrow is the Hunter's too.
 - Every number of an enemy is multiplied by it, so a number set here is Normal's. Run `tests/combat-invariants.test.ts`, which asks every level.
 
 ## Lights

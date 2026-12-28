@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { dungeonOf } from '../src/dungeon';
 import {
   createFights,
+  goWhole,
   type Home,
   homesOf,
   lineOfWhole,
@@ -26,6 +27,18 @@ describe('where each guard began', () => {
     const halls = new Set([...homes.values()].flatMap(({ hall }) => hall ?? []));
     expect([...halls].sort()).toEqual(Array.from({ length: halls.size }, (_, i) => i + 1));
     expect([...homes.values()].some(({ hall }) => hall === null)).toBe(true);
+  });
+});
+
+describe('a way through on a level', () => {
+  it('has him drink where the level has him start with potions', async () => {
+    // A seed in whose dungeon he is hurt between two fights.
+    const easy = await goWhole(0, 'way out', 'easy');
+    const normal = await goWhole(0, 'way out');
+
+    expect(normal.potions).toBeUndefined();
+    // Both of those that he started with, for he found none.
+    expect(easy.potions).toMatchObject({ found: 0, drunk: 2 });
   });
 });
 

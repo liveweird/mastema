@@ -100,3 +100,45 @@ test('names what F would do while the game runs', async ({ page }) => {
   // It is no key's doing that is told, so no key is shown.
   await expect(key).toBeHidden();
 });
+
+/** The parts of the HUD that the sign that he sneaks lies over, at least in part. */
+const underTheSign = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const sign = document.querySelector('#vitals .sneaking')?.getBoundingClientRect();
+    if (!sign) throw new Error('There is no sign');
+    if (sign.left < 0 || sign.bottom > innerHeight) return ['outside the page'];
+    const others = '#vitals > .bar, #vitals .effects, #vitals .skill, #vitals > .hand';
+    return [...document.querySelectorAll(others)].flatMap((other) => {
+      const box = other.getBoundingClientRect();
+      const apart =
+        box.width === 0 ||
+        box.right <= sign.left ||
+        box.left >= sign.right ||
+        box.bottom <= sign.top ||
+        box.top >= sign.bottom;
+      return apart ? [] : [other.className];
+    });
+  });
+
+// He sneaks and is told that it is of no use with the torch (docs/design/senses.md).
+test('warns one who sneaks that the lit torch in his hand gives him away', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const game = await openGame(page, `${SMALL}&hud=1&off=soft`);
+  const sign = page.locator('#vitals .sneaking');
+  const says = (words: string) => expect(sign).toHaveText(words, { useInnerText: true });
+  const on = (ticks: number) => game.evaluate((hook, more) => hook.frame(hook.tick + more), ticks);
+  await expect(sign).toBeHidden();
+
+  await page.keyboard.press('c');
+  await on(1);
+  await says('C Sneaking, but your torch gives you away G drops it');
+  expect(await underTheSign(page)).toEqual([]);
+
+  await page.keyboard.press('g');
+  await on(60);
+  await says('C Sneaking');
+
+  await page.keyboard.press('c');
+  await on(1);
+  await expect(sign).toBeHidden();
+});

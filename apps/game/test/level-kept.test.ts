@@ -1,10 +1,10 @@
 // What is kept of a run's level and what the pages make of it: the save, the record and the export
 // say it only where it is not Normal, and a run without it reads as Normal.
 import type { RunFile } from '@mastema/contracts';
-import { hashSim } from '@mastema/sim';
+import { carriedOf, hashSim } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { entry, LEVELS, PIECES, ROOMS } from '../src/content';
+import { entry, LEVELS, PIECES, POTION, ROOMS } from '../src/content';
 import { createDuel, type DuelOptions } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import type { LevelName } from '../src/level';
@@ -106,6 +106,36 @@ describe('a saved run', () => {
     expect(await takeUp(again, found, { store, progress: () => undefined })).toBe(true);
     expect(hashSim(again.sim)).toBe(hashSim(duel.sim));
     expect(found.recording.setup).toEqual(duel.recording().setup);
+  });
+
+  it('on Easy is taken up with what he carried at the start', async () => {
+    const { store } = saved('easy');
+    const found = findSavedRun(store);
+    if (found?.kind !== 'run') throw new Error('There is no run to take up');
+    const again = duelOf('easy');
+
+    expect(await takeUp(again, found, { store, progress: () => undefined })).toBe(true);
+
+    expect(carriedOf(again.sim, 0, POTION)).toBe(2);
+  });
+
+  it('on Easy as it was before is refused, and the title says so and begins it again', () => {
+    const level = entry(LEVELS, 'easy');
+    const now = { ...level };
+    Object.assign(level, { harmTaken: 1, carries: [] });
+    let store: Store;
+    try {
+      ({ store } = saved('easy'));
+    } finally {
+      Object.assign(level, now);
+    }
+
+    expect(reasonIn(store)).toBe('content');
+    expect(offerOf(findSavedRun(store))).toMatchObject({
+      reason: 'The game’s content has changed since it was saved.',
+      resume: null,
+      again: '?dungeon=3&class=warrior&level=easy',
+    });
   });
 
   it('is refused where the file of its level has changed, and one of Normal is not', () => {

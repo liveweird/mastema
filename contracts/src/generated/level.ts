@@ -1,7 +1,7 @@
 // Generated from schemas/level.schema.json by `make contracts`. Do not edit.
 
 /**
- * How hard a run is: factors on the enemies alone, put on their characters and personalities as the game makes the setup of a run. The player, his allies and his bot keep their numbers. What a factor makes of a number is held within the bounds that the number's own schema states. Normal is every factor 1.
+ * How hard a run is, put on its characters and personalities as the game makes the setup of a run: factors on the enemies, but for harmTaken, which is on the player and his allies, and what the player carries at the start. The personality of his bot is never touched. What a factor makes of a number is held within the bounds that the number's own schema states. Normal is every factor 1 and carries nothing.
  */
 export interface Level {
   /**
@@ -32,4 +32,23 @@ export interface Level {
    * Multiplies the courage of an enemy. No unit: above 1 it backs away and flees later and is harder, below 1 sooner and is easier. Courage is at most 1.
    */
   courage: number;
+  /**
+   * Multiplies the resists of the player and of his allies, so what a blow or an arrow takes from them. No unit: above 1 it takes more and is harder, below 1 less and is easier. What an effect or a fall takes is not scaled.
+   */
+  harmTaken: number;
+  /**
+   * The ids of the items that the player carries as a run begins, one for each of them. No more of a slot than its items state as their most.
+   *
+   * @maxItems 8
+   */
+  carries:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
 }

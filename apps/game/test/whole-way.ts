@@ -506,7 +506,7 @@ export interface Journey {
 export interface Setting {
   readonly errands: (dungeon: Dungeon) => readonly Errand[];
   readonly undying?: boolean;
-  /** How many potions he starts with, which no run of the game gives him. */
+  /** How many potions he starts with, in place of what his level has him carry. */
   readonly potions?: number;
   readonly seen?: (dungeon: Dungeon) => Watched;
   /** Left out, he is the Warrior. */

@@ -5,8 +5,8 @@ import type { Dungeon } from '@mastema/dungeon-gen';
 import { carriedOf, describeCombat, findOf, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
 import { CLASSES, type PlayerClass } from '../../src/classes';
-import { POTION } from '../../src/content';
-import type { LevelName } from '../../src/level';
+import { entry, LEVELS, POTION } from '../../src/content';
+import { DEFAULT_LEVEL, type LevelName } from '../../src/level';
 import { byThePotions, everyRoom, playDungeon, type Setting, wayOut } from '../whole-way';
 import { type ClassHabits, HABITS, type Tally } from './habits';
 import { rateOf, type Spread, spreadOf } from './report';
@@ -148,10 +148,14 @@ export const WAYS = {
 
 export type Way = keyof typeof WAYS;
 
+/** How many potions the level has him start with. */
+const givenBy = (level: LevelName = DEFAULT_LEVEL): number =>
+  entry(LEVELS, level).carries.filter((item) => item === POTION).length;
+
 /**
  * One run through the dungeon of a seed. By the way out he can die and leaves the side rooms be;
  * by the potions he can too, and goes into those that hold one. Through every room he cannot, as in
- * the proof.
+ * the proof. He drinks on a way with potions, and on a level that has him start with some.
  */
 export async function goWhole(seed: number, way: Way, level?: LevelName): Promise<WholeRun> {
   let count: ReturnType<typeof createFights> | undefined;
@@ -159,6 +163,9 @@ export async function goWhole(seed: number, way: Way, level?: LevelName): Promis
   let habits: ClassHabits | undefined;
   const { habits: habitsOf, ownFloor, ...gone }: Gone = WAYS[way];
   const { potions } = gone;
+  // What a way brings takes the place of what the level gives (`playDungeon`).
+  const brought = potions || givenBy(level);
+  const drinks = potions !== undefined || brought > 0;
   const {
     dungeon,
     sim,
@@ -171,7 +178,7 @@ export async function goWhole(seed: number, way: Way, level?: LevelName): Promis
       return {
         ...(ownFloor && { pace: () => 'walk' }),
         ...habits,
-        drinks: potions !== undefined,
+        drinks,
       };
     },
     seen: (dungeon) => {
@@ -200,7 +207,7 @@ export async function goWhole(seed: number, way: Way, level?: LevelName): Promis
     alive: guards.filter(({ dead }) => !dead).length,
     felledBy: end === 'dead' ? felledBy() : null,
     ...(habits && { ofClass: habits.tally() }),
-    ...(potions !== undefined && { potions: potionsIn(dungeon, sim, potions) }),
+    ...(drinks && { potions: potionsIn(dungeon, sim, brought) }),
   };
 }
 

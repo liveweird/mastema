@@ -176,6 +176,11 @@
         background: rgb(10 7 6 / 82%);
         border: 1px solid #6f8a72;
       }
+      /* The warning that the torch in his hand gives him away. */
+      #vitals > .sneaking[data-torch] {
+        border-color: #c4893a;
+        color: #e0b46c;
+      }
       .sneaking kbd {
         font: 1.6cqh monospace;
         color: #9a8a6a;
@@ -1049,7 +1054,10 @@
               />
               Easy
             </label>
-            <p id="level-easy">Foes slip more, and lose heart sooner.</p>
+            <p id="level-easy">
+              Foes hit half as hard, slip more and lose heart sooner. You start with two healing
+              potions.
+            </p>
             <label>
               <input
                 type="radio"

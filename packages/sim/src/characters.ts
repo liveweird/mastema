@@ -18,8 +18,8 @@ export interface CharacterSpawn {
   /** In degrees seen from above, as content states it: 0 along +x, 90 along +z. */
   readonly facing: number;
   /**
-   * The ids of the items that it starts with. Only a test gives one any: a run starts from
-   * nothing.
+   * The ids of the items that it starts with. A run of the game gives them to the player alone, and
+   * only where its level says so (`carries` of content/levels/).
    */
   readonly carries?: readonly string[];
 }

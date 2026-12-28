@@ -5,5 +5,7 @@
   "reaction": 11,
   "timingError": 1,
   "courage": 1,
+  "harmTaken": 1,
+  "carries": [],
   "morale": 2
 }

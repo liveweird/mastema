@@ -5,5 +5,7 @@
   "reaction": 1,
   "timingError": 2,
   "lapses": 2,
-  "courage": 0.8
+  "courage": 0.8,
+  "harmTaken": 0.5,
+  "carries": ["healing-potion", "healing-potion"]
 }

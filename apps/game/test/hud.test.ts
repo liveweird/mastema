@@ -1,5 +1,5 @@
 import { arrowsIn, type Command, effectsOf, hasNoticed, type Setup } from '@mastema/sim';
-import { FakeWorld, hurt } from '@mastema/sim/testing';
+import { FakeWorld, hurt, hurt as damage } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -489,6 +489,62 @@ describe('the sign that he sneaks', () => {
     duel.restart();
     expect(read().sneaking).toBe(false);
   });
+
+  /** The Warrior in the catacomb, who begins with a torch in his hand, lit unless said otherwise. */
+  function withTorch(lit = true) {
+    const catacomb = withoutBrains(entry(ROOMS, 'catacomb'));
+    const duel = createDuel({
+      room: catacomb,
+      seed: 1,
+      world: new FakeWorld(boxesOf(catacomb, PIECES)),
+      adapt: (setup) => ({
+        ...setup,
+        lights: setup.lights.map((light) =>
+          light.carriedBy === WARRIOR ? { ...light, lit } : light,
+        ),
+      }),
+    });
+    const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
+    const step = (command: Command, ticks = 1): void => {
+      run(duel, ticks, command);
+    };
+    return { duel, read, step };
+  }
+  const sign = ({ sneaking, torchShows }: ReturnType<ReturnType<typeof createHudReader>>) => [
+    sneaking,
+    torchShows,
+  ];
+
+  it('says that the lit torch in his hand gives him away, until it has left it', () => {
+    const { read, step } = withTorch();
+    step(holds('walk'));
+    // Walking with it says nothing: the sign is of one who sneaks.
+    expect(sign(read())).toEqual([false, false]);
+
+    step(holds('sneak'));
+    expect(sign(read())).toEqual([true, true]);
+
+    step({ kind: 'drop', character: WARRIOR }, 60);
+    expect(sign(read())).toEqual([true, false]);
+
+    step({ kind: 'interact', character: WARRIOR }, 90);
+    expect(sign(read())).toEqual([true, true]);
+
+    step(holds('walk'));
+    expect(sign(read())).toEqual([false, false]);
+  });
+
+  it('says only that he sneaks while the torch in his hand does not burn', () => {
+    const { read, step } = withTorch(false);
+
+    step(holds('sneak'));
+
+    expect(sign(read())).toEqual([true, false]);
+  });
+
+  it('names the key that lets the torch fall', () => {
+    expect(keyOf(KEYS, 'drop')).toBe('G');
+  });
 });
 
 describe('the chips of the effects on the player', () => {
@@ -581,6 +637,19 @@ describe('the potions', () => {
     run(duel, 90);
     return { duel, read };
   }
+
+  it('are two on Easy from the start, one fewer for a draught, and two again after R', () => {
+    const duel = createDuel({ room, seed: 1, world, level: 'easy' });
+    const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
+    expect(slot(read(), POTION)).toMatchObject({ stock: 2, refusal: 'unhurt' });
+
+    damage(duel.sim, WARRIOR, 60);
+    run(duel, 90, drink);
+    expect(slot(read(), POTION).stock).toBe(1);
+
+    duel.restart();
+    expect(slot(read(), POTION).stock).toBe(2);
+  });
 
   it('show from the start, with none, and say so when one is asked for', () => {
     const { duel, read } = newHud();

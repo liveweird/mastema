@@ -87,6 +87,13 @@ describe('how to play', () => {
     expect(row?.does).toMatch(/elixir.*stand still/i);
   });
 
+  it('says how near one who sneaks comes, and that a lit torch in the hand undoes it', () => {
+    const line = howToOf(KEYS, 'warrior').rules.find((rule) => /sneak/i.test(rule));
+
+    expect(line).toMatch(/nearly silent.*1\.8 m.*Hunter at 1\.4 m.*Rogue at 1 m/);
+    expect(line).toMatch(/lit torch in your hand.*let it fall first/);
+  });
+
   it('names the class and tells a newcomer no more than six things', () => {
     const { playerClass, rules } = howToOf(KEYS, 'rogue');
 

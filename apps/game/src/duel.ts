@@ -20,7 +20,7 @@ import {
 import type { PlayerClass } from './classes';
 import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
 import { DEFAULT_LEVEL, type LevelName } from './level';
-import { onLevel } from './level-factors';
+import { isEnemy, onLevel } from './level-factors';
 import { boxesOf } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
@@ -54,9 +54,21 @@ function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
   }));
 }
 
+/**
+ * Whose spawn is the player's, for what he carries: the one under his control, or where his bot has
+ * them all, the first that is no enemy. `undefined` for a room with nobody of his side.
+ */
+function carrierOf(room: Room, content: FightContent): number | undefined {
+  const first = room.spawns.findIndex(
+    ({ character }) => !isEnemy(entry(content.characters, character)),
+  );
+  return playerOf(room) ?? (first < 0 ? undefined : first);
+}
+
 /** A character's id in the run is the place of its spawn in this list. */
-function spawnsOf({ spawns }: Room, content: FightContent, level: Level): CharacterSpawn[] {
-  return spawns.map(({ character, control, personality, position, facing }) => {
+function spawnsOf(room: Room, content: FightContent, level: Level): CharacterSpawn[] {
+  const carrier = carrierOf(room, content);
+  return room.spawns.map(({ character, control, personality, position, facing }, id) => {
     const its = onLevel(
       level,
       entry(content.characters, character),
@@ -69,16 +81,18 @@ function spawnsOf({ spawns }: Room, content: FightContent, level: Level): Charac
       control,
       position,
       facing,
+      // Left out where there is nothing, so that the setup is as before there were such levels.
+      ...(id === carrier && level.carries.length > 0 && { carries: [...level.carries] }),
     };
   });
 }
 
 /**
  * The rules of a run that are the same for every character, from these tables. Only a run with an
- * exit has those of leaving, and only one with finds those of the items, so that the setup of one
- * without, and what is kept of it, are as before.
+ * exit has those of leaving, and only one with finds, or in which somebody carries an item, those of
+ * the items, so that the setup of one without, and what is kept of it, are as before.
  */
-export function rulesOf(content: FightContent, exits = false, finds = false): SimRules {
+export function rulesOf(content: FightContent, exits = false, items = false): SimRules {
   const { exit, ...without } = entry(content.combat, 'rules');
   return {
     combat: exits ? { ...without, exit } : without,
@@ -86,13 +100,13 @@ export function rulesOf(content: FightContent, exits = false, finds = false): Si
     effects: content.effects,
     ammunition: content.ammunition,
     groups: entry(content.groups, 'rules'),
-    ...(finds && { items: content.items }),
+    ...(items && { items: content.items }),
   };
 }
 
 /**
- * What a fight in the room is made from: all that a recording needs to run it again. Its enemies are
- * as they are on the level.
+ * What a fight in the room is made from: all that a recording needs to run it again. Its characters
+ * are as they are on the level, and the player carries what the level gives him.
  */
 export function setupOf(
   room: Room,
@@ -100,12 +114,14 @@ export function setupOf(
   content: FightContent = CONTENT,
   level: LevelName = DEFAULT_LEVEL,
 ): Setup {
+  const characters = spawnsOf(room, content, entry(content.levels, level));
+  const items = room.finds.length > 0 || characters.some(({ carries }) => carries !== undefined);
   return {
     seed,
     boxes: boxesOf(room, PIECES),
     lights: lightsOf(room, content),
-    rules: rulesOf(content, room.exits.length > 0, room.finds.length > 0),
-    characters: spawnsOf(room, content, entry(content.levels, level)),
+    rules: rulesOf(content, room.exits.length > 0, items),
+    characters,
     // A room without doorways, exits, treasure or finds has none of their keys, for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
     ...(room.exits.length > 0 && { exits: room.exits }),

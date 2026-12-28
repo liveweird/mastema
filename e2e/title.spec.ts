@@ -95,6 +95,20 @@ test('enters the dungeon of the number that is typed, as the Rogue, on Hard', as
   await page.waitForURL('/?dungeon=7&class=rogue&level=hard');
 });
 
+test('says what Easy does, on a title that still fits 1280x720', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+
+  await page.getByText('Easy', { exact: true }).click();
+
+  await expect(page.locator('#level-easy')).toHaveText(
+    'Foes hit half as hard, slip more and lose heart sooner. You start with two healing potions.',
+  );
+  const scrolls = () =>
+    page.locator('#title').evaluate((title) => title.scrollHeight - title.clientHeight);
+  expect(await scrolls()).toBe(0);
+});
+
 test('lists the runs that have ended, exports them and imports them again', async ({ page }) => {
   const run = {
     id: 'a-1',

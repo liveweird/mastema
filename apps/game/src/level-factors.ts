@@ -1,6 +1,7 @@
-// What a level of difficulty (content/levels/) does: factors on the enemies alone, put on them as the
-// setup of a run is made (`setupOf`). The simulation knows of no level: it is given the numbers that
-// came of it. No engine here, so that tests run it in Node.
+// What a level of difficulty (content/levels/) does to a character: factors on the enemies, and one on
+// what the player and his allies take from a blow, put on them as the setup of a run is made
+// (`setupOf`, which also gives the player what the level has him carry). The simulation knows of no
+// level: it is given the numbers that came of it. No engine here, so that tests run it in Node.
 import type { Character, Level, Personality } from '@mastema/contracts';
 import { TICKS_PER_SECOND } from '@mastema/sim';
 
@@ -14,6 +15,7 @@ const ENERGY: Bounds = [1, 1000];
 /** Its schema takes 0, but whoever acted on what happens now would cheat: one tick at the least. */
 const REACTION: Bounds = [1 / TICKS_PER_SECOND, 2];
 const SHARE: Bounds = [0, 1];
+const RESIST: Bounds = [0, 10];
 
 /**
  * A number times a factor, within its bounds. A factor of 1 gives the number as it was, bit for bit,
@@ -29,17 +31,38 @@ function wholeTimes(value: number, factor: number, bounds: Bounds): number {
   return factor === 1 ? value : Math.round(times(value, factor, bounds));
 }
 
+/** Whether the character is an enemy of the player. */
+export const isEnemy = ({ side }: Character): boolean => side === ENEMIES;
+
+/** One who is no enemy, with what he takes from a blow on this level. */
+function sheltered(character: Character, factor: number): Character {
+  if (factor === 1) return character;
+  const { slash, pierce, blunt } = character.resists;
+  return {
+    ...character,
+    // Spread first, so that the keys keep their order: the fingerprint is taken of the text.
+    resists: {
+      ...character.resists,
+      slash: times(slash, factor, RESIST),
+      pierce: times(pierce, factor, RESIST),
+      blunt: times(blunt, factor, RESIST),
+    },
+  };
+}
+
 export interface Fighter {
   readonly character: Character;
   readonly personality: Personality;
 }
 
 /**
- * A character and its personality as they are on this level. The player and his allies keep theirs,
- * and so their bot does.
+ * A character and its personality as they are on this level. The player and his allies keep their
+ * personality, and so their bot does: of them only what a blow takes changes (`harmTaken`).
  */
 export function onLevel(level: Level, character: Character, personality: Personality): Fighter {
-  if (character.side !== ENEMIES) return { character, personality };
+  if (!isEnemy(character)) {
+    return { character: sheltered(character, level.harmTaken), personality };
+  }
   const { health, energy } = character;
   return {
     character: {
