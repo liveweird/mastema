@@ -104,6 +104,6 @@
 - A script that has the player in the measure (`difficulty/stalker.ts`) gives commands alone, and after the first tick reads of a foe only `recall`. A class's kinds are built from the Warrior's (`difficulty/kinds.ts`): a change of a class moves no line of the Warrior's.
 - What two scripts share is in `difficulty/scripted.ts`. An opening (`stalker`, `sniper`) reads what its character knows. A script of one trick (`stabber`, `runner`) reads where the foes truly are, for it is the most that the trick can do.
 - An opening is an `Opening` of `difficulty/scripted.ts`, made as of now: it serves one fight in a room and each foe of a dungeon, so a change of one moves both measures.
-- What a class does beside the Warrior on a way through a dungeon is its `Habits` (`difficulty/habits.ts`), passed to `goThrough`. The Warrior has none: a change of the walk keeps his commands and his two lines as they are.
+- What a class does beside the Warrior on a way through a dungeon is its `Habits` (`difficulty/habits.ts`), passed to `goThrough`. The Warrior has none but on the ways with potions: a change of the walk keeps his commands on `way out` and `every room`, and those two lines, as they are.
 - `sniper` draws only on a foe that it has seen for 1.5 s without a break: an arrow loosed at one that it does not see flies level, over a goblin.
 - A test that walks someone across a room uses `walkTo` of `apps/game/test/walker.ts`: commands alone, along the paths.

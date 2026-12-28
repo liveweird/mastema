@@ -16,7 +16,9 @@ import {
   findOf,
   type Pace,
   type Point,
+  potionsOf,
   type Sim,
+  simOf,
   step,
   TICKS_PER_SECOND,
   treasureOf,
@@ -24,13 +26,14 @@ import {
 import { handOver } from '@mastema/sim/testing';
 
 import type { PlayerClass } from '../src/classes';
-import { CHARACTERS, CONTENT, EFFECTS, entry, PIECES } from '../src/content';
-import { createFight, type FightContent } from '../src/duel';
+import { CHARACTERS, CONTENT, EFFECTS, entry, ITEMS, PIECES, POTION } from '../src/content';
+import { type FightContent, setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import type { LevelName } from '../src/level';
 import { thrownOf } from '../src/flight';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
+import { withPotions } from './rooms';
 import { walking } from './walker';
 
 /** One thing that he sets out to do, at one place. */
@@ -131,6 +134,9 @@ export function everyRoom(dungeon: Dungeon, inRoom = errandsIn): Errand[] {
 export const everyRoomAndFinds = (dungeon: Dungeon): Errand[] =>
   everyRoom(dungeon, (of, placed) => [...errandsIn(of, placed), ...findsIn(of, placed)]);
 
+/** The potions, room by room as in `everyRoom`, and then the way out. The treasure stays where it is. */
+export const byThePotions = (dungeon: Dungeon): Errand[] => everyRoom(dungeon, findsIn);
+
 /** How near is near enough to a place that he only comes by, in metres. */
 const BY = 1;
 /** So near to his torch he stops for it: his hand reaches further. */
@@ -172,6 +178,8 @@ export interface Habits {
   readonly pace?: () => Pace;
   /** Whether he picks his torch up again where it lies. He does unless this says no. */
   readonly keepsTorch?: boolean;
+  /** Whether he drinks his potions, between his fights. He does not unless this says so. */
+  readonly drinks?: boolean;
   /** What he breaks off his way for, asked on each tick that is his, free and on the way. */
   readonly detour?: () => Doing | null;
   /** What breaks in on all that he does, asked on each tick that is his and on which he is free. */
@@ -239,6 +247,13 @@ function wantsBandage(sim: Sim): boolean {
   return wounded && describeCombat(sim, 0).supplies.bandages > 0;
 }
 
+/** Whether he has a potion, and so much health is missing that nothing of it would be wasted. */
+function wantsPotion(sim: Sim): boolean {
+  const { heals } = entry(ITEMS, POTION).drink;
+  const missing = he(sim).stats.health - describeCombat(sim, 0).health;
+  return potionsOf(sim, 0) > 0 && missing >= heals;
+}
+
 /** His torch where it lies on the floor, if it does. */
 function lostTorch(sim: Sim): Sim['lights'][number] | undefined {
   return sim.lights.find(
@@ -299,6 +314,7 @@ export function goThrough(
   let broken = false;
 
   let left = false;
+  const wantsToDrink = (): boolean => habits.drinks === true && wantsPotion(sim);
   function* doErrand(errand: Errand): Doing {
     if (errand.work === 'pass') {
       yield* comeBy(sim, errand.at, BY, habits.pace);
@@ -317,6 +333,7 @@ export function goThrough(
   /** What he does next of his own, or `null` when nothing is left. */
   function choose(): Doing | null {
     if (wantsBandage(sim)) return use(sim, 'bandage');
+    if (wantsToDrink()) return use(sim, POTION);
     const torch = habits.keepsTorch === false ? undefined : lostTorch(sim);
     if (torch && !torchGivenUp) {
       return (function* fetch() {
@@ -344,7 +361,7 @@ export function goThrough(
 
   /** The commands of one tick of his own, or `null` when there is nothing left to do. */
   const own = (): readonly Command[] | null => {
-    if (actionOf(sim, 0).kind === 'free' && !wantsBandage(sim)) {
+    if (actionOf(sim, 0).kind === 'free' && !wantsBandage(sim) && !wantsToDrink()) {
       const breaking = broken ? null : habits.breaksIn?.();
       const habit = breaking ?? (aside ? null : habits.detour?.());
       if (habit) {
@@ -435,6 +452,8 @@ export interface Journey {
 export interface Setting {
   readonly errands: (dungeon: Dungeon) => readonly Errand[];
   readonly undying?: boolean;
+  /** How many potions he starts with, which no run of the game gives him. */
+  readonly potions?: number;
   readonly seen?: (dungeon: Dungeon) => Watched;
   /** Left out, he is the Warrior. */
   readonly playerClass?: PlayerClass;
@@ -446,13 +465,14 @@ export interface Setting {
 /** The dungeon of a seed with everyone in it awake, in the game's own world, from start to end. */
 export async function playDungeon(
   seed: number,
-  { errands, undying = false, seen, playerClass, habits, level }: Setting,
+  { errands, undying = false, potions = 0, seen, playerClass, habits, level }: Setting,
 ): Promise<Journey> {
   const dungeon = dungeonOf(seed, playerClass);
   const world = await createWorld(boxesOf(dungeon.room, PIECES));
   try {
     const content = undying ? undyingContent() : CONTENT;
-    const sim = createFight(dungeon.room, seed, world, content, level);
+    const setup = setupOf(dungeon.room, seed, content, level);
+    const sim = simOf(potions > 0 ? withPotions(potions)(setup) : setup, world);
     const way = goThrough(sim, errands(dungeon), seen?.(dungeon), habits?.(dungeon, sim));
     return { dungeon, sim, way };
   } finally {

@@ -2,11 +2,11 @@
 // (`../whole-way.ts`) is measured by, and what many say in sum, for the Warrior and for each other
 // class (`habits.ts`). What it does not tell is in docs/design/ai.md.
 import type { Dungeon } from '@mastema/dungeon-gen';
-import { describeCombat, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
+import { describeCombat, findOf, potionsOf, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
 import { CLASSES, type PlayerClass } from '../../src/classes';
 import type { LevelName } from '../../src/level';
-import { everyRoom, playDungeon, type Setting, wayOut } from '../whole-way';
+import { byThePotions, everyRoom, playDungeon, type Setting, wayOut } from '../whole-way';
 import { type ClassHabits, HABITS, type Tally } from './habits';
 import { rateOf, type Spread, spreadOf } from './report';
 
@@ -86,11 +86,25 @@ export interface WholeRun extends Fights {
   readonly felledBy: string | null;
   /** For one who is not the Warrior. */
   readonly ofClass?: Tally;
+  /** For one who drinks. */
+  readonly potions?: Potions;
+}
+
+/** The potions of a run: how many lay in the dungeon, and how many he picked up and drank. */
+export interface Potions {
+  readonly lay: number;
+  readonly found: number;
+  readonly drunk: number;
 }
 
 /** How a way is gone: what he sets out to do, who he is and what he does besides. */
-type Gone = Pick<Setting, 'errands' | 'undying' | 'playerClass'> & {
+type Gone = Pick<Setting, 'errands' | 'undying' | 'playerClass' | 'potions'> & {
   readonly habits?: (room: Dungeon['room'], sim: Sim) => ClassHabits;
+  /**
+   * Whether he takes only a door of his own floor for one before him (`walking`), as one with a pace
+   * of his own does. The Warrior's way out is gone without, so that its line stays what it was.
+   */
+  readonly ownFloor?: boolean;
 };
 
 const { rogue, hunter } = CLASSES;
@@ -100,6 +114,19 @@ const byWayOut = (playerClass: PlayerClass, way: keyof typeof HABITS): Gone => (
   habits: HABITS[way],
 });
 
+/** One who drinks: he starts with so many potions and does these errands. */
+const drinking = (
+  potions: number,
+  errands: Gone['errands'],
+  playerClass?: PlayerClass,
+  way?: keyof typeof HABITS,
+): Gone => ({
+  errands,
+  potions,
+  ...(playerClass && { playerClass }),
+  ...(way && { habits: HABITS[way] }),
+});
+
 export const WAYS = {
   'way out': { errands: wayOut },
   'every room': { errands: everyRoom, undying: true },
@@ -107,28 +134,42 @@ export const WAYS = {
   'rogue way out with torch': byWayOut(rogue, 'rogue way out with torch'),
   'hunter way out': byWayOut(hunter, 'hunter way out'),
   'hunter way out with torch': byWayOut(hunter, 'hunter way out with torch'),
+  'by the potions': { ...drinking(0, byThePotions), ownFloor: true },
+  'way out with two potions': drinking(2, wayOut),
+  'rogue by the potions': drinking(0, byThePotions, rogue, 'rogue way out'),
+  'rogue way out with two potions': drinking(2, wayOut, rogue, 'rogue way out'),
+  'hunter by the potions': drinking(0, byThePotions, hunter, 'hunter way out'),
+  'hunter way out with two potions': drinking(2, wayOut, hunter, 'hunter way out'),
 } satisfies Readonly<Record<string, Gone>>;
 
 export type Way = keyof typeof WAYS;
 
 /**
  * One run through the dungeon of a seed. By the way out he can die and leaves the side rooms be;
- * through every room he cannot, as in the proof.
+ * by the potions he can too, and goes into those that hold one. Through every room he cannot, as in
+ * the proof.
  */
 export async function goWhole(seed: number, way: Way, level?: LevelName): Promise<WholeRun> {
   let count: ReturnType<typeof createFights> | undefined;
   let homes: ReadonlyMap<number, Home> = new Map();
   let habits: ClassHabits | undefined;
-  const { habits: habitsOf, ...gone }: Gone = WAYS[way];
+  const { habits: habitsOf, ownFloor, ...gone }: Gone = WAYS[way];
+  const { potions } = gone;
   const {
+    dungeon,
     sim,
     way: { end, ticks },
   } = await playDungeon(seed, {
     ...gone,
     level,
-    ...(habitsOf && {
-      habits: ({ room }, sim) => (habits = habitsOf(room, sim)),
-    }),
+    habits: ({ room }, sim) => {
+      habits = habitsOf?.(room, sim);
+      return {
+        ...(ownFloor && { pace: () => 'walk' }),
+        ...habits,
+        drinks: potions !== undefined,
+      };
+    },
     seen: (dungeon) => {
       homes = homesOf(dungeon);
       const fights = createFights(homes);
@@ -155,7 +196,13 @@ export async function goWhole(seed: number, way: Way, level?: LevelName): Promis
     alive: guards.filter(({ dead }) => !dead).length,
     felledBy: end === 'dead' ? felledBy() : null,
     ...(habits && { ofClass: habits.tally() }),
+    ...(potions !== undefined && { potions: potionsIn(dungeon, sim, potions) }),
   };
+}
+
+function potionsIn({ room }: Dungeon, sim: Sim, brought: number): Potions {
+  const found = room.finds.filter((_, find) => findOf(sim, find) === 0).length;
+  return { lay: room.finds.length, found, drunk: brought + found - potionsOf(sim, 0) };
 }
 
 /** What many runs of a class say beside what those of the Warrior do. */
@@ -195,6 +242,8 @@ export interface WholeReport {
   readonly guards: number;
   readonly alive: number;
   readonly ofClass?: ClassReport;
+  /** The potions of a run, in the mean. */
+  readonly potions?: Potions;
 }
 
 export function reportWhole(runs: readonly WholeRun[]): WholeReport {
@@ -245,6 +294,13 @@ export function reportWhole(runs: readonly WholeRun[]): WholeReport {
     guards: mean(({ guards }) => guards),
     alive: mean(({ alive }) => alive),
     ...(runs.some((run) => run.ofClass) && { ofClass: ofClass() }),
+    ...(runs.some((run) => run.potions) && {
+      potions: {
+        lay: mean(({ potions }) => potions?.lay ?? 0),
+        found: mean(({ potions }) => potions?.found ?? 0),
+        drunk: mean(({ potions }) => potions?.drunk ?? 0),
+      },
+    }),
   };
 }
 
@@ -278,7 +334,7 @@ function linesOfClass({ runs, ofClass }: WholeReport): string[] {
 /** The lines for a pull request. `took`: how long the measuring did, in seconds. */
 export function lineOfWhole(name: string, report: WholeReport, took: number): string {
   const { runs, out, rate, margin, felled, stuck, minutes, fighting } = report;
-  const { fights, joined, joinedHalls, guards, alive } = report;
+  const { fights, joined, joinedHalls, guards, alive, potions } = report;
   const fell = Object.entries(felled).map(([place, count]) => `${place}: ${String(count)}`);
   return [
     `${name}: ${String(out)} of ${String(runs)} out, ${rate.toFixed(1)} % ±${margin.toFixed(1)}, ` +
@@ -288,6 +344,12 @@ export function lineOfWhole(name: string, report: WholeReport, took: number): st
     `  ${String(Math.round(100 * fighting))} % of the time hunted, ${String(fights)} fights a run, ` +
       `joined by another room ${String(joined)}, by another hall ${String(joinedHalls)}; ` +
       `${String(alive)} of ${String(guards)} guards alive at the end`,
+    ...(potions
+      ? [
+          `  potions a run: ${String(potions.lay)} lay there, ${String(potions.found)} found, ` +
+            `${String(potions.drunk)} drunk`,
+        ]
+      : []),
     ...linesOfClass(report),
     ...stuck.map(
       ({ seed, end }) => `  stuck: seed ${String(seed)} (?dungeon=${String(seed)}): ${end}`,

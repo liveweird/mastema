@@ -129,6 +129,19 @@ describe('the runs in sum', () => {
     expect(lines).toContain('arrow 9.5; a quiver was empty at some time in 1 of 2 runs');
   });
 
+  it('says how many potions lay there, were found and were drunk, of those who went by them', () => {
+    const report = reportWhole([
+      run({ potions: { lay: 2, found: 2, drunk: 1 } }),
+      run({ potions: { lay: 1, found: 0, drunk: 0 } }),
+    ]);
+
+    expect(report.potions).toEqual({ lay: 1.5, found: 1, drunk: 0.5 });
+    expect(lineOfWhole('by the potions', report, 3)).toContain(
+      'potions a run: 1.5 lay there, 1 found, 0.5 drunk',
+    );
+    expect(lineOfWhole('way out', reportWhole(runs), 3)).not.toContain('potions');
+  });
+
   it('says nothing of a class of the Warrior', () => {
     expect(reportWhole(runs)).not.toHaveProperty('ofClass');
     expect(lineOfWhole('way out', reportWhole(runs), 3)).not.toContain('all runs');

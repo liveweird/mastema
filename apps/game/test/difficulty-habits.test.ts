@@ -252,4 +252,12 @@ describe('whole dungeons for each class', () => {
       expect(run.ofClass).toBeDefined();
     }
   });
+
+  // In 12 he comes to the first of its two potions, hurt enough to drink it.
+  it.each([
+    ['by the potions', { lay: 2, found: 1, drunk: 1 }],
+    ['way out with two potions', { lay: 2, found: 0, drunk: 2 }],
+  ] as const)('count the potions of the Warrior, %s', async (way, potions) => {
+    expect(await goWhole(12, way)).toMatchObject({ potions });
+  });
 });
