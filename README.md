@@ -6,11 +6,21 @@ A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is 
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
+## Play
+
+You need a current Chrome (or Edge) on macOS or Windows, and a mouse. Nothing is installed.
+
+1. Get `mastema-<version>.zip` from the [releases page](../../releases) and unpack it.
+2. Serve the unpacked folder with any local web server. With Python, run `python3 -m http.server` in that folder.
+3. Open the server's address in Chrome: for Python, http://localhost:8000.
+
+Opening `index.html` from the disk does not work: from a `file://` address the browser refuses to load the game's scripts and models.
+
+## See it and work on it
+
 You need Docker, Make, Git LFS and a current Chrome. Nothing else is installed on your machine.
 
 Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lfs pull` in a clone that was made without it.
-
-## See it and work on it
 
 - `make dev` shows the game at http://localhost:5180: the title, where you choose your class and enter a new dungeon or one by its number, or practise on a training dummy. An address that names an option opens the game at once, past the title: `?room=duel` is the duel in a bare room. Add `?fight=two-skirmishers` or `?fight=three-skirmishers` to fight more goblins, `?fight=skirmisher-and-archer` or `?fight=two-skirmishers-and-archer` with an archer among them, `?fight=orc-warrior` or `?fight=orc-brute` to fight an orc, `?fight=ambush` to fight two goblins and an archer in the crypt with your torch, `?fight=warband` or `?fight=lair` to meet an orc with goblins there, `?fight=line-up` to see the five figures side by side, `?room=catacomb` for the same duel in the crypt of the picture above, `?room=practice` (a training dummy to fight), `?class=rogue` or `?class=hunter` with any of these (to play the Rogue or the Hunter), `?room=torch-room`, `?room=light-kinds` (the six kinds of light), `?room=bay` (the trial of the style), `?room=fade` (two piers that fade when they hide someone), `?room=heights` (stairs, a gallery, a ledge and a pit), `?room=doors` (two rooms joined by two doorways, one with a door that `F` opens and shuts) or `?dungeon=1` (a dungeon made from the seed 1: any whole number up to 4294967295 gives its own)
 - `make check` runs every check
@@ -25,6 +35,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make templates` rebuilds the dungeon templates in `content/templates/` from `tools/templates/`
 - `make assets` rebuilds the models and textures in `assets/` from their sources ([how](docs/design/look.md))
 - `make install` updates the lock file after a dependency change
+- `make release VERSION=v0.1.0-alpha.2` packs the game and its licences into `reports/release/mastema-<version>.zip` and checks that it plays. A tag `v*` does the same on GitHub and makes the release, with the notes of `docs/releases/<tag>.md` where there are any
 - `make shell` opens a shell in the container
 - `make stop` stops the containers
 - `make clean` also removes the volume, images and reports

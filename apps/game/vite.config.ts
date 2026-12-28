@@ -2,14 +2,19 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite';
 
+import { licences } from './dev/licences.ts';
 import { saveContent } from './dev/save-content.ts';
 
 const folder = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
-  // The Save button of the debug panel. The plugin is part of the dev server only.
+  // Every address from where the page is, so that an unpacked release runs from any folder of a
+  // server.
+  base: './',
   plugins: [
+    // The Save button of the debug panel. The plugin is part of the dev server only.
     saveContent({ content: folder('../../content'), contracts: folder('../../contracts') }),
+    licences(folder('../../')),
   ],
   // In the container alone, off the Mac. Not in the node_modules volume: every container of this
   // project shares that one, and `npm ci` in another would empty the cache of a running server.
