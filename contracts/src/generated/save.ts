@@ -37,6 +37,10 @@ export interface RunFile {
    */
   playerClass: string;
   /**
+   * How hard the run is. Only a run that is not Normal states it: one without is Normal, as is every run from before there were levels.
+   */
+  level?: 'easy' | 'hard';
+  /**
    * FNV-1a of 32 bits over the JSON of the setup that the run was made from.
    */
   fingerprint: number;

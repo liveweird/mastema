@@ -5,6 +5,7 @@ import type { Dungeon } from '@mastema/dungeon-gen';
 import { describeCombat, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
 import { CLASSES, type PlayerClass } from '../../src/classes';
+import type { LevelName } from '../../src/level';
 import { everyRoom, playDungeon, type Setting, wayOut } from '../whole-way';
 import { type ClassHabits, HABITS, type Tally } from './habits';
 import { rateOf, type Spread, spreadOf } from './report';
@@ -114,7 +115,7 @@ export type Way = keyof typeof WAYS;
  * One run through the dungeon of a seed. By the way out he can die and leaves the side rooms be;
  * through every room he cannot, as in the proof.
  */
-export async function goWhole(seed: number, way: Way): Promise<WholeRun> {
+export async function goWhole(seed: number, way: Way, level?: LevelName): Promise<WholeRun> {
   let count: ReturnType<typeof createFights> | undefined;
   let homes: ReadonlyMap<number, Home> = new Map();
   let habits: ClassHabits | undefined;
@@ -124,6 +125,7 @@ export async function goWhole(seed: number, way: Way): Promise<WholeRun> {
     way: { end, ticks },
   } = await playDungeon(seed, {
     ...gone,
+    level,
     ...(habitsOf && {
       habits: ({ room }, sim) => (habits = habitsOf(room, sim)),
     }),

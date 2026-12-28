@@ -1,8 +1,9 @@
 // What the page of a game that is saved does with a saved run, before the game is built: it takes up
-// that of its dungeon and class, begins anew where nothing is saved, and else asks before it gives
+// that of its dungeon, class and level, begins anew where nothing is saved, and else asks before it gives
 // the run up. An address with `resume=1` asks nothing and leaves for the title, which says what is in
 // the way. The run is run again by save/catch-up.ts. No DOM, so that tests run it in Node.
 import type { Duel } from '../duel';
+import { DEFAULT_LEVEL } from '../level';
 import type { Options } from '../options';
 import { catchUp } from '../save/catch-up';
 import { findSavedRun, type TakenRun } from '../save/saved';
@@ -23,10 +24,11 @@ export async function openingOf(
   if (savedDungeon(options) === null) return null;
   const saved = findSavedRun(store);
   if (saved === null) return null;
-  const { dungeon, playerClass, resume } = options;
+  const { dungeon, playerClass, level, resume } = options;
   if (saved.kind === 'run') {
     const { file } = saved;
-    if (file.dungeon === dungeon && file.playerClass === playerClass) return saved;
+    const same = file.dungeon === dungeon && file.playerClass === playerClass;
+    if (same && (file.level ?? DEFAULT_LEVEL) === level) return saved;
   }
   if (resume || !(await ask(offerOf(saved)?.line ?? ''))) return 'title';
   giveUpSavedRun(store);

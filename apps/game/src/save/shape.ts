@@ -1,6 +1,8 @@
 // The checks that the guards of what is stored are made of. No validator goes into the bundle, so
 // the shape of a schema is checked by hand (read.ts, record.ts).
 
+import { isKeptLevel } from '../level';
+
 export type Check = (value: unknown) => boolean;
 
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -18,15 +20,24 @@ export const listOf =
   (value) =>
     Array.isArray(value) && value.every(item);
 
-/** An object with these keys and no other, each as its check wants it. */
+/**
+ * An object with all the keys of `checks`, any of those of `may`, and no other, each as its check
+ * wants it.
+ */
 export const shaped =
-  (checks: Readonly<Record<string, Check>>): Check =>
+  (checks: Readonly<Record<string, Check>>, may: Readonly<Record<string, Check>> = {}): Check =>
   (value) =>
     isObject(value) &&
-    Object.keys(value).length === Object.keys(checks).length &&
-    Object.entries(checks).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+    Object.keys(checks).every((key) => Object.hasOwn(value, key)) &&
+    Object.entries(value).every(([key, one]) => {
+      const of = Object.hasOwn(checks, key) ? checks : may;
+      return Object.hasOwn(of, key) && of[key]?.(one) === true;
+    });
 
 export const UINT32 = whole(0, 0xffff_ffff);
+
+/** What a run may say of its level: nothing where it is Normal. */
+export const LEVEL_OF_A_RUN: Readonly<Record<'level', Check>> = { level: isKeptLevel };
 
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
 

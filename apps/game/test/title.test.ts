@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CLASSES, DEFAULT_CLASS } from '../src/classes';
+import { DEFAULT_LEVEL, LEVEL_NAMES } from '../src/level';
 import { OPTION_KEYS, readOptions } from '../src/options';
 import { gpuComplaint } from '../src/page/gpu';
 import { practiceAddress, showsTitle, startAddress, titleAddress } from '../src/page/start';
@@ -83,6 +84,16 @@ describe('a start from the title', () => {
     },
   );
 
+  it('names the level only where it is not Normal', () => {
+    expect(startAddress('7', 'rogue', drawn, 'normal')).toBe('?dungeon=7&class=rogue');
+    for (const level of ['easy', 'hard'] as const) {
+      const address = startAddress('7', 'rogue', drawn, level) ?? '';
+
+      expect(address).toBe(`?dungeon=7&class=rogue&level=${level}`);
+      expect(readOptions(address)).toMatchObject({ dungeon: 7, playerClass: 'rogue', level });
+    }
+  });
+
   it('goes to practise in its room, as the class chosen', () => {
     const address = practiceAddress('rogue');
 
@@ -112,6 +123,29 @@ describe('the classes of the title', () => {
   it('have the default chosen first', () => {
     const chosen = radios.filter(([, , rest]) => rest?.includes('checked'));
     expect(chosen.map(([, value]) => value)).toEqual([DEFAULT_CLASS]);
+  });
+});
+
+describe('the levels of the title', () => {
+  const page = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
+  const radios = [...page.matchAll(/<input[^>]*name="level"[^>]*>/g)].map(([tag]) => ({
+    value: /value="([^"]*)"/.exec(tag)?.[1] ?? '',
+    checked: /\schecked\b/.test(tag),
+  }));
+
+  it('are those that there are, in their order', () => {
+    expect(radios.map(({ value }) => value)).toEqual([...LEVEL_NAMES]);
+  });
+
+  it('have Normal chosen', () => {
+    const chosen = radios.filter(({ checked }) => checked);
+    expect(chosen.map(({ value }) => value)).toEqual([DEFAULT_LEVEL]);
+  });
+
+  it('each have a line that says what they do', () => {
+    for (const { value } of radios) {
+      expect(page, value).toMatch(new RegExp(`<p id="level-${value}">[^<]+</p>`));
+    }
   });
 });
 

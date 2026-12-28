@@ -1,0 +1,9 @@
+{
+  "id": "brutal",
+  "health": 0,
+  "energy": 1,
+  "reaction": 11,
+  "timingError": 1,
+  "courage": 1,
+  "morale": 2
+}

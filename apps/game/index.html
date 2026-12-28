@@ -629,6 +629,39 @@
       #title :checked ~ span {
         color: #cbbd9f;
       }
+      /* Which dungeon and how hard, side by side: the title has no height to spare. */
+      #title .run {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: start;
+        gap: 1.2em 2.5em;
+        width: 100%;
+      }
+      #title .run > * {
+        flex: 0 1 20em;
+        min-width: 0;
+      }
+      #title .level {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0 0.5em;
+      }
+      #title .level label {
+        align-items: center;
+        padding: 0.4em 0.5em;
+      }
+      /* The line of the chosen one alone, under the three. */
+      #title .level p {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        margin-top: 0.5em;
+        font-size: 0.9em;
+        color: #857759;
+        text-wrap: balance;
+      }
+      #title .level label:not(:has(:checked)) + p {
+        display: none;
+      }
       #title .dungeon {
         display: grid;
         justify-items: center;
@@ -788,19 +821,58 @@
             <span>Bow and crossbow. He shoots from far off, and is frail up close.</span>
           </label>
         </fieldset>
-        <div class="dungeon">
-          <label for="dungeon">Dungeon</label>
-          <input
-            id="dungeon"
-            name="dungeon"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="A new one"
-            aria-describedby="no-dungeon dungeon-hint"
-          />
-          <p id="no-dungeon" data-no-dungeon role="alert"></p>
-          <p id="dungeon-hint" data-hint>A number leads to the same dungeon each time.</p>
+        <div class="run">
+          <div class="dungeon">
+            <label for="dungeon">Dungeon</label>
+            <input
+              id="dungeon"
+              name="dungeon"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="A new one"
+              aria-describedby="no-dungeon dungeon-hint"
+            />
+            <p id="no-dungeon" data-no-dungeon role="alert"></p>
+            <p id="dungeon-hint" data-hint>A number leads to the same dungeon each time.</p>
+          </div>
+          <fieldset class="level">
+            <legend>Difficulty</legend>
+            <label>
+              <input
+                type="radio"
+                name="level"
+                value="easy"
+                autocomplete="off"
+                aria-describedby="level-easy"
+              />
+              Easy
+            </label>
+            <p id="level-easy">Foes slip more, and lose heart sooner.</p>
+            <label>
+              <input
+                type="radio"
+                name="level"
+                value="normal"
+                autocomplete="off"
+                aria-describedby="level-normal"
+                checked
+              />
+              Normal
+            </label>
+            <p id="level-normal">Foes as the game was made for.</p>
+            <label>
+              <input
+                type="radio"
+                name="level"
+                value="hard"
+                autocomplete="off"
+                aria-describedby="level-hard"
+              />
+              Hard
+            </label>
+            <p id="level-hard">Foes answer faster and hold their nerve.</p>
+          </fieldset>
         </div>
         <p data-no-gpu role="alert"></p>
         <div class="choices">

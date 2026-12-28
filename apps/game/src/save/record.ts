@@ -3,7 +3,7 @@
 import type { RecordedRun, RunRecord } from '@mastema/contracts';
 
 import type { Store } from '../store/store';
-import { type Check, parsed, shaped, text, time, UINT32, whole } from './shape';
+import { type Check, LEVEL_OF_A_RUN, parsed, shaped, text, time, UINT32, whole } from './shape';
 
 const KEY = 'record';
 
@@ -13,7 +13,7 @@ export const RECORD_SIZE = 200;
 const OUTCOMES: readonly unknown[] = ['escaped', 'died', 'givenUp'];
 const TREASURES = whole(0, 1_000_000);
 
-const RUN: Readonly<Record<keyof RecordedRun, Check>> = {
+const RUN: Readonly<Record<Exclude<keyof RecordedRun, 'level'>, Check>> = {
   id: text,
   playerClass: text,
   dungeon: UINT32,
@@ -26,7 +26,7 @@ const RUN: Readonly<Record<keyof RecordedRun, Check>> = {
 
 /** Whether a value has the shape that the schema states for a run. */
 export function isRecordedRun(value: unknown): value is RecordedRun {
-  return shaped(RUN)(value);
+  return shaped(RUN, LEVEL_OF_A_RUN)(value);
 }
 
 /** The record as it is stored: of a broken list the good entries, and of anything else none. */

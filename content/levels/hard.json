@@ -1,0 +1,9 @@
+{
+  "id": "hard",
+  "health": 1,
+  "energy": 1.1,
+  "reaction": 0.8,
+  "timingError": 0.75,
+  "lapses": 0.7,
+  "courage": 1.15
+}

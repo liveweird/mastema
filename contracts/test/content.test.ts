@@ -88,16 +88,26 @@ function* parts(value: unknown, path: string): Generator<[string, Record<string,
 }
 
 /**
+ * The keys that what is stored may leave out, where each is in its schema. One that it gained later
+ * means what was before where it is left out, or what was stored then could no longer be read.
+ */
+const MAY_BE_LEFT_OUT: ReadonlyMap<string, readonly string[]> = new Map([
+  ['record #/definitions/run', ['level']],
+  ['save #', ['level']],
+]);
+
+/**
  * Where a schema leaves something open: an object that takes other keys or lets one be left out, a
  * number without both its bounds, or a property that nothing describes.
  */
-function schemaProblems(schema: unknown): string[] {
+function schemaProblems(schema: unknown, name = ''): string[] {
   const problems: string[] = [];
   for (const [path, part] of parts(schema, '#')) {
     const { type, properties = {}, required, additionalProperties } = part;
     if (type === 'object' && 'properties' in part) {
       const keys = Object.keys(properties as object).sort();
-      const needed = Array.isArray(required) ? [...(required as string[])].sort() : [];
+      const free = MAY_BE_LEFT_OUT.get(`${name} ${path}`) ?? [];
+      const needed = [...(Array.isArray(required) ? (required as string[]) : []), ...free].sort();
       if (additionalProperties !== false) problems.push(`${path}: takes other keys`);
       if (keys.join() !== needed.join()) problems.push(`${path}: not every key is required`);
       for (const [key, property] of Object.entries(properties as Record<string, object>)) {
@@ -225,6 +235,16 @@ const REJECTED: [string, string[]][] = [
       `: must have required property 'clearOfAllies' {"missingProperty":"clearOfAllies"}`,
       '/near: must be >= 0 {"comparison":">=","limit":0}',
       '/fear/alone: must be <= 1 {"comparison":"<=","limit":1}',
+    ],
+  ],
+  [
+    'levels',
+    [
+      ': must NOT have additional properties {"additionalProperty":"morale"}',
+      `: must have required property 'lapses' {"missingProperty":"lapses"}`,
+      '/id: must be equal to one of the allowed values {"allowedValues":["easy","normal","hard"]}',
+      '/health: must be >= 0.1 {"comparison":">=","limit":0.1}',
+      '/reaction: must be <= 10 {"comparison":"<=","limit":10}',
     ],
   ],
   // A personality is one of two shapes, so the validator complains about both.
@@ -465,8 +485,8 @@ describe('the schemas', () => {
     );
   });
 
-  it.each([...schemas])('leave nothing open in %s', (_name, schema) => {
-    expect(schemaProblems(schema)).toEqual([]);
+  it.each([...schemas])('leave nothing open in %s', (name, schema) => {
+    expect(schemaProblems(schema, name)).toEqual([]);
   });
 
   // The panel and the dev server read one schema at a time, so a fight repeats it.

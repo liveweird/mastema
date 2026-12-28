@@ -1,0 +1,9 @@
+{
+  "id": "easy",
+  "health": 1,
+  "energy": 0.85,
+  "reaction": 1,
+  "timingError": 2,
+  "lapses": 2,
+  "courage": 0.8
+}

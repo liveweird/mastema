@@ -51,6 +51,7 @@ export function attachSaving(
     store,
     dungeon,
     playerClass: options.playerClass,
+    level: options.level,
     build: version(),
     newId: newId ?? (() => crypto.randomUUID()),
     now: now ?? (() => new Date()),

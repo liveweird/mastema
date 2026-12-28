@@ -206,7 +206,7 @@ function restartsOf(
 
 /** The bars, the skill row and the end screen, in a room with a player and when they are wanted. */
 function createPlayerHud(
-  { hud, width, height, paused, dungeon }: Options,
+  { hud, width, height, paused, dungeon, level }: Options,
   duel: Duel,
   view: CameraView,
   limited: PlayerView,
@@ -216,7 +216,7 @@ function createPlayerHud(
   if (!hud || player === undefined) return () => undefined;
   const aspect = width / height;
   const running = !paused;
-  const place = { aspect, running, dungeon };
+  const place = { aspect, running, dungeon, level };
   return createHud({ duel, player, bindings: KEYS, view, limited, ...place, ...restarts });
 }
 
@@ -264,8 +264,8 @@ export async function boot(
     halted,
   );
   const duel = createDuel({
+    ...options, // for its seed and its level
     room,
-    seed: options.seed,
     world,
     input: player?.input,
     adapt: options.shot ? setupOfShot(options.shot) : undefined,

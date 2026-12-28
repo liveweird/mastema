@@ -1,6 +1,7 @@
 // The title: what an address that names no option shows, in the elements of index.html. A run and
 // practice each start on a page of their own, so that Back leads here again. What it decides is in
 // start.ts, gpu.ts and, for a saved run, saved-run.ts. "Your runs" is in runs.ts.
+import { levelNamed } from '../level';
 import { drawSeed } from '../restart';
 import { find } from './find';
 import { gpuComplaint } from './gpu';
@@ -27,7 +28,8 @@ export function showTitle(root: HTMLElement, { settings, saved, runs }: TitlePar
   const dungeon = find(root, 'input[name="dungeon"]', HTMLInputElement);
   const complaint = find(root, '[data-no-dungeon]', HTMLElement);
   const practice = find(root, 'button[data-practice]', HTMLButtonElement);
-  const chosen = (): string => find(root, 'input[name="class"]:checked', HTMLInputElement).value;
+  const chosen = (name: 'class' | 'level'): string =>
+    find(root, `input[name="${name}"]:checked`, HTMLInputElement).value;
   const complain = (text: string): void => {
     complaint.textContent = text;
     dungeon.setAttribute('aria-invalid', String(text !== ''));
@@ -42,7 +44,8 @@ export function showTitle(root: HTMLElement, { settings, saved, runs }: TitlePar
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const address = startAddress(dungeon.value, chosen(), drawSeed);
+    const level = levelNamed(chosen('level'));
+    const address = startAddress(dungeon.value, chosen('class'), drawSeed, level);
     if (address === null) {
       complain(NO_DUNGEON);
       dungeon.focus();
@@ -54,7 +57,7 @@ export function showTitle(root: HTMLElement, { settings, saved, runs }: TitlePar
     complain('');
   });
   practice.addEventListener('click', () => {
-    location.assign(practiceAddress(chosen()));
+    location.assign(practiceAddress(chosen('class')));
   });
   let panel: Promise<RunsPanel> | undefined;
   const lists = find(root, 'button[data-runs]', HTMLButtonElement);

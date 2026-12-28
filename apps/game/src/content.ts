@@ -45,6 +45,9 @@ import watchOrcWarriorAcross from '@mastema/content/fights/watch-orc-warrior-acr
 import watchOrcBruteAway from '@mastema/content/fights/watch-orc-brute-away.json';
 import watchOrcBruteAcross from '@mastema/content/fights/watch-orc-brute-across.json';
 import groupRules from '@mastema/content/groups/rules.json';
+import easy from '@mastema/content/levels/easy.json';
+import hard from '@mastema/content/levels/hard.json';
+import normal from '@mastema/content/levels/normal.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
 import pyre from '@mastema/content/light-sources/pyre.json';
@@ -209,6 +212,7 @@ import type {
   Feel,
   Fight,
   GroupRules,
+  Level,
   LightSource,
   Material,
   Look,
@@ -289,6 +293,7 @@ export const FIGHTS = byId([
   watchOrcBruteAcross as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
+export const LEVELS = byId([easy as Level, normal as Level, hard as Level]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
   brazier as LightSource,
@@ -483,6 +488,7 @@ export const CONTENT = {
   feel: FEEL,
   fights: FIGHTS,
   groups: GROUP_RULES,
+  levels: LEVELS,
   'light-sources': LIGHT_SOURCES,
   looks: LOOKS,
   materials: MATERIALS,

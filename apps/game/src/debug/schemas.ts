@@ -11,6 +11,7 @@ import effect from '@mastema/contracts/schemas/effect.schema.json';
 import feel from '@mastema/contracts/schemas/feel.schema.json';
 import fight from '@mastema/contracts/schemas/fight.schema.json';
 import groupRules from '@mastema/contracts/schemas/group-rules.schema.json';
+import level from '@mastema/contracts/schemas/level.schema.json';
 import lightSource from '@mastema/contracts/schemas/light-source.schema.json';
 import look from '@mastema/contracts/schemas/look.schema.json';
 import material from '@mastema/contracts/schemas/material.schema.json';
@@ -34,6 +35,7 @@ const BY_NAME: Readonly<Record<string, Schema>> = {
   feel,
   fight,
   'group-rules': groupRules,
+  level,
   'light-source': lightSource,
   look,
   material,

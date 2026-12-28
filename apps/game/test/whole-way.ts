@@ -26,6 +26,7 @@ import type { PlayerClass } from '../src/classes';
 import { CHARACTERS, CONTENT, EFFECTS, entry, PIECES } from '../src/content';
 import { createFight, type FightContent } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
+import type { LevelName } from '../src/level';
 import { thrownOf } from '../src/flight';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
@@ -418,18 +419,20 @@ export interface Setting {
   /** Left out, he is the Warrior. */
   readonly playerClass?: PlayerClass;
   readonly habits?: (dungeon: Dungeon, sim: Sim) => Habits;
+  /** Left out, Normal. */
+  readonly level?: LevelName | undefined;
 }
 
 /** The dungeon of a seed with everyone in it awake, in the game's own world, from start to end. */
 export async function playDungeon(
   seed: number,
-  { errands, undying = false, seen, playerClass, habits }: Setting,
+  { errands, undying = false, seen, playerClass, habits, level }: Setting,
 ): Promise<Journey> {
   const dungeon = dungeonOf(seed, playerClass);
   const world = await createWorld(boxesOf(dungeon.room, PIECES));
   try {
     const content = undying ? undyingContent() : CONTENT;
-    const sim = createFight(dungeon.room, seed, world, content);
+    const sim = createFight(dungeon.room, seed, world, content, level);
     const way = goThrough(sim, errands(dungeon), seen?.(dungeon), habits?.(dungeon, sim));
     return { dungeon, sim, way };
   } finally {

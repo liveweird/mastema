@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Level",
+  "description": "How hard a run is: factors on the enemies alone, put on their characters and personalities as the game makes the setup of a run. The player, his allies and his bot keep their numbers. What a factor makes of a number is held within the bounds that the number's own schema states. Normal is every factor 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "health", "energy", "reaction", "timingError", "lapses", "courage"],
+  "properties": {
+    "id": {
+      "description": "The name that other content and code use for this. The file has the same name.",
+      "type": "string",
+      "enum": ["easy", "normal", "hard"]
+    },
+    "health": {
+      "description": "Multiplies the health of each enemy, rounded to a whole number. No unit: above 1 it takes more blows to fell, below 1 fewer.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    },
+    "energy": {
+      "description": "Multiplies the energy of each enemy, its stamina, rounded to a whole number. No unit: above 1 it strikes, guards and dodges longer before it is spent, below 1 it tires sooner.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    },
+    "reaction": {
+      "description": "Multiplies how long ago what an enemy acts on happened. No unit: above 1 its reflexes are slower and it is easier, below 1 quicker and harder. Never under one tick.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    },
+    "timingError": {
+      "description": "Multiplies how far off the timing of an enemy's blocks, parries and dodges can be. No unit: above 1 it mistimes them more and is easier, below 1 less and is harder.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    },
+    "lapses": {
+      "description": "Multiplies the share of the blows that an enemy lets pass without an answer. No unit: above 1 it is easier, below 1 harder. The share is at most 1.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    },
+    "courage": {
+      "description": "Multiplies the courage of an enemy. No unit: above 1 it backs away and flees later and is harder, below 1 sooner and is easier. Courage is at most 1.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    }
+  }
+}

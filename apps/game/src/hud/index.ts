@@ -4,6 +4,7 @@ import type { Duel, Pose } from '../duel';
 import { spotOf, type Spot } from '../input/aim';
 import type { Bindings } from '../input/input';
 import { keyPlace } from '../input/keys';
+import type { LevelName } from '../level';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
 import type { PlayerView } from '../render/view';
 import type { Restart } from '../restart';
@@ -32,6 +33,8 @@ export interface HudOptions {
   readonly running: boolean;
   /** The number of the dungeon that is played, or `null` for a room. */
   readonly dungeon: number | null;
+  /** How hard the run is. */
+  readonly level: LevelName;
   readonly restart: (kind: Restart) => void;
   /** Why the last restart could not be made, or `null`. */
   readonly refusal: () => string | null;
@@ -66,7 +69,8 @@ export function createHud(options: HudOptions): (part: number) => void {
     hand: keyOf(bindings, 'interact'),
     sneak: keyOf(bindings, 'sneak'),
   });
-  const endScreen = createEndScreen(find('#end'), restart, refusal, options.dungeon);
+  const { dungeon, level } = options;
+  const endScreen = createEndScreen(find('#end'), restart, refusal, dungeon, level);
   const foes = find('#foes');
   const foeBars = new Map<number, FoeBar>(
     read().foes.map(({ id }) => [id, createFoeBar(foes, id)]),

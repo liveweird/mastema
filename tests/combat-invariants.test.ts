@@ -10,6 +10,8 @@
 // and for the Warrior's own as before, but not for what another class does. The Rogue's Stab and
 // Backstab are quicker than an orc can answer, and are meant to be. Nor does a broken
 // guard pay for the shot after which the Hunter has to load: RELOADS.
+//
+// They hold on every level (docs/design/levels.md), with the enemies as that level makes them.
 import { secondsToTicks } from '@mastema/sim';
 import type { Skill, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
@@ -21,11 +23,14 @@ import {
   COMBAT_RULES,
   entry,
   FIGHTS,
+  LEVELS,
   PERSONALITIES,
   ROOMS,
   SKILLS,
 } from '../apps/game/src/content';
 import { roomOf, withClass } from '../apps/game/src/duel';
+import { LEVEL_NAMES, type LevelName } from '../apps/game/src/level';
+import { onLevel } from '../apps/game/src/level-factors';
 
 /**
  * The Hunter's Crippling Bolt: its recovery is the reload of his crossbow (docs/milestones/m5.md, 2.2),
@@ -63,9 +68,13 @@ function attacksOf(skill: Skill): Skill[] {
 }
 
 /** A character as it is fought: what it can do, how late it reacts and whether it parries. */
-function fighterOf({ character, personality }: Spawn) {
-  const { id, side, skills } = entry(CHARACTERS, character);
-  const fought = entry(PERSONALITIES, personality);
+function fighterOf({ character, personality }: Spawn, level: LevelName) {
+  const { character: put, personality: fought } = onLevel(
+    entry(LEVELS, level),
+    entry(CHARACTERS, character),
+    entry(PERSONALITIES, personality),
+  );
+  const { id, side, skills } = put;
   if (fought.brain !== 'utility') throw new Error(`${personality} states no reaction`);
   return {
     name: `${id} as ${personality}`,
@@ -99,24 +108,32 @@ const meetings = [
     return [room, ...otherClasses.map((its) => withClass(room, its))].map(({ spawns }) => spawns);
   }),
 ];
-const fighters = [
-  ...new Map(meetings.flat().map((spawn) => [fighterOf(spawn).name, fighterOf(spawn)])).values(),
-];
+/** Everyone who meets anyone, as they are on a level, and whom each of them meets. */
+function metOn(level: LevelName) {
+  const of = (spawn: Spawn) => fighterOf(spawn, level);
+  const fighters = [
+    ...new Map(meetings.flat().map((spawn) => [of(spawn).name, of(spawn)])).values(),
+  ];
 
-/** Those of another side whom a fighter meets somewhere. */
-function opponentsOf({ name }: Fighter): Fighter[] {
-  const met = meetings.flatMap((spawns) => {
-    const here = spawns.map(fighterOf);
-    const own = here.find((other) => other.name === name);
-    return own ? here.filter(({ side }) => side !== own.side) : [];
-  });
-  return fighters.filter((other) => met.some((one) => one.name === other.name));
+  /** Those of another side whom a fighter meets somewhere. */
+  const opponentsOf = ({ name }: Fighter): Fighter[] => {
+    const met = meetings.flatMap((spawns) => {
+      const here = spawns.map(of);
+      const own = here.find((other) => other.name === name);
+      return own ? here.filter(({ side }) => side !== own.side) : [];
+    });
+    return fighters.filter((other) => met.some((one) => one.name === other.name));
+  };
+
+  const duellists = inDuel.flat().map((spawn) => of(spawn).name);
+  /** The pair that the rules were made for, which keeps them as M1 wrote them. */
+  const isTheDuel = (a: Fighter, b: Fighter): boolean =>
+    duellists.includes(a.name) && duellists.includes(b.name);
+
+  return { fighters, opponentsOf, isTheDuel };
 }
 
-const duellists = inDuel.flat().map((spawn) => fighterOf(spawn).name);
-/** The pair that the rules were made for, which keeps them as M1 wrote them. */
-const isTheDuel = (a: Fighter, b: Fighter): boolean =>
-  duellists.includes(a.name) && duellists.includes(b.name);
+const { fighters, opponentsOf } = metOn('normal');
 
 const windup = (skill: Skill) => secondsToTicks(skill.windup);
 /** How long after its first blow its user is free, at the soonest. */
@@ -174,58 +191,62 @@ it('counts the shot as an attack, with the harm of its arrow, and no call', () =
   expect(Object.keys(skillsOf('orc-warrior'))).toEqual(['orc-hew', 'orc-shield-punch']);
 });
 
-describe.each(fighters)('$name', (fighter) => {
-  const { skills, reaction } = fighter;
+describe.each(LEVEL_NAMES)('on %s', (level) => {
+  const { fighters, opponentsOf, isTheDuel } = metOn(level);
 
-  it('cannot lock anyone in stagger', () => {
-    const shortest = Math.min(...skills.map(windup));
-    for (const skill of skills) {
-      const next = freeAfter(skill) + shortest;
-      expect(secondsToTicks(skill.stagger), skill.id).toBeLessThan(next);
-      // Nor does one time that a channel works hold him until the next.
-      const every = secondsToTicks(skill.channel?.every ?? Infinity);
-      expect(secondsToTicks(skill.stagger), skill.id).toBeLessThan(every);
-    }
-  });
+  describe.each(fighters)('$name', (fighter) => {
+    const { skills, reaction } = fighter;
 
-  it('has a skill whose feint can fool', () => {
-    for (const opponent of opponentsOf(fighter)) {
-      // How long before it can hit each skill shows that it is meant.
-      const shown = skills.map(
-        (skill) => windup(skill) - Math.round(rules.commitmentShare * windup(skill)),
-      );
-      expect(Math.min(...shown), opponent.id).toBeLessThan(opponent.reaction);
-    }
-  });
-
-  it.skipIf(isAnotherClass(fighter))(
-    'can have every attack answered, or every one that hurts much',
-    () => {
-      for (const opponent of opponentsOf(fighter)) {
-        const least = isTheDuel(fighter, opponent) ? 0 : WORTH_A_BREAK;
-        for (const skill of skills.filter((skill) => mostOf(skill) >= least)) {
-          expect(windup(skill), `${skill.id} against ${opponent.id}`).toBeGreaterThanOrEqual(
-            opponent.reaction + TO_ANSWER,
-          );
-        }
+    it('cannot lock anyone in stagger', () => {
+      const shortest = Math.min(...skills.map(windup));
+      for (const skill of skills) {
+        const next = freeAfter(skill) + shortest;
+        expect(secondsToTicks(skill.stagger), skill.id).toBeLessThan(next);
+        // Nor does one time that a channel works hold him until the next.
+        const every = secondsToTicks(skill.channel?.every ?? Infinity);
+        expect(secondsToTicks(skill.stagger), skill.id).toBeLessThan(every);
       }
-    },
-  );
+    });
 
-  it.runIf(fighter.parries)('is paid by a parry: its slowest skill lands in the stagger', () => {
-    const longest = Math.max(...skills.map(windup));
-    expect(secondsToTicks(rules.parry.stagger)).toBeGreaterThanOrEqual(reaction + longest);
-  });
+    it('has a skill whose feint can fool', () => {
+      for (const opponent of opponentsOf(fighter)) {
+        // How long before it can hit each skill shows that it is meant.
+        const shown = skills.map(
+          (skill) => windup(skill) - Math.round(rules.commitmentShare * windup(skill)),
+        );
+        expect(Math.min(...shown), opponent.id).toBeLessThan(opponent.reaction);
+      }
+    });
 
-  it('is paid by a broken guard: its quickest skill worth the name lands in the stagger', () => {
-    // By its plain damage: who has blocked him is alerted to him, so no ambush counts here.
-    const worth = skills.filter(({ damage }) => damage >= WORTH_A_BREAK);
-    const fastest = Math.min(...worth.map(windup));
-    const broken = secondsToTicks(rules.guard.breakStagger);
-    expect(broken).toBeGreaterThanOrEqual(reaction + fastest);
-    // Whichever skill broke it: its own recovery comes before the next blow.
-    for (const skill of skills.filter(({ id }) => id !== RELOADS)) {
-      expect(broken, skill.id).toBeGreaterThanOrEqual(freeAfter(skill) + fastest);
-    }
+    it.skipIf(isAnotherClass(fighter))(
+      'can have every attack answered, or every one that hurts much',
+      () => {
+        for (const opponent of opponentsOf(fighter)) {
+          const least = isTheDuel(fighter, opponent) ? 0 : WORTH_A_BREAK;
+          for (const skill of skills.filter((skill) => mostOf(skill) >= least)) {
+            expect(windup(skill), `${skill.id} against ${opponent.id}`).toBeGreaterThanOrEqual(
+              opponent.reaction + TO_ANSWER,
+            );
+          }
+        }
+      },
+    );
+
+    it.runIf(fighter.parries)('is paid by a parry: its slowest skill lands in the stagger', () => {
+      const longest = Math.max(...skills.map(windup));
+      expect(secondsToTicks(rules.parry.stagger)).toBeGreaterThanOrEqual(reaction + longest);
+    });
+
+    it('is paid by a broken guard: its quickest skill worth the name lands in the stagger', () => {
+      // By its plain damage: who has blocked him is alerted to him, so no ambush counts here.
+      const worth = skills.filter(({ damage }) => damage >= WORTH_A_BREAK);
+      const fastest = Math.min(...worth.map(windup));
+      const broken = secondsToTicks(rules.guard.breakStagger);
+      expect(broken).toBeGreaterThanOrEqual(reaction + fastest);
+      // Whichever skill broke it: its own recovery comes before the next blow.
+      for (const skill of skills.filter(({ id }) => id !== RELOADS)) {
+        expect(broken, skill.id).toBeGreaterThanOrEqual(freeAfter(skill) + fastest);
+      }
+    });
   });
 });

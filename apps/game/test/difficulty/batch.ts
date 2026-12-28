@@ -18,6 +18,7 @@ import {
 
 import { PIECES } from '../../src/content';
 import { createFight, type FightContent, playerOf, setupOf } from '../../src/duel';
+import type { LevelName } from '../../src/level';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
 
@@ -220,6 +221,8 @@ function count(sim: Sim, deeds: readonly Deeds[]): void {
 export interface Beginning {
   /** The tables that it is made of. */
   readonly content?: FightContent;
+  /** How hard it is. Left out, Normal. */
+  readonly level?: LevelName | undefined;
   /** Called with the simulation before its first tick. */
   readonly begin?: (sim: Sim) => void;
   /** Called after each tick, also after the last. */
@@ -235,9 +238,9 @@ export function fightOut(
   world: IWorldQuery,
   player: Player = () => [],
   timeOut = TIME_OUT,
-  { content, begin, seen }: Beginning = {},
+  { content, level, begin, seen }: Beginning = {},
 ): FightRecord {
-  const sim = createFight(room, seed, world, content);
+  const sim = createFight(room, seed, world, content, level);
   begin?.(sim);
   const deeds = sim.characters.map(emptyDeeds);
   let metAt = 0;
@@ -271,12 +274,23 @@ export interface Seeds {
 export async function runBatch(
   room: Room,
   { from, to }: Seeds,
-  { player, timeOut, script }: { player?: Player; timeOut?: number; script?: () => Script } = {},
+  {
+    player,
+    timeOut,
+    script,
+    level,
+  }: {
+    player?: Player;
+    timeOut?: number;
+    script?: () => Script;
+    level?: LevelName | undefined;
+  } = {},
 ): Promise<FightRecord[]> {
   const world = await createWorld(boxesOf(room, PIECES));
   const fight = (seed: number): FightRecord => {
     const its = script?.();
-    const record = fightOut(room, seed, world, its?.player ?? player, timeOut, { seen: its?.seen });
+    const beginning = { level, seen: its?.seen };
+    const record = fightOut(room, seed, world, its?.player ?? player, timeOut, beginning);
     const cameOff = its?.cameOff?.();
     return cameOff === undefined ? record : { ...record, cameOff };
   };

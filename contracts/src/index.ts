@@ -9,6 +9,7 @@ export type { ExportFile } from './generated/export';
 export type { Feel } from './generated/feel';
 export type { Fight } from './generated/fight';
 export type { GroupRules } from './generated/group-rules';
+export type { Level } from './generated/level';
 export type { ConeShape, Fire, Handling, LightSource, PointShape } from './generated/light-source';
 export type {
   AtlasMaterial,

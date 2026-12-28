@@ -3,6 +3,7 @@ import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
+import { DEFAULT_LEVEL, type LevelName, levelNamed } from './level';
 import { QUALITY } from './render/quality';
 import { automaticSize, LARGEST, type Size } from './resolution';
 import { DEFAULT_SETTINGS } from './store/settings';
@@ -10,7 +11,8 @@ import { DEFAULT_SETTINGS } from './store/settings';
 /**
  * Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`,
  * or `?fight=two-skirmishers`, which names its own room, or `?dungeon=1`, which makes one, each with
- * `class=` for the player's class. A stored setting is the default of an option, and the URL wins.
+ * `class=` for the player's class and `level=` for how hard it is. A stored setting is the default of
+ * an option, and the URL wins.
  */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
@@ -33,6 +35,11 @@ export interface Options {
    * Warrior's unless it names one.
    */
   readonly playerClass: string;
+  /**
+   * How hard the run is (`level=`), as named in content/levels/. It is chosen for each run and never
+   * stored. A shot is Normal.
+   */
+  readonly level: LevelName;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
   /** The effects of the picture to leave out: those of `off=fog,bloom` and of the quality. */
@@ -78,6 +85,7 @@ export const OPTION_KEYS = [
   'fight',
   'dungeon',
   'class',
+  'level',
   'calibration',
   'off',
   'atlas',
@@ -159,6 +167,7 @@ export function readOptions(
     fight,
     dungeon,
     playerClass,
+    level: shot ? DEFAULT_LEVEL : levelNamed(params.get('level')),
     calibration: params.get('calibration') === '1',
     off: SWITCHES.filter(
       (one) => left.includes(one) || quality.off.includes(one) || shot?.off?.includes(one),

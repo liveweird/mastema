@@ -8,7 +8,17 @@ import { checkRecording, type Recording, RULES_VERSION } from '@mastema/sim';
 import { KIND } from '../dungeon';
 import { fingerprintOf } from './fingerprint';
 import { MOST_TICKS, recordingOf, RUN_FORMAT, type Start, startOf } from './run-file';
-import { type Check, isObject, listOf, shaped, text, time, UINT32, whole } from './shape';
+import {
+  type Check,
+  isObject,
+  LEVEL_OF_A_RUN,
+  listOf,
+  shaped,
+  text,
+  time,
+  UINT32,
+  whole,
+} from './shape';
 
 /** Why a run cannot be taken up again. */
 export type RunRefusal =
@@ -28,7 +38,7 @@ const TICK = whole(1, MOST_TICKS);
 
 const CHECKPOINT = shaped({ tick: TICK, hash: UINT32 });
 
-const FILE: Readonly<Record<keyof RunFile, Check>> = {
+const FILE: Readonly<Record<Exclude<keyof RunFile, 'level'>, Check>> = {
   format: whole(1, 1000),
   build: text,
   rulesVersion: VERSION,
@@ -47,7 +57,7 @@ const FILE: Readonly<Record<keyof RunFile, Check>> = {
 
 /** Whether a value has the shape that the schema states. */
 export function isRunFile(value: unknown): value is RunFile {
-  return shaped(FILE)(value);
+  return shaped(FILE, LEVEL_OF_A_RUN)(value);
 }
 
 const VERSIONS = [

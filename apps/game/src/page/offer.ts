@@ -2,6 +2,7 @@
 // that tests run it in Node.
 import { TICKS_PER_SECOND } from '@mastema/sim';
 
+import { DEFAULT_LEVEL, type LevelName } from '../level';
 import { withResume } from '../restart';
 import type { RunRefusal } from '../save/read';
 import type { RunFacts, SavedRun } from '../save/saved';
@@ -35,16 +36,22 @@ export function timeOf(ticks: number): string {
   return minutes === 0 ? rest : `${String(minutes)} min ${rest}`;
 }
 
-/** A class by its name, as the title writes it. */
-export function classNameOf(playerClass: string): string {
-  return `${playerClass.charAt(0).toUpperCase()}${playerClass.slice(1)}`;
+/** A class or a level by its name, as the title writes it. */
+export function titled(name: string): string {
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+
+/** What a line says of which run it is: the level only where it is not Normal. */
+export function namesOf(playerClass: string, dungeon: number, level?: LevelName): string[] {
+  const other = level === undefined || level === DEFAULT_LEVEL ? [] : [titled(level)];
+  return [titled(playerClass), `Dungeon ${String(dungeon)}`, ...other];
 }
 
 export function lineOf(facts: RunFacts | null, ticks: number | null): string {
   if (!facts) return 'A saved run';
-  const { playerClass, dungeon } = facts;
+  const { playerClass, dungeon, level } = facts;
   const played = ticks === null ? [] : [`${timeOf(ticks)} played`];
-  return [classNameOf(playerClass), `Dungeon ${String(dungeon)}`, ...played].join(' · ');
+  return [...namesOf(playerClass, dungeon, level), ...played].join(' · ');
 }
 
 export function offerOf(saved: SavedRun | null): Offer | null {

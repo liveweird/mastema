@@ -304,7 +304,7 @@ A skill that harms, until its recovery, a hit and a blow taken, blocked or parri
 
 ## What the numbers keep
 
-`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`, and again with each other [class](../glossary.md) in the player's place. A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
+`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`, and again with each other [class](../glossary.md) in the player's place, on every [level](levels.md). A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
 
 | Rule | Unless |
 |---|---|
