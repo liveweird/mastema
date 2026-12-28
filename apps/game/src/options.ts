@@ -3,6 +3,8 @@ import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
+import { QUALITY } from './render/quality';
+import { automaticSize, LARGEST, type Size } from './resolution';
 import { DEFAULT_SETTINGS } from './store/settings';
 
 /**
@@ -33,7 +35,7 @@ export interface Options {
   readonly playerClass: string;
   /** Draw for measuring: each place as bright as its light, with nothing laid over the picture. */
   readonly calibration: boolean;
-  /** The effects of the picture to leave out, e.g. `off=fog,bloom`. */
+  /** The effects of the picture to leave out: those of `off=fog,bloom` and of the quality. */
   readonly off: readonly Switch[];
   /** The side of the shadow texture in pixels, or `null` for that of the atmosphere. */
   readonly atlas: number | null;
@@ -55,6 +57,12 @@ export interface Options {
    * fight. What it lacks are copies of the others (`debug/crowd.ts`).
    */
   readonly crowd: number | null;
+  /** How loud the game is, in percent of what content sets. It has no key in the URL. */
+  readonly loudness: number;
+  /** How much the camera shakes, in percent of what content sets. It has no key in the URL. */
+  readonly shake: number;
+  /** Show the line with the frame times (`readout=1`). Never paused, for no picture holds it. */
+  readonly readout: boolean;
 }
 
 /** Every key of the address that `readOptions` reads. An address that names none is the title. */
@@ -75,6 +83,7 @@ export const OPTION_KEYS = [
   'shot',
   'bench',
   'crowd',
+  'readout',
 ] as const;
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
@@ -83,14 +92,19 @@ const LARGEST_SEED = 0xffff_ffff;
 /** The room of a URL that names none, or one that content does not have. */
 const DEFAULT_ROOM = 'duel';
 
-/** The render resolution where no setting chooses one, and for the side that a URL leaves out. */
-const AUTOMATIC = { width: 2560, height: 1440 };
+/** What the address is read against, beside itself. Each is the game's own where it is left out. */
+export interface Given {
+  /** What the player has stored: the default of an option. */
+  readonly settings?: Readonly<Settings>;
+  /** The screen, in device pixels. */
+  readonly screen?: Size;
+  readonly shots?: Readonly<Record<string, Shot>>;
+  readonly classes?: Readonly<Record<string, PlayerClass>>;
+}
 
 export function readOptions(
   query: string,
-  shots: Readonly<Record<string, Shot>> = SHOTS,
-  classes: Readonly<Record<string, PlayerClass>> = CLASSES,
-  settings: Readonly<Settings> = DEFAULT_SETTINGS,
+  { settings = DEFAULT_SETTINGS, screen = LARGEST, shots = SHOTS, classes = CLASSES }: Given = {},
 ): Options {
   const params = new URLSearchParams(query);
   /** A whole number above 0, else the fallback. */
@@ -109,15 +123,20 @@ export function readOptions(
   const shot = (Object.hasOwn(shots, name) ? shots[name] : undefined) ?? null;
   const bench = params.get('bench') === '1';
   const paused = !bench && (shot !== null || params.get('paused') === '1');
-  const off = switchesIn(params.get('off') ?? '');
-  // Pictures and measurements are the same whoever takes them: a shot, `paused=1` and `bench=1` get
-  // nothing that is stored. Every option that a setting feeds reads it from `own`.
-  const own = paused || bench ? DEFAULT_SETTINGS : settings;
+  // Pictures and measurements are the same whoever takes them, and on whatever screen: a shot,
+  // `paused=1` and `bench=1` are held, and get nothing that is stored. Every option that a setting
+  // feeds reads it from `own`.
+  const held = paused || bench;
+  const own = held ? DEFAULT_SETTINGS : settings;
+  const quality = QUALITY[own.quality];
+  const left = switchesIn(params.get('off') ?? '');
   const width = count('width', null);
   const height = count('height', null);
-  // A URL that names one side takes nothing of the stored size: the two would make a shape that
-  // nobody chose.
-  const size = width === null && height === null ? (own.resolution ?? AUTOMATIC) : AUTOMATIC;
+  // A URL that names one side takes nothing of the stored size or the screen's: the two would make a
+  // shape that nobody chose.
+  const size =
+    held || width !== null || height !== null ? LARGEST : (own.resolution ?? automaticSize(screen));
+  const line = params.get('readout');
   // A shot shows its room with those who stand in it.
   const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
   // A fight names its room.
@@ -137,11 +156,16 @@ export function readOptions(
     dungeon,
     playerClass,
     calibration: params.get('calibration') === '1',
-    off: shot?.off ? SWITCHES.filter((one) => off.includes(one) || shot.off?.includes(one)) : off,
-    atlas: count('atlas', null),
+    off: SWITCHES.filter(
+      (one) => left.includes(one) || quality.off.includes(one) || shot?.off?.includes(one),
+    ),
+    atlas: count('atlas', quality.atlas),
     figures: params.get('figures') === 'shapes' ? 'shapes' : 'models',
     shot,
     bench,
     crowd: bench && !shot ? count('crowd', null) : null,
+    loudness: own.loudness,
+    shake: own.shake,
+    readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
   };
 }

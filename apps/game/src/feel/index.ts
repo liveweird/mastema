@@ -192,6 +192,8 @@ export interface FeelOptions {
   readonly noise: SensesRules['noise'];
   readonly pause: Pick<HitPause, 'hold' | 'clear'>;
   readonly player: SoundPlayer;
+  /** How much of the shake the player has chosen, from 0 to 1, asked at each use. */
+  readonly shakeShare?: () => number;
 }
 
 export interface FightFeel {
@@ -204,8 +206,8 @@ export interface FightFeel {
 }
 
 export function createFeel(options: FeelOptions): FightFeel {
-  const { duel, listener, feel, noise, pause, player } = options;
-  const shake = createShake(feel.shake);
+  const { duel, listener, feel, noise, pause, player, shakeShare } = options;
+  const shake = createShake(feel.shake, shakeShare);
   // The reach of each noise is a rule of the senses: a fight keeps the one it began with, as the
   // simulation does.
   const carried = { ...noise };

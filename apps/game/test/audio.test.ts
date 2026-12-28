@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createSoundEngine, listenForSound, type SoundEngine } from '../src/audio/engine';
+import { createSoundEngine, listenForSound } from '../src/audio/engine';
 import { lengthOf, SOUND_NAMES, SOUNDS } from '../src/audio/sounds';
 import { buildSound, whiteNoise } from '../src/audio/synth';
 import { COMBAT_RULES, entry, FEEL } from '../src/content';
+import { listenForMute } from '../src/input/input';
+import { KEYS } from '../src/input/keys';
 import { fakeAudio } from './fake-audio';
 
 const NUMBERS = { volume: 0.5, voices: 3, vary: 0.1 };
@@ -243,6 +245,78 @@ describe('the sound engine', () => {
   });
 });
 
+describe('the loudness that the player chooses', () => {
+  /** The gain that all sounds go through. */
+  const master = (nodes: readonly { kind: string }[]): number =>
+    (nodes.find(({ kind }) => kind === 'gain') as unknown as { gain: { value: number } }).gain
+      .value;
+
+  it('is a share of the loudness of content, at once and at each sound after', () => {
+    const { engine: sound, nodes } = engine();
+    sound.unlock();
+
+    sound.setLoudness(0.4);
+    expect(master(nodes)).toBeCloseTo(NUMBERS.volume * 0.4, 12);
+    sound.play('hit', HERE);
+    expect(master(nodes)).toBeCloseTo(NUMBERS.volume * 0.4, 12);
+    sound.setLoudness(1);
+    expect(master(nodes)).toBe(NUMBERS.volume);
+  });
+
+  it('is silent at 0', () => {
+    const { engine: sound, nodes } = engine();
+    sound.unlock();
+
+    sound.setLoudness(0);
+    sound.play('hit', HERE);
+
+    expect(master(nodes)).toBe(0);
+  });
+
+  it('holds for audio that is opened later', () => {
+    const { engine: sound, nodes } = engine();
+
+    sound.setLoudness(0.5);
+    sound.unlock();
+
+    expect(master(nodes)).toBe(NUMBERS.volume * 0.5);
+  });
+
+  it('lies under the mute: M silences it, and M brings it back', () => {
+    const { engine: sound, nodes } = engine();
+    sound.unlock();
+    sound.toggleMute();
+
+    sound.setLoudness(0.5);
+    expect(master(nodes)).toBe(0);
+    sound.toggleMute();
+
+    expect(master(nodes)).toBe(NUMBERS.volume * 0.5);
+  });
+
+  // The menu of the halt changes it, and it is heard once the run goes on.
+  it('is taken while halted, without waking the audio', () => {
+    let halted = false;
+    const audio = fakeAudio();
+    const sound = createSoundEngine({
+      open: () => audio.context,
+      numbers: NUMBERS,
+      halted: () => halted,
+    });
+    sound.unlock();
+    halted = true;
+    sound.follow();
+
+    sound.setLoudness(0.2);
+
+    expect(master(audio.nodes)).toBeCloseTo(NUMBERS.volume * 0.2, 12);
+    expect(audio.context.state).toBe('suspended');
+    halted = false;
+    sound.follow();
+    expect(master(audio.nodes)).toBeCloseTo(NUMBERS.volume * 0.2, 12);
+  });
+});
+
 describe('the sound of a halted run', () => {
   function halting() {
     const audio = fakeAudio();
@@ -306,14 +380,12 @@ describe('the sound of a halted run', () => {
 
 describe('the keys and clicks', () => {
   function listened() {
-    const listeners = new Map<string, (event: Event) => void>();
+    const keys = new EventTarget();
     const sound = { unlock: vi.fn(), toggleMute: vi.fn(() => true) };
-    listenForSound(
-      { addEventListener: (type, listener) => listeners.set(type, listener) },
-      sound as unknown as SoundEngine,
-    );
+    listenForSound(keys, sound);
+    listenForMute(keys, KEYS, sound.toggleMute);
     const send = (type: string, fields: object = {}) =>
-      listeners.get(type)?.(fields as unknown as Event);
+      keys.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), fields));
     return { sound, send };
   }
 

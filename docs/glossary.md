@@ -85,7 +85,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Shot** | A picture with a name: a room, a seed, a script of commands and the tick that is held. |
 | **Gallery** | Every shot drawn into one page with its numbers, by `make gallery`. |
 | **Benchmark** | The measurement of the frame time that `bench=1` makes, while the Warrior walks a square, or the way of a shot. |
-| **Readout** | The line top left of a running game: the tick, the time of a frame and the page's own work for it, each with the longest of the last second, the longest tick and the draw calls. |
+| **Readout** | The frame-time line, top left of a running game, which shows only where it is asked for: the tick, the time of a frame and the page's own work for it, each with the longest of the last second, the longest tick and the draw calls. |
 | **Pace** | How a character moves: sneaking, walking or running. |
 | **Slide** | What a body does with the part of its move that runs along what it met. |
 | **Noise** | How far the loudest thing a character did in a tick carries. |
@@ -192,6 +192,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Option** | A key of the address that says what the game opens or how it draws it, such as `dungeon=`. They are listed in `apps/game/src/options.ts`. |
 | **Practice** | The room `practice`, entered from the title with the class chosen: a training dummy to fight. |
 | **Halt** | A running game stopped until the player lets it go on, shown as "Paused" with its menu (`apps/game/src/page/halt.ts`). It is not `paused=1`, with which a test opens a game that moves only as it is told to; not the hit pause, which lasts a moment and belongs to the feel; and not the gate, which holds a run at its first tick until its first frames are drawn. |
+| **Setting** | What a player has chosen on the title or in the pause menu, kept in his browser (`apps/game/src/store/settings.ts`). It is the default of an option: the address wins. |
+| **Quality** | How much is spent on the picture: high, medium or low, each with the switches that it leaves out and the side of its shadow texture (`apps/game/src/render/quality.ts`). |
 | **Chip** | The small label in the HUD for one effect on the player: its name and how long it lasts. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |

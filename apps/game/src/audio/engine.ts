@@ -30,6 +30,8 @@ export interface SoundEngine extends SoundPlayer {
   unlock(): void;
   /** Returns whether it is muted now. */
   toggleMute(): boolean;
+  /** The player's share of the loudness that content sets, from 0 to 1. A mute lies over it. */
+  setLoudness(share: number): void;
   /** Call when a halt begins or ends: the audio is suspended for as long as it lasts. */
   follow(): void;
   /** How many sounds play. */
@@ -65,6 +67,13 @@ export function createSoundEngine({
 }: SoundOptions): SoundEngine {
   let audio: Opened | undefined;
   let muted = false;
+  let loudness = 1;
+  /** The gain that every sound goes through. */
+  const level = (): number => (muted ? 0 : numbers.volume * loudness);
+  /** Takes the gain to the audio that is open: halted and suspended, it is heard as the run goes on. */
+  const setLevel = (): void => {
+    if (audio) audio.master.gain.value = level();
+  };
   /** The oldest first. */
   const playing: Voice[] = [];
 
@@ -101,22 +110,22 @@ export function createSoundEngine({
     const { priority, layers }: Shape = SOUNDS[name];
     if (!room(priority)) return;
     const { context, master, noise } = audio;
-    const { volume, vary } = numbers;
-    master.gain.value = volume;
-    const loudness = context.createGain();
-    loudness.gain.value = gain * (1 - vary * random());
+    const { vary } = numbers;
+    setLevel();
+    const loud = context.createGain();
+    loud.gain.value = gain * (1 - vary * random());
     const side = context.createStereoPanner();
     side.pan.value = pan;
-    loudness.connect(side);
+    loud.connect(side);
     side.connect(master);
     const built = buildSound(context, layers, {
       noise,
-      destination: loudness,
+      destination: loud,
       when: context.currentTime,
       rate: 1 + vary * (2 * random() - 1),
       random,
     });
-    const voice = { priority, built: { ...built, nodes: [...built.nodes, loudness, side] } };
+    const voice = { priority, built: { ...built, nodes: [...built.nodes, loud, side] } };
     playing.push(voice);
     let going = built.sources.length;
     for (const source of built.sources) {
@@ -135,7 +144,7 @@ export function createSoundEngine({
           const context = open();
           const noise = whiteNoise(context, random);
           const master = context.createGain();
-          master.gain.value = muted ? 0 : numbers.volume;
+          master.gain.value = level();
           master.connect(context.destination);
           audio = { context, master, noise };
         }
@@ -150,8 +159,12 @@ export function createSoundEngine({
     toggleMute: () => {
       if (halted()) return muted;
       muted = !muted;
-      if (audio) audio.master.gain.value = muted ? 0 : numbers.volume;
+      setLevel();
       return muted;
+    },
+    setLoudness: (share) => {
+      loudness = share;
+      setLevel();
     },
     follow: () => {
       // Audio that is not open yet is opened by the next key or click.
@@ -169,24 +182,11 @@ export function createSoundEngine({
   };
 }
 
-/** The fields of the browser's events that are read here. */
-interface Pressed extends Event {
-  readonly code: string;
-  readonly repeat?: boolean;
-  readonly ctrlKey?: boolean;
-  readonly metaKey?: boolean;
-  readonly altKey?: boolean;
-}
-
-/** The first key or click opens the audio, and M mutes it. */
-export function listenForSound(keys: Listening, sound: SoundEngine): void {
-  keys.addEventListener('keydown', (event) => {
-    const { code, repeat, ctrlKey, metaKey, altKey } = event as Pressed;
-    sound.unlock();
-    // With Ctrl, Alt or Cmd the key belongs to the browser.
-    if (code === 'KeyM' && !repeat && !ctrlKey && !metaKey && !altKey) sound.toggleMute();
-  });
-  keys.addEventListener('pointerdown', () => {
-    sound.unlock();
-  });
+/** The first key or click opens the audio. */
+export function listenForSound(keys: Listening, sound: Pick<SoundEngine, 'unlock'>): void {
+  for (const type of ['keydown', 'pointerdown']) {
+    keys.addEventListener(type, () => {
+      sound.unlock();
+    });
+  }
 }

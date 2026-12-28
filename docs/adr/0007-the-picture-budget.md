@@ -196,7 +196,7 @@ The Warrior only walks, so they kill him before the 13 s are over: with seed 1 a
 
 Fires that keep their shadows (21e) are built only if `off=shadows` saves more than 1 ms a frame there, with the limit off.
 
-While the game runs, the line top left says the mean frame and the longest of the last second, what the page itself does for a frame (from the engine's `frameupdate` to its `frameend`) in the mean and at the longest, the longest tick, and the draw calls of the frame before, as the engine counts them (`app.stats.drawCalls.total`).
+With `readout=1`, the frame-time line of the settings or `bench=1`, the line top left of a running game says the mean frame and the longest of the last second, what the page itself does for a frame (from the engine's `frameupdate` to its `frameend`) in the mean and at the longest, the longest tick, and the draw calls of the frame before, as the engine counts them (`app.stats.drawCalls.total`).
 
 **The dearest tick** of the simulation ([slice 21](../milestones/m4-near.md)) is the game's whole tick but for the picture, with its recorder. `check:cost` takes the fight in the third hall of a dungeon, 600 ticks, and for each tick the fastest of 9 runs. Measured on 2026-12-27 in the `dev` container on the same Mac:
 

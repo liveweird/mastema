@@ -15,12 +15,11 @@ import {
   SKILLS,
 } from './content';
 import { createDebugHook } from './debug-hook';
-import { attachDebugTools } from './debug/attach';
+import { attachDebugTools, attachReadoutLine, showReadout } from './debug/attach';
 import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
-import { attachReadout } from './debug/readout';
 import { scripted, setupOfShot } from './debug/shots';
 import { createDuel, type Duel, playerOf, roomOf, withClass } from './duel';
 import { dungeonOf } from './dungeon';
@@ -219,17 +218,6 @@ function createPlayerHud(
   const running = !paused;
   const place = { aspect, running, dungeon };
   return createHud({ duel, player, bindings: KEYS, view, limited, ...place, ...restarts });
-}
-
-/**
- * Shows what a frame costs while the game runs by itself. Returns what runs a tick in place of
- * `tick`, which the readout times.
- */
-function showReadout(app: pc.AppBase, duel: Duel, tick: () => void): () => void {
-  const element = document.querySelector<HTMLElement>('#readout');
-  if (!element) throw new Error('The page is missing its readout');
-  element.hidden = false;
-  return attachReadout(element, app, duel, tick);
 }
 
 /**
@@ -459,7 +447,8 @@ export async function boot(
       : () => {
           duel.tick();
         };
-    const update = createUpdate(showReadout(app, duel, tick), draw, feel.pause, feel.slowed);
+    const timed = attachReadoutLine(app, duel, tick);
+    const update = createUpdate(timed, draw, feel.pause, feel.slowed);
     start = createStart(update, halted);
   }
 
@@ -564,6 +553,10 @@ export async function boot(
       if (halted()) player?.input?.releaseAll();
       feel.followHalt();
       autoDraw.follow();
+    },
+    apply: (live) => {
+      feel.apply(live);
+      if (live.readout !== undefined) showReadout(live.readout);
     },
     // As the panel does: what R does waits for the end of a fight.
     again: () => {

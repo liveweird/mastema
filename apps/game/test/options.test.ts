@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { Settings } from '@mastema/contracts';
 import { CLASSES } from '../src/classes';
+import { SWITCHES } from '../src/debug/picture';
 import { type Shot, SHOTS } from '../src/debug/shots';
 import { readOptions } from '../src/options';
+import { QUALITY } from '../src/render/quality';
 import { DEFAULT_SETTINGS } from '../src/store/settings';
 
 describe('readOptions', () => {
@@ -23,6 +26,9 @@ describe('readOptions', () => {
       crowd: null,
       dungeon: null,
       playerClass: 'warrior',
+      loudness: 100,
+      shake: 100,
+      readout: false,
     });
   });
 
@@ -44,6 +50,9 @@ describe('readOptions', () => {
       crowd: null,
       dungeon: null,
       playerClass: 'warrior',
+      loudness: 100,
+      shake: 100,
+      readout: false,
     });
   });
 
@@ -67,7 +76,7 @@ describe('readOptions', () => {
   const classes = { ...CLASSES, other: { character: 'other', personality: 'other' } };
 
   it('takes the class that the URL names', () => {
-    expect(readOptions('?class=other', shots, classes).playerClass).toBe('other');
+    expect(readOptions('?class=other', { shots, classes }).playerClass).toBe('other');
     expect(readOptions('?class=warrior').playerClass).toBe('warrior');
   });
 
@@ -79,8 +88,8 @@ describe('readOptions', () => {
   );
 
   it('takes no class along with a shot, measured or not', () => {
-    expect(readOptions('?shot=still&class=other', shots, classes).playerClass).toBe('warrior');
-    expect(readOptions('?bench=1&shot=still&class=other', shots, classes).playerClass).toBe(
+    expect(readOptions('?shot=still&class=other', { shots, classes }).playerClass).toBe('warrior');
+    expect(readOptions('?bench=1&shot=still&class=other', { shots, classes }).playerClass).toBe(
       'warrior',
     );
   });
@@ -151,7 +160,9 @@ describe('readOptions', () => {
   const shots = { still: shot, shown: { ...shot, hud: true, off: ['fog'] as const } };
 
   it('takes the room and the seed of a named shot, which it holds with no HUD', () => {
-    const options = readOptions('?shot=still&room=bay&seed=3&hud=1&width=1280&height=720', shots);
+    const options = readOptions('?shot=still&room=bay&seed=3&hud=1&width=1280&height=720', {
+      shots,
+    });
 
     expect(options).toMatchObject({
       shot,
@@ -166,14 +177,14 @@ describe('readOptions', () => {
 
   // A shot is a picture of its room with those who stand in it.
   it('takes no fight along with a shot', () => {
-    expect(readOptions('?shot=still&fight=two-skirmishers', shots)).toMatchObject({
+    expect(readOptions('?shot=still&fight=two-skirmishers', { shots })).toMatchObject({
       room: 'practice',
       fight: null,
     });
   });
 
   it('shows the HUD and leaves effects out where the shot asks', () => {
-    expect(readOptions('?shot=shown&off=bloom', shots)).toMatchObject({
+    expect(readOptions('?shot=shown&off=bloom', { shots })).toMatchObject({
       hud: true,
       off: ['fog', 'bloom'],
     });
@@ -182,7 +193,7 @@ describe('readOptions', () => {
   it.each(['', 'nothing', 'Still', 'constructor', '__proto__'])(
     'ignores a shot of "%s"',
     (name) => {
-      expect(readOptions(`?shot=${name}&seed=3`, shots)).toMatchObject({
+      expect(readOptions(`?shot=${name}&seed=3`, { shots })).toMatchObject({
         shot: null,
         seed: 3,
         paused: false,
@@ -225,7 +236,10 @@ describe('readOptions', () => {
       deep: { dungeon: 5, seed: 2, script: [], tick: 1, places: [] },
     };
 
-    expect(readOptions('?shot=deep&dungeon=9&seed=4', deep)).toMatchObject({ dungeon: 5, seed: 2 });
+    expect(readOptions('?shot=deep&dungeon=9&seed=4', { shots: deep })).toMatchObject({
+      dungeon: 5,
+      seed: 2,
+    });
     expect(readOptions('?shot=duel-start&dungeon=9')).toMatchObject({ dungeon: null });
   });
 
@@ -240,7 +254,7 @@ describe('readOptions', () => {
 
   // A shot holds still by itself. With the benchmark its way is walked while the game runs.
   it('runs the game in the place of a shot, with its seed, when the benchmark measures it', () => {
-    expect(readOptions('?bench=1&shot=still&paused=1', shots)).toMatchObject({
+    expect(readOptions('?bench=1&shot=still&paused=1', { shots })).toMatchObject({
       shot,
       bench: true,
       paused: false,
@@ -259,7 +273,7 @@ describe('readOptions', () => {
 
   // A shot's way goes past those who stand in its room, and nobody else.
   it('fills no room of a shot', () => {
-    expect(readOptions('?bench=1&shot=still&crowd=8', shots)).toMatchObject({ crowd: null });
+    expect(readOptions('?bench=1&shot=still&crowd=8', { shots })).toMatchObject({ crowd: null });
   });
 
   it('measures a fight, with figures put in to make so many', () => {
@@ -282,19 +296,43 @@ describe('readOptions', () => {
 
 describe('readOptions with stored settings', () => {
   const stored = { ...DEFAULT_SETTINGS, resolution: { width: 1280, height: 720 } };
+  /** Every setting other than what the game does with an empty store. */
+  const other = {
+    loudness: 40,
+    resolution: { width: 640, height: 360 },
+    quality: 'low' as const,
+    shake: 0,
+    readout: true,
+  };
+  const small = { width: 1920, height: 1080 };
   const still: Shot = { room: 'practice', seed: 9, tick: 40, script: [], places: [] };
   const shots = { still };
-  const read = (query: string) => readOptions(query, shots, CLASSES, stored);
+  const read = (query: string, settings: Readonly<Settings> = stored) =>
+    readOptions(query, { shots, settings, screen: small });
+  /** What a picture or a measurement is taken of, whoever takes it. */
+  const HELD = [
+    '?paused=1',
+    '?paused=1&hud=1',
+    '?shot=still',
+    '?bench=1',
+    '?bench=1&shot=still',
+    '?dungeon=1&bench=1',
+  ];
 
   it('takes the stored resolution where the URL names no size', () => {
     expect(read('')).toMatchObject({ width: 1280, height: 720 });
     expect(read('?dungeon=1&class=warrior')).toMatchObject({ width: 1280, height: 720 });
   });
 
-  it('draws at 1440p where no resolution is stored either', () => {
-    expect(readOptions('', shots, CLASSES, DEFAULT_SETTINGS)).toMatchObject({
+  it('takes the size of the screen where no resolution is stored', () => {
+    expect(read('', DEFAULT_SETTINGS)).toMatchObject(small);
+    expect(readOptions('', { screen: { width: 3840, height: 2160 } })).toMatchObject({
       width: 2560,
       height: 1440,
+    });
+    expect(readOptions('', { screen: { width: 800, height: 600 } })).toMatchObject({
+      width: 1280,
+      height: 720,
     });
   });
 
@@ -302,8 +340,9 @@ describe('readOptions with stored settings', () => {
     expect(read('?width=640&height=360')).toMatchObject({ width: 640, height: 360 });
   });
 
-  // A side from the URL and one from the store would be a shape that nobody chose.
-  it('takes nothing of the stored resolution where the URL names one side', () => {
+  // A side from the URL and one from the store would be a shape that nobody chose, and one from the
+  // screen would make the same address another picture on another machine.
+  it('takes nothing of the stored resolution or the screen where the URL names one side', () => {
     expect(read('?width=640')).toMatchObject({ width: 640, height: 1440 });
     expect(read('?height=360')).toMatchObject({ width: 2560, height: 360 });
   });
@@ -313,22 +352,64 @@ describe('readOptions with stored settings', () => {
   });
 
   // Pictures and measurements must be the same on every machine.
-  it.each(['?paused=1', '?paused=1&hud=1', '?shot=still', '?bench=1', '?bench=1&shot=still'])(
-    'takes nothing from the settings for %s',
-    (query) => {
-      const other = {
-        loudness: 0,
-        resolution: { width: 640, height: 360 },
-        quality: 'low' as const,
-        shake: 0,
-        readout: false,
-      };
+  it.each(HELD)('takes nothing from the settings or the screen for %s', (query) => {
+    const taken = readOptions(query, { shots, settings: other, screen: small });
 
-      expect(readOptions(query, shots, CLASSES, other)).toEqual(readOptions(query, shots));
-      expect(readOptions(query, shots, CLASSES, other)).toMatchObject({
-        width: 2560,
-        height: 1440,
-      });
-    },
-  );
+    expect(taken).toEqual(readOptions(query, { shots }));
+    expect(taken).toMatchObject({ width: 2560, height: 1440, atlas: null, off: [] });
+  });
+
+  it('takes the stored loudness, shake and frame-time line', () => {
+    expect(read('?dungeon=1', other)).toMatchObject({ loudness: 40, shake: 0, readout: true });
+  });
+
+  it('takes what the stored quality leaves out, and its shadow texture', () => {
+    for (const quality of ['high', 'medium', 'low'] as const) {
+      const options = read('?dungeon=1', { ...stored, quality });
+
+      expect(options.off).toEqual(SWITCHES.filter((name) => QUALITY[quality].off.includes(name)));
+      expect(options.atlas).toBe(QUALITY[quality].atlas);
+    }
+  });
+
+  it('adds what off= names to what the quality leaves out, each once', () => {
+    const { off } = read('?off=flames,soft', other);
+
+    expect(off).toEqual(
+      SWITCHES.filter((name) => ['flames', 'soft', ...QUALITY.low.off].includes(name)),
+    );
+  });
+
+  it('lets atlas= win over the shadow texture of the quality', () => {
+    expect(read('?atlas=4096', other).atlas).toBe(4096);
+    expect(read('?atlas=large', other).atlas).toBe(QUALITY.low.atlas);
+  });
+});
+
+describe('the frame-time line', () => {
+  const on = { ...DEFAULT_SETTINGS, readout: true };
+
+  it('does not show unless it is asked for', () => {
+    expect(readOptions('?dungeon=1').readout).toBe(false);
+    expect(readOptions('?dungeon=1&readout=yes').readout).toBe(false);
+  });
+
+  it('shows with readout=1, or with the setting', () => {
+    expect(readOptions('?readout=1').readout).toBe(true);
+    expect(readOptions('', { settings: on }).readout).toBe(true);
+  });
+
+  it('is left out with readout=0, whatever is stored', () => {
+    expect(readOptions('?readout=0', { settings: on }).readout).toBe(false);
+  });
+
+  it('shows with the benchmark as ever', () => {
+    expect(readOptions('?bench=1').readout).toBe(true);
+    expect(readOptions('?bench=1&readout=0').readout).toBe(false);
+  });
+
+  it('is in no paused picture', () => {
+    expect(readOptions('?paused=1&readout=1').readout).toBe(false);
+    expect(readOptions('?shot=duel-start&readout=1').readout).toBe(false);
+  });
 });

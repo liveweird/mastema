@@ -2,20 +2,16 @@
 // practice each start on a page of their own, so that Back leads here again. What it decides is in
 // start.ts and gpu.ts.
 import { drawSeed } from '../restart';
+import { find } from './find';
 import { gpuComplaint } from './gpu';
+import type { SettingsPanel } from './settings';
 import { practiceAddress, startAddress } from './start';
 import { version } from './version';
 
 const NO_DUNGEON = 'A dungeon is a whole number from 0 to 4294967295.';
 
-function find<T extends HTMLElement>(root: HTMLElement, selector: string, kind: new () => T): T {
-  const found = root.querySelector(selector);
-  if (!(found instanceof kind)) throw new Error(`The title is missing ${selector}`);
-  return found;
-}
-
 /** Shows the title, which `root` holds, hidden. */
-export function showTitle(root: HTMLElement): void {
+export function showTitle(root: HTMLElement, settings: SettingsPanel): void {
   const form = find(root, 'form', HTMLFormElement);
   const dungeon = find(root, 'input[name="dungeon"]', HTMLInputElement);
   const complaint = find(root, '[data-no-dungeon]', HTMLElement);
@@ -42,6 +38,10 @@ export function showTitle(root: HTMLElement): void {
   });
   practice.addEventListener('click', () => {
     location.assign(practiceAddress(chosen()));
+  });
+  const chooses = find(root, 'button[data-settings]', HTMLButtonElement);
+  chooses.addEventListener('click', () => {
+    settings.open(chooses);
   });
   find(root, '[data-version]', HTMLElement).textContent = version();
   root.hidden = false;
