@@ -218,6 +218,18 @@ describe('a new dungeon', () => {
     expect([duel.sim.tick, duel.seed]).toEqual([1, 7]);
   });
 
+  it('gives the run here up before the page is asked for', () => {
+    const duel = ticked();
+    const told: string[] = [];
+    duel.listen({ abandoned: () => told.push('abandoned') });
+    const { restart, asked } = newPages(duel);
+
+    restart('new');
+    restart('same');
+
+    expect([told, asked]).toEqual([['abandoned'], [1]]);
+  });
+
   it('is no matter to R, which gives the same one again', () => {
     const duel = ticked();
     const { restart, asked } = newPages(duel);

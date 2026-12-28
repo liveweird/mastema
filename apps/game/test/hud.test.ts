@@ -75,7 +75,7 @@ describe('the tally of wins and deaths', () => {
       WARRIOR,
     );
     const end = (winner: 'adventurers' | 'greenskins' | null): void => {
-      listener.ticked?.({ ...duel.sim, events: [{ kind: 'ended', winner }] });
+      listener.ticked?.({ ...duel.sim, events: [{ kind: 'ended', winner }] }, []);
     };
     return { tally, end, listener: () => listener };
   }

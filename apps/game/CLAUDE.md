@@ -44,6 +44,10 @@
 ## Saving
 
 - A change of the shape of a run file or of its chunks of commands (`src/save/`) raises `RUN_FORMAT`, or an old file is called broken and not old. Change `save.schema.json` and the guard in `save/read.ts` with it.
+- Only `save/stored.ts` knows the keys of the save. It writes a chunk before the head that counts it and removes the head before the chunks, so that a page killed at any step leaves a whole save or none. What the file says from its first tick on goes into `headOf` (`save/run-file.ts`), for the writer's head too.
+- A run ends by its `ended`, by `duel.restart` or by `duel.abandon`. What gives a run up for another page without a restart, as `N` does, calls `abandon`. What only leaves it, as for the title, calls neither, and the save stays.
+- The writer (`save/writer.ts`) hears a run from its first tick, so it attaches before the app runs one. It keeps the bytes of the commands, never the commands.
+- A new field of a run in the record needs `save/record.ts` to read a run without it, or the record of an older version is lost.
 
 ## Feel and sound
 

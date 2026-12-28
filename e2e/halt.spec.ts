@@ -3,7 +3,8 @@ import { expect, type Page } from '@playwright/test';
 import { openGame } from './game';
 import { test } from './test';
 
-// The halt (docs/milestones/m6.md, slice 3), which the player sees as "Paused".
+// The halt (docs/milestones/m6.md, slice 3), which the player sees as "Paused". The save of the run
+// (slice 6) is checked in the same page, for to load a dungeon takes long.
 
 /** Lets so many frames of the page go by. */
 const frames = (page: Page, count: number): Promise<void> =>
@@ -19,7 +20,22 @@ const frames = (page: Page, count: number): Promise<void> =>
     count,
   );
 
-test('halts at Escape and as the window loses focus, and goes on when told', async ({ page }) => {
+/** What the store holds of the run in progress, or nothing. */
+const saved = (page: Page): Promise<string> =>
+  page.evaluate(() => localStorage.getItem('mastema.run') ?? '');
+
+/** Leaves the page, as far as it can tell, and reads what it has saved by then. */
+const leave = (page: Page): Promise<{ id: string; ticks: number; tick: number }> =>
+  page.evaluate(() => {
+    window.dispatchEvent(new Event('pagehide'));
+    const head = JSON.parse(localStorage.getItem('mastema.run') ?? '{}') as {
+      id?: string;
+      ticks?: number;
+    };
+    return { id: head.id ?? '', ticks: head.ticks ?? 0, tick: window.__mastema?.tick ?? -1 };
+  });
+
+test('halts, goes on when told, and saves the run until R gives it up', async ({ page }) => {
   // A dungeon that runs is slow to load and to draw on the software renderer.
   test.setTimeout(180_000);
   // A dungeon, for only there does it halt by itself. Nothing here looks at the picture.
@@ -55,5 +71,18 @@ test('halts at Escape and as the window loses focus, and goes on when told', asy
 
   await resume.click();
   await expect(menu).toBeHidden();
-  await goesOn(tick);
+  await goesOn(Math.max(tick, 60));
+
+  const left = await leave(page);
+  expect(left.id).not.toBe('');
+  expect(left.ticks).toBe(left.tick);
+
+  await page.keyboard.press('KeyR');
+
+  expect(await saved(page)).not.toContain(left.id);
+  expect(await page.evaluate(() => localStorage.getItem('mastema.record'))).toContain(left.id);
+  await goesOn(0);
+  const next = await leave(page);
+  expect(next.id).not.toBe('');
+  expect(next.id).not.toBe(left.id);
 });

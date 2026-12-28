@@ -60,6 +60,7 @@ export function createRestart({
   return (kind, byPanel = false) => {
     if (!byPanel && !anyTime && !uncontested(duel) && !endShows(duel)) return false;
     if (!byPanel && kind === 'new' && elsewhere) {
+      duel.abandon();
       elsewhere();
       return true;
     }

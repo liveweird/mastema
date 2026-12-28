@@ -30,6 +30,7 @@ export type {
 } from './generated/look';
 export type { DummyPersonality, Personality, UtilityPersonality } from './generated/personality';
 export type { Piece, PieceBox } from './generated/piece';
+export type { RecordedRun, RunRecord } from './generated/record';
 export type {
   Room,
   RoomArea,

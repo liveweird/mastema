@@ -82,7 +82,7 @@ function rig(name = 'duel', room = entry(ROOMS, name), numbers = NUMBERS, noise 
       ...character,
       noise: noises[id] ?? 0,
     }));
-    listener.ticked?.({ ...duel.sim, characters, events });
+    listener.ticked?.({ ...duel.sim, characters, events }, []);
   };
   const run = (ticks: number, commands: readonly Command[] = []): void => {
     duel.play(commands);

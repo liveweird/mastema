@@ -17,7 +17,8 @@ if (!canvas || !title || !menu || !panel || !loading || !failure) {
     'The page is missing its canvas, its title, its menu, its settings, its loading message or its failure message',
   );
 }
-const settings = createPageSettings(createStore());
+const store = createStore();
+const settings = createPageSettings(store);
 
 if (showsTitle(location.search)) {
   canvas.hidden = true;
@@ -34,7 +35,7 @@ if (showsTitle(location.search)) {
     // Fetched only now: the title needs neither the engine nor the physics. The menu comes first,
     // so that a halt while the rest loads makes the game begin halted.
     const { attachHaltMenu } = await import('./page/halt-menu');
-    halt = attachHaltMenu(menu, options, { panel, settings });
+    halt = attachHaltMenu(menu, options, { panel, settings, store });
     const { boot } = await import('./boot');
     const game = await boot(canvas, options, halt.halted);
     game.apply(options);

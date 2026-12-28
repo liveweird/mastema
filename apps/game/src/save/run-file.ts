@@ -2,7 +2,7 @@
 // again from the content. No engine here, so that tests run it in Node.
 import type { RunFile } from '@mastema/contracts';
 import { GENERATOR_VERSION } from '@mastema/dungeon-gen';
-import { type Recording, RECORDING_FORMAT, type Setup } from '@mastema/sim';
+import { type Recording, RECORDING_FORMAT, type Setup, TICKS_PER_SECOND } from '@mastema/sim';
 
 import { CLASSES, type PlayerClass } from '../classes';
 import { setupOf } from '../duel';
@@ -14,17 +14,22 @@ import { fingerprintOf } from './fingerprint';
 export const RUN_FORMAT = 1;
 
 /** Ticks between two checkpoints of a file. A recording has more of them than a file needs. */
-const CHECK_EVERY = 600;
+export const CHECK_EVERY = 600;
+
+/** The longest run of a file, an hour, for no longer one is replayed (`checkRecording`). */
+export const MOST_TICKS = 3600 * TICKS_PER_SECOND;
 
 /** What a recording does not say of its run. */
 export type RunFacts = Pick<RunFile, 'build' | 'dungeon' | 'playerClass' | 'id' | 'began'>;
 
-/** The file of the run of a dungeon that `recording` is of. */
-export function runFileOf(
-  recording: Recording,
+/** What a file says of its run from its first tick on: all but how it went. */
+export type RunHead = Omit<RunFile, 'ticks' | 'commands' | 'checkpoints'>;
+
+/** Works out the fingerprint of the setup, which is that of the run from its first tick. */
+export function headOf(
+  { rulesVersion, setup }: Pick<Recording, 'rulesVersion' | 'setup'>,
   { build, dungeon, playerClass, id, began }: RunFacts,
-): RunFile {
-  const { rulesVersion, setup, ticks, commands, checkpoints } = recording;
+): RunHead {
   return {
     format: RUN_FORMAT,
     build,
@@ -35,11 +40,19 @@ export function runFileOf(
     seed: setup.seed,
     playerClass,
     fingerprint: fingerprintOf(setup),
+    id,
+    began,
+  };
+}
+
+/** The file of the run of a dungeon that `recording` is of. */
+export function runFileOf(recording: Recording, facts: RunFacts): RunFile {
+  const { ticks, commands, checkpoints } = recording;
+  return {
+    ...headOf(recording, facts),
     ticks,
     commands: [encodeCommands(commands)],
     checkpoints: checkpoints.filter(({ tick }) => tick % CHECK_EVERY === 0 || tick === ticks),
-    id,
-    began,
   };
 }
 
