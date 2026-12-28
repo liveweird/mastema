@@ -8,7 +8,7 @@ import type { Material, Piece, PieceBox } from '@mastema/contracts';
 import { validateBytes } from 'gltf-validator';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { entry, MATERIALS, PIECES } from '../apps/game/src/content';
+import { CHARACTERS, entry, MATERIALS, PIECES, TEMPLATES } from '../apps/game/src/content';
 import { createPlacing } from '../apps/game/src/render/cut';
 import { CORE_DEPTH } from '../apps/game/src/scene/shadow-proxies';
 import { STEP } from '../packages/sim/src/world-query.ts';
@@ -69,12 +69,22 @@ function bounds(points: readonly Vector[]): Box {
   return { min: [least(0), least(1), least(2)], max: [most(0), most(1), most(2)] };
 }
 
+/** Whether a point of a model may stand out of the boxes of its piece: no body gets there. */
+type Unreachable = (point: Vector) => boolean;
+
 /** How a model and its boxes disagree. */
-function misfits(points: readonly Vector[], boxes: readonly Box[]): string[] {
+function misfits(
+  points: readonly Vector[],
+  boxes: readonly Box[],
+  unreachable: Unreachable = () => false,
+): string[] {
   if (boxes.length === 0) return [];
   const problems: string[] = [];
   const worst = points.reduce(
-    (most, point) => Math.max(most, Math.min(...boxes.map((box) => distance(point, box)))),
+    (most, point) =>
+      unreachable(point)
+        ? most
+        : Math.max(most, Math.min(...boxes.map((box) => distance(point, box)))),
     0,
   );
   if (worst > LEEWAY + ROUNDING) {
@@ -205,6 +215,40 @@ function loose(boxes: readonly PieceBox[]): string[] {
 const pieces = Object.values(PIECES);
 const byId = (id: string): Piece => entry(PIECES, id);
 
+/**
+ * Where the stone of the way out may stand, which only the model of `well-grate` draws: on the walls
+ * of the well's head, between them as far as just before the grate, flat on the floor, and over the
+ * head of the tallest.
+ */
+function atTheWayOut(): Unreachable {
+  const { pieces: placed } = entry(TEMPLATES, 'crypt-exit');
+  const at = (id: string) => placed.find(({ piece }) => piece === id)?.position ?? expect.fail(id);
+  const [grate, head] = [at('well-grate'), at('stair-head')];
+  const walls = byId('stair-head').boxes.map(({ centre, size }) =>
+    cornersOf({
+      centre: {
+        x: centre.x + head.x - grate.x,
+        y: centre.y + head.y - grate.y,
+        z: centre.z + head.z - grate.z,
+      },
+      size,
+      filled: false,
+    }),
+  );
+  const between = Math.min(...walls.flatMap(({ min, max }) => [min[0], max[0]].map(Math.abs)));
+  const irons = Math.max(...byId('well-grate').boxes.map((box) => cornersOf(box).max[2]));
+  const tallest = Math.max(...Object.values(CHARACTERS).map(({ height }) => height));
+  return (point) => {
+    const [x, y, z] = point;
+    return (
+      y <= LEEWAY ||
+      y >= tallest ||
+      (Math.abs(x) <= between && z <= irons + LEEWAY) ||
+      walls.some((box) => distance(point, box) <= LEEWAY + ROUNDING)
+    );
+  };
+}
+
 let io: NodeIO;
 beforeAll(async () => {
   io = await createIO();
@@ -264,10 +308,11 @@ describe('every piece', () => {
   });
 
   it.each(pieces.map((piece) => [piece.id, piece] as const))(
-    '%s stays within 5 cm of its boxes',
-    async (_, { model, boxes }) => {
+    '%s stays within 5 cm of its boxes, or stands where no body gets',
+    async (id, { model, boxes }) => {
       const points = (await trianglesOf(model)).flat();
-      expect(misfits(points, boxes.map(cornersOf))).toEqual([]);
+      const unreachable = id === 'well-grate' ? atTheWayOut() : undefined;
+      expect(misfits(points, boxes.map(cornersOf), unreachable)).toEqual([]);
     },
   );
 
@@ -299,6 +344,26 @@ describe('every piece', () => {
       expect(loose(boxes)).toEqual([]);
     },
   );
+});
+
+describe('the way out', () => {
+  it('has no stone where a body goes beside it or before it', () => {
+    const unreachable = atTheWayOut();
+    for (const point of [
+      [1, 1, 0],
+      [0, 1, 0.3],
+      [0.8, 1.5, 0.2],
+      [-1, 0.2, 0.4],
+    ] as const) {
+      expect(unreachable(point), point.join()).toBe(false);
+    }
+  });
+
+  // As every piece of a dungeon: the floor of the next storey is at 3 m.
+  it('ends at 2.65 m or lower', async () => {
+    const { max } = bounds((await trianglesOf(byId('well-grate').model)).flat());
+    expect(max[1]).toBeLessThanOrEqual(2.65);
+  });
 });
 
 describe('the edge of a floor', () => {
