@@ -148,15 +148,17 @@ describe('the end of a halt', () => {
     expect(changes).toEqual([true, false]);
   });
 
-  it('is the last of a game that has failed, which halts no more', () => {
+  it.each([false, true])('is never for a game that has failed, halted before: %s', (before) => {
     const { halt, changes } = halting();
-    halt.press();
+    if (before) halt.press();
+    const told = [...changes];
 
-    halt.drop();
+    halt.fail();
     halt.press();
+    halt.resume();
     halt.leave();
 
-    expect(changes).toEqual([true, false]);
+    expect([halt.halted(), changes]).toEqual([true, told]);
   });
 });
 
@@ -199,7 +201,8 @@ describe('a halt while a saved run is run again', () => {
   it('holds a game that has failed on the way, whose run is not the saved one', () => {
     const { halt, changes } = takingUp();
 
-    halt.drop();
+    halt.fail();
+    halt.takenUp();
     halt.press();
 
     expect([halt.halted(), changes]).toEqual([true, []]);

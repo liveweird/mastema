@@ -1,0 +1,111 @@
+// What "How to play" says (how-to-panel.ts shows it): the keys as `KEYS` binds them, the skills of a
+// class, and what a newcomer has to know. No DOM, so that tests run it in Node.
+import { CLASSES } from '../classes';
+import { CHARACTERS, entry, SKILLS } from '../content';
+import type { Action, Bindings } from '../input/input';
+import { byKey, labelOf } from '../input/keys';
+import { titled } from '../level';
+
+export interface KeyRow {
+  /** The codes of the keys of this row. */
+  readonly codes: readonly string[];
+  /** What is printed on them. */
+  readonly keys: string;
+  readonly does: string;
+}
+
+export interface SkillRow extends KeyRow {
+  readonly name: string;
+}
+
+export interface HowTo {
+  readonly playerClass: string;
+  readonly keys: readonly KeyRow[];
+  readonly skills: readonly SkillRow[];
+  readonly rules: readonly string[];
+}
+
+/** An act by its name. The two ways to begin again differ; a skill's key has its own row. */
+type Deed = Exclude<Action['act'], 'use' | 'restart'> | 'restart same' | 'restart new';
+
+const DOES: Readonly<Record<Deed, string>> = {
+  move: 'Walk up, left, down and right on the screen',
+  run: 'Run, while it is held',
+  sneak: 'Start or stop sneaking',
+  guard: 'Guard: hold it to block, press it just before a hit to parry',
+  dodge: 'Dodge the way you walk, or backwards as you stand',
+  interact: 'Your free hand: pick up, take, light, put out, open, shut, leave',
+  drop: 'Let your torch fall',
+  throw: 'Throw your torch at the cursor',
+  'restart same': 'This dungeon again from its start, giving the run up; a room, once it is over',
+  'restart new': 'Another dungeon, giving the run up; a room, once it is over',
+  halt: 'Pause, and go on',
+  mute: 'Sound off and on',
+  panel: 'A panel of numbers, for tuning the game',
+};
+
+/** A line for each skill that a class has, by its id: content has none. */
+const SKILL_LINES: Readonly<Record<string, string>> = {
+  cleave: 'A wide sweep in front of you.',
+  'shield-bash': 'Strikes the foe by the cursor and stops his attack.',
+  'overhead-smash': 'A heavy blow on the floor by the cursor.',
+  whirlwind: 'Four strikes all round. You stand still; a step, the guard or a dodge ends it.',
+  'hold-ground': 'For 4 s no blow staggers you, but a parry still does. You cannot dodge.',
+  stab: 'A quick thrust in front of you.',
+  backstab: 'Quiet, and far harder on a foe who has not noticed you.',
+  'poisoned-blade': 'A cut whose venom goes on harming.',
+  'throw-sand': 'Blinds the foes before you for a moment, and stops their attacks.',
+  snuff: 'Puts out a flame from afar: put the cursor on it.',
+  'quick-shot': 'A quick, quiet arrow along your aim.',
+  'aimed-shot': 'A stronger arrow, far harder on a foe who has not noticed you.',
+  'crippling-bolt': 'A crossbow bolt that wounds the leg. Then you load for a while, slow.',
+  kick: 'Stops the attack of the foe by the cursor and staggers him.',
+  knife: 'A quick cut up close.',
+  bandage: 'Stand still to take away bleeding and wounds. You carry only a few.',
+};
+
+const RULES: readonly string[] = [
+  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off.',
+  'The guard stops blows from the front. With a torch in your hand you have none.',
+  'Sneaking is nearly silent. From behind a foe notices you at 2 m, a Rogue at 1 m.',
+  'Skills, blocks and dodges take energy. It comes back once you stop spending it.',
+  'Foes hear you run and fight, and they call each other.',
+  'The way out is a grate in the last hall: open it with your free hand. Death ends a run for good.',
+];
+
+const deedOf = (action: Exclude<Action, { act: 'use' }>): Deed =>
+  action.act === 'restart' ? `restart ${action.seed}` : action.act;
+
+/** The codes, and what is printed on them: each name once, as for two keys that are called alike. */
+const rowOf = (codes: readonly string[]): Pick<KeyRow, 'codes' | 'keys'> => ({
+  codes,
+  keys: [...new Set(codes.map(labelOf))].join(' '),
+});
+
+export function howToOf(bindings: Bindings, playerClass: string): HowTo {
+  const classes: Readonly<Record<string, (typeof CLASSES)[keyof typeof CLASSES]>> = CLASSES;
+  const played = entry(classes, playerClass);
+  const places = byKey(entry(CHARACTERS, played.character).skills);
+  const acts = new Map<Deed, string[]>();
+  const used: string[][] = places.map(() => []);
+  for (const [code, action] of Object.entries(bindings)) {
+    if (action.act === 'use') used[action.place]?.push(code);
+    else acts.set(deedOf(action), [...(acts.get(deedOf(action)) ?? []), code]);
+  }
+  return {
+    playerClass: titled(playerClass),
+    keys: [...acts].map(([deed, codes]) => ({ ...rowOf(codes), does: DOES[deed] })),
+    skills: places.flatMap((id, place) =>
+      id === undefined
+        ? []
+        : [
+            {
+              ...rowOf(used[place] ?? []),
+              name: entry(SKILLS, id).name,
+              does: SKILL_LINES[id] ?? '',
+            },
+          ],
+    ),
+    rules: RULES,
+  };
+}

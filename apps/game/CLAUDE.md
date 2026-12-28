@@ -38,6 +38,8 @@
 - An address that names no option is the title (`page/title.ts`), which starts no graphics device and imports nothing of `boot.ts`. A new option goes into `OPTION_KEYS` of `options.ts`.
 - The halt is one state (`page/halt.ts`), made before `boot()` so that a halt during the loading holds. Whatever goes on by itself or takes a key or a click asks its `halted`, as the loop, the input, the sound and the picture do, and hears of a change through `followHalt` of the handle (`page/game.ts`). What is new on the page attaches from `page/` by that handle: `boot.ts` gets no longer. A dialog over the menu takes Escape for itself: tell `listenForHalt` of it, as for the settings.
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills.
+- "How to play" says of every key and skill what it does: a new deed needs its line in `DOES` of `page/how-to.ts`, a new skill one in `SKILL_LINES`.
+- A step of the loading is told by `boot` to `page/loading.ts`, where it has its line and its cost in ms, as measured: the bar's share of it. A game with `paused=1`, a shot or a bench shows none.
 - The facing, the marking and the command all aim through `aimFrom` (`input/input.ts`): a new way of aiming goes in there, never into one of them. A cursor on a thing that the skill aims at takes the place of that thing (`input/things.ts`), within `aim.near` of the feel: a flame for a skill that quenches, the figure of an enemy for a shot or a skill with a target. A shot keeps that aim while it is drawn (`isShot`), for its mark is taken as the arrow leaves. Only what the player is shown counts, and what his eyes have a clear line to.
 - `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot takes no class from the address: it is the Warrior's unless it names a `playerClass`.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
@@ -56,11 +58,18 @@
 - A new field of a run in the record needs `save/record.ts` to read a run without it, or the record of an older version is lost.
 - A key of the head that the run file has not goes into `OF_THE_HEAD` (`save/stored.ts`), or the save is called broken.
 - No page begins a run over a saved one unasked: `openingOf` (`page/resume.ts`) runs before a game that is saved is built. Whatever leads to a new run gives the old one up before it leaves (`giveUpSavedRun`, `abandon`), or it is asked twice.
-- Only a hash that differs marks a save as refused. A game that fails on the way stands still and leaves the save.
+- Only a hash that differs marks a save as refused. A game that fails leaves the save ([below](#a-failed-game)).
 - A saved run is taken up by running its commands again (`save/catch-up.ts`), which gives them to `duel.tick`, so the keys are not asked. What listens hears every tick, as in play. What keeps something for the player to feel or see for a moment drops it on `takenUp` as on `restarted`. A listener that only draws may say `drawsOnly`: it hears no tick of the catch-up and makes all of it up on `takenUp`.
 - Tests are checked without the DOM's types: what one imports keeps the DOM out, as `page/offer.ts` and `page/resume.ts` do.
 - An import adds to the record and never replaces it, and takes up no run that either side knows as ended: `save/import.ts` asks the ids of the whole joined list, before `writeRecord` cuts it to its size. It is whole or not at all (`allOrNothing` of `store/store.ts`).
 - The export file (`save/export-file.ts`) holds a run file and runs of the record as they are now. A change of `RUN_FORMAT` or of a run of the record must still read an older export, or what a player has exported is lost.
+
+## A failed game
+
+- After an error nothing is written. `createCrash` (`page/crash.ts`) seals the store before all else, so whatever writes goes through the store and needs no check of its own.
+- What fails without throwing, as a lost device that cannot be restored does, is thrown with `reportError`.
+- `errorStops` and `rejectionStops` say which errors are the game's: not an extension's, nor a promise that the browser itself drops, such as a refused full screen.
+- The screen and its report come with the page, for after an error nothing more is fetched.
 
 ## Feel and sound
 

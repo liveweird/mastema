@@ -52,10 +52,12 @@ function nextTask(): Promise<void> {
 
 export interface TakingUp {
   readonly store: Store;
-  /** Told what to show. */
-  readonly progress: (text: string) => void;
+  /** Told what to show, and what share of the run has been run again. */
+  readonly progress: (text: string, share: number) => void;
   readonly now?: () => number;
   readonly breathe?: () => Promise<void>;
+  /** Whether the page has failed, which ends it. */
+  readonly stopped?: () => boolean;
 }
 
 /**
@@ -66,21 +68,29 @@ export interface TakingUp {
 export async function takeUp(
   duel: Duel,
   { recording, held }: Pick<TakenRun, 'recording' | 'held'>,
-  { store, progress, now = () => performance.now(), breathe = nextTask }: TakingUp,
+  {
+    store,
+    progress,
+    now = () => performance.now(),
+    breathe = nextTask,
+    stopped = () => false,
+  }: TakingUp,
 ): Promise<boolean> {
   const differsAt = await catchUp({
     duel,
     recording,
     now,
     breathe,
+    stopped,
     progress: (share) => {
-      progress(`Taking up your run, ${String(Math.floor(share * 100))} %`);
+      progress(`Taking up your run, ${String(Math.floor(share * 100))} %`, share);
     },
   });
   if (differsAt !== null) {
     markDiffers(store, held, differsAt);
     return false;
   }
+  if (stopped()) return false;
   duel.takenUp();
   return true;
 }

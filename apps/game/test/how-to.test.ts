@@ -1,0 +1,69 @@
+// What "How to play" says (`src/page/how-to.ts`).
+import { describe, expect, it } from 'vitest';
+
+import { CLASSES } from '../src/classes';
+import { CHARACTERS, entry, SKILLS } from '../src/content';
+import { byKey, KEYS } from '../src/input/keys';
+import { howToOf } from '../src/page/how-to';
+
+const PLAYED = Object.keys(CLASSES) as (keyof typeof CLASSES)[];
+
+const skillsOf = (played: keyof typeof CLASSES): readonly string[] =>
+  entry(CHARACTERS, CLASSES[played].character).skills;
+
+describe.each(PLAYED)('how to play the %s', (played) => {
+  const howTo = howToOf(KEYS, played);
+
+  it('lists every bound key, and each once', () => {
+    const listed = [...howTo.keys, ...howTo.skills].flatMap(({ codes }) => codes);
+
+    expect(listed.sort()).toEqual(Object.keys(KEYS).sort());
+  });
+
+  it('has a row and a line for each of its skills, in the order of their keys', () => {
+    expect(howTo.skills.map(({ name }) => name)).toEqual(
+      byKey(skillsOf(played)).flatMap((id) => (id === undefined ? [] : [entry(SKILLS, id).name])),
+    );
+    for (const skill of howTo.skills) {
+      expect(skill.does, skill.name).not.toBe('');
+      expect(skill.keys, skill.name).not.toBe('');
+    }
+  });
+
+  it('says of every key what it does', () => {
+    for (const { keys, does } of howTo.keys) {
+      expect(does, keys).not.toBe('');
+      expect(keys).not.toMatch(/Key|Digit|Mouse/);
+    }
+  });
+});
+
+describe('how to play', () => {
+  it('writes keys that do one thing in one row, as the keyboard has them', () => {
+    const rows = howToOf(KEYS, 'warrior').keys.map(({ keys }) => keys);
+
+    expect(rows).toContain('W A S D');
+    expect(rows).toContain('Shift');
+    expect(rows).toContain('Esc P');
+    expect(rows).toContain('`');
+  });
+
+  it('follows the keys that it is given', () => {
+    // The hand and letting the torch fall, the other way round.
+    const rebound = { ...KEYS, KeyF: entry(KEYS, 'KeyG'), KeyG: entry(KEYS, 'KeyF') };
+    const rowOf = (bindings: typeof KEYS, keys: string) =>
+      howToOf(bindings, 'warrior').keys.find((row) => row.keys === keys)?.does;
+
+    expect(rowOf(rebound, 'G')).toBe(rowOf(KEYS, 'F'));
+  });
+
+  it('names the class and tells a newcomer no more than six things', () => {
+    const { playerClass, rules } = howToOf(KEYS, 'rogue');
+
+    expect(playerClass).toBe('Rogue');
+    expect(rules.length).toBeLessThanOrEqual(6);
+    for (const word of [/light/i, /guard/i, /sneak/i, /energy/i, /hear/i, /grate.*for good/i]) {
+      expect(rules.join(' ')).toMatch(word);
+    }
+  });
+});

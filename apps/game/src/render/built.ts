@@ -48,21 +48,25 @@ function switchAllOn(root: pc.GraphNode): () => void {
 /**
  * Builds what `states` need, one after another, and then what the picture needs as it is. `draw`
  * brings the picture up to the fight, so to the state that was entered: the last draw of all leaves
- * it as if there had been no build. Nothing else may draw or update while this runs.
+ * it as if there had been no build. Nothing else may draw or update while this runs. `told` hears
+ * after each what share of them is built.
  */
 export async function buildAll(
   app: Compiler,
   states: readonly State[],
   draw: () => void,
+  told: (share: number) => void = () => undefined,
 ): Promise<void> {
   const asItIs: State = () => () => undefined;
-  for (const state of [...states, asItIs]) {
+  const all = [...states, asItIs];
+  for (const [built, state] of all.entries()) {
     const leave = state();
     draw();
     const restore = switchAllOn(app.root);
     await app.precompile();
     restore();
     leave();
+    told((built + 1) / all.length);
   }
 }
 

@@ -43,6 +43,9 @@ export function practiceAddress(playerClass: string): string {
   return `?${new URLSearchParams({ room: 'practice', class: playerClass }).toString()}`;
 }
 
+/** On the title's address after a crash: it then offers to forget the saved run, whatever it is. */
+export const CRASHED = '#crashed';
+
 /** The bare address of the page: it names no option. */
 export function titleAddress({
   origin,

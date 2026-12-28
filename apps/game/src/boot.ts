@@ -1,4 +1,4 @@
-import type { Feel, Room, RoomArea, RoomBox } from '@mastema/contracts';
+import type { Feel, Room, RoomArea } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
@@ -32,6 +32,7 @@ import { createThingAim, type ThingAimOptions } from './input/things';
 import { createAutoDraw, createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
 import type { Game } from './page/game';
+import type { Loading } from './page/loading';
 import { buildArrows } from './render/arrow-view';
 import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
@@ -59,16 +60,7 @@ import { createRestart, drawSeed, otherSeed, type Restart, withDungeon, withSeed
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
 import { boxesOf } from './world/pieces';
-import { createWorld, type World } from './world/world';
-
-async function createPhysics(boxes: readonly RoomBox[]): Promise<World> {
-  try {
-    return await createWorld(boxes);
-  } catch (cause) {
-    // Jolt's own message would mean nothing to the player.
-    throw new Error('Mastema could not start its physics', { cause });
-  }
-}
+import { startWorld } from './world/world';
 
 /** What a room with a player has for him. */
 interface Player {
@@ -231,20 +223,22 @@ function chosenRoom({ dungeon, fight, room, playerClass }: Options): Room {
 }
 
 /**
- * Starts the game in the canvas, halted for as long as `halted` says so. Throws if this browser
- * cannot run it.
+ * Starts the game in the canvas, halted for as long as `halted` says so, and tells `told` of each
+ * step of the loading. Throws if this browser cannot run it.
  */
 export async function boot(
   canvas: HTMLCanvasElement,
   options: Options,
   halted: () => boolean,
+  told: Loading['at'],
 ): Promise<Game> {
   const chosen = chosenRoom(options);
   const room =
     options.crowd === null ? chosen : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES));
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
+  told('device');
   // Both are needed before the first tick and the first frame.
-  const [gpu, world] = await Promise.all([createGpu(canvas), createPhysics(boxesOf(room, PIECES))]);
+  const [gpu, world] = await Promise.all([createGpu(canvas), startWorld(boxesOf(room, PIECES))]);
   // Set once the room is built, and no tick runs before that.
   let lightDrawn: (light: number) => boolean = () => false;
   // The keys can ask only once the duel is there.
@@ -324,6 +318,7 @@ export async function boot(
 
   const { shadows } = atmosphere;
   const hands = new Hands();
+  told('room');
   const built = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
@@ -343,6 +338,7 @@ export async function boot(
   );
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
+  told('figures');
   const characters = await buildCharacters(
     { app, duel, view: limited, glow, casts: !options.calibration, hands },
     options.figures,
@@ -472,17 +468,19 @@ export async function boot(
       frame,
       camera: { warm: warmCamera },
     };
-    return buildAll(app, statesOf(parts, placesOf(duel.sim.lights, stands)), () => {
-      draw(1);
-    });
+    const states = statesOf(parts, placesOf(duel.sim.lights, stands));
+    return buildAll(app, states, draw.bind(null, 1), told.bind(null, 'shaders'));
   };
   const begin = async (): Promise<void> => {
+    told('shaders');
     await build();
+    told('frames');
     // Only now: its drawing would switch things off again between two passes of the build.
     if (start) app.on('update', start.update);
     autoDraw.built();
     await renderFrame();
     if (!start) return;
+    told('frames', 0.5);
     // The first drawing of a frame still takes its time, such as for the shadow maps, and the
     // second too: the fight begins when both are done.
     await renderFrame();

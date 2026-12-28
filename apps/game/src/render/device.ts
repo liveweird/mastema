@@ -1,5 +1,7 @@
 import * as pc from 'playcanvas';
 
+import { NEEDS_WEBGPU } from '../page/gpu';
+
 /** The parts of the browser's GPUDevice used here. PlayCanvas keeps it on `wgpu`. */
 interface GpuDevice {
   readonly queue: { onSubmittedWorkDone(): Promise<unknown> };
@@ -16,12 +18,14 @@ export interface Gpu {
 }
 
 export async function createGpu(canvas: HTMLCanvasElement): Promise<Gpu> {
-  const device = await pc.createGraphicsDevice(canvas, {
-    deviceTypes: [pc.DEVICETYPE_WEBGPU],
-    antialias: false,
-  });
+  // Where no device can be made at all, the engine's own words would mean nothing to the player.
+  const device = await pc
+    .createGraphicsDevice(canvas, { deviceTypes: [pc.DEVICETYPE_WEBGPU], antialias: false })
+    .catch((cause: unknown) => {
+      throw new Error(NEEDS_WEBGPU, { cause });
+    });
   // The engine falls back to WebGL 2 by itself. The game does not support it.
-  if (!device.isWebGPU) throw new Error('Mastema needs WebGPU: use a current Chrome');
+  if (!device.isWebGPU) throw new Error(NEEDS_WEBGPU);
   device.maxPixelRatio = 1;
   // Read it each time: the engine makes a new GPU device after the old one is lost.
   const current = (): GpuDevice => (device as unknown as { readonly wgpu: GpuDevice }).wgpu;
@@ -33,8 +37,9 @@ export async function createGpu(canvas: HTMLCanvasElement): Promise<Gpu> {
   };
   reportErrors();
   device.on('devicerestored', reportErrors);
-  device.on('devicerestorefailed', (error: unknown) => {
-    console.error('WebGPU: the graphics device was lost and could not be restored', error);
+  device.on('devicerestorefailed', (cause: unknown) => {
+    // The picture is gone for good. As an error that nobody catches it stops the run (page/crash.ts).
+    reportError(new Error('The graphics device was lost and could not be restored', { cause }));
   });
   return {
     device,

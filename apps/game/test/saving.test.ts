@@ -28,7 +28,7 @@ function page(query: string) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), { hidden: false });
   const notSaved = { hidden: true };
-  const write = attachSaving(duel, options, {
+  const { write } = attachSaving(duel, options, {
     store,
     notSaved,
     window,

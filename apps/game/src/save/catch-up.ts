@@ -18,13 +18,16 @@ export interface CatchUp {
   readonly breathe: () => Promise<void>;
   /** Told before the first part and after each, with how much of the run is done, from 0 to 1. */
   readonly progress: (share: number) => void;
+  /** Asked after each part: the page has failed, and the rest is not to be run. */
+  readonly stopped?: () => boolean;
 }
 
 const NONE: readonly Command[] = [];
 
 /**
  * Resolves to `null` once the run is where it was saved, or to the tick on which it came out
- * otherwise than it was saved, where it stops. A run that is begun anew on the way is left alone.
+ * otherwise than it was saved, where it stops. A run that is begun anew on the way is left alone, as
+ * is one that is `stopped`.
  */
 export async function catchUp({
   duel,
@@ -32,6 +35,7 @@ export async function catchUp({
   now,
   breathe,
   progress,
+  stopped = () => false,
 }: CatchUp): Promise<number | null> {
   const { sim } = duel;
   let given = 0;
@@ -52,6 +56,7 @@ export async function catchUp({
     if (sim.tick < ticks && now() >= until) {
       progress(sim.tick / ticks);
       await breathe();
+      if (stopped()) return null;
       until = now() + PART;
     }
   }

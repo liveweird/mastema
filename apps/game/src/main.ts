@@ -1,28 +1,57 @@
 import { type Options, readOptions } from './options';
+import { createCrash } from './page/crash';
+import { attachCrashScreen } from './page/crash-screen';
 import type { HaltMenu } from './page/halt-menu';
+import { createLoading } from './page/loading';
 import { attachSettings } from './page/settings';
-import { showsTitle, titleAddress } from './page/start';
+import { CRASHED, showsTitle, titleAddress } from './page/start';
 import { showTitle } from './page/title';
 import { savedRunOfTitle } from './page/title-saved';
+import { version } from './page/version';
 import { withResume } from './restart';
 import { hasSavedRun } from './save/stored';
 import { createPageSettings } from './store/settings';
-import { createStore } from './store/store';
+import { createStore, sealable } from './store/store';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view');
 const title = document.querySelector<HTMLElement>('#title');
 const menu = document.querySelector<HTMLDialogElement>('#halt');
 const panel = document.querySelector<HTMLDialogElement>('#settings');
 const question = document.querySelector<HTMLDialogElement>('#give-up');
+const howTo = document.querySelector<HTMLDialogElement>('#how');
+const credits = document.querySelector<HTMLDialogElement>('#credits');
+const crashed = document.querySelector<HTMLDialogElement>('#crash');
 const loading = document.querySelector<HTMLElement>('#loading');
-const failure = document.querySelector<HTMLElement>('#failure');
-if (!canvas || !title || !menu || !panel || !question || !loading || !failure) {
+const loadingLine = loading?.querySelector('p');
+const loadingBar = loading?.querySelector('progress');
+if (
+  !canvas ||
+  !title ||
+  !menu ||
+  !panel ||
+  !question ||
+  !howTo ||
+  !credits ||
+  !crashed ||
+  !loading ||
+  !loadingLine ||
+  !loadingBar
+) {
   throw new Error(
-    'The page is missing its canvas, its title, its menu, its settings, its question, its loading message or its failure message',
+    'The page is missing its canvas, its title, its menu, a dialog or its loading message',
   );
 }
-const store = createStore();
+const store = sealable(createStore());
 const settings = createPageSettings(store);
+// Before all that can fail. Without it the player would only see a black page, or a still one.
+const crash = createCrash({
+  seal: store.seal,
+  show: attachCrashScreen(crashed, loading),
+  version: version(),
+  href: () => location.href,
+  userAgent: navigator.userAgent,
+});
+crash.listen(window, location.origin);
 
 /** Resolves once the browser has shown a frame that was drawn after this call. */
 function frameShown(): Promise<void> {
@@ -35,12 +64,6 @@ function frameShown(): Promise<void> {
   });
 }
 
-/** Without this the player would only see a black page. */
-function showFailure(text: HTMLElement, error: unknown): void {
-  text.textContent = error instanceof Error ? error.message : String(error);
-  text.hidden = false;
-}
-
 /** Starts the game of these options, and takes up its saved run where there is one to take up. */
 async function play(
   view: HTMLCanvasElement,
@@ -48,12 +71,26 @@ async function play(
     readonly menu: HTMLDialogElement;
     readonly panel: HTMLDialogElement;
     readonly question: HTMLDialogElement;
+    readonly howTo: HTMLDialogElement;
   },
-  texts: { readonly loading: HTMLElement; readonly failure: HTMLElement },
+  bar: {
+    readonly root: HTMLElement;
+    readonly line: HTMLElement;
+    readonly progress: HTMLProgressElement;
+  },
   asked: Options,
 ): Promise<void> {
   let halt: HaltMenu | undefined;
+  /** A game that moves only as it is told to, or is measured, says no more than that it loads. */
+  const told = !(asked.paused || asked.shot || asked.bench);
+  const show = (line: string, share: number): void => {
+    if (!told) return;
+    bar.line.textContent = line;
+    bar.progress.value = share;
+    bar.progress.hidden = false;
+  };
   try {
+    crash.playing(asked);
     const resume = hasSavedRun(store) ? await import('./page/resume') : undefined;
     const ask = async (line: string): Promise<boolean> =>
       (await import('./page/saved-run')).askGiveUp(dialogs.question, line);
@@ -72,40 +109,45 @@ async function play(
     }
     // Nothing of what is run again is seen: the halt keeps it from being heard.
     document.body.toggleAttribute('data-taking-up', taken !== undefined);
+    const loaded = createLoading(show, taken?.file.ticks);
+    loaded.at('game');
     // Fetched only now: the title needs neither the engine nor the physics. The menu comes first,
     // so that a halt while the rest loads makes the game begin halted.
     const { attachHaltMenu } = await import('./page/halt-menu');
     halt = attachHaltMenu(dialogs.menu, options, {
       panel: dialogs.panel,
+      howTo: dialogs.howTo,
       settings,
       store,
       taken,
     });
+    crash.follow(halt);
     const { boot } = await import('./boot');
-    const game = await boot(view, options, halt.halted);
+    const game = await boot(view, options, halt.halted, loaded.at);
     game.apply(options);
     halt.connect(game);
     await game.begun;
-    if (resume && taken) {
-      const progress = (text: string): void => {
-        texts.loading.textContent = text;
+    // A page that has failed on the way runs nothing again and leaves its screen standing.
+    if (resume && taken && !crash.hasFailed()) {
+      const progress = (line: string, share: number): void => {
+        loaded.catchUp(share, line);
       };
-      if (!(await resume.takeUp(game.duel, taken, { store, progress }))) {
-        location.replace(titleAddress(location));
+      const stopped = crash.hasFailed;
+      if (!(await resume.takeUp(game.duel, taken, { store, progress, stopped }))) {
+        if (!crash.hasFailed()) location.replace(titleAddress(location));
         return;
       }
       halt.takenUp();
       await frameShown();
       document.body.removeAttribute('data-taking-up');
     }
+    loaded.done();
   } catch (error) {
-    // The menu would lie over the message.
-    halt?.drop();
-    showFailure(texts.failure, error);
+    crash.failed(error);
     throw error;
   } finally {
     // Paused, the first frame is still to come, so the message is in no picture of the canvas.
-    texts.loading.hidden = true;
+    bar.root.hidden = true;
   }
 }
 
@@ -114,11 +156,14 @@ if (showsTitle(location.search)) {
   // Fetched only with a save: it takes the dungeon and the rules to read one.
   const saved = await savedRunOfTitle(
     () => hasSavedRun(store),
-    async () => (await import('./page/saved-run')).attachSavedRun(title, question, store),
+    async () => {
+      const { attachSavedRun } = await import('./page/saved-run');
+      return attachSavedRun(title, question, store, location.hash === CRASHED);
+    },
     (error) => {
       // A title must not stay that would start without asking.
       title.hidden = true;
-      showFailure(failure, error);
+      crash.failed(error);
       console.error(error);
     },
   );
@@ -129,6 +174,8 @@ if (showsTitle(location.search)) {
       saved,
       runs: async (from) =>
         (await import('./page/runs')).attachRuns(document.body, { ...from, store }),
+      howTo: async () => (await import('./page/how-to-panel')).attachHowTo(howTo),
+      credits: async () => (await import('./page/credits-panel')).attachCredits(credits),
     });
   }
   // A title that the browser has kept, and shows again, may say what is no longer so.
@@ -141,5 +188,10 @@ if (showsTitle(location.search)) {
     settings: settings.read(),
     screen: { width: screen.width * scale, height: screen.height * scale },
   });
-  await play(canvas, { menu, panel, question }, { loading, failure }, options);
+  await play(
+    canvas,
+    { menu, panel, question, howTo },
+    { root: loading, line: loadingLine, progress: loadingBar },
+    options,
+  );
 }

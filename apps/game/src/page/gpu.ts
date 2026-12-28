@@ -6,13 +6,15 @@ export interface AdapterSource {
   requestAdapter(): Promise<unknown>;
 }
 
-const NEEDS = 'Mastema needs WebGPU and a mouse: use a current Chrome or Edge on macOS or Windows.';
+/** What the player is told where the game cannot be drawn. */
+export const NEEDS_WEBGPU =
+  'Mastema needs WebGPU and a mouse: use a current Chrome or Edge on macOS or Windows.';
 
-/** What the player is told where the game cannot be drawn, or `null` where it can. */
+/** `NEEDS_WEBGPU` where the game cannot be drawn, or `null` where it can. */
 export async function gpuComplaint(gpu: AdapterSource | undefined): Promise<string | null> {
   try {
-    return ((await gpu?.requestAdapter()) ?? null) === null ? NEEDS : null;
+    return ((await gpu?.requestAdapter()) ?? null) === null ? NEEDS_WEBGPU : null;
   } catch {
-    return NEEDS;
+    return NEEDS_WEBGPU;
   }
 }

@@ -53,7 +53,7 @@ function page(
   const window = new EventTarget();
   const bar = { href: ORIGIN + query, reloads: 0 };
   const saved = findSavedRun(store);
-  const write = attachSaving(duel, options, {
+  const { write } = attachSaving(duel, options, {
     store,
     notSaved: { hidden: true },
     window,

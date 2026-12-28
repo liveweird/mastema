@@ -5,7 +5,7 @@ import { test } from './test';
 
 // The halt (docs/milestones/m6.md, slice 3), which the player sees as "Paused". The save of the run
 // (slice 6) and its taking up (slice 7) are checked in the same test, for to load a dungeon takes
-// long.
+// long. So is a crash (slice 11), at the end of the run that was taken up.
 
 /** Lets so many frames of the page go by. */
 const frames = (page: Page, count: number): Promise<void> =>
@@ -36,7 +36,10 @@ const leave = (page: Page): Promise<{ id: string; ticks: number; tick: number }>
     return { id: head.id ?? '', ticks: head.ticks ?? 0, tick: window.__mastema?.tick ?? -1 };
   });
 
-test('halts, goes on when told, saves the run until R gives it up, and continues it', async ({
+// A tick that throws, on purpose.
+test.use({ expectedErrors: /There is no character 99/ });
+
+test('halts, saves the run until R gives it up, continues it, and fails without harm', async ({
   page,
 }) => {
   // A dungeon that runs is slow to load and to draw on the software renderer.
@@ -60,6 +63,15 @@ test('halts, goes on when told, saves the run until R gives it up, and continues
   const halted = await now();
   await frames(page, 20);
   expect(await now()).toEqual(halted);
+
+  // "How to play" lies over the menu, and the keys of the halt are not for the halt under it.
+  await menu.getByRole('button', { name: 'How to play' }).click();
+  const how = page.getByRole('dialog', { name: 'How to play' });
+  await expect(how.getByRole('heading', { name: 'The Warrior’s skills' })).toBeVisible();
+  await page.keyboard.press('KeyP');
+  await page.keyboard.press('Escape');
+  await expect(how).toBeHidden();
+  await expect(menu).toBeVisible();
 
   // The one press ends it, though the menu would close itself on it too.
   await page.keyboard.press('Escape');
@@ -125,11 +137,26 @@ test('halts, goes on when told, saves the run until R gives it up, and continues
   expect(again.id).toBe(next.id);
   expect(again.ticks).toBe(again.tick);
 
-  // Another dungeon, by its address alone, asks before it takes the run's place. Escape keeps it.
-  await page.keyboard.press('Escape');
-  await menu.getByRole('button', { name: 'To the title' }).click();
-  await expect(goOn).toBeVisible();
+  // A tick that throws: the screen of a crash, and nothing more is written.
+  await page.evaluate(() => window.__mastema?.play([{ kind: 'drop', character: 99 }]));
+  const crash = page.getByRole('dialog', { name: 'The game has failed' });
+  await expect(crash).toBeVisible();
+  await expect(crash.getByRole('alert')).toHaveText('There is no character 99');
   const kept = await saved(page);
+  await leave(page);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(crash).toBeVisible();
+  await expect(menu).toBeHidden();
+  expect(await saved(page)).toBe(kept);
+  await crash.getByRole('button', { name: 'To the title' }).click();
+  await page.waitForURL('/#crashed');
+  // The run is still there, and can be forgotten should it fail each time.
+  await expect(goOn).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Forget it' })).toBeVisible();
+  expect(await saved(page)).toBe(kept);
+
+  // Another dungeon, by its address alone, asks before it takes the run's place. Escape keeps it.
   await page.goto('/?dungeon=2');
   await expect(question).toBeVisible();
   await page.keyboard.press('Escape');

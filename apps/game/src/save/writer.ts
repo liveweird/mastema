@@ -2,7 +2,7 @@
 // it: its save is removed and it goes into the record. A run that a page has taken up is written on
 // where it was. No engine and no DOM, so that tests run it in Node. What of the page has it write at
 // once is in page/save.ts.
-import type { RecordedRun } from '@mastema/contracts';
+import type { RecordedRun, RunFile } from '@mastema/contracts';
 import { type Checkpoint, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
 import type { Duel } from '../duel';
@@ -11,7 +11,7 @@ import { keptLevel, type LevelName } from '../level';
 import type { Store } from '../store/store';
 import { type ChunkWriter, createChunkWriter } from './codec';
 import { hasEnded } from './record';
-import { CHECK_EVERY, headIn, headOf, MOST_TICKS, type RunHead } from './run-file';
+import { CHECK_EVERY, headIn, headOf, MOST_TICKS, runFileOf, type RunHead } from './run-file';
 import type { TakenRun } from './saved';
 import {
   endRun,
@@ -60,6 +60,8 @@ export interface Writer {
    * has given its run up for another page, or the store does not hold what it left there.
    */
   readonly stale: () => boolean;
+  /** The run up to its last tick as a file, whatever of it is written. */
+  readonly file: () => RunFile;
 }
 
 /** What the writer holds of the run that goes on. */
@@ -220,5 +222,6 @@ export function createWriter(options: WriterOptions): Writer {
     write,
     // A run that has ended has left no save, and its `R` would give up one that another has made.
     stale: () => left || headText(store) !== (run.ended ? null : run.held),
+    file: () => runFileOf(duel.recording(), run.head),
   };
 }

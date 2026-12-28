@@ -1,5 +1,7 @@
 // Which games are saved, what of the page has the run written at once, and how the page's own address
 // follows its save. When else it is written, and what ends it, is save/writer.ts.
+import type { RunFile } from '@mastema/contracts';
+
 import type { Duel } from '../duel';
 import type { Listening } from '../input/input';
 import type { Options } from '../options';
@@ -34,19 +36,33 @@ export interface Saving extends Partial<Pick<WriterOptions, 'newId' | 'now' | 't
   readonly address: AddressBar;
 }
 
-/**
- * Saves the run of this game, if it is one, from its first tick: call it before that. Returns what
- * writes it at once, which does nothing for a game that is not saved and never throws: the halt's
- * menu opens whatever has become of the game.
- */
+/** What the page asks of the saving of its game. */
+export interface SavingRun {
+  /**
+   * Writes the run at once, which does nothing for a game that is not saved and never throws: the
+   * halt's menu opens whatever has become of the game.
+   */
+  readonly write: () => void;
+  /** The run as a file, or `null` for a game that is not saved. */
+  readonly file: () => RunFile | null;
+  /**
+   * Has this page write no more, for one that has failed: of a run that is broken a write cannot
+   * even be worked out.
+   */
+  readonly stop: () => void;
+}
+
+/** Saves the run of this game, if it is one, from its first tick: call it before that. */
 export function attachSaving(
   duel: Duel,
   options: Options,
   { store, notSaved, window, document, address, newId, now, taken }: Saving,
-): () => void {
+): SavingRun {
   const dungeon = savedDungeon(options);
-  if (dungeon === null) return () => undefined;
-  const { write, stale } = createWriter({
+  if (dungeon === null) {
+    return { write: () => undefined, file: () => null, stop: () => undefined };
+  }
+  const { write, stale, file } = createWriter({
     duel,
     store,
     dungeon,
@@ -63,7 +79,9 @@ export function attachSaving(
     },
     taken,
   });
+  let stopped = false;
   const writeNow = (): void => {
+    if (stopped) return;
     try {
       write();
     } catch (error) {
@@ -80,5 +98,8 @@ export function attachSaving(
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) writeNow();
   });
-  return writeNow;
+  const stop = (): void => {
+    stopped = true;
+  };
+  return { write: writeNow, file, stop };
 }
