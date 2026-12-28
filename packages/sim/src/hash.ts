@@ -9,35 +9,86 @@ import type { RunningSim, Sim } from './sim';
  */
 export const RULES_VERSION = 35;
 
-// FNV-1a, over bytes.
+// FNV-1a, over bytes. A game takes a hash once a second in the middle of a tick, so not every byte
+// is walked: one that is 0 only multiplies, and most are 0. The numbers are those of a walk over
+// every byte (test/reference/hash-by-bytes.ts).
 const OFFSET = 0x811c9dc5;
 const PRIME = 0x01000193;
+/** Its powers: what so many bytes multiply by when all but the first are 0. */
+const PRIME_2 = Math.imul(PRIME, PRIME);
+const PRIME_4 = Math.imul(PRIME_2, PRIME_2);
+const PRIME_9 = Math.imul(Math.imul(PRIME_4, PRIME_4), PRIME);
 /** One byte before each value, so that values of different kinds cannot read as each other. */
 const TAG = { number: 1, nan: 2, string: 3, no: 4, yes: 5, none: 6, list: 7, record: 8, rng: 9 };
 
-const float = new DataView(new ArrayBuffer(8));
+const float = new Float64Array(1);
+/** The same 8 bytes as two halves. Every machine that a browser runs on puts the low one first. */
+const halves = new Uint32Array(float.buffer);
 
 function addByte(hash: number, byte: number): number {
   return Math.imul(hash ^ byte, PRIME);
 }
 
+/** Four bytes, the highest first. */
+function addHalf(hash: number, half: number): number {
+  if (half === 0) return Math.imul(hash, PRIME_4);
+  let next = Math.imul(hash ^ (half >>> 24), PRIME);
+  next = Math.imul(next ^ ((half >>> 16) & 0xff), PRIME);
+  next = Math.imul(next ^ ((half >>> 8) & 0xff), PRIME);
+  return Math.imul(next ^ (half & 0xff), PRIME);
+}
+
 function addNumber(hash: number, value: number): number {
+  // This takes -0 for 0 too: a command written to a file and read back has lost the sign.
+  if (value === 0) return Math.imul(hash ^ TAG.number, PRIME_9);
   // NaN has many patterns of bits, and engines differ in which they make.
   if (Number.isNaN(value)) return addByte(hash, TAG.nan);
-  // Adding 0 turns -0 into 0: a command written to a file and read back has lost the sign.
-  float.setFloat64(0, value + 0);
-  let next = addByte(hash, TAG.number);
-  for (let i = 0; i < 8; i += 1) next = addByte(next, float.getUint8(i));
-  return next;
+  float[0] = value;
+  return addHalf(addHalf(addByte(hash, TAG.number), halves[1] ?? 0), halves[0] ?? 0);
 }
 
 function addString(hash: number, text: string): number {
   let next = addNumber(addByte(hash, TAG.string), text.length);
   for (let i = 0; i < text.length; i += 1) {
     const code = text.charCodeAt(i);
-    next = addByte(addByte(next, code & 0xff), code >>> 8);
+    // The low byte, then the high one, which is 0 in every key.
+    next =
+      code < 0x100
+        ? Math.imul(next ^ code, PRIME_2)
+        : addByte(addByte(next, code & 0xff), code >>> 8);
   }
   return next;
+}
+
+/** The keys of a kind of object as it holds them, and in order. */
+interface Shape {
+  readonly held: readonly string[];
+  readonly sorted: readonly string[];
+}
+
+/** The shapes met so far, by their first key. The state has some fifty in all. */
+const shapes = new Map<string, Shape[]>();
+
+function isSame(one: readonly string[], other: readonly string[]): boolean {
+  if (one.length !== other.length) return false;
+  for (let i = 0; i < one.length; i += 1) if (one[i] !== other[i]) return false;
+  return true;
+}
+
+/** The keys of the object in order, sorted once for each shape. */
+function keysOf(record: object): readonly string[] {
+  const held = Object.keys(record);
+  const [first] = held;
+  if (first === undefined) return held;
+  let alike = shapes.get(first);
+  if (!alike) {
+    alike = [];
+    shapes.set(first, alike);
+  }
+  for (const shape of alike) if (isSame(shape.held, held)) return shape.sorted;
+  const sorted = held.toSorted();
+  alike.push({ held, sorted });
+  return sorted;
 }
 
 function addObject(hash: number, value: object): number {
@@ -55,7 +106,7 @@ function addObject(hash: number, value: object): number {
     throw new Error('The simulation cannot hash an object that is not plain data');
   }
   const record = value as Readonly<Record<string, unknown>>;
-  const keys = Object.keys(record).sort();
+  const keys = keysOf(record);
   let next = addNumber(addByte(hash, TAG.record), keys.length);
   for (const key of keys) next = addValue(addString(next, key), record[key]);
   return next;

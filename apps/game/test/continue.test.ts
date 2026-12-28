@@ -136,6 +136,19 @@ describe('a run that is taken up again', () => {
     expect(readRecord(third.store)).toEqual([]);
   });
 
+  it('takes only the checkpoints that the save has, and then one each second again', async () => {
+    const storage = fakeStorage();
+    const first = page(storage);
+    walk(first.duel, 1337);
+    first.writer.write();
+
+    const { duel } = await caughtUp(storage);
+    walk(duel, 100);
+
+    const { checkpoints } = duel.recording();
+    expect(checkpoints.map(({ tick }) => tick)).toEqual([600, 1200, 1337, 1380, 1437]);
+  });
+
   it('writes nothing until it has caught up, so that a page closed on the way leaves it', async () => {
     const storage = fakeStorage();
     const first = page(storage);

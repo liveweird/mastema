@@ -472,6 +472,19 @@ describe('after an error nothing is written', () => {
     },
   );
 
+  it('keeps no checkpoint of the broken tick where a saved run threw as it was run again', () => {
+    const failing = breakable(world);
+    const { duel } = page(fakeStorage(), { world: failing.world });
+    // As the catch-up does it: a full second of which the save has no checkpoint.
+    for (let i = 0; i < 120; i++) duel.tick([], false);
+    failing.breaks(true);
+    expect(() => {
+      duel.tick([], false);
+    }).toThrow('The physics broke');
+
+    expect(duel.recording().checkpoints.map(({ tick }) => tick)).toEqual([121]);
+  });
+
   it('stops a saved run that is still being run again, and marks nothing', async () => {
     const first = page();
     first.ticks(600);

@@ -58,7 +58,7 @@ export interface Recording {
   readonly ticks: number;
   /** Only the ticks for which there were any. */
   readonly commands: readonly Given[];
-  /** One for each second, and one for the last tick. */
+  /** One for each second, unless the recorder was told otherwise, and one for the last tick. */
   readonly checkpoints: readonly Checkpoint[];
 }
 
@@ -68,7 +68,7 @@ export const RECORDING_FORMAT = 1;
 /** The longest fight that is replayed, an hour. A broken file must not run for ever. */
 const MOST_TICKS = 3600 * TICKS_PER_SECOND;
 
-/** Ticks between two checkpoints. */
+/** Ticks between two checkpoints, unless the recorder is told which ticks are to be one. */
 const CHECK_EVERY = 60;
 
 /** The simulation of a setup, at tick 0. `world` has to be that of its boxes. */
@@ -77,10 +77,17 @@ export function simOf(setup: Setup, world: IWorldQuery): Sim {
 }
 
 export interface Recorder {
-  /** Writes down the tick that `sim` has just run and the commands that it was given for it. */
-  note(sim: Sim, commands: readonly Command[]): void;
-  /** The recording up to the last tick of `sim`. What follows does not change it. */
-  file(sim: Sim): Recording;
+  /**
+   * Writes down the tick that `sim` has just run and the commands that it was given for it. `check`
+   * says whether it is a checkpoint. Left out, each full second is one.
+   */
+  note(sim: Sim, commands: readonly Command[], check?: boolean): void;
+  /**
+   * The recording up to the last tick of `sim`. What follows does not change it. `unended` are the
+   * commands of a tick that has thrown, in the middle of which `sim` stands. It is then the last of
+   * the recording, with the hash of now: run again it throws before anyone compares it.
+   */
+  file(sim: Sim, unended?: readonly Command[] | null): Recording;
 }
 
 /** Writes down one fight in a room from its first tick on. It copies what it is given. */
@@ -89,27 +96,31 @@ export function createRecorder(room: string, setup: Setup): Recorder {
   const commands: Given[] = [];
   const checkpoints: Checkpoint[] = [];
   let last = 0;
+  const copyOfAll = (given: readonly Command[]): Command[] =>
+    given.map((command) => ({ ...command }));
   return {
-    note: (sim, given) => {
+    note: (sim, given, check = sim.tick % CHECK_EVERY === 0) => {
       const { tick } = sim;
       last += 1;
       if (tick !== last) throw new Error(`The recording is missing tick ${String(last)}`);
-      if (given.length > 0)
-        commands.push({ tick, given: given.map((command) => ({ ...command })) });
-      if (tick % CHECK_EVERY === 0) checkpoints.push({ tick, hash: hashSim(sim) });
+      if (given.length > 0) commands.push({ tick, given: copyOfAll(given) });
+      if (check) checkpoints.push({ tick, hash: hashSim(sim) });
     },
-    file: (sim) => ({
-      format: RECORDING_FORMAT,
-      rulesVersion: RULES_VERSION,
-      room,
-      setup: kept,
-      ticks: last,
-      commands: [...commands],
-      checkpoints:
-        last % CHECK_EVERY === 0
-          ? [...checkpoints]
-          : [...checkpoints, { tick: last, hash: hashSim(sim) }],
-    }),
+    file: (sim, unended) => {
+      const tick = unended ? last + 1 : last;
+      const isChecked = tick === 0 || checkpoints.at(-1)?.tick === tick;
+      return {
+        format: RECORDING_FORMAT,
+        rulesVersion: RULES_VERSION,
+        room,
+        setup: kept,
+        ticks: tick,
+        commands: unended?.length
+          ? [...commands, { tick, given: copyOfAll(unended) }]
+          : [...commands],
+        checkpoints: isChecked ? [...checkpoints] : [...checkpoints, { tick, hash: hashSim(sim) }],
+      };
+    },
   };
 }
 
@@ -117,8 +128,8 @@ export interface Replayed {
   /** The simulation after the last tick. */
   readonly sim: Sim;
   /**
-   * The tick of the first checkpoint that came out otherwise, or `null`. The runs parted on it or in
-   * the second before it.
+   * The tick of the first checkpoint that came out otherwise, or `null`. The runs parted on it or
+   * after the checkpoint before it.
    */
   readonly differsAt: number | null;
 }

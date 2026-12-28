@@ -121,6 +121,27 @@ describe('a recording', () => {
     expect(recorder.file(sim).checkpoints.map(({ tick }) => tick)).toEqual([60, 90]);
   });
 
+  it('has a checkpoint where it is told, for whoever knows which will be asked for', () => {
+    const setup = setupOf(1);
+    const sim = simOf(setup, world);
+    const recorder = createRecorder('hall', setup);
+    const run = (ticks: number, isChecked?: (tick: number) => boolean) => {
+      for (let i = 0; i < ticks; i += 1) {
+        step(sim, givenTo(WARRIOR, [walk]));
+        recorder.note(sim, givenTo(WARRIOR, [walk]), isChecked?.(sim.tick));
+      }
+    };
+    const ticksOf = () => recorder.file(sim).checkpoints.map(({ tick }) => tick);
+
+    run(120, (tick) => tick === 70);
+    // The last tick has one all the same, also on a whole second.
+    expect(ticksOf()).toEqual([70, 120]);
+    run(70);
+
+    expect(ticksOf()).toEqual([70, 180, 190]);
+    expect(replay(recorder.file(sim), world).differsAt).toBeNull();
+  });
+
   it('copies the commands, for the game uses the same objects again', () => {
     const setup = setupOf(1);
     const sim = simOf(setup, world);

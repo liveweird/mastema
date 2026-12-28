@@ -47,7 +47,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - The paths take a fire by the height of a node, through `reachesHeight` of `fires.ts`, the one rule of whom a fire burns.
 - A test room for paths needs a floor under its boxes: over nothing there is no edge rule to rely on.
 - A question to the paths touches only the cells that it comes to: nothing the size of the grid is cleared or walked over for it. `tests/paths-twelve.test.ts` holds the cost.
-- `packages/sim/test/reference/` holds the sweep, the ray and the paths as they were before they were made faster. It is the measure: never change it to make a test pass.
+- `packages/sim/test/reference/` holds the sweep, the ray, the paths and the hash as they were before they were made faster. It is the measure: never change it to make a test pass. Only what a run hashes, which goes with a new `RULES_VERSION`, is changed in `hash-by-bytes.ts` too.
 
 ## Doors and sound
 

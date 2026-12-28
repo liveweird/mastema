@@ -5,8 +5,6 @@ import {
   type CharacterSpawn,
   type Checkpoint,
   type Command,
-  hashSim,
-  TICKS_PER_SECOND,
   createRecorder,
   type IWorldQuery,
   type LightPlacement,
@@ -86,25 +84,6 @@ export function rulesOf(content: FightContent, exits = false): SimRules {
     effects: content.effects,
     ammunition: content.ammunition,
     groups: entry(content.groups, 'rules'),
-  };
-}
-
-/**
- * The recording with the tick that threw, in the middle of which `sim` stands. A recording needs a
- * checkpoint on its last tick, so that one has the hash of now: run again it throws before anyone
- * compares it. What the recorder took for the hash of the tick before is left out.
- */
-function withUnended(recording: Recording, sim: Sim, commands: readonly Command[]): Recording {
-  const tick = recording.ticks + 1;
-  const given = commands.map((command) => ({ ...command }));
-  return {
-    ...recording,
-    ticks: tick,
-    commands: given.length > 0 ? [...recording.commands, { tick, given }] : recording.commands,
-    checkpoints: [
-      ...recording.checkpoints.filter((made) => made.tick % TICKS_PER_SECOND === 0),
-      { tick, hash: hashSim(sim) },
-    ],
   };
 }
 
@@ -225,8 +204,9 @@ export interface Duel {
   /**
    * Takes the commands for one tick, steps, and tells the listeners. With `given`, those are all of
    * them: neither the input nor what was played is asked, as for a saved run that is run again.
+   * `check` says whether the recording has a checkpoint on it. Left out, it has one each full second.
    */
-  tick(given?: readonly Command[]): void;
+  tick(given?: readonly Command[], check?: boolean): void;
   /** Commands for the next tick, on top of those of the input. They have the last word. */
   play(commands: readonly Command[]): void;
   /**
@@ -245,7 +225,7 @@ export interface Duel {
    */
   recording(): Recording;
   /**
-   * The checkpoint of the last tick, which the recording has worked out already on each full second.
+   * The checkpoint of the last tick, which the recording may have worked out already (`tick`).
    * It throws at tick 0, which has none.
    */
   lastCheckpoint(): Checkpoint;
@@ -364,12 +344,12 @@ export function createDuel({
       return ending;
     },
     diedAt: (id) => deaths.get(id) ?? null,
-    tick: (given) => {
+    tick: (given, check) => {
       const commands = given ?? commandsOfTick();
       keepPlaces(sim, before);
       unended = commands;
       step(sim, commands);
-      recorder.note(sim, commands);
+      recorder.note(sim, commands, check);
       unended = null;
       remember();
       for (const listener of listeners) {
@@ -411,10 +391,7 @@ export function createDuel({
     listen: (listener) => {
       listeners.push(listener);
     },
-    recording: () => {
-      const recording = recorder.file(sim);
-      return unended ? withUnended(recording, sim, unended) : recording;
-    },
+    recording: () => recorder.file(sim, unended),
     lastCheckpoint: () => {
       const last = recorder.file(sim).checkpoints.at(-1);
       if (last?.tick !== sim.tick) throw new Error('There is no checkpoint of tick 0');
