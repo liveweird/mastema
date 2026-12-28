@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CLASSES } from '../src/classes';
 import { type Shot, SHOTS } from '../src/debug/shots';
 import { readOptions } from '../src/options';
+import { DEFAULT_SETTINGS } from '../src/store/settings';
 
 describe('readOptions', () => {
   it('draws at 1440p and runs when the URL says nothing', () => {
@@ -275,6 +276,59 @@ describe('readOptions', () => {
     'puts nobody in for %s',
     (query) => {
       expect(readOptions(query).crowd).toBeNull();
+    },
+  );
+});
+
+describe('readOptions with stored settings', () => {
+  const stored = { ...DEFAULT_SETTINGS, resolution: { width: 1280, height: 720 } };
+  const still: Shot = { room: 'practice', seed: 9, tick: 40, script: [], places: [] };
+  const shots = { still };
+  const read = (query: string) => readOptions(query, shots, CLASSES, stored);
+
+  it('takes the stored resolution where the URL names no size', () => {
+    expect(read('')).toMatchObject({ width: 1280, height: 720 });
+    expect(read('?dungeon=1&class=warrior')).toMatchObject({ width: 1280, height: 720 });
+  });
+
+  it('draws at 1440p where no resolution is stored either', () => {
+    expect(readOptions('', shots, CLASSES, DEFAULT_SETTINGS)).toMatchObject({
+      width: 2560,
+      height: 1440,
+    });
+  });
+
+  it('lets the URL win over the stored resolution', () => {
+    expect(read('?width=640&height=360')).toMatchObject({ width: 640, height: 360 });
+  });
+
+  // A side from the URL and one from the store would be a shape that nobody chose.
+  it('takes nothing of the stored resolution where the URL names one side', () => {
+    expect(read('?width=640')).toMatchObject({ width: 640, height: 1440 });
+    expect(read('?height=360')).toMatchObject({ width: 2560, height: 360 });
+  });
+
+  it('keeps the stored resolution where the URL names no size that counts', () => {
+    expect(read('?width=wide&height=0')).toMatchObject({ width: 1280, height: 720 });
+  });
+
+  // Pictures and measurements must be the same on every machine.
+  it.each(['?paused=1', '?paused=1&hud=1', '?shot=still', '?bench=1', '?bench=1&shot=still'])(
+    'takes nothing from the settings for %s',
+    (query) => {
+      const other = {
+        loudness: 0,
+        resolution: { width: 640, height: 360 },
+        quality: 'low' as const,
+        shake: 0,
+        readout: false,
+      };
+
+      expect(readOptions(query, shots, CLASSES, other)).toEqual(readOptions(query, shots));
+      expect(readOptions(query, shots, CLASSES, other)).toMatchObject({
+        width: 2560,
+        height: 1440,
+      });
     },
   );
 });

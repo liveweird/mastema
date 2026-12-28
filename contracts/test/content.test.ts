@@ -13,13 +13,17 @@ const content = resolve(contracts, '../content');
 
 const ajv = new Ajv({ strict: true, allErrors: true });
 
+/** The schemas of no folder of content/: what the game stores in the browser. */
+const STORED = ['settings'];
+const EVERY_SCHEMA = [...Object.values(SCHEMA_OF), ...STORED];
+
 async function readJson(path: string): Promise<unknown> {
   return JSON.parse(await readFile(path, 'utf8'));
 }
 
 const schemas = new Map(
   await Promise.all(
-    Object.values(SCHEMA_OF).map(async (name) => {
+    EVERY_SCHEMA.map(async (name) => {
       const schema = await readJson(join(contracts, 'schemas', `${name}.schema.json`));
       return [name, schema as object] as const;
     }),
@@ -457,9 +461,7 @@ describe('the schemas', () => {
     const files = await entries(join(contracts, 'schemas'));
 
     expect(files.map(({ name }) => name).sort()).toEqual(
-      Object.values(SCHEMA_OF)
-        .map((name) => `${name}.schema.json`)
-        .sort(),
+      EVERY_SCHEMA.map((name) => `${name}.schema.json`).sort(),
     );
   });
 

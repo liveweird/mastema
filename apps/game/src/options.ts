@@ -1,12 +1,14 @@
+import type { Settings } from '@mastema/contracts';
 import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
+import { DEFAULT_SETTINGS } from './store/settings';
 
 /**
  * Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`,
  * or `?fight=two-skirmishers`, which names its own room, or `?dungeon=1`, which makes one, each with
- * `class=` for the player's class.
+ * `class=` for the player's class. A stored setting is the default of an option, and the URL wins.
  */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
@@ -61,10 +63,14 @@ const LARGEST_SEED = 0xffff_ffff;
 /** The room of a URL that names none, or one that content does not have. */
 const DEFAULT_ROOM = 'duel';
 
+/** The render resolution where no setting chooses one, and for the side that a URL leaves out. */
+const AUTOMATIC = { width: 2560, height: 1440 };
+
 export function readOptions(
   query: string,
   shots: Readonly<Record<string, Shot>> = SHOTS,
   classes: Readonly<Record<string, PlayerClass>> = CLASSES,
+  settings: Readonly<Settings> = DEFAULT_SETTINGS,
 ): Options {
   const params = new URLSearchParams(query);
   /** A whole number above 0, else the fallback. */
@@ -84,6 +90,14 @@ export function readOptions(
   const bench = params.get('bench') === '1';
   const paused = !bench && (shot !== null || params.get('paused') === '1');
   const off = switchesIn(params.get('off') ?? '');
+  // Pictures and measurements are the same whoever takes them: a shot, `paused=1` and `bench=1` get
+  // nothing that is stored. Every option that a setting feeds reads it from `own`.
+  const own = paused || bench ? DEFAULT_SETTINGS : settings;
+  const width = count('width', null);
+  const height = count('height', null);
+  // A URL that names one side takes nothing of the stored size: the two would make a shape that
+  // nobody chose.
+  const size = width === null && height === null ? (own.resolution ?? AUTOMATIC) : AUTOMATIC;
   // A shot shows its room with those who stand in it.
   const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
   // A fight names its room.
@@ -92,8 +106,8 @@ export function readOptions(
   const chosen = (shot ? shot.playerClass : params.get('class')) ?? '';
   const playerClass = Object.hasOwn(classes, chosen) ? chosen : DEFAULT_CLASS;
   return {
-    width: count('width', 2560),
-    height: count('height', 1440),
+    width: width ?? size.width,
+    height: height ?? size.height,
     paused,
     hud: shot ? shot.hud === true : !paused || params.get('hud') === '1',
     // In a dungeon the run has its seed too, so that `R` plays the same again.
