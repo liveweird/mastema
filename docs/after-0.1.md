@@ -1,6 +1,6 @@
 # After 0.1: a draft
 
-**Nothing here is decided.** It proposes what version 0.2 could be, so that the user can choose. Every idea stays `[new]` in the [backlog](../BACKLOG.md) until then. The milestone that is chosen gets a plan of its own in `docs/milestones/`.
+**Direction A was chosen on 2026-12-28,** and that every run starts from nothing: the [plan of M7](milestones/m7.md) holds what is decided. The rest is still a proposal. Every idea stays `[new]` in the [backlog](../BACKLOG.md) until then. The milestone that is chosen gets a plan of its own in `docs/milestones/`.
 
 ## Where 0.1 leaves the game
 
