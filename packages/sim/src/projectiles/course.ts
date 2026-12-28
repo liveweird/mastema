@@ -40,7 +40,8 @@ function hasLine(sim: RunningSim, one: SimCharacter, from: Point, other: SimChar
 
 /**
  * The enemy that a shot is meant for: of those that the archer has noticed and whose middle he has a
- * clear line to from where his feet are, the nearest to where he aims. -1 without one.
+ * clear line to from where his feet are, the nearest to where he aims. -1 without one. `told`, if
+ * given, says whom the asker may be told of: nobody else is it then.
  */
 export function markOf(
   sim: RunningSim,
@@ -48,6 +49,7 @@ export function markOf(
   from: Point,
   aim: { readonly x: number; readonly z: number } | null,
   within: number,
+  told: ((character: number) => boolean) | null = null,
 ): number {
   const { id, stats } = archer;
   let found = -1;
@@ -56,6 +58,7 @@ export function markOf(
   for (const other of sim.characters) {
     // Nobody notices the dead.
     if (other.stats.side === stats.side || !hasNoticed(sim, id, other.id)) continue;
+    if (told && !told(other.id)) continue;
     const x = other.position.x - aim.x;
     const z = other.position.z - aim.z;
     const far = x * x + z * z;

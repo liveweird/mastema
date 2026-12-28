@@ -144,7 +144,7 @@ describe('what a shot would meet', () => {
     const seen = ask(sim, skill);
 
     expect(seen.target).toBe(2);
-    // His surface, along a shot that goes down to the middle of the nearer.
+    // His surface.
     expect(seen.reach).toBeCloseTo(5 - STURDY.radius, 9);
   });
 
@@ -166,6 +166,16 @@ describe('what a shot would meet', () => {
 
     expect(seen).toEqual(ask(without, skill));
     expect(seen.target).toBe(1);
+  });
+
+  it('is not sloped to one that may not be told of, though the shot itself will be', () => {
+    const sim = stage([bow(skill), foe(5)]);
+    run(sim, 1, aim(0, 6, 0));
+    const hidden = (character: number): boolean => character !== 1;
+
+    // Told of him it stops at him; else it flies level and far, as with nobody there.
+    expect(ask(sim, skill).reach).toBeCloseTo(5 - STURDY.radius, 9);
+    expect(ask(sim, skill, hidden)).toEqual({ reach: 18, target: -1, sure: true });
   });
 
   it('is one who is dodging too, for a dodge is not foreseen', () => {

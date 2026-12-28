@@ -20,7 +20,7 @@ export interface AskedShot {
   readonly way: { readonly x: number; readonly z: number };
   /** The point that it is aimed at, or `null`. */
   readonly aim: { readonly x: number; readonly z: number } | null;
-  /** Whether the asker may be told of a character. One that it may not is left out as a body. */
+  /** Whether the asker may be told of a character. One that it may not is left out as if not there. */
   readonly told: (character: number) => boolean;
 }
 
@@ -62,7 +62,8 @@ function flown(sim: RunningSim, asked: AskedShot, degrees: number): number {
  * Writes into `out` what the shot would meet if all stood as they stand now, and returns it. It
  * goes by the rules of the loosed arrow: from the eyes, sloped to the mark, out to the range of the
  * ammunition, stopped by stone, by the bottom of the room and by bodies. Movement, a guard and a
- * dodge are not guessed at.
+ * dodge are not guessed at, and an enemy that the asker may not be told of is no mark either: where
+ * the real shot is sloped to such a one, the answer does not say so.
  */
 export function foreseeShot(sim: Sim, asked: AskedShot, out: ForeseenShot): ForeseenShot {
   const running = sim as RunningSim;
@@ -78,7 +79,7 @@ export function foreseeShot(sim: Sim, asked: AskedShot, out: ForeseenShot): Fore
   eye.x = from.x;
   eye.y = from.y + who.stats.eyeHeight;
   eye.z = from.z;
-  const mark = markOf(running, who, from, asked.aim, rules.combat.targetRadius);
+  const mark = markOf(running, who, from, asked.aim, rules.combat.targetRadius, asked.told);
   course.range = range;
   course.slope = slopeTo(running, from, eye.y, mark);
   course.length = Math.sqrt(1 + course.slope * course.slope);

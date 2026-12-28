@@ -48,7 +48,10 @@ function shotOf({ skills }: SimCharacter, id: string): Skill | null {
   return null;
 }
 
-/** Whether he could loose the shot at all: he has an arrow for it, and no torch in the hand it needs. */
+/**
+ * Whether he has what the shot takes: an arrow for it, and no torch in the hand that it needs. A
+ * cooldown or a want of energy passes while he aims, so neither takes the ring away.
+ */
 function canLoose(sim: Sim, archer: number, { ammunition, needsHand }: Skill): boolean {
   if (arrowsOf(sim, archer, ammunition) === 0) return false;
   if (needsHand) for (const { carriedBy } of sim.lights) if (carriedBy === archer) return false;
@@ -101,7 +104,7 @@ export function createShotReader(
     out.end = reach;
 
     const other = sim.characters[target];
-    // A friend in the way ends the line, and has no ring. Nor has a shot that would be refused.
+    // A friend in the way ends the line, and has no ring. Nor has a shot that he has no arrow or no hand for.
     if (!other || other.stats.side === he.stats.side) return true;
     if (!canLoose(sim, archer, shot)) return true;
     const { ring } = out;
