@@ -62,7 +62,7 @@ If the user finds this too cute, the next step is another set of models. Colours
 
 ## Consequences
 
-- Each file carries all 76 clips and a texture that nobody uses. Cutting them out in `make assets` would shorten the download.
+- Each file carried all 76 clips until 2026-12-28. `make assets` now keeps those that the looks name, 24 to 27 of them, and the three files went from 9.2 to 3.7 MB. Each still has a small texture that nobody uses.
 - A new skill needs a clip and its four times in the look of whoever has it. A test says so.
 
 ## Slice 9 of M2: the same models, built anew

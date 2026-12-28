@@ -144,6 +144,7 @@ export async function readSkeleton(model: string) {
       }
       return out;
     },
+    clips: [...clips.keys()],
     /** How long a clip is, in seconds. */
     seconds(clip: string): number {
       const samplers = channelsOf(clip).map((channel) => channel.getSampler());
@@ -197,6 +198,8 @@ export async function readSkeleton(model: string) {
       for (const node of nodes.values()) {
         if (!node.getMesh() || !shown(node)) continue;
         for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+          // What has textures of its own takes nothing from the palette.
+          if (primitive.getMaterial()?.getMetallicRoughnessTexture()) continue;
           const points = primitive.getAttribute('TEXCOORD_0');
           for (let i = 0; i < (points?.getCount() ?? 0); i++) {
             const [u = 0, v = 0] = points?.getElement(i, []) ?? [];

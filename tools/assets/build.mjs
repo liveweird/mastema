@@ -1,7 +1,7 @@
 // `make assets`: fetches the sources in sources.json and builds assets/ from them. Two runs give
 // the same bytes. The built files are committed, so nothing else ever needs to run this.
 
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { fetchSource } from './fetch.mjs';
@@ -61,8 +61,22 @@ for (const { key, id } of PROPS) {
 output('textures/props/colour.webp', await grimAtlas(atlas));
 
 const adventurers = from('kaykit-adventurers');
+/** The clips that the looks name, by the model that has them. */
+const clips = new Map();
+const looks = join(root, 'content/looks');
+for (const file of await readdir(looks)) {
+  const names = new Set();
+  const look = JSON.parse(await readFile(join(looks, file), 'utf8'), (key, value) => {
+    if (key === 'clip') names.add(value);
+    return value;
+  });
+  clips.set(look.model, names.union(clips.get(look.model) ?? new Set()));
+}
 for (const { key, id } of CHARACTERS) {
-  output(`characters/${id}.glb`, await character(io, adventurers.files[key]));
+  output(
+    `characters/${id}.glb`,
+    await character(io, adventurers.files[key], clips.get(id) ?? new Set()),
+  );
 }
 
 built.sort((a, b) => (a.path < b.path ? -1 : 1));

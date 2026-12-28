@@ -47,6 +47,17 @@ export async function pieceGlb(io, id, mesh) {
   return Buffer.from(await io.writeBinary(document));
 }
 
+/** Takes every clip out but those that are named. Throws for one that is not there. */
+export function keepClips(document, clips) {
+  const missing = new Set(clips);
+  for (const animation of document.getRoot().listAnimations()) {
+    if (missing.delete(animation.getName())) continue;
+    for (const part of [...animation.listChannels(), ...animation.listSamplers()]) part.dispose();
+    animation.dispose();
+  }
+  if (missing.size > 0) throw new Error(`The file has no clip ${[...missing].join(', ')}`);
+}
+
 /** Writes a document that was read, compressed without losing anything. */
 export async function compressedGlb(io, document) {
   document.setLogger(quiet);

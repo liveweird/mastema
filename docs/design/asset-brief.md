@@ -24,9 +24,9 @@ Dark fantasy in a crypt, lit by fire alone. Stylised and a little simplified, no
 
 ## Characters
 
-The best thing is a new body on the skeleton we have. Its 76 animations then work at once.
+The best thing is a new body on the skeleton we have. The animations we use then work at once. **Deliver the body with all 76 animations of the source in its file, under their names:** the easiest way is to open the source's file and put the new meshes in the place of its own. Our build keeps those that the game shows and drops the rest. New animations are welcome too, but no joint may change its size in them.
 
-- **Skeleton:** the one of KayKit Adventurers 1.0 (CC0), as in `assets/characters/knight.glb`: 41 joints. Keep their names, their order and their rest pose. The source is pinned in `tools/assets/sources.json`. The files under `assets/` are compressed, so start from the source.
+- **Skeleton:** the one of KayKit Adventurers 1.0 (CC0), as in `assets/characters/knight.glb`: 41 joints. Keep their names, their order and their rest pose. The source is pinned in `tools/assets/sources.json`. The files under `assets/` are compressed, so start from the source, which has all its animations as well.
 - **Skinning:** at most 4 joints for a point.
 - **Weapons, shields, hoods and capes** are meshes of their own, so that the game can leave them out. A weapon hangs on `handslot.r`, a shield or a bow on `handslot.l`.
 - **At most 10,000 triangles** with everything it carries.
@@ -38,8 +38,12 @@ The best thing is a new body on the skeleton we have. Its 76 animations then wor
 | Orc warrior | 1.9 m | 0.9 m | Broad and scarred, pieces of armour, one-handed axe and shield |
 | Orc brute | 2.1 m | 1.1 m | Huge shoulders, small head, a two-handed weapon |
 | Warrior | 1.8 m | 0.8 m | The player: worn plate, a closed helmet, sword and shield |
+| Rogue | 1.8 m | 0.8 m | The player: slim, dark leather and cloth, a hood and a short cape, a dagger in each hand |
+| Hunter | 1.8 m | 0.8 m | The player: leather, bare head, a pale capelet with its hood down. A bow in the left hand, a quiver, a crossbow for the back and a knife for the hip |
 
 The heights are fixed, for the rules of the fight go by them.
+
+**Every part needs a material with all three textures,** or our build refuses the file, as it does one that blends. The game adds no dirt and no wear, so they belong in the textures. It adds its light and a faint glow in the dark, and may make a weapon or a shield a little brighter or darker as a whole.
 
 ## Things for the rooms
 
@@ -63,6 +67,6 @@ A folder with a name in small letters and hyphens, such as `goblin-skirmisher`, 
 
 **The licence** must be CC0, or it is our own work given under the repository's MIT licence. This repository is public. Whatever a generator makes must be free to share and to change by its terms: name the generator and link the terms.
 
-**The room for files is small.** Everything the game loads stays under 20 MB, and 16.3 MB are used. A new character takes the place of an old one.
+**The room for files is small.** Everything the game loads stays under 20 MB, and 11 MB are used. A character of 10,000 triangles with its three textures takes about 2 MB.
 
-**Begin with one,** the goblin skirmisher, and show it in the game before the rest is made. The game now paints the characters itself and leaves the textures of their files unused, so the first one with textures of its own needs a change in the code.
+**Begin with one,** the goblin skirmisher, and show it in the game before the rest is made. The game can draw a file in its own textures, but so far only a stand-in has been tried.

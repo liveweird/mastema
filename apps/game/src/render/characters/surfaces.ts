@@ -90,3 +90,15 @@ export function wornMaterial(paints: Paints, dirt: Dirt, bright: number): pc.Sta
   material.emissiveMap = paints.glow;
   return material;
 }
+
+/**
+ * A material with the textures that a file brings, for one figure. It has its dirt in them, so none
+ * is laid on it, and `tools/assets/delivered.mjs` has put in the picture of its glow.
+ */
+export function ownMaterial(from: pc.StandardMaterial, bright: number): pc.StandardMaterial {
+  if (!from.emissiveMap) throw new Error(`The material '${from.name}' has no picture of its glow`);
+  const material = from.clone();
+  material.diffuse = from.diffuse.clone().mulScalar(bright);
+  material.opacityShadowDither = pc.DITHER_BAYER8;
+  return material;
+}
