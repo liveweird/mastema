@@ -42,6 +42,7 @@ export type {
   Spawn,
 } from './generated/room';
 export type { SensesRules } from './generated/senses-rules';
+export type { Settings } from './generated/settings';
 export type {
   Channel,
   CircleAim,

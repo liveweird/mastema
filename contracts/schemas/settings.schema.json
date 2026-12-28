@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Settings",
+  "description": "What a player has chosen, as the game stores it in his browser. It is not content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["loudness", "resolution", "quality", "shake", "readout"],
+  "properties": {
+    "loudness": {
+      "description": "How loud the game is, in whole percent of the loudness that content/feel sets.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "resolution": {
+      "description": "The size at which the picture is drawn, or null for the game to choose it.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": {
+              "description": "The width in pixels.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            },
+            "height": {
+              "description": "The height in pixels.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "quality": {
+      "description": "How much is spent on the picture. High leaves nothing out.",
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "shake": {
+      "description": "How much the camera shakes, in whole percent of what content/feel sets.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "readout": {
+      "description": "Whether the line with the frame times shows.",
+      "type": "boolean"
+    }
+  }
+}

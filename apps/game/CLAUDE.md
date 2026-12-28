@@ -21,6 +21,12 @@
 - `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
 - The end screen waits for a fall to be seen, but not after an escape: ask `endShows`.
 
+## Storage and settings
+
+- Everything that the game keeps in the browser goes through `src/store/store.ts`, which puts `mastema.` before each key and never throws. Nothing else touches `localStorage`.
+- A setting is a field of `contracts/schemas/settings.schema.json`, with its default and its guard in `src/store/settings.ts`. Its default is what the game does with an empty store, as a test's browser has one.
+- A stored setting is only the default of an option: `readOptions` lets the address win, and gives a shot, `paused=1` and `bench=1` none.
+
 ## Input, HUD and loading
 
 - A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills.
