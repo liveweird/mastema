@@ -25,8 +25,9 @@ export interface BuiltRoom {
   /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
   readonly lightDrawn: (light: number) => boolean;
   /**
-   * All of the room that can be drawn in part: every stone box, piece, reliquary, door and flask but one that a guard held,
-   * and what is at every light that stays where it is. Each with its floor and its area, for the cut.
+   * All of the room that can be drawn in part: every stone box, piece, reliquary, door and flask, but
+   * no flask that a guard held, and what is at every light that stays where it is. Each with its floor
+   * and its area, for the cut.
    */
   readonly things: readonly Thing[];
   /** The doors. Call `follow` as `followLights`. */
