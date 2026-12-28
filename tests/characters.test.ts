@@ -50,12 +50,14 @@ const FREE: Posed = {
   jarred: null,
   torch: false,
   atDoor: false,
+  drinking: false,
 };
 
 const partsOf = ({ clips, strikes }: Look): Part[] => {
   const { guard, parry, jarred, flinch, reel, feint, death, dodge } = clips;
-  const { interact, pickUp, throw: thrown } = clips;
-  const acts = [interact, pickUp, thrown, ...strikes.flatMap(({ recovery }) => recovery ?? [])];
+  const { interact, pickUp, drink, throw: thrown } = clips;
+  const recoveries = strikes.flatMap(({ recovery }) => recovery ?? []);
+  const acts = [interact, pickUp, ...(drink ? [drink] : []), thrown, ...recoveries];
   return [guard, parry, jarred, flinch, reel, feint, death, ...acts, ...Object.values(dodge)];
 };
 /** What the hands hold: the weapon and what the right takes besides, and what the left holds. */

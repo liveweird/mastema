@@ -1,5 +1,5 @@
 // The HUD over the canvas: DOM, which follows the fight and decides nothing.
-import { SKILLS, entry } from '../content';
+import { entry, ITEMS, POTION, SKILLS } from '../content';
 import type { Duel, Pose } from '../duel';
 import { spotOf, type Spot } from '../input/aim';
 import type { Bindings } from '../input/input';
@@ -12,8 +12,12 @@ import { createBars, createFoeBar, type FoeBar } from './bars';
 import { createEndScreen } from './end-screen';
 import { createHudReader, keyOf } from './state';
 
-/** The names of the slots that are no skills. */
-const NAMES: Readonly<Record<string, string>> = { guard: 'Guard', dodge: 'Dodge' };
+/** The slots that are no skills: the act whose key each shows, and its name. */
+const OTHERS: Readonly<Record<string, { readonly act: string; readonly name: string }>> = {
+  guard: { act: 'guard', name: 'Guard' },
+  dodge: { act: 'dodge', name: 'Dodge' },
+  [POTION]: { act: 'potion', name: entry(ITEMS, POTION).name },
+};
 
 export interface HudOptions {
   readonly duel: Duel;
@@ -59,8 +63,8 @@ export function createHud(options: HudOptions): (part: number) => void {
   const skills = duel.sim.characters[player]?.skills.length ?? 0;
   const labels = read().slots.map(({ skill }, place) => ({
     skill,
-    key: keyOf(bindings, Object.hasOwn(NAMES, skill) ? skill : keyPlace(place, skills)),
-    name: NAMES[skill] ?? entry(SKILLS, skill).name,
+    key: keyOf(bindings, OTHERS[skill]?.act ?? keyPlace(place, skills)),
+    name: OTHERS[skill]?.name ?? entry(SKILLS, skill).name,
   }));
   const bars = createBars(find('#vitals'), labels, {
     hand: keyOf(bindings, 'interact'),

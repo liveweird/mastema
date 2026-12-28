@@ -258,6 +258,26 @@ describe('a saved run that cannot be taken up', () => {
     expect(refusedFor(store)).toEqual({ reason, facts: FACTS, ticks: 700 });
   });
 
+  it('is refused for the rules of version 0.1, and the record of ended runs stays', () => {
+    const { store, put } = savedRun();
+    const ended = {
+      id: 'a-0',
+      playerClass: 'rogue',
+      dungeon: DUNGEON,
+      outcome: 'died',
+      taken: 1,
+      treasures: 3,
+      ticks: 900,
+      began: '2026-12-27T12:00:00.000Z',
+    } as const;
+    recordRun(store, ended);
+
+    put({ rulesVersion: 35 });
+
+    expect(refusedFor(store)).toEqual({ reason: 'rules', facts: FACTS, ticks: 700 });
+    expect(readRecord(store)).toEqual([ended]);
+  });
+
   it('is unreadable without a chunk, and still tells whose it is', () => {
     const { store, storage } = savedRun();
 

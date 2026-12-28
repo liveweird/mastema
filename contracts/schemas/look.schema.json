@@ -156,6 +156,7 @@
         "dodge",
         "interact",
         "pickUp",
+        "drink",
         "throw"
       ],
       "properties": {
@@ -276,6 +277,17 @@
           "allOf": [
             {
               "$ref": "#/definitions/part"
+            }
+          ]
+        },
+        "drink": {
+          "description": "Drinking a potion, over all the time that it takes, or null for one who never drinks.",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/part"
+            },
+            {
+              "type": "null"
             }
           ]
         },

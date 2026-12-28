@@ -73,6 +73,13 @@ describe('how to play', () => {
     );
   });
 
+  it('names the key of the potion, and what ends a draught', () => {
+    const row = howToOf(KEYS, 'hunter').keys.find((each) => each.codes.includes('Digit3'));
+
+    expect(row?.keys).toBe('3');
+    expect(row?.does).toMatch(/potion.*stand still.*dodge/i);
+  });
+
   it('names the class and tells a newcomer no more than six things', () => {
     const { playerClass, rules } = howToOf(KEYS, 'rogue');
 

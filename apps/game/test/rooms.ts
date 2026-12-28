@@ -1,7 +1,8 @@
 // Rooms for tests that move everyone themselves.
 import type { Room } from '@mastema/contracts';
-import { effectsOf } from '@mastema/sim';
+import { effectsOf, type Setup } from '@mastema/sim';
 
+import { ITEMS } from '../src/content';
 import type { Duel } from '../src/duel';
 
 /** The room with no brain at work in it: nobody does anything but what the test commands. */
@@ -83,3 +84,12 @@ export function withExit(room: Room): Room {
   const size = { x: 0.1, y: 2, z: 1 };
   return { ...alone, exits: [{ centre, size, side: 'adventurers' }] };
 }
+
+/** For `adapt`: the player carries so many potions, which no run of the game gives him. */
+export const withPotions =
+  (potions: number) =>
+  ({ rules, characters, ...setup }: Setup): Setup => ({
+    ...setup,
+    rules: { ...rules, items: ITEMS },
+    characters: characters.map((spawn, id) => (id === 0 ? { ...spawn, potions } : spawn)),
+  });

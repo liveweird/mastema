@@ -79,7 +79,9 @@ class Poser {
 /** The names of every clip that a look can ask for. */
 export function clipsOf({ clips: { dodge, ...clips }, strikes }: Look): Set<string> {
   const recoveries = strikes.flatMap(({ recovery }) => recovery ?? []);
-  const all = [...Object.values(clips), ...Object.values(dodge), ...strikes, ...recoveries];
+  // One who never drinks has no clip for it.
+  const own = Object.values(clips).filter((part) => part !== null);
+  const all = [...own, ...Object.values(dodge), ...strikes, ...recoveries];
   return new Set(all.map((e) => e.clip));
 }
 

@@ -6,6 +6,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { type Command, createSim, describeCombat, type Sim, type SimEvent, step } from '../../src';
+import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, RUNS, source } from '../fixtures';
 import {
@@ -570,5 +571,52 @@ describe('a press to shut a door on a tick on which a torch moves', () => {
       [31, 'blocked', SHUTTER],
       [31, 'took', TAKER],
     ]);
+  });
+});
+
+describe('a potion that is finished on the tick of a blow', () => {
+  const RULES_WITH_ITEMS = {
+    ...RULES,
+    items: {
+      'healing-potion': {
+        id: 'healing-potion',
+        name: 'Healing potion',
+        most: 2,
+        drink: { seconds: 1, heals: 40 },
+      },
+    },
+  };
+
+  it.each([[[0, 1]], [[1, 0]]])('is drunk before the blow lands, listed %j', (listed) => {
+    // A Stab begun 24 ticks before the potion is done can first hit on that tick.
+    const cast: Placed[] = [
+      { stats: { ...WARRIOR, health: 100 } },
+      { stats: GOBLIN, x: 1.2, facing: 180 },
+    ];
+    const sim = createSim({
+      seed: 1,
+      world: new FakeWorld([]),
+      lights: [],
+      rules: RULES_WITH_ITEMS,
+      characters: listed.map((who) => ({
+        ...placed(cast[who] ?? {}),
+        ...(who === 0 && { potions: 1 }),
+      })),
+    });
+    const he = listed.indexOf(0);
+    const goblin = listed.indexOf(1);
+    const drinker = (sim as RunningSim).combat[he];
+    if (drinker) drinker.health = 50;
+
+    const events = playScript(sim, 61, {
+      1: [{ kind: 'use', character: he, skill: 'healing-potion' }],
+      37: [use(goblin, STAB)],
+    }).flatMap(({ kind, tick }) => (kind === 'drank' || kind === 'hit' ? [[tick, kind]] : []));
+
+    expect(events).toEqual([
+      [61, 'drank'],
+      [61, 'hit'],
+    ]);
+    expect(describeCombat(sim, he).health).toBe(50 + 40 - STAB.damage);
   });
 });

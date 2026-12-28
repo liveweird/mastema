@@ -17,6 +17,8 @@ export interface CharacterSpawn {
   readonly position: Point;
   /** In degrees seen from above, as content states it: 0 along +x, 90 along +z. */
   readonly facing: number;
+  /** How many potions it starts with. Only a test gives one any: a run starts from nothing. */
+  readonly potions?: number;
 }
 
 /** What a character wants, as its commands last said. */

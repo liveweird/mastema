@@ -20,6 +20,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `scorch` for a fire, else none |
 | committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
 | took | | `treasure` for a treasure that the player takes, else none |
+| drank | | `drink` for the player, two swallows and a breath as he finishes, else none |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
 | kindled | | `kindle` |
 | quenched | | `quench` |

@@ -45,6 +45,7 @@ import watchOrcWarriorAcross from '@mastema/content/fights/watch-orc-warrior-acr
 import watchOrcBruteAway from '@mastema/content/fights/watch-orc-brute-away.json';
 import watchOrcBruteAcross from '@mastema/content/fights/watch-orc-brute-across.json';
 import groupRules from '@mastema/content/groups/rules.json';
+import healingPotion from '@mastema/content/items/healing-potion.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
 import normal from '@mastema/content/levels/normal.json';
@@ -212,6 +213,7 @@ import type {
   Feel,
   Fight,
   GroupRules,
+  Item,
   Level,
   LightSource,
   Material,
@@ -293,6 +295,9 @@ export const FIGHTS = byId([
   watchOrcBruteAcross as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
+export const ITEMS = byId([healingPotion satisfies Item]);
+/** The item that the key of the potion asks for. */
+export const POTION = healingPotion.id;
 export const LEVELS = byId([easy as Level, normal as Level, hard as Level]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
@@ -488,6 +493,7 @@ export const CONTENT = {
   feel: FEEL,
   fights: FIGHTS,
   groups: GROUP_RULES,
+  items: ITEMS,
   levels: LEVELS,
   'light-sources': LIGHT_SOURCES,
   looks: LOOKS,

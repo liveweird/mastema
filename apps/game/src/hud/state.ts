@@ -12,6 +12,7 @@ import {
   describeCombat,
   effectsOf,
   handOf,
+  potionsOf,
   type Refusal,
   refusalOf,
   type Sim,
@@ -22,7 +23,7 @@ import {
   workOf,
 } from '@mastema/sim';
 
-import { AMMUNITION, entry, SKILLS } from '../content';
+import { AMMUNITION, entry, POTION, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
@@ -39,11 +40,14 @@ export const FLASH_TICKS = 30;
 /** How long it is said why the free hand or the torch got nothing, in ticks. */
 export const NOTICE_TICKS = TICKS_PER_SECOND;
 
-/** The two slots after the skills. They are no skills of the character, but ways to defend. */
+/**
+ * The two slots after the skills. They are no skills of the character, but ways to defend. After
+ * them comes the slot of the potion.
+ */
 export const DEFENCES = ['guard', 'dodge'] as const;
 
 export interface SlotView {
-  /** The id of a skill, or one of `DEFENCES`. */
+  /** The id of a skill or of the potion, or one of `DEFENCES`. */
   readonly skill: string;
   /** The energy it takes, where the row shows it; `null` elsewhere. */
   cost: number | null;
@@ -51,7 +55,7 @@ export interface SlotView {
   refusal: Refusal | null;
   /** Ticks of cooldown left. */
   cooldown: number;
-  /** How many are left of what it spends, or `null` for a skill that spends nothing. */
+  /** How many are left of what it spends, or `null` for a slot that spends nothing. */
   stock: number | null;
   /** Whether it is the skill of the running attack. */
   inUse: boolean;
@@ -73,9 +77,9 @@ export interface FoeView {
   harm: Harm | null;
 }
 
-/** A channel that the player runs, or his way out. */
+/** A channel that the player runs, his way out, or a potion that he drinks. */
 export interface ChannelView {
-  /** The name of its skill, or of what he does; `null` when neither runs. */
+  /** The name of its skill, or of what he does; `null` when none of these runs. */
   name: string | null;
   /** How much of its time has run, from 0 to 1. */
   share: number;
@@ -139,8 +143,12 @@ const BLOCKED = 'Something is in the way';
 /** Why his leaving was broken off: a blow, or what he did himself. */
 const STRUCK = 'A blow stopped you';
 const STAYED = 'You broke off';
-/** What the bar says while he leaves. */
+/** What the bar says while he leaves, and while he drinks. */
 const LEAVING = 'Leaving';
+const DRINKING = 'Drinking';
+
+/** What is written under the potion of one in full health: "no wound" is the bandage's word. */
+const NOT_HURT = 'not hurt';
 
 /** What is written of a light that a hand can put out or light, by the kind of its source. */
 const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>> = new Map([
@@ -166,6 +174,7 @@ function pickUpWords(name: string): string {
 export function promptFor(work: Work, of: string | undefined): string | null {
   switch (work) {
     case 'none':
+    case 'drink':
       return null;
     case 'arrow':
       return of === undefined ? null : pickUpWords(entry(AMMUNITION, of).name);
@@ -187,8 +196,9 @@ export function promptFor(work: Work, of: string | undefined): string | null {
   }
 }
 
-/** The short reason under a skill that cannot be used. */
-export function stateText(refusal: string | null, cooldown: number): string {
+/** The short reason under a slot that cannot be used. */
+export function stateText(refusal: string | null, cooldown: number, skill?: string): string {
+  if (refusal === 'unhurt' && skill === POTION) return NOT_HURT;
   if (refusal === 'cooldown') {
     // Up, so that it never says 0.0 while it is still refused.
     return `${(Math.ceil((cooldown * 10) / TICKS_PER_SECOND) / 10).toFixed(1)} s`;
@@ -225,6 +235,7 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
     ...who.skills.map(({ id }) => slot(id)),
     slot(guard),
     slot(dodge, who.stats.dodge.energy),
+    slot(POTION),
   ];
 }
 
@@ -273,14 +284,15 @@ export function createHudReader(
   );
   /**
    * The simulation gives the count of the bandages only as a copy, so what he has left is read when
-   * it can have changed: at a start, when an effect leaves him, as one does with each bandage, and
-   * when an arrow leaves his quiver or comes into it.
+   * it can have changed: at a start, when an effect leaves him, as one does with each bandage, when
+   * an arrow leaves his quiver or comes into it, and when he drinks a potion.
    */
   const countSupplies = (sim: Sim): void => {
     if (!characters[player]) return;
     const { bandages } = describeCombat(sim, player).supplies;
     for (const slot of view.slots) {
       if (treating.has(slot.skill)) slot.stock = bandages;
+      if (slot.skill === POTION) slot.stock = potionsOf(sim, player);
       const ammunition = loosing.get(slot.skill);
       if (ammunition !== undefined) slot.stock = arrowsOf(sim, player, ammunition);
     }
@@ -322,7 +334,10 @@ export function createHudReader(
           if (text !== undefined) notice = { text, at: sim.tick };
         }
         const spent =
-          event?.kind === 'relieved' || event?.kind === 'loosed' || event?.kind === 'took';
+          event?.kind === 'relieved' ||
+          event?.kind === 'loosed' ||
+          event?.kind === 'took' ||
+          event?.kind === 'drank';
         if (spent && event.character === player) countSupplies(sim);
       }
       for (const foe of view.foes) if (limited.live(foe.id)) readFoe(sim, foe);
@@ -349,11 +364,19 @@ export function createHudReader(
   };
   const action: Action = { kind: 'free', phase: null, skill: null };
 
-  /** Why the slot would get nothing if asked now. */
-  const refusalFor = (sim: Sim, id: string): Refusal | null =>
-    refusalOf(sim, player, id === 'dodge' ? null : id);
+  /** Whether his hand is at this work. */
+  const busyWith = (sim: Sim, work: Work): boolean =>
+    action.kind === 'interact' && workOf(sim, player) === work;
 
-  const inUse = (id: string): boolean => {
+  /** Why the slot would get nothing if asked now. */
+  const refusalFor = (sim: Sim, id: string): Refusal | null => {
+    const refusal = refusalOf(sim, player, id === 'dodge' ? null : id);
+    // A run in which nobody carries a potion has no rules of one, and so does not know its name.
+    return refusal === 'unknown' && id === POTION ? 'supplies' : refusal;
+  };
+
+  const inUse = (sim: Sim, id: string): boolean => {
+    if (id === POTION) return busyWith(sim, 'drink');
     if (id === 'guard' || id === 'dodge') return action.kind === id;
     return (action.kind === 'attack' || action.kind === 'channel') && action.skill === id;
   };
@@ -367,7 +390,7 @@ export function createHudReader(
       slot.refusal = done ? null : refusalFor(sim, slot.skill);
       slot.unusable = done || slot.refusal !== null;
       slot.cooldown = cooldownOf(sim, player, slot.skill);
-      slot.inUse = inUse(slot.skill);
+      slot.inUse = inUse(sim, slot.skill);
       const at = refusedAt.get(slot.skill);
       slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
     }
@@ -375,13 +398,14 @@ export function createHudReader(
 
   /** Room for the simulation to write into. */
   let attack: Attack | undefined;
-  /** The bar of what takes a while: a channelled skill, or his way out. */
+  /** The bar of what takes a while: a channelled skill, his way out, or his drinking. */
   const readChannel = (sim: Sim): void => {
     const { channel } = view;
     channel.name = null;
     channel.share = 0;
-    if (action.kind === 'interact' && workOf(sim, player) === 'leave') {
-      channel.name = LEAVING;
+    const leaves = busyWith(sim, 'leave');
+    if (leaves || busyWith(sim, 'drink')) {
+      channel.name = leaves ? LEAVING : DRINKING;
       channel.share = vitals.elapsed / (vitals.elapsed + vitals.left);
       return;
     }

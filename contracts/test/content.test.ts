@@ -239,6 +239,15 @@ const REJECTED: [string, string[]][] = [
     ],
   ],
   [
+    'items',
+    [
+      ': must NOT have additional properties {"additionalProperty":"tastes"}',
+      '/most: must be >= 1 {"comparison":">=","limit":1}',
+      `/drink: must have required property 'heals' {"missingProperty":"heals"}`,
+      '/drink/seconds: must be >= 0.05 {"comparison":">=","limit":0.05}',
+    ],
+  ],
+  [
     'levels',
     [
       ': must NOT have additional properties {"additionalProperty":"morale"}',

@@ -155,7 +155,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Quench** (of a skill) | To put out a flame from afar, as the skill becomes active. The work of a hand [puts out](design/light.md#lighting-and-putting-out). See [combat](design/combat.md#quenching). |
 | **Blow** (of a skill) | A skill is one if it harms, gives or looses. One that is none hits nobody, and no brain uses it. See [combat](design/combat.md#hits). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
-| **Supplies** | The ammunition and bandages that a character carries, as counts. |
+| **Supplies** | The ammunition, bandages and potions that a character carries, as counts. |
+| **Item** | A thing that is carried and used up, as content (`content/items/`). It is no skill and has a key of its own. |
+| **Potion** | An item that is drunk. The healing potion gives back health. See [combat](design/combat.md#potions). |
 | **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Bolt** | The ammunition of the Hunter's crossbow, which he loads in the recovery of Crippling Bolt. It is no arrow: it has a quiver of its own. |

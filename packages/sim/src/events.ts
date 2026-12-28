@@ -164,6 +164,14 @@ export type SimEvent =
       readonly noise: number;
       readonly at: Point;
     }
+  /** It drank a potion. `item` is its id, and `health` what it gave back. */
+  | {
+      readonly kind: 'drank';
+      readonly character: number;
+      readonly item: string;
+      readonly health: number;
+      readonly at: Point;
+    }
   /** It left the run by an exit. `at` is where it stood. */
   | { readonly kind: 'left'; readonly character: number; readonly at: Point }
   /** It called its allies. */

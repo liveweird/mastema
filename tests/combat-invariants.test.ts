@@ -12,8 +12,9 @@
 // guard pay for the shot after which the Hunter has to load: RELOADS.
 //
 // They hold on every level (docs/design/levels.md), with the enemies as that level makes them.
-import { secondsToTicks } from '@mastema/sim';
-import type { Skill, Spawn } from '@mastema/contracts';
+import { describeCombat, secondsToTicks } from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
+import type { Room, Skill, Spawn } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES, DEFAULT_CLASS } from '../apps/game/src/classes';
@@ -23,14 +24,19 @@ import {
   COMBAT_RULES,
   entry,
   FIGHTS,
+  ITEMS,
   LEVELS,
   PERSONALITIES,
+  PIECES,
+  POTION,
   ROOMS,
   SKILLS,
 } from '../apps/game/src/content';
-import { roomOf, withClass } from '../apps/game/src/duel';
+import { createDuel, roomOf, withClass } from '../apps/game/src/duel';
 import { LEVEL_NAMES, type LevelName } from '../apps/game/src/level';
 import { onLevel } from '../apps/game/src/level-factors';
+import { boxesOf } from '../apps/game/src/world/pieces';
+import { withPotions } from '../apps/game/test/rooms';
 
 /**
  * The Hunter's Crippling Bolt: its recovery is the reload of his crossbow (docs/milestones/m5.md, 2.2),
@@ -248,5 +254,52 @@ describe.each(LEVEL_NAMES)('on %s', (level) => {
         expect(broken, skill.id).toBeGreaterThanOrEqual(freeAfter(skill) + fastest);
       }
     });
+  });
+});
+
+it('gives no item the id of a skill, for a command asks for either by it', () => {
+  expect(Object.keys(ITEMS)).toContain(POTION);
+  expect(Object.keys(ITEMS).filter((id) => Object.hasOwn(SKILLS, id))).toEqual([]);
+});
+
+// Health rises in one way (docs/design/combat.md#potions): no skill, effect or rule of content gives
+// any back, and here nothing does but a potion.
+describe.each(Object.entries(CLASSES))('the health of a %s and of who he meets', (_name, its) => {
+  /** How often he reaches for a potion, in ticks. */
+  const OFTEN = 45;
+  const TICKS = 1200;
+
+  /** The duel with its goblin before the player, so that they meet at once. */
+  function near(): Room {
+    const room = withClass(entry(ROOMS, 'duel'), its);
+    const [he, goblin] = room.spawns;
+    if (!he || !goblin) throw new Error('A duel needs two');
+    const position = { ...he.position, x: he.position.x - 1.5 };
+    return { ...room, spawns: [he, { ...goblin, position, facing: 0 }] };
+  }
+
+  it('rises only on a tick on which a potion is drunk', () => {
+    const room = near();
+    const world = new FakeWorld(boxesOf(room, PIECES));
+    let drunk = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const duel = createDuel({ room, seed, world, adapt: withPotions(2) });
+      const health = () => duel.sim.characters.map(({ id }) => describeCombat(duel.sim, id).health);
+      let before = health();
+      for (let tick = 1; tick <= TICKS; tick++) {
+        duel.play(tick % OFTEN === 0 ? [{ kind: 'use', character: 0, skill: POTION }] : []);
+        duel.tick();
+        const now = health();
+        const told = duel.sim.events.flatMap((event) =>
+          event.kind === 'drank' ? [event.character] : [],
+        );
+        const rose = now.flatMap((value, id) => (value > (before[id] ?? 0) ? [id] : []));
+        // A blow of the same tick may take more than the potion gave.
+        expect(told).toEqual(expect.arrayContaining(rose));
+        drunk += told.length;
+        before = now;
+      }
+    }
+    expect(drunk).toBeGreaterThan(0);
   });
 });

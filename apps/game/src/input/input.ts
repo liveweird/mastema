@@ -11,6 +11,7 @@ import {
   type SimCharacter,
 } from '@mastema/sim';
 
+import { POTION } from '../content';
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
@@ -35,6 +36,8 @@ export type Action =
    * player places, at each release.
    */
   | { readonly act: 'use'; readonly place: number }
+  /** Ask to drink a potion, at each press. */
+  | { readonly act: 'potion' }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
   | { readonly act: 'interact' | 'drop' | 'throw' }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
@@ -270,6 +273,9 @@ export function createInput({
         // Another skill takes the place of the one that is held.
         placing = isPlaced(skill) ? { code, skill } : null;
         if (!placing) asked.push({ kind: 'use', character, skill });
+      } else if (action.act === 'potion') {
+        placing = null;
+        asked.push({ kind: 'use', character, skill: POTION });
       } else if (action.act === 'guard') placing = null;
       else if (action.act === 'restart') restart?.(action.seed);
       else if (

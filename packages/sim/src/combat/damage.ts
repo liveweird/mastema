@@ -1,4 +1,5 @@
-// The one way health is taken: a blow and harm over time both go through here.
+// The one way health is taken, through which a blow and harm over time both go, and the one way it is
+// given back.
 import type { Fighter } from './actions';
 
 /** What shares that add up to the whole can leave over, by rounding: that is nothing. */
@@ -16,4 +17,12 @@ export function damage(fighter: Fighter, amount: number, by: number | null): num
   fighter.health = left < NOTHING ? 0 : left;
   if (fighter.health === 0) fighter.felledBy = by;
   return taken;
+}
+
+/** Gives health back, never above `most`, and gives how much was given. */
+export function heal(fighter: Fighter, amount: number, most: number): number {
+  const before = fighter.health;
+  if (before >= most) return 0;
+  fighter.health = Math.min(most, before + amount);
+  return fighter.health - before;
 }

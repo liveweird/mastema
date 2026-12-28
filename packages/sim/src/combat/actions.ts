@@ -7,6 +7,7 @@ import { letFall, throwTorch, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give, isTreatable } from '../effects';
 import { hasLeft } from '../exits';
+import { placeOfItem, potionsOf } from '../finds';
 import { arrowsOf } from '../projectiles';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
@@ -17,7 +18,15 @@ import { createHeld, type Held, hold, stepChannel } from './channel';
 import { beginDodge, createDodge, type DodgeState } from './dodge';
 import { spend } from './energy';
 import { createFall, type FallState } from './fall';
-import { beginWork, createHand, finishWork, type HandState, leavesOff, needsTorch } from './hand';
+import {
+  beginDrink,
+  beginWork,
+  createHand,
+  finishWork,
+  type HandState,
+  leavesOff,
+  needsTorch,
+} from './hand';
 import {
   createGuard,
   type GuardState,
@@ -211,6 +220,12 @@ function hindrance(
   return null;
 }
 
+/** Why a potion cannot be drunk, or `null`. */
+function drinkHindrance(sim: RunningSim, { id, stats }: SimCharacter): Refusal | null {
+  if (potionsOf(sim, id) === 0) return 'supplies';
+  return ofCharacter(sim.combat, id).health < stats.health ? null : 'unhurt';
+}
+
 /** Why a dodge cannot be started, or `null`. */
 function dodgeHindrance({ stats, canDodge }: SimCharacter, fighter: Fighter): Refusal | null {
   if (!canDodge) return 'held';
@@ -218,9 +233,9 @@ function dodgeHindrance({ stats, canDodge }: SimCharacter, fighter: Fighter): Re
 }
 
 /**
- * Why a character would be refused a skill, `guard`, or with `null` a dodge, asked for on the next
- * tick, or `null`. For the skill row of the picture: it is what `step` itself asks. It does not say whether
- * the character is free.
+ * Why a character would be refused a skill, an item, `guard`, or with `null` a dodge, asked for on
+ * the next tick, or `null`. For the skill row of the picture: it is what `step` itself asks. It does
+ * not say whether the character is free.
  */
 export function refusalOf(sim: Sim, character: number, skill: string | null): Refusal | null {
   const running = sim as RunningSim;
@@ -229,7 +244,9 @@ export function refusalOf(sim: Sim, character: number, skill: string | null): Re
   if (skill === GUARD) return torchOf(running, character) ? 'hands' : null;
   // A simulation with characters has rules.
   const rules = running.rules as SimRules;
-  return hindrance(running, who, rules, placeAmongSkills(who, skill), running.tick + 1);
+  const place = placeAmongSkills(who, skill);
+  if (place < 0 && placeOfItem(rules, skill) >= 0) return drinkHindrance(running, who);
+  return hindrance(running, who, rules, place, running.tick + 1);
 }
 
 /**
@@ -267,9 +284,32 @@ function commit(sim: RunningSim, character: RunningCharacter, fighter: Fighter):
   });
 }
 
-/** Starts the skill that was asked for, or says why not. */
+/** Sets its hand to drinking the item that was asked for, or says why not. */
+function startDrink(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  id: string,
+  item: number,
+): void {
+  const reason = drinkHindrance(sim, character);
+  if (reason) {
+    refuse(sim, character, id, reason);
+    return;
+  }
+  const fighter = ofCharacter(sim.combat, character.id);
+  lowerGuard(fighter.guard, sim.tick, rules);
+  beginDrink(sim, character, rules, fighter, item);
+}
+
+/** Starts the skill that was asked for, or drinks the item of that id, or says why not. */
 function use(sim: RunningSim, character: RunningCharacter, rules: SimRules, id: string): void {
   const place = placeAmongSkills(character, id);
+  const item = place < 0 ? placeOfItem(rules, id) : -1;
+  if (item >= 0) {
+    startDrink(sim, character, rules, id, item);
+    return;
+  }
   const reason = hindrance(sim, character, rules, place, sim.tick);
   if (reason) {
     refuse(sim, character, id, reason);

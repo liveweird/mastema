@@ -47,6 +47,7 @@ const createPosed = (): Posed => ({
   jarred: null,
   torch: false,
   atDoor: false,
+  drinking: false,
 });
 
 /**
@@ -176,6 +177,7 @@ export function createPosedReader(
     posed.jarred = null;
     posed.torch = carries(id);
     posed.atDoor = action.kind === 'interact' && isAtDoor(id);
+    posed.drinking = action.kind === 'interact' && workOf(sim, id) === 'drink';
     if (posed.kind === 'attack') readAttack(id, room, posed);
     else if (action.kind === 'guard') readGuard(id, posed);
     else if (action.kind === 'dodge') readDodge(id, room, posed);

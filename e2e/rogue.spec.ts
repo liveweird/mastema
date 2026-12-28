@@ -62,6 +62,7 @@ test('draws the Rogue with his own model and names his skills', async ({ page })
     'bandage',
     'guard',
     'dodge',
+    'healing-potion',
   ]);
 
   const sign = page.locator('#vitals .sneaking');

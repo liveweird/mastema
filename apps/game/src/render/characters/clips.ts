@@ -68,6 +68,13 @@ function showGuard({ clips }: Look, doing: Posed, out: Shown): void {
   else playPart(clips.jarred, doing.jarred + doing.part, out);
 }
 
+/** The part of a clip that shows a work of the hand. */
+function handPart({ clips }: Look, { atDoor, drinking }: Posed): Part {
+  // One who never drinks has no clip for it.
+  if (drinking) return clips.drink ?? clips.pickUp;
+  return atDoor ? clips.interact : clips.pickUp;
+}
+
 function dodgeOf({ clips: { dodge } }: Look, { alongX, alongZ }: Posed): Part {
   if (Math.abs(alongZ) >= Math.abs(alongX)) return alongZ > 0 ? dodge.ahead : dodge.back;
   return alongX > 0 ? dodge.left : dodge.right;
@@ -120,11 +127,7 @@ export function shownOf(look: Look, doing: Posed, gait: Gait, out: Shown): Shown
       showPart(dodgeOf(look, doing), (doing.elapsed + doing.part) / doing.active, out);
       break;
     case 'interact':
-      showPart(
-        doing.atDoor ? clips.interact : clips.pickUp,
-        at / (doing.elapsed + doing.left),
-        out,
-      );
+      showPart(handPart(look, doing), at / (doing.elapsed + doing.left), out);
       break;
     case 'feint':
       showPart(clips.feint, (at + 1) / (doing.elapsed + doing.left), out);

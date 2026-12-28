@@ -30,6 +30,7 @@ const FREE: Posed = {
   jarred: null,
   torch: false,
   atDoor: false,
+  drinking: false,
 };
 const STANDS: Gait = { stride: null, time: 0, twist: 0 };
 const WALKS: Gait = { stride: warrior.clips.walk, time: 0.3, twist: 10 };
@@ -228,6 +229,25 @@ describe('a hand at work', () => {
   it('shows the clip Interact at a door, and the clip PickUp at a thing to pick up', () => {
     expect(show({ ...work, atDoor: true }).clip).toBe('Interact');
     expect(show(work).clip).toBe('PickUp');
+  });
+
+  it('shows the clip Use_Item over the whole of a draught, of each class', () => {
+    for (const name of ['warrior', 'rogue', 'hunter']) {
+      const look = entry(LOOKS, name);
+      const drink = (elapsed: number) =>
+        show({ kind: 'interact', drinking: true, elapsed, left: 60 - elapsed }, STANDS, look);
+
+      expect(drink(0).clip).toBe('Use_Item');
+      expect(drink(30).time).toBeCloseTo(0.8, 9);
+      expect(drink(30).legsWalk).toBe(false);
+    }
+  });
+
+  it('gives one who never drinks the clip of picking up', () => {
+    const look = entry(LOOKS, 'orc-warrior');
+
+    expect(look.clips.drink).toBeNull();
+    expect(show({ ...work, drinking: true }, STANDS, look).clip).toBe('PickUp');
   });
 
   it.each(Object.values(LOOKS))('goes through its clip in the time of the work, of $id', (look) => {

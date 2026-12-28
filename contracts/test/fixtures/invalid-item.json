@@ -1,0 +1,7 @@
+{
+  "id": "broken-potion",
+  "name": "Broken potion",
+  "most": 0,
+  "drink": { "seconds": 0 },
+  "tastes": "bitter"
+}
