@@ -1,9 +1,11 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { type Command, createSim, hashSim, type Sim, step } from '../src';
 import { flipDoor } from '../src/doors';
 import type { RunningSim } from '../src/sim';
-import { flickering, GOBLIN, open, RULES, spawn, WARRIOR } from './fixtures';
+import { between, flickering, GOBLIN, open, RULES, spawn, WARRIOR } from './fixtures';
+import { hashByBytes } from './reference/hash-by-bytes';
 
 function simOf(seed = 1, ...commands: Command[]): Sim {
   const sim = createSim({
@@ -182,5 +184,53 @@ describe('the hash and the doors', () => {
     hashes.push(hashSim(shut));
 
     expect(new Set(hashes).size).toBe(hashes.length);
+  });
+});
+
+describe('the hash and the measure of it', () => {
+  /** All that a state may hold: most numbers of one are 0 or whole, and most keys are short. */
+  const values = fc.letrec((tie) => ({
+    value: fc.oneof(
+      { depthSize: 'small', withCrossShrink: true },
+      fc.constantFrom<unknown>(0, -0, 1, -1, 2 ** 32, 0.1, NaN, Infinity, -Infinity),
+      fc.constantFrom<unknown>(null, undefined, true, false),
+      between(-20, 20),
+      fc.double(),
+      fc.string({ unit: 'binary' }),
+      fc.array(tie('value')),
+      fc.dictionary(fc.string({ unit: 'binary' }), tie('value'), { noNullPrototype: true }),
+    ),
+  })).value;
+
+  it('gives the number of a walk over every byte, whatever the state holds', async () => {
+    const sim = simOf();
+    const [first] = inside(sim).combat;
+    if (!first) throw new Error('Nobody fights');
+    await fc.assert(
+      fc.property(values, (value) => {
+        first['kept'] = value;
+        expect(hashSim(sim)).toBe(hashByBytes(sim));
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  it('takes the keys in order, however an object came by them', () => {
+    const sim = simOf();
+    const [first] = inside(sim).combat;
+    const hashes = [
+      { a: 1, b: 2, c: 3 },
+      { c: 3, a: 1, b: 2 },
+      { a: 1, c: 3, b: 2 },
+      { a: 1, b: 2 },
+      { a: 1, b: 2, d: 3 },
+    ].map((value) => {
+      if (first) first['kept'] = value;
+      expect(hashSim(sim)).toBe(hashByBytes(sim));
+      return hashSim(sim);
+    });
+
+    expect(new Set(hashes.slice(0, 3)).size).toBe(1);
+    expect(new Set(hashes).size).toBe(3);
   });
 });

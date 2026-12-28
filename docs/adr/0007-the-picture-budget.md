@@ -212,7 +212,7 @@ With `readout=1`, the frame-time line of the settings or `bench=1`, the line top
 | 12 | 1.6 to 2.6 ms | 1.5 to 2.2 ms | Printed only |
 | 47 | 2.0 to 3.3 ms, once 4.8 ms | 1.8 to 2.7 ms | Printed only |
 
-- The dearest tick is one with a checkpoint, which the recorder takes once a second. Its `hashSim` is most of it.
+- The dearest tick is one with a checkpoint, which the recorder takes once a second. Its `hashSim` is most of it. On 2026-12-28 the hash was made more than twice as fast ([m6](../milestones/m6.md), slice 7), and the table is from before.
 - On CI's ARM runners it is 3.3 ms in dungeon 1, 2.3 ms in 12 and 2.9 ms in 47, by the first run there.
 - Whole runs were timed once by the same method, with a script that is not kept: a Warrior who cannot die walks to the exit of 14 dungeons, and up to 7 know of him at once. The first tick, which asks a route, took 1.8 to 7.4 ms. No later tick took more than 3.7 ms.
 - "One far route a tick" would hardly help: of the six dearest ticks of each of these runs, only one asked a second route, and it took 2.1 ms. It is not built.

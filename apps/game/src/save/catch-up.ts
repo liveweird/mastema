@@ -43,15 +43,17 @@ export async function catchUp({
   progress(0);
   let until = now() + PART;
   while (duel.sim === sim && sim.tick < ticks) {
+    const next = sim.tick + 1;
     const due = commands[given];
-    if (due?.tick === sim.tick + 1) {
-      given += 1;
-      duel.tick(due.given);
-    } else duel.tick(NONE);
+    const isDue = due?.tick === next;
+    if (isDue) given += 1;
     const check = checkpoints[checked];
-    if (check?.tick === sim.tick) {
+    const isChecked = check?.tick === next;
+    // A hash costs as much as many ticks, so only those are taken that the save has too.
+    duel.tick(isDue ? due.given : NONE, isChecked);
+    if (isChecked) {
       checked += 1;
-      if (duel.lastCheckpoint().hash !== check.hash) return sim.tick;
+      if (duel.lastCheckpoint().hash !== check.hash) return next;
     }
     if (sim.tick < ticks && now() >= until) {
       progress(sim.tick / ticks);

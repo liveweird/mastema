@@ -100,7 +100,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 - [new] **One far route a tick.** A route across a dungeon costs 4 to 6 ms, and two can fall on one tick.
-- [new] **A cheaper hash of a run.** It grows with the square of the characters, and the game takes it once a second. It is close to half of the time that "Continue" takes.
 - [new] **Snapshots of the simulation,** so that a long run continues at once and not after up to 10 s.
 - [new] **Runs in one page,** with no loading between the title and a dungeon.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
