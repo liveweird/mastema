@@ -1,5 +1,6 @@
 // Which address shows the title, and the addresses that lead from it and back to it. No DOM, so that
 // tests run it in Node.
+import { DEFAULT_LEVEL, keptLevel, type LevelName } from '../level';
 import { OPTION_KEYS, readOptions } from '../options';
 
 export function showsTitle(query: string): boolean {
@@ -15,23 +16,27 @@ export function startAddress(
   typed: string,
   playerClass: string,
   draw: () => number,
+  level: LevelName = DEFAULT_LEVEL,
 ): string | null {
   const text = typed.trim();
   const dungeon =
     text === '' ? draw() : readOptions(`?dungeon=${encodeURIComponent(text)}`).dungeon;
   if (dungeon === null) return null;
-  return runAddress({ dungeon, playerClass });
+  return runAddress({ dungeon, playerClass, level });
 }
 
-/** The address of a run of this dungeon, as this class. */
+/** The address of a run of this dungeon, as this class. It names the level only where not Normal. */
 export function runAddress({
   dungeon,
   playerClass,
+  level,
 }: {
   readonly dungeon: number;
   readonly playerClass: string;
+  readonly level?: LevelName | undefined;
 }): string {
-  return `?${new URLSearchParams({ dungeon: String(dungeon), class: playerClass }).toString()}`;
+  const names = { dungeon: String(dungeon), class: playerClass, ...keptLevel(level) };
+  return `?${new URLSearchParams(names).toString()}`;
 }
 
 export function practiceAddress(playerClass: string): string {

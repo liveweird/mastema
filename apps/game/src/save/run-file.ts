@@ -5,8 +5,10 @@ import { GENERATOR_VERSION } from '@mastema/dungeon-gen';
 import { type Recording, RECORDING_FORMAT, type Setup, TICKS_PER_SECOND } from '@mastema/sim';
 
 import { CLASSES, type PlayerClass } from '../classes';
+import { CONTENT } from '../content';
 import { setupOf } from '../duel';
 import { dungeonOf, KIND } from '../dungeon';
+import { keptLevel, type LevelName } from '../level';
 import { decodeCommands, encodeCommands } from './codec';
 import { fingerprintOf } from './fingerprint';
 
@@ -20,7 +22,10 @@ export const CHECK_EVERY = 600;
 export const MOST_TICKS = 3600 * TICKS_PER_SECOND;
 
 /** What a recording does not say of its run. */
-export type RunFacts = Pick<RunFile, 'build' | 'dungeon' | 'playerClass' | 'id' | 'began'>;
+export type RunFacts = Pick<RunFile, 'build' | 'dungeon' | 'playerClass' | 'id' | 'began'> & {
+  /** Left out, Normal. */
+  readonly level?: LevelName | undefined;
+};
 
 /** What a file says of its run from its first tick on: all but how it went. */
 export type RunHead = Omit<RunFile, 'ticks' | 'commands' | 'checkpoints'>;
@@ -28,7 +33,7 @@ export type RunHead = Omit<RunFile, 'ticks' | 'commands' | 'checkpoints'>;
 /** Works out the fingerprint of the setup, which is that of the run from its first tick. */
 export function headOf(
   { rulesVersion, setup }: Pick<Recording, 'rulesVersion' | 'setup'>,
-  { build, dungeon, playerClass, id, began }: RunFacts,
+  { build, dungeon, playerClass, level, id, began }: RunFacts,
 ): RunHead {
   return {
     format: RUN_FORMAT,
@@ -39,6 +44,7 @@ export function headOf(
     dungeon,
     seed: setup.seed,
     playerClass,
+    ...keptLevel(level),
     fingerprint: fingerprintOf(setup),
     id,
     began,
@@ -48,8 +54,8 @@ export function headOf(
 /** What of a file that is written already stays as it is while its run goes on. */
 export function headIn(file: RunFile): RunHead {
   const { format, build, rulesVersion, generatorVersion, kind } = file;
-  const { dungeon, seed, playerClass, fingerprint, id, began } = file;
-  const run = { kind, dungeon, seed, playerClass, fingerprint, id, began };
+  const { dungeon, seed, playerClass, level, fingerprint, id, began } = file;
+  const run = { kind, dungeon, seed, playerClass, ...keptLevel(level), fingerprint, id, began };
   return { format, build, rulesVersion, generatorVersion, ...run };
 }
 
@@ -76,13 +82,14 @@ export function startOf({
   dungeon,
   seed,
   playerClass,
-}: Pick<RunFile, 'dungeon' | 'seed' | 'playerClass'>): Start {
+  level,
+}: Pick<RunFile, 'dungeon' | 'seed' | 'playerClass' | 'level'>): Start {
   const classes: Readonly<Record<string, PlayerClass>> = CLASSES;
   const chosen = Object.hasOwn(classes, playerClass) ? classes[playerClass] : undefined;
   if (!chosen) throw new Error(`There is no class '${playerClass}'`);
   const { room } = dungeonOf(dungeon, chosen);
   // A recording has its own numbers: what changes the content later does not touch them.
-  return { room: room.id, setup: structuredClone(setupOf(room, seed)) };
+  return { room: room.id, setup: structuredClone(setupOf(room, seed, CONTENT, level)) };
 }
 
 /**

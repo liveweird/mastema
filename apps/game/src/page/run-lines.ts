@@ -2,10 +2,11 @@
 import type { RecordedRun, RunFile, RunRecord } from '@mastema/contracts';
 
 import { CLASSES } from '../classes';
+import { keptLevel, type LevelName } from '../level';
 import type { ExportRefusal } from '../save/export-file';
 import type { Imported } from '../save/import';
 import { beganAt } from '../save/record';
-import { classNameOf, lineOf, timeOf } from './offer';
+import { lineOf, namesOf, timeOf } from './offer';
 
 const OUTCOMES: Readonly<Record<RecordedRun['outcome'], string>> = {
   escaped: 'Escaped',
@@ -25,17 +26,23 @@ export interface RunLine {
   /** Its treasure, how long it was, and its day. */
   readonly rest: string;
   /** What "Again" begins, or `null` where there is no such class. */
-  readonly again: { readonly dungeon: number; readonly playerClass: string } | null;
+  readonly again: {
+    readonly dungeon: number;
+    readonly playerClass: string;
+    readonly level?: LevelName;
+  } | null;
 }
 
 function runLineOf(run: RecordedRun): RunLine {
-  const { playerClass, dungeon, outcome, taken, treasures, ticks, began } = run;
-  const name = [classNameOf(playerClass), `Dungeon ${String(dungeon)}`, OUTCOMES[outcome]];
+  const { playerClass, dungeon, level, outcome, taken, treasures, ticks, began } = run;
+  const name = [...namesOf(playerClass, dungeon, level), OUTCOMES[outcome]];
   const treasure = treasures > 0 ? [`Treasure ${String(taken)} of ${String(treasures)}`] : [];
   return {
     name: name.join(' · '),
     rest: [...treasure, timeOf(ticks), dayOf(began)].join(' · '),
-    again: Object.hasOwn(CLASSES, playerClass) ? { dungeon, playerClass } : null,
+    again: Object.hasOwn(CLASSES, playerClass)
+      ? { dungeon, playerClass, ...keptLevel(level) }
+      : null,
   };
 }
 

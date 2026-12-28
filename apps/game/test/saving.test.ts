@@ -22,7 +22,7 @@ beforeAll(async () => {
 /** A page with a game of this address, and what saving listens to on it. */
 function page(query: string) {
   const options = readOptions(query);
-  const duel = createDuel({ room, seed: options.seed, world });
+  const duel = createDuel({ room, seed: options.seed, level: options.level, world });
   const storage = fakeStorage();
   const store = createStore(() => storage);
   const window = new EventTarget();
@@ -49,7 +49,7 @@ function page(query: string) {
     const read = readRunFile(readSavedRun(store));
     return read.ok ? read.file.ticks : null;
   };
-  return { duel, storage, window, document, notSaved, write, ticks, saved };
+  return { duel, storage, store, window, document, notSaved, write, ticks, saved };
 }
 
 describe('which games are saved', () => {
@@ -81,6 +81,16 @@ describe('which games are saved', () => {
 });
 
 describe('a run on the page', () => {
+  it('says its level, on which it was made', () => {
+    const { store, write, ticks } = page('?dungeon=3&level=hard');
+    ticks(30);
+
+    write();
+
+    // Without the level it would read as Normal, and its fingerprint would be that of another run.
+    expect(readRunFile(readSavedRun(store))).toMatchObject({ ok: true, file: { level: 'hard' } });
+  });
+
   it('is written as the page is left', () => {
     const { window, ticks, saved } = page('?dungeon=3');
     ticks(30);

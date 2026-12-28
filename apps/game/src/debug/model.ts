@@ -37,6 +37,7 @@ const WHEN: Readonly<Record<ContentKind, When>> = {
   feel: 'now',
   fights: 'reload',
   groups: 'restart',
+  levels: 'restart',
   'light-sources': 'restart',
   looks: 'reload',
   materials: 'reload',

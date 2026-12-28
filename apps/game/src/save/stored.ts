@@ -105,6 +105,7 @@ export function givenUpOf(store: Store): RecordedRun | null {
   const run = head && {
     id: head['id'],
     playerClass: head['playerClass'],
+    ...(head['level'] !== undefined && { level: head['level'] }),
     dungeon: head['dungeon'],
     outcome: 'givenUp',
     taken: head['taken'],

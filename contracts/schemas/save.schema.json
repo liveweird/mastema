@@ -66,6 +66,10 @@
       "type": "string",
       "minLength": 1
     },
+    "level": {
+      "description": "How hard the run is. Only a run that is not Normal states it: one without is Normal, as is every run from before there were levels.",
+      "enum": ["easy", "hard"]
+    },
     "fingerprint": {
       "description": "FNV-1a of 32 bits over the JSON of the setup that the run was made from.",
       "type": "integer",

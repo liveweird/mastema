@@ -17,6 +17,11 @@
 - A stair is treads of 0.125 m on 0.3 m, each solid to the foot and overlapping the next by 5 cm. The heights at which each room can be stood on are listed in `STOOD` of `apps/game/test/content-invariants.test.ts`.
 - Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch, unless a third solid box holds the whole of their contact and reaches 5 cm past it.
 
+## Levels
+
+- `content/levels/` scales the enemies of a run ([levels](../docs/design/levels.md)): `normal.json` stays all 1. A change to another refuses the saved runs of its level.
+- Every number of an enemy is multiplied by it, so a number set here is Normal's. Run `tests/combat-invariants.test.ts`, which asks every level.
+
 ## Lights
 
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not.

@@ -48,7 +48,8 @@
 
 ## Saving
 
-- A change of the shape of a run file or of its chunks of commands (`src/save/`) raises `RUN_FORMAT`, or an old file is called broken and not old. Change `save.schema.json` and the guard in `save/read.ts` with it.
+- A level is put on the setup by `setupOf` alone (`level-factors.ts`), so whatever rebuilds the setup of a run passes its level. Whatever stores or leads to a run keeps it, and says nothing of Normal (`keptLevel`).
+- A change of the shape of a run file or of its chunks of commands (`src/save/`) raises `RUN_FORMAT`, or an old file is called broken and not old. Change `save.schema.json` and the guard in `save/read.ts` with it. The one exception is a key that may be left out and then says what was so before, such as `level`: every old file still reads.
 - Only `save/stored.ts` knows the keys of the save. It writes a chunk before the head that counts it and removes the head before the chunks, so that a page killed at any step leaves a whole save or none. What the file says from its first tick on goes into `headOf` (`save/run-file.ts`), for the writer's head too.
 - A run ends by its `ended`, by `duel.restart` or by `duel.abandon`. What gives a run up for another page without a restart, as `N` does, calls `abandon`. What only leaves it, as for the title, calls neither, and the save stays.
 - The writer (`save/writer.ts`) hears a run from its first tick, so it attaches before the app runs one. It keeps the bytes of the commands, never the commands.

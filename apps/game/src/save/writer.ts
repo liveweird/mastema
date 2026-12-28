@@ -7,6 +7,7 @@ import { type Checkpoint, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
 import type { Duel } from '../duel';
 import { countTreasure } from '../hud/treasure';
+import { keptLevel, type LevelName } from '../level';
 import type { Store } from '../store/store';
 import { type ChunkWriter, createChunkWriter } from './codec';
 import { hasEnded } from './record';
@@ -33,6 +34,8 @@ export interface WriterOptions {
   readonly store: Store;
   readonly dungeon: number;
   readonly playerClass: string;
+  /** Left out, Normal. */
+  readonly level?: LevelName | undefined;
   /** The version of the game. */
   readonly build: string;
   /** An id that no other run has. */
@@ -77,7 +80,7 @@ interface Run {
 
 /** Listens to the run. Call it before its first tick. */
 export function createWriter(options: WriterOptions): Writer {
-  const { duel, store, dungeon, playerClass, build, newId, now, told } = options;
+  const { duel, store, dungeon, playerClass, level, build, newId, now, told } = options;
   const { stored = () => undefined, taken } = options;
 
   const begin = (): Run => ({
@@ -87,6 +90,7 @@ export function createWriter(options: WriterOptions): Writer {
       build,
       dungeon,
       playerClass,
+      level,
       id: newId(),
       began: now().toISOString(),
     }),
@@ -175,6 +179,7 @@ export function createWriter(options: WriterOptions): Writer {
     endRun(store, {
       id,
       playerClass,
+      ...keptLevel(head.level),
       dungeon,
       outcome,
       ...countTreasure(sim),

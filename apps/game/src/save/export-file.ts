@@ -11,7 +11,7 @@ import { findSavedRun } from './saved';
 import { type Check, isObject, listOf, shaped, whole } from './shape';
 import { readKeptRun } from './stored';
 
-/** The version of the shape of the file. Raise it with every change of that. */
+/** The version of the shape of the file. It goes up with that shape as `RUN_FORMAT` does. */
 export const EXPORT_FORMAT = 1;
 
 /** More than a full record and a run of an hour come to, several times over. */

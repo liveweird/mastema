@@ -7,6 +7,7 @@ import { secondsToTicks } from '@mastema/sim';
 import { CLASSES, DEFAULT_CLASS, type PlayerClass } from '../../src/classes';
 import { entry, FIGHTS, ROOMS } from '../../src/content';
 import { roomOf, withClass } from '../../src/duel';
+import type { LevelName } from '../../src/level';
 import {
   demandBot,
   type FightRecord,
@@ -48,6 +49,8 @@ export interface Kind {
   readonly as?: PlayerClass;
   /** Who has him in each fight before the bot, or for all of it. Left out, the bot from the start. */
   readonly script?: () => Script;
+  /** How hard the fights are. Left out, Normal, for which alone there are bands. */
+  readonly level?: LevelName;
 }
 
 /** The fights of content/fights under this id. */
@@ -209,9 +212,23 @@ export const HUNTER_FACE = caught(CLASSES.hunter, HUNTER_CAUGHT);
 export const HUNTER_RUNS = tricked(CLASSES.hunter, 'runs', createRunner);
 export const HUNTER_LATE = late(HUNTER_KINDS, CLASSES.hunter, 'late-hunter');
 
+/** The names of the kinds of one goblin and of two. */
+const GOBLINS = /(one-goblin|two-goblins)$/;
+
+/**
+ * Only watched: what a level makes of the fights with a goblin and with two that have a band on
+ * Normal, for each class.
+ */
+export const levelKinds = (level: LevelName): readonly Kind[] =>
+  [...KINDS, ...ROGUE_KINDS, ...ROGUE_FACE, ...HUNTER_FACE].flatMap(({ band, ...kind }) =>
+    band && GOBLINS.test(kind.name)
+      ? [asked({ ...kind, name: `${level}-${kind.name}`, level }, undefined)]
+      : [],
+  );
+
 /** The fights of a kind, the bot in the player's place. `ofEach` cuts every part short. */
 export async function runKind(
-  { parts, as = CLASSES[DEFAULT_CLASS], script }: Kind,
+  { parts, as = CLASSES[DEFAULT_CLASS], script, level }: Kind,
   { ofEach = Infinity }: { ofEach?: number } = {},
 ): Promise<FightRecord[]> {
   const records: FightRecord[] = [];
@@ -219,12 +236,13 @@ export async function runKind(
     const some = { from: seeds.from, to: Math.min(seeds.to, seeds.from + ofEach - 1) };
     const taken = withClass(room, as);
     if (!script) {
-      records.push(...(await runBatch(withBot(taken, as.personality), some, { timeOut })));
+      const bot = withBot(taken, as.personality);
+      records.push(...(await runBatch(bot, some, { timeOut, level })));
       continue;
     }
     // A script has him as a player, and may give him to the bot, which has to be its own.
     demandBot(taken, as.personality);
-    records.push(...(await runBatch(taken, some, { timeOut, script })));
+    records.push(...(await runBatch(taken, some, { timeOut, script, level })));
   }
   return records;
 }

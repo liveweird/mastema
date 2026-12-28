@@ -24,6 +24,10 @@ export interface RecordedRun {
    */
   dungeon: number;
   /**
+   * How hard the run is. Only a run that is not Normal states it: one without is Normal, as is every run from before there were levels.
+   */
+  level?: 'easy' | 'hard';
+  /**
    * How it ended: he left by the exit, he died, or the player gave it up.
    */
   outcome: 'escaped' | 'died' | 'givenUp';

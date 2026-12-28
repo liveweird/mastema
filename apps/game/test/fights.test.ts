@@ -25,6 +25,7 @@ import {
   HUNTER_LATE,
   HUNTER_RUNS,
   KINDS,
+  levelKinds,
   ONE_GOBLIN,
   ORC_BRUTE,
   ORC_WARRIOR,
@@ -379,6 +380,34 @@ describe('the table of the Rogue’s measure', () => {
       expect(scripts['difficulty']?.split(' '), file).toContain(file);
     }
   });
+});
+
+describe('the watched lines of a level', () => {
+  const reports = resolve(import.meta.dirname, 'difficulty');
+  const { scripts } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
+  ) as { scripts: Record<string, string> };
+
+  it.each(['easy', 'hard'] as const)(
+    'are each class against one goblin and against two, on %s, with no band',
+    (level) => {
+      const kinds = levelKinds(level);
+
+      expect(kinds.map(({ name }) => name)).toEqual(
+        [
+          'one-goblin',
+          'two-goblins',
+          'rogue-two-goblins',
+          'rogue-face-one-goblin',
+          'hunter-face-one-goblin',
+          'hunter-face-two-goblins',
+        ].map((name) => `${level}-${name}`),
+      );
+      expect(kinds.filter(({ band, level: on }) => band || on !== level)).toEqual([]);
+      expect(existsSync(resolve(reports, `level-${level}.measure.ts`))).toBe(true);
+      expect(scripts['difficulty']?.split(' ')).toContain(`level-${level}.measure`);
+    },
+  );
 });
 
 describe('the table of the Hunter’s measure', () => {

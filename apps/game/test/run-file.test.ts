@@ -208,6 +208,7 @@ describe('the guard and the schema', () => {
     ['one without checkpoints', changed({ checkpoints: [] })],
     ['a time without parts of a second', changed({ began: '2026-12-28T12:00:00Z' })],
     ['the largest seeds', changed({ seed: 0xffff_ffff, dungeon: 0 })],
+    ['a level that is not Normal', changed({ level: 'hard' })],
   ])('take %s', (_what, value) => {
     expect(validate(value), JSON.stringify(validate.errors)).toBe(true);
     expect(isRunFile(value)).toBe(true);
@@ -235,6 +236,10 @@ describe('the guard and the schema', () => {
     ['a checkpoint without a hash', changed({ checkpoints: [{ tick: 700 }] })],
     ['a checkpoint with more', changed({ checkpoints: [{ ...checkpoint, more: 1 }] })],
     ['a checkpoint on tick 0', changed({ checkpoints: [{ tick: 0, hash: 1 }] })],
+    // Normal goes unsaid.
+    ['a level of Normal', changed({ level: 'normal' })],
+    ['a level that there is not', changed({ level: 'brutal' })],
+    ['a level that is null', changed({ level: null })],
   ];
 
   it.each(wrong)('refuse %s', (_what, value) => {

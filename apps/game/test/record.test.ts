@@ -85,6 +85,7 @@ describe('the guard and the schema', () => {
     ['a time without parts of a second', { ...RUN, began: '2026-12-28T12:00:00Z' }],
     ['a run of more than an hour', { ...RUN, ticks: 300_000 }],
     ['the largest numbers', { ...RUN, dungeon: 0xffff_ffff, ticks: 0xffff_ffff }],
+    ['a run that is not Normal', { ...RUN, level: 'easy' }],
   ])('take %s', (_what, value) => {
     expect(validate([value]), JSON.stringify(validate.errors)).toBe(true);
     expect(isRecordedRun(value)).toBe(true);
@@ -109,6 +110,9 @@ describe('the guard and the schema', () => {
     ['half a treasure', { ...RUN, treasures: 1.5 }],
     ['no tick', { ...RUN, ticks: 0 }],
     ['a day for a time', { ...RUN, began: '2026-12-28' }],
+    ['a level of Normal', { ...RUN, level: 'normal' }],
+    ['a level that there is not', { ...RUN, level: 'brutal' }],
+    ['a level that is null', { ...RUN, level: null }],
   ];
 
   it.each(wrong)('refuse %s', (_what, value) => {

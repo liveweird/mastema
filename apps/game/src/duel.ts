@@ -1,6 +1,6 @@
 // One fight in a room: the simulation, the commands it is given and who hears what happens.
 // No engine here, so that tests run it in Node.
-import type { Character, Fight, Room } from '@mastema/contracts';
+import type { Character, Fight, Level, Room } from '@mastema/contracts';
 import {
   type CharacterSpawn,
   type Checkpoint,
@@ -19,6 +19,8 @@ import {
 
 import type { PlayerClass } from './classes';
 import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
+import { DEFAULT_LEVEL, type LevelName } from './level';
+import { onLevel } from './level-factors';
 import { boxesOf } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
@@ -29,6 +31,7 @@ export type FightContent = Pick<
   | 'combat'
   | 'effects'
   | 'groups'
+  | 'levels'
   | 'light-sources'
   | 'personalities'
   | 'senses'
@@ -51,15 +54,22 @@ function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
 }
 
 /** A character's id in the run is the place of its spawn in this list. */
-function spawnsOf({ spawns }: Room, content: FightContent): CharacterSpawn[] {
-  return spawns.map(({ character, control, personality, position, facing }) => ({
-    character: entry(content.characters, character),
-    skills: entry(content.characters, character).skills.map((id) => entry(content.skills, id)),
-    personality: entry(content.personalities, personality),
-    control,
-    position,
-    facing,
-  }));
+function spawnsOf({ spawns }: Room, content: FightContent, level: Level): CharacterSpawn[] {
+  return spawns.map(({ character, control, personality, position, facing }) => {
+    const its = onLevel(
+      level,
+      entry(content.characters, character),
+      entry(content.personalities, personality),
+    );
+    return {
+      character: its.character,
+      skills: its.character.skills.map((id) => entry(content.skills, id)),
+      personality: its.personality,
+      control,
+      position,
+      facing,
+    };
+  });
 }
 
 /**
@@ -77,14 +87,22 @@ export function rulesOf(content: FightContent, exits = false): SimRules {
   };
 }
 
-/** What a fight in the room is made from: all that a recording needs to run it again. */
-export function setupOf(room: Room, seed: number, content: FightContent = CONTENT): Setup {
+/**
+ * What a fight in the room is made from: all that a recording needs to run it again. Its enemies are
+ * as they are on the level.
+ */
+export function setupOf(
+  room: Room,
+  seed: number,
+  content: FightContent = CONTENT,
+  level: LevelName = DEFAULT_LEVEL,
+): Setup {
   return {
     seed,
     boxes: boxesOf(room, PIECES),
     lights: lightsOf(room, content),
     rules: rulesOf(content, room.exits.length > 0),
-    characters: spawnsOf(room, content),
+    characters: spawnsOf(room, content, entry(content.levels, level)),
     // A room without doorways, exits or treasure has none of their keys, for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
     ...(room.exits.length > 0 && { exits: room.exits }),
@@ -101,8 +119,9 @@ export function createFight(
   seed: number,
   world: IWorldQuery,
   content: FightContent = CONTENT,
+  level: LevelName = DEFAULT_LEVEL,
 ): Sim {
-  return simOf(setupOf(room, seed, content), world);
+  return simOf(setupOf(room, seed, content, level), world);
 }
 
 /** The id of the character that the player controls, if the room has one. */
@@ -221,6 +240,8 @@ export interface Duel {
 export interface DuelOptions {
   readonly room: Room;
   readonly seed: number;
+  /** How hard each fight is. Left out, Normal. */
+  readonly level?: LevelName | undefined;
   readonly world: IWorldQuery;
   /** Left out, no key or mouse commands anyone. */
   readonly input?: CommandSource | undefined;
@@ -266,12 +287,13 @@ function between(from: Point, to: Point, part: number, out: Place): void {
 export function createDuel({
   room,
   seed,
+  level,
   world,
   input,
   adapt = (setup) => setup,
 }: DuelOptions): Duel {
   let runningSeed = seed;
-  let setup = adapt(setupOf(room, runningSeed));
+  let setup = adapt(setupOf(room, runningSeed, CONTENT, level));
   let sim = simOf(setup, world);
   let recorder = createRecorder(room.id, setup);
   const before: Before = { poses: [], lights: [] };
@@ -333,7 +355,7 @@ export function createDuel({
       let made: Setup;
       let fight: Sim;
       try {
-        made = adapt(setupOf(room, next));
+        made = adapt(setupOf(room, next, CONTENT, level));
         fight = simOf(made, world);
       } catch (error) {
         return error instanceof Error ? error.message : String(error);

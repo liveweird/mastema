@@ -42,7 +42,7 @@ test('halts, goes on when told, saves the run until R gives it up, and continues
   // A dungeon that runs is slow to load and to draw on the software renderer.
   test.setTimeout(180_000);
   // A dungeon, for only there does it halt by itself. Nothing here looks at the picture.
-  const game = await openGame(page, 'dungeon=1&width=160&height=90');
+  const game = await openGame(page, 'dungeon=1&level=hard&width=160&height=90');
   const now = () => game.evaluate((hook) => ({ tick: hook.tick, drawn: hook.framesDrawn() }));
   const goesOn = async (from: number): Promise<void> => {
     await page.waitForFunction((tick) => (window.__mastema?.tick ?? 0) > tick, from);
@@ -102,7 +102,7 @@ test('halts, goes on when told, saves the run until R gives it up, and continues
 
   const goOn = page.getByRole('button', { name: 'Continue' });
   await expect(goOn).toBeFocused();
-  await expect(page.getByText(/^Warrior · Dungeon 1 · \d+ s played$/)).toBeVisible();
+  await expect(page.getByText(/^Warrior · Dungeon 1 · Hard · \d+ s played$/)).toBeVisible();
   const { ticks } = JSON.parse(await saved(page)) as { ticks: number };
   // A new run asks before it takes the place of this one.
   await page.getByRole('button', { name: 'Enter the dungeon' }).click();
@@ -111,7 +111,7 @@ test('halts, goes on when told, saves the run until R gives it up, and continues
   await expect(question).toBeHidden();
   await goOn.click();
 
-  await page.waitForURL('/?dungeon=1&class=warrior&resume=1');
+  await page.waitForURL('/?dungeon=1&class=warrior&level=hard&resume=1');
   // Halted where it was left, once the game is built and the run has been run again.
   await expect(menu).toBeVisible({ timeout: 90_000 });
   const taken = () => page.evaluate(() => window.__mastema?.tick ?? -1);

@@ -61,6 +61,21 @@ describe('the build', () => {
     expect(scripts.filter((file) => /["'`]\/assets\//.test(read(file)))).toEqual([]);
   });
 
+  it('shows the title without the simulation or the engine', () => {
+    const atOnce = [...read('index.html').matchAll(/"\.\/(assets\/[^"]+\.js)"/g)].map(
+      (found) => found[1] ?? '',
+    );
+    // A helper of Vite's own has no map.
+    const sources = atOnce
+      .filter((file) => files.includes(`${file}.map`))
+      .flatMap((file) => (JSON.parse(read(`${file}.map`)) as { sources: string[] }).sources);
+
+    expect(sources.some((source) => source.endsWith('src/page/title.ts'))).toBe(true);
+    expect(
+      sources.filter((source) => /packages\/sim\/|node_modules\/(playcanvas|jolt)/.test(source)),
+    ).toEqual([]);
+  });
+
   it('holds the licences', () => {
     for (const { name, text } of licenceFiles(root)) expect(read(name)).toBe(text);
   });

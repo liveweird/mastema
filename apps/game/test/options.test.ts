@@ -26,6 +26,7 @@ describe('readOptions', () => {
       crowd: null,
       dungeon: null,
       playerClass: 'warrior',
+      level: 'normal',
       loudness: 100,
       shake: 100,
       readout: false,
@@ -51,6 +52,7 @@ describe('readOptions', () => {
       crowd: null,
       dungeon: null,
       playerClass: 'warrior',
+      level: 'normal',
       loudness: 100,
       shake: 100,
       readout: false,
@@ -88,6 +90,21 @@ describe('readOptions', () => {
       expect(readOptions(`?class=${name}`).playerClass).toBe('warrior');
     },
   );
+
+  it('takes the level that the URL names, and Normal for any other', () => {
+    expect(readOptions('').level).toBe('normal');
+    expect(readOptions('?level=easy').level).toBe('easy');
+    expect(readOptions('?level=hard&paused=1').level).toBe('hard');
+    expect(readOptions('?level=hard&bench=1').level).toBe('hard');
+    expect(readOptions('?level=Hard').level).toBe('normal');
+    expect(readOptions('?level=brutal').level).toBe('normal');
+  });
+
+  it('takes no level along with a shot, measured or not', () => {
+    const [name] = Object.keys(SHOTS);
+    expect(readOptions(`?shot=${String(name)}&level=hard`).level).toBe('normal');
+    expect(readOptions(`?shot=${String(name)}&level=hard&bench=1`).level).toBe('normal');
+  });
 
   it('takes no class along with a shot, measured or not', () => {
     expect(readOptions('?shot=still&class=other', { shots, classes }).playerClass).toBe('warrior');

@@ -62,7 +62,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## World and enemies (0.1)
 
-- [new] **Difficulty levels,** from several numbers of the enemies such as health, stamina, reflexes and morale ([M6](docs/milestones/m6.md)).
 - [new] **Random dungeons.** Generated underground levels where you search for treasure and glory.
 - [new] **Death ends the run.** The player then restarts the same dungeon or enters a new one.
 - [new] **Cathedral catacombs**, the first location.

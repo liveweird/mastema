@@ -1,0 +1,9 @@
+{
+  "id": "normal",
+  "health": 1,
+  "energy": 1,
+  "reaction": 1,
+  "timingError": 1,
+  "lapses": 1,
+  "courage": 1
+}

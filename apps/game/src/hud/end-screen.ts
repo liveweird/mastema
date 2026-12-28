@@ -1,6 +1,8 @@
 // What shows once a fight has ended: who won, the treasure that was taken, the seed, the wins and
 // deaths since the page opened, the two ways to fight again and, when one of them could not be taken,
 // why, and the way to the title.
+import { DEFAULT_LEVEL, type LevelName } from '../level';
+import { titled } from '../page/offer';
 import { titleAddress } from '../page/start';
 import type { Restart } from '../restart';
 import { onChange } from './bars';
@@ -28,13 +30,14 @@ function part(of: Element, selector: string): Element {
 /**
  * `screen` is in the page, hidden. Two buttons ask for the two restarts, as R and N do, the third
  * leaves for the title, and `refusal` says why the last restart could not be made. `dungeon` is the
- * number of the dungeon, or `null`.
+ * number of the dungeon, or `null`, and `level` is said where it is not Normal.
  */
 export function createEndScreen(
   screen: HTMLElement,
   restart: (kind: Restart) => void,
   refusal: () => string | null,
   dungeon: number | null,
+  level: LevelName,
 ): (view: HudView) => void {
   const title = part(screen, 'h2');
   const tale = part(screen, '[data-tale]');
@@ -58,8 +61,10 @@ export function createEndScreen(
     title.textContent = WORDS[now].title;
     tale.textContent = WORDS[now].tale;
   });
+  const other = level === DEFAULT_LEVEL ? '' : ` · ${titled(level)}`;
   const writeSeed = onChange((value: number) => {
-    seed.textContent = dungeon === null ? `Seed ${String(value)}` : `Dungeon ${String(dungeon)}`;
+    const which = dungeon === null ? `Seed ${String(value)}` : `Dungeon ${String(dungeon)}`;
+    seed.textContent = `${which}${other}`;
   });
   const writeTally = createTallyLine((line) => {
     tally.textContent = line;

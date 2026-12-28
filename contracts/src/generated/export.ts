@@ -38,6 +38,10 @@ export interface RecordedRun {
    */
   dungeon: number;
   /**
+   * How hard the run is. Only a run that is not Normal states it: one without is Normal, as is every run from before there were levels.
+   */
+  level?: 'easy' | 'hard';
+  /**
    * How it ended: he left by the exit, he died, or the player gave it up.
    */
   outcome: 'escaped' | 'died' | 'givenUp';
@@ -108,6 +112,10 @@ export interface RunFile {
    * The name of the player's class.
    */
   playerClass: string;
+  /**
+   * How hard the run is. Only a run that is not Normal states it: one without is Normal, as is every run from before there were levels.
+   */
+  level?: 'easy' | 'hard';
   /**
    * FNV-1a of 32 bits over the JSON of the setup that the run was made from.
    */

@@ -4,6 +4,7 @@ import type { RunFile } from '@mastema/contracts';
 import type { Recording } from '@mastema/sim';
 
 import { CLASSES } from '../classes';
+import { isKeptLevel, type LevelName } from '../level';
 import type { Store } from '../store/store';
 import { readRunFile, type RunRefusal } from './read';
 import { hasEnded } from './record';
@@ -24,6 +25,8 @@ export interface TakenRun {
 export interface RunFacts {
   readonly playerClass: string;
   readonly dungeon: number;
+  /** Left out, Normal. */
+  readonly level?: LevelName;
 }
 
 /** A saved run that cannot be taken up, with what of it can still be told. */
@@ -40,12 +43,16 @@ export type SavedRun = TakenRun | RefusedRun;
 const TICK = whole(1, MOST_TICKS);
 
 function refused(head: Readonly<Record<string, unknown>>, refusal: RunRefusal): RefusedRun {
-  const { playerClass, dungeon, ticks } = head;
+  const { playerClass, dungeon, level, ticks } = head;
   const known = typeof playerClass === 'string' && Object.hasOwn(CLASSES, playerClass);
+  // Of a level that there is not, nothing can be begun again: it would be another run.
+  const told = known && UINT32(dungeon) && (level === undefined || isKeptLevel(level));
   return {
     kind: 'refused',
     refusal,
-    facts: known && UINT32(dungeon) ? { playerClass, dungeon: dungeon as number } : null,
+    facts: told
+      ? { playerClass, dungeon: dungeon as number, ...(isKeptLevel(level) && { level }) }
+      : null,
     ticks: TICK(ticks) ? (ticks as number) : null,
   };
 }

@@ -44,7 +44,7 @@ test('shows the title at the bare address and makes no graphics device', async (
   expect(fetched.filter((path) => /\/(boot|jolt)-/.test(path))).toEqual([]);
 });
 
-test('enters the dungeon of the number that is typed, as the Rogue', async ({ page }) => {
+test('enters the dungeon of the number that is typed, as the Rogue, on Hard', async ({ page }) => {
   // The address is all that is asked: the dungeon itself is slow to load on the software renderer.
   await page.route(
     (url) => url.searchParams.has('dungeon'),
@@ -52,6 +52,12 @@ test('enters the dungeon of the number that is typed, as the Rogue', async ({ pa
   );
   await page.goto('/');
   await page.getByText('Rogue', { exact: true }).click();
+  // The line of the chosen level alone shows.
+  await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
+  await expect(page.locator('#level-hard')).toBeHidden();
+  await page.getByText('Hard', { exact: true }).click();
+  await expect(page.locator('#level-hard')).toBeVisible();
+  await expect(page.locator('#level-normal')).toBeHidden();
   const dungeon = page.getByLabel('Dungeon', { exact: true });
 
   await dungeon.fill('seven');
@@ -60,7 +66,7 @@ test('enters the dungeon of the number that is typed, as the Rogue', async ({ pa
 
   await dungeon.fill('7');
   await dungeon.press('Enter');
-  await page.waitForURL('/?dungeon=7&class=rogue');
+  await page.waitForURL('/?dungeon=7&class=rogue&level=hard');
 });
 
 test('lists the runs that have ended, exports them and imports them again', async ({ page }) => {

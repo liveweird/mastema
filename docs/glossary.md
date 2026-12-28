@@ -9,6 +9,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Tick** | One step of the simulation: 1/60 of a second, whatever the frame rate. All durations in the simulation are whole ticks. |
 | **Frame** | One drawn image. A frame may show no new tick, one or several. |
 | **Run** | One play of a dungeon, from entering it to death or escape. A run only goes forward. |
+| **Level** | How hard a run is: Easy, Normal or Hard ([levels](design/levels.md)). A floor over a floor is a storey, and how bright a place is, its light level. |
 | **Fight** | One run of a single room, from tick 0. A restart builds a new one. As content, in `content/fights/`, it says who stands where in a room. |
 | **Kind** (of fight) | One line of the difficulty measure: its class, its fights and seeds, their time-out and the share that the bot is to win. |
 | **Watched** | A line of the difficulty measure that is printed and cannot fail the run, such as the run through the halls. See [ai](design/ai.md#the-bot). |
@@ -27,7 +28,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Well grate** | The bars that close the stair well at the exit of a dungeon. |
 | **Area** (of a room) | A room to the ear: a box that a room states. A sound goes straight within one and through doorways between two. In a dungeon it is a template's, and those of templates over one another touch. |
 | **Bay** | A part of a room walled off from the rest, such as each in the room of the light kinds. |
-| **Measuring dungeon** | Twelve catacombs side by side in one room, by which tests measure what a tick costs. It is a harness, not a level. |
+| **Measuring dungeon** | Twelve catacombs side by side in one room, by which tests measure what a tick costs. It is a harness, not a dungeon that anyone plays. |
 | **Box** | A solid block with its faces square to the axes. Floors, walls, parapets and pillars are boxes. |
 | **Parapet** | A low wall. It stops a body, and the camera looks over it. |
 | **Mount** | What holds a light up in the picture: a stand on the floor, an arm from a wall, the hand of a character, or nothing. |

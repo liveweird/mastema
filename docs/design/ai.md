@@ -244,7 +244,7 @@ The bot measures how hard a fight is. It is this same brain in the place of the 
 
 Its numbers describe a person of average skill who understands the game: he reacts after 0.28 s, misses one answer in ten and means to parry one blow in four. He sees a Stab too late to block it, so he parries it when he means to, and else dodges it, steps back or takes it. **It is frozen.** The goblin is tuned to the bot and never the bot to the goblin, and a test pins the file's hash.
 
-`make difficulty` measures each kind of fight in `apps/game/test/difficulty/kinds.ts`, 2,000 fights with fixed seeds each but for those [only watched](#another-class), and prints a line for each. A fight that is not over by its time-out counts as not won. A nightly workflow runs it too.
+`make difficulty` measures each kind of fight in `apps/game/test/difficulty/kinds.ts`, 2,000 fights with fixed seeds each but for those [only watched](#another-class), and prints a line for each. A fight that is not over by its time-out counts as not won. A nightly workflow runs it too. The [levels](levels.md#measured) that are not Normal have watched lines of their own.
 
 | Kind | Who | Time-out | The bot is to win | Can fail the run |
 |---|---|---|---|---|
