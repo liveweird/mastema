@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-27. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2026-12-28. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -98,10 +98,11 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
-- [new] **A browser test that fails on a busy machine.** `e2e/torch.spec.ts`, "names what F would do while the game runs", gives the game 5 s of the clock to pick up the torch, and fails about once in five there.
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 - [new] **One far route a tick.** A route across a dungeon costs 4 to 6 ms, and two can fall on one tick.
-- [new] **A cheaper hash of a run.** It grows with the square of the characters, and the game takes it once a second.
+- [new] **A cheaper hash of a run.** It grows with the square of the characters, and the game takes it once a second. It is close to half of the time that "Continue" takes.
+- [new] **Snapshots of the simulation,** so that a long run continues at once and not after up to 10 s.
+- [new] **Runs in one page,** with no loading between the title and a dungeon.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
 - [new] **Draw pieces that repeat as one call.** 52 to 93 kinds of part make the 147 to 497 draws of a camera pass in a dungeon, floors over half. Each thing fades by itself, so its share has to go with each instance.
 - [new] **One material a piece.** A piece is two or three draws in each of the camera's passes.
@@ -146,6 +147,13 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Bosses.**
 - [new] **Traps.**
 - [new] **A minimap.**
+- [new] **A tutorial** that is played, beside "How to play".
+
+## Later: around the game
+
+- [new] **A gamepad.**
+- [new] **Brightness** as a setting, once the user has approved the look.
+- [new] **Other languages.**
 
 ## Later: sound
 
@@ -158,4 +166,4 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Consumables.** Potions, elixirs and antidotes.
 - [new] **Healing potions as drops.** Defeated enemies sometimes leave one. Until then nothing gives health back: there is no resting at a brazier and no slow healing out of a fight.
 - [new] **Food system.**
-- [new] **Varied loot and treasure.**
+- [new] **Varied loot and treasure.** Today a treasure is only counted: one with a worth of its own would be the first step.
