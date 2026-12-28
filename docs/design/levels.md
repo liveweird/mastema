@@ -49,6 +49,16 @@ What the bot ([ai](ai.md#the-bot)) wins, in percent. The fights are the kinds of
 
 `make difficulty` watches the same for Easy and Hard with 400 fights a kind, exact to about 5 points, and 100 dungeons (`level-easy.measure.ts`, `level-hard.measure.ts`). None can fail the run.
 
+**What potions move.** The same 400 dungeons on Normal, those who got out, in percent ([how](ai.md#the-bot)). `make difficulty` watches the last column on 100 of them only:
+
+| | Way out | With two potions from the start | By the potions' side rooms |
+|---|---|---|---|
+| Warrior | 1.8 | 3.3 | 0.0 |
+| Rogue | 2.3 | 2.8 | 0.5 |
+| Hunter | 3.0 | 4.0 | 0.0 |
+
+So two potions help a little, by less than these numbers are exact to. The bot falls mostly within one fight, in which it never drinks: of its two potions the Warrior drinks 0.7 in the mean, the Rogue 0.3 and the Hunter 0.1. And the way to a potion costs it far more than the potion gives, for it goes into the side room as into any fight: it finds one in about one run of seven. This says that potions make the game no easier than it was for the bot, and little of what they are worth to a person.
+
 **What moves the bot.** The Warrior against one goblin and against two, one number changed at a time, 400 fights each, from 84 % and 48 % on Normal:
 
 | Changed | One goblin | Two goblins |
