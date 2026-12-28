@@ -132,7 +132,7 @@ export function withExit(room: Room): Room {
   return { ...alone, exits: [{ centre, size, side: 'adventurers' }] };
 }
 
-/** For `adapt`: the player carries these items, which no run of the game gives him. */
+/** For `adapt`: the player carries these items, whatever his level gives him. */
 const withCarried =
   (carries: readonly string[]) =>
   ({ rules, characters, ...setup }: Setup): Setup => ({

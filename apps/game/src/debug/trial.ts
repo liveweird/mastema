@@ -3,6 +3,7 @@
 // and the panel, which could undo it, would not open. No DOM, so that tests run it in Node.
 import type { CONTENT } from '../content';
 import { createFight, roomOf } from '../duel';
+import { LEVEL_NAMES } from '../level';
 import { boxesOf } from '../world/pieces';
 import { createWorld, type World } from '../world/world';
 import type { Section } from './model';
@@ -18,8 +19,8 @@ function draftOf(sections: readonly Section[]): typeof CONTENT {
 }
 
 /**
- * Builds a fight in every room, and every fight of content, from the drafts and runs none. Rejects,
- * naming the room or the fight, when one cannot be built.
+ * Builds a fight in every room, and every fight of content, on each level from the drafts and runs
+ * none. Rejects, naming the room or the fight, when one cannot be built.
  */
 export async function tryDraft(sections: readonly Section[]): Promise<void> {
   const content = draftOf(sections);
@@ -34,7 +35,7 @@ export async function tryDraft(sections: readonly Section[]): Promise<void> {
     let world: World | undefined;
     try {
       world = await createWorld(boxesOf(room, content.pieces));
-      createFight(room, 1, world, content);
+      for (const level of LEVEL_NAMES) createFight(room, 1, world, content, level);
     } catch (cause) {
       const why = cause instanceof Error ? cause.message : String(cause);
       throw new Error(`${id}: ${why}`, { cause });
