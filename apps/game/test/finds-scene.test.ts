@@ -1,29 +1,29 @@
 // The finds as they are drawn (scene/finds.ts): the piece of its item where each lies, gone once it
 // is taken. And what only a room with finds brings to a run.
 import type { Room } from '@mastema/contracts';
-import { type Command, hashSim } from '@mastema/sim';
-import { FakeWorld } from '@mastema/sim/testing';
+import { type Command, hashSim, liesAt } from '@mastema/sim';
+import { FakeWorld, hurt } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { DUNGEONS, entry, FEEL, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
-import { createDuel, setupOf } from '../src/duel';
+import { createDuel, type DuelOptions, setupOf } from '../src/duel';
 import { createHudReader, ELIXIR_SLOT } from '../src/hud/state';
 import { createPlayerView } from '../src/render/view';
 import { catchUp } from '../src/save/catch-up';
 import { dungeonOf } from '../src/dungeon';
-import { createFindView, findStandings } from '../src/scene/finds';
+import { createFindView, findStandings, withoutDrops } from '../src/scene/finds';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
-import { withFinds, withFindsOf } from './rooms';
+import { withDrop, withFinds, withFindsOf, withFrailFoe } from './rooms';
 
 const WARRIOR = 0;
 const room = withFinds(entry(ROOMS, 'practice'), 1);
 const interact: Command = { kind: 'interact', character: WARRIOR };
 
 /** The view of the finds of a room, with an entity of nothing for each. */
-function built(of: Room = room) {
-  const duel = createDuel({ room: of, seed: 1, world: new FakeWorld(boxesOf(of, PIECES)) });
+function built(of: Room = room, player: number | null = WARRIOR, adapt?: DuelOptions['adapt']) {
+  const duel = createDuel({ room: of, seed: 1, world: new FakeWorld(boxesOf(of, PIECES)), adapt });
   const app = headlessApp();
   const places = findStandings(of.finds).map(() => {
     const place = new pc.Entity();
@@ -32,6 +32,8 @@ function built(of: Room = room) {
   });
   const view = createFindView(
     duel,
+    player ?? undefined,
+    of.finds,
     places.map((place) => ({ place })),
   );
   view.follow();
@@ -140,11 +142,148 @@ describe('the finds as they are drawn', () => {
   });
 });
 
+/** The Warrior within reach of the one who holds a potion, and facing him. */
+const held = (): Room => {
+  const practice = withDrop(entry(ROOMS, 'practice'));
+  return {
+    ...practice,
+    spawns: practice.spawns.map((spawn) =>
+      spawn.control === 'player' && spawn.character === 'warrior'
+        ? { ...spawn, position: { x: 0.2, y: 0, z: 0 } }
+        : spawn,
+    ),
+  };
+};
+
+/** The holder stands at x = −1. A blow that fells the frail one, and the time until the Warrior is free again. */
+const fellingIt: readonly Command[] = [
+  { kind: 'aim', character: WARRIOR, x: -1, z: 0 },
+  { kind: 'use', character: WARRIOR, skill: 'overhead-smash' },
+];
+const FELLED = 110;
+/** He walks off, away from the body and with his back to it. */
+const away: readonly Command[] = [
+  { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'walk' },
+  { kind: 'aim', character: WARRIOR, x: 100, z: 0 },
+];
+const lookBack: readonly Command[] = [
+  { kind: 'move', character: WARRIOR, x: 0, z: 0, pace: 'walk' },
+  { kind: 'aim', character: WARRIOR, x: -1, z: 0 },
+];
+
+describe('a find that somebody holds, as it is drawn', () => {
+  /** The view of the run with the holder, a way to tick it, and whether the flask is drawn. */
+  function dropped(player: number | null = WARRIOR) {
+    const { duel, places, view } = built(held(), player, withFrailFoe);
+    const tell = (ticks: number, ...commands: Command[]): boolean | undefined => {
+      if (commands.length > 0) duel.play(commands);
+      for (let tick = 0; tick < ticks; tick++) duel.tick();
+      view.follow();
+      return view.shown()[0];
+    };
+    return { duel, places, tell };
+  }
+
+  it('is not drawn while its holder lives, seen or not, and with no player either', () => {
+    expect(dropped().tell(30)).toBe(false);
+    expect(dropped(null).tell(30)).toBe(false);
+  });
+
+  it('is drawn where it lies by the fallen body, once the player sees the place', () => {
+    const { duel, places, tell } = dropped();
+    expect(tell(FELLED, ...fellingIt)).toBe(true);
+    expect(duel.sim.characters[1]?.dead).toBe(true);
+
+    const lies = { x: 0, y: 0, z: 0 };
+    expect(liesAt(duel.sim, 0, lies)).toBe(true);
+    // Not at the body, so that it is not the holder that the picture follows.
+    expect(lies.x).not.toBeCloseTo(duel.sim.characters[1]?.position.x ?? 0, 1);
+    const at = places[0]?.getLocalPosition();
+    expect(at?.x).toBeCloseTo(lies.x, 5);
+    expect(at?.y).toBeCloseTo(lies.y, 5);
+    expect(at?.z).toBeCloseTo(lies.z, 5);
+  });
+
+  it('is not drawn while the player does not see it, and is for one who has no player', () => {
+    const { tell } = dropped();
+    const all = dropped(null);
+    tell(FELLED, ...fellingIt);
+    all.tell(FELLED, ...fellingIt);
+
+    expect(tell(60, ...away)).toBe(false);
+    expect(all.tell(60, ...away)).toBe(true);
+    tell(1, ...lookBack);
+    expect(tell(30)).toBe(true);
+  });
+
+  it('is drawn wherever it lies once the player is dead', () => {
+    const { duel, tell } = dropped();
+    tell(FELLED, ...fellingIt);
+    expect(tell(60, ...away)).toBe(false);
+
+    hurt(duel.sim, WARRIOR, 1000);
+
+    expect(tell(1)).toBe(true);
+  });
+
+  it('is gone once taken, and hidden again after a restart', () => {
+    const { duel, tell } = dropped();
+    tell(FELLED, ...fellingIt);
+
+    expect(tell(40, interact)).toBe(false);
+    expect(duel.sim.characters[1]?.dead).toBe(true);
+
+    duel.restart();
+
+    expect(tell(1)).toBe(false);
+  });
+
+  it('lies on the floor in a saved run that is taken up after its holder fell', async () => {
+    const commands = [{ tick: 1, given: fellingIt }];
+    const played = built(held(), WARRIOR, withFrailFoe);
+    while (played.duel.sim.tick < 200) {
+      played.duel.play(played.duel.sim.tick === 0 ? fellingIt : []);
+      played.duel.tick();
+    }
+    played.view.follow();
+    const { duel, places, view } = built(held(), WARRIOR, withFrailFoe);
+
+    const wrong = await catchUp({
+      duel,
+      recording: { ticks: 200, commands, checkpoints: [] },
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+    view.follow();
+
+    expect(wrong).toBeNull();
+    expect(hashSim(duel.sim)).toBe(hashSim(played.duel.sim));
+    expect([view.shown(), played.view.shown()]).toEqual([[true], [true]]);
+    expect(places[0]?.getLocalPosition()).toEqual(played.places[0]?.getLocalPosition());
+  });
+
+  it('is no thing of the room, for the cut or the fade', () => {
+    const lying = { item: POTION, position: { x: 0, y: 0, z: 0 }, heldBy: null };
+    const pieces = ['wall', 'reliquary', 'flask', 'dropped flask', 'phial'];
+
+    expect(withoutDrops(pieces, [lying, { ...lying, heldBy: 1 }, lying])).toEqual([
+      'wall',
+      'reliquary',
+      'flask',
+      'phial',
+    ]);
+    expect(withoutDrops(pieces, [])).toEqual(pieces);
+  });
+});
+
 describe('what lies in the rooms and dungeons of the game', () => {
   it('is an item there is, by the rooms and by the kinds of dungeon', () => {
     const named = [
       ...Object.values(ROOMS).flatMap(({ finds }) => finds.map(({ item }) => item)),
-      ...Object.values(DUNGEONS).flatMap(({ finds }) => finds.flatMap(({ items }) => items)),
+      ...Object.values(DUNGEONS).flatMap(({ finds, drops }) =>
+        [...finds, ...drops].flatMap(({ items }) => items),
+      ),
     ];
 
     expect(named).toContain(POTION);

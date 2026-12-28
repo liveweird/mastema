@@ -15,7 +15,7 @@ import type {
 
 import type { Board } from './board';
 import { fill } from './fill';
-import { layFinds } from './finds';
+import { layDrops, layFinds } from './finds';
 import { type Door, socketAt, type Spot } from './lattice';
 import type { Dungeon, JoinEnd, Position } from './plan';
 
@@ -167,7 +167,10 @@ export function emit(
       treasures: marks
         .filter(({ mark }) => mark === 'treasure')
         .map(({ position }) => ({ position })),
-      finds: layFinds(board, marks, kind, seed, attempt),
+      finds: [
+        ...layFinds(board, marks, kind, seed, attempt),
+        ...layDrops(spawns, kind, seed, attempt),
+      ],
     },
     plan: {
       version,

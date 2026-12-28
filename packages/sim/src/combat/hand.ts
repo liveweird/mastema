@@ -6,7 +6,7 @@ import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '
 import { flipDoor, handleOf, inTheWay } from '../doors';
 import { give } from '../effects';
 import { exitHandle, isWayOut } from '../exits';
-import { canCarry, itemAt, itemOfFind } from '../finds';
+import { canCarry, itemAt, itemOfFind, liesAt } from '../finds';
 import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import { takes } from '../projectiles/ammunition';
@@ -115,6 +115,9 @@ const found: Found = { work: 'none', thing: -1 };
 const towards = { x: 0, y: 0, z: 0 };
 const handle = { x: 0, y: 0, z: 0 };
 const nearestHandle = { x: 0, y: 0, z: 0 };
+/** Where a find lies, as `liesAt` writes it. */
+const lies = { x: 0, y: 0, z: 0 };
+const lyingThere = { position: lies };
 
 /**
  * Takes a door for `found` whose handle the hand can get at and that is nearer to where it aims than
@@ -207,8 +210,8 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
   }
   for (let place = 0; finds && place < finds.places.length; place += 1) {
     const find = finds.places[place];
-    if (!find || finds.takenBy[place] !== -1 || !canCarry(sim, character.id, find)) continue;
-    best = seekStanding(sim, character, rules, find, 'find', place, best);
+    if (!find || !liesAt(sim, place, lies) || !canCarry(sim, character.id, find)) continue;
+    best = seekStanding(sim, character, rules, lyingThere, 'find', place, best);
   }
   return best;
 }
@@ -324,18 +327,29 @@ function atAChangedDoor(sim: RunningSim, character: SimCharacter, rules: SimRule
   return false;
 }
 
+/**
+ * Whether its hand gets at a find that lies somewhere now: it is near enough, and open to the eyes.
+ */
+function getsAtFind(
+  sim: RunningSim,
+  { position, stats }: SimCharacter,
+  rules: SimRules,
+  find: number,
+): boolean {
+  if (!liesAt(sim, find, lies)) return false;
+  handleOnFloor(lyingThere, handle);
+  return isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle);
+}
+
 /** Whether there is a find that its hand could take, had it room for what lies there. */
 function atAFindTooMany(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
   const { finds } = sim;
-  const { position, stats, control, id } = character;
+  const { control, id } = character;
   if (!finds || control === 'brain') return false;
   for (let place = 0; place < finds.places.length; place += 1) {
     const find = finds.places[place];
-    if (!find || finds.takenBy[place] !== -1 || canCarry(sim, id, find)) continue;
-    handleOnFloor(find, handle);
-    if (isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)) {
-      return true;
-    }
+    if (!find || canCarry(sim, id, find)) continue;
+    if (getsAtFind(sim, character, rules, place)) return true;
   }
   return false;
 }
@@ -436,13 +450,16 @@ function listOf(
   return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
 }
 
-/** Where the thing is that a hand is at: of a door or a way out the middle. */
+/**
+ * Where the thing is that a hand is at: of a door or a way out the middle. `undefined` where there is
+ * none, as for a find that lies nowhere any more.
+ */
 function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined {
   const list = listOf(work);
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
   if (list === 'exits') return sim.exits?.places[thing]?.centre;
   if (list === 'treasures') return sim.treasures?.places[thing]?.position;
-  if (list === 'finds') return sim.finds?.places[thing]?.position;
+  if (list === 'finds') return liesAt(sim, thing, lies) ? lies : undefined;
   return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
 }
 
@@ -508,10 +525,13 @@ function take(sim: RunningSim, character: RunningCharacter, place: number): void
   });
 }
 
-/** Gives one the find that its hand was at, if nobody has it. It had room for it as it began. */
+/**
+ * Gives one the find that its hand was at, if it still gets at it: nobody has it, and a door may have
+ * let it down meanwhile. It had room for it as it began.
+ */
 function pickUpFind(sim: RunningSim, character: RunningCharacter, place: number): void {
-  const { finds } = sim;
-  if (finds?.takenBy[place] !== -1) return;
+  const { finds, rules } = sim;
+  if (!finds || !rules || !getsAtFind(sim, character, rules, place)) return;
   finds.takenBy[place] = character.id;
   finds.carried[character.id]?.push(finds.places[place]?.item ?? '');
   sim.events.push({

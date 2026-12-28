@@ -26,6 +26,7 @@ export const KIND: DungeonKind = {
   doors: { into: [] },
   fights: { halls: [], beforeExit: [], side: [] },
   finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
+  drops: [],
 };
 
 /** One of a group, named so that a test can tell which group stands where. */

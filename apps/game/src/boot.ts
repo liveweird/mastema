@@ -326,6 +326,7 @@ export async function boot(
     isOn: switches.isOn,
     hands,
     door: entry(FEEL, 'standard').door,
+    player: player?.id,
   });
   const { followLights, warmLights, things, doors, treasures, finds, mergeShadows } = built;
   ({ lightDrawn } = built);

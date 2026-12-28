@@ -14,7 +14,7 @@ import {
   withSeed,
 } from '../src/restart';
 import { boxesOf } from '../src/world/pieces';
-import { withExit } from './rooms';
+import { withExit, withoutHeld } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -304,7 +304,7 @@ describe('the seed in the URL', () => {
 });
 
 describe('a room where nobody stands against the player', () => {
-  const alone = { ...room, spawns: room.spawns.slice(0, 1) };
+  const alone = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
 
   // No fight can end there, so there is no end screen to wait for.
   it('starts over whenever it is asked', () => {

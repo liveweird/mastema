@@ -116,6 +116,7 @@ const spawnOf = ({ carries, ...rest }: Drinker): CharacterSpawn => ({
 const lying = ({ id }: Item, x: number, z = 0): RoomFind => ({
   item: id,
   position: { x, y: 0, z },
+  heldBy: null,
 });
 
 function setup(characters: readonly Drinker[], finds?: readonly RoomFind[]): Setup {

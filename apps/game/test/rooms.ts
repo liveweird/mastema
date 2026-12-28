@@ -63,7 +63,11 @@ export function withTreasure(room: Room, more: number): Room {
 export function withFinds(room: Room, more: number): Room {
   const alone = withoutBrains(room);
   const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
-  const lying = (position: typeof start): Room['finds'][number] => ({ item: POTION, position });
+  const lying = (position: typeof start): Room['finds'][number] => ({
+    item: POTION,
+    position,
+    heldBy: null,
+  });
   const far = Array.from({ length: more }, (_, i) => lying({ x: 90, y: 0, z: i }));
   return { ...alone, finds: [lying({ ...start }), ...far] };
 }
@@ -72,8 +76,32 @@ export function withFinds(room: Room, more: number): Room {
 export function withFindsOf(room: Room, items: readonly string[]): Room {
   const alone = withoutBrains(room);
   const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
-  return { ...alone, finds: items.map((item) => ({ item, position: { ...start } })) };
+  return { ...alone, finds: items.map((item) => ({ item, position: { ...start }, heldBy: null })) };
 }
+
+/** The room without what somebody holds: for one who is to stand in it without its holders. */
+export const withoutHeld = (room: Room): Room => ({
+  ...room,
+  finds: room.finds.filter(({ heldBy }) => heldBy === null),
+});
+
+/**
+ * The room with one potion, which the one before the player holds. With no brain at work, and nobody
+ * fallen yet.
+ */
+export function withDrop(room: Room): Room {
+  const alone = withoutBrains(room);
+  const holder = alone.spawns[1]?.position ?? { x: 0, y: 0, z: 0 };
+  return { ...alone, finds: [{ item: POTION, position: { ...holder }, heldBy: 1 }] };
+}
+
+/** For `adapt`: the one before the player falls to any blow. */
+export const withFrailFoe = ({ characters, ...setup }: Setup): Setup => ({
+  ...setup,
+  characters: characters.map((spawn, id) =>
+    id === 1 ? { ...spawn, character: { ...spawn.character, health: 1 } } : spawn,
+  ),
+});
 
 /** The room with all that is in it `by` metres higher, or lower where that is less than 0. */
 export function raised(room: Room, by: number): Room {

@@ -44,6 +44,7 @@ const FLOOR = slab(-10, 10, -10, 10, 0);
 const lying = (x: number, z: number): RoomFind => ({
   item: POTION.id,
   position: { x, y: 0, z },
+  heldBy: null,
 });
 /** A metre ahead of a Warrior at the origin, who faces +x. */
 const FLASK = lying(1, 0);

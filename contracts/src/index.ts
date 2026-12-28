@@ -5,6 +5,7 @@ export type { Character } from './generated/character';
 export type { CombatRules } from './generated/combat-rules';
 export type {
   CountRange,
+  DungeonDrops,
   DungeonFinds,
   DungeonGroup,
   DungeonKind,

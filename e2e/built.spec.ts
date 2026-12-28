@@ -22,6 +22,8 @@ interface Play {
   readonly until: number;
   /** A frame is drawn every so many ticks, and on that of a blow that landed and the 5 after it. */
   readonly every: number;
+  /** The tick to go on from, where a run has been played so far already. */
+  readonly from?: number;
 }
 
 interface Played {
@@ -34,7 +36,7 @@ interface Played {
 /** Plays a paused run through, frame by frame, and says what was built for those frames. */
 const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
   game.evaluate(
-    async (hook, { script, until, every, shows }) => {
+    async (hook, { script, until, every, from = 1, shows }) => {
       const readyAt = await hook.ready;
       const builds = window.__builds;
       if (!builds) throw new Error('The page does not count: call countBuilds first');
@@ -42,8 +44,8 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
       let told = 0;
       let seen = 0;
       let dense = 0;
-      let before = 0;
-      for (let tick = 1; tick <= until; tick += 1) {
+      let before = from - 1;
+      for (let tick = from; tick <= until; tick += 1) {
         // A command acts on the tick after it is given, as in a shot.
         for (let next = script[told]; next && next.at < tick; next = script[++told]) {
           await hook.play([next.command]);
@@ -318,6 +320,51 @@ test('builds nothing as a potion is taken from the floor and drunk', async ({ pa
   expect(happened).toEqual(expect.arrayContaining(['took', 'hit', 'drank']));
   expect(late).toEqual([]);
 });
+
+// The dummy is the only foe of the room, so the fight ends with it: the hand takes what it held all
+// the same, by its key, before the end screen shows and while it does.
+for (const [when, pressed] of [
+  ['before the end screen shows', 285],
+  ['with the end screen up', 320],
+] as const) {
+  test(`builds nothing as a foe falls, and F takes what it held ${when}`, async ({ page }) => {
+    test.setTimeout(600_000);
+    // A paused game has the bars and the end screen only when it asks.
+    const game = await open(page, `room=practice&hud=1&${PAUSED}`);
+    const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
+    /** The last of the finds of the room is the potion that the dummy holds. */
+    const dropped = () => game.evaluate((hook) => hook.finds()?.at(-1));
+    await play(game, { script: [], until: 1, every: 1 });
+    expect(await dropped()).toBe(false);
+
+    // Up to the goblin, and blows until it has fallen. It falls on tick 255.
+    const fight = await play(game, {
+      from: 2,
+      script: [
+        { at: 1, command: move(-1, 0) },
+        { at: 14, command: move(0, 0) },
+        { at: 20, command: use('overhead-smash') },
+        { at: 140, command: use('cleave') },
+        { at: 230, command: use('cleave') },
+      ],
+      until: pressed,
+      every: 20,
+    });
+
+    report(fight.late);
+    expect(fight.happened).toContain('died');
+    expect(await dropped()).toBe(true);
+    await expect(page.locator('#end')).toBeVisible({ visible: pressed > 300 });
+
+    await page.keyboard.press('KeyF');
+    const taking = await play(game, { from: pressed + 1, script: [], until: 380, every: 10 });
+
+    report(taking.late);
+    expect(taking.happened).toContain('took');
+    expect(await dropped()).toBe(false);
+    expect([...fight.late, ...taking.late]).toEqual([]);
+  });
+}
 
 test('builds nothing in a running game, from ready to the first blow', async ({ page }) => {
   test.setTimeout(600_000);

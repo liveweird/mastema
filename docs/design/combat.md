@@ -225,7 +225,7 @@ A potion is an [item](../glossary.md), not a skill (`content/items/`, [ADR 0013]
 - **It gives back what is missing and no more.** Nothing else in a run gives health back.
 - **It is [refused](#refusals)** with none left, and in full health.
 - A run without finds, in which nobody carries an item, has no rules of items and no count, so `use` of their ids is `unknown` there. The [HUD](look.md#wounds) words that as none left.
-- In the game an item is [found](#finds): nobody begins with one. No brain drinks.
+- In the game an item is [found](#finds), some of them [on the dead](#drops): nobody begins with one. No brain drinks.
 
 ### Elixirs
 
@@ -237,12 +237,28 @@ An elixir is drunk in 1 s and gives an [effect](#effects) for a time, and no hea
 
 ### Finds
 
-A room's `finds` lie on its floors, each an item and its place, and may be left out. A dungeon has 1 or 2 healing potions and 1 or 2 elixirs, two of them different, in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
+A room's `finds` are items, each with its place, and may be left out. They lie on its floors but for those that somebody [holds](#drops). A dungeon has 1 or 2 healing potions and 1 or 2 elixirs, two of them different, lying in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
 
 - **He carries it at once.** Each item has a slot, `potion` or `elixir`, and he carries at most its `most` of that slot: 2 potions and 1 elixir.
 - **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was. A press that finds nothing else to do is [refused](#refusals) as `full`.
 - A run with finds has them in its setup and its hash, and the rules of the items. A run without any is as before.
-- `findOf` says who took each, for the picture, and `itemOfFind` what lies there.
+- `liesAt` says whether each lies, and where, `findOf` who took it, and `itemOfFind` what it is.
+
+### Drops
+
+A find that states `heldBy`, the place of a spawn of its room, is held by that one until he falls. A dungeon hands them to its guards, by the `drops` of its kind (`content/dungeons/`):
+
+| Guard | May hold | How often |
+|---|---|---|
+| Goblin skirmisher, goblin archer | a healing potion | 12 of 100 |
+| Orc warrior, of the side rooms | one of the three elixirs | 35 of 100 |
+| Orc brute, before the exit | a healing potion | 50 of 100 |
+
+- **While its holder lives it lies nowhere.** No hand is offered it, none is refused it as full, and nothing tells that he holds it. No brain knows of it.
+- **Once he is dead and in no fall it lies by his body,** and is a find as any other. One who dies in the air, or over a door that opens under him, has it where he lands.
+- **Where it can be seen.** The dead lie on their backs, feet towards their facing. It lies ahead of the feet, half his height and 10 cm off (a goblin's 0.7 m, the brute's 1.15 m), else to his right, else to his left, his radius and 15 cm off, else at the body. A place counts when nothing is in the way to it, its middle is over the body's own ground and nothing under it stands higher: never in a wall, on rubble or on another step, and over an edge by a few centimetres of its rim at the most. At a body that hangs on a rim it hangs too. The place is worked out anew at every asking, so a door by the body that opens or shuts can move it.
+- **The hand looks again as it is done:** what has fallen out of its reach or behind something on the way is not taken.
+- It is no new state of a run: where it lies is read from the body. So a run without held finds hashes as before.
 
 ## Quenching
 

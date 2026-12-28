@@ -1,11 +1,11 @@
 // Takes the player of a dungeon through it with everyone awake, by commands alone, as a person would:
 // he walks by the walker, dresses his wounds, picks up his torch again, takes the treasure that he
-// came for, the finds too where he is asked to, and leaves by the grate. While somebody whom he
-// knows of hunts him, the brain of his personality has him (`handOver`), so a blow or a body that
-// keeps him from walking on brings the brain in. Whatever else holds him is not worked round: the
-// errand is given up, which is told. The player is the Warrior, unless a class is asked for, and his
-// `Habits` say what one of another class does besides. The proof (`tests/proof/`) and the measure
-// (`difficulty/whole.ts`) both go through this.
+// came for, the finds too where he is asked to, with what the dead have dropped, and leaves by the
+// grate. While somebody whom he knows of hunts him, the brain of his personality has him
+// (`handOver`), so a blow or a body that keeps him from walking on brings the brain in. Whatever else
+// holds him is not worked round: the errand is given up, which is told. The player is the Warrior,
+// unless a class is asked for, and his `Habits` say what one of another class does besides. The proof
+// (`tests/proof/`) and the measure (`difficulty/whole.ts`) both go through this.
 import type { Dungeon } from '@mastema/dungeon-gen';
 import {
   actionOf,
@@ -17,6 +17,7 @@ import {
   effectsOf,
   findOf,
   itemOfFind,
+  liesAt,
   type Pace,
   type Point,
   type Sim,
@@ -138,12 +139,27 @@ export function everyRoom(dungeon: Dungeon, inRoom = errandsIn): Errand[] {
   return [...rooms.flatMap((placed) => inRoom(dungeon, placed)), ...wayOut(dungeon)];
 }
 
+/** What the guards hold. Where each lies, `goThrough` asks once its holder has fallen. */
+function drops({ room }: Dungeon): Errand[] {
+  return room.finds.flatMap(({ item, position, heldBy }, find) => {
+    if (heldBy === null) return [];
+    const whose = `the ${room.spawns[heldBy]?.character ?? ''} ${String(heldBy)}`;
+    const what = `the ${entry(ITEMS, item).name.toLowerCase()} of ${whose}`;
+    return [{ what, at: position, work: { find } }];
+  });
+}
+
 /**
- * `everyRoom`, with each find taken after all else of its room. It is the proof's alone: the way that
- * is measured stays as it was.
+ * `everyRoom`, with each find taken after all else of its room, and before the way out what those who
+ * are dead by then have dropped. It is the proof's alone: the way that is measured stays as it was.
  */
-export const everyRoomAndFinds = (dungeon: Dungeon): Errand[] =>
-  everyRoom(dungeon, (of, placed) => [...errandsIn(of, placed), ...findsIn(of, placed)]);
+export function everyRoomAndFinds(dungeon: Dungeon): Errand[] {
+  const way = everyRoom(dungeon, (of, placed) => [
+    ...errandsIn(of, placed),
+    ...findsIn(of, placed),
+  ]);
+  return [...way.slice(0, -1), ...drops(dungeon), ...way.slice(-1)];
+}
 
 /**
  * The healing potions, room by room as in `everyRoom`, and then the way out. The treasure and the
@@ -268,12 +284,24 @@ function wantsPotion(sim: Sim): boolean {
   return carriedOf(sim, 0, POTION) > 0 && missing >= heals;
 }
 
-/** The elixir that he has to drink before he has room for the find of this errand, or `null`. */
-function elixirToDrink(sim: Sim, { work }: Errand): string | null {
+/**
+ * What he has to drink before he has room for the find of this errand, or `null`: the elixir that he
+ * carries, or one of as many potions as he can carry, which in full health he cannot.
+ */
+function drinkForRoom(sim: Sim, { work }: Errand): string | null {
   if (typeof work !== 'object') return null;
   const item = itemOfFind(sim, work.find);
-  if (item === null || entry(ITEMS, item).slot !== 'elixir') return null;
-  return carriedIn(sim, 0, 'elixir');
+  if (item === null) return null;
+  const { slot, most } = entry(ITEMS, item);
+  if (slot === 'elixir') return carriedIn(sim, 0, 'elixir');
+  const hurt = describeCombat(sim, 0).health < he(sim).stats.health;
+  return hurt && carriedOf(sim, 0, item) >= most ? item : null;
+}
+
+/** Whether the find of this errand lies nowhere for now: its holder lives, or falls. */
+function isHeld(sim: Sim, { work }: Errand): boolean {
+  if (typeof work !== 'object') return false;
+  return findOf(sim, work.find) === -1 && !liesAt(sim, work.find, { x: 0, y: 0, z: 0 });
 }
 
 /** His torch where it lies on the floor, if it does. */
@@ -345,8 +373,11 @@ export function goThrough(
       yield* comeBy(sim, errand.at, 0, habits.pace);
       yield* putHandTo(sim, errand.grate ?? errand.at, () => left);
     } else {
-      yield* comeBy(sim, errand.at, 0, habits.pace);
-      yield* putHandTo(sim, errand.at, () => isDone(errand));
+      // A drop lies where its holder fell.
+      const at = { ...errand.at };
+      if (typeof errand.work === 'object') liesAt(sim, errand.work.find, at);
+      yield* comeBy(sim, at, 0, habits.pace);
+      yield* putHandTo(sim, at, () => isDone(errand));
     }
     // Only a try that was not broken off counts.
     if (!isDone(errand) && ++tries >= TRIES) missed.add(errand);
@@ -364,15 +395,15 @@ export function goThrough(
         torchGivenUp = torch.carriedBy !== 0;
       })();
     }
-    const errand = errands.find((each) => !isDone(each) && !missed.has(each));
+    const errand = errands.find((each) => !isDone(each) && !missed.has(each) && !isHeld(sim, each));
     if (!errand) return null;
     if (errand !== current) {
       current = errand;
       tries = 0;
       spent = 0;
     }
-    const elixir = elixirToDrink(sim, errand);
-    return elixir === null ? doErrand(errand) : use(sim, elixir);
+    const drink = drinkForRoom(sim, errand);
+    return drink === null ? doErrand(errand) : use(sim, drink);
   }
 
   let doing: Doing | null = null;
@@ -451,7 +482,7 @@ export function goThrough(
     end: end || 'nothing left to do, and still inside',
     ticks: sim.tick,
     missed: errands
-      .filter((each) => !isDone(each) && each.work !== 'leave')
+      .filter((each) => !isDone(each) && each.work !== 'leave' && !isHeld(sim, each))
       .map(({ what }) => what),
   };
 }

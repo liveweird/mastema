@@ -112,10 +112,11 @@
   "exits": [],
   "treasures": [],
   "finds": [
-    { "item": "healing-potion", "position": { "x": 3, "y": 0, "z": 2.25 } },
-    { "item": "healing-potion", "position": { "x": 3, "y": 0, "z": -2.25 } },
-    { "item": "elixir-of-swiftness", "position": { "x": 3.8, "y": 0, "z": 1.1 } },
-    { "item": "elixir-of-owls-eyes", "position": { "x": 3.8, "y": 0, "z": 0 } },
-    { "item": "elixir-of-stoneskin", "position": { "x": 3.8, "y": 0, "z": -1.1 } }
+    { "item": "healing-potion", "position": { "x": 3, "y": 0, "z": 2.25 }, "heldBy": null },
+    { "item": "healing-potion", "position": { "x": 3, "y": 0, "z": -2.25 }, "heldBy": null },
+    { "item": "elixir-of-swiftness", "position": { "x": 3.8, "y": 0, "z": 1.1 }, "heldBy": null },
+    { "item": "elixir-of-owls-eyes", "position": { "x": 3.8, "y": 0, "z": 0 }, "heldBy": null },
+    { "item": "elixir-of-stoneskin", "position": { "x": 3.8, "y": 0, "z": -1.1 }, "heldBy": null },
+    { "item": "healing-potion", "position": { "x": -1, "y": 0, "z": 0 }, "heldBy": 1 }
   ]
 }
