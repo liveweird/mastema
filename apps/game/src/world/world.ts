@@ -32,3 +32,13 @@ export async function createWorld(boxes: readonly Box[]): Promise<World> {
     },
   };
 }
+
+/** As `createWorld`, for the page of a game, whose player is told what failed. */
+export async function startWorld(boxes: readonly Box[]): Promise<World> {
+  try {
+    return await createWorld(boxes);
+  } catch (cause) {
+    // Jolt's own message would mean nothing to the player.
+    throw new Error('Mastema could not start its physics', { cause });
+  }
+}

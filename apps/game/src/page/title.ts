@@ -1,10 +1,14 @@
 // The title: what an address that names no option shows, in the elements of index.html. A run and
 // practice each start on a page of their own, so that Back leads here again. What it decides is in
-// start.ts, gpu.ts and, for a saved run, saved-run.ts. "Your runs" is in runs.ts.
+// start.ts, gpu.ts and, for a saved run, saved-run.ts. "Your runs" is in runs.ts, "How to play" in
+// how-to-panel.ts and "Credits" in credits-panel.ts.
 import { levelNamed } from '../level';
 import { drawSeed } from '../restart';
+import type { CreditsPanel } from './credits-panel';
+import { fetchedOnce } from './fetched';
 import { find } from './find';
 import { gpuComplaint } from './gpu';
+import type { HowToPanel } from './how-to-panel';
 import type { RunsOptions, RunsPanel } from './runs';
 import type { SettingsPanel } from './settings';
 import { practiceAddress, runAddress, startAddress } from './start';
@@ -18,12 +22,27 @@ export interface TitleParts {
   readonly settings: SettingsPanel;
   /** The saved run on the title: it asks before a new run takes its place. */
   readonly saved: Asking;
-  /** Makes "Your runs", which is fetched only once it is asked for. */
+  /** Makes "Your runs", which is fetched only once it is asked for, as are the two below. */
   readonly runs: (from: Omit<RunsOptions, 'store'>) => Promise<RunsPanel>;
+  readonly howTo: () => Promise<HowToPanel>;
+  readonly credits: () => Promise<CreditsPanel>;
+}
+
+/** Fetches the panel at the first press of the button, and opens it at each. */
+function opensPanel<Panel>(
+  button: HTMLButtonElement,
+  load: () => Promise<Panel>,
+  open: (panel: Panel) => void,
+): void {
+  const panel = fetchedOnce(load);
+  button.addEventListener('click', () => {
+    void panel().then(open);
+  });
 }
 
 /** Shows the title, which `root` holds, hidden. */
-export function showTitle(root: HTMLElement, { settings, saved, runs }: TitleParts): void {
+export function showTitle(root: HTMLElement, parts: TitleParts): void {
+  const { settings, saved, runs, howTo, credits } = parts;
   const form = find(root, 'form', HTMLFormElement);
   const dungeon = find(root, 'input[name="dungeon"]', HTMLInputElement);
   const complaint = find(root, '[data-no-dungeon]', HTMLElement);
@@ -59,19 +78,25 @@ export function showTitle(root: HTMLElement, { settings, saved, runs }: TitlePar
   practice.addEventListener('click', () => {
     location.assign(practiceAddress(chosen('class')));
   });
-  let panel: Promise<RunsPanel> | undefined;
   const lists = find(root, 'button[data-runs]', HTMLButtonElement);
-  lists.addEventListener('click', () => {
-    panel ??= runs({
+  const listed = (): Promise<RunsPanel> =>
+    runs({
       again: (run) => {
         start(runAddress(run));
       },
       imported: saved.show,
       needs,
     });
-    void panel.then(({ open }) => {
-      open(lists);
-    });
+  opensPanel(lists, listed, ({ open }) => {
+    open(lists);
+  });
+  const teaches = find(root, 'button[data-how]', HTMLButtonElement);
+  opensPanel(teaches, howTo, ({ open }) => {
+    open(teaches, chosen('class'));
+  });
+  const names = find(root, 'button[data-credits]', HTMLButtonElement);
+  opensPanel(names, credits, ({ open }) => {
+    open(names);
   });
   const chooses = find(root, 'button[data-settings]', HTMLButtonElement);
   chooses.addEventListener('click', () => {

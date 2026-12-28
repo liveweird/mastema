@@ -50,6 +50,24 @@ export function createStore(backing: () => Backing = () => localStorage): Store 
 }
 
 /**
+ * The store, until it is sealed: from then on it writes and removes nothing, whoever asks. For a page
+ * that has failed, whose game can no longer be trusted with what is saved.
+ */
+export function sealable(store: Store): Store & { readonly seal: () => void } {
+  let sealed = false;
+  return {
+    read: (key) => store.read(key),
+    write: (key, value) => !sealed && store.write(key, value),
+    remove: (key) => {
+      if (!sealed) store.remove(key);
+    },
+    seal: () => {
+      sealed = true;
+    },
+  };
+}
+
+/**
  * Makes a change that is whole or not at all. Where `change` returns `false`, as at a write that a
  * full store does not take, every key that it wrote or removed through the store it is given holds
  * again what it held before.

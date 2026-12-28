@@ -16,6 +16,8 @@ You need a current Chrome (or Edge) on macOS or Windows, and a mouse. Nothing is
 
 Opening `index.html` from the disk does not work: from a `file://` address the browser refuses to load the game's scripts and models.
 
+"Credits", beside the version on the title, says who made the models and textures, and leads to the licences.
+
 ## See it and work on it
 
 You need Docker, Make, Git LFS and a current Chrome. Nothing else is installed on your machine.
@@ -50,6 +52,8 @@ Two more things to add to the address:
 - `?bench=1` measures the time of a frame: 3 s of warm-up, then 10 s while the Warrior walks a square. The median and the 99th percentile show low on the left. A hidden tab makes it invalid. A square does not leave the entrance of a dungeon: to measure one, open http://localhost:5180/?shot=dungeon-nave&bench=1, in which he walks up its first stair and on through its halls, the same way each time, past guards who stand still. Good is a 99th percentile of 16.7 ms or less (99 of 100 frames are that quick), and 11 is the aim.
 
 ## Controls
+
+The game has its own "How to play", on the title and in the pause menu, with the keys and the skills of the class that you play.
 
 | Key | Does |
 |---|---|
@@ -99,6 +103,8 @@ With no resolution chosen, the picture is drawn at the largest 16:9 size that fi
 ## Saving
 
 The browser saves a run of a dungeon as you play, one run at a time. "Continue" on the title takes it up where you left it, paused; a long run takes some seconds, for the game plays it through again. A reload, or the address of the same dungeon, class and level, does the same. Death, escape, `R` and `N` end the run. Starting another dungeon, class or level, from the title or by its address, asks first. A save belongs to one version of the rules: after an update the game may say that it cannot take the run up, and offers its dungeon again. A practice, a room and a fight are not saved.
+
+If the game fails, it stops, says so and writes nothing more, so a saved run stays as it was. "Reload" takes it up again, "To the title" also lets you forget it should it fail each time, and "Save a report" writes the error and the run to a file that you can pass on.
 
 "Your runs" on the title lists the runs that have ended, each to begin again. "Export" writes them and the saved run to one file, and "Import" adds such a file to what the browser holds: it never brings back a run that either of them knows as ended.
 

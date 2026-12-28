@@ -1,8 +1,7 @@
 // What shows once a fight has ended: who won, the treasure that was taken, the seed, the wins and
 // deaths since the page opened, the two ways to fight again and, when one of them could not be taken,
 // why, and the way to the title.
-import { DEFAULT_LEVEL, type LevelName } from '../level';
-import { titled } from '../page/offer';
+import { DEFAULT_LEVEL, type LevelName, titled } from '../level';
 import { titleAddress } from '../page/start';
 import type { Restart } from '../restart';
 import { onChange } from './bars';

@@ -15,6 +15,11 @@ export function levelNamed(name: string | null): LevelName {
   return LEVEL_NAMES.find((level) => level === name) ?? DEFAULT_LEVEL;
 }
 
+/** A class or a level by its name, as the page writes it. */
+export function titled(name: string): string {
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+
 /** Whether what a file says of a level is one that a file says: Normal goes unsaid. */
 export function isKeptLevel(value: unknown): value is Exclude<LevelName, typeof DEFAULT_LEVEL> {
   return value === 'easy' || value === 'hard';

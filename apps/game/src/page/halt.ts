@@ -23,10 +23,10 @@ export interface Halt {
   /** Goes on. Only the player asks for it. */
   readonly resume: () => void;
   /**
-   * Goes on and never halts again, for a game that has failed. One that was still running a saved run
-   * again stays standing: what would go on is not that run.
+   * Halts for good, for a page that has failed: nothing ends it, and no more is told of a change.
+   * Whoever calls it has the game follow.
    */
-  readonly drop: () => void;
+  readonly fail: () => void;
   /** The saved run has been run again: from here it is halted, as if by one of its keys. */
   readonly takenUp: () => void;
 }
@@ -39,17 +39,18 @@ export function createHalt({
   changed,
   takingUp = false,
 }: HaltOptions): Halt {
-  let runs = !paused && !bench;
+  const runs = !paused && !bench;
   let halted = false;
   /** While a saved run is run again the game stands as it does halted, with no menu yet. */
   let taking = takingUp;
+  let failed = false;
   const set = (next: boolean): void => {
-    if (next === halted) return;
+    if (failed || next === halted) return;
     halted = next;
     changed(next);
   };
   return {
-    halted: () => taking || halted,
+    halted: () => failed || taking || halted,
     // In a room too, or one who has halted by chance could not get out.
     press: () => {
       if (runs && !taking) set(!halted);
@@ -61,12 +62,11 @@ export function createHalt({
     resume: () => {
       set(false);
     },
-    drop: () => {
-      runs = false;
-      set(false);
+    fail: () => {
+      failed = true;
     },
     takenUp: () => {
-      if (!taking) return;
+      if (failed || !taking) return;
       taking = false;
       set(true);
     },

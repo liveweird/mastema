@@ -25,6 +25,7 @@ import {
 import { AMMUNITION, entry, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import type { Bindings } from '../input/input';
+import { labelOf } from '../input/keys';
 import type { PlayerView } from '../render/view';
 import { endShows } from '../restart';
 import { type ChipView, createChips, type Harm, harmOf } from './effects';
@@ -194,8 +195,6 @@ export function stateText(refusal: string | null, cooldown: number): string {
   return (refusal !== null && WORDS.get(refusal)) || '';
 }
 
-const MOUSE: Readonly<Record<string, string>> = { Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB' };
-
 /** Whether a binding asks for this: the skill at a place, or an act by its name. */
 const asksFor = (action: Bindings[string], wanted: number | string): boolean =>
   action.act === 'use' ? action.place === wanted : action.act === wanted;
@@ -207,8 +206,7 @@ const asksFor = (action: Bindings[string], wanted: number | string): boolean =>
 export function keyOf(bindings: Bindings, wanted: number | string): string {
   const found = Object.entries(bindings).find(([, action]) => asksFor(action, wanted));
   if (!found) return '';
-  const [code] = found;
-  return MOUSE[code] ?? code.replace(/^(Key|Digit)/, '');
+  return labelOf(found[0]);
 }
 
 function slotsOf(sim: Sim, player: number): SlotView[] {

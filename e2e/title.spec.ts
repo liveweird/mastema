@@ -40,8 +40,34 @@ test('shows the title at the bare address and makes no graphics device', async (
   await expect(page.getByRole('button', { name: 'Enter the dungeon' })).toBeEnabled();
   await expect(page.getByRole('radio', { name: /^Warrior/ })).toBeChecked();
   expect(await page.evaluate(() => window.__asked?.devices)).toBe(0);
-  // Nor is the game itself fetched, with its engine and its physics.
-  expect(fetched.filter((path) => /\/(boot|jolt)-/.test(path))).toEqual([]);
+  // Nor is the game itself fetched, with its engine and its physics, nor a panel nobody asked for.
+  const early = /\/(boot|jolt|how-to-panel|credits-panel)-/;
+  expect(fetched.filter((path) => early.test(path))).toEqual([]);
+
+  // "How to play" is for the class that is chosen (docs/milestones/m6.md, slice 11).
+  await page.getByText('Rogue', { exact: true }).click();
+  const teaches = page.getByRole('button', { name: 'How to play' });
+  await teaches.click();
+  const how = page.getByRole('dialog', { name: 'How to play' });
+  await expect(how.getByRole('heading', { name: 'The Rogue’s skills' })).toBeVisible();
+  await expect(how).toContainText('Backstab');
+  // The keyboard alone scrolls it, at this size, and closes it.
+  const scrolls = how.getByRole('group');
+  await expect(scrolls).toBeFocused();
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => scrolls.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(how).toBeHidden();
+  await expect(teaches).toBeFocused();
+
+  await page.getByRole('button', { name: 'Credits' }).click();
+  const credits = page.getByRole('dialog', { name: 'Credits' });
+  await expect(credits).toContainText('Kay Lousberg');
+  await expect(credits).toContainText('playcanvas');
+  for (const link of await credits.getByRole('link').all()) {
+    const address = await link.getAttribute('href');
+    expect((await page.request.get(address ?? '')).ok(), address ?? '').toBe(true);
+  }
 });
 
 test('enters the dungeon of the number that is typed, as the Rogue, on Hard', async ({ page }) => {

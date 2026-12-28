@@ -19,10 +19,25 @@ export function byKey(skills: readonly string[]): readonly (string | undefined)[
   return keyed;
 }
 
+/** What a key shows that its code does not already say. */
+const PRINTED: Readonly<Record<string, string>> = {
+  Mouse0: 'LMB',
+  Mouse1: 'MMB',
+  Mouse2: 'RMB',
+  ShiftLeft: 'Shift',
+  ShiftRight: 'Shift',
+  Escape: 'Esc',
+  Backquote: '`',
+  IntlBackslash: '`',
+};
+
+/** What the player is told a key or a button is, by its code. */
+export const labelOf = (code: string): string => PRINTED[code] ?? code.replace(/^(Key|Digit)/, '');
+
 export const KEYS: Bindings = {
   KeyW: { act: 'move', right: 0, up: 1 },
-  KeyS: { act: 'move', right: 0, up: -1 },
   KeyA: { act: 'move', right: -1, up: 0 },
+  KeyS: { act: 'move', right: 0, up: -1 },
   KeyD: { act: 'move', right: 1, up: 0 },
   ShiftLeft: { act: 'run' },
   ShiftRight: { act: 'run' },

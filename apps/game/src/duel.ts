@@ -5,6 +5,8 @@ import {
   type CharacterSpawn,
   type Checkpoint,
   type Command,
+  hashSim,
+  TICKS_PER_SECOND,
   createRecorder,
   type IWorldQuery,
   type LightPlacement,
@@ -84,6 +86,25 @@ export function rulesOf(content: FightContent, exits = false): SimRules {
     effects: content.effects,
     ammunition: content.ammunition,
     groups: entry(content.groups, 'rules'),
+  };
+}
+
+/**
+ * The recording with the tick that threw, in the middle of which `sim` stands. A recording needs a
+ * checkpoint on its last tick, so that one has the hash of now: run again it throws before anyone
+ * compares it. What the recorder took for the hash of the tick before is left out.
+ */
+function withUnended(recording: Recording, sim: Sim, commands: readonly Command[]): Recording {
+  const tick = recording.ticks + 1;
+  const given = commands.map((command) => ({ ...command }));
+  return {
+    ...recording,
+    ticks: tick,
+    commands: given.length > 0 ? [...recording.commands, { tick, given }] : recording.commands,
+    checkpoints: [
+      ...recording.checkpoints.filter((made) => made.tick % TICKS_PER_SECOND === 0),
+      { tick, hash: hashSim(sim) },
+    ],
   };
 }
 
@@ -218,7 +239,10 @@ export interface Duel {
   /** Call once a saved run has been run again to where it was left. */
   takenUp(): void;
   listen(listener: DuelListener): void;
-  /** The fight that runs now, from its first tick to its last so far, for a file. */
+  /**
+   * The fight that runs now, from its first tick to its last so far, for a file. A tick that has
+   * thrown is its last, so that it throws again where it is run again.
+   */
   recording(): Recording;
   /**
    * The checkpoint of the last tick, which the recording has worked out already on each full second.
@@ -302,6 +326,8 @@ export function createDuel({
   const played: Command[] = [];
   const both: Command[] = [];
   const none: readonly Command[] = [];
+  /** The commands of a tick that has begun and not ended, so of one that has thrown. */
+  let unended: readonly Command[] | null = null;
   // The simulation says these once, in the events of one tick. The picture asks on every frame.
   let ending: Ending | null = null;
   const deaths = new Map<number, number>();
@@ -341,8 +367,10 @@ export function createDuel({
     tick: (given) => {
       const commands = given ?? commandsOfTick();
       keepPlaces(sim, before);
+      unended = commands;
       step(sim, commands);
       recorder.note(sim, commands);
+      unended = null;
       remember();
       for (const listener of listeners) {
         if (given === undefined || !listener.drawsOnly) listener.ticked?.(sim, commands);
@@ -366,6 +394,7 @@ export function createDuel({
       recorder = createRecorder(room.id, setup);
       keepPlaces(sim, before);
       played.length = 0;
+      unended = null;
       ending = null;
       deaths.clear();
       input?.reset();
@@ -382,7 +411,10 @@ export function createDuel({
     listen: (listener) => {
       listeners.push(listener);
     },
-    recording: () => recorder.file(sim),
+    recording: () => {
+      const recording = recorder.file(sim);
+      return unended ? withUnended(recording, sim, unended) : recording;
+    },
     lastCheckpoint: () => {
       const last = recorder.file(sim).checkpoints.at(-1);
       if (last?.tick !== sim.tick) throw new Error('There is no checkpoint of tick 0');

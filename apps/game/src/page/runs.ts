@@ -8,6 +8,7 @@ import { type Answer, importInto } from '../save/import';
 import { readRecord } from '../save/record';
 import { findSavedRun } from '../save/saved';
 import type { Store } from '../store/store';
+import { download } from './download';
 import { find } from './find';
 import { offerOf } from './offer';
 import {
@@ -136,16 +137,9 @@ export function attachRuns(
 
   find(dialog, 'button[data-export]', HTMLButtonElement).addEventListener('click', () => {
     const { file, leftOut } = exportOf(store);
-    const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = exportName(new Date());
-    link.click();
-    // Not before the click has taken it.
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    });
-    say(exportedLine(link.download, leftOut));
+    const name = exportName(new Date());
+    download(name, file);
+    say(exportedLine(name, leftOut));
   });
   find(dialog, 'button[data-import]', HTMLButtonElement).addEventListener('click', () => {
     chooser.click();

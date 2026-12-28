@@ -3,24 +3,27 @@
 import { listenForHalt } from '../input/input';
 import { KEYS } from '../input/keys';
 import type { Options } from '../options';
+import { readSavedRun } from '../save/stored';
 import type { TakenRun } from '../save/saved';
 import type { PageSettings } from '../store/settings';
 import type { Store } from '../store/store';
+import type { CrashedGame } from './crash';
+import { fetchedOnce } from './fetched';
 import { find } from './find';
 import { attachFullScreen } from './full-screen';
 import type { Game, Live } from './game';
 import { createHalt, listenForLeaving } from './halt';
-import { attachSaving } from './save';
+import type { HowToPanel } from './how-to-panel';
+import { attachSaving, type SavingRun } from './save';
 import { attachSettings } from './settings';
 import { titleAddress } from './start';
 
-export interface HaltMenu {
+/** `stop` closes the menu for good, for a page that has failed, before or after `connect`. */
+export interface HaltMenu extends CrashedGame {
   /** For the game to ask, from before it is built. */
   readonly halted: () => boolean;
   /** Hands it the game, once that is there. */
   readonly connect: (game: Game) => void;
-  /** Closes it for good, for a game that has failed. */
-  readonly drop: () => void;
   /** Call once the saved run has been run again: the game is halted, and the menu shows. */
   readonly takenUp: () => void;
 }
@@ -35,11 +38,14 @@ export function attachHaltMenu(
   options: Options,
   {
     panel,
+    howTo,
     settings,
     store,
     taken,
   }: {
     readonly panel: HTMLDialogElement;
+    /** The dialog of "How to play". */
+    readonly howTo: HTMLDialogElement;
     readonly settings: PageSettings;
     readonly store: Store;
     /** The saved run that this page takes up. */
@@ -47,8 +53,14 @@ export function attachHaltMenu(
   },
 ): HaltMenu {
   let game: Game | undefined;
+  let saving: SavingRun | undefined;
   /** Writes the run at once, where it is one that is saved. */
-  let save: () => void = () => undefined;
+  const save = (): void => {
+    saving?.write();
+  };
+  /** The saved run while it has yet to be run again: until then it says more than the game does. */
+  let pending = taken?.file;
+  let teaching: HowToPanel | undefined;
   /** What was changed in the settings: a game that was still loading has yet to take it. */
   let chosen: Live = {};
   const over = attachSettings(panel, settings, (changed) => {
@@ -70,10 +82,19 @@ export function attachHaltMenu(
       game?.followHalt();
     },
   });
-  listenForHalt(window, KEYS, halt.press, over.shown);
+  listenForHalt(window, KEYS, halt.press, () => over.shown() || (teaching?.shown() ?? false));
   listenForLeaving(window, document, halt.leave);
 
   button('[data-resume]').addEventListener('click', halt.resume);
+  const teaches = button('[data-how]');
+  const fetched = fetchedOnce(async () => (await import('./how-to-panel')).attachHowTo(howTo));
+  teaches.addEventListener('click', () => {
+    void fetched().then((made) => {
+      teaching = made;
+      // The halt may have ended while it was fetched.
+      if (dialog.open) made.open(teaches, options.playerClass);
+    });
+  });
   const chooses = button('[data-settings]');
   chooses.addEventListener('click', () => {
     over.open(chooses);
@@ -109,15 +130,33 @@ export function attachHaltMenu(
           location.reload();
         },
       };
-      const saving = { store, notSaved, window, document, address, taken };
-      save = attachSaving(game.duel, options, saving);
+      const needs = { store, notSaved, window, document, address, taken };
+      saving = attachSaving(game.duel, options, needs);
       game.apply(chosen);
       if (halt.halted()) game.followHalt();
     },
-    drop: () => {
-      over.close();
-      halt.drop();
+    takenUp: () => {
+      pending = undefined;
+      halt.takenUp();
     },
-    takenUp: halt.takenUp,
+    stop: () => {
+      // First, or closing the menu would end the halt.
+      halt.fail();
+      saving?.stop();
+      over.close();
+      teaching?.close();
+      dialog.close();
+      game?.followHalt();
+    },
+    tick: () => game?.duel.sim.tick ?? 0,
+    run: () => {
+      if (pending) return pending;
+      try {
+        return saving?.file() ?? null;
+      } catch {
+        // A game that is broken may not give its run up: the store still has it.
+        return readSavedRun(store);
+      }
+    },
   };
 }

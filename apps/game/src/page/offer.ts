@@ -2,7 +2,7 @@
 // that tests run it in Node.
 import { TICKS_PER_SECOND } from '@mastema/sim';
 
-import { DEFAULT_LEVEL, type LevelName } from '../level';
+import { DEFAULT_LEVEL, type LevelName, titled } from '../level';
 import { withResume } from '../restart';
 import type { RunRefusal } from '../save/read';
 import type { RunFacts, SavedRun } from '../save/saved';
@@ -34,11 +34,6 @@ export function timeOf(ticks: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = `${String(seconds % 60)} s`;
   return minutes === 0 ? rest : `${String(minutes)} min ${rest}`;
-}
-
-/** A class or a level by its name, as the title writes it. */
-export function titled(name: string): string {
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
 /** What a line says of which run it is: the level only where it is not Normal. */

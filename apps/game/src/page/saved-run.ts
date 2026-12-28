@@ -50,12 +50,14 @@ export function askGiveUp(question: HTMLDialogElement, line: string): Promise<bo
 
 /**
  * Shows the saved run in `root`, the title, above its other choices, and hides that part where there
- * is none. `question` is the dialog that asks before it is given up.
+ * is none. `question` is the dialog that asks before it is given up. A run that cannot be taken up can
+ * be forgotten, and with `forgettable` any can: after a crash, for one that fails each time.
  */
 export function attachSavedRun(
   root: HTMLElement,
   question: HTMLDialogElement,
   store: Store,
+  forgettable = false,
 ): SavedRunPanel {
   const panel = find(root, '[data-saved]', HTMLElement);
   const line = find(panel, '[data-line]', HTMLElement);
@@ -76,7 +78,7 @@ export function attachSavedRun(
     reason.textContent = offer.reason === null ? '' : `It cannot be taken up. ${offer.reason}`;
     resume.hidden = offer.resume === null;
     again.hidden = offer.again === null;
-    forget.hidden = offer.reason === null;
+    forget.hidden = offer.reason === null && !forgettable;
   };
 
   resume.addEventListener('click', () => {
