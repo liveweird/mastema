@@ -21,6 +21,11 @@
 - `N` in a dungeon loads the page of another one (`elsewhere` of `createRestart`), so what the page counts starts again. The debug panel restarts in place.
 - The end screen waits for a fall to be seen, but not after an escape: ask `endShows`.
 
+## Addresses and releases
+
+- The build's `base` is `./`, so that a release runs from any folder of a server: an address that the game builds is relative, or comes from Vite (`?url`, `new URL(…, import.meta.url)`).
+- A library that the game ships is a dependency in `package.json`: its licence goes into the build (`tools/release/licences.mjs`), and `tests/release-build.test.ts` fails on any other that is bundled.
+
 ## Storage and settings
 
 - Everything that the game keeps in the browser goes through `src/store/store.ts`, which puts `mastema.` before each key and never throws. Nothing else touches `localStorage`.

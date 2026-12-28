@@ -19,6 +19,12 @@ build: ## Build the game into apps/game/dist
 check: ## Run every check, in parallel but for the timing, in the container
 	$(RUN) npm run check
 
+# The version goes as it stands into the container, never into the line of a shell: a tag's name
+# is untrusted text.
+.PHONY: release
+release: ## Pack reports/release/mastema-<version>.zip, e.g. VERSION=v0.1.0-alpha.2; publishes nothing
+	docker compose run --build --rm --env VITE_MASTEMA_VERSION="$$VERSION" dev npm run release
+
 .PHONY: check-no-browser
 check-no-browser: ## Run every check but the browser tests and the thousand dungeons
 	$(RUN) npm run check-no-browser

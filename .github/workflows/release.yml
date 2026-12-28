@@ -1,0 +1,70 @@
+# Makes the GitHub release of a tag, with the zip of `make release` attached. It does not run the
+# checks again: a tag is only put on a commit of master that has passed them in CI.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions: {}
+jobs:
+  release:
+    # The same architecture as the containers on the Mac.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    # Writes the release, and nothing else.
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # All of the history, to see whether the commit is on master.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse a tag that is not on master
+        run: git merge-base --is-ancestor HEAD origin/master
+
+      # As in ci.yml, which says why.
+      - name: Name the LFS objects
+        id: lfs
+        shell: bash
+        run: echo "key=lfs-$(git lfs ls-files -l | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the LFS objects between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.lfs.outputs.key }}
+
+      - name: Fetch the LFS objects unless the cache holds them
+        run: git lfs pull
+
+      # The tag's name is untrusted text: it reaches the shell and make by the environment alone.
+      # `make release` refuses one that is no version.
+      - name: Pack and check the release in the container
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: make release
+
+      # A release that was made by hand keeps its notes, and gets the zip.
+      - name: Publish the zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          zip="reports/release/mastema-$TAG.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" --clobber
+            exit
+          fi
+          options=(--verify-tag --title "$TAG")
+          if [[ -f "docs/releases/$TAG.md" ]]; then
+            options+=(--notes-file "docs/releases/$TAG.md")
+          else
+            options+=(--notes "Mastema $TAG. To play, see the README.")
+          fi
+          if [[ "$TAG" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$TAG" "$zip" "${options[@]}"
