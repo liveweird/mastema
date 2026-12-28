@@ -167,6 +167,6 @@
   ],
   "exits": [],
   "treasures": [{ "position": { "x": 0, "y": 0, "z": 101 } }],
-  "finds": [{ "item": "", "position": { "x": 0, "y": -101, "z": 0 } }],
+  "finds": [{ "item": "", "position": { "x": 0, "y": -101, "z": 0 }, "heldBy": -1 }],
   "roof": true
 }

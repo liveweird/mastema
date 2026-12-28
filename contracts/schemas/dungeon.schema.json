@@ -18,7 +18,8 @@
     "attempts",
     "doors",
     "fights",
-    "finds"
+    "finds",
+    "drops"
   ],
   "properties": {
     "id": {
@@ -129,6 +130,13 @@
         "$ref": "#/definitions/finds"
       }
     },
+    "drops": {
+      "description": "What guards carry, and drop where they fall, by their character: one row for each character that carries something. Each guard is drawn for himself after the finds, from a stream of chance of its own.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/drops"
+      }
+    },
     "fights": {
       "description": "Who stands in a dungeon. A group stands on the marks post of its room in a drawn order, and then on its middle: no group may be larger than the stands of the smallest room that can get it.",
       "type": "object",
@@ -187,6 +195,36 @@
               "$ref": "#/definitions/range"
             }
           ]
+        }
+      }
+    },
+    "drops": {
+      "title": "DungeonDrops",
+      "description": "A guard of this character holds one item of this row with this chance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character", "chance", "items"],
+      "properties": {
+        "character": {
+          "description": "The id of the character.",
+          "type": "string",
+          "minLength": 1
+        },
+        "chance": {
+          "description": "The share of such guards that hold one: 0 for none, 1 for each.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "items": {
+          "description": "The ids of the items, one of which is drawn for him, each as likely as the next.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },

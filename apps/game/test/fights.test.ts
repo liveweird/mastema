@@ -168,6 +168,14 @@ describe.each(Object.values(FIGHTS))('the fight $id', (fight) => {
       expect(spawns[carriedBy]?.character).toBe(room.spawns[carriedBy]?.character);
     }
   });
+
+  // And so does a find its holder.
+  it('leaves each find that is held with the same character', () => {
+    for (const { heldBy } of room.finds) {
+      if (heldBy === null) continue;
+      expect(spawns[heldBy]?.character).toBe(room.spawns[heldBy]?.character);
+    }
+  });
 });
 
 // The fight for the torch: the Warrior has his, against goblins of whom one shoots.

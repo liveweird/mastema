@@ -16,5 +16,9 @@
     "beforeExit": [{ "character": "cellar-rat" }]
   },
   "finds": [{ "items": [""], "count": { "least": -1, "most": 1 } }, { "items": [] }],
+  "drops": [
+    { "character": "", "chance": 2, "items": [""] },
+    { "chance": -1, "items": [] }
+  ],
   "seed": 1
 }

@@ -9,6 +9,7 @@ import { createFight } from '../apps/game/src/duel';
 import { dungeonOf } from '../apps/game/src/dungeon';
 import { cameraAround } from '../apps/game/src/render/camera';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { withoutHeld } from '../apps/game/test/rooms';
 import { walkTo } from '../apps/game/test/walker';
 
 /** Twice what the work takes. */
@@ -53,7 +54,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
 
   it('is left by one who walks to the mark before it, looks at its lock and holds on', () => {
     // Alone: with no brain the enemies stand where they are, and one may stand in a doorway.
-    const fought = { ...room, spawns: room.spawns.slice(0, 1) };
+    const fought = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
     const world = new FakeWorld(boxesOf(fought, PIECES));
     const sim = createFight(fought, 1, world);
     const to = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();
@@ -73,7 +74,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
     const facing = (Math.atan2(aim.z - from.z, aim.x - from.x) * 180) / Math.PI;
     const [warrior] = standing.spawns;
     if (!warrior) return expect.fail();
-    const fought = { ...standing, spawns: [{ ...warrior, position: from, facing }] };
+    const fought = withoutHeld({ ...standing, spawns: [{ ...warrior, position: from, facing }] });
     const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES)));
     step(sim, [aimAt(aim)]);
     return handOf(sim, 0).work;

@@ -209,18 +209,21 @@ function noticed(seed: number): string[] {
 }
 
 /**
- * What of the finds of a dungeon is not as its kind states: each on a mark `find` of a side room,
- * no two on one mark, and of each row so many, in so many rooms, and as many different items as
- * there can be.
+ * What of the finds of a dungeon is not as its kind states. Of those that lie there: each on a mark
+ * `find` of a side room, no two on one mark, and of each row so many, in so many rooms, and as many
+ * different items as there can be. Of those that are held: each by a guard of its own, whose
+ * character has a row of drops with its item, and from where he starts.
  */
 function astray(seed: number): string[] {
   const { room, plan } = dungeonOf(seed);
-  const marks = room.finds.map(({ position }) =>
+  const lying = room.finds.filter(({ heldBy }) => heldBy === null);
+  const held = room.finds.filter(({ heldBy }) => heldBy !== null);
+  const marks = lying.map(({ position }) =>
     plan.marks.findIndex((each) => each.mark === 'find' && each.position === position),
   );
   const places = marks.map((mark) => plan.marks[mark]?.placed ?? -1);
   const rowsHold = KIND.finds.every(({ items, count }) => {
-    const of = room.finds.flatMap(({ item }, i) =>
+    const of = lying.flatMap(({ item }, i) =>
       items.includes(item) ? [{ item, place: places[i] }] : [],
     );
     return (
@@ -230,12 +233,26 @@ function astray(seed: number): string[] {
       new Set(of.map(({ item }) => item)).size === Math.min(of.length, items.length)
     );
   });
+  const holdersHold = held.every(({ item, position, heldBy }) => {
+    const holder = heldBy === null ? undefined : room.spawns[heldBy];
+    return (
+      holder?.control === 'brain' &&
+      KIND.drops.some(
+        ({ character, items }) => character === holder.character && items.includes(item),
+      ) &&
+      JSON.stringify(position) === JSON.stringify(holder.position)
+    );
+  });
   const sound =
     rowsHold &&
-    room.finds.every(({ item }) => KIND.finds.some(({ items }) => items.includes(item))) &&
+    holdersHold &&
+    new Set(held.map(({ heldBy }) => heldBy)).size === held.length &&
+    lying.every(({ item }) => KIND.finds.some(({ items }) => items.includes(item))) &&
     places.every((place) => plan.templates[place]?.part === 'side') &&
     new Set(marks).size === marks.length;
-  return sound ? [] : [`seed ${String(seed)} (?dungeon=${String(seed)}): ${JSON.stringify(marks)}`];
+  return sound
+    ? []
+    : [`seed ${String(seed)} (?dungeon=${String(seed)}): ${JSON.stringify([marks, held])}`];
 }
 
 const seeds = (from: number, count: number): number[] =>
@@ -267,7 +284,7 @@ export function prove(tenth: number): void {
     );
 
     it(
-      `lay each find on a mark of its own in a side room, ${named(100 * tenth, 100)}`,
+      `lay and hand out each find as the kind states, ${named(100 * tenth, 100)}`,
       () => {
         expect(seeds(100 * tenth, 100).flatMap(astray)).toEqual([]);
       },

@@ -157,9 +157,19 @@ function goesRound({ templates: placed, joins, beforeExit }: DungeonPlan): boole
   return seen.has(placed.findIndex(({ part }) => part === 'exit'));
 }
 
-/** The items of a slot that lie in a room. */
-function found({ finds }: Room, slot: string): string[] {
+/** What lies in a room from the start: its finds but those that guards hold. */
+const lying = ({ finds }: Room): Room['finds'] => finds.filter(({ heldBy }) => heldBy === null);
+const held = ({ finds }: Room): Room['finds'] => finds.filter(({ heldBy }) => heldBy !== null);
+
+/** The items of a slot among these finds. */
+function ofSlot(finds: Room['finds'], slot: string): string[] {
   return finds.flatMap(({ item }) => (entry(ITEMS, item).slot === slot ? [item] : []));
+}
+/** How many of a slot guards hold, in each dungeon, with their mean. */
+function heldTally(slot: string): string {
+  const counts = dungeons.map(({ room }) => ofSlot(held(room), slot).length);
+  const mean = counts.reduce((sum, each) => sum + each, 0) / counts.length;
+  return `${tally(counts)} (mean ${mean.toFixed(2)})`;
 }
 
 const plans = dungeons.map(({ plan }) => plan);
@@ -175,8 +185,10 @@ process.stdout.write(
     `  attempt that held (from 0): ${tally(plans.map(({ attempt }) => attempt))}`,
     `  rooms: ${tally(plans.map((plan) => count(plan, 'entrance', 'main', 'side', 'exit')))}`,
     `  side rooms: ${tally(plans.map((plan) => count(plan, 'side')))}`,
-    `  potions: ${tally(dungeons.map(({ room }) => found(room, 'potion').length))}`,
-    `  elixirs: ${tally(dungeons.map(({ room }) => found(room, 'elixir').length))}`,
+    `  potions: ${tally(dungeons.map(({ room }) => ofSlot(lying(room), 'potion').length))}`,
+    `  elixirs: ${tally(dungeons.map(({ room }) => ofSlot(lying(room), 'elixir').length))}`,
+    `  potions that guards hold: ${heldTally('potion')}`,
+    `  elixirs that guards hold: ${heldTally('elixir')}`,
     `  stairs: ${tally(plans.map((plan) => count(plan, 'stair')))}`,
     `  storeys used: ${tally(plans.map(({ templates: placed }) => Math.max(...placed.map(({ storey }) => storey)) + 1))}`,
     `  loops: ${tally(plans.map(loops))}`,
@@ -212,7 +224,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('b4dc0b5420d876e6');
+    ).toBe('a2bfa8a10bd429ef');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -233,23 +245,35 @@ describe('the dungeons of the catacombs', () => {
   it(`keep their potions where they lay, for ${String(SEEDS)} seeds`, () => {
     const hash = createHash('sha256');
     for (const { room } of dungeons) {
-      const potions = room.finds.filter(({ item }) => item === 'healing-potion');
+      const potions = lying(room).filter(({ item }) => item === 'healing-potion');
       hash.update(JSON.stringify(potions.map(({ item, position }) => [item, position])));
     }
 
     expect(hash.digest('hex').slice(0, 16)).toBe('d3a231ab43f3df8e');
   });
 
+  // The same for the second row. This digest was taken before guards carried anything (section 4b of
+  // docs/milestones/m7.md).
+  it(`keep their elixirs where they lay, for ${String(SEEDS)} seeds`, () => {
+    const hash = createHash('sha256');
+    for (const { room } of dungeons) {
+      const elixirs = lying(room).filter(({ item }) => entry(ITEMS, item).slot === 'elixir');
+      hash.update(JSON.stringify(elixirs.map(({ item, position }) => [item, position])));
+    }
+
+    expect(hash.digest('hex').slice(0, 16)).toBe('8cdbb6f92a174e30');
+  });
+
   it('have one or two elixirs, two of them different, and no two finds on one mark', () => {
     expect(
       failing(({ room }) => {
-        const elixirs = found(room, 'elixir');
-        const spots = new Set(room.finds.map(({ position }) => JSON.stringify(position)));
+        const elixirs = ofSlot(lying(room), 'elixir');
+        const spots = new Set(lying(room).map(({ position }) => JSON.stringify(position)));
         return (
           elixirs.length >= 1 &&
           elixirs.length <= 2 &&
           new Set(elixirs).size === elixirs.length &&
-          spots.size === room.finds.length
+          spots.size === lying(room).length
         );
       }),
     ).toEqual([]);
@@ -445,7 +469,8 @@ describe('the dungeons of the catacombs', () => {
 
     const beyond = dungeons.slice(0, 20).flatMap(({ room, plan }) => {
       const world = new FakeWorld(boxesOf(room, PIECES));
-      return room.finds.flatMap((find) => {
+      // What a guard holds, he cannot take while the guard lives: the proof does (tests/proof/).
+      return lying(room).flatMap((find) => {
         asked += 1;
         const sim = createSim({
           seed: 1,

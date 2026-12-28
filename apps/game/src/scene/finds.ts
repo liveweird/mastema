@@ -1,8 +1,10 @@
 // The finds of a room as they are drawn: the piece of its item where each lies, gone once it is
 // taken. As a reliquary (`treasures.ts`) it is drawn and no more: it is not among the boxes of its
 // room, so nothing is in its way, it casts no shadow, and it never fades for hiding somebody.
+// One that somebody holds is drawn as a loose arrow is (`render/arrows.ts`), where it has come to
+// lie: that may be in another room than its holder's, so no cut takes it (`withoutDrops`).
 import type { RoomFind, RoomPiece } from '@mastema/contracts';
-import { findOf } from '@mastema/sim';
+import { CLEARANCE, liesAt, seesPlace, type Sim } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import { entry, ITEMS } from '../content';
@@ -12,6 +14,15 @@ import type { Duel } from '../duel';
 export const findStandings = (finds: readonly RoomFind[]): RoomPiece[] =>
   finds.map(({ item, position }) => ({ piece: entry(ITEMS, item).piece, position, turn: 0 }));
 
+/**
+ * The pieces of a room that are things of it, for the cut and the fade: all but those of the finds
+ * that somebody holds. The pieces of the finds are the last, in their order.
+ */
+export function withoutDrops<T>(pieces: readonly T[], finds: readonly RoomFind[]): T[] {
+  const before = pieces.length - finds.length;
+  return pieces.filter((_, i) => (finds[i - before]?.heldBy ?? null) === null);
+}
+
 export interface FindView {
   /** Brings what is drawn up to the simulated finds. It allocates nothing. */
   readonly follow: () => void;
@@ -20,19 +31,38 @@ export interface FindView {
 }
 
 /**
- * Draws the finds with these pieces, one for each in the order of `findStandings`. A piece that is
- * not enabled is left out of the frame, whatever share of it is to be drawn.
+ * Draws these finds with these pieces, one for each in the order of `findStandings`. A piece that is
+ * not enabled is left out of the frame, whatever share of it is to be drawn. A find that somebody
+ * holds is drawn only where the player's character sees the place; without a player, or once he is
+ * dead, wherever it lies.
  */
 export function createFindView(
   duel: Pick<Duel, 'sim'>,
+  player: number | undefined,
+  finds: readonly RoomFind[],
   pieces: readonly { readonly place: pc.Entity }[],
 ): FindView {
+  // Scratch, for this runs on every frame: where one lies, and the point that the eyes are asked of.
+  const at = { x: 0, y: 0, z: 0 };
+  const over = { x: 0, y: 0, z: 0 };
+  /** Whether the player is shown what lies `at`: just over it, as the hand asks. */
+  const shows = (sim: Sim): boolean => {
+    if (player === undefined || sim.characters[player]?.dead === true) return true;
+    over.x = at.x;
+    over.y = at.y + CLEARANCE;
+    over.z = at.z;
+    return seesPlace(sim, player, over);
+  };
   return {
     follow: () => {
       const { sim } = duel;
       for (let i = 0; i < pieces.length; i++) {
         const piece = pieces[i];
-        if (piece) piece.place.enabled = findOf(sim, i) === -1;
+        if (!piece) continue;
+        const dropped = finds[i]?.heldBy !== null;
+        const drawn = liesAt(sim, i, at) && (!dropped || shows(sim));
+        piece.place.enabled = drawn;
+        if (drawn && dropped) piece.place.setLocalPosition(at.x, at.y, at.z);
       }
     },
     shown: () => pieces.map(({ place }) => place.enabled),

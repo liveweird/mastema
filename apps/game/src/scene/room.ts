@@ -10,7 +10,7 @@ import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
 import { addBoxes } from './boxes';
 import { buildDoors, type DoorView } from './doors';
-import { createFindView, findStandings, type FindView } from './finds';
+import { createFindView, findStandings, type FindView, withoutDrops } from './finds';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
@@ -25,7 +25,7 @@ export interface BuiltRoom {
   /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
   readonly lightDrawn: (light: number) => boolean;
   /**
-   * All of the room that can be drawn in part: every stone box, piece, reliquary, flask and door,
+   * All of the room that can be drawn in part: every stone box, piece, reliquary, door and flask but one that a guard held,
    * and what is at every light that stays where it is. Each with its floor and its area, for the cut.
    */
   readonly things: readonly Thing[];
@@ -46,7 +46,7 @@ export async function buildRoom(
   app: pc.AppBase,
   room: Room,
   duel: Duel,
-  options: LightOptions & { readonly door: Feel['door'] },
+  options: LightOptions & { readonly door: Feel['door']; readonly player: number | undefined },
 ): Promise<BuiltRoom> {
   const boxes = boxesOf(room, PIECES);
   const skipping = (): boolean => options.isOn('skipped');
@@ -58,14 +58,16 @@ export async function buildRoom(
   const pieces = await buildPieces(app, assets, { pieces: standings }, skipping);
   const afterReliquaries = room.pieces.length + reliquaries.length;
   const treasures = createTreasureView(duel, pieces.slice(room.pieces.length, afterReliquaries));
-  const finds = createFindView(duel, pieces.slice(afterReliquaries));
+  const found = pieces.slice(afterReliquaries);
+  const finds = createFindView(duel, options.player, room.finds, found);
   const mergeShadows = addShadowProxies(app, boxes, room.areas);
   mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
   const lights = buildLights(app, room, boxes, duel, options);
   const place = createPlacing(room.areas, boxes);
-  const fixed = [...stone, ...thingsOfPieces(room, pieces), ...lights.looks];
+  const standing = withoutDrops(pieces, room.finds);
+  const fixed = [...stone, ...thingsOfPieces(room, standing), ...lights.looks];
   return {
     followLights: lights.follow,
     lightDrawn: lights.drawn,

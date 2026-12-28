@@ -716,6 +716,118 @@ describe('a dungeon', () => {
     }
   });
 
+  /** Guards of four kinds drop something, by the chance of each. */
+  const dropping = (chance: number, last = chance): DungeonKind => ({
+    ...FILLED,
+    drops: [
+      { character: 'first', chance, items: ['red'] },
+      { character: 'second', chance, items: ['red'] },
+      { character: 'side-one', chance, items: ['green', 'blue'] },
+      { character: 'last', chance: last, items: ['red'] },
+    ],
+  });
+  /** The finds that a guard holds, and those of the rows. */
+  const heldIn = ({ room }: Dungeon) => room.finds.filter(({ heldBy }) => heldBy !== null);
+  const lyingIn = ({ room }: Dungeon) => room.finds.filter(({ heldBy }) => heldBy === null);
+  /** Each drop as its holder's character, its item and the place of its holder. */
+  const dropsOf = (dungeon: Dungeon) =>
+    heldIn(dungeon).map(({ item, heldBy }) => ({
+      character: dungeon.room.spawns[heldBy ?? -1]?.character,
+      item,
+      heldBy,
+    }));
+  const some = SEEDS.slice(0, 50);
+
+  it('has no drop where the chance is 0, and one for each guard of a row where it is 1', () => {
+    for (const seed of some) {
+      expect(heldIn(generate(seed, dropping(0), TEMPLATES))).toEqual([]);
+
+      const dungeon = generate(seed, dropping(1), TEMPLATES);
+      const guards = dungeon.room.spawns.flatMap(({ character }, i) =>
+        ['first', 'second', 'side-one', 'last'].includes(character) ? [i] : [],
+      );
+      expect(heldIn(dungeon).map(({ heldBy }) => heldBy)).toEqual(guards);
+    }
+  });
+
+  it('states each drop where its holder starts, an item of his row, after the finds of the rows', () => {
+    const items = new Set<string>();
+    for (const seed of some) {
+      const dungeon = generate(seed, dropping(1), TEMPLATES);
+      const { finds, spawns } = dungeon.room;
+
+      expect(finds).toEqual([...lyingIn(dungeon), ...heldIn(dungeon)]);
+      for (const { item, position, heldBy } of heldIn(dungeon)) {
+        const holder = spawns[heldBy ?? -1];
+        const row = dropping(1).drops.find(({ character }) => character === holder?.character);
+        expect(position).toEqual(holder?.position);
+        expect(row?.items).toContain(item);
+        items.add(item);
+      }
+    }
+    expect([...items].sort()).toEqual(['blue', 'green', 'red']);
+  });
+
+  it('gives the same drops for the same seed', () => {
+    for (const seed of some) {
+      const kind = dropping(0.5);
+      expect(generate(seed, kind, TEMPLATES).room.finds).toEqual(
+        generate(seed, kind, TEMPLATES).room.finds,
+      );
+    }
+  });
+
+  it('draws its drops after all else, so that they move no find of a row and nothing of a room', () => {
+    for (const seed of some) {
+      const bare = generate(seed, FILLED, TEMPLATES);
+      const dungeon = generate(seed, dropping(1), TEMPLATES);
+
+      expect({ ...dungeon.room, finds: lyingIn(dungeon) }).toEqual(bare.room);
+      expect(dungeon.plan).toEqual(bare.plan);
+    }
+  });
+
+  // Every guard takes its two numbers, whether he has a row or not and whether he carries or not.
+  it('draws for each guard alike, so that a change of one row moves no drop of another', () => {
+    const half = dropping(0.5);
+    const changed: readonly DungeonKind['drops'][] = [
+      half.drops.slice(1),
+      half.drops.map((row) => (row.character === 'first' ? { ...row, chance: 1 } : row)),
+      half.drops.map((row) => (row.character === 'first' ? { ...row, chance: 0 } : row)),
+      half.drops.map((row) =>
+        row.character === 'first' ? { ...row, items: ['a', 'b', 'c'] } : row,
+      ),
+    ];
+    const others = (dungeon: Dungeon) =>
+      dropsOf(dungeon).filter(({ character }) => character !== 'first');
+    let held = 0;
+    for (const seed of some) {
+      const first = generate(seed, half, TEMPLATES);
+      held += others(first).length;
+      for (const drops of changed) {
+        expect(others(generate(seed, { ...half, drops }, TEMPLATES))).toEqual(others(first));
+      }
+    }
+    expect(held).toBeGreaterThan(50);
+  });
+
+  it('gives a guard a drop about as often as its row says', () => {
+    const kind = dropping(0.2, 0.7);
+    const shares = ['first', 'last'].map((of) => {
+      let guards = 0;
+      let held = 0;
+      for (const seed of SEEDS) {
+        const dungeon = generate(seed, kind, TEMPLATES);
+        guards += dungeon.room.spawns.filter(({ character }) => character === of).length;
+        held += dropsOf(dungeon).filter(({ character }) => character === of).length;
+      }
+      return held / guards;
+    });
+
+    expect(Math.abs((shares[0] ?? 0) - 0.2)).toBeLessThan(0.07);
+    expect(Math.abs((shares[1] ?? 0) - 0.7)).toBeLessThan(0.07);
+  });
+
   it('has 1 to 3 stairs on its main path', () => {
     expect(
       failing(({ plan }) => {
@@ -1156,10 +1268,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 8 of the generator', () => {
+describe('version 9 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(8);
+    expect(GENERATOR_VERSION).toBe(9);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1176,12 +1288,12 @@ describe('version 8 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      'e7b5a75b',
-      '7a11d281',
-      'cda66894',
-      'ca90d791',
-      '3b654d29',
-      '92e72480',
+      'de5d98b2',
+      '4ea656f1',
+      '69b37249',
+      'fe3a8a70',
+      '5e301779',
+      '30d22863',
     ]);
   });
 });

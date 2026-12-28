@@ -449,6 +449,29 @@ const DUNGEON_FIND = way(
   [-32, 9.5],
 );
 
+/** The mark `start` of the dungeon of seed 207, with a goblin that holds a potion behind one door. */
+const BEFORE_THE_HOLDER = [-14.25, -25] as const;
+/** Through that door and up to the goblin. */
+const DUNGEON_DROP = way(
+  BEFORE_THE_HOLDER,
+  [
+    ['walk', -11.4, -25.4],
+    ['walk', -10.4, -26.6],
+    ['open', -10, -27.9],
+    ['walk', -10, -29.4],
+    ['walk', -10, -31.7],
+  ],
+  [-10, -33],
+);
+/** There he fells it, steps to the side, so that he hides nothing of it, and looks back at it. */
+const FELLING: Shot['script'] = [
+  { at: DUNGEON_DROP.there + 30, command: use('cleave') },
+  { at: DUNGEON_DROP.there + 130, command: use('overhead-smash') },
+  { at: DUNGEON_DROP.there + 260, command: walk(-1, -0.2) },
+  { at: DUNGEON_DROP.there + 278, command: walk(0, 0) },
+  { at: DUNGEON_DROP.there + 278, command: { kind: 'aim', character: WARRIOR, x: -10, z: -33 } },
+];
+
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
   'dungeon-start': {
@@ -551,6 +574,16 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     places: [
       { name: 'the Warrior', x: -31.1, y: 1, z: 9.1 },
       { name: 'the flask', x: -32, y: 0.15, z: 9.5 },
+    ],
+  },
+  'dungeon-drop': {
+    dungeon: 207,
+    seed: 1,
+    script: [...DUNGEON_DROP.script, ...FELLING],
+    tick: DUNGEON_DROP.there + 340,
+    places: [
+      { name: 'the Warrior', x: -11, y: 4, z: -31.9 },
+      { name: 'the drop', x: -10, y: 3.15, z: -32.3 },
     ],
   },
 };

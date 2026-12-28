@@ -1,5 +1,5 @@
 import { arrowsIn, type Command, effectsOf, hasNoticed, type Setup } from '@mastema/sim';
-import { FakeWorld } from '@mastema/sim/testing';
+import { FakeWorld, hurt } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -34,6 +34,7 @@ import { END_DELAY } from '../src/restart';
 import {
   strikeUntil,
   withBrute,
+  withDrop,
   withElixir,
   withExit,
   withFinds,
@@ -628,7 +629,7 @@ describe('the elixirs', () => {
   const carrying = (item: string, lying: string[] = []) => {
     const alone = withoutBrains(room);
     const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
-    const finds = lying.map((each) => ({ item: each, position: { ...start } }));
+    const finds = lying.map((each) => ({ item: each, position: { ...start }, heldBy: null }));
     return newHud({ ...alone, finds }, withElixir(item));
   };
 
@@ -1215,6 +1216,30 @@ describe('a potion that lies before him', () => {
 
     expect(read().hand).toEqual({ ask: false, text: null });
     expect(slot(read(), POTION)).toMatchObject({ stock: 1, refusal: 'unhurt' });
+  });
+});
+
+describe('a potion that a foe holds', () => {
+  it('is offered by its name only once he has fallen', () => {
+    const before = withDrop(room);
+    const [him, dummy] = before.spawns;
+    if (!him || !dummy) throw new Error('The practice room has two');
+    // A second one, far off, so that the fight goes on after the first has fallen.
+    const close = {
+      ...before,
+      spawns: [
+        { ...him, position: { x: 0.2, y: 0, z: 0 } },
+        dummy,
+        { ...dummy, position: { x: 3, y: 0, z: 3 } },
+      ],
+    };
+    const { duel, read } = newHud(close);
+    expect(read().hand).toEqual({ ask: false, text: null });
+
+    hurt(duel.sim, DUMMY, 1000);
+    run(duel, 1);
+
+    expect(read().hand).toEqual({ ask: true, text: 'Pick up the healing potion' });
   });
 });
 

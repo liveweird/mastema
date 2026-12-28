@@ -24,6 +24,7 @@ const bare: Room = {
   pieces: [],
   lights: [],
   spawns: practice.spawns.filter(({ control }) => control === 'player'),
+  finds: [],
 };
 
 const simOf = (room: Room): Sim => createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));

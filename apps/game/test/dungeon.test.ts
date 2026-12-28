@@ -65,6 +65,21 @@ describe('the dungeon of a seed', () => {
     expect(room.spawns.slice(1).every(({ control }) => control === 'brain')).toBe(true);
   });
 
+  it('names the holder of a drop by his place after the player, one more than the generator', () => {
+    const kind = entry(DUNGEONS, 'catacombs');
+    let held = 0;
+    for (let seed = 0; seed < 20; seed += 1) {
+      const made = generate(seed, kind, Object.values(TEMPLATES)).room.finds;
+      const { finds } = dungeonOf(seed).room;
+
+      expect(finds).toEqual(
+        made.map((find) => (find.heldBy === null ? find : { ...find, heldBy: find.heldBy + 1 })),
+      );
+      held += made.filter(({ heldBy }) => heldBy !== null).length;
+    }
+    expect(held).toBeGreaterThan(0);
+  });
+
   it('lets the Warrior out by the grate before the mark exit, stated by its box', () => {
     const { room, plan } = dungeonOf(1);
     const mark = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();

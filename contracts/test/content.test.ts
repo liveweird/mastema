@@ -303,6 +303,9 @@ const REJECTED: [string, string[]][] = [
       '/treasures/0/position/z: must be <= 100 {"comparison":"<=","limit":100}',
       '/finds/0/item: must NOT have fewer than 1 characters {"limit":1}',
       '/finds/0/position/y: must be >= -100 {"comparison":">=","limit":-100}',
+      '/finds/0/heldBy: must be >= 0 {"comparison":">=","limit":0}',
+      '/finds/0/heldBy: must be null {"type":"null"}',
+      '/finds/0/heldBy: must match exactly one schema in oneOf {"passingSchemas":null}',
     ],
   ],
   [
@@ -407,6 +410,12 @@ const REJECTED: [string, string[]][] = [
       '/finds/0/count/least: must be >= 0 {"comparison":">=","limit":0}',
       '/finds/1/items: must NOT have fewer than 1 items {"limit":1}',
       `/finds/1: must have required property 'count' {"missingProperty":"count"}`,
+      '/drops/0/character: must NOT have fewer than 1 characters {"limit":1}',
+      '/drops/0/chance: must be <= 1 {"comparison":"<=","limit":1}',
+      '/drops/0/items/0: must NOT have fewer than 1 characters {"limit":1}',
+      `/drops/1: must have required property 'character' {"missingProperty":"character"}`,
+      '/drops/1/chance: must be >= 0 {"comparison":">=","limit":0}',
+      '/drops/1/items: must NOT have fewer than 1 items {"limit":1}',
     ],
   ],
   // As a personality, a material is one of several shapes, and each of them complains.

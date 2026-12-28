@@ -10,6 +10,7 @@ import { createFight } from '../apps/game/src/duel';
 import { dungeonOf } from '../apps/game/src/dungeon';
 import { cameraAround } from '../apps/game/src/render/camera';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { withoutHeld } from '../apps/game/test/rooms';
 import { walkTo } from '../apps/game/test/walker';
 
 /** More than the work takes. */
@@ -32,7 +33,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
 
   it('has its treasure taken by one who walks to it', () => {
     // Alone: with no brain the enemies stand where they are, and one may stand in a doorway.
-    const fought = { ...room, spawns: room.spawns.slice(0, 1) };
+    const fought = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
     expect(room.treasures.length).toBeGreaterThanOrEqual(2);
 
     for (const [place, { position }] of room.treasures.entries()) {
@@ -144,11 +145,8 @@ describe('the reliquary and the hand', () => {
   function handAt(room: Room, world: FakeWorld, from: Point, aim: Point): string {
     if (!warrior) return expect.fail();
     const facing = (Math.atan2(aim.z - from.z, aim.x - from.x) * 180) / Math.PI;
-    const sim = createFight(
-      { ...room, spawns: [{ ...warrior, position: from, facing }] },
-      1,
-      world,
-    );
+    const alone = { ...room, spawns: [{ ...warrior, position: from, facing }] };
+    const sim = createFight(withoutHeld(alone), 1, world);
     step(sim, [{ kind: 'aim', character: 0, x: aim.x, z: aim.z }]);
     return handOf(sim, 0).work;
   }

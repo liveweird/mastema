@@ -161,10 +161,19 @@ function referenceProblems(files: Content): string[] {
     problems.push(...found.map((problem) => `${file}: ${problem}`));
   }
   for (const [name, value] of Object.entries(files['dungeons'] ?? {})) {
-    known('atmospheres', (value as DungeonKind).atmosphere, `dungeons/${name}.json`);
+    const { atmosphere, drops } = value as DungeonKind;
+    known('atmospheres', atmosphere, `dungeons/${name}.json`);
+    for (const [index, { character, items }] of drops.entries()) {
+      known('characters', character, `dungeons/${name}.json`);
+      for (const item of items) known('items', item, `dungeons/${name}.json`);
+      // The generator takes the first row of a character, so a second one would say nothing.
+      if (drops.findIndex((row) => row.character === character) < index) {
+        problems.push(`dungeons/${name}.json: has two rows of drops for '${character}'`);
+      }
+    }
   }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
-    const { atmosphere, pieces, lights, spawns } = value as Room;
+    const { atmosphere, pieces, lights, spawns, finds } = value as Room;
     known('atmospheres', atmosphere, `rooms/${name}.json`);
     for (const { piece } of pieces) known('pieces', piece, `rooms/${name}.json`);
     for (const [index, light] of lights.entries()) {
@@ -178,6 +187,15 @@ function referenceProblems(files: Content): string[] {
     for (const { character, personality } of spawns) {
       known('characters', character, `rooms/${name}.json`);
       known('personalities', personality, `rooms/${name}.json`);
+    }
+    for (const [index, { heldBy }] of finds.entries()) {
+      if (heldBy === null) continue;
+      const holder = spawns[heldBy];
+      if (holder && holder.control !== 'player') continue;
+      const who = holder ? 'the player’s' : 'which the room does not have';
+      problems.push(
+        `rooms/${name}.json: find ${String(index)} is held by spawn ${String(heldBy)}, ${who}`,
+      );
     }
   }
   return problems;
@@ -217,6 +235,7 @@ describe('the names in content', () => {
           pieces: [{ piece: 'arch' }],
           lights: [{ source: 'candle', mount: 'stand', towards: null, carriedBy: null }],
           spawns: [{ character: 'cat', personality: 'constructor' }],
+          finds: [],
         },
       },
     };
@@ -267,7 +286,7 @@ describe('the names in content', () => {
           lights: [held],
         },
       },
-      dungeons: { mine: { id: 'mine', atmosphere: 'fair' } },
+      dungeons: { mine: { id: 'mine', atmosphere: 'fair', drops: [] } },
     };
 
     expect(referenceProblems(broken)).toEqual([
@@ -276,6 +295,39 @@ describe('the names in content', () => {
       "templates/nook.json: names 'candle', which light-sources/ does not have",
       'templates/nook.json: light 0 is carried by spawn 0, which the template does not have',
       "dungeons/mine.json: names 'fair', which atmospheres/ does not have",
+    ]);
+  });
+
+  it('would be caught held by nobody or by the player, or dropped by what is not there', () => {
+    const spawn = (control: string) => ({ character: 'cat', personality: 'shy', control });
+    const row = (character: string) => ({ character, items: ['pebble'] });
+    const broken: Content = {
+      characters: { cat: { id: 'cat', supplies: { ammunition: [] }, skills: [] } },
+      personalities: { shy: { id: 'shy' } },
+      atmospheres: { fair: { id: 'fair' } },
+      dungeons: {
+        mine: { id: 'mine', atmosphere: 'fair', drops: [row('rat'), row('cat'), row('cat')] },
+      },
+      rooms: {
+        cellar: {
+          id: 'cellar',
+          atmosphere: 'fair',
+          pieces: [],
+          lights: [],
+          spawns: [spawn('player'), spawn('brain')],
+          finds: [{ heldBy: null }, { heldBy: 1 }, { heldBy: 0 }, { heldBy: 2 }],
+        },
+      },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      "dungeons/mine.json: names 'rat', which characters/ does not have",
+      "dungeons/mine.json: names 'pebble', which items/ does not have",
+      "dungeons/mine.json: names 'pebble', which items/ does not have",
+      "dungeons/mine.json: names 'pebble', which items/ does not have",
+      "dungeons/mine.json: has two rows of drops for 'cat'",
+      'rooms/cellar.json: find 2 is held by spawn 0, the player’s',
+      'rooms/cellar.json: find 3 is held by spawn 2, which the room does not have',
     ]);
   });
 
@@ -333,6 +385,7 @@ describe('the names in content', () => {
             light('glow', 'hand', null, 0),
           ],
           spawns: [{ character: 'cat', personality: 'shy' }],
+          finds: [],
         },
       },
       characters: { cat: { id: 'cat', skills: [], supplies: { ammunition: [] } } },

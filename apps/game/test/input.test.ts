@@ -252,7 +252,7 @@ describe('the key of the elixir', () => {
     ({ id }) => {
       const [him] = room.spawns.filter(({ control }) => control === 'player');
       if (!him) throw new Error('Nobody is there to drink');
-      const finds = [{ item: id, position: { ...him.position } }];
+      const finds = [{ item: id, position: { ...him.position }, heldBy: null }];
       const sim = createFight({ ...room, spawns: [him], finds }, 1, world);
       const input = carrying(() => elixirOf(sim, 0));
       step(sim, [{ kind: 'interact', character: 0 }]);

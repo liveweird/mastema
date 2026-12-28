@@ -1,6 +1,6 @@
 // The way of the player through a dungeon (`whole-way.ts`): what he sets out to do, and that what
 // he cannot do is told. Whole ways through dungeons are in `tests/proof/`.
-import { carriedOf, describeCombat, type Sim, simOf } from '@mastema/sim';
+import { carriedOf, describeCombat, type Sim, simOf, step } from '@mastema/sim';
 import { FakeWorld, hurt } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +8,7 @@ import { entry, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
 import { createFight, setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
-import { withPotions } from './rooms';
+import { withDrop, withoutHeld, withPotions } from './rooms';
 import {
   byThePotions,
   type Errand,
@@ -50,8 +50,9 @@ describe('what he sets out to do', () => {
 
     const taken = errands.flatMap(({ work }) => (typeof work === 'object' ? [work.find] : []));
     expect(taken).toHaveLength(errands.length - 1);
+    // Those that lie there: what guards hold, he who goes by the potions does not know of.
     expect(taken.map((find) => room.finds[find]?.item)).toEqual(
-      room.finds.filter(({ item }) => item === POTION).map(() => POTION),
+      room.finds.filter(({ item, heldBy }) => item === POTION && heldBy === null).map(() => POTION),
     );
     expect(taken.length).toBeLessThan(room.finds.length);
     expect(errands.at(-1)).toEqual(wayOut(dungeon)[0]);
@@ -70,6 +71,7 @@ describe('the way', () => {
     boxes: [floor],
     pieces: [],
     lights: [],
+    finds: [],
     spawns: practice.spawns.filter(({ control }) => control === 'player'),
   };
 
@@ -91,8 +93,39 @@ describe('the way', () => {
   });
 });
 
+describe('what the dead have dropped', () => {
+  const practice = withDrop(entry(ROOMS, 'practice'));
+  const errands: Errand[] = [
+    // What it says of the place counts for nothing: he goes to where the drop lies.
+    { what: 'the potion of the dummy', at: { x: 3, y: 0, z: 3 }, work: { find: 0 } },
+    { what: 'a place on the floor', at: { x: 2, y: 0, z: 1 }, work: 'pass' },
+  ];
+  const gone = (felled: boolean, potions = 0, missing = 0) => {
+    const setup = withPotions(potions)(setupOf(practice, 1));
+    const sim = simOf(setup, new FakeWorld(boxesOf(practice, PIECES)));
+    if (felled) hurt(sim, 1, 1000);
+    hurt(sim, 0, missing);
+    step(sim);
+    const { missed } = goThrough(sim, errands);
+    return { missed, carried: potionsOf(sim, 0) };
+  };
+
+  it('is taken once its holder has fallen, and left out while he lives', () => {
+    expect(gone(true)).toEqual({ missed: [], carried: 1 });
+    expect(gone(false)).toEqual({ missed: [], carried: 0 });
+  });
+
+  it('is made room for by drinking, where he is hurt', () => {
+    expect(gone(true, 2, 10)).toEqual({ missed: [], carried: 2 });
+  });
+
+  it('is told as missed where he can carry no more and is not hurt', () => {
+    expect(gone(true, 2)).toEqual({ missed: ['the potion of the dummy'], carried: 2 });
+  });
+});
+
 describe('the potions on his way', () => {
-  const room = entry(ROOMS, 'practice');
+  const room = withoutHeld(entry(ROOMS, 'practice'));
   const alone = { ...room, spawns: room.spawns.filter(({ control }) => control === 'player') };
   const errands = room.finds.flatMap(({ item, position }, find): Errand[] =>
     item === POTION ? [{ what: `the potion ${String(find)}`, at: position, work: { find } }] : [],

@@ -76,6 +76,10 @@ export interface DungeonKind {
    */
   finds: DungeonFinds[];
   /**
+   * What guards carry, and drop where they fall, by their character: one row for each character that carries something. Each guard is drawn for himself after the finds, from a stream of chance of its own.
+   */
+  drops: DungeonDrops[];
+  /**
    * Who stands in a dungeon. A group stands on the marks post of its room in a drawn order, and then on its middle: no group may be larger than the stands of the smallest room that can get it.
    */
   fights: {
@@ -124,6 +128,25 @@ export interface DungeonFinds {
    * How many side rooms get one, and no more than there are with a free mark.
    */
   count: CountRange;
+}
+/**
+ * A guard of this character holds one item of this row with this chance.
+ */
+export interface DungeonDrops {
+  /**
+   * The id of the character.
+   */
+  character: string;
+  /**
+   * The share of such guards that hold one: 0 for none, 1 for each.
+   */
+  chance: number;
+  /**
+   * The ids of the items, one of which is drawn for him, each as likely as the next.
+   *
+   * @minItems 1
+   */
+  items: [string, ...string[]];
 }
 /**
  * One of a group, as a spawn of a room names it.

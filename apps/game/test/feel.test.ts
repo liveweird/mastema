@@ -429,7 +429,7 @@ describe('what is heard of a treasure and of the way out', () => {
     ['treasure', { treasures: [{ position: ahead }] }, entry(COMBAT_RULES, 'rules').hand.pickUp],
     [
       'find',
-      { finds: [{ item: POTION, position: ahead }] },
+      { finds: [{ item: POTION, position: ahead, heldBy: null }] },
       entry(COMBAT_RULES, 'rules').hand.pickUp,
     ],
     [

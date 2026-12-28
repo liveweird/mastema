@@ -1,6 +1,6 @@
 # 13. What is found and carried
 
-Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion, the elixirs and the finds on the floor are built.
+Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion, the elixirs, the finds on the floor and the drops are built.
 
 ## Context
 
@@ -20,5 +20,6 @@ Option 2.
 - **Drinking is work of the free hand,** as leaving is, with the rules of [combat](../design/combat.md#potions).
 - **What is carried is a part of the run of its own** (`sim.finds`, `finds.ts`), as a list of item ids for each character, with who took each find, `null` in a run without items or finds, which hashes nothing of it. It is on no fighter and in no character's supplies, for the hash walks both. A run without them has neither their rules nor a key for them in its setup, so it is as before, but for the rules version.
 - **A find is not treasure:** a list of the room of its own, `finds`, on a mark of its own, `find`, so that no treasure moves and the end screen counts none. The rules of taking one are in [combat](../design/combat.md#finds).
+- **A drop is a find that somebody holds** (`heldBy`), not a thing that comes into the run as he dies, which would have a place of its own in the hash for the same sight. Where it lies is worked out from the body of its holder and the world, by the rule of [combat](../design/combat.md#drops): beside what is drawn of the body and not under it, in the simulation, so that the hand and the picture agree.
 - **What one carries at the start is for tests** (`carries` of a spawn). The game leaves it out.
 - **No brain drinks,** and no file of a brain changes.

@@ -91,7 +91,10 @@ export interface WholeRun extends Fights {
   readonly potions?: Potions;
 }
 
-/** The healing potions of a run: how many lay in the dungeon, and how many he picked up and drank. */
+/**
+ * The healing potions of a run: how many lay in the dungeon, and how many he picked up and drank.
+ * Those that guards hold do not count: he who goes by the potions takes none of them.
+ */
 export interface Potions {
   readonly lay: number;
   readonly found: number;
@@ -202,7 +205,8 @@ export async function goWhole(seed: number, way: Way, level?: LevelName): Promis
 }
 
 function potionsIn({ room }: Dungeon, sim: Sim, brought: number): Potions {
-  const isPotion = ({ item }: { readonly item: string }): boolean => item === POTION;
+  const isPotion = ({ item, heldBy }: Dungeon['room']['finds'][number]): boolean =>
+    item === POTION && heldBy === null;
   const found = room.finds.filter((each, find) => isPotion(each) && findOf(sim, find) === 0).length;
   const lay = room.finds.filter(isPotion).length;
   return { lay, found, drunk: brought + found - carriedOf(sim, 0, POTION) };

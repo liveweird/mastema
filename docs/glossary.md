@@ -160,7 +160,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Potion** | The healing potion, an item that is drunk and gives back health. See [combat](design/combat.md#potions). |
 | **Elixir** | An item that is drunk and gives an effect for a while. See [combat](design/combat.md#elixirs). |
 | **Slot** (of an item) | Which of what one carries it takes the place of: `potion` or `elixir`. |
-| **Find** | An item that lies in a set place for the hand to take and carry. See [combat](design/combat.md#finds). |
+| **Find** | An item of a room for the hand to take and carry: it lies in a set place, or somebody holds it until he falls. See [combat](design/combat.md#finds). |
+| **Drop** | A find that a guard holds, and that lies by his body once he has fallen. See [combat](design/combat.md#drops). |
 | **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Bolt** | The ammunition of the Hunter's crossbow, which he loads in the recovery of Crippling Bolt. It is no arrow: it has a quiver of its own. |

@@ -41,6 +41,16 @@
       }
     }
   ],
+  "drops": [
+    { "character": "goblin-skirmisher", "chance": 0.12, "items": ["healing-potion"] },
+    { "character": "goblin-archer", "chance": 0.12, "items": ["healing-potion"] },
+    {
+      "character": "orc-warrior",
+      "chance": 0.35,
+      "items": ["elixir-of-owls-eyes", "elixir-of-stoneskin", "elixir-of-swiftness"]
+    },
+    { "character": "orc-brute", "chance": 0.5, "items": ["healing-potion"] }
+  ],
   "fights": {
     "halls": [
       [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }],

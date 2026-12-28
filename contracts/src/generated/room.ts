@@ -384,7 +384,7 @@ export interface RoomTreasure {
   };
 }
 /**
- * An item that lies on a floor. The hand of a character picks it up, if no brain commands him and he has room for one more.
+ * An item that lies on a floor, or that a spawn holds until he falls. The hand of a character picks it up where it lies, if no brain commands him and he has room for one more.
  */
 export interface RoomFind {
   /**
@@ -392,7 +392,7 @@ export interface RoomFind {
    */
   item: string;
   /**
-   * Where it stands: the middle of its foot, on the top of its floor, in metres.
+   * Where it stands: the middle of its foot, on the top of its floor, in metres. Of one that is held, where its holder starts: it lies by where he falls.
    */
   position: {
     /**
@@ -408,4 +408,8 @@ export interface RoomFind {
      */
     z: number;
   };
+  /**
+   * The spawn that holds it, as its place in `spawns` from 0, or null where it lies on a floor. A held one lies nowhere while its holder lives, and by his body once he is dead and in no fall.
+   */
+  heldBy: number | null;
 }

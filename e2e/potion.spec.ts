@@ -50,7 +50,15 @@ test('takes a flask from the floor, counts it and keeps it while he is unhurt', 
   const game = await openGame(page, QUERY);
   const slot = page.locator('#vitals [data-skill="healing-potion"]');
   await on(game, 1);
-  expect(await game.evaluate((hook) => hook.finds())).toEqual(Array<boolean>(5).fill(true));
+  // The sixth is the potion that the dummy holds, which lies nowhere while it lives.
+  expect(await game.evaluate((hook) => hook.finds())).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+  ]);
   await expect(slot.locator('em')).toHaveText('0');
 
   await comeTo(game, FLASK);
@@ -58,7 +66,14 @@ test('takes a flask from the floor, counts it and keeps it while he is unhurt', 
   await on(game, 40);
 
   // The one that he did not go to lies where it was.
-  expect(await game.evaluate((hook) => hook.finds())).toEqual([false, true, true, true, true]);
+  expect(await game.evaluate((hook) => hook.finds())).toEqual([
+    false,
+    true,
+    true,
+    true,
+    true,
+    false,
+  ]);
   await expect(slot.locator('em')).toHaveText('1');
   expect(await game.evaluate((hook) => hook.sounds())).toContain('find');
 
@@ -84,7 +99,14 @@ test('takes a phial from the floor, drinks it and shows what it gives', async ({
   await page.keyboard.press('KeyF');
   await on(game, 40);
 
-  expect(await game.evaluate((hook) => hook.finds())).toEqual([true, true, true, false, true]);
+  expect(await game.evaluate((hook) => hook.finds())).toEqual([
+    true,
+    true,
+    true,
+    false,
+    true,
+    false,
+  ]);
   await expect(slot.locator('b')).toHaveText("Elixir of owl's eyes");
   await expect(slot.locator('em')).toHaveText('1');
   await expect(chip).toHaveCount(0);
