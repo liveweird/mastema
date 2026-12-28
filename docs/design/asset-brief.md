@@ -1,6 +1,6 @@
 # Brief for whoever makes models and textures
 
-For a person or an agent that makes graphics for Mastema outside this repository. It says what to deliver. How the game uses it is in [look.md](look.md).
+For a person or an agent that makes graphics for Mastema outside this repository. It says what to deliver. How the game uses it is in [look.md](look.md). What we do with a character that arrives is there too, under [A model that somebody hands in](look.md#a-model-that-somebody-hands-in).
 
 ## The look
 
