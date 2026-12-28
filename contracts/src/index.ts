@@ -41,6 +41,7 @@ export type {
   RoomPiece,
   Spawn,
 } from './generated/room';
+export type { RunFile } from './generated/save';
 export type { SensesRules } from './generated/senses-rules';
 export type { Settings } from './generated/settings';
 export type {

@@ -38,6 +38,10 @@
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
 
+## Saving
+
+- A change of the shape of a run file or of its chunks of commands (`src/save/`) raises `RUN_FORMAT`, or an old file is called broken and not old. Change `save.schema.json` and the guard in `save/read.ts` with it.
+
 ## Feel and sound
 
 - What the player feels of an event is the table in `apps/game/src/feel/index.ts` and the numbers in `content/feel/`. A new kind of event needs a row in both. The simulation knows none of it.

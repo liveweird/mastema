@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RunFile",
+  "description": "A run of a dungeon as it is kept: what it was made from, the commands it was given and what came of them. It carries no setup, which is built again from the content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "build",
+    "rulesVersion",
+    "generatorVersion",
+    "kind",
+    "dungeon",
+    "seed",
+    "playerClass",
+    "fingerprint",
+    "ticks",
+    "commands",
+    "checkpoints",
+    "id",
+    "began"
+  ],
+  "properties": {
+    "format": {
+      "description": "The version of the shape of this file and of its chunks of commands.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "build": {
+      "description": "The version of the game that wrote it, for whoever reads the file.",
+      "type": "string",
+      "minLength": 1
+    },
+    "rulesVersion": {
+      "description": "The version of the rules that the run was played by.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "generatorVersion": {
+      "description": "The version of the generator that made the dungeon.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "kind": {
+      "description": "The id of the kind of dungeon.",
+      "type": "string",
+      "minLength": 1
+    },
+    "dungeon": {
+      "description": "The seed of the dungeon.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "seed": {
+      "description": "The seed of the run.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "playerClass": {
+      "description": "The name of the player's class.",
+      "type": "string",
+      "minLength": 1
+    },
+    "fingerprint": {
+      "description": "FNV-1a of 32 bits over the JSON of the setup that the run was made from.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "ticks": {
+      "description": "How long the run is, in ticks, 60 a second.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 216000
+    },
+    "commands": {
+      "description": "The commands of the run in chunks, in their order. Each chunk is base64 of the bytes that apps/game/src/save/codec.ts writes.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checkpoints": {
+      "description": "One every 600 ticks and one on the last tick.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/checkpoint"
+      }
+    },
+    "id": {
+      "description": "A name of this run alone, drawn as it began.",
+      "type": "string",
+      "minLength": 1
+    },
+    "began": {
+      "description": "When the run began, as an ISO 8601 time in UTC.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$"
+    }
+  },
+  "definitions": {
+    "checkpoint": {
+      "title": "RunCheckpoint",
+      "description": "What the state of the run came to after a tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tick", "hash"],
+      "properties": {
+        "tick": {
+          "description": "The tick, counted from 1.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 216000
+        },
+        "hash": {
+          "description": "What hashSim said after it.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    }
+  }
+}
