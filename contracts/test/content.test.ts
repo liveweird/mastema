@@ -242,6 +242,7 @@ const REJECTED: [string, string[]][] = [
     'items',
     [
       ': must NOT have additional properties {"additionalProperty":"tastes"}',
+      '/piece: must NOT have fewer than 1 characters {"limit":1}',
       '/most: must be >= 1 {"comparison":">=","limit":1}',
       `/drink: must have required property 'heals' {"missingProperty":"heals"}`,
       '/drink/seconds: must be >= 0.05 {"comparison":">=","limit":0.05}',
@@ -298,6 +299,8 @@ const REJECTED: [string, string[]][] = [
       '/doorways/0/between/1: must be <= 63 {"comparison":"<=","limit":63}',
       '/doorways/0/door: must be equal to one of the allowed values {"allowedValues":["none","open","shut"]}',
       '/treasures/0/position/z: must be <= 100 {"comparison":"<=","limit":100}',
+      '/finds/0/item: must NOT have fewer than 1 characters {"limit":1}',
+      '/finds/0/position/y: must be >= -100 {"comparison":">=","limit":-100}',
     ],
   ],
   [
@@ -375,7 +378,7 @@ const REJECTED: [string, string[]][] = [
       `/sockets/0: must have required property 'doorway' {"missingProperty":"doorway"}`,
       '/boxes/0/stone: must be equal to one of the allowed values {"allowedValues":["floor","wall","none"]}',
       '/boxes/0/size/y: must be >= 0.05 {"comparison":">=","limit":0.05}',
-      '/marks/0/mark: must be equal to one of the allowed values {"allowedValues":["start","exit","treasure","post","middle"]}',
+      '/marks/0/mark: must be equal to one of the allowed values {"allowedValues":["start","exit","treasure","find","post","middle"]}',
       '/marks/0/position/x: must be <= 100 {"comparison":"<=","limit":100}',
     ],
   ],
@@ -398,6 +401,8 @@ const REJECTED: [string, string[]][] = [
       '/fights/halls/0/0: must NOT have additional properties {"additionalProperty":"facing"}',
       '/fights/halls/0/0/character: must NOT have fewer than 1 characters {"limit":1}',
       `/fights/beforeExit/0: must have required property 'personality' {"missingProperty":"personality"}`,
+      '/finds/item: must NOT have fewer than 1 characters {"limit":1}',
+      '/finds/count/least: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
   // As a personality, a material is one of several shapes, and each of them complains.

@@ -60,6 +60,7 @@ import bone from '@mastema/content/materials/bone.json';
 import brick from '@mastema/content/materials/brick.json';
 import coal from '@mastema/content/materials/coal.json';
 import dressed from '@mastema/content/materials/dressed.json';
+import flaskGlass from '@mastema/content/materials/flask-glass.json';
 import flags from '@mastema/content/materials/flags.json';
 import iron from '@mastema/content/materials/iron.json';
 import pier from '@mastema/content/materials/pier.json';
@@ -90,6 +91,7 @@ import cindersA from '@mastema/content/pieces/cinders-a.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
+import flask from '@mastema/content/pieces/flask.json';
 import floorEdge from '@mastema/content/pieces/floor-edge.json';
 import floorSlabA from '@mastema/content/pieces/floor-slab-a.json';
 import floorSlabB from '@mastema/content/pieces/floor-slab-b.json';
@@ -314,6 +316,7 @@ export const MATERIALS = byId([
   coal as Material,
   dressed as Material,
   flags as Material,
+  flaskGlass as Material,
   iron as Material,
   pier as Material,
   props as Material,
@@ -384,6 +387,7 @@ export const PIECES = byId([
   skulls,
   stairDown,
   stairHead,
+  flask,
   floorEdge,
   stairFlight1,
   stairFlight2,
@@ -410,16 +414,22 @@ export const PIECES = byId([
   wellGrate,
 ] satisfies Piece[]);
 /**
- * A room as the compiler reads its file. Of an empty list of exits or of treasures it knows only that
- * it is a list of nothing, which it does not compare with a list of them. All else of a room it does
- * compare.
+ * A room as the compiler reads its file. Of an empty list of exits, of treasures or of finds it knows
+ * only that it is a list of nothing, which it does not compare with a list of them. All else of a
+ * room it does compare.
  */
-type RoomFile = Omit<Room, 'exits' | 'treasures'> & { exits: never[]; treasures: never[] };
+type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds'> & {
+  exits: never[];
+  treasures: never[];
+  finds: never[];
+};
+/** One with something lying in it. */
+type RoomWithFinds = Omit<RoomFile, 'finds'> & Pick<Room, 'finds'>;
 export const ROOMS: Table<Room> = byId([
   bay as RoomFile,
   catacombRoom as RoomFile,
   duel as RoomFile,
-  practice as RoomFile,
+  practice as RoomWithFinds,
   fade as RoomFile,
   heights as RoomFile,
   torchRoom as RoomFile,

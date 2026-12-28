@@ -24,6 +24,7 @@ import {
   FIGHTS,
   GROUP_RULES,
   PIECES,
+  POTION,
   ROOMS,
   SENSES_RULES,
   SKILLS,
@@ -368,6 +369,8 @@ describe('what is heard of a treasure and of the way out', () => {
     ['the treasure that he takes', WARRIOR, 'treasure', ['treasure']],
     // Picking up is silent to the simulation, so another's hand tells him nothing.
     ['one that another takes', GOBLIN, 'treasure', []],
+    ['the potion that he takes', WARRIOR, 'find', ['find']],
+    ['one that another takes from the floor', GOBLIN, 'find', []],
     ['an arrow that he picks up', WARRIOR, 'arrow', []],
     ['a torch that he picks up', WARRIOR, 'torch', []],
   ] as const)('answers %s', (_, character, item, sounds) => {
@@ -408,6 +411,11 @@ describe('what is heard of a treasure and of the way out', () => {
 
   it.each([
     ['treasure', { treasures: [{ position: ahead }] }, entry(COMBAT_RULES, 'rules').hand.pickUp],
+    [
+      'find',
+      { finds: [{ item: POTION, position: ahead }] },
+      entry(COMBAT_RULES, 'rules').hand.pickUp,
+    ],
     [
       'grate',
       {

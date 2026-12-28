@@ -189,11 +189,11 @@ export const SOUNDS = {
   drink: {
     priority: 1,
     layers: [
-      tone('sine', [180, 430], 0, 0.02, 0.11, 0.4),
-      dull(1800, noise(0, 0.01, 0.12, 0.8, band(520, 900, 5))),
-      tone('sine', [165, 390], 0.24, 0.02, 0.11, 0.35),
-      dull(1800, noise(0.24, 0.01, 0.12, 0.7, band(470, 840, 5))),
-      dull(2200, noise(0.5, 0.12, 0.42, 0.55, band(950, 500, 1.4))),
+      tone('sine', [135, 322], 0, 0.02, 0.121, 0.4),
+      dull(1350, noise(0, 0.01, 0.132, 0.8, band(390, 675, 5))),
+      tone('sine', [124, 292], 0.192, 0.02, 0.121, 0.35),
+      dull(1350, noise(0.192, 0.01, 0.132, 0.7, band(352, 630, 5))),
+      dull(1650, noise(0.4, 0.12, 0.462, 1.1, band(712, 375, 1.4))),
     ],
   },
   // The air torn round and round: a long rush that swells and falls.
@@ -426,6 +426,18 @@ export const SOUNDS = {
       tone('sine', [1290, 1275], 0.14, 0.002, 0.12, 0.035),
       dull(1600, noise(0.14, 0.001, 0.05, 0.9, band(620, 560, 3))),
       tone('sine', [150, 115], 0.14, 0.002, 0.08, 0.1),
+    ],
+  },
+  // A flask lifted from stone: thick glass that grates and comes free with a small clink, and what
+  // is in it slops once.
+  find: {
+    priority: 1,
+    layers: [
+      dull(3040, noise(0, 0.004, 0.05, 0.7, band(2280, 1805, 3))),
+      tone('sine', [1672, 1658], 0.055, 0.001, 0.14, 0.16),
+      tone('sine', [2650, 2632], 0.055, 0.001, 0.08, 0.06),
+      tone('sine', [228, 370], 0.22, 0.015, 0.11, 0.2),
+      dull(1615, noise(0.22, 0.015, 0.14, 0.6, band(590, 950, 5))),
     ],
   },
   // The way out: the old iron of the grate groans as it is forced, clanks against the stone, and

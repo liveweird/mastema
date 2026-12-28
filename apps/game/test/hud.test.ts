@@ -33,6 +33,7 @@ import {
   strikeUntil,
   withBrute,
   withExit,
+  withFinds,
   withoutBrains,
   withPotions,
   withTreasure,
@@ -1109,6 +1110,23 @@ it('fills the same objects again on every frame', () => {
   expect(read()).toBe(first);
   expect(read().slots).toBe(slots);
   expect(read().foes).toBe(foes);
+});
+
+describe('a potion that lies before him', () => {
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  /** The ticks that taking takes. */
+  const TAKE = 37;
+
+  it('is offered by its name, and counted once he has it', () => {
+    const { duel, read } = newHud(withFinds(room, 1));
+    expect(read().hand).toEqual({ ask: true, text: 'Pick up the healing potion' });
+    expect(slot(read(), POTION).stock).toBe(0);
+
+    run(duel, TAKE, interact);
+
+    expect(read().hand).toEqual({ ask: false, text: null });
+    expect(slot(read(), POTION)).toMatchObject({ stock: 1, refusal: 'unhurt' });
+  });
 });
 
 describe('the treasure', () => {

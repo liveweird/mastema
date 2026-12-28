@@ -52,6 +52,12 @@ export interface Room {
    * @maxItems 64
    */
   treasures: RoomTreasure[];
+  /**
+   * What lies there to be picked up by hand and used, such as a potion. A room with none has none.
+   *
+   * @maxItems 64
+   */
+  finds: RoomFind[];
 }
 /**
  * A solid box.
@@ -359,6 +365,32 @@ export interface RoomExit {
  * A thing that the hand of a character takes, if no brain commands him. It has no weight and no use: a run only counts it.
  */
 export interface RoomTreasure {
+  /**
+   * Where it stands: the middle of its foot, on the top of its floor, in metres.
+   */
+  position: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+}
+/**
+ * An item that lies on a floor. The hand of a character picks it up, if no brain commands him and he has room for one more.
+ */
+export interface RoomFind {
+  /**
+   * The id of the item.
+   */
+  item: string;
   /**
    * Where it stands: the middle of its foot, on the top of its floor, in metres.
    */

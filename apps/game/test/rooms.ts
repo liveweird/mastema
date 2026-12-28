@@ -2,7 +2,7 @@
 import type { Room } from '@mastema/contracts';
 import { effectsOf, type Setup } from '@mastema/sim';
 
-import { ITEMS } from '../src/content';
+import { ITEMS, POTION } from '../src/content';
 import type { Duel } from '../src/duel';
 
 /** The room with no brain at work in it: nobody does anything but what the test commands. */
@@ -54,6 +54,18 @@ export function withTreasure(room: Room, more: number): Room {
   const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
   const far = Array.from({ length: more }, (_, i) => ({ position: { x: 90, y: 0, z: i } }));
   return { ...alone, treasures: [{ position: { ...start } }, ...far] };
+}
+
+/**
+ * The room with these potions lying in it, the first where the player stands, so that his hand finds
+ * it at once. With no brain at work.
+ */
+export function withFinds(room: Room, more: number): Room {
+  const alone = withoutBrains(room);
+  const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
+  const lying = (position: typeof start): Room['finds'][number] => ({ item: POTION, position });
+  const far = Array.from({ length: more }, (_, i) => lying({ x: 90, y: 0, z: i }));
+  return { ...alone, finds: [lying({ ...start }), ...far] };
 }
 
 /** The room with all that is in it `by` metres higher, or lower where that is less than 0. */

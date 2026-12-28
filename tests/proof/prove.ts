@@ -208,6 +208,21 @@ function noticed(seed: number): string[] {
   return [];
 }
 
+/** What of the finds of a dungeon does not lie on a mark `find` of a side room of its own. */
+function astray(seed: number): string[] {
+  const { room, plan } = dungeonOf(seed);
+  const rooms = room.finds.map(({ position }) => {
+    const mark = plan.marks.find((each) => each.mark === 'find' && each.position === position);
+    return mark && plan.templates[mark.placed]?.part === 'side' ? mark.placed : undefined;
+  });
+  const sound =
+    rooms.length >= KIND.finds.count.least &&
+    rooms.length <= KIND.finds.count.most &&
+    !rooms.includes(undefined) &&
+    new Set(rooms).size === rooms.length;
+  return sound ? [] : [`seed ${String(seed)} (?dungeon=${String(seed)}): ${JSON.stringify(rooms)}`];
+}
+
 const seeds = (from: number, count: number): number[] =>
   Array.from({ length: count }, (_, index) => from + index);
 
@@ -232,6 +247,14 @@ export function prove(tenth: number): void {
       `lead the Warrior to every mark and back, ${named(100 * tenth, 100)}`,
       () => {
         expect(seeds(100 * tenth, 100).flatMap((seed) => cutOff(seed, [WARRIOR]))).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `lay each potion on a mark of a side room of its own, ${named(100 * tenth, 100)}`,
+      () => {
+        expect(seeds(100 * tenth, 100).flatMap(astray)).toEqual([]);
       },
       LIMIT,
     );

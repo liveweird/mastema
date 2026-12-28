@@ -24,11 +24,11 @@ export const treasureOf = (sim: Sim, treasure: number): number | null =>
   (sim as RunningSim).treasures?.takenBy[treasure] ?? null;
 
 /**
- * Writes into `out` where the hand gets at a treasure: just over where it stands, for a line from the
- * eyes to the top of its floor could end in the stone.
+ * Writes into `out` where the hand gets at a thing that stands on a floor, as a treasure or a find:
+ * just over where it stands, for a line from the eyes to the top of its floor could end in the stone.
  */
-export function treasureHandle(
-  { position }: RoomTreasure,
+export function handleOnFloor(
+  { position }: { readonly position: Point },
   out: { x: number; y: number; z: number },
 ): Point {
   out.x = position.x;

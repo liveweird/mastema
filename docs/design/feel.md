@@ -19,7 +19,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | refused | | `refused`, for the player only |
 | afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `scorch` for a fire, else none |
 | committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
-| took | | `treasure` for a treasure that the player takes, else none |
+| took | | `treasure` or `find` for a treasure or a find that the player takes, else none |
 | drank | | `drink` for the player, two swallows and a breath as he finishes, else none |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
 | kindled | | `kindle` |
@@ -37,7 +37,7 @@ A door is iron, old wood and stone: the latch and the grinding of the leaves as 
 
 A door worked [quietly](combat.md#doors) sounds the same, at the share `sound.quietDoor` of its loudness, and is heard only as far as that work was.
 
-A treasure drags a little on its stone and comes free with a dull click of old metal: no chime. It is silent to the [simulation](combat.md#treasure), so only the one who takes it hears it, and an arrow or a torch picked up makes no sound at all.
+A treasure drags a little on its stone and comes free with a dull click of old metal: no chime. It is silent to the [simulation](combat.md#treasure), so only the one who takes it hears it, and an arrow or a torch picked up makes no sound at all. A [find](combat.md#finds) is silent in the same way and sounds of glass: a small clink as the flask comes free, and one slop of what is in it.
 
 The way out sounds as the run ends: the grate groans, clanks and falls back. The 2 s of work before have no sound here, as the work at a door has none until it is done.
 

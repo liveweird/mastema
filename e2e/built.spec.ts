@@ -293,6 +293,32 @@ test('builds nothing on a walk through a dungeon', async ({ page }) => {
   expect(late).toEqual([]);
 });
 
+test('builds nothing as a potion is taken from the floor and drunk', async ({ page }) => {
+  test.setTimeout(900_000);
+  const find = SHOTS['dungeon-find'];
+  if (!find) throw new Error('There is no shot dungeon-find');
+  const game = await open(page, `dungeon=12&${PAUSED}`);
+
+  // The way of the shot, but with the guards awake. A blow reaches him soon after he is there, so he
+  // takes the flask after it, and drinks between the next one and the one after.
+  const { late, happened } = await play(game, {
+    script: [
+      ...find.script,
+      { at: find.tick + 52, command: interact },
+      {
+        at: find.tick + 172,
+        command: { kind: 'use', character: WARRIOR, skill: 'healing-potion' },
+      },
+    ],
+    until: find.tick + 260,
+    every: 60,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['took', 'hit', 'drank']));
+  expect(late).toEqual([]);
+});
+
 test('builds nothing in a running game, from ready to the first blow', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `fight=orc-brute&${QUERY}`);

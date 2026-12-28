@@ -88,6 +88,7 @@ function fight(spawns: Spawn[], { walls = [], torch, content = CONTENT }: Built 
     doorways: [],
     exits: [],
     treasures: [],
+    finds: [],
   };
   return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)), content);
 }

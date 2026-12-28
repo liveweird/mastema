@@ -54,6 +54,7 @@ function room(spawns: Spawn[]): Room {
     doorways: [],
     exits: [],
     treasures: [],
+    finds: [],
   };
 }
 

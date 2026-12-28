@@ -600,6 +600,68 @@ describe('a dungeon', () => {
     ).toEqual([]);
   });
 
+  /** The side rooms of a plan that have a find, by their places, one for each find. */
+  const holding = ({ room, plan }: Dungeon): number[] =>
+    room.finds.map(({ position }) => {
+      const mark = plan.marks.find(
+        (each) =>
+          each.mark === 'find' && JSON.stringify(each.position) === JSON.stringify(position),
+      );
+      return mark ? mark.placed : -1;
+    });
+
+  it('has its item on the mark find of 1 to 2 side rooms, in the order of the plan', () => {
+    expect(
+      failing((dungeon) => {
+        const places = holding(dungeon);
+        return (
+          places.length >= 1 &&
+          places.length <= 2 &&
+          places.every((place) => dungeon.plan.templates[place]?.part === 'side') &&
+          places.every((place, i) => i === 0 || place > (places[i - 1] ?? place)) &&
+          dungeon.room.finds.every(({ item }) => item === KIND.finds.item)
+        );
+      }),
+    ).toEqual([]);
+    // Both numbers come up, and so does a side room other than the first.
+    expect(new Set(DUNGEONS.map(({ room }) => room.finds.length))).toEqual(new Set([1, 2]));
+    expect(
+      DUNGEONS.some((dungeon) => {
+        const sides = dungeon.plan.templates.flatMap(({ part }, i) => (part === 'side' ? [i] : []));
+        return !holding(dungeon).includes(sides[0] ?? -1);
+      }),
+    ).toBe(true);
+  });
+
+  it('has no more finds than there are side rooms with the mark, and none where none has it', () => {
+    const many: DungeonKind = {
+      ...KIND,
+      finds: { item: 'many', count: { least: 8, most: 8 } },
+    };
+    const unmarked = TEMPLATES.map((each) => ({
+      ...each,
+      marks: each.marks.filter(({ mark }) => mark !== 'find'),
+    }));
+    for (const seed of SEEDS.slice(0, 50)) {
+      const { room, plan } = generate(seed, many, TEMPLATES);
+
+      expect(room.finds).toHaveLength(ofPart(plan, 'side').length);
+      expect(generate(seed, KIND, unmarked).room.finds).toEqual([]);
+    }
+  });
+
+  // What lies there is drawn from a stream of its own: a change of the kind moves nothing else.
+  it('draws its finds after all else, so that they move no template, join or mark', () => {
+    const none: DungeonKind = { ...KIND, finds: { item: 'none', count: { least: 0, most: 0 } } };
+    for (const seed of SEEDS.slice(0, 50)) {
+      const { room, plan } = at(DUNGEONS, seed);
+      const bare = generate(seed, none, TEMPLATES);
+
+      expect(bare.room).toEqual({ ...room, finds: [] });
+      expect(bare.plan).toEqual(plan);
+    }
+  });
+
   it('has 1 to 3 stairs on its main path', () => {
     expect(
       failing(({ plan }) => {
@@ -936,6 +998,8 @@ describe('the attempts and the fallback', () => {
     expect(plan.joins).toHaveLength(5);
     expect(sorted(room.boxes)).toEqual(sorted(boxesExpected(templates, plan)));
     expect(plan.marks.filter(({ mark }) => mark === 'start')).toHaveLength(1);
+    // The row has no side room, and so nothing lies in it.
+    expect(room.finds).toEqual([]);
   });
 
   it('throws where the templates cannot even stand in a row', () => {
@@ -1038,10 +1102,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 6 of the generator', () => {
+describe('version 7 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(6);
+    expect(GENERATOR_VERSION).toBe(7);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1058,12 +1122,12 @@ describe('version 6 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '8fadb20a',
-      '5051f602',
-      '68bc6daf',
-      '25a2618f',
-      'f2bcccbe',
-      '0a10102c',
+      'd24d913a',
+      'b017e9bd',
+      'af8d12cf',
+      '35b80b35',
+      '7306d508',
+      '06b59c11',
     ]);
   });
 });

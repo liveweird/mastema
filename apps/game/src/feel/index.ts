@@ -146,10 +146,13 @@ export const SOUND_OF: {
   interrupted: () => null,
   loosed: ({ skill }) => LOOSES[skill] ?? 'bowLoose',
   struck: () => 'arrowStone',
-  // A hand that picks a thing up is quiet, and picking up makes no noise: so only the treasure that
-  // the player takes himself has a sound, which tells him nothing that he has not done.
-  took: ({ item, character }, _, listener) =>
-    item === 'treasure' && character === listener ? 'treasure' : null,
+  // A hand that picks a thing up is quiet, and picking up makes no noise: so only the treasure and
+  // the find that the player takes himself have a sound, which tells him nothing that he has not
+  // done.
+  took: ({ item, character }, _, listener) => {
+    if (character !== listener) return null;
+    return item === 'treasure' || item === 'find' ? item : null;
+  },
   // As with a treasure, only his own: drinking makes no noise.
   drank: ({ character }, _, listener) => (character === listener ? 'drink' : null),
   left: () => 'grate',

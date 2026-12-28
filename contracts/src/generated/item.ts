@@ -13,6 +13,10 @@ export interface Item {
    */
   name: string;
   /**
+   * The id of the piece by which it is drawn where it lies.
+   */
+  piece: string;
+  /**
    * How many of it one can carry, as a count.
    */
   most: number;

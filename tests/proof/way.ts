@@ -1,7 +1,7 @@
 // The whole way through a dungeon with everyone in it awake (slice 22 of docs/milestones/m4.md): a
 // Warrior who cannot die goes by commands alone from the start through every room, takes every
-// treasure and leaves by the grate (`apps/game/test/whole-way.ts`). What is wrong with a way is said
-// in lines that name the seed and its URL.
+// treasure and every find and leaves by the grate (`apps/game/test/whole-way.ts`). What is wrong with
+// a way is said in lines that name the seed and its URL.
 import {
   actionOf,
   arrowsOf,
@@ -10,6 +10,7 @@ import {
   describeBrain,
   CLEARANCE,
   createAreaAt,
+  findOf,
   type PathQuery,
   type Sim,
   STEP,
@@ -20,7 +21,12 @@ import {
 
 import { PIECES } from '../../apps/game/src/content';
 import { boxesOf } from '../../apps/game/src/world/pieces';
-import { everyRoom, type Journey, playDungeon, type Seen } from '../../apps/game/test/whole-way';
+import {
+  everyRoomAndFinds,
+  type Journey,
+  playDungeon,
+  type Seen,
+} from '../../apps/game/test/whole-way';
 
 /** So long on one spot, with all else that `hangs` asks, and a guard hangs, in ticks. */
 const HANGS = 5 * TICKS_PER_SECOND;
@@ -116,6 +122,9 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
   const left = dungeon.room.treasures.flatMap((_, place) =>
     treasureOf(sim, place) === 0 ? [] : [`treasure ${String(place)} is not taken`],
   );
+  const lying = dungeon.room.finds.flatMap((_, place) =>
+    findOf(sim, place) === 0 ? [] : [`find ${String(place)} is not taken`],
+  );
   const unseen = dungeon.plan.templates.flatMap(({ template }, placed) =>
     entered.has(placed) ? [] : [`he was never in the ${template} ${String(placed)}`],
   );
@@ -123,6 +132,7 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
     ...(way.end === 'left' ? [] : [`he did not get out: ${way.end}`]),
     ...way.missed.map((what) => `he did not come to ${what}`),
     ...left,
+    ...lying,
     ...unseen,
     ...misplaced,
   ];
@@ -138,7 +148,7 @@ export async function faultsOfTheWay(seed: number): Promise<string[]> {
     `seed ${String(seed)} (?dungeon=${String(seed)}): ${what}`;
   try {
     const journey = await playDungeon(seed, {
-      errands: everyRoom,
+      errands: everyRoomAndFinds,
       undying: true,
       seen: ({ room }) => {
         const areaAt = createAreaAt(room.areas);

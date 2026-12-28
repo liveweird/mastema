@@ -1,17 +1,17 @@
-// What a character does with its free hand: it picks up an arrow or a torch, takes a treasure,
-// lights a light and puts one out, opens or shuts a door, drinks a potion, and leaves a run by an
-// exit. docs/design/combat.md says the same in words.
+// What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
+// treasure, lights a light and puts one out, opens or shuts a door, drinks a potion, and leaves a
+// run by an exit. docs/design/combat.md says the same in words.
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
 import { exitHandle, isWayOut } from '../exits';
-import { itemAt } from '../finds';
+import { canCarry, itemAt } from '../finds';
 import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import { takes } from '../projectiles/ammunition';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import { treasureHandle } from '../treasures';
+import { handleOnFloor } from '../treasures';
 import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
@@ -20,15 +20,16 @@ import { fallThrough } from './fall';
 import { inHand, isNearHand } from './reach';
 
 /**
- * To pick up an arrow or a torch, to take a treasure, to put out a light or to light one with the
- * torch in the hand, to light that torch at a fire, to open or shut a door, to leave, or to drink a
- * potion, which the hand does not find: a skill's command asks for it.
+ * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
+ * the torch in the hand, to light that torch at a fire, to open or shut a door, to leave, or to drink
+ * a potion, which the hand does not find: a skill's command asks for it.
  */
 export type Work =
   | 'none'
   | 'arrow'
   | 'torch'
   | 'treasure'
+  | 'find'
   | 'quench'
   | 'kindle'
   | 'relight'
@@ -41,8 +42,8 @@ export type Work =
 export interface HandState {
   work: Work;
   /**
-   * The place of the thing among the arrows of the run, its lights, its treasures, its doorways, its
-   * exits or the items of its rules; -1 for none.
+   * The place of the thing among the arrows of the run, its lights, its treasures, its finds, its
+   * doorways, its exits or the items of its rules; -1 for none.
    */
   thing: number;
   /** How far it is heard, in metres. */
@@ -166,25 +167,47 @@ function seekExit(
 }
 
 /**
- * As `seekDoor`, for a treasure that is still there, before all else. The hand of no brain finds one.
- * It needs no facing: a reliquary stands up from its floor, so the floor under a cursor that rests on
- * it lies behind it, and behind the back of one who stands on the far side of it, close by.
+ * Takes a thing that stands on a floor for `found` if the hand can get at it and it is nearer to
+ * where it aims than `best`. It returns the place of what is found now. It needs no facing: such a
+ * thing stands up from its floor, so the floor under a cursor that rests on it lies behind it, and
+ * behind the back of one who stands on the far side of it, close by.
  */
-function seekTreasure(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
-  const { treasures } = sim;
+function seekStanding(
+  sim: RunningSim,
+  { position, stats }: SimCharacter,
+  rules: SimRules,
+  thing: { readonly position: Point },
+  work: Work,
+  place: number,
+  best: Point | null,
+): Point | null {
+  handleOnFloor(thing, handle);
+  if (best && !isNearer(towards, handle, best)) return best;
+  if (!isNearHand(position, handle, rules.combat.hand)) return best;
+  if (!isOpen(sim, position, stats, handle)) return best;
+  found.work = work;
+  found.thing = place;
+  return Object.assign(nearestHandle, handle);
+}
+
+/**
+ * As `seekDoor`, for what is there to be taken from a floor, before all else: a treasure, and a find
+ * that he has room for. One that he has no room for is none for his hand, and hides nothing further
+ * off. The hand of no brain finds either.
+ */
+function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
+  const { treasures, finds } = sim;
   let best: Point | null = null;
-  if (!treasures || character.control === 'brain') return best;
-  for (let place = 0; place < treasures.places.length; place += 1) {
+  if (character.control === 'brain') return best;
+  for (let place = 0; treasures && place < treasures.places.length; place += 1) {
     const treasure = treasures.places[place];
     if (!treasure || treasures.takenBy[place] !== -1) continue;
-    treasureHandle(treasure, handle);
-    if (best && !isNearer(towards, handle, best)) continue;
-    const { position, stats } = character;
-    if (!isNearHand(position, handle, rules.combat.hand)) continue;
-    if (!isOpen(sim, position, stats, handle)) continue;
-    best = Object.assign(nearestHandle, handle);
-    found.work = 'treasure';
-    found.thing = place;
+    best = seekStanding(sim, character, rules, treasure, 'treasure', place, best);
+  }
+  for (let place = 0; finds && place < finds.places.length; place += 1) {
+    const find = finds.places[place];
+    if (!find || finds.takenBy[place] !== -1 || !canCarry(sim, character.id, find)) continue;
+    best = seekStanding(sim, character, rules, find, 'find', place, best);
   }
   return best;
 }
@@ -192,8 +215,9 @@ function seekTreasure(sim: RunningSim, character: SimCharacter, rules: SimRules)
 /**
  * Writes into `found` what the hand of a character would do now. Of all that it can get at it is the
  * nearest to where it aims, or to itself while it has not aimed; of two as near, the one that comes
- * first by where it is. But a treasure goes before every light that stays where it is: a wall torch
- * behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is.
+ * first by where it is. But a treasure or a find goes before every light that stays where it is: a
+ * wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary
+ * is.
  */
 function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   const { position, intent } = character;
@@ -201,8 +225,8 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   towards.z = intent.aiming ? intent.aim.z : position.z;
   found.work = 'none';
   found.thing = -1;
-  let best = seekTreasure(sim, character, rules);
-  const treasure = best !== null;
+  let best = seekLying(sim, character, rules);
+  const lying = best !== null;
   for (let place = 0; place < sim.arrows.length; place += 1) {
     const arrow = sim.arrows[place];
     if (!arrow || !atRest(arrow)) continue;
@@ -217,7 +241,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   for (let place = 0; place < sim.lights.length; place += 1) {
     const light = sim.lights[place];
     if (!light || (best && !isNearer(towards, light.position, best))) continue;
-    if (treasure && light.lastCarrier === null) continue;
+    if (lying && light.lastCarrier === null) continue;
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
@@ -231,9 +255,9 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
 }
 
 /**
- * What a hand would do if asked now, and at which arrow, light, treasure, doorway or exit by its
- * place in the run, for the picture. It gives the same object, filled again. It does not say whether
- * the character is free.
+ * What a hand would do if asked now, and at which arrow, light, treasure, find, doorway or exit by
+ * its place in the run, for the picture. It gives the same object, filled again. It does not say
+ * whether the character is free.
  */
 export function handOf(sim: Sim, character: number): Readonly<Found> {
   const running = sim as RunningSim;
@@ -262,6 +286,7 @@ function costOf(
     case 'arrow':
     case 'torch':
     case 'treasure':
+    case 'find':
       return { seconds: rules.combat.hand.pickUp, noise: NO_NOISE };
     case 'quench':
       return light ? putOutOf(light, rules) : null;
@@ -346,7 +371,7 @@ export function beginDrink(
 }
 
 const picksUp = (work: Work): boolean =>
-  work === 'arrow' || work === 'torch' || work === 'treasure';
+  work === 'arrow' || work === 'torch' || work === 'treasure' || work === 'find';
 
 /**
  * Whether it leaves a light, a door, a way out or a potion alone after all, for it wants to walk or
@@ -365,10 +390,13 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
   action === 'interact' && tick >= until;
 
 /** Which list of the run the thing of a work is in. */
-function listOf(work: Work): 'arrows' | 'lights' | 'treasures' | 'doorways' | 'exits' | 'items' {
+function listOf(
+  work: Work,
+): 'arrows' | 'lights' | 'treasures' | 'finds' | 'doorways' | 'exits' | 'items' {
   if (work === 'drink') return 'items';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
+  if (work === 'find') return 'finds';
   if (work === 'leave') return 'exits';
   return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
 }
@@ -379,6 +407,7 @@ function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
   if (list === 'exits') return sim.exits?.places[thing]?.centre;
   if (list === 'treasures') return sim.treasures?.places[thing]?.position;
+  if (list === 'finds') return sim.finds?.places[thing]?.position;
   return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
 }
 
@@ -444,6 +473,20 @@ function take(sim: RunningSim, character: RunningCharacter, place: number): void
   });
 }
 
+/** Gives one the find that its hand was at, if nobody has it. It had room for it as it began. */
+function pickUpFind(sim: RunningSim, character: RunningCharacter, place: number): void {
+  const { finds } = sim;
+  if (finds?.takenBy[place] !== -1) return;
+  finds.takenBy[place] = character.id;
+  finds.potions[character.id] = (finds.potions[character.id] ?? 0) + 1;
+  sim.events.push({
+    kind: 'took',
+    character: character.id,
+    item: 'find',
+    at: placeOf(character),
+  });
+}
+
 /**
  * Spends one potion, and gives back as much health as is missing, up to what it heals. A run in
  * which one drinks has potions.
@@ -472,6 +515,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'treasure') {
     take(sim, character, thing);
+    return;
+  }
+  if (work === 'find') {
+    pickUpFind(sim, character, thing);
     return;
   }
   if (work === 'drink') {

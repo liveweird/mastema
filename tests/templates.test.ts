@@ -116,6 +116,7 @@ function solid(
       doorways: [],
       exits: [],
       treasures: [],
+      finds: [],
     },
     PIECES,
   );
@@ -931,6 +932,7 @@ describe.each(templates)('the template $id', (template) => {
     expect(count('start')).toBe(roles.includes('entrance') ? 1 : 0);
     expect(count('exit')).toBe(roles.includes('exit') ? 1 : 0);
     expect(count('treasure') > 0).toBe(roles.includes('side'));
+    expect(count('find')).toBe(roles.includes('side') ? 1 : 0);
   });
 });
 
