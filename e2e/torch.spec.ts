@@ -70,7 +70,8 @@ test('says why his shield is of no use while the torch is in his hand', async ({
 });
 
 test('names what F would do while the game runs', async ({ page }) => {
-  await openGame(page, 'room=catacomb&width=320&height=180&seed=1&off=soft,fog,bloom,occlusion');
+  const query = 'room=catacomb&width=320&height=180&seed=1&off=soft,fog,bloom,occlusion';
+  const game = await openGame(page, query);
   const line = page.locator('#vitals .hand');
   const words = line.locator('span');
   const key = line.locator('kbd');
@@ -81,7 +82,11 @@ test('names what F would do while the game runs', async ({ page }) => {
   await expect(key).toHaveText('F');
   await expect(key).toBeVisible();
 
+  const asked = await game.evaluate((hook) => hook.tick);
   await page.keyboard.press('f');
+  // The work takes 36 ticks, which a busy machine draws in more than the 5 s of an assertion. So it
+  // is waited for by the tick: a second of the game, however long that is on the clock.
+  await page.waitForFunction((from) => (window.__mastema?.tick ?? 0) >= from + 60, asked);
   // It is in his hand again, so there is no shield to raise and nothing to pick up. The line is
   // hidden as soon as the work starts, so the guard says when it is done.
   await expect(page.locator('[data-skill="guard"] small')).toHaveText('no hand free');

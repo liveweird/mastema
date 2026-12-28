@@ -2,7 +2,7 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. Each side room holds a reliquary: `F` takes it, and the end screen says how many you found. You choose the Warrior, the Rogue or the Hunter on the title; in the address, `?class=rogue` and `?class=hunter` do the same. There is no loot yet.
+**Status:** early development, towards version 0.1. A run can be played from its start to death or escape, on three levels of difficulty, and is saved as you play. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. Each side room holds a reliquary: `F` takes it, and the end screen says how many you found. You choose the Warrior, the Rogue or the Hunter on the title; in the address, `?class=rogue` and `?class=hunter` do the same. There is no loot and no music yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -61,7 +61,7 @@ The keys below can be changed on the title, under "Settings" and "Keys": press a
 |---|---|
 | `W`, `A`, `S`, `D` | Walk up, left, down and right on the screen |
 | `Shift`, held | Run, towards where the Warrior faces. It does nothing while he sneaks |
-| `C` | Start or stop sneaking. A sign beside the health says so. From behind, an enemy notices a sneaker only at 1 m |
+| `C` | Start or stop sneaking. A sign beside the health says so. From behind, a goblin notices the Rogue sneaking only at 1 m, and the Warrior and the Hunter at up to 2 m |
 | Mouse | He turns towards the point of the floor under the cursor |
 | Left button | Cleave, a sweep in front. Hold it to place the blow: its outline shows and time slows down. Let go to strike |
 | `Q` | Shield Bash: he turns to the enemy by the cursor and stops its attack |
