@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ExportFile",
+  "description": "The file that a player takes his runs away in: the record of those that have ended, and the one that is saved. It carries no settings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "record", "run"],
+  "properties": {
+    "format": {
+      "description": "The version of the shape of this file.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "record": { "$ref": "record.schema.json" },
+    "run": {
+      "description": "The run in progress, or null where none is saved.",
+      "oneOf": [{ "$ref": "#/definitions/savedRun" }, { "type": "null" }]
+    }
+  },
+  "definitions": {
+    "savedRun": {
+      "title": "ExportedRun",
+      "description": "The saved run, whole: its file, and what the save knows of it beside that.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "taken", "treasures"],
+      "properties": {
+        "file": { "$ref": "save.schema.json" },
+        "taken": {
+          "description": "How many treasures he has taken.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "treasures": {
+          "description": "How many treasures the run has.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      }
+    }
+  }
+}

@@ -35,6 +35,29 @@ export function readRecord(store: Store): RunRecord {
   return Array.isArray(held) ? held.filter(isRecordedRun).slice(-RECORD_SIZE) : [];
 }
 
+/** Stores these runs, the last of them as many as it keeps. Returns whether the store took them. */
+export function writeRecord(store: Store, runs: readonly RecordedRun[]): boolean {
+  return store.write(KEY, JSON.stringify(runs.slice(-RECORD_SIZE)));
+}
+
+/** When the run began, as a number that sorts. A time that there is not counts as the oldest. */
+export function beganAt({ began }: Pick<RecordedRun, 'began'>): number {
+  return Date.parse(began) || 0;
+}
+
+/**
+ * The runs of both, each id once, by when they began. For an id that both know, the one of `first`
+ * stands. None is left out, however many they are: `writeRecord` cuts them.
+ */
+export function joinRecords(
+  first: readonly RecordedRun[],
+  second: readonly RecordedRun[],
+): RunRecord {
+  const known = new Map<string, RecordedRun>();
+  for (const run of [...first, ...second]) if (!known.has(run.id)) known.set(run.id, run);
+  return [...known.values()].sort((a, b) => beganAt(a) - beganAt(b));
+}
+
 export function hasEnded(store: Store, id: string): boolean {
   return readRecord(store).some((run) => run.id === id);
 }
@@ -46,5 +69,5 @@ export function hasEnded(store: Store, id: string): boolean {
 export function recordRun(store: Store, run: RecordedRun): boolean {
   const record = readRecord(store);
   if (record.some(({ id }) => id === run.id)) return true;
-  return store.write(KEY, JSON.stringify([...record, run].slice(-RECORD_SIZE)));
+  return writeRecord(store, [...record, run]);
 }

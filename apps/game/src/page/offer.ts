@@ -5,6 +5,7 @@ import { TICKS_PER_SECOND } from '@mastema/sim';
 import { withResume } from '../restart';
 import type { RunRefusal } from '../save/read';
 import type { RunFacts, SavedRun } from '../save/saved';
+import { runAddress } from './start';
 
 /** What the title offers for a saved run. */
 export interface Offer {
@@ -27,30 +28,31 @@ const WHY: Readonly<Record<Exclude<RunRefusal['reason'], 'checkpoint'>, string>>
 };
 
 /** Such as `4 min 12 s`. */
-function timeOf(ticks: number): string {
+export function timeOf(ticks: number): string {
   const seconds = Math.floor(ticks / TICKS_PER_SECOND);
   const minutes = Math.floor(seconds / 60);
   const rest = `${String(seconds % 60)} s`;
   return minutes === 0 ? rest : `${String(minutes)} min ${rest}`;
 }
 
-function lineOf(facts: RunFacts | null, ticks: number | null): string {
-  if (!facts) return 'A saved run';
-  const { playerClass, dungeon } = facts;
-  const name = `${playerClass.charAt(0).toUpperCase()}${playerClass.slice(1)}`;
-  const played = ticks === null ? [] : [`${timeOf(ticks)} played`];
-  return [name, `Dungeon ${String(dungeon)}`, ...played].join(' · ');
+/** A class by its name, as the title writes it. */
+export function classNameOf(playerClass: string): string {
+  return `${playerClass.charAt(0).toUpperCase()}${playerClass.slice(1)}`;
 }
 
-const addressOf = ({ playerClass, dungeon }: RunFacts): string =>
-  `?${new URLSearchParams({ dungeon: String(dungeon), class: playerClass }).toString()}`;
+export function lineOf(facts: RunFacts | null, ticks: number | null): string {
+  if (!facts) return 'A saved run';
+  const { playerClass, dungeon } = facts;
+  const played = ticks === null ? [] : [`${timeOf(ticks)} played`];
+  return [classNameOf(playerClass), `Dungeon ${String(dungeon)}`, ...played].join(' · ');
+}
 
 export function offerOf(saved: SavedRun | null): Offer | null {
   if (saved === null) return null;
   if (saved.kind === 'run') {
     const { file } = saved;
     // A whole address, only to add to its query.
-    const resume = new URL(withResume(`http://title/${addressOf(file)}`, true)).search;
+    const resume = new URL(withResume(`http://title/${runAddress(file)}`, true)).search;
     return { line: lineOf(file, file.ticks), reason: null, resume, again: null };
   }
   const { refusal, facts, ticks } = saved;
@@ -62,6 +64,6 @@ export function offerOf(saved: SavedRun | null): Offer | null {
     line: lineOf(facts, ticks),
     reason,
     resume: null,
-    again: facts && addressOf(facts),
+    again: facts && runAddress(facts),
   };
 }

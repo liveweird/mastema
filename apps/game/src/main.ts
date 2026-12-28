@@ -123,7 +123,14 @@ if (showsTitle(location.search)) {
     },
   );
   loading.hidden = true;
-  if (saved) showTitle(title, attachSettings(panel, settings), saved);
+  if (saved) {
+    showTitle(title, {
+      settings: attachSettings(panel, settings),
+      saved,
+      runs: async (from) =>
+        (await import('./page/runs')).attachRuns(document.body, { ...from, store }),
+    });
+  }
   // A title that the browser has kept, and shows again, may say what is no longer so.
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) location.reload();

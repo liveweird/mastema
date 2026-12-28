@@ -99,8 +99,8 @@ export function endRun(store: Store, run: RecordedRun): void {
   if (!recorded) recordRun(store, run);
 }
 
-/** Ends the saved run as given up, for another one takes its place. */
-export function giveUpSavedRun(store: Store): void {
+/** What the record says of the saved run once it is given up, or `null` where that is no run. */
+export function givenUpOf(store: Store): RecordedRun | null {
   const head = headOfStore(store);
   const run = head && {
     id: head['id'],
@@ -112,7 +112,31 @@ export function giveUpSavedRun(store: Store): void {
     ticks: head['ticks'],
     began: head['began'],
   };
-  if (isRecordedRun(run)) endRun(store, run);
+  return isRecordedRun(run) ? run : null;
+}
+
+/** Ends the saved run as given up, for another one takes its place. */
+export function giveUpSavedRun(store: Store): void {
+  const run = givenUpOf(store);
+  if (run) endRun(store, run);
   // What is no run is in the way all the same.
   else removeSavedRun(store);
+}
+
+/** The saved run as an export holds it, for `isExportedRun` to check: `null` for none. */
+export function readKeptRun(store: Store): unknown {
+  const head = headOfStore(store);
+  return head && { file: readSavedRun(store), taken: head['taken'], treasures: head['treasures'] };
+}
+
+/** Writes a run that a file has brought, where none is saved. Whether the store took all of it. */
+export function writeSavedRun(
+  store: Store,
+  { file, taken, treasures }: Readonly<{ file: RunFile }> & Readonly<TreasureCount>,
+): boolean {
+  const { commands, ...head } = file;
+  return (
+    commands.every((chunk, index) => writeChunk(store, index, chunk)) &&
+    writeHead(store, { ...head, chunks: commands.length, taken, treasures }) !== null
+  );
 }

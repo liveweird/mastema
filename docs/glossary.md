@@ -124,6 +124,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Save** | The run in progress as the browser keeps it, to be taken up again: one for each browser, written as the run goes and removed as it ends (`apps/game/src/save/`). A practice, a room and a fight are not saved. |
 | **Catch-up** | The commands of a saved run run again unseen, up to where it was left, as "Continue" does (`apps/game/src/save/catch-up.ts`). |
 | **Record** | The runs that have ended, the last 200, each with how it ended: escaped, died or given up. A run in it is over for good. It is no recording. |
+| **Export** | The record and the saved run as one file, `mastema-<date>.json` (`apps/game/src/save/export-file.ts`). An **import** joins such a file to what the browser holds (`save/import.ts`). |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
 | **Skill** | Something a character does, such as Cleave, a shout or a bandaging. |
 | **Channelled** | Said of a skill that goes on working after its windup until its time is up or it is broken off. |

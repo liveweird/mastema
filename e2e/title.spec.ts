@@ -62,3 +62,44 @@ test('enters the dungeon of the number that is typed, as the Rogue', async ({ pa
   await dungeon.press('Enter');
   await page.waitForURL('/?dungeon=7&class=rogue');
 });
+
+test('lists the runs that have ended, exports them and imports them again', async ({ page }) => {
+  const run = {
+    id: 'a-1',
+    playerClass: 'rogue',
+    dungeon: 7,
+    outcome: 'escaped',
+    taken: 2,
+    treasures: 3,
+    ticks: 60 * 252,
+    began: '2026-12-28T12:00:00.000Z',
+  };
+  await page.goto('/');
+  await page.evaluate(
+    (record) => {
+      localStorage.setItem('mastema.record', record);
+    },
+    JSON.stringify([run]),
+  );
+  const runs = page.getByRole('dialog', { name: 'Your runs' });
+  const open = page.getByRole('button', { name: 'Your runs' });
+  await open.click();
+
+  const downloaded = page.waitForEvent('download');
+  await runs.getByRole('button', { name: 'Export' }).click();
+  const file = await downloaded;
+  expect(file.suggestedFilename()).toMatch(/^mastema-\d{4}-\d\d-\d\d\.json$/);
+  const path = await file.path();
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await page.reload();
+  await open.click();
+  await expect(runs.getByText('No run has ended yet.')).toBeVisible();
+
+  await runs.getByLabel('A file to import').setInputFiles(path);
+
+  await expect(runs.getByRole('status')).toHaveText('Imported 1 run.');
+  await expect(runs.getByRole('listitem')).toContainText('Rogue · Dungeon 7 · Escaped');
+  await expect(runs.getByRole('button', { name: 'Again' })).toBeEnabled();
+});

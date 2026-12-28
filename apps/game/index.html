@@ -306,11 +306,13 @@
         font: 1.8cqh monospace;
         color: #9a8a6a;
       }
-      /* The halt's menu, over the picture as it stood, the settings, over it or the title, and the
-         question before a saved run is given up. */
+      /* The halt's menu, over the picture as it stood, the settings, over it or the title, "Your
+         runs", and the questions before a saved run is given up. */
       #halt,
       #settings,
-      #give-up {
+      #give-up,
+      #runs,
+      #which-run {
         min-width: 14em;
         padding: 1.4em 2em 1.8em;
         color: #cbbd9f;
@@ -324,19 +326,96 @@
       }
       /* Only while open: a `display` of its own would show a closed dialog. */
       #halt[open],
-      #give-up[open] {
+      #give-up[open],
+      #which-run[open] {
         display: grid;
         gap: 0.7em;
       }
       #give-up {
         max-width: 24em;
       }
-      #give-up p {
+      #which-run {
+        max-width: 32em;
+      }
+      :is(#give-up, #which-run) p {
         margin: 0;
         text-wrap: balance;
       }
-      #give-up [data-line] {
+      #give-up [data-line],
+      #which-run b {
+        font-weight: normal;
         color: #d8c9a8;
+      }
+      #which-run small {
+        display: block;
+        font-size: 0.85em;
+        color: #857759;
+      }
+      /* As high as it may be, and the list scrolls in it. */
+      #runs {
+        box-sizing: border-box;
+        width: min(36em, 100% - 2em);
+        max-height: calc(100% - 1.5em);
+        padding: 0.8em 1.6em 1em;
+      }
+      #runs[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6em;
+      }
+      #runs p {
+        margin: 0;
+      }
+      #runs ol {
+        min-height: 4em;
+        overflow: auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+        border-block: 1px solid #5d4a32;
+      }
+      #runs li {
+        display: flex;
+        align-items: center;
+        gap: 1em;
+        padding: 0.35em 0.6em;
+        /* So that a button in focus keeps its ring. */
+        scroll-margin-block: 0.5em;
+      }
+      #runs li:nth-child(odd) {
+        background: #120d0a;
+      }
+      #runs li p {
+        flex: 1;
+      }
+      #runs li b {
+        display: block;
+        font-weight: normal;
+        color: #d8c9a8;
+      }
+      #runs li span {
+        font-size: 0.85em;
+        color: #857759;
+      }
+      #runs li button {
+        padding-block: 0.25em;
+      }
+      #runs [data-said] {
+        color: #d8c9a8;
+        text-wrap: balance;
+      }
+      #runs [data-said]:empty {
+        display: none;
+      }
+      :is(#runs, #which-run) .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.7em;
+      }
+      #runs .row button {
+        min-width: 7em;
       }
       #halt p {
         margin: 0;
@@ -354,7 +433,9 @@
       }
       /* Solid, for the menu or the title lies right under their words. */
       #settings,
-      #give-up {
+      #give-up,
+      #runs,
+      #which-run {
         background: #080504;
       }
       #settings label {
@@ -406,7 +487,7 @@
         width: 1.2em;
         height: 1.2em;
       }
-      #give-up::backdrop {
+      :is(#give-up, #which-run, #runs)::backdrop {
         background: rgb(0 0 0 / 60%);
       }
       /* Thin: the game is dark already, and the player wants to see where he stands. */
@@ -417,13 +498,13 @@
       #settings::backdrop {
         background: rgb(0 0 0 / 60%);
       }
-      :is(#halt, #settings, #give-up) h2 {
+      :is(#halt, #settings, #give-up, #runs, #which-run) h2 {
         margin: 0 0 0.3em;
         font-weight: normal;
         font-size: 2.2em;
         letter-spacing: 0.06em;
       }
-      :is(#settings, #give-up) h2 {
+      :is(#settings, #give-up, #runs, #which-run) h2 {
         margin: 0;
         font-size: 1.7em;
       }
@@ -528,7 +609,8 @@
       }
       #title fieldset label:has(:focus-visible),
       #title input[type='text']:focus-visible,
-      :is(#title, #halt, #settings, #give-up) button:focus-visible,
+      :is(#title, #halt, #settings, #give-up, #runs, #which-run) button:focus-visible,
+      #runs ol:focus-visible,
       #settings :is(input, select):focus-visible {
         outline: 2px solid #c4893a;
         outline-offset: 3px;
@@ -586,11 +668,25 @@
       #title [data-no-dungeon]:not(:empty) ~ [data-hint] {
         display: none;
       }
-      /* One column, which later buttons join. */
+      /* The way in, and in a row below it the rest. */
       #title .choices {
         display: grid;
+        justify-items: center;
         gap: 0.7em;
+        width: 100%;
+      }
+      #title .choices > button {
         width: min(18em, 100%);
+      }
+      #title .more {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.7em;
+        width: min(24em, 100%);
+      }
+      #title .more button {
+        flex: 1 1 6em;
       }
       /* The saved run, above the choices for a new one. */
       #title [data-saved] {
@@ -624,8 +720,8 @@
       #title [data-saved] [data-continue] {
         width: min(12em, 100%);
       }
-      /* The buttons of the title, of the halt's menu, of the settings and of the question. */
-      :is(#title, #halt, #settings, #give-up) button {
+      /* The buttons of the title, of the halt's menu and of the dialogs. */
+      :is(#title, #halt, #settings, #give-up, #runs, #which-run) button {
         padding: 0.45em 1em;
         font: inherit;
         color: #d8c9a8;
@@ -633,7 +729,7 @@
         border: 1px solid #5d4a32;
         cursor: pointer;
       }
-      :is(#title, #halt, #settings, #give-up) button:hover {
+      :is(#title, #halt, #settings, #give-up, #runs, #which-run) button:hover {
         border-color: #c4893a;
       }
       /* The one button that the title is most likely there for. */
@@ -648,7 +744,8 @@
         background: #cbbd9f;
         border-color: #cbbd9f;
       }
-      #title button:disabled {
+      #title button:disabled,
+      #runs button:disabled {
         color: #857759;
         background: transparent;
         border-color: #5d4a32;
@@ -708,8 +805,11 @@
         <p data-no-gpu role="alert"></p>
         <div class="choices">
           <button type="submit" class="main" data-draws>Enter the dungeon</button>
-          <button type="button" data-practice data-draws>Practice</button>
-          <button type="button" data-settings>Settings</button>
+          <div class="more">
+            <button type="button" data-practice data-draws>Practice</button>
+            <button type="button" data-runs>Your runs</button>
+            <button type="button" data-settings>Settings</button>
+          </div>
         </div>
       </form>
       <p data-version></p>
@@ -745,6 +845,29 @@
       <p>A new run takes its place, and this one cannot be taken up again.</p>
       <button type="button" data-keep autofocus>Keep it</button>
       <button type="button" data-give-up>Give it up and start</button>
+    </dialog>
+    <dialog id="runs" aria-labelledby="runs-title">
+      <h2 id="runs-title">Your runs</h2>
+      <p data-summary></p>
+      <ol tabindex="0" aria-label="Runs that have ended"></ol>
+      <p data-said role="status"></p>
+      <div class="row">
+        <button type="button" data-export>Export</button>
+        <button type="button" data-import>Import</button>
+        <button type="button" data-close>Close</button>
+      </div>
+      <input type="file" accept=".json,application/json" aria-label="A file to import" hidden />
+    </dialog>
+    <dialog id="which-run" aria-labelledby="which-run-title">
+      <h2 id="which-run-title">Which run do you keep?</h2>
+      <p><small>Saved here</small> <b data-here></b></p>
+      <p><small>In the file</small> <b data-there></b></p>
+      <p>A browser holds one run. Take the file’s, and the one here is given up for good.</p>
+      <div class="row">
+        <button type="button" data-keep-here autofocus>Keep the one here</button>
+        <button type="button" data-take-file>Take the file’s</button>
+        <button type="button" data-cancel>Import nothing</button>
+      </div>
     </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>

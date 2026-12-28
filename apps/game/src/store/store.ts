@@ -48,3 +48,32 @@ export function createStore(backing: () => Backing = () => localStorage): Store 
     },
   };
 }
+
+/**
+ * Makes a change that is whole or not at all. Where `change` returns `false`, as at a write that a
+ * full store does not take, every key that it wrote or removed through the store it is given holds
+ * again what it held before.
+ */
+export function allOrNothing(store: Store, change: (through: Store) => boolean): boolean {
+  const before = new Map<string, string | null>();
+  const note = (key: string): void => {
+    if (!before.has(key)) before.set(key, store.read(key));
+  };
+  const through: Store = {
+    read: (key) => store.read(key),
+    write: (key, value) => {
+      note(key);
+      return store.write(key, value);
+    },
+    remove: (key) => {
+      note(key);
+      store.remove(key);
+    },
+  };
+  if (change(through)) return true;
+  // All of them go first, so that there is room again for what was there.
+  for (const key of before.keys()) store.remove(key);
+  // The last touched comes back first: a save's head, which is removed first, comes back last.
+  for (const [key, value] of [...before].reverse()) if (value !== null) store.write(key, value);
+  return false;
+}

@@ -20,6 +20,17 @@ export function startAddress(
   const dungeon =
     text === '' ? draw() : readOptions(`?dungeon=${encodeURIComponent(text)}`).dungeon;
   if (dungeon === null) return null;
+  return runAddress({ dungeon, playerClass });
+}
+
+/** The address of a run of this dungeon, as this class. */
+export function runAddress({
+  dungeon,
+  playerClass,
+}: {
+  readonly dungeon: number;
+  readonly playerClass: string;
+}): string {
   return `?${new URLSearchParams({ dungeon: String(dungeon), class: playerClass }).toString()}`;
 }
 
