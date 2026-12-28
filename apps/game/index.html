@@ -411,15 +411,68 @@
         display: none;
       }
       /* As `#runs`: as high as it may be, and what it holds scrolls in it. */
-      :is(#how, #credits) {
+      :is(#how, #credits, #keys) {
         box-sizing: border-box;
         max-height: calc(100% - 1.5em);
         padding: 0.8em 1.6em 1em;
       }
-      :is(#how, #credits)[open] {
+      :is(#how, #credits, #keys)[open] {
         display: flex;
         flex-direction: column;
         gap: 0.6em;
+      }
+      #keys {
+        width: min(46em, 100% - 2em);
+      }
+      #keys p {
+        margin: 0;
+        text-wrap: balance;
+      }
+      /* Down one column and then the next, as Tab goes. */
+      #keys ul {
+        columns: 2 17em;
+        column-gap: 0.8em;
+        padding: 0;
+        list-style: none;
+      }
+      #keys li {
+        break-inside: avoid;
+      }
+      #keys ul button {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1em;
+        width: 100%;
+        padding-block: 0.2em;
+        text-align: left;
+        /* So that a button in focus keeps its ring. */
+        scroll-margin-block: 0.5em;
+      }
+      #keys kbd {
+        font: 0.9em monospace;
+        color: #9a8a6a;
+        white-space: nowrap;
+      }
+      #keys button[data-waiting] {
+        border-color: #c4893a;
+        box-shadow: inset 0 0 0 2px #c4893a;
+      }
+      #keys button[data-waiting] kbd {
+        color: #d8c9a8;
+      }
+      #keys [data-fixed] {
+        margin-bottom: 0.4em;
+        font-size: 0.85em;
+        color: #857759;
+      }
+      /* Room for two lines, so that nothing moves as it speaks. */
+      #keys [data-said] {
+        min-height: 2.9em;
+        color: #d8c9a8;
+      }
+      #keys [data-said][data-refused] {
+        color: #d9705a;
       }
       /* Wide, so that at 1280x720 it has little or nothing to scroll. */
       #how {
@@ -503,7 +556,7 @@
         font-size: 0.85em;
         color: #857759;
       }
-      :is(#runs, #which-run, #crash) .row {
+      :is(#runs, #which-run, #crash, #keys) .row {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
@@ -1104,10 +1157,26 @@
       </p>
       <label for="readout-line">Frame-time line</label>
       <input id="readout-line" name="readout" type="checkbox" />
+      <button type="button" data-keys>Keys</button>
       <p data-not-kept role="alert" hidden>
         This browser does not store them: they hold only until the page is closed.
       </p>
       <button type="button" data-close>Close</button>
+    </dialog>
+    <dialog id="keys" class="sheet" aria-labelledby="keys-title">
+      <h2 id="keys-title">Keys</h2>
+      <p data-said role="status"></p>
+      <div data-scroll>
+        <ul></ul>
+        <p data-fixed>
+          Esc always pauses, and ` opens the panel for tuning: these two stay. Ctrl, Alt, Cmd, Tab,
+          the function keys and the wheel are the browser’s.
+        </p>
+      </div>
+      <div class="row">
+        <button type="button" data-defaults>Default keys</button>
+        <button type="button" data-close>Close</button>
+      </div>
     </dialog>
     <dialog id="how" class="sheet" aria-labelledby="how-title">
       <h2 id="how-title">How to play</h2>
@@ -1115,8 +1184,8 @@
         <section>
           <h3>Keys and mouse</h3>
           <p>
-            You turn to the point under the cursor. LMB and RMB are the mouse buttons. A skill that
-            marks the floor is aimed while its key is held, and strikes as you let go.
+            You turn to the point under the cursor. LMB, MMB and RMB are the mouse buttons. A skill
+            that marks the floor is aimed while its key is held, and strikes as you let go.
           </p>
           <dl data-keys></dl>
         </section>

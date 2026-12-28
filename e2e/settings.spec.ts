@@ -7,6 +7,52 @@ import { test } from './test';
 
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
 
+/**
+ * Gives the dodge the key X in the panel of the keys, by the keyboard and the mouse, over the open
+ * settings.
+ */
+async function chooseDodge(page: Page): Promise<void> {
+  const open = panel(page).getByRole('button', { name: 'Keys' });
+  const keys = page.getByRole('dialog', { name: 'Keys' });
+  const dodge = keys.getByRole('button', { name: /^Dodge/ });
+  const said = keys.getByRole('status');
+  // An Enter that is held opens the panel, and does not press the row that then has the focus.
+  await open.focus();
+  await page.keyboard.down('Enter');
+  await expect(keys).toBeVisible();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(said).toContainText('Choose a row');
+  await dodge.focus();
+  await page.keyboard.press('Enter');
+  await expect(said).toContainText('press a key or a mouse button');
+  // The key of another act is refused and the row waits on; Escape gives the change up.
+  await page.keyboard.press('KeyC');
+  await expect(said).toContainText('C is taken by Sneak.');
+  await page.keyboard.press('Escape');
+  await expect(said).toHaveText('Dodge keeps Space.');
+  await expect(keys).toBeVisible();
+  // Space presses the row, and the left button, on the row that waits, is refused and no new press.
+  await page.keyboard.press('Space');
+  await said.click();
+  await expect(said).toContainText('click the row itself');
+  await dodge.click();
+  await expect(said).toContainText('LMB is taken by Skill 1');
+  await page.keyboard.press('KeyX');
+  await expect(said).toHaveText('Dodge: X.');
+  await expect(dodge).toBeFocused();
+  // A row that does not wait lets Tab pass.
+  await page.keyboard.press('Tab');
+  await expect(dodge).not.toBeFocused();
+  // Nor does an Escape that is held close the settings after the keys.
+  await page.keyboard.down('Escape');
+  await expect(keys).toBeHidden();
+  await page.keyboard.down('Escape');
+  await page.keyboard.up('Escape');
+  await expect(panel(page)).toBeVisible();
+  await expect(open).toBeFocused();
+}
+
 test('keeps what is chosen on the title, for a game whose address names no size', async ({
   page,
 }) => {
@@ -19,6 +65,7 @@ test('keeps what is chosen on the title, for a game whose address names no size'
   await settings.getByLabel('Loudness').fill('40');
   await settings.getByLabel('Resolution').selectOption('1600 × 900');
   await settings.getByLabel('Frame-time line').check();
+  await chooseDodge(page);
   await settings.getByRole('button', { name: 'Close' }).click();
   await expect(settings).toBeHidden();
   await expect(open).toBeFocused();
@@ -28,6 +75,9 @@ test('keeps what is chosen on the title, for a game whose address names no size'
   await expect(settings.getByLabel('Loudness')).toHaveValue('40');
   await expect(settings.getByText('40 %')).toBeVisible();
   await expect(settings.getByLabel('Frame-time line')).toBeChecked();
+  await settings.getByRole('button', { name: 'Keys' }).click();
+  const dodge = page.getByRole('dialog', { name: 'Keys' }).getByRole('button', { name: /^Dodge/ });
+  await expect(dodge).toHaveText('Dodge X');
 
   // Not waited for: the size and the line are there long before the fight begins.
   await page.goto('/?room=torch-room');
@@ -45,6 +95,8 @@ test('leaves the run halted as Escape closes the settings over the menu', async 
   await page.keyboard.press('Escape');
   await open.click();
   await expect(settings.getByText('This run keeps its picture')).toBeVisible();
+  // A page keeps the keys that it began with: they are changed on the title.
+  await expect(settings.getByRole('button', { name: 'Keys' })).toBeHidden();
   const halted = await tick();
 
   // Neither key of the halt ends it from under the settings: P does nothing, Escape closes them.

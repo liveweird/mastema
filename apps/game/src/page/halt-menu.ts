@@ -1,7 +1,6 @@
 // The halt's menu, the dialog of index.html, and what can call it up. When the halt begins and ends
 // is halt.ts. The run is saved from here too (save.ts), for it is written at each halt.
 import { listenForHalt } from '../input/input';
-import { KEYS } from '../input/keys';
 import type { Options } from '../options';
 import { readSavedRun } from '../save/stored';
 import type { TakenRun } from '../save/saved';
@@ -82,12 +81,20 @@ export function attachHaltMenu(
       game?.followHalt();
     },
   });
-  listenForHalt(window, KEYS, halt.press, () => over.shown() || (teaching?.shown() ?? false));
+  listenForHalt(
+    window,
+    options.bindings,
+    halt.press,
+    () => over.shown() || (teaching?.shown() ?? false),
+  );
   listenForLeaving(window, document, halt.leave);
 
   button('[data-resume]').addEventListener('click', halt.resume);
   const teaches = button('[data-how]');
-  const fetched = fetchedOnce(async () => (await import('./how-to-panel')).attachHowTo(howTo));
+  const fetched = fetchedOnce(async () => {
+    const { attachHowTo } = await import('./how-to-panel');
+    return attachHowTo(howTo, () => options.bindings);
+  });
   teaches.addEventListener('click', () => {
     void fetched().then((made) => {
       teaching = made;

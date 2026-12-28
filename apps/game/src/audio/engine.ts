@@ -3,7 +3,7 @@
 // it ends. No Web Audio types here, so that tests run it in Node.
 import type { Feel } from '@mastema/contracts';
 
-import type { Listening } from '../input/input';
+import type { Listening } from '../input/held';
 import { type Shape, type SoundName, SOUNDS } from './sounds';
 import { type AudioGraph, type Built, buildSound, type Noise, whiteNoise } from './synth';
 

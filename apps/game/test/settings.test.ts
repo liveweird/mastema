@@ -45,6 +45,27 @@ const GOOD: readonly (readonly [string, unknown])[] = [
     { ...OTHER, loudness: 100, shake: 100, resolution: { width: 8192, height: 8192 } },
   ],
   ['medium quality', { ...OTHER, quality: 'medium' }],
+  ['a chosen key', { ...OTHER, keys: { dodge: 'KeyX' } }],
+  ['a swap', { ...OTHER, keys: { interact: 'KeyG', drop: 'KeyF', 'skill-1': 'Mouse1' } }],
+];
+
+/**
+ * Stored keys that the schema does not allow. A key that two acts have, or that leaves an act without
+ * one, no schema can say: `bindings.test.ts` holds the game to it.
+ */
+const BROKEN_KEYS: readonly unknown[] = [
+  7,
+  [],
+  null,
+  {},
+  { jump: 'KeyX' },
+  { dodge: 7 },
+  { dodge: 'Escape' },
+  { dodge: 'F5' },
+  { dodge: 'ControlLeft' },
+  { dodge: 'ShiftRight' },
+  { pause: 'Mouse1' },
+  { mute: 'Mouse1' },
 ];
 
 /** A broken value of one field. All the others are good ones. */
@@ -138,6 +159,14 @@ describe('the settings', () => {
     expect(from('{"loudness":1e999,"shake":40}')).toEqual({ ...TODAY, shake: 40 });
   });
 
+  // Settings of an older version have no keys, and only what differs from the table is stored.
+  it('hold keys only where one is chosen', () => {
+    expect(from(JSON.stringify(TODAY))).not.toHaveProperty('keys');
+    expect(from(JSON.stringify({ ...OTHER, keys: { dodge: 'Tab' } }))).toStrictEqual(OTHER);
+    const chosen = { ...OTHER, keys: { dodge: 'KeyX' } };
+    expect(from(JSON.stringify(chosen))).toStrictEqual(chosen);
+  });
+
   it('cannot have their defaults changed by whoever read them', () => {
     const read = readSettings(createStore(() => fakeStorage()));
     read.loudness = 3;
@@ -160,6 +189,18 @@ describe('the settings as a page holds them', () => {
     const kept = { ...TODAY, loudness: 40, shake: 20, quality: 'low' };
     expect(readSettings(store)).toEqual(kept);
     expect(page.read()).toEqual(kept);
+  });
+
+  it('stores no keys once they are all the defaults again', () => {
+    const storage = fakeStorage();
+    const page = createPageSettings(createStore(() => storage));
+
+    page.change({ keys: { dodge: 'KeyX' } });
+    expect(page.read().keys).toEqual({ dodge: 'KeyX' });
+    page.change({ keys: {} });
+
+    expect(page.read()).toStrictEqual(TODAY);
+    expect(storage.items.get('mastema.settings')).not.toContain('keys');
   });
 
   it('keeps what the store refuses, until the page is closed', () => {
@@ -190,6 +231,7 @@ describe('the guard of the settings and their schema', () => {
         [`${field} ${JSON.stringify(value)}`, { ...OTHER, [field]: value }] as const,
     ),
     ...missing,
+    ...BROKEN_KEYS.map((keys) => [`keys ${JSON.stringify(keys)}`, { ...OTHER, keys }] as const),
     ['a key more', { ...OTHER, music: 50 }],
     ['a third side', { ...OTHER, resolution: { width: 1, height: 1, depth: 1 } }],
     ['nothing in it', {}],

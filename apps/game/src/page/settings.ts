@@ -3,8 +3,10 @@
 import type { Settings } from '@mastema/contracts';
 
 import type { PageSettings } from '../store/settings';
+import { fetchedOnce } from './fetched';
 import { find } from './find';
 import type { Live } from './game';
+import type { KeysPanel } from './keys-panel';
 
 export interface SettingsPanel {
   /** Opens it over what is there. `opener` has the focus again once it is closed. */
@@ -25,12 +27,14 @@ function sizeOf(value: string): Settings['resolution'] {
 
 /**
  * `run` is given where a run is on the page: it is told of each change, and the player is told what
- * waits for the next page.
+ * waits for the next page. `keys` makes the panel of the keys, which is offered only with it: a page
+ * keeps the keys that it began with, so they are changed on the title.
  */
 export function attachSettings(
   dialog: HTMLDialogElement,
   settings: PageSettings,
   run?: (changed: Live) => void,
+  keys?: () => Promise<KeysPanel>,
 ): SettingsPanel {
   const field = (name: string): HTMLInputElement =>
     find(dialog, `input[name="${name}"]`, HTMLInputElement);
@@ -70,6 +74,17 @@ export function attachSettings(
   listen(resolution, () => ({ resolution: sizeOf(resolution.value) }));
   listen(quality, () => ({ quality: quality.value as Settings['quality'] }));
   listen(readout, () => ({ readout: readout.checked }));
+  const binds = find(dialog, 'button[data-keys]', HTMLButtonElement);
+  binds.hidden = keys === undefined;
+  if (keys) {
+    const panel = fetchedOnce(keys);
+    binds.addEventListener('click', () => {
+      void panel().then((made) => {
+        // The settings may have been closed while it was fetched.
+        if (dialog.open) made.open(binds);
+      });
+    });
+  }
   find(dialog, '[data-close]', HTMLButtonElement).addEventListener('click', () => {
     dialog.close();
   });

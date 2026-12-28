@@ -1,3 +1,5 @@
+import { bindingsOf } from './input/bindings';
+import { ignoreHeldKeys } from './input/held';
 import { type Options, readOptions } from './options';
 import { createCrash } from './page/crash';
 import { attachCrashScreen } from './page/crash-screen';
@@ -20,6 +22,7 @@ const panel = document.querySelector<HTMLDialogElement>('#settings');
 const question = document.querySelector<HTMLDialogElement>('#give-up');
 const howTo = document.querySelector<HTMLDialogElement>('#how');
 const credits = document.querySelector<HTMLDialogElement>('#credits');
+const keys = document.querySelector<HTMLDialogElement>('#keys');
 const crashed = document.querySelector<HTMLDialogElement>('#crash');
 const loading = document.querySelector<HTMLElement>('#loading');
 const loadingLine = loading?.querySelector('p');
@@ -32,6 +35,7 @@ if (
   !question ||
   !howTo ||
   !credits ||
+  !keys ||
   !crashed ||
   !loading ||
   !loadingLine ||
@@ -52,6 +56,7 @@ const crash = createCrash({
   userAgent: navigator.userAgent,
 });
 crash.listen(window, location.origin);
+ignoreHeldKeys(window);
 
 /** Resolves once the browser has shown a frame that was drawn after this call. */
 function frameShown(): Promise<void> {
@@ -170,11 +175,17 @@ if (showsTitle(location.search)) {
   loading.hidden = true;
   if (saved) {
     showTitle(title, {
-      settings: attachSettings(panel, settings),
+      settings: attachSettings(panel, settings, undefined, async () =>
+        (await import('./page/keys-panel')).attachKeys(keys, settings),
+      ),
       saved,
       runs: async (from) =>
         (await import('./page/runs')).attachRuns(document.body, { ...from, store }),
-      howTo: async () => (await import('./page/how-to-panel')).attachHowTo(howTo),
+      howTo: async () => {
+        const { attachHowTo } = await import('./page/how-to-panel');
+        // What is stored by then: the keys may have been changed since the title came.
+        return attachHowTo(howTo, () => bindingsOf(settings.read().keys));
+      },
       credits: async () => (await import('./page/credits-panel')).attachCredits(credits),
     });
   }

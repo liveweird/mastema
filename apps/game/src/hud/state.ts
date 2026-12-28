@@ -24,6 +24,7 @@ import {
 
 import { AMMUNITION, entry, SKILLS } from '../content';
 import type { Duel } from '../duel';
+import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
 import { labelOf } from '../input/keys';
 import type { PlayerView } from '../render/view';
@@ -195,16 +196,13 @@ export function stateText(refusal: string | null, cooldown: number): string {
   return (refusal !== null && WORDS.get(refusal)) || '';
 }
 
-/** Whether a binding asks for this: the skill at a place, or an act by its name. */
-const asksFor = (action: Bindings[string], wanted: number | string): boolean =>
-  action.act === 'use' ? action.place === wanted : action.act === wanted;
-
 /**
  * What is printed on the key of a skill, by its place among the character's, or of an act such as a
- * defence, by its name; empty when no key asks for it.
+ * defence, by its name (`actOf`); empty when no key asks for it.
  */
 export function keyOf(bindings: Bindings, wanted: number | string): string {
-  const found = Object.entries(bindings).find(([, action]) => asksFor(action, wanted));
+  const name = typeof wanted === 'number' ? actOf({ act: 'use', place: wanted }) : wanted;
+  const found = Object.entries(bindings).find(([, action]) => actOf(action) === name);
   if (!found) return '';
   return labelOf(found[0]);
 }

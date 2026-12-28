@@ -53,6 +53,47 @@
     "readout": {
       "description": "Whether the line with the frame times shows.",
       "type": "boolean"
+    },
+    "keys": {
+      "description": "The keys that the player has chosen, each a KeyboardEvent.code or Mouse0 to Mouse2, by the act that it is for. An act that is left out has the key of apps/game/src/input/keys.ts, and so has every act where this is left out. The game also drops a key that two acts have, or that leaves an act without one.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "up",
+          "left",
+          "down",
+          "right",
+          "run",
+          "sneak",
+          "skill-1",
+          "guard",
+          "dodge",
+          "skill-2",
+          "skill-3",
+          "skill-4",
+          "skill-5",
+          "skill-6",
+          "interact",
+          "drop",
+          "throw",
+          "restart-same",
+          "restart-new",
+          "pause",
+          "mute"
+        ]
+      },
+      "patternProperties": {
+        "^(pause|mute)$": {
+          "description": "A key: the halt and the sound take no mouse button.",
+          "type": "string",
+          "pattern": "^(?:Key[A-Z]|Digit[0-9]|Numpad(?:[0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter|Comma|Equal)|Arrow(?:Up|Down|Left|Right)|Space|Enter|Backspace|ShiftLeft|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlRo|IntlYen|Insert|Delete|Home|End|PageUp|PageDown)$"
+        }
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(?:Mouse[0-2]|Key[A-Z]|Digit[0-9]|Numpad(?:[0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter|Comma|Equal)|Arrow(?:Up|Down|Left|Right)|Space|Enter|Backspace|ShiftLeft|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlRo|IntlYen|Insert|Delete|Home|End|PageUp|PageDown)$"
+      }
     }
   }
 }

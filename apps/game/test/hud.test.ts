@@ -15,6 +15,7 @@ import {
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
+import { bindingsOf } from '../src/input/bindings';
 import { keyPlace, KEYS } from '../src/input/keys';
 import {
   createHudReader,
@@ -409,6 +410,22 @@ describe('the skill row', () => {
     // No key asks for a seventh.
     expect(keyOf(KEYS, 6)).toBe('');
     expect(keyOf(KEYS, 'orc-roar')).toBe('');
+  });
+
+  it('names a chosen key in the place of the default', () => {
+    const chosen = {
+      'skill-1': 'KeyV',
+      dodge: 'Mouse1',
+      sneak: 'ArrowDown',
+      'restart-new': 'KeyK',
+    };
+    const bindings = bindingsOf(chosen);
+
+    expect(keyOf(bindings, 0)).toBe('V');
+    expect(keyOf(bindings, 'dodge')).toBe('MMB');
+    expect(keyOf(bindings, 'sneak')).toBe('↓');
+    expect(keyOf(bindings, 'restart-new')).toBe('K');
+    expect(keyOf(bindings, 'restart-same')).toBe('R');
   });
 });
 

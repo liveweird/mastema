@@ -1,5 +1,6 @@
-// What each key and mouse button does. A key goes by its `event.code`, which is its place on the
-// keyboard, whatever the layout prints on it. A mouse button is `Mouse0`, `Mouse1` or `Mouse2`.
+// What each key and mouse button does, where the player has chosen nothing else (bindings.ts). A key
+// goes by its `event.code`, which is its place on the keyboard, whatever the layout prints on it. A
+// mouse button is `Mouse0`, `Mouse1` or `Mouse2`.
 import type { Bindings } from './input';
 
 /** How many places the keys of the skills ask for. */
@@ -29,10 +30,39 @@ const PRINTED: Readonly<Record<string, string>> = {
   Escape: 'Esc',
   Backquote: '`',
   IntlBackslash: '`',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  NumpadAdd: 'Num +',
+  NumpadSubtract: 'Num -',
+  NumpadMultiply: 'Num *',
+  NumpadDivide: 'Num /',
+  NumpadDecimal: 'Num .',
+  NumpadComma: 'Num ,',
+  NumpadEqual: 'Num =',
+  NumpadEnter: 'Num Enter',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  IntlRo: 'Ro',
+  IntlYen: '¥',
+  Insert: 'Ins',
+  Delete: 'Del',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
 };
 
 /** What the player is told a key or a button is, by its code. */
-export const labelOf = (code: string): string => PRINTED[code] ?? code.replace(/^(Key|Digit)/, '');
+export const labelOf = (code: string): string =>
+  PRINTED[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
 
 export const KEYS: Bindings = {
   KeyW: { act: 'move', right: 0, up: 1 },

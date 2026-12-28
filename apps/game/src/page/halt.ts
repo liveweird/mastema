@@ -1,7 +1,7 @@
 // The halt, which the player sees as "Paused": when it begins and when it ends. All else follows it:
 // the loop, the keys, the sounds, the picture and the menu (halt-menu.ts). No DOM, so that tests run
 // it in Node.
-import type { Listening } from '../input/input';
+import type { Listening } from '../input/held';
 import type { Options } from '../options';
 
 /** `paused` and `bench` say whether the game runs: a shot is paused, unless it is being measured. */

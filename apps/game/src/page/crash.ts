@@ -1,7 +1,7 @@
 // The first error that a page cannot go on from. It seals the store, so that nothing more is written,
 // has the game stand for good and shows the screen (crash-screen.ts). No DOM, so that tests run it in
 // Node.
-import type { Listening } from '../input/input';
+import type { Listening } from '../input/held';
 import { type LevelName, titled } from '../level';
 import { type Facts, messageOf, type Report, reportOf } from './report';
 

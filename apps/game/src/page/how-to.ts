@@ -1,4 +1,4 @@
-// What "How to play" says (how-to-panel.ts shows it): the keys as `KEYS` binds them, the skills of a
+// What "How to play" says (how-to-panel.ts shows it): the keys as the page binds them, the skills of a
 // class, and what a newcomer has to know. No DOM, so that tests run it in Node.
 import { CLASSES } from '../classes';
 import { CHARACTERS, entry, SKILLS } from '../content';

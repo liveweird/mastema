@@ -3,6 +3,8 @@ import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { entry, FIGHTS, ROOMS } from './content';
 import { type Switch, SWITCHES, switchesIn } from './debug/picture';
 import { type Shot, SHOTS } from './debug/shots';
+import { bindingsOf } from './input/bindings';
+import type { Bindings } from './input/input';
 import { DEFAULT_LEVEL, type LevelName, levelNamed } from './level';
 import { QUALITY } from './render/quality';
 import { automaticSize, LARGEST, type Size } from './resolution';
@@ -72,6 +74,8 @@ export interface Options {
   readonly readout: boolean;
   /** Take up the saved run of this dungeon and class (`resume=1`). Only a run that is played has one. */
   readonly resume: boolean;
+  /** The keys of the page: the table's, with those that are stored in their place. No key in the URL. */
+  readonly bindings: Bindings;
 }
 
 /** Every key of the address that `readOptions` reads. An address that names none is the title. */
@@ -181,5 +185,6 @@ export function readOptions(
     shake: own.shake,
     readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
     resume: resume && !held && dungeon !== null,
+    bindings: bindingsOf(own.keys),
   };
 }

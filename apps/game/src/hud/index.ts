@@ -67,7 +67,11 @@ export function createHud(options: HudOptions): (part: number) => void {
     sneak: keyOf(bindings, 'sneak'),
   });
   const { dungeon, level } = options;
-  const endScreen = createEndScreen(find('#end'), restart, refusal, dungeon, level);
+  const keys = {
+    same: keyOf(bindings, 'restart-same'),
+    new: keyOf(bindings, 'restart-new'),
+  };
+  const endScreen = createEndScreen(find('#end'), { restart, refusal, dungeon, level, keys });
   const foes = find('#foes');
   const foeBars = new Map<number, FoeBar>(
     read().foes.map(({ id }) => [id, createFoeBar(foes, id)]),

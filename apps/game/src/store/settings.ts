@@ -1,6 +1,7 @@
 // What a player has chosen (contracts/schemas/settings.schema.json), read from the store and written
 // to it. The guard is written by hand, so that no validator comes with the game.
 import type { Settings } from '@mastema/contracts';
+import { keyChoicesOf } from '../input/bindings';
 import type { Store } from './store';
 
 const KEY = 'settings';
@@ -48,19 +49,26 @@ function parsed(text: string): unknown {
   }
 }
 
+/** Only what differs from the table of the keys is held: where nothing does, `keys` is left out. */
+function withoutNoKeys(settings: Settings): Settings {
+  if (settings.keys && Object.keys(settings.keys).length === 0) delete settings.keys;
+  return settings;
+}
+
 /**
  * The stored settings. A field that is missing or broken takes its own default and the others are
  * kept, so that what an older version wrote survives a new field. What is unknown is dropped.
  */
 export function readSettings(store: Store): Settings {
   const fields = fieldsOf(parsed(store.read(KEY) ?? ''));
-  return {
+  return withoutNoKeys({
+    keys: keyChoicesOf(fieldsOf(fields['keys'])),
     loudness: percentOr(fields['loudness'], DEFAULT_SETTINGS.loudness),
     resolution: resolutionOf(fields['resolution']),
     quality: QUALITIES.find((one) => one === fields['quality']) ?? DEFAULT_SETTINGS.quality,
     shake: percentOr(fields['shake'], DEFAULT_SETTINGS.shake),
     readout: typeof fields['readout'] === 'boolean' ? fields['readout'] : DEFAULT_SETTINGS.readout,
-  };
+  });
 }
 
 /** Whether they are stored. */
@@ -83,7 +91,7 @@ export function createPageSettings(store: Store): PageSettings {
   return {
     read,
     change: (changed) => {
-      const next = { ...read(), ...changed };
+      const next = withoutNoKeys({ ...read(), ...changed });
       const stored = writeSettings(store, next);
       kept = stored ? null : next;
       return stored;

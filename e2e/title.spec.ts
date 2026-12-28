@@ -41,7 +41,7 @@ test('shows the title at the bare address and makes no graphics device', async (
   await expect(page.getByRole('radio', { name: /^Warrior/ })).toBeChecked();
   expect(await page.evaluate(() => window.__asked?.devices)).toBe(0);
   // Nor is the game itself fetched, with its engine and its physics, nor a panel nobody asked for.
-  const early = /\/(boot|jolt|how-to-panel|credits-panel)-/;
+  const early = /\/(boot|jolt|how-to-panel|keys-panel|credits-panel)-/;
   expect(fetched.filter((path) => early.test(path))).toEqual([]);
 
   // "How to play" is for the class that is chosen (docs/milestones/m6.md, slice 11).

@@ -26,17 +26,25 @@ function part(of: Element, selector: string): Element {
   return found;
 }
 
+export interface EndScreenOptions {
+  readonly restart: (kind: Restart) => void;
+  /** Why the last restart could not be made, or `null`. */
+  readonly refusal: () => string | null;
+  /** The number of the dungeon, or `null`. */
+  readonly dungeon: number | null;
+  readonly level: LevelName;
+  /** What is printed on the keys of the two restarts. */
+  readonly keys: Readonly<Record<Restart, string>>;
+}
+
 /**
- * `screen` is in the page, hidden. Two buttons ask for the two restarts, as R and N do, the third
- * leaves for the title, and `refusal` says why the last restart could not be made. `dungeon` is the
- * number of the dungeon, or `null`, and `level` is said where it is not Normal.
+ * `screen` is in the page, hidden. Two buttons ask for the two restarts, as their keys do, the third
+ * leaves for the title, and `refusal` says why the last restart could not be made. The level is said
+ * where it is not Normal.
  */
 export function createEndScreen(
   screen: HTMLElement,
-  restart: (kind: Restart) => void,
-  refusal: () => string | null,
-  dungeon: number | null,
-  level: LevelName,
+  { restart, refusal, dungeon, level, keys }: EndScreenOptions,
 ): (view: HudView) => void {
   const title = part(screen, 'h2');
   const tale = part(screen, '[data-tale]');
@@ -47,6 +55,7 @@ export function createEndScreen(
   for (const button of screen.querySelectorAll<HTMLButtonElement>('button[data-restart]')) {
     const kind = button.dataset.restart === 'new' ? 'new' : 'same';
     if (dungeon !== null) part(button, 'span').textContent = IN_A_DUNGEON[kind];
+    part(button, 'kbd').textContent = keys[kind];
     button.addEventListener('click', () => {
       restart(kind);
     });
