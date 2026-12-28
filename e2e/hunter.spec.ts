@@ -134,3 +134,43 @@ test('places an Aimed Shot, looses it as the key is let go, and uses each weapon
     ]),
   );
 });
+
+test('lays a ring under the enemy that the placed shot would hit, and none as it points past', async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const game = await openGame(page, QUERY);
+  await frame(game, 10);
+  let tick = 10;
+  /** The camera looks ahead by the cursor's place, so the cursor is put anew until it holds. */
+  const point = async (x: number, y: number, z: number): Promise<void> => {
+    for (let again = 0; again < 4; again += 1) {
+      const [spot] = await spotsOf(game, [{ x, y, z }]);
+      if (!spot) throw new Error('A spot is missing');
+      await page.mouse.move(spot.x * 640, spot.y * 360);
+      tick += 4;
+      await frame(game, tick);
+    }
+  };
+  /** How bright the floor is where the ring of the dummy lies, on the side of the camera. */
+  const underIt = async (): Promise<number> => {
+    const spots = await spotsOf(game, [
+      { x: -1, y: 0, z: 0.38 },
+      { x: -0.73, y: 0, z: 0.27 },
+    ]);
+    const picture = await page.locator('canvas').screenshot();
+    const [one = 0, two = 0] = await brightness(page, picture, spots, { side: 3, linear: false });
+    return one + two;
+  };
+  // The dummy stands 2 m before him.
+  await point(-1, 0.6, 0);
+  await page.keyboard.down('KeyQ');
+  await point(-1, 0.6, 0);
+  const ringed = await underIt();
+
+  // Further from the dummy than a shot looks for its mark.
+  await point(-4, 0, -3);
+  const bare = await underIt();
+
+  expect(ringed).toBeGreaterThan(bare * 1.15);
+});

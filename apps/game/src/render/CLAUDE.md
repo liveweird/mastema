@@ -21,6 +21,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.
 - The flash swaps `meshInstance.material` and puts it back. Change a material's properties, never assign another.
 - A struck figure gets another material for a moment and then its own back. So a cue changes the properties of a figure's material and never swaps it.
+- Where the player's line of a shot ends, and whom its ring lies under, is `foreseeShot`'s answer (`markings/shot-sight.ts`), told only of those whom the view shows. An enemy's line goes by stone alone: add nothing to it.
 - A blade that must be read lies nearly level: its top catches the light, and a face turned to the camera is often dark.
 - What a wound does to the picture goes by `render/view/lost-sight.ts` and only for the player's own. `frame.update()` allocates: call it when a wound comes or goes, never each frame.
 - What is drawn of a carried torch stands where `Hands` (`render/characters/torch.ts`) says. `boot.ts` draws the characters before the lights, or the flame trails.

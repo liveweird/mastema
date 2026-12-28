@@ -34,15 +34,24 @@ interface Piece {
 export interface AimLineView {
   /**
    * Draws the line of this attack, or none for `null` and for an attack that has none. `own` is the
-   * player's; `share` is how much of the attacker is drawn.
+   * player's; `share` is how much of the attacker is drawn; `endsAt` is where it ends, if not at
+   * stone (`aimLineOf`).
    */
-  draw(sim: Sim, attack: Drawn | null, own: boolean, share: number): void;
+  draw(sim: Sim, attack: Drawn | null, own: boolean, share: number, endsAt?: number): void;
 }
 
-/** Builds the line of one character, or returns `null` for one that aims along no line. */
-export function buildAimLine(app: pc.AppBase, archer: SimCharacter): AimLineView | null {
-  const longest = Math.max(0, ...archer.skills.map(({ id }) => aimLengthOf(archer, id)));
-  if (longest === 0) return null;
+/**
+ * Builds the line of one character, or returns `null` for one that aims along no line. `farthest`
+ * is how far the line may run beyond what its skills state, as the player's does (`shot-sight.ts`).
+ */
+export function buildAimLine(
+  app: pc.AppBase,
+  archer: SimCharacter,
+  farthest = 0,
+): AimLineView | null {
+  const stated = Math.max(0, ...archer.skills.map(({ id }) => aimLengthOf(archer, id)));
+  if (stated === 0) return null;
+  const longest = Math.max(stated, farthest);
   const mesh = meshOf(app.graphicsDevice, strip());
   const pieces: Piece[] = [];
   /** Whose colour the materials have. */
@@ -75,10 +84,10 @@ export function buildAimLine(app: pc.AppBase, archer: SimCharacter): AimLineView
   };
 
   return {
-    draw: (sim, attack, own, share) => {
+    draw: (sim, attack, own, share, endsAt) => {
       const character = sim.characters[archer.id];
       line.count = 0;
-      if (attack && character) aimLineOf(sim, character, attack, own, share, line);
+      if (attack && character) aimLineOf(sim, character, attack, own, share, line, endsAt);
       if (line.count > 0) paint(own);
       const yaw = yawDegrees(line.dirX, line.dirZ);
       const count = Math.max(pieces.length, line.count);

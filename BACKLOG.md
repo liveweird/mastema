@@ -21,7 +21,6 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 - [new] **A blow from behind that counts, for every class.** Only the Rogue's Backstab and the Hunter's Quick Shot and Aimed Shot can land unheard. Any other attack is heard from its windup, and the foe has turned before the blow lands.
 - [new] **A fight that neither side ends.** With 1 health left, the bot's Hunter and an archer on a stair kept each other going for five minutes, the archer after an arrow and the Hunter in and out of its sight (`?class=hunter&dungeon=142`).
 - [new] **A blow that gives an arm wound.** The wound is in `content/effects/` and no skill gives it.
-- [new] **See before you shoot whether it would hit.** The Hunter's line on the floor runs on to the first stone, also through an enemy, and nothing shows whether one is in its way, in range, or which one the shot is meant for. Asked by the user on 2026-12-28.
 
 ## Classes (0.1)
 

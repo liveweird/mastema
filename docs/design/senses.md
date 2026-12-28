@@ -96,6 +96,7 @@ The player sees what the Warrior sees now, without a reaction: `awareness` gives
 - **Sound** goes by the same senses, so an enemy he does not notice is silent ([feel](feel.md)).
 - **The dead are always drawn**, for they are not noticed by anyone. Light is never hidden.
 - **Two faint lines on the floor** beside him are the edges of his sight cone. `off=cone` in the address takes them away.
+- **His line of a shot and its [ring](look.md#arrows)** go only by those who are drawn as they are now. The line runs through anybody else as if he were not there, and no ring lies under him. One whom he only hears can be the [mark](combat.md#the-mark) to which the real shot is sloped: the line does not say so, for its end would tell how far off he is.
 - **With his death the limited view ends.** From that very tick everyone is shown as they are, those he did not see fading in, and there are no rings, marks or lines. So the blow that killed him is seen to land, and who struck it stands over him.
 
 All of it is counted in ticks, so the same tick gives the same picture whatever was drawn before. In a room without a player everyone is drawn.

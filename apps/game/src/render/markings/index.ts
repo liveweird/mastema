@@ -1,11 +1,13 @@
 // The markings on the floor, drawn from `attackOf().area`: the very shape that the hit test reads.
 // The player's own is clear. An enemy's is faint, as bright as the light where it lies, and shows as
 // much as the enemy does. An archer's draw has no area: a faint line lies along its aim instead. It
-// shows while the player places a shot too.
+// shows while the player places a shot too. The player's line ends where his shot would, and a ring
+// lies under the enemy that it would hit (`shot-sight.ts`).
 import type { Skill } from '@mastema/contracts';
 import type { Area, SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
+import { AMMUNITION } from '../../content';
 import type { Switches } from '../../debug/picture';
 import type { Duel } from '../../duel';
 import { yawDegrees } from '../characters/layout';
@@ -22,7 +24,9 @@ import {
   teethGeometry,
 } from './geometry';
 import { createLook, lookOf, type MarkingLook, placingLook, RIM } from './look';
-import { createPlacingArea, type Placing } from './placing';
+import { createPlacingAim, createPlacingArea, type Placing } from './placing';
+import { buildShotRing } from './shot-ring-view';
+import { createShotReader, createShotSight } from './shot-sight';
 
 /** The height of each part above the floor, in metres, so that none fights another for a pixel. */
 const HEIGHT = { fill: 0.02, rim: 0.026, teeth: 0.032 };
@@ -117,12 +121,12 @@ interface Marked {
   readonly line: AimLineView | null;
 }
 
-function addMarked(app: pc.AppBase, character: SimCharacter): Marked {
+function addMarked(app: pc.AppBase, character: SimCharacter, atLeast: number): Marked {
   const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
   return {
     groups: character.skills.map((skill) => addGroup(app, skill, materials)),
     materials,
-    line: buildAimLine(app, character),
+    line: buildAimLine(app, character, atLeast),
   };
 }
 
@@ -139,6 +143,9 @@ function reshape(app: pc.AppBase, { skills }: SimCharacter, { groups, materials 
   }
 }
 
+/** How far the player's line can run: as far as any ammunition flies, in metres. */
+const farthest = (): number => Math.max(0, ...Object.values(AMMUNITION).map(({ range }) => range));
+
 /**
  * Builds the markings of every character of the fight. Returns a function that brings them up to
  * the last tick, `part` of the way into the next. It runs every frame and allocates nothing that it
@@ -151,7 +158,9 @@ export function buildMarkings(
   isOn: Switches['isOn'] = () => true,
   placing: Placing = { skill: () => null, at: () => false },
 ): (part: number) => void {
-  const marked = duel.sim.characters.map((character) => addMarked(app, character));
+  const marked = duel.sim.characters.map((character, id) =>
+    addMarked(app, character, id === view.player ? farthest() : 0),
+  );
   const look = createLook();
   duel.listen({
     restarted: (sim) => {
@@ -163,8 +172,25 @@ export function buildMarkings(
     },
   });
   const attackBy = createAttackReader(duel, view.live);
-  const placedAt = createPlacingArea(duel, placing.at);
+  const placingAim = createPlacingAim();
+  const placedAt = createPlacingArea(duel, placing.at, placingAim);
   const placed: Area = { kind: 'cone', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 0 };
+
+  const ring = buildShotRing(app);
+  const read = createShotReader(view);
+  const sight = createShotSight();
+
+  /**
+   * Reads what the player's shot would meet, for the line that is drawn. Returns where the line ends,
+   * or nothing for what is no shot of his. `isPlacing` says whether he still places it.
+   */
+  const endOf = (id: number, line: Drawn, isPlacing: boolean, part: number): number | undefined => {
+    const him = duel.sim.characters[id];
+    // The dead and one who has left have no line: nobody asks for theirs.
+    if (id !== view.player || !him) return undefined;
+    const { aiming, aim } = isPlacing ? placingAim : him.intent;
+    return read(duel.sim, id, line, aiming ? aim : null, part, sight) ? sight.end : undefined;
+  };
 
   /** Puts the marking of a skill at its area, in the look worked out last. Returns its place, or -1. */
   const put = (id: number, one: Marked, skill: string, area: Area): number => {
@@ -210,7 +236,9 @@ export function buildMarkings(
       held.skill = skill.id;
       line = held;
     }
-    one.line?.draw(sim, isOn('aim') ? line : null, id === view.player, view.share(id, part));
+    const lined = isOn('aim') ? line : null;
+    const endsAt = lined ? endOf(id, lined, lined === held, part) : undefined;
+    one.line?.draw(sim, lined, id === view.player, view.share(id, part), endsAt);
     if (skill && area) {
       placingLook(look);
       return put(id, one, skill.id, area);
@@ -224,6 +252,8 @@ export function buildMarkings(
   };
 
   return (part) => {
+    // Only a shot of this frame lays a ring.
+    sight.ringed = false;
     for (let id = 0; id < marked.length; id++) {
       const one = marked[id];
       if (!one) continue;
@@ -233,5 +263,6 @@ export function buildMarkings(
         if (group) group.root.enabled = place === shown;
       }
     }
+    ring.draw(sight);
   };
 }

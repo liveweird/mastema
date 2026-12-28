@@ -3,12 +3,10 @@
 // they hit is dealt with the blows of the tick. docs/design/combat.md says the same in words.
 import type { Skill } from '@mastema/contracts';
 
-import { cosDegrees, sinDegrees } from '../angles';
 import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
 import type { Fighter } from '../combat/actions';
 import { invulnerable } from '../combat/dodge';
 import { restOf } from '../rest';
-import { hasNoticed } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
 import { TICKS_PER_SECOND } from '../time';
 import type { Box, Point } from '../world-query';
@@ -21,7 +19,7 @@ import {
   looses,
   shotHarm,
 } from './ammunition';
-import { entersBody } from './flight';
+import { before, markOf, meet, met, slopeTo, turned } from './course';
 
 export { atRest, isNearer };
 
@@ -115,10 +113,6 @@ export function countArrows(sim: Sim, { id, skills }: SimCharacter, into: number
   }
 }
 
-/** Whether one place comes before another: an order that no list decides. */
-const before = (a: Point, b: Point): boolean =>
-  a.x < b.x || (a.x === b.x && (a.z < b.z || (a.z === b.z && a.y < b.y)));
-
 /** Puts a short list in the order of the places of its items. In place, so that it allocates nothing. */
 function byPlace(items: { readonly position: Point }[]): void {
   for (let i = 1; i < items.length; i += 1) {
@@ -132,52 +126,8 @@ function byPlace(items: { readonly position: Point }[]): void {
   }
 }
 
-// Written anew for each question, so that a tick allocates nothing.
-const eyes = { x: 0, y: 0, z: 0 };
-const middle = { x: 0, y: 0, z: 0 };
-
-/** Whether nothing solid stands between the eyes of one and the middle of another. */
-function hasLine(sim: RunningSim, one: SimCharacter, other: SimCharacter): boolean {
-  eyes.x = one.position.x;
-  eyes.y = one.position.y + one.stats.eyeHeight;
-  eyes.z = one.position.z;
-  middle.x = other.position.x;
-  middle.y = other.position.y + other.stats.height / 2;
-  middle.z = other.position.z;
-  return sim.world.lineOfSight(eyes, middle);
-}
-
-/**
- * The enemy that a shot is meant for: of those that the archer has noticed and whose middle he has a
- * clear line to, the nearest to where he aims.
- */
-function markOf(sim: RunningSim, archer: SimCharacter, within: number): number {
-  const { id, intent, stats } = archer;
-  let found = -1;
-  let nearest = within * within;
-  if (!intent.aiming) return found;
-  for (const other of sim.characters) {
-    // Nobody notices the dead.
-    if (other.stats.side === stats.side || !hasNoticed(sim, id, other.id)) continue;
-    const x = other.position.x - intent.aim.x;
-    const z = other.position.z - intent.aim.z;
-    const far = x * x + z * z;
-    const ties = far === nearest && found >= 0;
-    if (
-      far > nearest ||
-      (ties && !before(other.position, ofCharacter(sim.characters, found).position))
-    )
-      continue;
-    // The line last: a ray costs far more than the rest.
-    if (!hasLine(sim, archer, other)) continue;
-    found = other.id;
-    nearest = far;
-  }
-  return found;
-}
-
-/** The least distance over which a shot is levelled at its mark, in metres. */
-const LEAST_AWAY = 0.5;
+// Written anew for each shot, so that a tick allocates nothing for it.
+const aimed = { x: 0, z: 0 };
 
 /**
  * Lets an arrow fly from the eye of its archer, along its facing and off by the scatter of its skill:
@@ -193,21 +143,12 @@ function loose(sim: RunningSim, rules: SimRules, archer: RunningCharacter, skill
   const { position, facing, stats } = archer;
   // Only a line states one. The draw is made all the same, for the order of the draws is kept.
   const scatter = skill.aim.kind === 'line' ? skill.aim.scatter : 0;
-  const off = (2 * sim.chance.next() - 1) * scatter;
-  const cos = cosDegrees(off);
-  const sin = sinDegrees(off);
-  const x = facing.x * cos - facing.z * sin;
-  const z = facing.x * sin + facing.z * cos;
+  turned(facing, (2 * sim.chance.next() - 1) * scatter, aimed);
+  const { x, z } = aimed;
   const eyes = position.y + stats.eyeHeight;
-  const mark = markOf(sim, archer, rules.combat.targetRadius);
-  let slope = 0;
-  if (mark >= 0) {
-    const { position: its, stats: body } = ofCharacter(sim.characters, mark);
-    const dx = its.x - position.x;
-    const dz = its.z - position.z;
-    const away = Math.max(LEAST_AWAY, Math.sqrt(dx * dx + dz * dz));
-    slope = (its.y + body.height / 2 - eyes) / away;
-  }
+  const { aiming, aim } = archer.intent;
+  const mark = markOf(sim, archer, position, aiming ? aim : null, rules.combat.targetRadius);
+  const slope = slopeTo(sim, position, eyes, mark);
   const length = Math.sqrt(1 + slope * slope);
   arrow.state = 'flight';
   arrow.skill = skill.id;
@@ -274,6 +215,10 @@ const to = { x: 0, y: 0, z: 0 };
 const archers: RunningCharacter[] = [];
 const flying: Arrow[] = [];
 
+/** An arrow passes one who is dodging, as a blow does. */
+const dodging = (sim: RunningSim, { id }: RunningCharacter): boolean =>
+  invulnerable(ofCharacter(sim.combat, id), sim.tick);
+
 /** One tick of the flight of an arrow, up to the first thing that it meets. */
 function fly(sim: RunningSim, rules: SimRules, arrow: Arrow): void {
   const { position, way, owner } = arrow;
@@ -283,28 +228,14 @@ function fly(sim: RunningSim, rules: SimRules, arrow: Arrow): void {
   to.y = position.y + way.y * length;
   to.z = position.z + way.z * length;
 
-  // The bottom of the room stops it as stone does.
-  const { bottom } = sim;
-  const floor = to.y < bottom ? (position.y - bottom) / (position.y - to.y) : Infinity;
-  const stone = Math.min(floor, sim.world.ray(position, to));
-  let struck: RunningCharacter | null = null;
-  let nearest = Infinity;
-  for (const other of sim.characters) {
-    if (other.dead || other.id === owner) continue;
-    // It passes one who is dodging, as a blow does.
-    if (invulnerable(ofCharacter(sim.combat, other.id), sim.tick)) continue;
-    const share = entersBody(position, to, other.position, other.stats);
-    if (share > 1 || share > nearest) continue;
-    if (struck && share === nearest && !before(other.position, struck.position)) continue;
-    struck = other;
-    nearest = share;
-  }
+  meet(sim, position, to, owner, dodging);
+  const { floor, stone, struck, nearest } = met;
 
-  const met = Math.min(nearest, stone, 1);
-  arrow.flown += length * met;
-  position.x += (to.x - position.x) * met;
-  position.y += (to.y - position.y) * met;
-  position.z += (to.z - position.z) * met;
+  const share = Math.min(nearest, stone, 1);
+  arrow.flown += length * share;
+  position.x += (to.x - position.x) * share;
+  position.y += (to.y - position.y) * share;
+  position.z += (to.z - position.z) * share;
   if (struck && nearest <= stone) {
     sim.arrowHits.push({ arrow: { ...arrow, way: { ...way } }, by: owner, target: struck.id });
     fall(sim, arrow);

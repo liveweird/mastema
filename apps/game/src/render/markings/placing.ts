@@ -19,14 +19,25 @@ export function isPlaced({ aim }: Skill): boolean {
   return aim.kind === 'cone' || aim.kind === 'line' || (aim.kind === 'circle' && aim.range > 0);
 }
 
-/** Returns a function that gives the area of a skill of a character, `part` into the next tick. */
+/** Where the player aims while he places: nowhere, or a point of the floor. */
+export interface PlacingAim {
+  aiming: boolean;
+  readonly aim: { x: number; z: number };
+}
+
+export const createPlacingAim = (): PlacingAim => ({ aiming: false, aim: { x: 0, z: 0 } });
+
+/**
+ * Returns a function that gives the area of a skill of a character, `part` into the next tick. It
+ * leaves in `intent` where the character aims, for whatever else goes by it.
+ */
 export function createPlacingArea(
   duel: Pick<Duel, 'poseBetween'>,
   at: Placing['at'],
+  intent: PlacingAim = createPlacingAim(),
 ): (id: number, skill: Skill, part: number, out: Area) => Area {
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 1, facingZ: 0 };
   const facing = { x: 1, z: 0 };
-  const intent = { aiming: false, aim: { x: 0, z: 0 } };
   const striker = { position: pose, facing, intent };
   return (id, skill, part, out) => {
     duel.poseBetween(id, part, pose);
