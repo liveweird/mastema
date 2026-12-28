@@ -71,18 +71,54 @@ export interface Start {
 
 /**
  * Holds a run at its first tick, drawn anew for each frame, until it is told to begin. The first
- * frames take long, and a fight that had begun would stand still in the middle of them.
+ * frames take long, and a fight that had begun would stand still in the middle of them. The same
+ * holds it where it is for as long as it is `halted`, begun or not.
  */
-export function createStart(update: (seconds: number) => void): Start {
+export function createStart(
+  update: (seconds: number) => void,
+  halted: () => boolean = () => false,
+): Start {
   let begun = false;
   return {
-    // No time passes, so none is owed when it begins.
+    // No time passes, so none is owed after, and what goes by the seconds stands still too.
     update: (seconds) => {
-      update(begun ? seconds : 0);
+      update(begun && !halted() ? seconds : 0);
     },
     begin: () => {
       begun = true;
     },
+  };
+}
+
+/** Whether the engine draws of itself. */
+export interface AutoDraw {
+  /** All that the picture needs is built: from now on it may draw of itself. */
+  readonly built: () => void;
+  /** Call when a halt begins or ends. */
+  readonly follow: () => void;
+}
+
+/**
+ * A picture draws of itself once it is built, unless the game is paused or halted. What is drawn
+ * during the build would undo it. As a halt begins it is drawn once more, to stand behind the menu.
+ */
+export function createAutoDraw(
+  screen: { autoRender: boolean; renderNextFrame: boolean },
+  paused: boolean,
+  halted: () => boolean,
+): AutoDraw {
+  let ready = false;
+  const follow = (): void => {
+    screen.autoRender = ready && !paused && !halted();
+    if (ready && halted()) screen.renderNextFrame = true;
+  };
+  follow();
+  return {
+    built: () => {
+      ready = true;
+      follow();
+    },
+    follow,
   };
 }
 

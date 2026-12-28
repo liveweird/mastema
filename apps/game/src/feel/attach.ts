@@ -22,6 +22,8 @@ export interface AttachedFeel {
   /** Call once the figures and the camera are where they belong for this frame. */
   readonly draw: (part: number) => void;
   readonly sounds: () => readonly string[];
+  /** Call when a halt begins or ends, for the sounds. */
+  readonly followHalt: () => void;
   /** Call when the numbers of content/feel have been changed. */
   readonly retune: () => void;
   /** Lights up every figure for the build before the run (`feel/view.ts`). */
@@ -38,6 +40,8 @@ export interface AttachOptions {
   readonly keys: Listening;
   /** The skill that the player holds a key for, to place it, or `null`. */
   readonly placing: () => string | null;
+  /** Whether the run is halted. */
+  readonly halted: () => boolean;
 }
 
 export function attachFeel({
@@ -47,6 +51,7 @@ export function attachFeel({
   view,
   keys,
   placing,
+  halted,
 }: AttachOptions): AttachedFeel {
   const numbers = entry(FEEL, 'standard');
   const pause = createHitPause();
@@ -56,7 +61,8 @@ export function attachFeel({
       slowAim.clear();
     },
   });
-  const player = createSoundEngine({ open: () => new AudioContext(), numbers: numbers.sound });
+  const open = (): AudioContext => new AudioContext();
+  const player = createSoundEngine({ open, numbers: numbers.sound, halted });
   listenForSound(keys, player);
   const feel = createFeel({
     duel,
@@ -79,6 +85,9 @@ export function attachFeel({
       return slowAim.pass(seconds, skill, ready);
     },
     sounds: feel.sounds,
+    followHalt: () => {
+      player.follow();
+    },
     warm: flash.warm,
     retune: () => {
       // The rest of the numbers are read where they are used.

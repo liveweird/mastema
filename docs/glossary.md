@@ -191,6 +191,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Title** | What an address that names no option shows: the class, the dungeon to enter and the way to practise (`apps/game/src/page/title.ts`). It draws nothing of the game. |
 | **Option** | A key of the address that says what the game opens or how it draws it, such as `dungeon=`. They are listed in `apps/game/src/options.ts`. |
 | **Practice** | The room `practice`, entered from the title with the class chosen: a training dummy to fight. |
+| **Halt** | A running game stopped until the player lets it go on, shown as "Paused" with its menu (`apps/game/src/page/halt.ts`). It is not `paused=1`, with which a test opens a game that moves only as it is told to; not the hit pause, which lasts a moment and belongs to the feel; and not the gate, which holds a run at its first tick until its first frames are drawn. |
 | **Chip** | The small label in the HUD for one effect on the player: its name and how long it lasts. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |

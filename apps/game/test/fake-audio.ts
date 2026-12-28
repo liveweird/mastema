@@ -69,6 +69,12 @@ export function fakeAudio() {
     sampleRate: 1000,
     destination: {},
     resumed: 0,
+    suspended: 0,
+    suspend(): Promise<void> {
+      this.suspended += 1;
+      this.state = 'suspended';
+      return Promise.resolve();
+    },
     resume(): Promise<void> {
       this.resumed += 1;
       this.state = 'running';
@@ -83,7 +89,13 @@ export function fakeAudio() {
       const data = new Float32Array(samples);
       return { duration: samples / rate, getChannelData: () => data };
     },
-  } satisfies AudioGraph & { state: string; resume(): Promise<void>; resumed: number };
+  } satisfies AudioGraph & {
+    state: string;
+    resume(): Promise<void>;
+    suspend(): Promise<void>;
+    resumed: number;
+    suspended: number;
+  };
 
   const sources = (): FakeSource[] => nodes.filter((made): made is FakeSource => 'start' in made);
   /** Every source that is still going ends, as the browser would say when its time has come. */

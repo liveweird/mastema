@@ -302,6 +302,34 @@
         font: 1.8cqh monospace;
         color: #9a8a6a;
       }
+      /* The halt's menu, over the picture as it stood. */
+      #halt {
+        min-width: 14em;
+        padding: 1.4em 2em 1.8em;
+        color: #cbbd9f;
+        background: rgb(8 5 4 / 92%);
+        border: 1px solid #5d4a32;
+        box-shadow: 0 0 6vmin #000;
+        font:
+          clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem) / 1.45 Georgia,
+          serif;
+        text-align: center;
+      }
+      /* Only while open: a `display` of its own would show a closed dialog. */
+      #halt[open] {
+        display: grid;
+        gap: 0.7em;
+      }
+      /* Thin: the game is dark already, and the player wants to see where he stands. */
+      #halt::backdrop {
+        background: rgb(0 0 0 / 30%);
+      }
+      #halt h2 {
+        margin: 0 0 0.3em;
+        font-weight: normal;
+        font-size: 2.2em;
+        letter-spacing: 0.06em;
+      }
       #loading,
       #failure {
         position: fixed;
@@ -402,7 +430,8 @@
         box-shadow: inset 0 0 0 2px #c4893a;
       }
       #title fieldset label:has(:focus-visible),
-      #title :is(input[type='text'], button):focus-visible {
+      #title input[type='text']:focus-visible,
+      :is(#title, #halt) button:focus-visible {
         outline: 2px solid #c4893a;
         outline-offset: 3px;
       }
@@ -465,7 +494,8 @@
         gap: 0.7em;
         width: min(18em, 100%);
       }
-      #title button {
+      /* The buttons of the title and of the halt's menu. */
+      :is(#title, #halt) button {
         padding: 0.45em 1em;
         font: inherit;
         color: #d8c9a8;
@@ -473,7 +503,7 @@
         border: 1px solid #5d4a32;
         cursor: pointer;
       }
-      #title button:hover {
+      :is(#title, #halt) button:hover {
         border-color: #c4893a;
       }
       #title button[type='submit'] {
@@ -561,6 +591,12 @@
         <button type="button" data-title>To the title</button>
       </div>
     </div>
+    <dialog id="halt" aria-labelledby="halt-title">
+      <h2 id="halt-title">Paused</h2>
+      <button type="button" data-resume autofocus>Resume</button>
+      <button type="button" data-again>Begin again</button>
+      <button type="button" data-title>To the title</button>
+    </dialog>
     <p id="readout" hidden></p>
     <p id="loading" role="status">Loading</p>
     <p id="failure" role="alert" hidden></p>

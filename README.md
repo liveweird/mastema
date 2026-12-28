@@ -60,6 +60,7 @@ Two more things to add to the address:
 | `R` | On the end screen: the same fight again. In a dungeon: the same one from its start, at any time |
 | `N` | On the end screen: a new fight, with a new seed, in the same room. In a dungeon, at any time: another dungeon, on a page of its own |
 | `M` | Mute or unmute the sound, which starts with your first key or click |
+| `Escape` or `P` | Pause, and resume. The menu has Resume, this dungeon again (in a room: begin again) and the way to the title. In a dungeon that has not ended, the game also pauses by itself when the window loses focus, the tab is hidden or full screen is left, and it stays paused until you resume |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
 That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1`, Snuff on `2` and his two bandages on `B`. Snuff puts out a flame up to 8 m off: put the cursor on it. Backstab is quiet, and does two and a half times as much to one who has not noticed him.

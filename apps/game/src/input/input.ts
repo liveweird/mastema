@@ -42,7 +42,9 @@ export type Action =
    * Open or close the debug panel, at each press. It is no command either, and `listenForPanel`
    * answers it, for a room without a player has no input.
    */
-  | { readonly act: 'panel' };
+  | { readonly act: 'panel' }
+  /** Halt the run, or let it go on. No command either: `listenForHalt` answers it. */
+  | { readonly act: 'halt' };
 
 /** The actions by the code of the key. */
 export type Bindings = Readonly<Record<string, Action>>;
@@ -90,6 +92,8 @@ export interface InputOptions {
   readonly isShot?: ((skill: string) => boolean) | undefined;
   /** Told when a key that asks to fight again is pressed. */
   readonly restart?: ((kind: Restart) => void) | undefined;
+  /** Whether the run is halted: then no key or button is taken. */
+  readonly halted?: (() => boolean) | undefined;
 }
 
 interface Key {
@@ -111,6 +115,7 @@ export function createInput({
   isPlaced = () => false,
   isShot = () => false,
   restart,
+  halted = () => false,
 }: InputOptions): Input {
   const keys = new Map(
     Object.entries(bindings).map(([code, action]) => [
@@ -248,7 +253,7 @@ export function createInput({
     binds: (code) => keys.has(code),
     press: (code) => {
       const key = keys.get(code);
-      if (!key) return false;
+      if (!key || halted()) return false;
       // Already down: the same press, said again.
       if (key.down) return true;
       key.down = true;
@@ -426,13 +431,31 @@ export function listen(input: Input, { keys, canvas, picture }: Listened): void 
   });
 }
 
-/** Calls `toggle` at each press of the key of the debug panel. */
-export function listenForPanel(keys: Listening, bindings: Bindings, toggle: () => void): void {
+/** Calls `told` at each press of a key with this act, and keeps the browser from acting on it. */
+function listenForAct(
+  keys: Listening,
+  bindings: Bindings,
+  act: Action['act'],
+  told: () => void,
+): void {
   keys.addEventListener('keydown', (event) => {
     const pressed = event as Pressed;
-    if (bindings[pressed.code]?.act !== 'panel') return;
+    if (bindings[pressed.code]?.act !== act) return;
     if (forTheBrowser(pressed) || typed(pressed)) return;
     pressed.preventDefault();
-    if (pressed.repeat !== true) toggle();
+    if (pressed.repeat !== true) told();
   });
+}
+
+/** Calls `toggle` at each press of the key of the debug panel. */
+export function listenForPanel(keys: Listening, bindings: Bindings, toggle: () => void): void {
+  listenForAct(keys, bindings, 'panel', toggle);
+}
+
+/**
+ * Calls `press` at each press of a key of the halt. An Escape that nobody takes, a repeat of a held
+ * one too, would close the menu again, for a modal dialog closes itself on it.
+ */
+export function listenForHalt(keys: Listening, bindings: Bindings, press: () => void): void {
+  listenForAct(keys, bindings, 'halt', press);
 }
