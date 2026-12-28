@@ -1,4 +1,5 @@
-// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier and a reliquary.
+// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier, a reliquary and a
+// flask.
 
 import { limb, skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
@@ -367,6 +368,31 @@ function reliquary(mesh) {
   box(gilt, [-0.085, 0.755, -0.018], [0.085, 0.8, 0.018]);
 }
 
+/**
+ * A healing potion on the floor: a round flask of red glass with a short neck, a lip and a cork,
+ * about 0.4 m high. It is red and round where a reliquary is pale and square, so that nobody
+ * takes it for treasure.
+ */
+function flask(mesh) {
+  const glass = [
+    [0, 0],
+    [0.085, 0],
+    [0.132, 0.04],
+    [0.15, 0.105],
+    [0.132, 0.172],
+    [0.082, 0.22],
+    [0.045, 0.244],
+    [0.043, 0.302],
+    [0.062, 0.31],
+    [0.062, 0.33],
+    [0, 0.33],
+  ];
+  // The atlas of the props has no plain red: the glass has a material of its own.
+  lathe(mesh, 'flask-glass', glass, 16);
+  // The cork.
+  lathe(mesh, 'wood', [[0.038, 0.328], [0.048, 0.378], [0.034, 0.388], [0, 0.388]], 10);
+}
+
 export const FURNITURE = [
   { id: 'sarcophagus-a', build: sarcophagus(111, false) },
   { id: 'sarcophagus-b', build: sarcophagus(113, true) },
@@ -377,4 +403,5 @@ export const FURNITURE = [
   { id: 'pyre-bed', build: pyreBed },
   { id: 'bier', build: bier },
   { id: 'reliquary', build: reliquary },
+  { id: 'flask', build: flask },
 ];

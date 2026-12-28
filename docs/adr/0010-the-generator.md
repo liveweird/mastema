@@ -45,6 +45,10 @@ Version 5, [slice 20f](../milestones/m4-filling.md). The room has `exits`, and t
 
 Version 6, [slice 20g](../milestones/m4-filling.md). The room has `treasures`, one at each mark `treasure`, in the order of the plan. Only a side room's templates have that mark, which `tests/templates.test.ts` holds. No template, join or mark moved.
 
+## Finds
+
+Version 7, [step 2 of M7](../milestones/m7.md). The room has `finds`, and the kind of dungeon states an item and how many side rooms have one of it. The side rooms with the mark `find`, in the order of the plan, are shuffled, and as many of the first as are drawn get the item on that mark. The draw has a stream of chance of its own, `streamSeed(streamSeed(seed, attempt), FINDS)`, so no template, join or group moved. A dungeon of the fallback row has no side room, and so no find.
+
 ## Rooms over rooms
 
 A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).

@@ -17,7 +17,8 @@
     "loopCells",
     "attempts",
     "doors",
-    "fights"
+    "fights",
+    "finds"
   ],
   "properties": {
     "id": {
@@ -118,6 +119,27 @@
             "type": "string",
             "enum": ["entrance", "main", "side", "exit", "passage", "stair", "loop"]
           }
+        }
+      }
+    },
+    "finds": {
+      "description": "What lies in the side rooms of a dungeon, to be picked up. So many of them have one of the item, on their mark find. Which of them is drawn after the layout.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item", "count"],
+      "properties": {
+        "item": {
+          "description": "The id of the item.",
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "description": "How many side rooms have one, and no more than there are with the mark.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
         }
       }
     },

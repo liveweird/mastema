@@ -15,6 +15,10 @@ function requestsOf(page: Page): string[] {
 const modelsIn = (urls: readonly string[]): string[] =>
   urls.flatMap((url) => /([a-z-]+)[^/]*\.glb$/.exec(new URL(url).pathname)?.[1] ?? []).sort();
 
+/** Those but the flasks, of which the practice room has two. */
+const charactersIn = (urls: readonly string[]): string[] =>
+  modelsIn(urls).filter((name) => !name.startsWith('flask'));
+
 /** The picture of the Warrior in the middle of a Cleave. */
 async function cleave(page: Page, query: string): Promise<Buffer> {
   const game = await openGame(page, query);
@@ -31,7 +35,7 @@ test('draws the characters with models of its own, the same way from run to run'
   const urls = requestsOf(page);
   const first = await cleave(page, PRACTICE);
 
-  expect(modelsIn(urls)).toHaveLength(2);
+  expect(charactersIn(urls)).toHaveLength(2);
   // What the test of the empty room looks for is really there in this one.
   expect(urls.filter((url) => url.includes('meshopt'))).toHaveLength(1);
   const own = new URL(page.url()).origin;
@@ -72,11 +76,11 @@ test('shows the knight by his own faint glow in the dark', async ({ page }) => {
   expect(mantle).toBeGreaterThan(floor + 3);
 });
 
-test('draws shapes when the URL asks for them, and loads no model', async ({ page }) => {
+test('draws shapes when the URL asks for them, and loads no model of theirs', async ({ page }) => {
   const urls = requestsOf(page);
   const shapes = await cleave(page, `${PRACTICE}&figures=shapes`);
 
-  expect(modelsIn(urls)).toEqual([]);
+  expect(charactersIn(urls)).toEqual([]);
   expect((await cleave(page, PRACTICE)).equals(shapes)).toBe(false);
 });
 
@@ -88,7 +92,8 @@ test('asks for no model and no decoder in a room without characters', async ({ p
   expect(urls.filter((url) => url.includes('meshopt'))).toEqual([]);
 });
 
-// Without the fixture: these expect the page to report an error.
+// Without the fixture: these expect the page to report an error. The room has no other model, whose
+// own error could come first.
 for (const [what, answer] of [
   ['is missing', { status: 404, body: '' }],
   ['is no model', { status: 200, body: 'not a model' }],
@@ -96,13 +101,13 @@ for (const [what, answer] of [
 ] as const) {
   base(`tells the player when a model ${what}`, async ({ page }) => {
     await page.route('**/*.glb', (route) => route.fulfill(answer));
-    await page.goto('/?room=practice&width=320&height=180');
+    await page.goto('/?room=duel&width=320&height=180');
     await expect(page.getByRole('alert')).toHaveText('Mastema could not load its characters');
   });
 }
 
 base('tells the player when the decoder of the models is missing', async ({ page }) => {
   await page.route('**/*meshopt*', (route) => route.fulfill({ status: 404, body: '' }));
-  await page.goto('/?room=practice&width=320&height=180');
+  await page.goto('/?room=duel&width=320&height=180');
   await expect(page.getByRole('alert')).toHaveText('Mastema could not load its characters');
 });

@@ -216,5 +216,6 @@
   "areas": [],
   "doorways": [],
   "exits": [],
-  "treasures": []
+  "treasures": [],
+  "finds": []
 }

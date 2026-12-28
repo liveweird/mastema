@@ -69,7 +69,8 @@ The keys below can be changed on the title, under "Settings" and "Keys": press a
 | `1` | Whirlwind: four strikes all round him. He stands still for it, and a step, the guard or a dodge ends it |
 | `2` | Hold Ground: for 4 s no blow throws him back, and he cannot dodge |
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
-| `F` | Use the free hand: pick up an arrow or a torch, take a treasure, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
+| `3` | Drink a healing potion: 1 s, and 40 health back. One that is broken off is not lost |
+| `F` | Use the free hand: pick up an arrow, a torch or a potion, take a treasure, put out a light, light one with the torch in the hand, open or shut a door, or leave a dungeon by its grate. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |
 | `T` | Throw the torch at the point under the cursor |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |
@@ -88,7 +89,7 @@ A skill lands where its marking on the floor is. The marking fills as the windup
 
 You see only what the Warrior sees. Two faint lines on the floor show how far to the sides that is; a wound to the head draws them in, darkens the floor he no longer sees and blurs the picture. An enemy he sees that has noticed him shows it: it starts, and a hook over its head says that it is suspicious or searching, a blade that it is after him. An enemy he hears and does not see is a ring on the floor. One he has lost leaves a broken ring for a few seconds. A door grinds as it opens and thuds as it shuts, and one that somebody else heaves open sounds unlike your own: you hear it as far as its noise carries, by way of the doorways.
 
-Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages and arrows left and why one cannot be used. Beside them is the healing potion, on `3`: you have none, for no dungeon holds one yet. A bar above them runs while you whirl, bandage or drink, and while you leave a dungeon. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing, or why you did not get out. With a torch in the hand the shield is on your back, and there is no guard.
+Below are your health and energy, what lies on you and for how long, and the skills, the guard and the dodge, with their keys, the bandages and arrows left and why one cannot be used. Beside them is the healing potion, on `3`. You begin with none: a dungeon holds one or two, in side rooms, and you carry two at the most. Two lie in the practice room to try them. A bar above them runs while you whirl, bandage or drink, and while you leave a dungeon. Over the bars a line names what `F` would do, or says why `F`, `G` or `T` did nothing, or why you did not get out. With a torch in the hand the shield is on your back, and there is no guard.
 
 The bars and the end screen hide while the game is paused; add `hud=1` to the address to see them. The line of `F` shows only while the game runs. Add `figures=shapes` to draw the characters with plain shapes instead of models.
 

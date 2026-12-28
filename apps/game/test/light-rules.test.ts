@@ -30,6 +30,7 @@ const roomOf = (lights: RoomLight[]): Room => ({
   doorways: [],
   exits: [],
   treasures: [],
+  finds: [],
 });
 
 const eight = (apart: number, source = 'torch', lit = true): RoomLight[] =>

@@ -16,6 +16,7 @@ Written by `make assets`. Do not edit it.
 | pieces/cinders-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 66bbc911ca3aa7fb231f56b1ba284139540533bccfb8da4b3a3234212eb9209a |
 | pieces/door-leaf.glb | tools/assets/pieces | Mastema | this repository | MIT | a7768fc9a36e6ca6c15866729ceafd41928cb5e4a2e10052c0c2d2c1f6983af3 |
 | pieces/fire-basket.glb | tools/assets/pieces | Mastema | this repository | MIT | f08daff41c6cb67e40ea5443ce2ed3fc90d3e14d22c894c9334c1edeb8f6f67c |
+| pieces/flask.glb | tools/assets/pieces | Mastema | this repository | MIT | ecc4205938dce685bb4c0365c0e6ea941fadb5dd6652e5e235be64e492e32935 |
 | pieces/floor-edge.glb | tools/assets/pieces | Mastema | this repository | MIT | 69b6b7e3049c595466ab5eb97896aefd90e93cff319f9650e6c7c68620c1827e |
 | pieces/floor-slab-a.glb | tools/assets/pieces | Mastema | this repository | MIT | e5d27e1bc4179d897a886726f6fede5c7dd0aa039df0021914f27ae7eba408d5 |
 | pieces/floor-slab-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 13f62977b240a8c707778832f8787a23281ad29af141b47b7f50d7c2cf253c28 |

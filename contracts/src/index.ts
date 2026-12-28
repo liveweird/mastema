@@ -40,6 +40,7 @@ export type {
   RoomBox,
   RoomDoorway,
   RoomExit,
+  RoomFind,
   RoomTreasure,
   RoomLight,
   RoomPiece,

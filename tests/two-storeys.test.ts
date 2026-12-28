@@ -50,6 +50,7 @@ function alone(template: Template, character: string, position: Point): Room {
     doorways: [],
     exits: [],
     treasures: [],
+    finds: [],
   };
 }
 

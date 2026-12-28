@@ -325,7 +325,7 @@ export async function boot(
     hands,
     door: entry(FEEL, 'standard').door,
   });
-  const { followLights, warmLights, things, doors, treasures, mergeShadows } = built;
+  const { followLights, warmLights, things, doors, treasures, finds, mergeShadows } = built;
   ({ lightDrawn } = built);
   const roomFade = createRoomFade(
     options,
@@ -414,6 +414,7 @@ export async function boot(
     followLights(part);
     doors.follow(part);
     treasures.follow();
+    finds.follow();
     followAttacks(part);
     arrows.draw(part);
     sight.draw(part);
@@ -521,6 +522,7 @@ export async function boot(
       arrows: arrows.shown,
       doors: doors.shown,
       treasures: treasures.shown,
+      finds: finds.shown,
       torches: () =>
         duel.sim.lights.flatMap(({ carriedBy, lastCarrier, position }) => {
           if (lastCarrier === null) return [];

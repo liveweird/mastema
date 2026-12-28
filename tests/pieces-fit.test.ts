@@ -29,6 +29,7 @@ const DRAWN_ONLY = [
   'bones',
   'cinders-a',
   'cinders-b',
+  'flask',
   'floor-edge',
   'floor-slab-a',
   'floor-slab-b',

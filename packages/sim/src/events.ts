@@ -146,11 +146,11 @@ export type SimEvent =
       readonly broke: boolean;
       readonly at: Point;
     }
-  /** It picked a thing up from the floor, or took a treasure. */
+  /** It picked a thing up from the floor, or took a treasure. A `find` is one of the run's finds. */
   | {
       readonly kind: 'took';
       readonly character: number;
-      readonly item: 'arrow' | 'torch' | 'treasure';
+      readonly item: 'arrow' | 'torch' | 'treasure' | 'find';
       readonly at: Point;
     }
   /**

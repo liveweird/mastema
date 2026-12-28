@@ -12,6 +12,7 @@ import {
   describeCombat,
   effectsOf,
   handOf,
+  itemOfFind,
   potionsOf,
   type Refusal,
   refusalOf,
@@ -23,7 +24,7 @@ import {
   workOf,
 } from '@mastema/sim';
 
-import { AMMUNITION, entry, POTION, SKILLS } from '../content';
+import { AMMUNITION, entry, ITEMS, POTION, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
@@ -157,7 +158,7 @@ const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>>
 ]);
 const A_FIRE = { quench: 'Put out the fire', kindle: 'Light the fire' };
 
-/** What is written to pick up each ammunition, by its name. */
+/** What is written to pick up each ammunition and each item, by its name. */
 const PICK_UP = new Map<string, string>();
 
 function pickUpWords(name: string): string {
@@ -168,8 +169,8 @@ function pickUpWords(name: string): string {
 
 /**
  * What the key of the free hand would do, in words; `null` for nothing. `of` is the source of the
- * light that it would work at, or the ammunition of the arrow. The words are made once, for this runs
- * on every frame.
+ * light that it would work at, the ammunition of the arrow or the item of the find. The words are
+ * made once, for this runs on every frame.
  */
 export function promptFor(work: Work, of: string | undefined): string | null {
   switch (work) {
@@ -182,6 +183,8 @@ export function promptFor(work: Work, of: string | undefined): string | null {
       return 'Pick up the torch';
     case 'treasure':
       return 'Take the treasure';
+    case 'find':
+      return of === undefined ? null : pickUpWords(entry(ITEMS, of).name);
     case 'relight':
       return 'Light your torch';
     case 'open':
@@ -418,6 +421,17 @@ export function createHudReader(
     channel.share = Math.min(1, Math.max(0, (elapsed - ticks.windup) / ticks.active));
   };
 
+  /**
+   * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place
+   * among the arrows, for a find among the finds and for a door among the doorways, of which the
+   * words ask nothing.
+   */
+  const subjectOf = (sim: Sim, work: Work, thing: number): string | undefined => {
+    if (work === 'arrow') return arrowsIn(sim)[thing]?.ammunition;
+    if (work === 'find') return itemOfFind(sim, thing) ?? undefined;
+    return sim.lights[thing]?.source.id;
+  };
+
   /** What the free hand would do, while he could ask it to: free, or with his guard up. */
   const readHand = (sim: Sim): void => {
     const { hand } = view;
@@ -430,10 +444,7 @@ export function createHudReader(
     }
     if (action.kind !== 'free' && action.kind !== 'guard') return;
     const { work, thing } = handOf(sim, player);
-    // For an arrow, `thing` is its place among the arrows, and for a door among the doorways, of
-    // which the words ask nothing.
-    const of = work === 'arrow' ? arrowsIn(sim)[thing]?.ammunition : sim.lights[thing]?.source.id;
-    hand.text = promptFor(work, of);
+    hand.text = promptFor(work, subjectOf(sim, work, thing));
     hand.ask = hand.text !== null;
   };
 

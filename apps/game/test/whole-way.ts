@@ -1,11 +1,11 @@
 // Takes the player of a dungeon through it with everyone awake, by commands alone, as a person would:
 // he walks by the walker, dresses his wounds, picks up his torch again, takes the treasure that he
-// came for and leaves by the grate. While somebody whom he knows of hunts him, the brain of his
-// personality has him (`handOver`), so a blow or a body that keeps him from walking on brings the
-// brain in. Whatever else holds him is not worked round: the errand is given up, which is told. The
-// player is the Warrior, unless a class is asked for, and his `Habits` say what one of another class
-// does besides. The proof (`tests/proof/`) and the measure (`difficulty/whole.ts`) both go through
-// this.
+// came for, the potions too where he is asked to, and leaves by the grate. While somebody whom he
+// knows of hunts him, the brain of his personality has him (`handOver`), so a blow or a body that
+// keeps him from walking on brings the brain in. Whatever else holds him is not worked round: the
+// errand is given up, which is told. The player is the Warrior, unless a class is asked for, and his
+// `Habits` say what one of another class does besides. The proof (`tests/proof/`) and the measure
+// (`difficulty/whole.ts`) both go through this.
 import type { Dungeon } from '@mastema/dungeon-gen';
 import {
   actionOf,
@@ -13,6 +13,7 @@ import {
   type Command,
   describeCombat,
   effectsOf,
+  findOf,
   type Pace,
   type Point,
   type Sim,
@@ -37,8 +38,8 @@ export interface Errand {
   /** What it is, for a failure. */
   readonly what: string;
   readonly at: Point;
-  /** To come by the place, to take the treasure of this number there, or to leave. */
-  readonly work: 'pass' | 'leave' | number;
+  /** To come by the place, to take the treasure of this number or the find there, or to leave. */
+  readonly work: 'pass' | 'leave' | number | { readonly find: number };
   /** For leaving: what his hand goes to there. */
   readonly grate?: Point;
 }
@@ -85,11 +86,22 @@ function errandsIn({ plan, room }: Dungeon, placed: number): Errand[] {
   });
 }
 
+/** What lies in a room to be picked up. */
+function findsIn({ plan, room }: Dungeon, placed: number): Errand[] {
+  return plan.marks.flatMap((mark) => {
+    if (mark.placed !== placed || mark.mark !== 'find') return [];
+    const find = room.finds.findIndex(({ position }) => position === mark.position);
+    if (find === -1) return [];
+    const what = `the potion of the ${plan.templates[placed]?.template ?? ''} ${String(placed)}`;
+    return [{ what, at: mark.position, work: { find } }];
+  });
+}
+
 /**
  * Every room of the dungeon, each side room with its treasure, and then the way out: down the joins
- * from the entrance, the part that leads to the exit last.
+ * from the entrance, the part that leads to the exit last. `inRoom` gives what there is to do in one.
  */
-export function everyRoom(dungeon: Dungeon): Errand[] {
+export function everyRoom(dungeon: Dungeon, inRoom = errandsIn): Errand[] {
   const { templates, joins } = dungeon.plan;
   const part = (of: string): number => templates.findIndex((each) => each.part === of);
   const seen = new Set<number>();
@@ -109,8 +121,15 @@ export function everyRoom(dungeon: Dungeon): Errand[] {
     };
   };
   const rooms = from(part('entrance')).order;
-  return [...rooms.flatMap((placed) => errandsIn(dungeon, placed)), ...wayOut(dungeon)];
+  return [...rooms.flatMap((placed) => inRoom(dungeon, placed)), ...wayOut(dungeon)];
 }
+
+/**
+ * `everyRoom`, with each find taken after all else of its room. It is the proof's alone: the way that
+ * is measured stays as it was.
+ */
+export const everyRoomAndFinds = (dungeon: Dungeon): Errand[] =>
+  everyRoom(dungeon, (of, placed) => [...errandsIn(of, placed), ...findsIn(of, placed)]);
 
 /** How near is near enough to a place that he only comes by, in metres. */
 const BY = 1;
@@ -265,8 +284,10 @@ export function goThrough(
   const passed = new Set<Errand>();
   const missed = new Set<Errand>();
   const isDone = (errand: Errand): boolean => {
-    if (errand.work === 'leave') return false;
-    return errand.work === 'pass' ? passed.has(errand) : treasureOf(sim, errand.work) !== -1;
+    const { work } = errand;
+    if (work === 'leave') return false;
+    if (work === 'pass') return passed.has(errand);
+    return typeof work === 'number' ? treasureOf(sim, work) !== -1 : findOf(sim, work.find) !== -1;
   };
   let tries = 0;
   let spent = 0;
@@ -286,9 +307,8 @@ export function goThrough(
       yield* comeBy(sim, errand.at, 0, habits.pace);
       yield* putHandTo(sim, errand.grate ?? errand.at, () => left);
     } else {
-      const work = errand.work;
       yield* comeBy(sim, errand.at, 0, habits.pace);
-      yield* putHandTo(sim, errand.at, () => treasureOf(sim, work) !== -1);
+      yield* putHandTo(sim, errand.at, () => isDone(errand));
     }
     // Only a try that was not broken off counts.
     if (!isDone(errand) && ++tries >= TRIES) missed.add(errand);

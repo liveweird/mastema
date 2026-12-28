@@ -238,9 +238,9 @@
       "required": ["mark", "position"],
       "properties": {
         "mark": {
-          "description": "What the place is for: where the player starts, the way out, treasure, where an enemy is put, or the middle of a room.",
+          "description": "What the place is for: where the player starts, the way out, treasure, where an item may lie, where an enemy is put, or the middle of a room.",
           "type": "string",
-          "enum": ["start", "exit", "treasure", "post", "middle"]
+          "enum": ["start", "exit", "treasure", "find", "post", "middle"]
         },
         "position": {
           "description": "Where feet stand there, in metres.",

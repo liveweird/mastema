@@ -169,6 +169,7 @@ process.stdout.write(
     `  attempt that held (from 0): ${tally(plans.map(({ attempt }) => attempt))}`,
     `  rooms: ${tally(plans.map((plan) => count(plan, 'entrance', 'main', 'side', 'exit')))}`,
     `  side rooms: ${tally(plans.map((plan) => count(plan, 'side')))}`,
+    `  potions: ${tally(dungeons.map(({ room }) => room.finds.length))}`,
     `  stairs: ${tally(plans.map((plan) => count(plan, 'stair')))}`,
     `  storeys used: ${tally(plans.map(({ templates: placed }) => Math.max(...placed.map(({ storey }) => storey)) + 1))}`,
     `  loops: ${tally(plans.map(loops))}`,
@@ -204,7 +205,20 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('6988d8a8d7506619');
+    ).toBe('be503c245e12520d');
+  });
+
+  // What lies on the floor is drawn from a stream of its own (section 1.5 of
+  // docs/milestones/m7.md): where the rooms lie and who stands in them is as it was without it. This
+  // digest was taken before there were finds. It holds through every change of what a room holds.
+  it('keep their rooms, doorways and foes of 200 seeds', () => {
+    const hash = createHash('sha256');
+    for (const { room, plan } of dungeons.slice(0, 200)) {
+      const { templates: placed, joins, fights } = plan;
+      hash.update(JSON.stringify([placed, joins, fights, room.spawns]));
+    }
+
+    expect(hash.digest('hex').slice(0, 16)).toBe('6c6b5d00a7f07e90');
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there
@@ -386,6 +400,41 @@ describe('the dungeons of the catacombs', () => {
       });
     });
 
+    expect(beyond).toEqual([]);
+  });
+
+  // As for the treasures, in 20 seeds: the way to each is the proof's.
+  it('let the Warrior, standing at each of their finds, take it', () => {
+    const warrior = entry(CHARACTERS, 'warrior');
+    const rules = rulesOf(CONTENT, false, true);
+    let asked = 0;
+
+    const beyond = dungeons.slice(0, 20).flatMap(({ room, plan }) => {
+      const world = new FakeWorld(boxesOf(room, PIECES));
+      return room.finds.flatMap((find) => {
+        asked += 1;
+        const sim = createSim({
+          seed: 1,
+          world,
+          lights: [],
+          rules,
+          finds: [find],
+          characters: [
+            {
+              character: warrior,
+              skills: [],
+              personality: entry(PERSONALITIES, 'average-player'),
+              control: 'player',
+              position: find.position,
+              facing: 0,
+            },
+          ],
+        });
+        return handOf(sim, 0).work === 'find' ? [] : [`seed ${String(plan.seed)}`];
+      });
+    });
+
+    expect(asked).toBeGreaterThanOrEqual(20);
     expect(beyond).toEqual([]);
   });
 

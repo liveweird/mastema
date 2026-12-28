@@ -7,7 +7,7 @@ import { entry, PIECES, ROOMS } from '../src/content';
 import { createFight } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
-import { type Errand, everyRoom, goThrough, wayOut } from './whole-way';
+import { type Errand, everyRoom, everyRoomAndFinds, goThrough, wayOut } from './whole-way';
 
 describe('what he sets out to do', () => {
   const dungeon = dungeonOf(1);
@@ -23,6 +23,15 @@ describe('what he sets out to do', () => {
     expect(taken.sort()).toEqual(room.treasures.map((_, place) => place));
     expect(errands.at(-1)).toEqual(wayOut(dungeon)[0]);
     expect(errands.filter(({ work }) => work === 'leave')).toHaveLength(1);
+  });
+
+  it('is every find too where he is asked to, and else the same way', () => {
+    const errands = everyRoomAndFinds(dungeon);
+
+    const taken = errands.flatMap(({ work }) => (typeof work === 'object' ? [work.find] : []));
+    expect(taken.sort()).toEqual(room.finds.map((_, place) => place));
+    expect(taken.length).toBeGreaterThan(0);
+    expect(errands.filter(({ work }) => typeof work !== 'object')).toEqual(everyRoom(dungeon));
   });
 });
 

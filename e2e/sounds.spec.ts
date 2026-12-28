@@ -23,6 +23,8 @@ const TOLD_APART: readonly SoundName[] = [
   'callLunge',
   'wound',
   'bandage',
+  'drink',
+  'find',
   'whirlwind',
   'holdGround',
   'bowDraw',

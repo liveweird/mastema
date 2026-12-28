@@ -31,6 +31,7 @@ export type FightContent = Pick<
   | 'combat'
   | 'effects'
   | 'groups'
+  | 'items'
   | 'levels'
   | 'light-sources'
   | 'personalities'
@@ -74,9 +75,10 @@ function spawnsOf({ spawns }: Room, content: FightContent, level: Level): Charac
 
 /**
  * The rules of a run that are the same for every character, from these tables. Only a run with an
- * exit has those of leaving, so that the setup of one without, and what is kept of it, are as before.
+ * exit has those of leaving, and only one with finds those of the items, so that the setup of one
+ * without, and what is kept of it, are as before.
  */
-export function rulesOf(content: FightContent, exits = false): SimRules {
+export function rulesOf(content: FightContent, exits = false, finds = false): SimRules {
   const { exit, ...without } = entry(content.combat, 'rules');
   return {
     combat: exits ? { ...without, exit } : without,
@@ -84,6 +86,7 @@ export function rulesOf(content: FightContent, exits = false): SimRules {
     effects: content.effects,
     ammunition: content.ammunition,
     groups: entry(content.groups, 'rules'),
+    ...(finds && { items: content.items }),
   };
 }
 
@@ -101,12 +104,13 @@ export function setupOf(
     seed,
     boxes: boxesOf(room, PIECES),
     lights: lightsOf(room, content),
-    rules: rulesOf(content, room.exits.length > 0),
+    rules: rulesOf(content, room.exits.length > 0, room.finds.length > 0),
     characters: spawnsOf(room, content, entry(content.levels, level)),
-    // A room without doorways, exits or treasure has none of their keys, for the same reason.
+    // A room without doorways, exits, treasure or finds has none of their keys, for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
     ...(room.exits.length > 0 && { exits: room.exits }),
     ...(room.treasures.length > 0 && { treasures: room.treasures }),
+    ...(room.finds.length > 0 && { finds: room.finds }),
   };
 }
 

@@ -55,6 +55,7 @@ const bare = (boxes: RoomBox[]): Room => ({
   doorways: [],
   exits: [],
   treasures: [],
+  finds: [],
 });
 
 interface Foe {

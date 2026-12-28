@@ -14,7 +14,8 @@
     "areas",
     "doorways",
     "exits",
-    "treasures"
+    "treasures",
+    "finds"
   ],
   "properties": {
     "id": {
@@ -86,9 +87,57 @@
       "items": {
         "$ref": "#/definitions/treasure"
       }
+    },
+    "finds": {
+      "description": "What lies there to be picked up by hand and used, such as a potion. A room with none has none.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/find"
+      }
     }
   },
   "definitions": {
+    "find": {
+      "title": "RoomFind",
+      "description": "An item that lies on a floor. The hand of a character picks it up, if no brain commands him and he has room for one more.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item", "position"],
+      "properties": {
+        "item": {
+          "description": "The id of the item.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where it stands: the middle of its foot, on the top of its floor, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    },
     "treasure": {
       "title": "RoomTreasure",
       "description": "A thing that the hand of a character takes, if no brain commands him. It has no weight and no use: a run only counts it.",

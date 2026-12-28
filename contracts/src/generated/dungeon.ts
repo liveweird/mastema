@@ -72,6 +72,19 @@ export interface DungeonKind {
     into: ('entrance' | 'main' | 'side' | 'exit' | 'passage' | 'stair' | 'loop')[];
   };
   /**
+   * What lies in the side rooms of a dungeon, to be picked up. So many of them have one of the item, on their mark find. Which of them is drawn after the layout.
+   */
+  finds: {
+    /**
+     * The id of the item.
+     */
+    item: string;
+    /**
+     * How many side rooms have one, and no more than there are with the mark.
+     */
+    count: CountRange;
+  };
+  /**
    * Who stands in a dungeon. A group stands on the marks post of its room in a drawn order, and then on its middle: no group may be larger than the stands of the smallest room that can get it.
    */
   fights: {

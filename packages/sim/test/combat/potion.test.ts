@@ -50,6 +50,7 @@ const HEALS = 40;
 const POTION: Item = {
   id: 'healing-potion',
   name: 'Healing potion',
+  piece: 'flask',
   most: 2,
   drink: { seconds: 1, heals: HEALS },
 };

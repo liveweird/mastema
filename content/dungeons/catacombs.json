@@ -25,6 +25,13 @@
   "doors": {
     "into": ["main", "side", "exit"]
   },
+  "finds": {
+    "item": "healing-potion",
+    "count": {
+      "least": 1,
+      "most": 2
+    }
+  },
   "fights": {
     "halls": [
       [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }],

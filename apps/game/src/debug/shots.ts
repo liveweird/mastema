@@ -435,6 +435,20 @@ const DUNGEON_TREASURE = way(
   [-30, 8.5],
 );
 
+/** Or past the reliquary to the flask on its mark `find`, and beside it, so that nothing hides it. */
+const DUNGEON_FIND = way(
+  BY_THE_OSSUARY,
+  [
+    ['walk', -24.4, 16],
+    ['open', -25.9, 16],
+    ['walk', -27.2, 15.7],
+    ['walk', -29.8, 11.5],
+    ['walk', -30, 9.4],
+    ['walk', -31.1, 9.1],
+  ],
+  [-32, 9.5],
+);
+
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
   'dungeon-start': {
@@ -527,6 +541,16 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     places: [
       { name: 'the Warrior', x: -30, y: 1, z: 9.4 },
       { name: 'the reliquary', x: -30, y: 0.4, z: 8.5 },
+    ],
+  },
+  'dungeon-find': {
+    dungeon: 12,
+    seed: 1,
+    script: DUNGEON_FIND.script,
+    tick: DUNGEON_FIND.there + 30,
+    places: [
+      { name: 'the Warrior', x: -31.1, y: 1, z: 9.1 },
+      { name: 'the flask', x: -32, y: 0.15, z: 9.5 },
     ],
   },
 };

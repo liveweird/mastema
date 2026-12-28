@@ -96,6 +96,7 @@
   "marks": [
     { "mark": "middle", "position": { "x": 6, "y": 0, "z": 2 } },
     { "mark": "treasure", "position": { "x": 2, "y": 0, "z": 2 } },
+    { "mark": "find", "position": { "x": 4, "y": 0, "z": 2.25 } },
     { "mark": "post", "position": { "x": 8, "y": 0, "z": 2 } }
   ]
 }

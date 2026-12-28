@@ -581,6 +581,7 @@ describe('a potion that is finished on the tick of a blow', () => {
       'healing-potion': {
         id: 'healing-potion',
         name: 'Healing potion',
+        piece: 'flask',
         most: 2,
         drink: { seconds: 1, heals: 40 },
       },

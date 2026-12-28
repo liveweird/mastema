@@ -110,5 +110,9 @@
   "areas": [],
   "doorways": [],
   "exits": [],
-  "treasures": []
+  "treasures": [],
+  "finds": [
+    { "item": "healing-potion", "position": { "x": 3, "y": 0, "z": 2.25 } },
+    { "item": "healing-potion", "position": { "x": 3, "y": 0, "z": -2.25 } }
+  ]
 }

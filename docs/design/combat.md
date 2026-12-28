@@ -181,7 +181,7 @@ The mark of a shot is the enemy that it is meant for. It is, of the enemies that
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure needs [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure), a [find](#finds) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure and a find need [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light, a door or a way out is also dropped by a new wish to walk or to guard, as a channel is.
@@ -196,7 +196,7 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 - No brain's hand finds a treasure. Anyone else's does, of any side.
 - It needs no facing: one within reach finds it whichever way one faces. A reliquary stands up from its floor, so the floor under a cursor that rests on it lies behind it, and behind the back of one who stands close by on the far side.
-- It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
+- It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors, finds and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
 - What is reached is the point 1 cm over its place. A torch that lies on it lies higher, so of the two the treasure is found first where one aims at both, and the torch after it.
 - A run with treasure has it in its setup and its hash, and a run without any is as it was before there was treasure.
 - `treasureOf` says who took each, for the picture and the end screen.
@@ -225,7 +225,16 @@ A potion is an [item](../glossary.md), not a skill (`content/items/`, [ADR 0013]
 - **It gives back what is missing and no more.** Nothing else in a run gives health back.
 - **It is [refused](#refusals)** with none left, and in full health.
 - A run in which nobody carries a potion has no rules of one and no count, so `use` of its id is `unknown` there. The [HUD](look.md#wounds) words that as none left.
-- No run of the game gives anyone a potion yet: only a test does (`potions` of a spawn). No brain drinks.
+- In the game a potion is [found](#finds): nobody begins with one. No brain drinks.
+
+### Finds
+
+A room's `finds` lie on its floors, each an item and its place, and may be left out. A dungeon has 1 or 2 healing potions, each in a side room of its own ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
+
+- **He carries it at once,** up to the `most` of its item, 2 for the healing potion.
+- **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was.
+- A run with finds has them in its setup and its hash, and the rules of the items. A run without any is as before.
+- `findOf` says who took each, for the picture, and `itemOfFind` what lies there.
 
 ## Quenching
 

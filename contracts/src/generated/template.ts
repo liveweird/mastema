@@ -270,9 +270,9 @@ export interface Towards {
  */
 export interface TemplateMark {
   /**
-   * What the place is for: where the player starts, the way out, treasure, where an enemy is put, or the middle of a room.
+   * What the place is for: where the player starts, the way out, treasure, where an item may lie, where an enemy is put, or the middle of a room.
    */
-  mark: 'start' | 'exit' | 'treasure' | 'post' | 'middle';
+  mark: 'start' | 'exit' | 'treasure' | 'find' | 'post' | 'middle';
   /**
    * Where feet stand there, in metres.
    */

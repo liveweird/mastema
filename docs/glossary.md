@@ -20,7 +20,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Contract** | A JSON Schema in `contracts/`, with the TypeScript type generated from it. It says what a kind of data looks like. |
 | **Content** | The game's data, such as one torch, as JSON in `content/`. Each file follows a contract. |
 | **World** | The solid things that stand in the way: floors, walls, pillars. |
-| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas, its doorways, its exits and its treasure. |
+| **Room** | A place to fight in, as content: its atmosphere, its boxes and pieces, its lights, its spawns, its areas, its doorways, its exits, its treasure and its finds. |
 | **Exit** (of a room) | A way out of a run, stated by the box of what closes it. One of its side leaves the run by it. See [the simulation](design/simulation.md#leaving). |
 | **Escape** | A run that ends by leaving. |
 | **Treasure** | A thing in a set place that the hand takes and the end screen counts. It has no weight and no use. See [combat](design/combat.md#treasure). |
@@ -158,6 +158,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Supplies** | The ammunition, bandages and potions that a character carries, as counts. |
 | **Item** | A thing that is carried and used up, as content (`content/items/`). It is no skill and has a key of its own. |
 | **Potion** | An item that is drunk. The healing potion gives back health. See [combat](design/combat.md#potions). |
+| **Find** | An item that lies in a set place for the hand to take and carry. See [combat](design/combat.md#finds). |
 | **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
 | **Bolt** | The ammunition of the Hunter's crossbow, which he loads in the recovery of Crippling Bolt. It is no arrow: it has a quiver of its own. |
@@ -251,14 +252,14 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **In the way** | What keeps a door from shutting: a living body, or a torch on the floor or in the air. The refusal is `blocked`. |
 | **Socket** | A place on a cell's side where a template can be joined to another, which it names: its side, its cell along it and its storey. Joined, it is a doorway, whose box the socket towards −x or −z states. |
 | **Plug** | What closes a socket that nothing joins, as boxes and pieces. |
-| **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, post or middle. |
+| **Mark** (of a template) | A place in it that has a meaning: start, exit, treasure, find, post or middle. |
 | **Group** (of a dungeon) | Those whom the kind of dungeon puts into one room, each a character and its personality. See [ADR 0010](adr/0010-the-generator.md#filling). |
 | **Hall** | A main room of a dungeon that lies between the entrance and the exit. |
 | **Stand** | A mark where one of a group begins: a post, or the middle of its room where no post is left. |
 | **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined, where its marks lie and who begins in which room. The room is made beside it. |
 | **Part** (of a template in a plan) | What it is in that dungeon: entrance, main, side, exit, passage, stair or loop. |
 | **Main path** | The way from the entrance to the exit that the generator lays first, room by room. |
-| **Side room** | A room off the main path, with treasure. |
+| **Side room** | A room off the main path, with treasure, and in 1 or 2 of a dungeon a [find](design/combat.md#finds). |
 | **Loop** | A passage that joins two places that are already joined. |
 | **Room before the exit** | The last main room of a dungeon before its exit. No loop leads round it. |
 | **Attempt** | One try at laying out a dungeon for a seed. The first that holds wins. |

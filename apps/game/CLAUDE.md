@@ -85,7 +85,7 @@
 - A quiet skill has sounds of its own in `feel/index.ts`, and none of them carries. A skill that harms nobody sounds as it becomes active only with a row in `SWINGS`.
 - A sound ends within 1.2 s. What lasts longer is two of them, as the crossbow's reload (`RELOADS` in `feel/index.ts`).
 - A skill with ammunition sounds no swing. What the player's own arrow does to another holds no tick and shakes nothing.
-- Picking up is silent to the simulation: only the player's own treasure is heard, and no arrow or torch.
+- Picking up is silent to the simulation: only the player's own treasure and find are heard, and no arrow or torch.
 - `e2e/sounds.spec.ts` renders every sound and checks it by numbers. After changing a sound, run `make e2e` and ask for a listener: the files are in `test-results/sounds/`.
 
 ## Physics
