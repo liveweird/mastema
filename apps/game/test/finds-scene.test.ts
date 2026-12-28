@@ -1,21 +1,21 @@
 // The finds as they are drawn (scene/finds.ts): the piece of its item where each lies, gone once it
 // is taken. And what only a room with finds brings to a run.
 import type { Room } from '@mastema/contracts';
-import type { Command } from '@mastema/sim';
+import { type Command, hashSim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { DUNGEONS, entry, FEEL, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
 import { createDuel, setupOf } from '../src/duel';
-import { createHudReader } from '../src/hud/state';
+import { createHudReader, ELIXIR_SLOT } from '../src/hud/state';
 import { createPlayerView } from '../src/render/view';
 import { catchUp } from '../src/save/catch-up';
 import { dungeonOf } from '../src/dungeon';
 import { createFindView, findStandings } from '../src/scene/finds';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
-import { withFinds } from './rooms';
+import { withFinds, withFindsOf } from './rooms';
 
 const WARRIOR = 0;
 const room = withFinds(entry(ROOMS, 'practice'), 1);
@@ -87,6 +87,47 @@ describe('the finds as they are drawn', () => {
     expect(read().slots.find(({ skill }) => skill === POTION)?.stock).toBe(1);
   });
 
+  it('are a phial where each elixir lies, each of its own colour', () => {
+    const elixirs = entry(ROOMS, 'practice').finds.filter(({ item }) => item !== POTION);
+
+    expect(findStandings(elixirs).map(({ piece }) => piece)).toEqual([
+      'phial-swiftness',
+      'phial-owls-eyes',
+      'phial-stoneskin',
+    ]);
+  });
+
+  it('leave an elixir at work in a saved run that is taken up again', async () => {
+    const drink: Command = { kind: 'use', character: WARRIOR, skill: 'elixir-of-swiftness' };
+    const of = withFindsOf(entry(ROOMS, 'practice'), ['elixir-of-swiftness']);
+    const commands = [
+      { tick: 1, given: [interact] },
+      { tick: 60, given: [drink] },
+    ];
+    /** The same run played through, as it was before the page was left. */
+    const played = built(of).duel;
+    while (played.sim.tick < 200) {
+      played.play(commands.find(({ tick }) => tick === played.sim.tick + 1)?.given ?? []);
+      played.tick();
+    }
+    const { duel } = built(of);
+    const seen = createPlayerView(duel, WARRIOR, entry(FEEL, 'standard').view);
+    const read = createHudReader(duel, WARRIOR, seen);
+
+    const wrong = await catchUp({
+      duel,
+      recording: { ticks: 200, commands, checkpoints: [] },
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+
+    expect(wrong).toBeNull();
+    expect(hashSim(duel.sim)).toBe(hashSim(played.sim));
+    expect(read().effects).toEqual([{ effect: 'swiftness', name: 'Swiftness', seconds: 29 }]);
+    expect(read().slots.find(({ skill }) => skill === ELIXIR_SLOT)?.stock).toBe(0);
+  });
+
   // It has a model and no box: nothing bumps into it, it casts no shadow and it hides nobody.
   it('are nothing to bump into', () => {
     const { room: dungeon } = dungeonOf(1);
@@ -103,7 +144,7 @@ describe('what lies in the rooms and dungeons of the game', () => {
   it('is an item there is, by the rooms and by the kinds of dungeon', () => {
     const named = [
       ...Object.values(ROOMS).flatMap(({ finds }) => finds.map(({ item }) => item)),
-      ...Object.values(DUNGEONS).map(({ finds }) => finds.item),
+      ...Object.values(DUNGEONS).flatMap(({ finds }) => finds.flatMap(({ items }) => items)),
     ];
 
     expect(named).toContain(POTION);

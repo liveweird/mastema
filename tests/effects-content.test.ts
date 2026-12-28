@@ -1,12 +1,26 @@
 // The effects of content/, as the rules meet them.
 import { describe, expect, it } from 'vitest';
 
-import { AMMUNITION, CHARACTERS, EFFECTS, entry, SKILLS } from '../apps/game/src/content';
+import { AMMUNITION, CHARACTERS, EFFECTS, entry, ITEMS, SKILLS } from '../apps/game/src/content';
 
 it('every effect that a skill gives is in content', () => {
   for (const skill of Object.values(SKILLS)) {
     for (const { effect } of skill.gives) expect(Object.keys(EFFECTS), skill.id).toContain(effect);
   }
+});
+
+describe.each(Object.values(ITEMS))('the item $id', ({ slot, most, drink }) => {
+  it('does something as it is drunk: it heals, or it gives an effect that there is', () => {
+    expect(drink.heals !== null || drink.gives !== null).toBe(true);
+    if (drink.gives !== null) expect(Object.keys(EFFECTS)).toContain(drink.gives);
+  });
+
+  // The room of a slot is one, whatever lies in it.
+  it('states the most of its slot as every other item of it does', () => {
+    const others = Object.values(ITEMS).filter((item) => item.slot === slot);
+
+    expect(others.map((item) => item.most)).toEqual(others.map(() => most));
+  });
 });
 
 it('a cut or a thrust of the duel bleeds only when it is critical', () => {

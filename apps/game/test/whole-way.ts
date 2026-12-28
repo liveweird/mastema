@@ -1,6 +1,6 @@
 // Takes the player of a dungeon through it with everyone awake, by commands alone, as a person would:
 // he walks by the walker, dresses his wounds, picks up his torch again, takes the treasure that he
-// came for, the potions too where he is asked to, and leaves by the grate. While somebody whom he
+// came for, the finds too where he is asked to, and leaves by the grate. While somebody whom he
 // knows of hunts him, the brain of his personality has him (`handOver`), so a blow or a body that
 // keeps him from walking on brings the brain in. Whatever else holds him is not worked round: the
 // errand is given up, which is told. The player is the Warrior, unless a class is asked for, and his
@@ -10,13 +10,15 @@ import type { Dungeon } from '@mastema/dungeon-gen';
 import {
   actionOf,
   awareness,
+  carriedIn,
+  carriedOf,
   type Command,
   describeCombat,
   effectsOf,
   findOf,
+  itemOfFind,
   type Pace,
   type Point,
-  potionsOf,
   type Sim,
   simOf,
   step,
@@ -94,10 +96,19 @@ function findsIn({ plan, room }: Dungeon, placed: number): Errand[] {
   return plan.marks.flatMap((mark) => {
     if (mark.placed !== placed || mark.mark !== 'find') return [];
     const find = room.finds.findIndex(({ position }) => position === mark.position);
-    if (find === -1) return [];
-    const what = `the potion of the ${plan.templates[placed]?.template ?? ''} ${String(placed)}`;
+    const item = room.finds[find]?.item;
+    if (item === undefined) return [];
+    const where = `${plan.templates[placed]?.template ?? ''} ${String(placed)}`;
+    const what = `the ${entry(ITEMS, item).name.toLowerCase()} of the ${where}`;
     return [{ what, at: mark.position, work: { find } }];
   });
+}
+
+/** The healing potions of a room. */
+function potionsIn(dungeon: Dungeon, placed: number): Errand[] {
+  return findsIn(dungeon, placed).filter(
+    ({ work }) => typeof work === 'object' && dungeon.room.finds[work.find]?.item === POTION,
+  );
 }
 
 /**
@@ -134,8 +145,11 @@ export function everyRoom(dungeon: Dungeon, inRoom = errandsIn): Errand[] {
 export const everyRoomAndFinds = (dungeon: Dungeon): Errand[] =>
   everyRoom(dungeon, (of, placed) => [...errandsIn(of, placed), ...findsIn(of, placed)]);
 
-/** The potions, room by room as in `everyRoom`, and then the way out. The treasure stays where it is. */
-export const byThePotions = (dungeon: Dungeon): Errand[] => everyRoom(dungeon, findsIn);
+/**
+ * The healing potions, room by room as in `everyRoom`, and then the way out. The treasure and the
+ * elixirs stay where they are.
+ */
+export const byThePotions = (dungeon: Dungeon): Errand[] => everyRoom(dungeon, potionsIn);
 
 /** How near is near enough to a place that he only comes by, in metres. */
 const BY = 1;
@@ -249,9 +263,17 @@ function wantsBandage(sim: Sim): boolean {
 
 /** Whether he has a potion, and so much health is missing that nothing of it would be wasted. */
 function wantsPotion(sim: Sim): boolean {
-  const { heals } = entry(ITEMS, POTION).drink;
+  const heals = entry(ITEMS, POTION).drink.heals ?? 0;
   const missing = he(sim).stats.health - describeCombat(sim, 0).health;
-  return potionsOf(sim, 0) > 0 && missing >= heals;
+  return carriedOf(sim, 0, POTION) > 0 && missing >= heals;
+}
+
+/** The elixir that he has to drink before he has room for the find of this errand, or `null`. */
+function elixirToDrink(sim: Sim, { work }: Errand): string | null {
+  if (typeof work !== 'object') return null;
+  const item = itemOfFind(sim, work.find);
+  if (item === null || entry(ITEMS, item).slot !== 'elixir') return null;
+  return carriedIn(sim, 0, 'elixir');
 }
 
 /** His torch where it lies on the floor, if it does. */
@@ -349,7 +371,8 @@ export function goThrough(
       tries = 0;
       spent = 0;
     }
-    return doErrand(errand);
+    const elixir = elixirToDrink(sim, errand);
+    return elixir === null ? doErrand(errand) : use(sim, elixir);
   }
 
   let doing: Doing | null = null;

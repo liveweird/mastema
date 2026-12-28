@@ -15,6 +15,6 @@
     "halls": [[{ "character": "", "personality": "cellar-rat", "facing": 90 }]],
     "beforeExit": [{ "character": "cellar-rat" }]
   },
-  "finds": { "item": "", "count": { "least": -1, "most": 1 } },
+  "finds": [{ "items": [""], "count": { "least": -1, "most": 1 } }, { "items": [] }],
   "seed": 1
 }

@@ -1,11 +1,12 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
-// treasure, lights a light and puts one out, opens or shuts a door, drinks a potion, and leaves a
-// run by an exit. docs/design/combat.md says the same in words.
+// treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries, and
+// leaves a run by an exit. docs/design/combat.md says the same in words.
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
+import { give } from '../effects';
 import { exitHandle, isWayOut } from '../exits';
-import { canCarry, itemAt } from '../finds';
+import { canCarry, itemAt, itemOfFind } from '../finds';
 import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import { takes } from '../projectiles/ammunition';
@@ -22,7 +23,7 @@ import { inHand, isNearHand } from './reach';
 /**
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
  * the torch in the hand, to light that torch at a fire, to open or shut a door, to leave, or to drink
- * a potion, which the hand does not find: a skill's command asks for it.
+ * an item, which the hand does not find: a skill's command asks for it.
  */
 export type Work =
   | 'none'
@@ -323,19 +324,39 @@ function atAChangedDoor(sim: RunningSim, character: SimCharacter, rules: SimRule
   return false;
 }
 
+/** Whether there is a find that its hand could take, had it room for what lies there. */
+function atAFindTooMany(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
+  const { finds } = sim;
+  const { position, stats, control, id } = character;
+  if (!finds || control === 'brain') return false;
+  for (let place = 0; place < finds.places.length; place += 1) {
+    const find = finds.places[place];
+    if (!find || finds.takenBy[place] !== -1 || canCarry(sim, id, find)) continue;
+    handleOnFloor(find, handle);
+    if (isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Sets its hand to what there is to do, or says why it does not. A press that finds only a door which
- * has changed on this tick is `unsaid`: it is spent, and there is nothing true to tell of it.
+ * has changed on this tick is `unsaid`: it is spent, and there is nothing true to tell of it. One
+ * that finds nothing but a find that he has no room for is told that he is `full`.
  */
 export function beginWork(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   fighter: Fighter,
-): 'nothing' | 'blocked' | 'unsaid' | null {
+): 'nothing' | 'full' | 'blocked' | 'unsaid' | null {
   seek(sim, character, rules);
   const cost = costOf(sim, rules, character, found);
-  if (!cost) return atAChangedDoor(sim, character, rules) ? 'unsaid' : 'nothing';
+  if (!cost) {
+    if (atAChangedDoor(sim, character, rules)) return 'unsaid';
+    return atAFindTooMany(sim, character, rules) ? 'full' : 'nothing';
+  }
   if (found.work === 'shut' && inTheWay(sim, found.thing)) return 'blocked';
   begin(sim, character, fighter, found, cost);
   return null;
@@ -373,8 +394,22 @@ export function beginDrink(
 const picksUp = (work: Work): boolean =>
   work === 'arrow' || work === 'torch' || work === 'treasure' || work === 'find';
 
+/** The id of the item that a character drinks after the last tick, or `null`. */
+export function drinkOf(sim: Sim, character: number): string | null {
+  const running = sim as RunningSim;
+  const { action, hand } = ofCharacter(running.combat, character);
+  if (action !== 'interact' || hand.work !== 'drink' || !running.rules) return null;
+  return itemAt(running.rules, hand.thing).id;
+}
+
+/** The id of the item that a character is picking up after the last tick, or `null`. */
+export function pickingUp(sim: Sim, character: number): string | null {
+  const { action, hand } = ofCharacter((sim as RunningSim).combat, character);
+  return action === 'interact' && hand.work === 'find' ? itemOfFind(sim, hand.thing) : null;
+}
+
 /**
- * Whether it leaves a light, a door, a way out or a potion alone after all, for it wants to walk or
+ * Whether it leaves a light, a door, a way out or a drink alone after all, for it wants to walk or
  * to guard. To pick something up takes so short a time that nothing but a dodge breaks it off.
  */
 export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharacter): boolean {
@@ -478,7 +513,7 @@ function pickUpFind(sim: RunningSim, character: RunningCharacter, place: number)
   const { finds } = sim;
   if (finds?.takenBy[place] !== -1) return;
   finds.takenBy[place] = character.id;
-  finds.potions[character.id] = (finds.potions[character.id] ?? 0) + 1;
+  finds.carried[character.id]?.push(finds.places[place]?.item ?? '');
   sim.events.push({
     kind: 'took',
     character: character.id,
@@ -488,22 +523,24 @@ function pickUpFind(sim: RunningSim, character: RunningCharacter, place: number)
 }
 
 /**
- * Spends one potion, and gives back as much health as is missing, up to what it heals. A run in
- * which one drinks has potions.
+ * Spends one of the item: it gives back as much health as is missing, up to what it heals, and gives
+ * its effect with himself as the one who gave it. A run in which one drinks has items.
  */
 function drink(sim: RunningSim, character: RunningCharacter, place: number): void {
   const { finds, rules } = sim;
   if (!finds || !rules) return;
-  const item = itemAt(rules, place);
-  finds.potions[character.id] = (finds.potions[character.id] ?? 0) - 1;
+  const { id, drink: does } = itemAt(rules, place);
+  const carried = finds.carried[character.id];
+  carried?.splice(carried.indexOf(id), 1);
   const fighter = ofCharacter(sim.combat, character.id);
   sim.events.push({
     kind: 'drank',
     character: character.id,
-    item: item.id,
-    health: heal(fighter, item.drink.heals, character.stats.health),
+    item: id,
+    health: does.heals === null ? 0 : heal(fighter, does.heals, character.stats.health),
     at: placeOf(character),
   });
+  if (does.gives !== null) give(sim, rules, character, does.gives, character.id);
 }
 
 /** Does what a hand was at. Meanwhile it may have come to nothing. */

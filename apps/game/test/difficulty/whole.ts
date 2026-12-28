@@ -2,9 +2,10 @@
 // (`../whole-way.ts`) is measured by, and what many say in sum, for the Warrior and for each other
 // class (`habits.ts`). What it does not tell is in docs/design/ai.md.
 import type { Dungeon } from '@mastema/dungeon-gen';
-import { describeCombat, findOf, potionsOf, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
+import { carriedOf, describeCombat, findOf, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
 import { CLASSES, type PlayerClass } from '../../src/classes';
+import { POTION } from '../../src/content';
 import type { LevelName } from '../../src/level';
 import { byThePotions, everyRoom, playDungeon, type Setting, wayOut } from '../whole-way';
 import { type ClassHabits, HABITS, type Tally } from './habits';
@@ -90,7 +91,7 @@ export interface WholeRun extends Fights {
   readonly potions?: Potions;
 }
 
-/** The potions of a run: how many lay in the dungeon, and how many he picked up and drank. */
+/** The healing potions of a run: how many lay in the dungeon, and how many he picked up and drank. */
 export interface Potions {
   readonly lay: number;
   readonly found: number;
@@ -201,8 +202,10 @@ export async function goWhole(seed: number, way: Way, level?: LevelName): Promis
 }
 
 function potionsIn({ room }: Dungeon, sim: Sim, brought: number): Potions {
-  const found = room.finds.filter((_, find) => findOf(sim, find) === 0).length;
-  return { lay: room.finds.length, found, drunk: brought + found - potionsOf(sim, 0) };
+  const isPotion = ({ item }: { readonly item: string }): boolean => item === POTION;
+  const found = room.finds.filter((each, find) => isPotion(each) && findOf(sim, find) === 0).length;
+  const lay = room.finds.filter(isPotion).length;
+  return { lay, found, drunk: brought + found - carriedOf(sim, 0, POTION) };
 }
 
 /** What many runs of a class say beside what those of the Warrior do. */

@@ -1,7 +1,7 @@
 // Generated from schemas/item.schema.json by `make contracts`. Do not edit.
 
 /**
- * Something that is carried and used up, such as a potion. It is no skill: it has no key among them.
+ * Something that is carried and used up, such as a potion or an elixir. It is no skill: it has no key among them. Drinking it heals, gives an effect or both.
  */
 export interface Item {
   /**
@@ -17,7 +17,11 @@ export interface Item {
    */
   piece: string;
   /**
-   * How many of it one can carry, as a count.
+   * Where it is carried. Each slot has its own key, and all items of one slot share its room.
+   */
+  slot: 'potion' | 'elixir';
+  /**
+   * How many items of its slot one can carry, of whichever kind, as a count. All items of a slot state the same.
    */
   most: number;
   drink: Drink;
@@ -31,7 +35,11 @@ export interface Drink {
    */
   seconds: number;
   /**
-   * The health it gives back, never above the most, in whole points. No unit.
+   * The health it gives back, never above the most, in whole points. No unit. Null for one that heals nothing.
    */
-  heals: number;
+  heals: null | number;
+  /**
+   * The id of the effect that lies on the drinker once it is drunk, or null for one that gives none.
+   */
+  gives: null | string;
 }

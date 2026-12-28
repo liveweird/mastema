@@ -274,7 +274,7 @@ What it does not say: how long a person takes, for the script knows the way and 
 
 **With potions,** for each class. `by the potions`, 100 seeds: into the side rooms that hold a [potion](combat.md#potions), and then the way out. He leaves the treasure, drinks what he finds and can die. `way out with two potions`, 400 seeds: the way out with two from the start, which no run of the game gives him. Until he first drinks it is the way out of the same seed step for step, so against that line it says what two potions are worth to him. He drinks between his fights, when at least as much health is missing as a potion gives back.
 
-What it does not say: he never begins to drink while he is hunted, for then the brain has him, and no brain knows a potion. A person who gets away for a second can.
+What it does not say: he never begins to drink while he is hunted, for then the brain has him, and no brain knows a potion. A person who gets away for a second can. And it says nothing of [elixirs](combat.md#elixirs), which he leaves where they lie.
 
 **The Rogue and the Hunter go by the way out too,** on the same 400 seeds, each in two ways. Everything above holds for them, the bot being that of the class. What a class does besides is in `difficulty/habits.ts`.
 

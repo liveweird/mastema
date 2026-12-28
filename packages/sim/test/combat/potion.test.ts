@@ -4,6 +4,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  carriedOf,
   type CharacterSpawn,
   type Command,
   createRecorder,
@@ -11,7 +12,6 @@ import {
   describeCombat,
   handOf,
   hashSim,
-  potionsOf,
   refusalOf,
   replay,
   type Setup,
@@ -51,8 +51,9 @@ const POTION: Item = {
   id: 'healing-potion',
   name: 'Healing potion',
   piece: 'flask',
+  slot: 'potion',
   most: 2,
-  drink: { seconds: 1, heals: HEALS },
+  drink: { seconds: 1, heals: HEALS, gives: null },
 };
 const WITH_ITEMS: SimRules = { ...RULES, items: { [POTION.id]: POTION } };
 /** A Stab that stops nobody. */
@@ -68,8 +69,10 @@ type Drinker = Placed & { readonly potions?: number };
 
 const spawnOf = ({ potions, ...rest }: Drinker): CharacterSpawn => ({
   ...placed(rest),
-  ...(potions !== undefined && { potions }),
+  ...(potions !== undefined && { carries: Array<string>(potions).fill(POTION.id) }),
 });
+
+const potionsOf = (sim: Sim, character: number): number => carriedOf(sim, character, POTION.id);
 
 function setup(characters: readonly Drinker[], rules: SimRules = WITH_ITEMS): Setup {
   return { seed: 1, boxes: [FLOOR], lights: [], rules, characters: characters.map(spawnOf) };
@@ -270,8 +273,8 @@ describe('a potion that is refused', () => {
     expect(() => scene([{ potions: 1 }, FAR], { ...RULES, items: {} })).toThrow(/potion/);
   });
 
-  it.each([3, -1, 0.5])('stops a run in which one would carry %s potions', (potions) => {
-    expect(() => scene([{ potions }, FAR])).toThrow(/so many potions/);
+  it('stops a run in which one would carry three potions', () => {
+    expect(() => scene([{ potions: 3 }, FAR])).toThrow(/so many/);
   });
 
   it('is drunk with a torch in that hand as well', () => {

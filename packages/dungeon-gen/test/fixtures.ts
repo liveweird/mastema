@@ -25,7 +25,7 @@ export const KIND: DungeonKind = {
   attempts: 64,
   doors: { into: [] },
   fights: { halls: [], beforeExit: [], side: [] },
-  finds: { item: 'flask-of-the-test', count: { least: 1, most: 2 } },
+  finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
 };
 
 /** One of a group, named so that a test can tell which group stands where. */
@@ -172,6 +172,7 @@ export const DEN = template({
     ['middle', 4, 0, 4],
     ['treasure', 6, 0, 6],
     ['find', 6, 0, 2],
+    ['find', 2, 0, 2],
     ['post', 2, 0, 6],
   ],
 });

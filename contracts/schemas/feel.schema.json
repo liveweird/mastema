@@ -587,7 +587,7 @@
           ]
         },
         "drank": {
-          "description": "When a character has drunk a potion.",
+          "description": "When a character has drunk an item.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

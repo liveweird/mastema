@@ -26,6 +26,9 @@ Written by `make assets`. Do not edit it.
 | pieces/ledger-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 3f9ea2988190499c14eace794ee49ca3e0c565d450488fd1510ca04b64b0de79 |
 | pieces/ledger-c.glb | tools/assets/pieces | Mastema | this repository | MIT | 98a653ed2a271d567190257ddeada6eee15fbeb6a65692b4a098a376655d6a64 |
 | pieces/niche.glb | tools/assets/pieces | Mastema | this repository | MIT | 72b9bc96a7d5d0a5c107a46587eaa783019e3a2eb477a55c8cf14a857c9ceb71 |
+| pieces/phial-owls-eyes.glb | tools/assets/pieces | Mastema | this repository | MIT | 4302126cf8da6f0e8064aba4e63de9bf9938187f4ca8c4ac8f0b2a933ad72d47 |
+| pieces/phial-stoneskin.glb | tools/assets/pieces | Mastema | this repository | MIT | d5fd02ef48e4d87991d477218f1e3a6f011419fe9734a5bbf8774eaaf396647d |
+| pieces/phial-swiftness.glb | tools/assets/pieces | Mastema | this repository | MIT | 85d72b09c85456adb85de0c770cd54c121d352e8147f4966d32254386e6dce21 |
 | pieces/pier-a.glb | tools/assets/pieces | Mastema | this repository | MIT | a821a20bcbe94d9e2309aef208660141540ffe74506b331e0409e254d8749675 |
 | pieces/pier-arch-a.glb | tools/assets/pieces | Mastema | this repository | MIT | e32825463e12170827b13f62df607503f2eda4f32b914fe72d448b622dc3832c |
 | pieces/pier-arch-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 380fd0a75288e2b8ea305203a3e0e89fb164d96d102af9d74da352bd512003a9 |

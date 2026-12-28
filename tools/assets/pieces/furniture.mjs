@@ -1,5 +1,5 @@
-// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier, a reliquary and a
-// flask.
+// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier, a reliquary, a flask
+// and the phials.
 
 import { limb, skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
@@ -393,6 +393,29 @@ function flask(mesh) {
   lathe(mesh, 'wood', [[0.038, 0.328], [0.048, 0.378], [0.034, 0.388], [0, 0.388]], 10);
 }
 
+/**
+ * An elixir on the floor: a slim phial with straight sides, a narrow neck, a lip and a cork, about
+ * 0.42 m high and 0.16 m wide. All elixirs have this one shape, so that none is taken for the
+ * round flask, and each a glass of its own.
+ */
+const phial = (material) => (mesh) => {
+  const glass = [
+    [0, 0],
+    [0.066, 0],
+    [0.08, 0.018],
+    [0.08, 0.235],
+    [0.066, 0.268],
+    [0.03, 0.298],
+    [0.03, 0.352],
+    [0.05, 0.36],
+    [0.05, 0.378],
+    [0, 0.378],
+  ];
+  lathe(mesh, material, glass, 16);
+  // The cork.
+  lathe(mesh, 'wood', [[0.028, 0.376], [0.036, 0.41], [0.026, 0.42], [0, 0.42]], 10);
+};
+
 export const FURNITURE = [
   { id: 'sarcophagus-a', build: sarcophagus(111, false) },
   { id: 'sarcophagus-b', build: sarcophagus(113, true) },
@@ -404,4 +427,7 @@ export const FURNITURE = [
   { id: 'bier', build: bier },
   { id: 'reliquary', build: reliquary },
   { id: 'flask', build: flask },
+  { id: 'phial-swiftness', build: phial('phial-green') },
+  { id: 'phial-owls-eyes', build: phial('phial-amber') },
+  { id: 'phial-stoneskin', build: phial('phial-slate') },
 ];

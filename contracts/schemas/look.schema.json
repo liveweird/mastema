@@ -281,7 +281,7 @@
           ]
         },
         "drink": {
-          "description": "Drinking a potion, over all the time that it takes, or null for one who never drinks.",
+          "description": "Drinking an item, over all the time that it takes, or null for one who never drinks.",
           "oneOf": [
             {
               "$ref": "#/definitions/part"

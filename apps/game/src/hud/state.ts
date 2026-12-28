@@ -8,12 +8,14 @@ import {
   arrowsOf,
   type Attack,
   attackOf,
+  carriedIn,
+  carriedOf,
   cooldownOf,
   describeCombat,
+  drinkOf,
   effectsOf,
   handOf,
   itemOfFind,
-  potionsOf,
   type Refusal,
   refusalOf,
   type Sim,
@@ -24,7 +26,7 @@ import {
   workOf,
 } from '@mastema/sim';
 
-import { AMMUNITION, entry, ITEMS, POTION, SKILLS } from '../content';
+import { AMMUNITION, ELIXIR, entry, ITEMS, POTION, SKILLS } from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
@@ -43,13 +45,19 @@ export const NOTICE_TICKS = TICKS_PER_SECOND;
 
 /**
  * The two slots after the skills. They are no skills of the character, but ways to defend. After
- * them comes the slot of the potion.
+ * them come the slots of the potion and of the elixir.
  */
 export const DEFENCES = ['guard', 'dodge'] as const;
 
+/** The slot of whichever elixir he carries, and what it is called while he carries none. */
+export const ELIXIR_SLOT = 'elixir';
+export const NO_ELIXIR = 'Elixir';
+
 export interface SlotView {
-  /** The id of a skill or of the potion, or one of `DEFENCES`. */
+  /** The id of a skill or of the potion, one of `DEFENCES` or `ELIXIR_SLOT`. */
   readonly skill: string;
+  /** What it is called now, for a slot whose name changes; else `null`. */
+  name: string | null;
   /** The energy it takes, where the row shows it; `null` elsewhere. */
   cost: number | null;
   /** Why it would be refused if asked for now, or `null`. */
@@ -78,7 +86,7 @@ export interface FoeView {
   harm: Harm | null;
 }
 
-/** A channel that the player runs, his way out, or a potion that he drinks. */
+/** A channel that the player runs, his way out, or what he drinks. */
 export interface ChannelView {
   /** The name of its skill, or of what he does; `null` when none of these runs. */
   name: string | null;
@@ -140,6 +148,14 @@ const NOTICES: ReadonlyMap<string, string> = new Map([
 
 /** What a press says when a door does not shut for what stands or lies in it. */
 const BLOCKED = 'Something is in the way';
+/** What a press says at a find that he has no room for. */
+const FULL = 'You have no room for it';
+
+/** What a press says when it gets nothing, by the reason where that says more than what he asked. */
+const REASONS: ReadonlyMap<string, string> = new Map([
+  ['blocked', BLOCKED],
+  ['full', FULL],
+]);
 
 /** Why his leaving was broken off: a blow, or what he did himself. */
 const STRUCK = 'A blow stopped you';
@@ -199,6 +215,10 @@ export function promptFor(work: Work, of: string | undefined): string | null {
   }
 }
 
+/** The slot that shows what was asked for: an elixir has the one of its kind. */
+const slotFor = (asked: string): string =>
+  Object.hasOwn(ITEMS, asked) && entry(ITEMS, asked).slot === 'elixir' ? ELIXIR_SLOT : asked;
+
 /** The short reason under a slot that cannot be used. */
 export function stateText(refusal: string | null, cooldown: number, skill?: string): string {
   if (refusal === 'unhurt' && skill === POTION) return NOT_HURT;
@@ -224,6 +244,7 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
   const who = sim.characters[player];
   const slot = (skill: string, cost: number | null = null): SlotView => ({
     skill,
+    name: null,
     cost,
     refusal: null,
     cooldown: 0,
@@ -239,6 +260,7 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
     slot(guard),
     slot(dodge, who.stats.dodge.energy),
     slot(POTION),
+    slot(ELIXIR_SLOT),
   ];
 }
 
@@ -288,14 +310,19 @@ export function createHudReader(
   /**
    * The simulation gives the count of the bandages only as a copy, so what he has left is read when
    * it can have changed: at a start, when an effect leaves him, as one does with each bandage, when
-   * an arrow leaves his quiver or comes into it, and when he drinks a potion.
+   * an arrow leaves his quiver or comes into it, and when he takes or drinks an item.
    */
   const countSupplies = (sim: Sim): void => {
     if (!characters[player]) return;
     const { bandages } = describeCombat(sim, player).supplies;
     for (const slot of view.slots) {
       if (treating.has(slot.skill)) slot.stock = bandages;
-      if (slot.skill === POTION) slot.stock = potionsOf(sim, player);
+      if (slot.skill === POTION) slot.stock = carriedOf(sim, player, POTION);
+      if (slot.skill === ELIXIR_SLOT) {
+        const elixir = carriedIn(sim, player, 'elixir');
+        slot.stock = elixir === null ? 0 : 1;
+        slot.name = elixir === null ? NO_ELIXIR : entry(ITEMS, elixir).name;
+      }
       const ammunition = loosing.get(slot.skill);
       if (ammunition !== undefined) slot.stock = arrowsOf(sim, player, ammunition);
     }
@@ -332,8 +359,8 @@ export function createHudReader(
         const event = sim.events[i];
         if (event?.kind === 'refused' && event.character === player) {
           // Only a dodge is refused without the name of a skill.
-          refusedAt.set(event.skill ?? 'dodge', sim.tick);
-          const text = event.reason === 'blocked' ? BLOCKED : NOTICES.get(event.skill ?? '');
+          refusedAt.set(slotFor(event.skill ?? 'dodge'), sim.tick);
+          const text = REASONS.get(event.reason) ?? NOTICES.get(event.skill ?? '');
           if (text !== undefined) notice = { text, at: sim.tick };
         }
         const spent =
@@ -373,13 +400,19 @@ export function createHudReader(
 
   /** Why the slot would get nothing if asked now. */
   const refusalFor = (sim: Sim, id: string): Refusal | null => {
-    const refusal = refusalOf(sim, player, id === 'dodge' ? null : id);
-    // A run in which nobody carries a potion has no rules of one, and so does not know its name.
-    return refusal === 'unknown' && id === POTION ? 'supplies' : refusal;
+    const asked = id === ELIXIR_SLOT ? (carriedIn(sim, player, 'elixir') ?? ELIXIR) : id;
+    const refusal = refusalOf(sim, player, id === 'dodge' ? null : asked);
+    // A run in which nobody carries an item has no rules of one, and so does not know its name.
+    const item = id === POTION || id === ELIXIR_SLOT;
+    return refusal === 'unknown' && item ? 'supplies' : refusal;
   };
 
   const inUse = (sim: Sim, id: string): boolean => {
-    if (id === POTION) return busyWith(sim, 'drink');
+    if (id === POTION) return drinkOf(sim, player) === POTION;
+    if (id === ELIXIR_SLOT) {
+      const drunk = drinkOf(sim, player);
+      return drunk !== null && slotFor(drunk) === ELIXIR_SLOT;
+    }
     if (id === 'guard' || id === 'dodge') return action.kind === id;
     return (action.kind === 'attack' || action.kind === 'channel') && action.skill === id;
   };

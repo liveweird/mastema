@@ -80,6 +80,13 @@ describe('how to play', () => {
     expect(row?.does).toMatch(/potion.*stand still.*dodge/i);
   });
 
+  it('names the key of the elixir', () => {
+    const row = howToOf(KEYS, 'hunter').keys.find((each) => each.codes.includes('Digit4'));
+
+    expect(row?.keys).toBe('4');
+    expect(row?.does).toMatch(/elixir.*stand still/i);
+  });
+
   it('names the class and tells a newcomer no more than six things', () => {
     const { playerClass, rules } = howToOf(KEYS, 'rogue');
 

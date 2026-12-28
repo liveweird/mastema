@@ -102,7 +102,7 @@ export interface SimRules {
   readonly effects: Readonly<Record<string, Effect>>;
   readonly ammunition: Readonly<Record<string, Ammunition>>;
   readonly groups: GroupRules;
-  /** Only a run with potions or finds has them. */
+  /** Only a run with finds, or one in which somebody carries an item, has them. */
   readonly items?: Readonly<Record<string, Item>>;
 }
 
@@ -209,7 +209,7 @@ export interface RunningSim extends Sim {
   readonly exits: Exits | null;
   /** The treasure, or `null` in a run without any, which hashes nothing of it. */
   readonly treasures: Treasures | null;
-  /** The finds and the potions carried, or `null` in a run without any, which hashes nothing. */
+  /** The finds and what is carried, or `null` in a run without any, which hashes nothing. */
   readonly finds: Finds | null;
 }
 
@@ -224,7 +224,7 @@ export function bottomOf(boxes: readonly Box[]): number {
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
  * that there is not, for arrows of a kind that their carrier cannot loose, for an exit without the
- * rules of leaving and for a potion or a find without those of its item.
+ * rules of leaving and for an item without its own.
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world: given, boxes } = options;

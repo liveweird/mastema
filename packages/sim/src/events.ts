@@ -164,7 +164,10 @@ export type SimEvent =
       readonly noise: number;
       readonly at: Point;
     }
-  /** It drank a potion. `item` is its id, and `health` what it gave back. */
+  /**
+   * It drank an item. `item` is its id, and `health` what it gave back, 0 for one that heals nothing.
+   * What it gives is told as `afflicted`.
+   */
   | {
       readonly kind: 'drank';
       readonly character: number;

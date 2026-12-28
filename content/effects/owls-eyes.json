@@ -1,0 +1,18 @@
+{
+  "id": "owls-eyes",
+  "name": "Owl's eyes",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 1.25,
+    "sightRange": 1.5,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": 30,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true
+}

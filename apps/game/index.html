@@ -211,14 +211,20 @@
         white-space: nowrap;
       }
       /*
-       * What is carried stands beside the last row, as wide as one of the four: a row of its own
-       * would move every other slot.
+       * What is carried stands beside the rows, the potion by the last and the elixir above it, each
+       * as wide as one of the four: a row of its own would move every other slot.
        */
-      .skill[data-skill='healing-potion'] {
+      .skill[data-skill='healing-potion'],
+      .skill[data-skill='elixir'] {
         position: absolute;
-        bottom: 0;
         left: calc(100% + 0.8cqh);
         width: calc((100% - 2.4cqh) / 4);
+      }
+      .skill[data-skill='healing-potion'] {
+        bottom: 0;
+      }
+      .skill[data-skill='elixir'] {
+        top: 0;
       }
       .skill kbd {
         font: 1.6cqh/1.3 monospace;

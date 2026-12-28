@@ -3,7 +3,13 @@ export type { Atmosphere } from './generated/atmosphere';
 export type { Camera } from './generated/camera';
 export type { Character } from './generated/character';
 export type { CombatRules } from './generated/combat-rules';
-export type { CountRange, DungeonGroup, DungeonKind, DungeonMember } from './generated/dungeon';
+export type {
+  CountRange,
+  DungeonFinds,
+  DungeonGroup,
+  DungeonKind,
+  DungeonMember,
+} from './generated/dungeon';
 export type { Effect, HarmOverTime } from './generated/effect';
 export type { ExportFile } from './generated/export';
 export type { Feel } from './generated/feel';

@@ -1,0 +1,12 @@
+{
+  "id": "elixir-of-stoneskin",
+  "name": "Elixir of stoneskin",
+  "piece": "phial-stoneskin",
+  "slot": "elixir",
+  "most": 1,
+  "drink": {
+    "seconds": 1,
+    "heals": null,
+    "gives": "stoneskin"
+  }
+}

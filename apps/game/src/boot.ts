@@ -26,6 +26,7 @@ import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
+import { elixirOf } from './input/elixir';
 import { createInput, type Input, listen } from './input/input';
 import { byKey } from './input/keys';
 import { createThingAim, type ThingAimOptions } from './input/things';
@@ -95,6 +96,7 @@ function createPlayer(
     character: id,
     bindings,
     skills: byKey(entry(CHARACTERS, spawn.character).skills),
+    elixir: () => elixirOf(things.running(), id),
     aimAt,
     aimAtThing,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),

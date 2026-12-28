@@ -932,7 +932,17 @@ describe.each(templates)('the template $id', (template) => {
     expect(count('start')).toBe(roles.includes('entrance') ? 1 : 0);
     expect(count('exit')).toBe(roles.includes('exit') ? 1 : 0);
     expect(count('treasure') > 0).toBe(roles.includes('side'));
-    expect(count('find')).toBe(roles.includes('side') ? 1 : 0);
+    expect(count('find')).toBe(roles.includes('side') ? 2 : 0);
+  });
+
+  // A potion and an elixir can lie in one side room: the hand takes the nearer of the two.
+  it('has its marks `find` 1 m or more apart', () => {
+    const finds = marks.filter(({ mark }) => mark === 'find').map(({ position }) => position);
+    const gaps = finds.flatMap((a, i) =>
+      finds.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)),
+    );
+
+    expect(gaps.filter((gap) => gap < 1 - ROUNDING)).toEqual([]);
   });
 });
 

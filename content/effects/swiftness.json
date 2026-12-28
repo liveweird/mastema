@@ -1,0 +1,18 @@
+{
+  "id": "swiftness",
+  "name": "Swiftness",
+  "multiplies": {
+    "speed": 1.25,
+    "dodgeDistance": 1.3,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": 30,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true
+}

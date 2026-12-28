@@ -217,22 +217,30 @@ Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while
 
 ## Potions
 
-A potion is an [item](../glossary.md), not a skill (`content/items/`, [ADR 0013](../adr/0013-what-is-found-and-carried.md)). `use` with its id drinks it. The healing potion takes 1 s and gives back 40 of health.
+A potion is an [item](../glossary.md), not a skill (`content/items/`, [ADR 0013](../adr/0013-what-is-found-and-carried.md)). `use` with its id drinks it. The healing potion takes 1 s and gives back 40 of health. What follows holds for an [elixir](#elixirs) too, but for the health.
 
 - **Drinking is work of [the free hand](#the-free-hand).** He stands still, makes no noise and lowers his guard. A torch in that hand does not hinder it.
 - **A dodge or a stagger ends it,** and so does a new wish to walk or to guard. A blow that does not stagger does not.
 - **It is spent as it finishes,** so one that is broken off is kept. He is then free at once, with no recovery.
 - **It gives back what is missing and no more.** Nothing else in a run gives health back.
 - **It is [refused](#refusals)** with none left, and in full health.
-- A run in which nobody carries a potion has no rules of one and no count, so `use` of its id is `unknown` there. The [HUD](look.md#wounds) words that as none left.
-- In the game a potion is [found](#finds): nobody begins with one. No brain drinks.
+- A run without finds, in which nobody carries an item, has no rules of items and no count, so `use` of their ids is `unknown` there. The [HUD](look.md#wounds) words that as none left.
+- In the game an item is [found](#finds): nobody begins with one. No brain drinks.
+
+### Elixirs
+
+An elixir is drunk in 1 s and gives an [effect](#effects) for a time, and no health: the elixir of swiftness gives Swiftness, that of owl's eyes Owl's eyes, that of stoneskin Stoneskin.
+
+- **He carries one,** of whichever kind.
+- **It may be drunk in full health.** It is refused only with none left.
+- **The same one drunk again starts its time anew.** Effects of different elixirs are at work side by side.
 
 ### Finds
 
-A room's `finds` lie on its floors, each an item and its place, and may be left out. A dungeon has 1 or 2 healing potions, each in a side room of its own ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
+A room's `finds` lie on its floors, each an item and its place, and may be left out. A dungeon has 1 or 2 healing potions and 1 or 2 elixirs, two of them different, in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
 
-- **He carries it at once,** up to the `most` of its item, 2 for the healing potion.
-- **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was.
+- **He carries it at once.** Each item has a slot, `potion` or `elixir`, and he carries at most its `most` of that slot: 2 potions and 1 elixir.
+- **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was. A press that finds nothing else to do is [refused](#refusals) as `full`.
 - A run with finds has them in its setup and its hash, and the rules of the items. A run without any is as before.
 - `findOf` says who took each, for the picture, and `itemOfFind` what lies there.
 
@@ -267,6 +275,9 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 | Blinded | sight cone × 0, sight ranges × 0 | 2 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
+| Swiftness | speed × 1.25, dodge distance × 1.3 | 30 s | no | the [elixir](#elixirs) of swiftness |
+| Owl's eyes | sight ranges × 1.5, sight cone × 1.25 | 30 s | no | the elixir of owl's eyes |
+| Stoneskin | a blow does not stagger; he may still dodge | 30 s | no | the elixir of stoneskin |
 
 - **The numbers.** A character keeps `base`, what content states, and `stats`, worked out from `base` and its effects each time one begins or ends. All multipliers of one number are multiplied. A stack counts once for them. When the last effect ends, the numbers are exactly `base` again. Every rule reads `stats`, so a head wound narrows the [senses](senses.md) by itself.
 - **Given again**, an effect starts its time anew and adds to its stack, up to its most. The beat of its harm runs on: or one given more often than it harms would never harm.
@@ -289,9 +300,10 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
 | `held` | A dodge, while an effect forbids it. |
-| `supplies` | A bandage, a shot or a potion, and no bandage, no arrow of its kind or no potion is left. |
-| `unhurt` | A bandage, and nothing lies on him that it would treat; or a potion, and he is in full health. So none is wasted. |
+| `supplies` | A bandage, a shot or an item, and no bandage, no arrow of its kind or none of the item is left. |
+| `unhurt` | A bandage, and nothing lies on him that it would treat; or a healing potion, and he is in full health. So none is wasted. |
 | `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
+| `full` | A hand's work with nothing to do but a find that he has no room for. |
 | `blocked` | A door does not shut: something is in the way. |
 | `hands` | The guard, or a skill that needs the hand (`needsHand`), with a torch in that hand. |
 
@@ -313,7 +325,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 **Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them. A spark shows as much as the one who guards.
 
-**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Beside it stands the potion, with its key and how many he carries. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Beside it stand the potion, with its key and how many he carries, and above that the elixir. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
 
 ## Noise
 

@@ -136,8 +136,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **Deep, complex inventory system.** Many item types, including weapons.
 - [new] **Loot mechanics.** What drops, from whom and how often. Expect a lot of tweaking.
-- [new] **Consumables.** Potions, elixirs and antidotes.
+- [new] **Consumables.** Antidotes.
 - [new] **Healing potions as drops.** Defeated enemies sometimes leave one. Now they lie only in side rooms, one or two in a dungeon, and nothing else gives health back.
 - [new] **Food system.**
-- [new] **Buffs and debuffs from what you find,** such as elixirs. The effects are there (`content/effects/`), and all but Hold ground are harmful. No enemy strengthens itself or another.
+- [new] **Debuffs from what you find,** such as a bad draught. No enemy strengthens itself or another.
 - [new] **Varied loot and treasure.** Today a treasure is only counted: one with a worth of its own would be the first step.
