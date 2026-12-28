@@ -1,5 +1,6 @@
-// The player's limited view as it is drawn: the marks of those he does not see, the edges of his
-// sight cone, the fan where a wound has made him blind, and what of everyone really shows.
+// The player's limited view as it is drawn: the marks of those he does not see, the threat marks of
+// those he does, the edges of his sight cone, the fan where a wound has made him blind, and what of
+// everyone really shows.
 import type { Feel } from '@mastema/contracts';
 import type * as pc from 'playcanvas';
 
@@ -11,6 +12,7 @@ import { buildBlind } from '../markings/blind';
 import { buildCone } from './cone';
 import type { PlayerView } from './index';
 import { buildMarks } from './marks';
+import { buildThreatMarks } from './threat-view';
 
 export interface SightView {
   /** Brings the marks up to the fight, `part` of the way through its last tick. */
@@ -28,6 +30,7 @@ export function buildSight(
   lostSight: Feel['view']['lostSight'],
 ): SightView {
   const marks = buildMarks(app, duel, view);
+  const drawThreats = buildThreatMarks(app, duel, view, () => isOn('noticed'));
   const { player } = view;
   const none = (): void => undefined;
   const drawCone = player === undefined ? none : buildCone(app, duel, player, isOn);
@@ -35,6 +38,7 @@ export function buildSight(
   return {
     draw: (part) => {
       marks.draw(part);
+      drawThreats(part);
       drawCone(part);
       drawBlind(part);
     },

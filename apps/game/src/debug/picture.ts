@@ -22,6 +22,8 @@ export const SWITCHES = [
   'arrows',
   // The line along an archer's aim while he draws.
   'aim',
+  // The signs that an enemy has noticed him: the mark over it and the start of its figure.
+  'noticed',
   // The grain that hides the steps between dark shades.
   'dither',
   'flames',

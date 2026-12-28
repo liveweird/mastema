@@ -310,9 +310,9 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
     const { rig, ...figure } = addFigure(fight, look, model, id, id === view.player);
     return {
       ...figure,
-      hold: (doing, _stance, part) => {
+      hold: (doing, _stance, part, start) => {
         const gait = gaitOf(id, part);
-        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking);
+        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking, start);
       },
     };
   });

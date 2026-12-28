@@ -1,6 +1,7 @@
 // The characters in the picture, drawn with models or with plain shapes.
 import type * as pc from 'playcanvas';
 
+import type { Switches } from '../../debug/picture';
 import type { Duel } from '../../duel';
 import type { Options } from '../../options';
 import type { PlayerView } from '../view';
@@ -23,6 +24,8 @@ export interface Fight {
   readonly casts: boolean;
   /** Where their torches are to be drawn. */
   readonly hands: Hands;
+  /** Which effects are on: the switch `noticed` is asked on every frame. */
+  readonly isOn: Switches['isOn'];
 }
 
 /** Builds a figure for each character of the fight. */
@@ -31,5 +34,5 @@ export async function buildCharacters(
   figures: Options['figures'],
 ): Promise<CharacterView> {
   const built = figures === 'models' ? await buildModels(fight) : buildShapes(fight);
-  return followFigures(fight.duel, fight.view, built);
+  return followFigures(fight.duel, fight.view, built, () => fight.isOn('noticed'));
 }

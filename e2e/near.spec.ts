@@ -133,6 +133,28 @@ test('draws the same picture without what is fully cut', async ({ page }) => {
   expect(again.picture.equals(without.picture)).toBe(true);
 });
 
+// That the marks are drawn at all, which only a GPU can tell.
+test('draws the threat marks of all enemies in one call, unless switched off', async ({ page }) => {
+  test.setTimeout(180_000);
+  await countDraws(page);
+  const tick = tickOf('dungeon-rim');
+  const game = await openPanel(page, `shot=dungeon-rim&${QUICK}`, tick);
+  await open(page, 'Picture');
+  const noticed = page.getByRole('checkbox', { name: 'noticed' });
+
+  await expect(noticed).toBeChecked();
+  const marked = await countFrame(page, game, tick);
+  await noticed.click();
+  const bare = await countFrame(page, game, tick);
+  tableOf({ marked, bare });
+
+  // Two hunt him there: a mark for each, of two triangles, in one call more. The counter takes the
+  // pass over the finished picture for a part of the scene, so the whole frame is asked.
+  expect(marked.all.draws - bare.all.draws).toBe(1);
+  expect(marked.all.triangles - bare.all.triangles).toBe(4);
+  expect([marked.shadows, marked.depth]).toEqual([bare.shadows, bare.depth]);
+});
+
 for (const [name, query, tick] of [
   ['dungeon-rim', `shot=dungeon-rim&${QUICK}`, tickOf('dungeon-rim')],
   ['dungeon-chapel', `shot=dungeon-chapel&${QUICK}`, tickOf('dungeon-chapel')],

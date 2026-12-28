@@ -31,8 +31,11 @@ export interface Figure {
   readonly carry?: ((carries: boolean) => void) | undefined;
   /** Follows the exposure of the room, when that has changed. */
   readonly retune?: () => void;
-  /** Holds itself as its character does, `part` of the way through the last tick. */
-  readonly hold: (doing: Posed, stance: Stance, part: number) => void;
+  /**
+   * Holds itself as its character does, `part` of the way through the last tick. `start` is how far
+   * it starts at having noticed the player, from 0 to 1.
+   */
+  readonly hold: (doing: Posed, stance: Stance, part: number, start: number) => void;
 }
 
 /** The characters in the picture. */
@@ -53,6 +56,17 @@ export interface CharacterView {
 }
 
 /**
+ * A start as the whole figure shows it: a hop off the floor, taller and thinner. No blow, stagger or
+ * windup moves a body so: those tip it and move its arms.
+ */
+const START = { lift: 0.22, stretch: 0.13, thin: 0.05 } as const;
+
+function startle(root: pc.GraphNode, start: number): void {
+  const wide = 1 - START.thin * start;
+  root.setLocalScale(wide, 1 + START.stretch * start, wide);
+}
+
+/**
  * Keeps the figures where their characters are to be drawn, by id. It runs every frame and allocates
  * nothing that it can avoid.
  */
@@ -60,6 +74,8 @@ export function followFigures(
   duel: Duel,
   view: PlayerView,
   figures: readonly Figure[],
+  /** Whether a figure starts at having noticed the player. */
+  startles: () => boolean = () => true,
 ): CharacterView {
   const read = createPosedReader(duel, view.live);
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
@@ -112,11 +128,13 @@ export function followFigures(
         const at = view.live(id) ? part : 1;
         view.poseOf(id, part, pose);
         const stands = warm ?? pose;
-        figure.root.setLocalPosition(stands.x, stands.y, stands.z);
+        const start = startles() ? view.threats.start(id, part) : 0;
+        figure.root.setLocalPosition(stands.x, stands.y + START.lift * start, stands.z);
+        startle(figure.root, start);
         figure.root.setLocalEulerAngles(0, yawDegrees(pose.facingX, pose.facingZ), 0);
         const doing = read(id, at);
         stanceOf(stats, doing, stance);
-        figure.hold(doing, stance, at);
+        figure.hold(doing, stance, at, start);
         figure.arm?.(doing);
         figure.carry?.(doing.torch);
         // The light of one who is seen no more goes on without the hand.

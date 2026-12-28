@@ -295,7 +295,7 @@ export async function boot(
   fadeAsSimulated(gpu.device);
   // Fire, specks and a wound's blur and fan would lie over what is measured.
   const off: readonly Switch[] = options.calibration
-    ? [...options.off, 'flames', 'specks', 'blur', 'blind']
+    ? [...options.off, 'flames', 'specks', 'blur', 'blind', 'noticed']
     : options.off;
   const setLighting = (left: readonly Switch[]): void => {
     setUpLighting(app, atmosphere, {
@@ -340,7 +340,7 @@ export async function boot(
   const { glow } = entry(FEEL, 'standard').view;
   told('figures');
   const characters = await buildCharacters(
-    { app, duel, view: limited, glow, casts: !options.calibration, hands },
+    { app, duel, view: limited, glow, casts: !options.calibration, hands, isOn: switches.isOn },
     options.figures,
   );
   const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);

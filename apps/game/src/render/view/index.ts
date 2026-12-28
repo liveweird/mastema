@@ -5,6 +5,10 @@ import { awareness, type Sim } from '@mastema/sim';
 
 import type { Duel, Pose } from '../../duel';
 import { createLimitedView, type LimitedView, viewTimes } from './limited-view';
+import { followThreats, type Threats } from './threat';
+
+/** How far above its head an enemy's bar hangs, in metres, and its threat mark over that. */
+export const ABOVE_THE_HEAD = 0.35;
 
 export interface PlayerView extends Pick<
   LimitedView,
@@ -17,6 +21,8 @@ export interface PlayerView extends Pick<
    * `poseBetween` of the duel, or where it was last seen. Returns `out`.
    */
   poseOf(id: number, part: number, out: Pose): Pose;
+  /** What it shows of having noticed him. */
+  readonly threats: Pick<Threats, 'mark' | 'start'>;
 }
 
 /**
@@ -49,10 +55,14 @@ export function createPlayerView(
     },
   });
   const live = (id: number): boolean => open(id) || view.live(id);
+  const share = (id: number, part: number): number => (open(id) ? 1 : view.share(id, part));
+  // After the listener above, for it asks who is drawn on the same tick.
+  const threats = followThreats(duel, { live, share }, player);
   return {
     player,
+    threats,
     ringSlots: view.ringSlots,
-    share: (id, part) => (open(id) ? 1 : view.share(id, part)),
+    share,
     live,
     poseOf: (id, part, out) =>
       live(id) ? duel.poseBetween(id, part, out) : view.lastSight(id, out),

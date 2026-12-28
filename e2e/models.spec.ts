@@ -45,7 +45,9 @@ test('draws the characters with models of its own, the same way from run to run'
 test('draws a figure of its own for each kind of character', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const urls = requestsOf(page);
-  const game = await openGame(page, 'fight=line-up&width=1280&height=720&paused=1&seed=1');
+  // `off=noticed`: the skirmisher has seen him, and the picture is of the figures alone.
+  const query = 'fight=line-up&width=1280&height=720&paused=1&seed=1&off=noticed';
+  const game = await openGame(page, query);
   // By now the view shows all whom he sees, and no brain has yet recalled anything to act on.
   await game.evaluate((hook) => hook.frame(12));
 

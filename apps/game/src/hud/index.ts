@@ -6,7 +6,7 @@ import type { Bindings } from '../input/input';
 import { keyPlace } from '../input/keys';
 import type { LevelName } from '../level';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
-import type { PlayerView } from '../render/view';
+import { ABOVE_THE_HEAD, type PlayerView } from '../render/view';
 import type { Restart } from '../restart';
 import { createBars, createFoeBar, type FoeBar } from './bars';
 import { createEndScreen } from './end-screen';
@@ -14,9 +14,6 @@ import { createHudReader, keyOf } from './state';
 
 /** The names of the slots that are no skills. */
 const NAMES: Readonly<Record<string, string>> = { guard: 'Guard', dodge: 'Dodge' };
-
-/** How far above its head an enemy's bar hangs, in metres. */
-const ABOVE_THE_HEAD = 0.35;
 
 export interface HudOptions {
   readonly duel: Duel;

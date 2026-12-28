@@ -51,7 +51,7 @@ Three things tell a character of a foe that it does not notice itself (`senses/c
 
 It then grows suspicious of every living foe that it does not see or hear and is not alerted to or suspicious of by its own senses. Of several signs at once the first in this list counts, and of two alike the nearer. **What it learns is the place of the sign**: where the caller stood, never where the foe is. A call is gone by for 10 s (`call.heeded`) before the search begins, or until the foe is found.
 
-So a torch in the hand gives its bearer away as far as `sight.flame`, 24 m for a goblin's eyes and 20 m for an orc's, wherever there is a line to it. The player is shown nothing of a sign: no mark lies where only a sign speaks of somebody.
+So a torch in the hand gives its bearer away as far as `sight.flame`, 24 m for a goblin's eyes and 20 m for an orc's, wherever there is a line to it. The player is shown nothing of the sign itself: no mark lies on the floor where only a sign speaks of somebody. What it does to an enemy's [stage](#stages) shows [on one that he sees](#that-he-was-noticed).
 
 ## What is kept
 
@@ -99,6 +99,23 @@ The player sees what the Warrior sees now, without a reaction: `awareness` gives
 - **With his death the limited view ends.** From that very tick everyone is shown as they are, those he did not see fading in, and there are no rings, marks or lines. So the blow that killed him is seen to land, and who struck it stands over him.
 
 All of it is counted in ticks, so the same tick gives the same picture whatever was drawn before. In a room without a player everyone is drawn.
+
+### That he was noticed
+
+One thing is told that his character does not notice: how aware an enemy is of him, its [stage](#stages). This is the one exception to the rule that the picture tells nothing that the simulation keeps from him, taken by the user on 2026-12-28 (`render/view/threat.ts`). It is told of an enemy only while that one is drawn as he is now, and in two ways:
+
+| The enemy's stage towards him | Threat mark over its head | Start of its figure |
+|---|---|---|
+| Unaware, gave up | none | none |
+| Suspicious | a hook | a small one, as it becomes so |
+| Searching | a hook: it has lost him | none |
+| Alerted | a blade | a greater one, as it becomes so |
+
+- **A mark** is there at once when he comes to see the enemy, changes its shape at once and fades as the stage passes. As he loses sight of the enemy it stays as he saw it and goes with the body. A dead one has none.
+- **A start** is a short hop with the head thrown up. It is picture alone: its place, its reach and its attacks are the simulation's. None plays for a change that he did not see, while the enemy is at anything, such as an attack or a stagger, or on the tick on which a blow reaches it.
+- **What still is not told:** anything of an enemy that he does not see, by mark, sound or HUD; where an enemy takes him to be or what it means to do; and what anyone knows of anyone else.
+- The stage is that of now, so both run ahead of the brain by its [reaction](#reaction).
+- `off=noticed` in the address takes both away. With his death or his escape there are none.
 
 ## Those who are far off
 

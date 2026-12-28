@@ -9,6 +9,7 @@
 - The picture reads a fight through `actionOf`, `attackOf`, `vitalsOf`, `cooldownOf`, `refusalOf` and `effectsOf`, and passes an `out` object where there is one.
 - `sim.events` holds one tick: read it with `duel.listen`, not once a frame. The input reuses its commands: copy one to keep it.
 - What only the player may know, such as the parry window or the ticks without harm, goes by `Posed.own`. An enemy's figure never shows it.
+- The picture tells nothing that the simulation keeps from the player's character. The one exception is that an enemy which he sees has noticed him (`docs/design/senses.md`, "That he was noticed"): add no other without the user.
 - A run that is left stands still, and its senses with it: what would go on by the frame or a held key asks `duel.ending?.escaped`, as the rings (`render/view`), the outline and the slowed time of a placed attack and the skill row do.
 - What runs every frame allocates nothing.
 

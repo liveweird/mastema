@@ -407,7 +407,7 @@ export const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 export const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
 /** Quick away and slow to arrive: a weapon raised and then held. */
 export const settle = (share: number): number => 1 - (1 - share) * (1 - share);
-const smooth = (share: number): number => share * share * (3 - 2 * share);
+export const smooth = (share: number): number => share * share * (3 - 2 * share);
 
 /** The stance `share` of the way from one key to another, written into `out`. */
 function between(
