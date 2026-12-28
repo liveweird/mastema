@@ -59,6 +59,12 @@ describe('the record', () => {
     expect(readRecord(store).map(({ id }) => id)).toEqual(['a-1', 'b-1']);
   });
 
+  it('keeps the worth of a run, and reads one from before treasure had a worth', () => {
+    const { store } = holding([RUN, { ...RUN, id: 'b-1', worth: 350 }]);
+
+    expect(readRecord(store)).toStrictEqual([RUN, { ...RUN, id: 'b-1', worth: 350 }]);
+  });
+
   it.each(['{', '{}', 'null', '"runs"'])('is empty where the store holds %s', (text) => {
     expect(readRecord(holding(text).store)).toEqual([]);
   });
@@ -86,6 +92,9 @@ describe('the guard and the schema', () => {
     ['a run of more than an hour', { ...RUN, ticks: 300_000 }],
     ['the largest numbers', { ...RUN, dungeon: 0xffff_ffff, ticks: 0xffff_ffff }],
     ['a run that is not Normal', { ...RUN, level: 'easy' }],
+    ['a run with the worth of what was taken', { ...RUN, worth: 350 }],
+    ['a worth of nothing', { ...RUN, worth: 0 }],
+    ['the largest worth', { ...RUN, worth: 1_000_000 }],
   ])('take %s', (_what, value) => {
     expect(validate([value]), JSON.stringify(validate.errors)).toBe(true);
     expect(isRecordedRun(value)).toBe(true);
@@ -113,6 +122,10 @@ describe('the guard and the schema', () => {
     ['a level of Normal', { ...RUN, level: 'normal' }],
     ['a level that there is not', { ...RUN, level: 'brutal' }],
     ['a level that is null', { ...RUN, level: null }],
+    ['less than no worth', { ...RUN, worth: -1 }],
+    ['half a worth', { ...RUN, worth: 1.5 }],
+    ['a worth beyond the largest', { ...RUN, worth: 1_000_001 }],
+    ['a worth that is null', { ...RUN, worth: null }],
   ];
 
   it.each(wrong)('refuse %s', (_what, value) => {

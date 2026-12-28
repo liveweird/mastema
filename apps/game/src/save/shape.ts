@@ -39,6 +39,9 @@ export const UINT32 = whole(0, 0xffff_ffff);
 /** What a run may say of its level: nothing where it is Normal. */
 export const LEVEL_OF_A_RUN: Readonly<Record<'level', Check>> = { level: isKeptLevel };
 
+/** What a run may say its treasure was worth: nothing where it is from before treasure had one. */
+export const WORTH_OF_A_RUN: Readonly<Record<'worth', Check>> = { worth: whole(0, 1_000_000) };
+
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
 
 /** An ISO 8601 time in UTC. */

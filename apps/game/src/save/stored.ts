@@ -1,9 +1,10 @@
 // The run in progress as the store holds it: a head at `mastema.run`, which is its file but for the
-// commands, with the count of their chunks and of its treasure, and the chunks at `mastema.run.0`,
-// `.1` and so on, so that each write adds only what is new. A chunk is written before the head that
-// counts it: a page that is killed between the two leaves the run as it was before. The head of a run
-// that came out otherwise when it was run again says on which tick (`differsAt`).
-import type { RecordedRun, RunFile } from '@mastema/contracts';
+// commands, with the count of their chunks and what its treasure comes to, and the chunks at
+// `mastema.run.0`, `.1` and so on, so that each write adds only what is new. A chunk is written
+// before the head that counts it: a page that is killed between the two leaves the run as it was
+// before. The head of a run that came out otherwise when it was run again says on which tick
+// (`differsAt`).
+import type { ExportFile, RecordedRun, RunFile } from '@mastema/contracts';
 
 import type { TreasureCount } from '../hud/treasure';
 import type { Store } from '../store/store';
@@ -13,14 +14,17 @@ import { isObject, parsed, whole } from './shape';
 const HEAD = 'run';
 const chunkKey = (index: number): string => `${HEAD}.${String(index)}`;
 
-export interface SavedHead extends Omit<RunFile, 'commands'>, Readonly<TreasureCount> {
+export interface SavedHead
+  extends Omit<RunFile, 'commands'>, Readonly<Omit<TreasureCount, 'worth'>> {
   readonly chunks: number;
+  /** Left out by a run from before treasure had a worth. */
+  readonly worth?: number;
   /** The tick on which it came out otherwise when it was run again. */
   readonly differsAt?: number;
 }
 
 /** What a head has that the file has not. */
-const OF_THE_HEAD: readonly string[] = ['chunks', 'taken', 'treasures', 'differsAt'];
+const OF_THE_HEAD: readonly string[] = ['chunks', 'taken', 'treasures', 'worth', 'differsAt'];
 /** Each is read in turn and the first that is missing ends it: this only refuses nonsense. */
 const CHUNKS = whole(0, 1_000_000);
 
@@ -99,6 +103,10 @@ export function endRun(store: Store, run: RecordedRun): void {
   if (!recorded) recordRun(store, run);
 }
 
+/** The worth that a head states, or nothing for one from before treasure had a worth. */
+const worthOfHead = (head: Readonly<Record<string, unknown>>): object =>
+  head['worth'] === undefined ? {} : { worth: head['worth'] };
+
 /** What the record says of the saved run once it is given up, or `null` where that is no run. */
 export function givenUpOf(store: Store): RecordedRun | null {
   const head = headOfStore(store);
@@ -110,6 +118,7 @@ export function givenUpOf(store: Store): RecordedRun | null {
     outcome: 'givenUp',
     taken: head['taken'],
     treasures: head['treasures'],
+    ...worthOfHead(head),
     ticks: head['ticks'],
     began: head['began'],
   };
@@ -127,17 +136,22 @@ export function giveUpSavedRun(store: Store): void {
 /** The saved run as an export holds it, for `isExportedRun` to check: `null` for none. */
 export function readKeptRun(store: Store): unknown {
   const head = headOfStore(store);
-  return head && { file: readSavedRun(store), taken: head['taken'], treasures: head['treasures'] };
+  return (
+    head && {
+      file: readSavedRun(store),
+      taken: head['taken'],
+      treasures: head['treasures'],
+      ...worthOfHead(head),
+    }
+  );
 }
 
 /** Writes a run that a file has brought, where none is saved. Whether the store took all of it. */
-export function writeSavedRun(
-  store: Store,
-  { file, taken, treasures }: Readonly<{ file: RunFile }> & Readonly<TreasureCount>,
-): boolean {
+export function writeSavedRun(store: Store, run: NonNullable<ExportFile['run']>): boolean {
+  const { file, ...treasure } = run;
   const { commands, ...head } = file;
   return (
     commands.every((chunk, index) => writeChunk(store, index, chunk)) &&
-    writeHead(store, { ...head, chunks: commands.length, taken, treasures }) !== null
+    writeHead(store, { ...head, chunks: commands.length, ...treasure }) !== null
   );
 }

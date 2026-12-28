@@ -73,7 +73,7 @@ const RULES: readonly string[] = [
   'Sneaking is nearly silent: from behind a goblin notices a Warrior at 1.8 m, a Hunter at 1.4 m, a Rogue at 1 m. It does not help with a lit torch in your hand: let it fall first.',
   'Skills, blocks and dodges take energy. It comes back once you stop spending it.',
   'Foes hear you run and fight. A “?” over one says that it suspects or seeks you, a “!” that it hunts you.',
-  'The way out is a grate in the last hall: open it with your free hand. Death ends a run for good.',
+  'The way out is a grate in the last hall: open it with your free hand. Death ends a run for good. In the side rooms, a harder guard keeps the richer treasure.',
 ];
 
 const deedOf = (action: Exclude<Action, { act: 'use' }>): Deed =>

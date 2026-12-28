@@ -40,6 +40,10 @@ export interface RecordedRun {
    */
   treasures: number;
   /**
+   * What the treasures that he took were worth together. Left out by a run from before treasure had a worth.
+   */
+  worth?: number;
+  /**
    * How long it was played, in ticks, 60 a second.
    */
   ticks: number;

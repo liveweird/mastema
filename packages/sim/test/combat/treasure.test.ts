@@ -15,6 +15,7 @@ import {
   type SimEvent,
   treasureOf,
   workOf,
+  worthOf,
 } from '../../src';
 import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
@@ -41,7 +42,7 @@ const LEAVING = 120;
 
 const FLOOR = slab(-10, 10, -10, 10, 0);
 /** A metre ahead of a Warrior at the origin, who faces +x. */
-const RELIQUARY: RoomTreasure = { position: { x: 1, y: 0, z: 0 } };
+const RELIQUARY: RoomTreasure = { position: { x: 1, y: 0, z: 0 }, worth: 250 };
 /** One far off, who is in nobody's way. */
 const FAR: Placed = { stats: GOBLIN, x: 8, z: 8, facing: 180 };
 /** A goblin within the reach of its Stab of the Warrior, ahead of him and a little aside. */
@@ -146,7 +147,7 @@ describe('the hand at a treasure', () => {
     const floor = slab(-10, 10, -10, 10, height + 1e-12);
     const made = setup([{}, FAR], {
       boxes: [floor],
-      treasures: [{ position: { x: 1, y: height, z: 0 } }],
+      treasures: [{ ...RELIQUARY, position: { x: 1, y: height, z: 0 } }],
     });
     const characters = made.characters.map((spawn) => ({
       ...spawn,
@@ -260,7 +261,7 @@ describe('two hands at one treasure', () => {
   );
 
   it('two at two of them both have theirs', () => {
-    const other: RoomTreasure = { position: { x: -5, y: 0, z: 0 } };
+    const other: RoomTreasure = { position: { x: -5, y: 0, z: 0 }, worth: 100 };
     const sim = scene([{}, { x: -6 }, FAR], { treasures: [RELIQUARY, other] });
 
     const events = run(sim, WORK + 1, interact(0), interact(1));
@@ -390,5 +391,31 @@ describe('the hash of a run with treasure', () => {
     expect(again.differsAt).toBeNull();
     expect(treasureOf(again.sim, 0)).toBe(0);
     expect(file.setup.treasures).toEqual([RELIQUARY]);
+  });
+});
+
+describe('the worth of a treasure', () => {
+  const OTHER: RoomTreasure = { position: { x: -5, y: 0, z: 0 }, worth: 100 };
+
+  it('is told of each, and null where there is no such one', () => {
+    const sim = scene([{}, FAR], { treasures: [RELIQUARY, OTHER] });
+
+    expect([0, 1, 2, -1].map((treasure) => worthOf(sim, treasure))).toEqual([250, 100, null, null]);
+    expect(worthOf(scene([{}, FAR], { treasures: [] }), 0)).toBeNull();
+    expect(worthOf(scene([{}, FAR], { treasures: undefined }), 0)).toBeNull();
+  });
+
+  it('runs nothing: two that differ in it alone have the same hash all the way', () => {
+    const [rich, poor] = [250, 100].map((worth) =>
+      scene([{}, FAR], { treasures: [{ ...RELIQUARY, worth }] }),
+    ) as [Sim, Sim];
+
+    for (let tick = 0; tick < WORK + 10; tick += 1) {
+      const given = tick === 0 ? [interact(0)] : [];
+      run(rich, 1, ...given);
+      run(poor, 1, ...given);
+      expect(hashSim(poor)).toBe(hashSim(rich));
+    }
+    expect([treasureOf(rich, 0), treasureOf(poor, 0)]).toEqual([0, 0]);
   });
 });

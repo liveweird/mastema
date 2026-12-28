@@ -230,10 +230,11 @@ describe('who stands in a dungeon', () => {
   });
 
   // It is drawn after the layout, from a stream of its own: a change of the table moves no layout.
+  // What a treasure is worth is of the table too, so only its place is compared.
   it('moves no template, join or mark', () => {
     const layout = ({ room, plan }: Dungeon): string =>
       JSON.stringify([
-        { ...room, spawns: [] },
+        { ...room, spawns: [], treasures: room.treasures.map(({ position }) => position) },
         { ...plan, fights: [] },
       ]);
 
@@ -325,5 +326,82 @@ describe('which way one who stands in a dungeon faces', () => {
 
     expect(faced.filter((facing) => facing % 45 !== 0 || facing < 0 || facing >= 360)).toEqual([]);
     expect(new Set(faced).size).toBeGreaterThan(3);
+  });
+});
+
+describe('what a treasure is worth', () => {
+  const WORTH: Readonly<Record<string, number>> = { 'side-one': 100, 'side-two': 250 };
+
+  /** Each treasure of a dungeon: its worth, and who was put into its room. */
+  function treasuresOf(dungeon: Dungeon): { worth: number; placed: number; guard: string }[] {
+    const marks = dungeon.plan.marks.filter(({ mark }) => mark === 'treasure');
+    const rooms = groups(dungeon);
+    return dungeon.room.treasures.map(({ worth }, i) => {
+      const placed = marks[i]?.placed ?? -1;
+      const guard = names(rooms.find((room) => room.placed === placed)?.spawns ?? []);
+      return { worth, placed, guard };
+    });
+  }
+
+  /** Two marks in each side room. */
+  const twice = TEMPLATES.map((each) =>
+    each.id === DEN.id
+      ? {
+          ...each,
+          marks: [
+            ...each.marks,
+            { mark: 'treasure', position: { x: 4, y: 0, z: 6 } },
+          ] as Template['marks'],
+        }
+      : each,
+  );
+  const sided = (side: DungeonKind['fights']['side']): DungeonKind => ({
+    ...FILLED,
+    fights: { ...FILLED.fights, side },
+  });
+
+  it('is that of the row whose group stands in its room', () => {
+    const all = DUNGEONS.flatMap(treasuresOf);
+
+    expect(all.filter(({ worth, guard }) => worth !== WORTH[guard])).toEqual([]);
+    expect(new Set(all.map(({ worth }) => worth))).toEqual(new Set([100, 250]));
+  });
+
+  it('is the same for every treasure of one room', () => {
+    for (const dungeon of filled(twice)) {
+      const all = treasuresOf(dungeon);
+
+      expect(all.filter(({ worth, guard }) => worth !== WORTH[guard])).toEqual([]);
+      expect(all.length).toBe(2 * new Set(all.map(({ placed }) => placed)).size);
+    }
+  });
+
+  it('is that of its row where the row has nobody', () => {
+    const empty = filled(TEMPLATES, sided([{ group: [], worth: 7 }]));
+
+    expect(new Set(empty.flatMap(treasuresOf).map(({ worth }) => worth))).toEqual(new Set([7]));
+    expect(empty.flatMap(treasuresOf).filter(({ guard }) => guard !== '')).toEqual([]);
+  });
+
+  it('is 0 where there are no rows', () => {
+    const none = filled(TEMPLATES, sided([])).flatMap(treasuresOf);
+
+    expect(new Set(none.map(({ worth }) => worth))).toEqual(new Set([0]));
+  });
+
+  // It is drawn with the group, by the same numbers of chance.
+  it('moves no guard, and nothing else but itself', () => {
+    const other = sided(FILLED.fights.side.map((row) => ({ ...row, worth: 9 })));
+    const without = ({ room, plan }: Dungeon): string =>
+      JSON.stringify([
+        { ...room, treasures: room.treasures.map(({ position }) => position) },
+        plan,
+      ]);
+
+    expect(
+      failing(
+        (dungeon) => without(generate(dungeon.plan.seed, other, TEMPLATES)) === without(dungeon),
+      ),
+    ).toEqual([]);
   });
 });

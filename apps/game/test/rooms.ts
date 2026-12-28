@@ -47,13 +47,13 @@ export function strikeUntil(duel: Duel, by: 0 | 1, skill: string, effect: string
 
 /**
  * The room with treasure where the player stands, so that his hand finds it at once, and as many
- * more out of everyone's reach. With no brain at work.
+ * more out of everyone's reach, each of this worth. With no brain at work.
  */
-export function withTreasure(room: Room, more: number): Room {
+export function withTreasure(room: Room, more: number, worth = 0): Room {
   const alone = withoutBrains(room);
   const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
-  const far = Array.from({ length: more }, (_, i) => ({ position: { x: 90, y: 0, z: i } }));
-  return { ...alone, treasures: [{ position: { ...start } }, ...far] };
+  const far = Array.from({ length: more }, (_, i) => ({ position: { x: 90, y: 0, z: i }, worth }));
+  return { ...alone, treasures: [{ position: { ...start }, worth }, ...far] };
 }
 
 /**

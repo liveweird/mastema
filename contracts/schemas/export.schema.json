@@ -38,6 +38,12 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 1000000
+        },
+        "worth": {
+          "description": "What the treasures that he has taken are worth together. Left out by a run from before treasure had a worth.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
         }
       }
     }

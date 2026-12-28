@@ -63,8 +63,11 @@
     ],
     "beforeExit": [{ "character": "orc-brute", "personality": "orc-brute" }],
     "side": [
-      [{ "character": "orc-warrior", "personality": "orc-warrior" }],
-      [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }]
+      { "group": [{ "character": "orc-warrior", "personality": "orc-warrior" }], "worth": 250 },
+      {
+        "group": [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }],
+        "worth": 100
+      }
     ]
   }
 }

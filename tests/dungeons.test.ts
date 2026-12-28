@@ -224,7 +224,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('a2bfa8a10bd429ef');
+    ).toBe('d2bdbca9a1d0534d');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -429,6 +429,27 @@ describe('the dungeons of the catacombs', () => {
     ).toEqual([]);
   });
 
+  it(`give an orc's treasure a worth of 250 and a goblin's 100, for ${String(SEEDS)} seeds`, () => {
+    const WORTH: Readonly<Record<string, number>> = {
+      'orc-warrior': 250,
+      'goblin-skirmisher': 100,
+    };
+    const guards = new Set<string>();
+
+    expect(
+      failing(({ room, plan }) => {
+        const marks = plan.marks.filter(({ mark }) => mark === 'treasure');
+        return room.treasures.every(({ worth }, i) => {
+          const fight = plan.fights.find(({ placed }) => placed === marks[i]?.placed);
+          const guard = (fight?.spawns ?? []).map((at) => room.spawns[at]?.character).join('+');
+          guards.add(guard);
+          return worth === WORTH[guard];
+        });
+      }),
+    ).toEqual([]);
+    expect([...guards].sort()).toEqual(Object.keys(WORTH).sort());
+  });
+
   // That he finds a way to the mark, the proof asks (tests/proof/). Here he stands on it.
   it('let the Warrior, standing at each of their treasures, take it', () => {
     const warrior = entry(CHARACTERS, 'warrior');
@@ -540,7 +561,7 @@ describe('those who begin in the dungeons of the catacombs', () => {
 
   it('are named by their kind with characters and personalities that there are', () => {
     const named = Object.values(DUNGEONS).flatMap(({ fights }) =>
-      [...fights.halls, fights.beforeExit, ...fights.side].flat(),
+      [...fights.halls, fights.beforeExit, ...fights.side.map(({ group }) => group)].flat(),
     );
 
     expect(named.length).toBeGreaterThan(0);
@@ -611,7 +632,7 @@ describe('the halls of the catacombs, with their doors shut', () => {
   it('hear no fight of the hall next to them', () => {
     const { fights } = KIND;
     const keenest = Math.max(
-      ...[...fights.halls, fights.beforeExit, ...fights.side]
+      ...[...fights.halls, fights.beforeExit, ...fights.side.map(({ group }) => group)]
         .flat()
         .map(({ character }) => entry(CHARACTERS, character).hearing),
     );

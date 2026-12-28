@@ -196,14 +196,14 @@ So a shot that has a mark is sloped down to him also when it is aimed past him, 
 
 ### Treasure
 
-A room's `treasures` are places, and may be left out. One who stands before one takes it: that is picking up, 0.6 s and silent. It is then gone for everyone, `sim.treasures` keeps who took it, and the event is `took` with `treasure`, which the player [hears](feel.md#the-table) when it is his. It has no weight and no use: a run only counts it, and the end screen says how many were taken.
+A room's `treasures` are places, and may be left out. One who stands before one takes it: that is picking up, 0.6 s and silent. It is then gone for everyone, `sim.treasures` keeps who took it, and the event is `took` with `treasure`, which the player [hears](feel.md#the-table) when it is his. It has no weight and buys nothing. It states a [worth](../glossary.md), which is higher behind a harder guard ([ADR 0010](../adr/0010-the-generator.md#treasure)): the line of the hand names it, and the end screen and the list of runs say how many were taken and what they are worth together. While he plays no sum shows.
 
 - No brain's hand finds a treasure. Anyone else's does, of any side.
 - It needs no facing: one within reach finds it whichever way one faces. A reliquary stands up from its floor, so the floor under a cursor that rests on it lies behind it, and behind the back of one who stands close by on the far side.
 - It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors, finds and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
 - What is reached is the point 1 cm over its place. A torch that lies on it lies higher, so of the two the treasure is found first where one aims at both, and the torch after it.
 - A run with treasure has it in its setup and its hash, and a run without any is as it was before there was treasure.
-- `treasureOf` says who took each, for the picture and the end screen.
+- `treasureOf` says who took each, for the picture and the end screen, and `worthOf` what each is worth. No rule reads the worth, and it is not in the hash.
 
 ### Doors
 

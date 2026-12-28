@@ -10,6 +10,7 @@ export type {
   DungeonGroup,
   DungeonKind,
   DungeonMember,
+  DungeonSideRow,
 } from './generated/dungeon';
 export type { Effect, HarmOverTime } from './generated/effect';
 export type { ExportFile } from './generated/export';

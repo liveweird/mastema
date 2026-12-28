@@ -24,6 +24,7 @@ import {
   vitalsOf,
   type Work,
   workOf,
+  worthOf,
 } from '@mastema/sim';
 
 import { AMMUNITION, ELIXIR, entry, ITEMS, POTION, SKILLS } from '../content';
@@ -185,24 +186,37 @@ function pickUpWords(name: string): string {
   return words;
 }
 
+/** What is written to take a treasure, by its worth. */
+const TAKE = new Map<number, string>();
+
+function takeWords(worth: number): string {
+  let words = TAKE.get(worth);
+  if (words === undefined) {
+    const named = worth > 0 ? `, worth ${String(worth)}` : '';
+    TAKE.set(worth, (words = `Take the treasure${named}`));
+  }
+  return words;
+}
+
 /**
  * What the key of the free hand would do, in words; `null` for nothing. `of` is the source of the
- * light that it would work at, the ammunition of the arrow or the item of the find. The words are
- * made once, for this runs on every frame.
+ * light that it would work at, the ammunition of the arrow, the item of the find or the worth of the
+ * treasure. The words are made once, for this runs on every frame.
  */
-export function promptFor(work: Work, of: string | undefined): string | null {
+export function promptFor(work: Work, of: string | number | undefined): string | null {
+  const id = typeof of === 'string' ? of : undefined;
   switch (work) {
     case 'none':
     case 'drink':
       return null;
     case 'arrow':
-      return of === undefined ? null : pickUpWords(entry(AMMUNITION, of).name);
+      return id === undefined ? null : pickUpWords(entry(AMMUNITION, id).name);
     case 'torch':
       return 'Pick up the torch';
     case 'treasure':
-      return 'Take the treasure';
+      return takeWords(typeof of === 'number' ? of : 0);
     case 'find':
-      return of === undefined ? null : pickUpWords(entry(ITEMS, of).name);
+      return id === undefined ? null : pickUpWords(entry(ITEMS, id).name);
     case 'relight':
       return 'Light your torch';
     case 'open':
@@ -213,7 +227,7 @@ export function promptFor(work: Work, of: string | undefined): string | null {
       return 'Leave the dungeon';
     case 'quench':
     case 'kindle':
-      return ((of !== undefined && LIGHTS.get(of)) || A_FIRE)[work];
+      return ((id !== undefined && LIGHTS.get(id)) || A_FIRE)[work];
   }
 }
 
@@ -471,8 +485,9 @@ export function createHudReader(
    * among the arrows, for a find among the finds and for a door among the doorways, of which the
    * words ask nothing.
    */
-  const subjectOf = (sim: Sim, work: Work, thing: number): string | undefined => {
+  const subjectOf = (sim: Sim, work: Work, thing: number): string | number | undefined => {
     if (work === 'arrow') return arrowsIn(sim)[thing]?.ammunition;
+    if (work === 'treasure') return worthOf(sim, thing) ?? undefined;
     if (work === 'find') return itemOfFind(sim, thing) ?? undefined;
     return sim.lights[thing]?.source.id;
   };

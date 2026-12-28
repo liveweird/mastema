@@ -117,6 +117,7 @@ test('lists the runs that have ended, exports them and imports them again', asyn
     outcome: 'escaped',
     taken: 2,
     treasures: 3,
+    worth: 350,
     ticks: 60 * 252,
     began: '2026-12-28T12:00:00.000Z',
   };
@@ -147,5 +148,6 @@ test('lists the runs that have ended, exports them and imports them again', asyn
 
   await expect(runs.getByRole('status')).toHaveText('Imported 1 run.');
   await expect(runs.getByRole('listitem')).toContainText('Rogue · Dungeon 7 · Escaped');
+  await expect(runs.getByRole('listitem')).toContainText('Treasure 2 of 3, worth 350');
   await expect(runs.getByRole('button', { name: 'Again' })).toBeEnabled();
 });

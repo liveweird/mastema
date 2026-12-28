@@ -1,7 +1,7 @@
 /**
  * Who stands in a dungeon (docs/milestones/m4-filling.md): the groups that the kind puts into its
  * halls and its side rooms. It is drawn after the layout, from a stream of chance of its own, so a
- * change of the table moves no layout.
+ * change of the table moves no layout. The row of a side room says too what its treasure is worth.
  */
 import type { DungeonGroup, DungeonKind, Spawn, Template, TemplateMark } from '@mastema/contracts';
 
@@ -92,12 +92,14 @@ export interface Layout {
 export interface Filling {
   readonly spawns: Spawn[];
   readonly fights: PlanFight[];
+  /** What each treasure of a side room is worth, by the place of the room in the plan. */
+  readonly worths: ReadonlyMap<number, number>;
 }
 
 /**
  * The halls get the groups of the table in their order from the entrance, the last one again where
- * there are more halls, and the room before the exit its own. Each side room draws one. Rooms go in
- * the order of the plan, and a room's group is drawn before its posts.
+ * there are more halls, and the room before the exit its own. Each side room draws a row. Rooms go
+ * in the order of the plan, and a room's group is drawn before its posts.
  */
 export function fill(
   { board, cornerOf, joins }: Layout,
@@ -108,13 +110,16 @@ export function fill(
   const rng = createRng(streamSeed(streamSeed(seed, attempt), FILL));
   const beforeExit = board.beforeExit();
   let halls = 0;
+  const worths = new Map<number, number>();
   const groupOf = ({ part }: Placed, placed: number): DungeonGroup | undefined => {
     if (part === 'main') {
       if (placed === beforeExit) return table.beforeExit;
       return table.halls[Math.min(halls++, table.halls.length - 1)];
     }
     if (part !== 'side' || table.side.length === 0) return undefined;
-    return table.side[between(rng, { least: 0, most: table.side.length - 1 })];
+    const row = table.side[between(rng, { least: 0, most: table.side.length - 1 })];
+    if (row) worths.set(placed, row.worth);
+    return row?.group;
   };
 
   const spawns: Spawn[] = [];
@@ -128,5 +133,5 @@ export function fill(
     spawns.push(...spawnsOf(group, room, cornerOf(room.spot), join.at, rng));
     fights.push({ placed, spawns: group.map((_, i) => first + i) });
   });
-  return { spawns, fights };
+  return { spawns, fights, worths };
 }

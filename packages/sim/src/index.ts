@@ -79,7 +79,7 @@ export { createNear, type Near } from './near';
 export { createRay } from './ray';
 export { createSweep } from './sweep';
 export { createAreaAt } from './sound';
-export { treasureOf } from './treasures';
+export { treasureOf, worthOf } from './treasures';
 export {
   type Body,
   type Box,

@@ -1154,7 +1154,7 @@ describe('the kind of dungeon', () => {
       for (const group of [...fights.halls, fights.beforeExit]) {
         expect(group.length, JSON.stringify(group)).toBeLessThanOrEqual(stands('hall'));
       }
-      for (const group of fights.side) {
+      for (const { group } of fights.side) {
         expect(group.length, JSON.stringify(group)).toBeLessThanOrEqual(stands('side'));
       }
     },

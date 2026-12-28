@@ -94,11 +94,11 @@ export interface DungeonKind {
      */
     beforeExit: DungeonGroup;
     /**
-     * The groups of which each side room draws one. None puts nobody there.
+     * The rows of which each side room draws one: who guards it, and what its treasure is worth. With no rows nobody stands there, and its treasure is worth 0.
      *
      * @maxItems 32
      */
-    side: DungeonGroup[];
+    side: DungeonSideRow[];
   };
 }
 /**
@@ -160,4 +160,17 @@ export interface DungeonMember {
    * The id of the personality that its brain uses.
    */
   personality: string;
+}
+/**
+ * A group that guards a side room, and the worth of each treasure of that room.
+ */
+export interface DungeonSideRow {
+  /**
+   * Who stands in the room.
+   */
+  group: DungeonGroup;
+  /**
+   * What each treasure of the room is worth, without a unit.
+   */
+  worth: number;
 }

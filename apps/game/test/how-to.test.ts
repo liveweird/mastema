@@ -94,6 +94,12 @@ describe('how to play', () => {
     expect(line).toMatch(/lit torch in your hand.*let it fall first/);
   });
 
+  it('says that a harder guard keeps the richer treasure', () => {
+    expect(howToOf(KEYS, 'hunter').rules.join(' ')).toMatch(
+      /harder guard keeps the richer treasure/,
+    );
+  });
+
   it('names the class and tells a newcomer no more than six things', () => {
     const { playerClass, rules } = howToOf(KEYS, 'rogue');
 
