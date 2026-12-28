@@ -582,8 +582,9 @@ describe('a potion that is finished on the tick of a blow', () => {
         id: 'healing-potion',
         name: 'Healing potion',
         piece: 'flask',
+        slot: 'potion' as const,
         most: 2,
-        drink: { seconds: 1, heals: 40 },
+        drink: { seconds: 1, heals: 40, gives: null },
       },
     },
   };
@@ -601,7 +602,7 @@ describe('a potion that is finished on the tick of a blow', () => {
       rules: RULES_WITH_ITEMS,
       characters: listed.map((who) => ({
         ...placed(cast[who] ?? {}),
-        ...(who === 0 && { potions: 1 }),
+        ...(who === 0 && { carries: ['healing-potion'] }),
       })),
     });
     const he = listed.indexOf(0);

@@ -1,13 +1,13 @@
 // What a character is doing: an attack through its windup, active phase and recovery, what a feint
 // leaves behind, a dodge and a stagger, and when what it asks for begins. What a channelled skill does
 // while it works is in channel.ts. docs/design/combat.md says the same in words.
-import type { Skill } from '@mastema/contracts';
+import type { Item, Skill } from '@mastema/contracts';
 
 import { letFall, throwTorch, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give, isTreatable } from '../effects';
 import { hasLeft } from '../exits';
-import { placeOfItem, potionsOf } from '../finds';
+import { carriedOf, itemAt, placeOfItem } from '../finds';
 import { arrowsOf } from '../projectiles';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
@@ -53,6 +53,8 @@ export type Refusal =
   | 'supplies'
   | 'unhurt'
   | 'nothing'
+  /** He can carry no more of what lies there. */
+  | 'full'
   /** Something is in the way of a door that would shut. */
   | 'blocked'
   /** The torch is in the hand that the guard, or the skill, needs. */
@@ -220,9 +222,17 @@ function hindrance(
   return null;
 }
 
-/** Why a potion cannot be drunk, or `null`. */
-function drinkHindrance(sim: RunningSim, { id, stats }: SimCharacter): Refusal | null {
-  if (potionsOf(sim, id) === 0) return 'supplies';
+/**
+ * Why an item of the rules cannot be drunk, or `null`. One that only heals is refused in full
+ * health, and one that gives an effect only to a character that has none of it.
+ */
+function drinkHindrance(
+  sim: RunningSim,
+  { id, stats }: SimCharacter,
+  { id: what, drink }: Item,
+): Refusal | null {
+  if (carriedOf(sim, id, what) === 0) return 'supplies';
+  if (drink.gives !== null) return null;
   return ofCharacter(sim.combat, id).health < stats.health ? null : 'unhurt';
 }
 
@@ -245,7 +255,9 @@ export function refusalOf(sim: Sim, character: number, skill: string | null): Re
   // A simulation with characters has rules.
   const rules = running.rules as SimRules;
   const place = placeAmongSkills(who, skill);
-  if (place < 0 && placeOfItem(rules, skill) >= 0) return drinkHindrance(running, who);
+  // By its id, not its place, for the picture asks on every frame.
+  const item = place < 0 ? rules.items?.[skill] : undefined;
+  if (item) return drinkHindrance(running, who, item);
   return hindrance(running, who, rules, place, running.tick + 1);
 }
 
@@ -292,7 +304,7 @@ function startDrink(
   id: string,
   item: number,
 ): void {
-  const reason = drinkHindrance(sim, character);
+  const reason = drinkHindrance(sim, character, itemAt(rules, item));
   if (reason) {
     refuse(sim, character, id, reason);
     return;

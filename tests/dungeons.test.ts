@@ -16,6 +16,7 @@ import {
   CONTENT,
   DUNGEONS,
   entry,
+  ITEMS,
   PERSONALITIES,
   PIECES,
   SENSES_RULES,
@@ -156,6 +157,11 @@ function goesRound({ templates: placed, joins, beforeExit }: DungeonPlan): boole
   return seen.has(placed.findIndex(({ part }) => part === 'exit'));
 }
 
+/** The items of a slot that lie in a room. */
+function found({ finds }: Room, slot: string): string[] {
+  return finds.flatMap(({ item }) => (entry(ITEMS, item).slot === slot ? [item] : []));
+}
+
 const plans = dungeons.map(({ plan }) => plan);
 /** In how many dungeons each template lies. */
 const uses = (id: string): number =>
@@ -169,7 +175,8 @@ process.stdout.write(
     `  attempt that held (from 0): ${tally(plans.map(({ attempt }) => attempt))}`,
     `  rooms: ${tally(plans.map((plan) => count(plan, 'entrance', 'main', 'side', 'exit')))}`,
     `  side rooms: ${tally(plans.map((plan) => count(plan, 'side')))}`,
-    `  potions: ${tally(dungeons.map(({ room }) => room.finds.length))}`,
+    `  potions: ${tally(dungeons.map(({ room }) => found(room, 'potion').length))}`,
+    `  elixirs: ${tally(dungeons.map(({ room }) => found(room, 'elixir').length))}`,
     `  stairs: ${tally(plans.map((plan) => count(plan, 'stair')))}`,
     `  storeys used: ${tally(plans.map(({ templates: placed }) => Math.max(...placed.map(({ storey }) => storey)) + 1))}`,
     `  loops: ${tally(plans.map(loops))}`,
@@ -205,7 +212,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('be503c245e12520d');
+    ).toBe('b4dc0b5420d876e6');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -219,6 +226,33 @@ describe('the dungeons of the catacombs', () => {
     }
 
     expect(hash.digest('hex').slice(0, 16)).toBe('6c6b5d00a7f07e90');
+  });
+
+  // The first row of the finds is drawn as it was before there were others (section 4a of
+  // docs/milestones/m7.md). This digest was taken before there were elixirs.
+  it(`keep their potions where they lay, for ${String(SEEDS)} seeds`, () => {
+    const hash = createHash('sha256');
+    for (const { room } of dungeons) {
+      const potions = room.finds.filter(({ item }) => item === 'healing-potion');
+      hash.update(JSON.stringify(potions.map(({ item, position }) => [item, position])));
+    }
+
+    expect(hash.digest('hex').slice(0, 16)).toBe('d3a231ab43f3df8e');
+  });
+
+  it('have one or two elixirs, two of them different, and no two finds on one mark', () => {
+    expect(
+      failing(({ room }) => {
+        const elixirs = found(room, 'elixir');
+        const spots = new Set(room.finds.map(({ position }) => JSON.stringify(position)));
+        return (
+          elixirs.length >= 1 &&
+          elixirs.length <= 2 &&
+          new Set(elixirs).size === elixirs.length &&
+          spots.size === room.finds.length
+        );
+      }),
+    ).toEqual([]);
   });
 
   // Any attempt may fail for a seed, so the row is what a kind stands on. More stairs than there

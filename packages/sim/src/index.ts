@@ -16,7 +16,9 @@ export {
   type Fighter,
   type Guard,
   guardOf,
+  drinkOf,
   handOf,
+  pickingUp,
   type Refusal,
   refusalOf,
   type Vitals,
@@ -28,7 +30,7 @@ export type { Command, Pace } from './commands';
 export { doorOf, type DoorState, handleOf } from './doors';
 export { type Active, type ActiveEffect, describeEffects, effectsOf } from './effects';
 export type { SimEvent, SimEventKind } from './events';
-export { findOf, itemOfFind, potionsOf } from './finds';
+export { carriedIn, carriedOf, findOf, itemOfFind } from './finds';
 export { hashSim, RULES_VERSION } from './hash';
 export { type Cone, lightLevelAt, type SimLight } from './light';
 export {

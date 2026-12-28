@@ -10,13 +10,14 @@ import { ABOVE_THE_HEAD, type PlayerView } from '../render/view';
 import type { Restart } from '../restart';
 import { createBars, createFoeBar, type FoeBar } from './bars';
 import { createEndScreen } from './end-screen';
-import { createHudReader, keyOf } from './state';
+import { createHudReader, ELIXIR_SLOT, keyOf, NO_ELIXIR } from './state';
 
 /** The slots that are no skills: the act whose key each shows, and its name. */
 const OTHERS: Readonly<Record<string, { readonly act: string; readonly name: string }>> = {
   guard: { act: 'guard', name: 'Guard' },
   dodge: { act: 'dodge', name: 'Dodge' },
   [POTION]: { act: 'potion', name: entry(ITEMS, POTION).name },
+  [ELIXIR_SLOT]: { act: 'elixir', name: NO_ELIXIR },
 };
 
 export interface HudOptions {

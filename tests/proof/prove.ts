@@ -208,19 +208,34 @@ function noticed(seed: number): string[] {
   return [];
 }
 
-/** What of the finds of a dungeon does not lie on a mark `find` of a side room of its own. */
+/**
+ * What of the finds of a dungeon is not as its kind states: each on a mark `find` of a side room,
+ * no two on one mark, and of each row so many, in so many rooms, and as many different items as
+ * there can be.
+ */
 function astray(seed: number): string[] {
   const { room, plan } = dungeonOf(seed);
-  const rooms = room.finds.map(({ position }) => {
-    const mark = plan.marks.find((each) => each.mark === 'find' && each.position === position);
-    return mark && plan.templates[mark.placed]?.part === 'side' ? mark.placed : undefined;
+  const marks = room.finds.map(({ position }) =>
+    plan.marks.findIndex((each) => each.mark === 'find' && each.position === position),
+  );
+  const places = marks.map((mark) => plan.marks[mark]?.placed ?? -1);
+  const rowsHold = KIND.finds.every(({ items, count }) => {
+    const of = room.finds.flatMap(({ item }, i) =>
+      items.includes(item) ? [{ item, place: places[i] }] : [],
+    );
+    return (
+      of.length >= count.least &&
+      of.length <= count.most &&
+      new Set(of.map(({ place }) => place)).size === of.length &&
+      new Set(of.map(({ item }) => item)).size === Math.min(of.length, items.length)
+    );
   });
   const sound =
-    rooms.length >= KIND.finds.count.least &&
-    rooms.length <= KIND.finds.count.most &&
-    !rooms.includes(undefined) &&
-    new Set(rooms).size === rooms.length;
-  return sound ? [] : [`seed ${String(seed)} (?dungeon=${String(seed)}): ${JSON.stringify(rooms)}`];
+    rowsHold &&
+    room.finds.every(({ item }) => KIND.finds.some(({ items }) => items.includes(item))) &&
+    places.every((place) => plan.templates[place]?.part === 'side') &&
+    new Set(marks).size === marks.length;
+  return sound ? [] : [`seed ${String(seed)} (?dungeon=${String(seed)}): ${JSON.stringify(marks)}`];
 }
 
 const seeds = (from: number, count: number): number[] =>
@@ -252,7 +267,7 @@ export function prove(tenth: number): void {
     );
 
     it(
-      `lay each potion on a mark of a side room of its own, ${named(100 * tenth, 100)}`,
+      `lay each find on a mark of its own in a side room, ${named(100 * tenth, 100)}`,
       () => {
         expect(seeds(100 * tenth, 100).flatMap(astray)).toEqual([]);
       },

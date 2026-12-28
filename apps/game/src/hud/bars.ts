@@ -58,7 +58,11 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
   const element = add(to, 'li', 'skill');
   element.dataset.skill = skill;
   add(element, 'kbd').textContent = key;
-  add(element, 'b').textContent = name;
+  const title = add(element, 'b');
+  title.textContent = name;
+  const named = onChange((text: string) => {
+    title.textContent = text;
+  });
   const left = add(element, 'em', 'stock');
   left.hidden = true;
   const stock = onChange((count: number | null) => {
@@ -85,6 +89,7 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
     inUse(view.inUse);
     refused(view.refused);
     stock(view.stock);
+    if (view.name !== null) named(view.name);
     if (view.refusal === 'cooldown') {
       // The text is made again only when what it says changes.
       const now = Math.ceil(view.cooldown / 6);

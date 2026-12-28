@@ -1,0 +1,12 @@
+{
+  "id": "elixir-of-swiftness",
+  "name": "Elixir of swiftness",
+  "piece": "phial-swiftness",
+  "slot": "elixir",
+  "most": 1,
+  "drink": {
+    "seconds": 1,
+    "heals": null,
+    "gives": "swiftness"
+  }
+}

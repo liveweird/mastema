@@ -600,35 +600,40 @@ describe('a dungeon', () => {
     ).toEqual([]);
   });
 
-  /** The side rooms of a plan that have a find, by their places, one for each find. */
-  const holding = ({ room, plan }: Dungeon): number[] =>
-    room.finds.map(({ position }) => {
-      const mark = plan.marks.find(
+  /** The place in the plan of the mark that each of these finds lies on, -1 where on none. */
+  const marksOf = (finds: Dungeon['room']['finds'], { plan }: Dungeon): number[] =>
+    finds.map(({ position }) =>
+      plan.marks.findIndex(
         (each) =>
           each.mark === 'find' && JSON.stringify(each.position) === JSON.stringify(position),
-      );
-      return mark ? mark.placed : -1;
-    });
+      ),
+    );
 
-  it('has its item on the mark find of 1 to 2 side rooms, in the order of the plan', () => {
+  /** The side rooms of a plan that have these finds, by their places, one for each find. */
+  const holding = (finds: Dungeon['room']['finds'], dungeon: Dungeon): number[] =>
+    marksOf(finds, dungeon).map((mark) => dungeon.plan.marks[mark]?.placed ?? -1);
+
+  /** Whether these are so many side rooms, each another, in the order of the plan. */
+  const areSides = (places: readonly number[], { plan }: Dungeon): boolean =>
+    places.length >= 1 &&
+    places.length <= 2 &&
+    places.every((place) => plan.templates[place]?.part === 'side') &&
+    places.every((place, i) => i === 0 || place > (places[i - 1] ?? place));
+
+  it('has its item on a mark find of 1 to 2 side rooms, in the order of the plan', () => {
     expect(
-      failing((dungeon) => {
-        const places = holding(dungeon);
-        return (
-          places.length >= 1 &&
-          places.length <= 2 &&
-          places.every((place) => dungeon.plan.templates[place]?.part === 'side') &&
-          places.every((place, i) => i === 0 || place > (places[i - 1] ?? place)) &&
-          dungeon.room.finds.every(({ item }) => item === KIND.finds.item)
-        );
-      }),
+      failing(
+        (dungeon) =>
+          areSides(holding(dungeon.room.finds, dungeon), dungeon) &&
+          dungeon.room.finds.every(({ item }) => item === 'flask-of-the-test'),
+      ),
     ).toEqual([]);
     // Both numbers come up, and so does a side room other than the first.
     expect(new Set(DUNGEONS.map(({ room }) => room.finds.length))).toEqual(new Set([1, 2]));
     expect(
       DUNGEONS.some((dungeon) => {
         const sides = dungeon.plan.templates.flatMap(({ part }, i) => (part === 'side' ? [i] : []));
-        return !holding(dungeon).includes(sides[0] ?? -1);
+        return !holding(dungeon.room.finds, dungeon).includes(sides[0] ?? -1);
       }),
     ).toBe(true);
   });
@@ -636,7 +641,7 @@ describe('a dungeon', () => {
   it('has no more finds than there are side rooms with the mark, and none where none has it', () => {
     const many: DungeonKind = {
       ...KIND,
-      finds: { item: 'many', count: { least: 8, most: 8 } },
+      finds: [{ items: ['many'], count: { least: 8, most: 8 } }],
     };
     const unmarked = TEMPLATES.map((each) => ({
       ...each,
@@ -652,13 +657,62 @@ describe('a dungeon', () => {
 
   // What lies there is drawn from a stream of its own: a change of the kind moves nothing else.
   it('draws its finds after all else, so that they move no template, join or mark', () => {
-    const none: DungeonKind = { ...KIND, finds: { item: 'none', count: { least: 0, most: 0 } } };
+    const none: DungeonKind = { ...KIND, finds: [] };
     for (const seed of SEEDS.slice(0, 50)) {
       const { room, plan } = at(DUNGEONS, seed);
       const bare = generate(seed, none, TEMPLATES);
 
       expect(bare.room).toEqual({ ...room, finds: [] });
       expect(bare.plan).toEqual(plan);
+    }
+  });
+
+  const TWO_ROWS: DungeonKind = {
+    ...KIND,
+    finds: [...KIND.finds, { items: ['red', 'green', 'blue'], count: { least: 1, most: 2 } }],
+  };
+
+  it('draws each row of its finds for itself, so that one moves none before it', () => {
+    let second = 0;
+    for (const seed of SEEDS.slice(0, 50)) {
+      const dungeon = generate(seed, TWO_ROWS, TEMPLATES);
+      const { finds } = dungeon.room;
+      const first = at(DUNGEONS, seed).room.finds;
+
+      expect(finds.slice(0, first.length)).toEqual(first);
+      const rest = finds.slice(first.length);
+      expect(areSides(holding(rest, dungeon), dungeon), `seed ${String(seed)}`).toBe(true);
+      // Items of one row are dealt in turn: two of them differ.
+      expect(new Set(rest.map(({ item }) => item)).size).toBe(rest.length);
+      second += rest.length;
+    }
+    expect(second).toBeGreaterThan(50);
+  });
+
+  it('lays no two finds on one mark, and a later row on the next mark of a room', () => {
+    let shared = 0;
+    for (const seed of SEEDS.slice(0, 50)) {
+      const dungeon = generate(seed, TWO_ROWS, TEMPLATES);
+      const marks = marksOf(dungeon.room.finds, dungeon);
+
+      expect(marks).not.toContain(-1);
+      expect(new Set(marks).size).toBe(marks.length);
+      const rooms = holding(dungeon.room.finds, dungeon);
+      shared += rooms.length - new Set(rooms).size;
+    }
+    expect(shared).toBeGreaterThan(0);
+  });
+
+  it('gives a room no more finds than it has marks', () => {
+    const many: DungeonKind['finds'][number] = {
+      items: ['many'],
+      count: { least: 8, most: 8 },
+    };
+    for (const seed of SEEDS.slice(0, 20)) {
+      const { room, plan } = generate(seed, { ...KIND, finds: [many, many, many] }, TEMPLATES);
+
+      // Each den has two marks, so the third row has no room left.
+      expect(room.finds).toHaveLength(2 * ofPart(plan, 'side').length);
     }
   });
 
@@ -1102,10 +1156,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 7 of the generator', () => {
+describe('version 8 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(7);
+    expect(GENERATOR_VERSION).toBe(8);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1122,12 +1176,12 @@ describe('version 7 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      'd24d913a',
-      'b017e9bd',
-      'af8d12cf',
-      '35b80b35',
-      '7306d508',
-      '06b59c11',
+      'e7b5a75b',
+      '7a11d281',
+      'cda66894',
+      'ca90d791',
+      '3b654d29',
+      '92e72480',
     ]);
   });
 });

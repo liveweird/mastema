@@ -15,6 +15,7 @@ const NAMES: Readonly<Record<string, string>> = {
   guard: 'Guard',
   dodge: 'Dodge',
   potion: 'Healing potion',
+  elixir: 'Elixir',
   interact: 'Free hand',
   drop: 'Drop the torch',
   throw: 'Throw the torch',

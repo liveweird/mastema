@@ -20,8 +20,11 @@ import blinded from '@mastema/content/effects/blinded.json';
 import headWound from '@mastema/content/effects/head-wound.json';
 import holdGroundEffect from '@mastema/content/effects/hold-ground.json';
 import legWound from '@mastema/content/effects/leg-wound.json';
+import owlsEyes from '@mastema/content/effects/owls-eyes.json';
 import poison from '@mastema/content/effects/poison.json';
 import scorched from '@mastema/content/effects/scorched.json';
+import stoneskin from '@mastema/content/effects/stoneskin.json';
+import swiftness from '@mastema/content/effects/swiftness.json';
 import venom from '@mastema/content/effects/venom.json';
 import feelStandard from '@mastema/content/feel/standard.json';
 import ambush from '@mastema/content/fights/ambush.json';
@@ -45,6 +48,9 @@ import watchOrcWarriorAcross from '@mastema/content/fights/watch-orc-warrior-acr
 import watchOrcBruteAway from '@mastema/content/fights/watch-orc-brute-away.json';
 import watchOrcBruteAcross from '@mastema/content/fights/watch-orc-brute-across.json';
 import groupRules from '@mastema/content/groups/rules.json';
+import elixirOfOwlsEyes from '@mastema/content/items/elixir-of-owls-eyes.json';
+import elixirOfStoneskin from '@mastema/content/items/elixir-of-stoneskin.json';
+import elixirOfSwiftness from '@mastema/content/items/elixir-of-swiftness.json';
 import healingPotion from '@mastema/content/items/healing-potion.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
@@ -63,6 +69,9 @@ import dressed from '@mastema/content/materials/dressed.json';
 import flaskGlass from '@mastema/content/materials/flask-glass.json';
 import flags from '@mastema/content/materials/flags.json';
 import iron from '@mastema/content/materials/iron.json';
+import phialAmber from '@mastema/content/materials/phial-amber.json';
+import phialGreen from '@mastema/content/materials/phial-green.json';
+import phialSlate from '@mastema/content/materials/phial-slate.json';
 import pier from '@mastema/content/materials/pier.json';
 import props from '@mastema/content/materials/props.json';
 import wood from '@mastema/content/materials/wood.json';
@@ -109,6 +118,9 @@ import ledgerA from '@mastema/content/pieces/ledger-a.json';
 import ledgerB from '@mastema/content/pieces/ledger-b.json';
 import ledgerC from '@mastema/content/pieces/ledger-c.json';
 import niche from '@mastema/content/pieces/niche.json';
+import phialOwlsEyes from '@mastema/content/pieces/phial-owls-eyes.json';
+import phialStoneskin from '@mastema/content/pieces/phial-stoneskin.json';
+import phialSwiftness from '@mastema/content/pieces/phial-swiftness.json';
 import pierA from '@mastema/content/pieces/pier-a.json';
 import pierArchA from '@mastema/content/pieces/pier-arch-a.json';
 import pierArchB from '@mastema/content/pieces/pier-arch-b.json';
@@ -272,6 +284,9 @@ export const EFFECTS = byId([
   scorched,
   venom,
   blinded,
+  owlsEyes,
+  stoneskin,
+  swiftness,
 ] satisfies Effect[]);
 export const FEEL = byId([feelStandard as Feel]);
 export const FIGHTS = byId([
@@ -297,9 +312,16 @@ export const FIGHTS = byId([
   watchOrcBruteAcross as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
-export const ITEMS = byId([healingPotion satisfies Item]);
+export const ITEMS = byId([
+  elixirOfOwlsEyes as Item,
+  elixirOfStoneskin as Item,
+  elixirOfSwiftness as Item,
+  healingPotion as Item,
+]);
 /** The item that the key of the potion asks for. */
 export const POTION = healingPotion.id;
+/** What the key of the elixir asks for while he carries none, to be told that he has none. */
+export const ELIXIR = elixirOfOwlsEyes.id;
 export const LEVELS = byId([easy as Level, normal as Level, hard as Level]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
@@ -318,6 +340,9 @@ export const MATERIALS = byId([
   flags as Material,
   flaskGlass as Material,
   iron as Material,
+  phialAmber as Material,
+  phialGreen as Material,
+  phialSlate as Material,
   pier as Material,
   props as Material,
   wood as Material,
@@ -371,6 +396,9 @@ export const PIECES = byId([
   ledgerB,
   ledgerC,
   niche,
+  phialOwlsEyes,
+  phialStoneskin,
+  phialSwiftness,
   pierA,
   pierArchA,
   pierArchB,

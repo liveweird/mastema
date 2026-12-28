@@ -72,18 +72,9 @@ export interface DungeonKind {
     into: ('entrance' | 'main' | 'side' | 'exit' | 'passage' | 'stair' | 'loop')[];
   };
   /**
-   * What lies in the side rooms of a dungeon, to be picked up. So many of them have one of the item, on their mark find. Which of them is drawn after the layout.
+   * What lies in the side rooms of a dungeon, to be picked up, in rows. Each row is drawn for itself after the layout, from a stream of chance of its own.
    */
-  finds: {
-    /**
-     * The id of the item.
-     */
-    item: string;
-    /**
-     * How many side rooms have one, and no more than there are with the mark.
-     */
-    count: CountRange;
-  };
+  finds: DungeonFinds[];
   /**
    * Who stands in a dungeon. A group stands on the marks post of its room in a drawn order, and then on its middle: no group may be larger than the stands of the smallest room that can get it.
    */
@@ -118,6 +109,21 @@ export interface CountRange {
    * The most.
    */
   most: number;
+}
+/**
+ * So many side rooms get one item of this row, each on its next free mark find.
+ */
+export interface DungeonFinds {
+  /**
+   * The ids of the items. They are shuffled and dealt in turn, so two differ where there are two or more.
+   *
+   * @minItems 1
+   */
+  items: [string, ...string[]];
+  /**
+   * How many side rooms get one, and no more than there are with a free mark.
+   */
+  count: CountRange;
 }
 /**
  * One of a group, as a spawn of a room names it.

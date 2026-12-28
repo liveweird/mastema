@@ -9,6 +9,7 @@ import {
   FEEL,
   LIGHT_SOURCES,
   PIECES,
+  ELIXIR,
   POTION,
   ROOMS,
   SKILLS,
@@ -20,6 +21,7 @@ import { bindingsOf } from '../src/input/bindings';
 import { keyPlace, KEYS } from '../src/input/keys';
 import {
   createHudReader,
+  ELIXIR_SLOT,
   FLASH_TICKS,
   keyOf,
   NOTICE_TICKS,
@@ -32,8 +34,10 @@ import { END_DELAY } from '../src/restart';
 import {
   strikeUntil,
   withBrute,
+  withElixir,
   withExit,
   withFinds,
+  withFindsOf,
   withoutBrains,
   withPotions,
   withTreasure,
@@ -237,7 +241,7 @@ describe('the bars', () => {
 });
 
 describe('the skill row', () => {
-  it('has its skills in order, then the guard, the dodge and the potion', () => {
+  it('has its skills in order, then the guard, the dodge, the potion and the elixir', () => {
     const { read } = newHud();
 
     expect(read().slots.map(({ skill }) => skill)).toEqual([
@@ -250,6 +254,7 @@ describe('the skill row', () => {
       'guard',
       'dodge',
       'healing-potion',
+      'elixir',
     ]);
   });
 
@@ -269,6 +274,7 @@ describe('the skill row', () => {
     expect(read().slots.map(({ cost }) => cost)).toEqual([
       ...Array.from({ length: 7 }, () => null),
       25,
+      null,
       null,
     ]);
   });
@@ -376,7 +382,7 @@ describe('the skill row', () => {
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();
 
     expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual(
-      Array.from({ length: 9 }, () => [true, null]),
+      Array.from({ length: 10 }, () => [true, null]),
     );
   });
 
@@ -539,6 +545,7 @@ describe('the bandages', () => {
     expect(read().slots.flatMap(({ skill, stock }) => (stock === null ? [] : [skill]))).toEqual([
       'bandage',
       POTION,
+      'elixir',
     ]);
     expect(slot(read(), 'bandage').stock).toBe(3);
 
@@ -611,6 +618,86 @@ describe('the potions', () => {
   });
 });
 
+describe('the elixirs', () => {
+  const SWIFT = 'elixir-of-swiftness';
+  const STONE = 'elixir-of-stoneskin';
+  const drink = use(SWIFT);
+  const elixir = (view: Parameters<typeof slot>[0]) => slot(view, ELIXIR_SLOT);
+
+  /** A Warrior who carries this, with no brain at work, and more of them lying where he stands. */
+  const carrying = (item: string, lying: string[] = []) => {
+    const alone = withoutBrains(room);
+    const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
+    const finds = lying.map((each) => ({ item: each, position: { ...start } }));
+    return newHud({ ...alone, finds }, withElixir(item));
+  };
+
+  it('have one slot, which says so while he has none', () => {
+    const { duel, read } = newHud();
+
+    expect(elixir(read())).toMatchObject({
+      name: 'Elixir',
+      stock: 0,
+      refusal: 'supplies',
+      unusable: true,
+    });
+    expect(slot(read(), POTION).name).toBeNull();
+
+    // As the key does: with none, it asks for the first elixir there is.
+    run(duel, 1, use(ELIXIR));
+
+    expect(elixir(read()).refused).toBe(true);
+  });
+
+  it('name on it what he carries', () => {
+    const { read } = carrying(STONE);
+
+    expect(elixir(read())).toMatchObject({
+      name: 'Elixir of stoneskin',
+      stock: 1,
+      refusal: null,
+      unusable: false,
+      inUse: false,
+    });
+  });
+
+  it('fill a bar while one is drunk, and show what it gives among the effects', () => {
+    const { duel, read } = carrying(SWIFT);
+
+    run(duel, 31, drink);
+
+    expect(read().channel.name).toBe('Drinking');
+    expect(elixir(read())).toMatchObject({ stock: 1, inUse: true });
+    expect(slot(read(), POTION).inUse).toBe(false);
+    expect(read().effects).toEqual([]);
+
+    run(duel, 31);
+
+    expect(read().channel.name).toBeNull();
+    expect(elixir(read())).toMatchObject({ name: 'Elixir', stock: 0, inUse: false });
+    expect(read().effects).toEqual([{ effect: 'swiftness', name: 'Swiftness', seconds: 30 }]);
+    duel.restart();
+    duel.tick();
+    expect(elixir(read())).toMatchObject({ name: 'Elixir of swiftness', stock: 1 });
+  });
+
+  it('are named by the line of the hand, one by one', () => {
+    const { read } = newHud(withFindsOf(room, [STONE]));
+
+    expect(read().hand).toEqual({ ask: true, text: 'Pick up the elixir of stoneskin' });
+    expect(promptFor('find', 'elixir-of-owls-eyes')).toBe("Pick up the elixir of owl's eyes");
+  });
+
+  it('say that he can carry no more, at a second one', () => {
+    const { duel, read } = carrying(SWIFT, [STONE]);
+    expect(read().hand.text).toBeNull();
+
+    run(duel, 1, { kind: 'interact', character: WARRIOR });
+
+    expect(read().hand).toEqual({ ask: false, text: 'You have no room for it' });
+  });
+});
+
 describe('the arrows', () => {
   // No class of the player shoots yet: the goblin archer stands in the Warrior's place.
   const asArcher = withoutBrains({
@@ -675,6 +762,7 @@ describe('the arrows', () => {
       ['guard', null],
       ['dodge', null],
       [POTION, 0],
+      ['elixir', 0],
     ]);
 
     run(duel, 100, away, use('test-bolt'));
@@ -689,7 +777,8 @@ describe('the arrows', () => {
     const { read } = archer();
 
     expect(slot(read(), 'goblin-shot').stock).toBe(12);
-    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(2);
+    // His arrows, the potion and the elixir.
+    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(3);
   });
 
   it('are said to be none left, and counted again as one is picked up', () => {

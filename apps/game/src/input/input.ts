@@ -11,7 +11,7 @@ import {
   type SimCharacter,
 } from '@mastema/sim';
 
-import { POTION } from '../content';
+import { ELIXIR, POTION } from '../content';
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
@@ -36,8 +36,8 @@ export type Action =
    * player places, at each release.
    */
   | { readonly act: 'use'; readonly place: number }
-  /** Ask to drink a potion, at each press. */
-  | { readonly act: 'potion' }
+  /** Ask to drink a potion, or the elixir that he carries, at each press. */
+  | { readonly act: 'potion' | 'elixir' }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
   | { readonly act: 'interact' | 'drop' | 'throw' }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
@@ -89,6 +89,8 @@ export interface InputOptions {
   readonly bindings: Bindings;
   /** The ids of the player's skills, by the places that the keys ask for (`byKey`). */
   readonly skills: readonly (string | undefined)[];
+  /** The id of the elixir that he carries now, or `null`. */
+  readonly elixir?: (() => string | null) | undefined;
   readonly aimAt: AimAt;
   /** The place of a thing that the cursor is on, for a skill that aims at such things. */
   readonly aimAtThing?: AimAtThing | undefined;
@@ -116,6 +118,7 @@ export function createInput({
   character,
   bindings,
   skills,
+  elixir = () => null,
   aimAt,
   aimAtThing = () => false,
   isPlaced = () => false,
@@ -273,9 +276,10 @@ export function createInput({
         // Another skill takes the place of the one that is held.
         placing = isPlaced(skill) ? { code, skill } : null;
         if (!placing) asked.push({ kind: 'use', character, skill });
-      } else if (action.act === 'potion') {
+      } else if (action.act === 'potion' || action.act === 'elixir') {
         placing = null;
-        asked.push({ kind: 'use', character, skill: POTION });
+        const item = action.act === 'potion' ? POTION : (elixir() ?? ELIXIR);
+        asked.push({ kind: 'use', character, skill: item });
       } else if (action.act === 'guard') placing = null;
       else if (action.act === 'restart') restart?.(action.seed);
       else if (

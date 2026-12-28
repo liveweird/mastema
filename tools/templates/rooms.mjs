@@ -105,6 +105,7 @@ export const TEMPLATES = [
       ['middle', 3.5, 4],
       ['treasure', 6, 6],
       ['find', 6, 2.25],
+      ['find', 3.5, 6],
     ],
   },
   {
@@ -162,6 +163,7 @@ export const TEMPLATES = [
       ['middle', 4, 8],
       ['treasure', 4, 2.5],
       ['find', 2, 3.5],
+      ['find', 6, 3],
       ['post', 2, 8.5],
       ['post', 6, 7],
     ],
@@ -276,6 +278,7 @@ export const TEMPLATES = [
       ['middle', 6, 2],
       ['treasure', 2, 2],
       ['find', 4, 2.25],
+      ['find', 5, 2.25],
       ['post', 8, 2],
     ],
   },

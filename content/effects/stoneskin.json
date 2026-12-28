@@ -1,0 +1,18 @@
+{
+  "id": "stoneskin",
+  "name": "Stoneskin",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 0
+  },
+  "harm": null,
+  "lasts": 30,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "canDodge": true
+}

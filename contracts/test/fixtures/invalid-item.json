@@ -2,6 +2,7 @@
   "id": "broken-potion",
   "name": "Broken potion",
   "piece": "",
+  "slot": "pouch",
   "most": 0,
   "drink": { "seconds": 0 },
   "tastes": "bitter"

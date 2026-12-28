@@ -3,6 +3,7 @@ import type { Item, RoomFind, RoomTreasure } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  carriedOf,
   type CharacterSpawn,
   createRecorder,
   createSim,
@@ -11,7 +12,6 @@ import {
   hashSim,
   itemOfFind,
   type LightPlacement,
-  potionsOf,
   replay,
   type Setup,
   type Sim,
@@ -34,8 +34,9 @@ const POTION: Item = {
   id: 'healing-potion',
   name: 'Healing potion',
   piece: 'flask',
+  slot: 'potion',
   most: 2,
-  drink: { seconds: 1, heals: 40 },
+  drink: { seconds: 1, heals: 40, gives: null },
 };
 const WITH_ITEMS: SimRules = { ...RULES, items: { [POTION.id]: POTION } };
 
@@ -61,8 +62,10 @@ interface Options {
 
 const spawnOf = ({ potions, ...rest }: Taker): CharacterSpawn => ({
   ...placed(rest),
-  ...(potions !== undefined && { potions }),
+  ...(potions !== undefined && { carries: Array<string>(potions).fill(POTION.id) }),
 });
+
+const potionsOf = (sim: Sim, character: number): number => carriedOf(sim, character, POTION.id);
 
 function setup(
   characters: readonly Taker[],
@@ -102,15 +105,15 @@ describe('the hand at a find', () => {
   });
 
   it.each([
-    ['one that a brain commands', [{ control: 'brain' }, FAR]],
-    ['one out of its reach', [{ x: -0.6 }, FAR]],
-    ['one who carries two already', [{ potions: 2 }, FAR]],
-  ] as const)('finds nothing for %s', (_who, characters) => {
+    ['one that a brain commands', [{ control: 'brain' }, FAR], 'nothing'],
+    ['one out of its reach', [{ x: -0.6 }, FAR], 'nothing'],
+    ['one who carries two already', [{ potions: 2 }, FAR], 'full'],
+  ] as const)('finds nothing for %s', (_who, characters, reason) => {
     const sim = scene(characters);
 
     expect(handOf(sim, 0).work).toBe('none');
     const events = run(sim, WORK + 2, interact(0));
-    expect(of(events, 'refused')).toHaveLength(1);
+    expect(of(events, 'refused')).toMatchObject([{ skill: 'interact', reason }]);
     expect(takes(events)).toEqual([]);
     expect(findOf(sim, 0)).toBe(-1);
   });

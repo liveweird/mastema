@@ -68,6 +68,13 @@ export function withFinds(room: Room, more: number): Room {
   return { ...alone, finds: [lying({ ...start }), ...far] };
 }
 
+/** The room with these items lying where the player stands, with no brain at work. */
+export function withFindsOf(room: Room, items: readonly string[]): Room {
+  const alone = withoutBrains(room);
+  const start = alone.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
+  return { ...alone, finds: items.map((item) => ({ item, position: { ...start } })) };
+}
+
 /** The room with all that is in it `by` metres higher, or lower where that is less than 0. */
 export function raised(room: Room, by: number): Room {
   const up = <T extends { readonly y: number }>(at: T): T => ({ ...at, y: at.y + by });
@@ -97,11 +104,17 @@ export function withExit(room: Room): Room {
   return { ...alone, exits: [{ centre, size, side: 'adventurers' }] };
 }
 
-/** For `adapt`: the player carries so many potions, which no run of the game gives him. */
-export const withPotions =
-  (potions: number) =>
+/** For `adapt`: the player carries these items, which no run of the game gives him. */
+const withCarried =
+  (carries: readonly string[]) =>
   ({ rules, characters, ...setup }: Setup): Setup => ({
     ...setup,
     rules: { ...rules, items: ITEMS },
-    characters: characters.map((spawn, id) => (id === 0 ? { ...spawn, potions } : spawn)),
+    characters: characters.map((spawn, id) => (id === 0 ? { ...spawn, carries } : spawn)),
   });
+
+/** So many potions. */
+export const withPotions = (potions: number) => withCarried(Array<string>(potions).fill(POTION));
+
+/** This elixir. */
+export const withElixir = (elixir: string) => withCarried([elixir]);

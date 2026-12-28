@@ -270,6 +270,22 @@ describe('the table', () => {
     expect(offset()).toEqual({ x: 0, z: 0 });
   });
 
+  // It is a gift, so it must not sound or look as a harm does: the draught is all that is heard.
+  it.each(['swiftness', 'owls-eyes', 'stoneskin'])(
+    'makes no sound and no flash of the start of %s',
+    (effect) => {
+      const { duel, feel, holds, pretend, offset, names } = rig('practice');
+      const { afflicted } = eventsOf(duel.sim);
+
+      pretend([{ ...afflicted, character: WARRIOR, by: WARRIOR, effect } as SimEvent]);
+
+      expect(names()).toEqual([]);
+      expect(holds).toEqual([]);
+      expect(offset()).toEqual({ x: 0, z: 0 });
+      expect(feel.flashing(WARRIOR)).toBe(false);
+    },
+  );
+
   it('gives the bandage a sound of its own as it begins, and no other skill of his', () => {
     const { sim } = rig().duel;
     const made = entry(CHARACTERS, 'warrior').skills.map((skill) =>

@@ -155,9 +155,11 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Quench** (of a skill) | To put out a flame from afar, as the skill becomes active. The work of a hand [puts out](design/light.md#lighting-and-putting-out). See [combat](design/combat.md#quenching). |
 | **Blow** (of a skill) | A skill is one if it harms, gives or looses. One that is none hits nobody, and no brain uses it. See [combat](design/combat.md#hits). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
-| **Supplies** | The ammunition, bandages and potions that a character carries, as counts. |
+| **Supplies** | The ammunition, bandages and [items](design/combat.md#potions) that a character carries. |
 | **Item** | A thing that is carried and used up, as content (`content/items/`). It is no skill and has a key of its own. |
-| **Potion** | An item that is drunk. The healing potion gives back health. See [combat](design/combat.md#potions). |
+| **Potion** | The healing potion, an item that is drunk and gives back health. See [combat](design/combat.md#potions). |
+| **Elixir** | An item that is drunk and gives an effect for a while. See [combat](design/combat.md#elixirs). |
+| **Slot** (of an item) | Which of what one carries it takes the place of: `potion` or `elixir`. |
 | **Find** | An item that lies in a set place for the hand to take and carry. See [combat](design/combat.md#finds). |
 | **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |
 | **Ammunition** | What is loosed and flies, such as an arrow, as content. |
@@ -259,7 +261,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Plan** (of a dungeon) | What the generator says of the dungeon that it made: which template stands where, which sockets are joined, where its marks lie and who begins in which room. The room is made beside it. |
 | **Part** (of a template in a plan) | What it is in that dungeon: entrance, main, side, exit, passage, stair or loop. |
 | **Main path** | The way from the entrance to the exit that the generator lays first, room by room. |
-| **Side room** | A room off the main path, with treasure, and in 1 or 2 of a dungeon a [find](design/combat.md#finds). |
+| **Side room** | A room off the main path, with treasure, and in some a [find](design/combat.md#finds). |
 | **Loop** | A passage that joins two places that are already joined. |
 | **Room before the exit** | The last main room of a dungeon before its exit. No loop leads round it. |
 | **Attempt** | One try at laying out a dungeon for a seed. The first that holds wins. |

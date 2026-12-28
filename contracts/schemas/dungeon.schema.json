@@ -123,24 +123,10 @@
       }
     },
     "finds": {
-      "description": "What lies in the side rooms of a dungeon, to be picked up. So many of them have one of the item, on their mark find. Which of them is drawn after the layout.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["item", "count"],
-      "properties": {
-        "item": {
-          "description": "The id of the item.",
-          "type": "string",
-          "minLength": 1
-        },
-        "count": {
-          "description": "How many side rooms have one, and no more than there are with the mark.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/range"
-            }
-          ]
-        }
+      "description": "What lies in the side rooms of a dungeon, to be picked up, in rows. Each row is drawn for itself after the layout, from a stream of chance of its own.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/finds"
       }
     },
     "fights": {
@@ -177,6 +163,33 @@
     }
   },
   "definitions": {
+    "finds": {
+      "title": "DungeonFinds",
+      "description": "So many side rooms get one item of this row, each on its next free mark find.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "count"],
+      "properties": {
+        "items": {
+          "description": "The ids of the items. They are shuffled and dealt in turn, so two differ where there are two or more.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "count": {
+          "description": "How many side rooms get one, and no more than there are with a free mark.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
+        }
+      }
+    },
     "group": {
       "title": "DungeonGroup",
       "description": "Those who begin in one room together. It may be empty.",

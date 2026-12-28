@@ -1,11 +1,12 @@
-import { type Command, hashSim, type Sim, step } from '@mastema/sim';
+import { carriedOf, type Command, hashSim, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, ELIXIR, entry, ITEMS, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
 import { bindingsOf } from '../src/input/bindings';
+import { elixirOf } from '../src/input/elixir';
 import { ignoreHeldKeys } from '../src/input/held';
 import { byKey, KEYS } from '../src/input/keys';
 import {
@@ -67,6 +68,7 @@ describe('the bindings', () => {
       'Digit1',
       'Digit2',
       'Digit3',
+      'Digit4',
       'Escape',
       'IntlBackslash',
       'KeyA',
@@ -101,6 +103,7 @@ describe('the bindings', () => {
     expect(KEYS.Digit2).toEqual({ act: 'use', place: 4 });
     expect(KEYS.KeyB).toEqual({ act: 'use', place: 5 });
     expect(KEYS.Digit3).toEqual({ act: 'potion' });
+    expect(KEYS.Digit4).toEqual({ act: 'elixir' });
     expect(KEYS.KeyF).toEqual({ act: 'interact' });
     expect(KEYS.KeyG).toEqual({ act: 'drop' });
     expect(KEYS.KeyT).toEqual({ act: 'throw' });
@@ -211,6 +214,70 @@ describe('the key of the potion', () => {
 
     expect(input.placing()).toBeNull();
     expect(given(input, newSim())).toEqual([drink]);
+  });
+});
+
+describe('the key of the elixir', () => {
+  const drink = (skill: string) => ({ kind: 'use', character: 0, skill });
+  const carrying = (elixir: () => string | null, bindings: Bindings = KEYS) =>
+    createInput({ character: 0, bindings, skills, elixir, aimAt: () => false });
+
+  it('asks for the elixir that he carries at each press', () => {
+    let carried = 'elixir-of-stoneskin';
+    const input = carrying(() => carried);
+    const sim = newSim();
+
+    expect(input.press('Digit4')).toBe(true);
+    expect(given(input, sim)).toEqual([drink('elixir-of-stoneskin')]);
+    expect(given(input, sim)).toEqual([]);
+    input.release('Digit4');
+    carried = 'elixir-of-swiftness';
+    input.press('Digit4');
+
+    expect(given(input, sim)).toEqual([drink('elixir-of-swiftness')]);
+  });
+
+  it('asks for one of content while he carries none, to be told so', () => {
+    const input = carrying(() => null);
+
+    input.press('Digit4');
+
+    expect(given(input, newSim())).toEqual([drink(ELIXIR)]);
+    expect(entry(ITEMS, ELIXIR).slot).toBe('elixir');
+  });
+
+  // The press is held back until his hand is free, and by then he has it.
+  it.each(Object.values(ITEMS).filter(({ slot }) => slot === 'elixir'))(
+    'drinks $name although it is pressed before he has it in his hand',
+    ({ id }) => {
+      const [him] = room.spawns.filter(({ control }) => control === 'player');
+      if (!him) throw new Error('Nobody is there to drink');
+      const finds = [{ item: id, position: { ...him.position } }];
+      const sim = createFight({ ...room, spawns: [him], finds }, 1, world);
+      const input = carrying(() => elixirOf(sim, 0));
+      step(sim, [{ kind: 'interact', character: 0 }]);
+      for (let tick = 0; tick < 29; tick += 1) step(sim, []);
+      expect(carriedOf(sim, 0, id)).toBe(0);
+
+      input.press('Digit4');
+      step(sim, given(input, sim));
+      const drunk: string[] = [];
+      for (let tick = 0; tick < 90; tick += 1) {
+        step(sim, []);
+        for (const event of sim.events) if (event.kind === 'drank') drunk.push(event.item);
+      }
+
+      expect(drunk).toEqual([id]);
+    },
+  );
+
+  it('is the key that the player has chosen', () => {
+    const input = carrying(() => null, bindingsOf({ elixir: 'KeyV' }));
+
+    expect(input.press('Digit4')).toBe(false);
+    input.press('KeyV');
+
+    expect(given(input, newSim())).toEqual([drink(ELIXIR)]);
   });
 });
 

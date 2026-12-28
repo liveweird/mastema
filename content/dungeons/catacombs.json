@@ -25,13 +25,22 @@
   "doors": {
     "into": ["main", "side", "exit"]
   },
-  "finds": {
-    "item": "healing-potion",
-    "count": {
-      "least": 1,
-      "most": 2
+  "finds": [
+    {
+      "items": ["healing-potion"],
+      "count": {
+        "least": 1,
+        "most": 2
+      }
+    },
+    {
+      "items": ["elixir-of-owls-eyes", "elixir-of-stoneskin", "elixir-of-swiftness"],
+      "count": {
+        "least": 1,
+        "most": 2
+      }
     }
-  },
+  ],
   "fights": {
     "halls": [
       [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }],

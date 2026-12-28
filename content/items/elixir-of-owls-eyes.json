@@ -1,0 +1,12 @@
+{
+  "id": "elixir-of-owls-eyes",
+  "name": "Elixir of owl's eyes",
+  "piece": "phial-owls-eyes",
+  "slot": "elixir",
+  "most": 1,
+  "drink": {
+    "seconds": 1,
+    "heals": null,
+    "gives": "owls-eyes"
+  }
+}

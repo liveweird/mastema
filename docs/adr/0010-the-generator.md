@@ -47,7 +47,7 @@ Version 6, [slice 20g](../milestones/m4-filling.md). The room has `treasures`, o
 
 ## Finds
 
-Version 7, [step 2 of M7](../milestones/m7.md). The room has `finds`, and the kind of dungeon states an item and how many side rooms have one of it. The side rooms with the mark `find`, in the order of the plan, are shuffled, and as many of the first as are drawn get the item on that mark. The draw has a stream of chance of its own, `streamSeed(streamSeed(seed, attempt), FINDS)`, so no template, join or group moved. A dungeon of the fallback row has no side room, and so no find.
+Version 7, [step 2 of M7](../milestones/m7.md), and rows since version 8, [step 5](../milestones/m7.md). The room has `finds`. The kind of dungeon states them as a list of rows, each of items and how many side rooms have one. For each row, the side rooms with a free mark `find`, in the order of the plan, are shuffled, and as many of the first as are drawn get one on their next free mark. The row's items are shuffled and dealt to them in turn, so that two of a row differ where it lists two. Row n draws from a stream of chance of its own, `streamSeed(streamSeed(seed, attempt), FINDS + n)`, so no template, join or group moved, and the potions of row 0 lie where they did. A dungeon of the fallback row has no side room, and so no find.
 
 ## Rooms over rooms
 

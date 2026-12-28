@@ -329,7 +329,7 @@ export interface Feel {
      */
     took: Answer;
     /**
-     * When a character has drunk a potion.
+     * When a character has drunk an item.
      */
     drank: Answer;
     /**

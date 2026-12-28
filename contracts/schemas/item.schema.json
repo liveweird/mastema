@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Item",
-  "description": "Something that is carried and used up, such as a potion. It is no skill: it has no key among them.",
+  "description": "Something that is carried and used up, such as a potion or an elixir. It is no skill: it has no key among them. Drinking it heals, gives an effect or both.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "piece", "most", "drink"],
+  "required": ["id", "name", "piece", "slot", "most", "drink"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name. No skill has it.",
@@ -21,8 +21,13 @@
       "type": "string",
       "minLength": 1
     },
+    "slot": {
+      "description": "Where it is carried. Each slot has its own key, and all items of one slot share its room.",
+      "type": "string",
+      "enum": ["potion", "elixir"]
+    },
     "most": {
-      "description": "How many of it one can carry, as a count.",
+      "description": "How many items of its slot one can carry, of whichever kind, as a count. All items of a slot state the same.",
       "type": "integer",
       "minimum": 1,
       "maximum": 10
@@ -37,7 +42,7 @@
       "description": "What drinking it takes and does.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["seconds", "heals"],
+      "required": ["seconds", "heals", "gives"],
       "properties": {
         "seconds": {
           "description": "How long the hand takes to drink it, in seconds. It is spent as that ends.",
@@ -46,10 +51,12 @@
           "maximum": 60
         },
         "heals": {
-          "description": "The health it gives back, never above the most, in whole points. No unit.",
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 1000
+          "description": "The health it gives back, never above the most, in whole points. No unit. Null for one that heals nothing.",
+          "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 1, "maximum": 1000 }]
+        },
+        "gives": {
+          "description": "The id of the effect that lies on the drinker once it is drunk, or null for one that gives none.",
+          "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
         }
       }
     }
