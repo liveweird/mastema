@@ -9,43 +9,26 @@ Updated 2026-12-28. This file holds every idea for the game that is not built ye
 - `[parked]`: deliberately set aside until a trigger;
 - `[blocked]`: waiting on someone or something else.
 
-Sections marked "0.1" belong to the first playable version. "Later" sections come after it.
+Sections marked "0.1" hold what the first playable version left open. "Later" sections come after it. [A draft](docs/after-0.1.md) proposes an order.
 
 ## Combat (0.1)
 
-- [new] **Cautious, tactical combat.** One enemy is a challenge and each additional one is a deadly threat. Bravado ends badly, as in Dark Souls.
-- [new] **Dodge, parry, block and feint.** Movement and timing decide fights. Enemies feint too.
-- [new] **Wildstar-style skills.** Some hit the current target automatically, others a ground area: cone, circle around the character, line.
-- [new] **Skill timing.** Immediate, channelled (breaks on movement or interrupt) and delayed.
-- [new] **Damage types.** Direct, critical and damage over time.
-- [new] **Buffs and debuffs.**
-- [new] **Wounds with consequences.** They slow you down, impair vision, poison you and so on.
-- [new] **Two resources: health and energy.**
-- [new] **Realistic ammunition.** Arrows and bolts are counted and run out. Some can be recovered, some break, and enemy archers run out too.
 - [new] **Aiming at a place on another floor.** The aim lies on the plane at the player's feet, so a place on another floor is missed by 0.67 m along x and 0.88 m along z for each metre of height. A cursor on a [flame](docs/design/combat.md#quenching) or on an enemy's [figure](docs/design/combat.md#the-mark) takes its place; a place with nothing on it, such as where an Overhead Smash should land, does not.
 - [new] **Two enemies one above the other.** When both stand at the same place seen from above, as at a ledge, and the archer has a clear line to both, a shot is meant for the lower one, even with the cursor on the upper. The aim is a point of the floor and says nothing of height.
 - [new] **Markings that follow treads and rims.** They lie level: on a stair they cut into it, and at a rim they hang over it.
 - [new] **A picture of a fall.** It shows the pose of a stagger. The galleries and the pits make falls common.
 - [new] **The sight cone lies over rims.**
-
-- [new] **A blow from behind that counts, for every class.** Only the Rogue's Backstab does now: any other attack is heard from its windup, and the foe has turned before the blow lands.
+- [new] **A blow from behind that counts, for every class.** Only the Rogue's Backstab and the Hunter's Quick Shot and Aimed Shot can land unheard. Any other attack is heard from its windup, and the foe has turned before the blow lands.
 - [new] **A fight that neither side ends.** With 1 health left, the bot's Hunter and an archer on a stair kept each other going for five minutes, the archer after an arrow and the Hunter in and out of its sight (`?class=hunter&dungeon=142`).
+- [new] **A blow that gives an arm wound.** The wound is in `content/effects/` and no skill gives it.
 
 ## Classes (0.1)
 
-- [new] **Warrior.** Swords, axes and maces; direct face-to-face combat; its own skill set.
-- [new] **Rogue.** Daggers, sneaking and attacks from behind; its own skill set.
-- [new] **Hunter.** Bows and crossbows; distance combat; its own skill set.
+- [new] **Axes and maces for the Warrior,** beside his sword.
 
 ## Light and atmosphere (0.1)
 
-- [new] **Light matters.** Without light the player sees very little. The mood is dark and hopeless.
-- [new] **Player's torch**, if equipped.
-- [new] **Torches and braziers in the dungeon.**
-- [new] **Things already on fire** as light sources, where a level has any.
-- [new] **Occasional small shafts** that let in some light.
-- [new] **Glowing dungeon elements**, such as fungus.
-- [new] **Magical runes and inscriptions** that give off light.
+- [new] **All light sources in dungeons.** A dungeon has only torches and braziers. Things on fire, small shafts of daylight, glowing fungus and runes stand only in the rooms made by hand. A light without a shadow, as of fungus and runes, shines through a floor, so a room needs a rule for one under and over a floor before it takes such a light.
 - [new] **Enemies that carry torches.**
 - [new] **Shadows of the still world for lights beyond the 8** that may cast at once. A fire that stands could also keep its shadow until something in its reach moves ([slice 21](docs/milestones/m4-near.md), 21e).
 
@@ -53,19 +36,10 @@ Sections marked "0.1" belong to the first playable version. "Later" sections com
 
 Senses matter a great deal in this game and apply to the player and to enemies alike.
 
-- [new] **Range of sight.** What a character can see, limited by terrain, obstacles and the direction the character faces.
-- [new] **Range of hearing.** How far a character can hear, limited by terrain and obstacles.
-- [new] **No reaction without noticing.** Enemies do not react to a character they neither see nor hear.
-- [new] **Different senses per enemy type.** Each has its own sight and hearing.
 - [new] **A shout that tells where the foe is,** not only where the caller stands.
 
 ## World and enemies (0.1)
 
-- [new] **Random dungeons.** Generated underground levels where you search for treasure and glory.
-- [new] **Death ends the run.** The player then restarts the same dungeon or enters a new one.
-- [new] **Cathedral catacombs**, the first location.
-- [new] **Levels with real height.** Full 3D spaces that use all three dimensions.
-- [new] **Greenskins: goblins and orcs**, the first enemies.
 - [new] **A sculpted orc,** if the reshaped Barbarian of M3 reads as a green barbarian.
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
 - [new] **A guard that turns back to its facing at its post,** after it has been away.
@@ -77,9 +51,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Look and feel (0.1)
 
-- [new] **Slightly isometric camera**, as in Diablo and Diablo 2.
-- [new] **Distinct, slightly simplified art style.** Attractive rather than photorealistic; enemies and surroundings are easy to tell apart.
-- [new] **Very good physics** and a realistic feel.
+- [new] **Loose and breakable things,** and bodies that fall like bodies. The physics engine now answers only whether a line is clear.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 - [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
 - [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
@@ -89,7 +61,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
 - [new] **Rooms two doorways away are not drawn.** It saves 20 to 31 % of what the camera draws in the halls of a dungeon, and such a room is then black until he steps through a doorway ([slice 21](docs/milestones/m4-near.md), decision 1). It could go with the lit edges above.
 - [new] **Rock beyond the outer walls of a dungeon,** so that past a rim there is no black.
-- [new] **Fungus and runes in dungeons.** A light without a shadow shines through a floor, so a room needs a rule for one under and over a floor before it takes such a light.
 
 ## Engineering
 
