@@ -122,6 +122,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Chunk** (of commands) | The commands of a stretch of a run, packed as text that decodes alone. |
 | **Fingerprint** (of a setup) | One number that stands for all that a run was made from, to tell that the content is still the same. |
 | **Save** | The run in progress as the browser keeps it, to be taken up again: one for each browser, written as the run goes and removed as it ends (`apps/game/src/save/`). A practice, a room and a fight are not saved. |
+| **Catch-up** | The commands of a saved run run again unseen, up to where it was left, as "Continue" does (`apps/game/src/save/catch-up.ts`). |
 | **Record** | The runs that have ended, the last 200, each with how it ended: escaped, died or given up. A run in it is over for good. It is no recording. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
 | **Skill** | Something a character does, such as Cleave, a shout or a bandaging. |

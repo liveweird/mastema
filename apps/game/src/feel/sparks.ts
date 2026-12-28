@@ -102,6 +102,7 @@ export function createSparks(
       }
     },
     restarted: clear,
+    takenUp: clear,
   });
 
   return {

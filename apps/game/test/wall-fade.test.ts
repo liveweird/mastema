@@ -599,6 +599,18 @@ describe('who the walls fade for', () => {
     expect(fadedFor([true, false], [behindIt, clear])).toBeLessThan(1);
   });
 
+  it('are left out while a saved run is run again, and are where they belong after', () => {
+    const { duel, last, fade } = watched();
+    for (let tick = 0; tick < 40; tick++) duel.tick([]);
+    fade.draw(1);
+    expect(last()).toBe(1);
+
+    duel.takenUp();
+    fade.draw(1);
+
+    expect(last()).toBeCloseTo(NUMBERS.opacity, 9);
+  });
+
   it('have faded with the first tick, of the fight and of a new one', () => {
     const { duel, last, fade } = watched();
     const afterOneTick = (): number => {

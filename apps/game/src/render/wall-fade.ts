@@ -4,7 +4,7 @@
 // stop light are not touched, so no light comes through (docs/design/look.md). No engine here, so
 // that tests run it in Node.
 import type { Feel } from '@mastema/contracts';
-import { type Box, type Point, secondsToTicks } from '@mastema/sim';
+import { type Box, type Point, secondsToTicks, type Sim } from '@mastema/sim';
 
 import type { Duel, Pose } from '../duel';
 import type { CameraRig } from './camera-rig';
@@ -341,30 +341,37 @@ export function attachWallFade(fade: WallFade, watched: Watched): void {
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
   // The fight begins: what hides him or is in the way does so from its first tick.
   fade.reset();
+  const step = (sim: Sim): void => {
+    let count = 0;
+    for (let i = 0; i < sim.characters.length; i++) {
+      // The player's first, then the others in their order.
+      const id = i === 0 ? player : i <= player ? i - 1 : i;
+      const character = sim.characters[id];
+      // The dead are shown to all, seen or not: no wall fades for them.
+      if (!character || (id !== player && (character.dead || !view.live(id)))) continue;
+      view.poseOf(id, 1, pose);
+      const someone = (people[count] ??= { x: 0, y: 0, z: 0, radius: 0, feet: 0 });
+      someone.x = pose.x;
+      someone.y = pose.y + character.stats.height / 2;
+      someone.z = pose.z;
+      someone.radius = character.stats.radius;
+      someone.feet = pose.y;
+      count++;
+    }
+    // By where he is after the tick, dead or alive: the camera stays on him.
+    const him = sim.characters[player];
+    fade.step(rig.now.eye, people, count, him && cut?.(him.position));
+  };
   duel.listen({
-    ticked: (sim) => {
-      let count = 0;
-      for (let i = 0; i < sim.characters.length; i++) {
-        // The player's first, then the others in their order.
-        const id = i === 0 ? player : i <= player ? i - 1 : i;
-        const character = sim.characters[id];
-        // The dead are shown to all, seen or not: no wall fades for them.
-        if (!character || (id !== player && (character.dead || !view.live(id)))) continue;
-        view.poseOf(id, 1, pose);
-        const someone = (people[count] ??= { x: 0, y: 0, z: 0, radius: 0, feet: 0 });
-        someone.x = pose.x;
-        someone.y = pose.y + character.stats.height / 2;
-        someone.z = pose.z;
-        someone.radius = character.stats.radius;
-        someone.feet = pose.y;
-        count++;
-      }
-      // By where he is after the tick, dead or alive: the camera stays on him.
-      const him = sim.characters[player];
-      fade.step(rig.now.eye, people, count, him && cut?.(him.position));
-    },
+    // A step after a reset puts each thing where it belongs, with nothing to fade from.
+    drawsOnly: true,
+    ticked: step,
     restarted: () => {
       fade.reset();
+    },
+    takenUp: (sim) => {
+      fade.reset();
+      step(sim);
     },
   });
 }

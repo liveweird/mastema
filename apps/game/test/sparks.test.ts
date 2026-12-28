@@ -59,6 +59,15 @@ describe('the sparks', () => {
     expect(showing(sparks)).toEqual([]);
   });
 
+  it('are gone once a saved run has been run again', () => {
+    const { duel, sparks } = meet(6);
+    expect(showing(sparks)).toHaveLength(1);
+
+    duel.takenUp();
+
+    expect(showing(sparks)).toEqual([]);
+  });
+
   it('show a parry where the two meet, between them and at the height of the shield', () => {
     const { sparks } = meet(6);
 

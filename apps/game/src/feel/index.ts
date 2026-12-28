@@ -349,18 +349,24 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (from) sound(duel.sim, name, { from, reach, own: id === listener });
   };
 
+  /** Nothing holds, shakes, flashes or sounds on. */
+  const quiet = (): void => {
+    pause.clear();
+    shake.clear();
+    flashUntil.length = 0;
+    heard.length = 0;
+    player.stopAll();
+  };
+
   duel.listen({
     ticked: (sim) => {
       for (const event of sim.events) answer(sim, event);
       landings(sim);
       motion.read(sim, unannounced);
     },
+    takenUp: quiet,
     restarted: (sim) => {
-      pause.clear();
-      shake.clear();
-      flashUntil.length = 0;
-      heard.length = 0;
-      player.stopAll();
+      quiet();
       Object.assign(carried, noise);
       rules = reaches();
       motion.reset(sim);

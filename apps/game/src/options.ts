@@ -63,6 +63,8 @@ export interface Options {
   readonly shake: number;
   /** Show the line with the frame times (`readout=1`). Never paused, for no picture holds it. */
   readonly readout: boolean;
+  /** Take up the saved run of this dungeon and class (`resume=1`). Only a run that is played has one. */
+  readonly resume: boolean;
 }
 
 /** Every key of the address that `readOptions` reads. An address that names none is the title. */
@@ -84,6 +86,7 @@ export const OPTION_KEYS = [
   'bench',
   'crowd',
   'readout',
+  'resume',
 ] as const;
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
@@ -137,6 +140,7 @@ export function readOptions(
   const size =
     held || width !== null || height !== null ? LARGEST : (own.resolution ?? automaticSize(screen));
   const line = params.get('readout');
+  const resume = params.get('resume') === '1';
   // A shot shows its room with those who stand in it.
   const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
   // A fight names its room.
@@ -167,5 +171,6 @@ export function readOptions(
     loudness: own.loudness,
     shake: own.shake,
     readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
+    resume: resume && !held && dungeon !== null,
   };
 }

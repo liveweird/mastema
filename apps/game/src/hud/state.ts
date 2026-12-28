@@ -309,7 +309,13 @@ export function createHudReader(
     }
     leaving = still;
   };
+  /** A flash and a notice are of the moment. */
+  const forget = (): void => {
+    refusedAt.clear();
+    notice = null;
+  };
   duel.listen({
+    takenUp: forget,
     ticked: (sim) => {
       for (let i = 0; i < sim.events.length; i++) {
         const event = sim.events[i];
@@ -327,8 +333,7 @@ export function createHudReader(
       readLeaving(sim);
     },
     restarted: (sim) => {
-      refusedAt.clear();
-      notice = null;
+      forget();
       leaving = false;
       // The new fight may have been made with another cost.
       const cost = sim.characters[player]?.stats.dodge.energy ?? null;

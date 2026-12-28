@@ -48,6 +48,11 @@
 - A run ends by its `ended`, by `duel.restart` or by `duel.abandon`. What gives a run up for another page without a restart, as `N` does, calls `abandon`. What only leaves it, as for the title, calls neither, and the save stays.
 - The writer (`save/writer.ts`) hears a run from its first tick, so it attaches before the app runs one. It keeps the bytes of the commands, never the commands.
 - A new field of a run in the record needs `save/record.ts` to read a run without it, or the record of an older version is lost.
+- A key of the head that the run file has not goes into `OF_THE_HEAD` (`save/stored.ts`), or the save is called broken.
+- No page begins a run over a saved one unasked: `openingOf` (`page/resume.ts`) runs before a game that is saved is built. Whatever leads to a new run gives the old one up before it leaves (`giveUpSavedRun`, `abandon`), or it is asked twice.
+- Only a hash that differs marks a save as refused. A game that fails on the way stands still and leaves the save.
+- A saved run is taken up by running its commands again (`save/catch-up.ts`), which gives them to `duel.tick`, so the keys are not asked. What listens hears every tick, as in play. What keeps something for the player to feel or see for a moment drops it on `takenUp` as on `restarted`. A listener that only draws may say `drawsOnly`: it hears no tick of the catch-up and makes all of it up on `takenUp`.
+- Tests are checked without the DOM's types: what one imports keeps the DOM out, as `page/offer.ts` and `page/resume.ts` do.
 
 ## Feel and sound
 

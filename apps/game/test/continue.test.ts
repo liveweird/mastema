@@ -1,0 +1,360 @@
+// A saved run taken up again: replayed unseen (`src/save/catch-up.ts`), written on by the same
+// writer's rules, and refused where it cannot be. What the title and the addresses make of it is in
+// `resume.test.ts`.
+import { hashSim } from '@mastema/sim';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { PIECES } from '../src/content';
+import { createDuel, type Duel } from '../src/duel';
+import { dungeonOf } from '../src/dungeon';
+import { takeUp } from '../src/page/resume';
+import { replayFile } from '../src/replay-file';
+import { readRunFile } from '../src/save/read';
+import { readRecord, recordRun } from '../src/save/record';
+import { findSavedRun, type SavedRun, type TakenRun } from '../src/save/saved';
+import { readSavedRun } from '../src/save/stored';
+import { createWriter } from '../src/save/writer';
+import { createStore, type Store } from '../src/store/store';
+import { boxesOf } from '../src/world/pieces';
+import { createWorld, type World } from '../src/world/world';
+import { type FakeStorage, fakeStorage } from './fake-storage';
+
+const DUNGEON = 1;
+const BEGAN = '2026-12-28T12:00:00.000Z';
+const { room } = dungeonOf(DUNGEON);
+
+let world: World;
+beforeAll(async () => {
+  world = await createWorld(boxesOf(room, PIECES));
+});
+afterAll(() => {
+  world.destroy();
+});
+
+/** A game and its writer, as a page has them, with a run that is taken up where one is given. */
+function page(storage: FakeStorage, taken?: TakenRun) {
+  const store = createStore(() => storage);
+  const duel = createDuel({ room, seed: DUNGEON, world });
+  let ids = 0;
+  const writer = createWriter({
+    duel,
+    store,
+    dungeon: DUNGEON,
+    playerClass: 'warrior',
+    build: 'test',
+    newId: () => `run-${String(++ids)}`,
+    now: () => new Date(BEGAN),
+    told: () => undefined,
+    taken,
+  });
+  return { duel, store, writer };
+}
+
+/** Walks a small round, turning, and swings now and then, for so many ticks. */
+function walk(duel: Duel, ticks: number): void {
+  for (let i = 0; i < ticks; i++) {
+    const turn = Math.floor(duel.sim.tick / 90) % 4;
+    const x = [1, 0, -1, 0][turn] ?? 0;
+    const z = [0, 1, 0, -1][turn] ?? 0;
+    duel.play([
+      { kind: 'move', character: 0, x, z, pace: 'walk' },
+      { kind: 'aim', character: 0, x: duel.sim.tick / 100, z: -x },
+    ]);
+    if (duel.sim.tick % 250 === 7) duel.play([{ kind: 'use', character: 0, skill: 'cleave' }]);
+    duel.tick();
+  }
+}
+
+function runOf(saved: SavedRun | null): TakenRun {
+  if (saved?.kind !== 'run') throw new Error(`There is no run to take up: ${String(saved?.kind)}`);
+  return saved;
+}
+
+/** A clock that goes 10 ms at each look, so that a part of the catching up is a few ticks. */
+function slowClock(): () => number {
+  let now = 0;
+  return () => (now += 10);
+}
+
+/** Takes the run up on a page that has not run a tick, as the game does. */
+async function caughtUp(
+  storage: FakeStorage,
+  between: (at: ReturnType<typeof page>) => void = () => undefined,
+) {
+  const taken = runOf(findSavedRun(createStore(() => storage)));
+  const at = page(storage, taken);
+  const told: string[] = [];
+  const ok = await takeUp(at.duel, taken, {
+    store: at.store,
+    progress: (text) => told.push(text),
+    now: slowClock(),
+    breathe: () => {
+      between(at);
+      return Promise.resolve();
+    },
+  });
+  return { ...at, ok, told };
+}
+
+const texts = (storage: FakeStorage) => [...storage.items];
+
+describe('a run that is taken up again', () => {
+  it('is where it was, and goes on as one that was never left, interrupted twice', async () => {
+    const never = createDuel({ room, seed: DUNGEON, world });
+    const hashes: number[] = [];
+    for (const ticks of [1337, 977, 500]) {
+      walk(never, ticks);
+      hashes.push(hashSim(never.sim));
+    }
+
+    const storage = fakeStorage();
+    const first = page(storage);
+    walk(first.duel, 1337);
+    first.writer.write();
+    const second = await caughtUp(storage);
+    expect(second.ok).toBe(true);
+    expect(second.duel.sim.tick).toBe(1337);
+    expect(hashSim(second.duel.sim)).toBe(hashes[0]);
+    walk(second.duel, 977);
+    second.writer.write();
+    const third = await caughtUp(storage);
+    expect(hashSim(third.duel.sim)).toBe(hashes[1]);
+    walk(third.duel, 500);
+    third.writer.write();
+
+    expect(hashSim(third.duel.sim)).toBe(hashes[2]);
+    const read = readRunFile(readSavedRun(third.store));
+    if (!read.ok) throw new Error(`The run is refused: ${read.refusal.reason}`);
+    expect(read.file).toMatchObject({ id: 'run-1', began: BEGAN, ticks: 2814 });
+    expect(read.file.checkpoints.map(({ tick }) => tick)).toEqual([600, 1200, 1800, 2400, 2814]);
+    expect(read.recording.commands).toStrictEqual(never.recording().commands);
+    expect(await replayFile(read.recording)).toEqual({
+      ticks: 2814,
+      hash: hashes[2],
+      differsAt: null,
+    });
+    expect(readRecord(third.store)).toEqual([]);
+  });
+
+  it('writes nothing until it has caught up, so that a page closed on the way leaves it', async () => {
+    const storage = fakeStorage();
+    const first = page(storage);
+    walk(first.duel, 700);
+    first.writer.write();
+    const before = texts(storage);
+    const seen: unknown[] = [];
+
+    const { told } = await caughtUp(storage, ({ writer }) => {
+      // As a page that is closed writes what it has.
+      writer.write();
+      seen.push(texts(storage));
+    });
+
+    expect(seen.length).toBeGreaterThan(3);
+    for (const state of seen) expect(state).toEqual(before);
+    expect(texts(storage)).toEqual(before);
+    expect(told[0]).toBe('Taking up your run, 0 %');
+    expect(told.length).toBe(seen.length + 1);
+    const shares = told.map((text) => Number(/(\d+) %/.exec(text)?.[1]));
+    expect(shares).toEqual([...shares].sort((a, b) => a - b));
+    expect(Math.max(...shares)).toBeLessThanOrEqual(100);
+  });
+
+  it('tells what listens to it that it is where it was', async () => {
+    const storage = fakeStorage();
+    const first = page(storage);
+    walk(first.duel, 90);
+    first.writer.write();
+    const taken = runOf(findSavedRun(first.store));
+    const { duel, store } = page(storage, taken);
+    const heard: string[] = [];
+    duel.listen({ takenUp: (sim) => heard.push(`taken up at ${String(sim.tick)}`) });
+
+    await takeUp(duel, taken, { store, progress: () => undefined, now: () => 0 });
+
+    expect(heard).toEqual(['taken up at 90']);
+  });
+
+  it('is given no command by the keys or the hook while it is run again', async () => {
+    const storage = fakeStorage();
+    const first = page(storage);
+    walk(first.duel, 200);
+    first.writer.write();
+    const taken = runOf(findSavedRun(first.store));
+    let asked = 0;
+    const duel = createDuel({
+      room,
+      seed: DUNGEON,
+      world,
+      input: {
+        commands: () => {
+          asked += 1;
+          return [{ kind: 'move', character: 0, x: -1, z: 0, pace: 'run' }];
+        },
+        reset: () => undefined,
+      },
+    });
+    duel.play([{ kind: 'dodge', character: 0 }]);
+
+    const ok = await takeUp(duel, taken, {
+      store: first.store,
+      progress: () => undefined,
+      now: () => 0,
+    });
+
+    expect(ok).toBe(true);
+    expect(asked).toBe(0);
+    expect(hashSim(duel.sim)).toBe(hashSim(first.duel.sim));
+  });
+});
+
+/** A saved run of 700 ticks, and its head as an object. */
+function savedRun() {
+  const storage = fakeStorage();
+  const at = page(storage);
+  walk(at.duel, 700);
+  at.writer.write();
+  const head = JSON.parse(storage.items.get('mastema.run') ?? '') as Record<string, unknown>;
+  const put = (changed: Record<string, unknown>): void => {
+    storage.items.set('mastema.run', JSON.stringify({ ...head, ...changed }));
+  };
+  return { ...at, storage, head, put };
+}
+
+const FACTS = { playerClass: 'warrior', dungeon: DUNGEON };
+
+const refusedFor = (store: Store) => {
+  const saved = findSavedRun(store);
+  return saved?.kind === 'refused'
+    ? { reason: saved.refusal.reason, facts: saved.facts, ticks: saved.ticks }
+    : saved?.kind;
+};
+
+describe('a saved run that cannot be taken up', () => {
+  it.each([
+    ['format', { format: 2 }],
+    ['rules', { rulesVersion: 1 }],
+    ['generator', { generatorVersion: 1 }],
+    ['content', { fingerprint: 1 }],
+    ['unreadable', { id: '' }],
+  ])('says so: %s', (reason, changed) => {
+    const { store, put } = savedRun();
+
+    put(changed);
+
+    expect(refusedFor(store)).toEqual({ reason, facts: FACTS, ticks: 700 });
+  });
+
+  it('is unreadable without a chunk, and still tells whose it is', () => {
+    const { store, storage } = savedRun();
+
+    storage.items.delete('mastema.run.0');
+
+    expect(refusedFor(store)).toEqual({ reason: 'unreadable', facts: FACTS, ticks: 700 });
+  });
+
+  it.each<[string, string]>([
+    ['a head that is no JSON', '{'],
+    ['a head of nothing', '{}'],
+    ['a class that there is not', '{"playerClass":"cook","dungeon":1}'],
+    ['a dungeon that is no number', '{"playerClass":"warrior","dungeon":"one"}'],
+  ])('tells nothing of %s', (_what, text) => {
+    const storage = fakeStorage({ 'mastema.run': text });
+
+    expect(refusedFor(createStore(() => storage))).toMatchObject({
+      reason: expect.any(String) as string,
+      facts: null,
+    });
+  });
+
+  it('is found on the way where a checkpoint differs, is marked and keeps its commands', async () => {
+    const { storage, head, put } = savedRun();
+    const checkpoints = head['checkpoints'] as { tick: number; hash: number }[];
+    put({ checkpoints: checkpoints.map((at) => (at.tick === 600 ? { tick: 600, hash: 1 } : at)) });
+    const chunk = storage.items.get('mastema.run.0');
+
+    const { ok, store, duel, writer } = await caughtUp(storage);
+    writer.write();
+
+    expect(ok).toBe(false);
+    expect(duel.sim.tick).toBe(600);
+    expect(storage.items.get('mastema.run.0')).toBe(chunk);
+    expect(findSavedRun(store)).toMatchObject({
+      kind: 'refused',
+      refusal: { reason: 'checkpoint', differsAt: 600 },
+      facts: FACTS,
+      ticks: 700,
+    });
+    expect(readRecord(store)).toEqual([]);
+  });
+
+  it('is found on the way where the last tick differs', async () => {
+    const { storage, head, put } = savedRun();
+    const checkpoints = head['checkpoints'] as { tick: number; hash: number }[];
+    put({ checkpoints: checkpoints.map((at) => (at.tick === 700 ? { tick: 700, hash: 1 } : at)) });
+
+    const { ok, store } = await caughtUp(storage);
+
+    expect(ok).toBe(false);
+    expect(findSavedRun(store)).toMatchObject({ refusal: { differsAt: 700 } });
+  });
+
+  it('does not mark the run that another page has saved meanwhile', async () => {
+    const { storage, head, put } = savedRun();
+    put({ checkpoints: [{ tick: 700, hash: 1 }] });
+    const other = JSON.stringify({ ...head, id: 'other' });
+
+    await caughtUp(storage, () => storage.items.set('mastema.run', other));
+
+    expect(storage.items.get('mastema.run')).toBe(other);
+  });
+});
+
+describe('a run that cannot be run again for a fault of the game', () => {
+  it('fails, and leaves the save as it is', async () => {
+    const { storage } = savedRun();
+    const before = texts(storage);
+    const taken = runOf(findSavedRun(createStore(() => storage)));
+    const { duel, store, writer } = page(storage, taken);
+    duel.listen({
+      ticked: (sim) => {
+        if (sim.tick === 300) throw new Error('A listener is broken');
+      },
+    });
+
+    const failed = takeUp(duel, taken, {
+      store,
+      progress: () => undefined,
+      breathe: () => Promise.resolve(),
+    });
+    await expect(failed).rejects.toThrow('A listener is broken');
+    writer.write();
+
+    expect(texts(storage)).toEqual(before);
+  });
+});
+
+describe('a saved run that the record knows as ended', () => {
+  it('is none, and what is left of it goes', () => {
+    const { store, storage } = savedRun();
+    recordRun(store, {
+      id: 'run-1',
+      ...FACTS,
+      outcome: 'died',
+      taken: 0,
+      treasures: 0,
+      ticks: 700,
+      began: BEGAN,
+    });
+
+    expect(findSavedRun(store)).toBeNull();
+    expect([...storage.items.keys()]).toEqual(['mastema.record']);
+  });
+});
+
+describe('no saved run', () => {
+  it('is none', () => {
+    const storage = fakeStorage();
+    expect(findSavedRun(createStore(() => storage))).toBeNull();
+  });
+});

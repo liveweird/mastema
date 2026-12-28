@@ -85,6 +85,10 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 
 With no resolution chosen, the picture is drawn at the largest 16:9 size that fits your screen, from 1280x720 to 2560x1440. What the address says wins: `width=` and `height=`, `atlas=`, and `readout=1` or `readout=0`. `off=` adds to what the quality leaves out. A shot, `paused=1` and `bench=1` take no setting and are drawn at 2560x1440 on every screen, so that pictures and measurements are the same on every machine.
 
+## Saving
+
+The browser saves a run of a dungeon as you play, one run at a time. "Continue" on the title takes it up where you left it, paused; a long run takes some seconds, for the game plays it through again. A reload, or the address of the same dungeon and class, does the same. Death, escape, `R` and `N` end the run. Starting another dungeon or class, from the title or by its address, asks first. A save belongs to one version of the rules: after an update the game may say that it cannot take the run up, and offers its dungeon again. A practice, a room and a fight are not saved.
+
 ## Tuning
 
 `Backquote` opens the debug panel and an overlay. Neither is part of the game until then.
@@ -96,7 +100,7 @@ With no resolution chosen, the picture is drawn at the largest 16:9 size that fi
 - **Save this fight** downloads the running fight as a file. It plays again, tick for tick, with `await __mastema.replay(file)` in the browser's console, given what the file holds.
 - **The overlay** draws the sight cone of the goblin at its present range, a ring for each noise as far as each listener hears it, the place it last noticed, the stage of each awareness, the phases of each action with commitment marked, and the score of each option of the brain with the choice and its reason.
 
-A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes.
+A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes. In a dungeon the reload takes up the [saved run](#saving); where the change is to what that run was made from, it cannot, and the page asks or leads to the title.
 
 The playtest sheets are [docs/playtests/m1.md](docs/playtests/m1.md), for the fight, [docs/playtests/m2.md](docs/playtests/m2.md), for the look, [docs/playtests/m4.md](docs/playtests/m4.md), for a whole run through a dungeon, and [docs/playtests/m5.md](docs/playtests/m5.md), for the Rogue and the Hunter.
 

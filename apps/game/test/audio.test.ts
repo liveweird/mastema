@@ -365,6 +365,18 @@ describe('the sound of a halted run', () => {
     expect(open).toHaveBeenCalledOnce();
   });
 
+  // A saved run is run again while the game stands halted.
+  it('plays nothing while halted, though the audio is open and not yet suspended', () => {
+    const { sound, context, halt } = halting();
+    sound.unlock();
+    halt(true);
+    context.state = 'running';
+
+    sound.play('hit', HERE);
+
+    expect(sound.playing()).toBe(0);
+  });
+
   // The browser may still call it running while it is being suspended.
   it('is woken even where it does not yet say that it is suspended', () => {
     const { sound, context, halt } = halting();

@@ -31,6 +31,10 @@
       [hidden] {
         display: none !important;
       }
+      /* A saved run is run again unseen (main.ts). */
+      body[data-taking-up] :is(#view, #hud, #readout) {
+        visibility: hidden;
+      }
       /* Lies over the picture, not over the bars beside it. Sizes are shares of its height. */
       #hud {
         position: fixed;
@@ -302,9 +306,11 @@
         font: 1.8cqh monospace;
         color: #9a8a6a;
       }
-      /* The halt's menu, over the picture as it stood, and the settings, over it or the title. */
+      /* The halt's menu, over the picture as it stood, the settings, over it or the title, and the
+         question before a saved run is given up. */
       #halt,
-      #settings {
+      #settings,
+      #give-up {
         min-width: 14em;
         padding: 1.4em 2em 1.8em;
         color: #cbbd9f;
@@ -317,9 +323,20 @@
         text-align: center;
       }
       /* Only while open: a `display` of its own would show a closed dialog. */
-      #halt[open] {
+      #halt[open],
+      #give-up[open] {
         display: grid;
         gap: 0.7em;
+      }
+      #give-up {
+        max-width: 24em;
+      }
+      #give-up p {
+        margin: 0;
+        text-wrap: balance;
+      }
+      #give-up [data-line] {
+        color: #d8c9a8;
       }
       #halt p {
         margin: 0;
@@ -335,8 +352,9 @@
         padding: 0.8em 1.6em 1em;
         text-align: left;
       }
-      /* Solid, for the menu or the title lies right under its words. */
-      #settings {
+      /* Solid, for the menu or the title lies right under their words. */
+      #settings,
+      #give-up {
         background: #080504;
       }
       #settings label {
@@ -388,6 +406,9 @@
         width: 1.2em;
         height: 1.2em;
       }
+      #give-up::backdrop {
+        background: rgb(0 0 0 / 60%);
+      }
       /* Thin: the game is dark already, and the player wants to see where he stands. */
       #halt::backdrop {
         background: rgb(0 0 0 / 30%);
@@ -396,13 +417,13 @@
       #settings::backdrop {
         background: rgb(0 0 0 / 60%);
       }
-      :is(#halt, #settings) h2 {
+      :is(#halt, #settings, #give-up) h2 {
         margin: 0 0 0.3em;
         font-weight: normal;
         font-size: 2.2em;
         letter-spacing: 0.06em;
       }
-      #settings h2 {
+      :is(#settings, #give-up) h2 {
         margin: 0;
         font-size: 1.7em;
       }
@@ -507,7 +528,7 @@
       }
       #title fieldset label:has(:focus-visible),
       #title input[type='text']:focus-visible,
-      :is(#title, #halt, #settings) button:focus-visible,
+      :is(#title, #halt, #settings, #give-up) button:focus-visible,
       #settings :is(input, select):focus-visible {
         outline: 2px solid #c4893a;
         outline-offset: 3px;
@@ -571,8 +592,40 @@
         gap: 0.7em;
         width: min(18em, 100%);
       }
-      /* The buttons of the title, of the halt's menu and of the settings. */
-      :is(#title, #halt, #settings) button {
+      /* The saved run, above the choices for a new one. */
+      #title [data-saved] {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.7em;
+        width: min(30em, 100%);
+        padding: 0.6em 1em 0.8em;
+        background: #120d0a;
+        border: 1px solid #5d4a32;
+      }
+      /* Closer, so that the title with a run to go on with still fits 1280x720. */
+      #title form:has([data-saved]:not([hidden])) {
+        gap: 0.6em;
+      }
+      #title [data-saved] p {
+        flex-basis: 100%;
+      }
+      #title [data-saved] [data-line] {
+        color: #d8c9a8;
+      }
+      #title [data-saved] [data-reason] {
+        font-size: 0.9em;
+        color: #d9705a;
+        text-wrap: balance;
+      }
+      #title [data-saved] [data-reason]:empty {
+        display: none;
+      }
+      #title [data-saved] [data-continue] {
+        width: min(12em, 100%);
+      }
+      /* The buttons of the title, of the halt's menu, of the settings and of the question. */
+      :is(#title, #halt, #settings, #give-up) button {
         padding: 0.45em 1em;
         font: inherit;
         color: #d8c9a8;
@@ -580,17 +633,18 @@
         border: 1px solid #5d4a32;
         cursor: pointer;
       }
-      :is(#title, #halt, #settings) button:hover {
+      :is(#title, #halt, #settings, #give-up) button:hover {
         border-color: #c4893a;
       }
-      #title button[type='submit'] {
+      /* The one button that the title is most likely there for. */
+      #title button.main {
         padding: 0.55em 1em;
         font-size: 1.35em;
         color: #0a0706;
         background: #c4893a;
         border-color: #c4893a;
       }
-      #title button[type='submit']:hover {
+      #title button.main:hover {
         background: #cbbd9f;
         border-color: #cbbd9f;
       }
@@ -612,6 +666,13 @@
       <form novalidate>
         <h1>Mastema</h1>
         <p data-tagline>Light is scarce, and every fight is dangerous.</p>
+        <section data-saved aria-label="Your saved run" hidden>
+          <p data-line></p>
+          <p data-reason></p>
+          <button type="button" class="main" data-continue data-draws>Continue</button>
+          <button type="button" class="main" data-again data-draws>Begin its dungeon again</button>
+          <button type="button" data-forget>Forget it</button>
+        </section>
         <fieldset>
           <legend>Your class</legend>
           <label>
@@ -646,8 +707,8 @@
         </div>
         <p data-no-gpu role="alert"></p>
         <div class="choices">
-          <button type="submit">Enter the dungeon</button>
-          <button type="button" data-practice>Practice</button>
+          <button type="submit" class="main" data-draws>Enter the dungeon</button>
+          <button type="button" data-practice data-draws>Practice</button>
           <button type="button" data-settings>Settings</button>
         </div>
       </form>
@@ -677,6 +738,13 @@
       <button type="button" data-again>Begin again</button>
       <button type="button" data-title>To the title</button>
       <p data-not-saved role="status" hidden>This run is not saved.</p>
+    </dialog>
+    <dialog id="give-up" aria-labelledby="give-up-title">
+      <h2 id="give-up-title">Give up your run?</h2>
+      <p data-line></p>
+      <p>A new run takes its place, and this one cannot be taken up again.</p>
+      <button type="button" data-keep autofocus>Keep it</button>
+      <button type="button" data-give-up>Give it up and start</button>
     </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>

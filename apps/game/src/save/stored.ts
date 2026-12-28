@@ -1,13 +1,13 @@
 // The run in progress as the store holds it: a head at `mastema.run`, which is its file but for the
 // commands, with the count of their chunks and of its treasure, and the chunks at `mastema.run.0`,
 // `.1` and so on, so that each write adds only what is new. A chunk is written before the head that
-// counts it: a page that is killed between the two leaves the run as it was before.
+// counts it: a page that is killed between the two leaves the run as it was before. The head of a run
+// that came out otherwise when it was run again says on which tick (`differsAt`).
 import type { RecordedRun, RunFile } from '@mastema/contracts';
 
 import type { TreasureCount } from '../hud/treasure';
 import type { Store } from '../store/store';
 import { isRecordedRun, recordRun } from './record';
-import { MOST_TICKS } from './run-file';
 import { isObject, parsed, whole } from './shape';
 
 const HEAD = 'run';
@@ -15,12 +15,14 @@ const chunkKey = (index: number): string => `${HEAD}.${String(index)}`;
 
 export interface SavedHead extends Omit<RunFile, 'commands'>, Readonly<TreasureCount> {
   readonly chunks: number;
+  /** The tick on which it came out otherwise when it was run again. */
+  readonly differsAt?: number;
 }
 
 /** What a head has that the file has not. */
-const OF_THE_HEAD: readonly string[] = ['chunks', 'taken', 'treasures'];
-/** A chunk holds a tick at least. */
-const CHUNKS = whole(0, MOST_TICKS);
+const OF_THE_HEAD: readonly string[] = ['chunks', 'taken', 'treasures', 'differsAt'];
+/** Each is read in turn and the first that is missing ends it: this only refuses nonsense. */
+const CHUNKS = whole(0, 1_000_000);
 
 export function writeChunk(store: Store, index: number, chunk: string): boolean {
   return store.write(chunkKey(index), chunk);
@@ -37,9 +39,22 @@ export function headText(store: Store): string | null {
   return store.read(HEAD);
 }
 
-function headOfStore(store: Store): Readonly<Record<string, unknown>> | null {
+/** Whether anything is saved, whatever it is. */
+export function hasSavedRun(store: Store): boolean {
+  return headText(store) !== null;
+}
+
+/** The fields of the head, or `null` where there is none or it is no object. */
+export function headOfStore(store: Store): Readonly<Record<string, unknown>> | null {
   const head = parsed(headText(store));
   return isObject(head) ? head : null;
+}
+
+/** Marks the saved run as one that differs, unless its head is no longer `held`. */
+export function markDiffers(store: Store, held: string, tick: number): void {
+  const head = parsed(held);
+  if (headText(store) !== held || !isObject(head)) return;
+  store.write(HEAD, JSON.stringify({ ...head, differsAt: tick }));
 }
 
 /** The id of the run that is saved, if one is and it can be told. */

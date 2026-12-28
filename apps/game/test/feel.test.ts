@@ -1024,6 +1024,23 @@ describe('a fight', () => {
     expect(cleared).toEqual({ pause: 1, player: 1 });
   });
 
+  it('leaves nothing on of what was felt while a saved run was run again', () => {
+    const { duel, feel, cleared, pretend, offset, run } = rig('practice');
+    run(1);
+    const { hit, died } = eventsOf(duel.sim);
+    pretend([hit, died]);
+    expect(feel.sounds()).not.toEqual([]);
+    expect(feel.flashing(GOBLIN)).toBe(true);
+    expect(offset()).not.toEqual({ x: 0, z: 0 });
+
+    duel.takenUp();
+
+    expect(feel.sounds()).toEqual([]);
+    expect(feel.flashing(GOBLIN)).toBe(false);
+    expect(offset()).toEqual({ x: 0, z: 0 });
+    expect(cleared).toEqual({ pause: 1, player: 1 });
+  });
+
   // The limited view hides an enemy that is not noticed: no sound may tell of it either.
   it('sounds nothing of a goblin that he neither sees nor hears', async () => {
     const met = { sounds: 0, unnoticed: 0, deaths: 0, soundsAfterADeath: 0 };

@@ -4,7 +4,8 @@ import { openGame } from './game';
 import { test } from './test';
 
 // The halt (docs/milestones/m6.md, slice 3), which the player sees as "Paused". The save of the run
-// (slice 6) is checked in the same page, for to load a dungeon takes long.
+// (slice 6) and its taking up (slice 7) are checked in the same test, for to load a dungeon takes
+// long.
 
 /** Lets so many frames of the page go by. */
 const frames = (page: Page, count: number): Promise<void> =>
@@ -35,7 +36,9 @@ const leave = (page: Page): Promise<{ id: string; ticks: number; tick: number }>
     return { id: head.id ?? '', ticks: head.ticks ?? 0, tick: window.__mastema?.tick ?? -1 };
   });
 
-test('halts, goes on when told, and saves the run until R gives it up', async ({ page }) => {
+test('halts, goes on when told, saves the run until R gives it up, and continues it', async ({
+  page,
+}) => {
   // A dungeon that runs is slow to load and to draw on the software renderer.
   test.setTimeout(180_000);
   // A dungeon, for only there does it halt by itself. Nothing here looks at the picture.
@@ -85,4 +88,56 @@ test('halts, goes on when told, and saves the run until R gives it up', async ({
   const next = await leave(page);
   expect(next.id).not.toBe('');
   expect(next.id).not.toBe(left.id);
+  // A reload would go on with it.
+  expect(page.url()).toContain('resume=1');
+
+  // As small a picture for the page that Continue opens, whose address names no size.
+  await page.evaluate(() => {
+    const settings = { resolution: { width: 160, height: 90 } };
+    localStorage.setItem('mastema.settings', JSON.stringify(settings));
+  });
+  await goesOn(30);
+  await page.keyboard.press('Escape');
+  await menu.getByRole('button', { name: 'To the title' }).click();
+
+  const goOn = page.getByRole('button', { name: 'Continue' });
+  await expect(goOn).toBeFocused();
+  await expect(page.getByText(/^Warrior · Dungeon 1 · \d+ s played$/)).toBeVisible();
+  const { ticks } = JSON.parse(await saved(page)) as { ticks: number };
+  // A new run asks before it takes the place of this one.
+  await page.getByRole('button', { name: 'Enter the dungeon' }).click();
+  const question = page.getByRole('dialog', { name: 'Give up your run?' });
+  await question.getByRole('button', { name: 'Keep it' }).click();
+  await expect(question).toBeHidden();
+  await goOn.click();
+
+  await page.waitForURL('/?dungeon=1&class=warrior&resume=1');
+  // Halted where it was left, once the game is built and the run has been run again.
+  await expect(menu).toBeVisible({ timeout: 90_000 });
+  const taken = () => page.evaluate(() => window.__mastema?.tick ?? -1);
+  const at = await taken();
+  expect(at).toBe(ticks);
+  await frames(page, 10);
+  expect(await taken()).toBe(at);
+  await resume.click();
+  await goesOn(at);
+  const again = await leave(page);
+  expect(again.id).toBe(next.id);
+  expect(again.ticks).toBe(again.tick);
+
+  // Another dungeon, by its address alone, asks before it takes the run's place. Escape keeps it.
+  await page.keyboard.press('Escape');
+  await menu.getByRole('button', { name: 'To the title' }).click();
+  await expect(goOn).toBeVisible();
+  const kept = await saved(page);
+  await page.goto('/?dungeon=2');
+  await expect(question).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.waitForURL('/');
+  expect(await saved(page)).toBe(kept);
+  // The title's own start asks once: the run is given up before the page of the new one opens.
+  await page.getByRole('button', { name: 'Enter the dungeon' }).click();
+  await question.getByRole('button', { name: 'Give it up and start' }).click();
+  await page.waitForURL(/dungeon=/);
+  expect(await page.evaluate(() => localStorage.getItem('mastema.run'))).toBeNull();
 });

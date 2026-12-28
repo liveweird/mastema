@@ -106,7 +106,8 @@ export function createSoundEngine({
   };
 
   const play = (name: SoundName, { gain, pan }: Placed): void => {
-    if (!audio || muted || audio.context.state !== 'running') return;
+    // Halted, also while a saved run is run again, nothing is heard.
+    if (!audio || muted || halted() || audio.context.state !== 'running') return;
     const { priority, layers }: Shape = SOUNDS[name];
     if (!room(priority)) return;
     const { context, master, noise } = audio;
