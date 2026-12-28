@@ -334,6 +334,16 @@ export function createInput({
       ahead.x = 0;
       ahead.z = 0;
     },
+    takeUp: (sim) => {
+      const intent = sim.characters[character]?.intent;
+      if (!intent) return;
+      // As if the keys had said it: what none of them holds now is called off on the next tick.
+      move.x = intent.move.x;
+      move.z = intent.move.z;
+      move.pace = intent.pace;
+      sneaking = intent.pace === 'sneak';
+      guard.up = intent.guard;
+    },
   };
 }
 

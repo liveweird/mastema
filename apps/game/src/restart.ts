@@ -101,5 +101,16 @@ export function withDungeon(href: string, dungeon: number): string {
   url.searchParams.set('dungeon', String(dungeon));
   url.searchParams.delete('seed');
   url.searchParams.delete('shot');
+  return withResume(url.href, false);
+}
+
+/**
+ * The URL that takes its run up where it was left (`resume=1`), so that a reload lands there, or the
+ * one that begins it.
+ */
+export function withResume(href: string, resume: boolean): string {
+  const url = new URL(href);
+  if (resume) url.searchParams.set('resume', '1');
+  else url.searchParams.delete('resume');
   return url.href;
 }

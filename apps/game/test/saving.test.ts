@@ -1,5 +1,5 @@
 // Which games are saved, and what of the page has the run written at once (`src/page/save.ts`).
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PIECES } from '../src/content';
 import { createDuel } from '../src/duel';
@@ -35,6 +35,12 @@ function page(query: string) {
     document,
     newId: () => 'a-1',
     now: () => new Date('2026-12-28T12:00:00.000Z'),
+    // What becomes of the address is in resume.test.ts.
+    address: {
+      href: () => `http://localhost:5180/${query}`,
+      replace: () => undefined,
+      reload: () => undefined,
+    },
   });
   const ticks = (count: number): void => {
     for (let i = 0; i < count; i++) duel.tick();
@@ -117,5 +123,24 @@ describe('a run on the page', () => {
     duel.restart();
 
     expect(notSaved.hidden).toBe(true);
+  });
+});
+
+describe('a write that fails', () => {
+  it('is told to the console and stops nothing, so that the menu of the halt opens', () => {
+    const { duel, window, write, ticks } = page('?dungeon=3');
+    ticks(30);
+    Object.assign(duel, {
+      lastCheckpoint: () => {
+        throw new Error('broken');
+      },
+    });
+    const told = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect(write).not.toThrow();
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(told).toHaveBeenCalledWith(new Error('broken'));
+    told.mockRestore();
   });
 });

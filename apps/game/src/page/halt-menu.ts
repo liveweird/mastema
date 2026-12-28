@@ -3,6 +3,7 @@
 import { listenForHalt } from '../input/input';
 import { KEYS } from '../input/keys';
 import type { Options } from '../options';
+import type { TakenRun } from '../save/saved';
 import type { PageSettings } from '../store/settings';
 import type { Store } from '../store/store';
 import { find } from './find';
@@ -20,12 +21,14 @@ export interface HaltMenu {
   readonly connect: (game: Game) => void;
   /** Closes it for good, for a game that has failed. */
   readonly drop: () => void;
+  /** Call once the saved run has been run again: the game is halted, and the menu shows. */
+  readonly takenUp: () => void;
 }
 
 /**
  * Listens for all that halts the run, and shows the menu while it is halted. Call it before the game
  * is built: a halt during the loading makes it begin halted, and the keys of the halt are then heard
- * before the game hears them.
+ * before the game hears them. With `taken`, the game stands until that run has been run again.
  */
 export function attachHaltMenu(
   dialog: HTMLDialogElement,
@@ -34,10 +37,13 @@ export function attachHaltMenu(
     panel,
     settings,
     store,
+    taken,
   }: {
     readonly panel: HTMLDialogElement;
     readonly settings: PageSettings;
     readonly store: Store;
+    /** The saved run that this page takes up. */
+    readonly taken?: TakenRun | undefined;
   },
 ): HaltMenu {
   let game: Game | undefined;
@@ -54,6 +60,7 @@ export function attachHaltMenu(
     paused: options.paused,
     bench: options.bench,
     dungeon: options.dungeon,
+    takingUp: taken !== undefined,
     ended: () => (game?.duel.ending ?? null) !== null,
     changed: (halted) => {
       if (halted) {
@@ -93,7 +100,17 @@ export function attachHaltMenu(
     connect: (made) => {
       game = made;
       const notSaved = find(dialog, '[data-not-saved]', HTMLElement);
-      save = attachSaving(game.duel, options, { store, notSaved, window, document });
+      const address = {
+        href: () => location.href,
+        replace: (href: string) => {
+          history.replaceState(history.state, '', href);
+        },
+        reload: () => {
+          location.reload();
+        },
+      };
+      const saving = { store, notSaved, window, document, address, taken };
+      save = attachSaving(game.duel, options, saving);
       game.apply(chosen);
       if (halt.halted()) game.followHalt();
     },
@@ -101,5 +118,6 @@ export function attachHaltMenu(
       over.close();
       halt.drop();
     },
+    takenUp: halt.takenUp,
   };
 }

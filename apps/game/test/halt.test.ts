@@ -159,3 +159,57 @@ describe('the end of a halt', () => {
     expect(changes).toEqual([true, false]);
   });
 });
+
+describe('a halt while a saved run is run again', () => {
+  function takingUp() {
+    const changes: boolean[] = [];
+    const halt = createHalt({
+      paused: false,
+      bench: false,
+      dungeon: 1,
+      ended: () => false,
+      changed: (halted) => changes.push(halted),
+      takingUp: true,
+    });
+    return { halt, changes };
+  }
+
+  it('holds the game, with no menu and deaf to its keys', () => {
+    const { halt, changes } = takingUp();
+
+    halt.press();
+    halt.leave();
+    halt.resume();
+
+    expect(halt.halted()).toBe(true);
+    expect(changes).toEqual([]);
+  });
+
+  it('shows the menu once the run is where it was, and only the player ends it', () => {
+    const { halt, changes } = takingUp();
+
+    halt.takenUp();
+    halt.takenUp();
+    expect([halt.halted(), changes]).toEqual([true, [true]]);
+    halt.press();
+
+    expect([halt.halted(), changes]).toEqual([false, [true, false]]);
+  });
+
+  it('holds a game that has failed on the way, whose run is not the saved one', () => {
+    const { halt, changes } = takingUp();
+
+    halt.drop();
+    halt.press();
+
+    expect([halt.halted(), changes]).toEqual([true, []]);
+  });
+
+  it('is nothing to a page that takes no run up', () => {
+    const { halt, changes } = halting();
+
+    halt.takenUp();
+
+    expect([halt.halted(), changes]).toEqual([false, []]);
+  });
+});

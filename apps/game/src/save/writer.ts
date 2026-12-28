@@ -1,6 +1,7 @@
 // Writes the run in progress down as it goes (stored.ts), so that it can be taken up again, and ends
-// it: its save is removed and it goes into the record. No engine and no DOM, so that tests run it in
-// Node. What of the page has it write at once is in page/save.ts.
+// it: its save is removed and it goes into the record. A run that a page has taken up is written on
+// where it was. No engine and no DOM, so that tests run it in Node. What of the page has it write at
+// once is in page/save.ts.
 import type { RecordedRun } from '@mastema/contracts';
 import { type Checkpoint, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 
@@ -9,7 +10,8 @@ import { countTreasure } from '../hud/treasure';
 import type { Store } from '../store/store';
 import { type ChunkWriter, createChunkWriter } from './codec';
 import { hasEnded } from './record';
-import { CHECK_EVERY, headOf, MOST_TICKS, type RunHead } from './run-file';
+import { CHECK_EVERY, headIn, headOf, MOST_TICKS, type RunHead } from './run-file';
+import type { TakenRun } from './saved';
 import {
   endRun,
   giveUpSavedRun,
@@ -38,11 +40,23 @@ export interface WriterOptions {
   readonly now: () => Date;
   /** Told as the run that goes on is no longer saved, and as one begins that is. */
   readonly told: (saved: boolean) => void;
+  /** Told as the store first holds the run that goes on, and as that run ends. */
+  readonly stored?: (held: boolean) => void;
+  /**
+   * The saved run that this page takes up. The duel runs its ticks again first, of which nothing is
+   * written, and the run keeps its id.
+   */
+  readonly taken?: TakenRun | undefined;
 }
 
 export interface Writer {
   /** Writes what is new of the run at once. */
   readonly write: () => void;
+  /**
+   * Whether this page is no longer in step with the save, as one that the browser has kept may be: it
+   * has given its run up for another page, or the store does not hold what it left there.
+   */
+  readonly stale: () => boolean;
 }
 
 /** What the writer holds of the run that goes on. */
@@ -53,7 +67,7 @@ interface Run {
   readonly chunk: ChunkWriter;
   readonly checkpoints: Checkpoint[];
   chunks: number;
-  /** The tick of the last write. */
+  /** The tick of the last write: the ticks up to it are saved, or are being run again. */
   written: number;
   /** The head as the last write left it, or `null` before the first. */
   held: string | null;
@@ -64,6 +78,7 @@ interface Run {
 /** Listens to the run. Call it before its first tick. */
 export function createWriter(options: WriterOptions): Writer {
   const { duel, store, dungeon, playerClass, build, newId, now, told } = options;
+  const { stored = () => undefined, taken } = options;
 
   const begin = (): Run => ({
     sim: duel.sim,
@@ -83,7 +98,22 @@ export function createWriter(options: WriterOptions): Writer {
     saved: true,
     ended: false,
   });
-  let run = begin();
+  /** The run that was saved, as the writer of its last write left it. */
+  const goOn = ({ file, held }: TakenRun): Run => ({
+    sim: duel.sim,
+    head: headIn(file),
+    chunk: createChunkWriter(),
+    // The one of its last tick is not one of those that stay.
+    checkpoints: file.checkpoints.filter(({ tick }) => tick % CHECK_EVERY === 0),
+    chunks: file.commands.length,
+    written: file.ticks,
+    held,
+    saved: true,
+    ended: false,
+  });
+  let run = taken ? goOn(taken) : begin();
+  /** Whether the run has been given up for another page. */
+  let left = false;
 
   const stop = (): void => {
     if (!run.saved) return;
@@ -110,7 +140,8 @@ export function createWriter(options: WriterOptions): Writer {
     const { sim, chunk, checkpoints } = run;
     const { tick } = sim;
     if (chunk.ticks > 0 && !writeChunk(store, run.chunks++, chunk.take())) return false;
-    run.held = writeHead(store, {
+    const first = run.held === null;
+    const held = writeHead(store, {
       ...run.head,
       ticks: tick,
       // And one on the last tick, as a file has it.
@@ -119,12 +150,16 @@ export function createWriter(options: WriterOptions): Writer {
       ...countTreasure(sim),
     });
     run.written = tick;
-    return run.held !== null;
+    // The store still holds the write before, which `held` goes on to say.
+    if (held === null) return false;
+    run.held = held;
+    if (first) stored(true);
+    return true;
   };
 
   const write = (): void => {
     const { tick } = run.sim;
-    if (!run.saved || run.ended || tick === run.written) return;
+    if (!run.saved || run.ended || tick <= run.written) return;
     // A longer run is not replayed, so what is saved stays as it was.
     if (tick > MOST_TICKS || overtaken() || !keep()) stop();
   };
@@ -132,6 +167,7 @@ export function createWriter(options: WriterOptions): Writer {
   const end = (outcome: RecordedRun['outcome']): void => {
     if (run.ended) return;
     run.ended = true;
+    stored(false);
     const { sim, head } = run;
     // A run of which not one tick was played counts for nothing.
     if (sim.tick === 0) return;
@@ -152,7 +188,7 @@ export function createWriter(options: WriterOptions): Writer {
 
   duel.listen({
     ticked: (sim, commands) => {
-      if (run.ended) return;
+      if (run.ended || sim.tick <= run.written) return;
       // Here and now: a page that is closed on the next tick must not find the run alive.
       if (duel.ending) {
         end(duel.ending.escaped ? 'escaped' : 'died');
@@ -170,9 +206,14 @@ export function createWriter(options: WriterOptions): Writer {
       if (unsaved) told(true);
     },
     abandoned: () => {
+      left = true;
       end('givenUp');
     },
   });
 
-  return { write };
+  return {
+    write,
+    // A run that has ended has left no save, and its `R` would give up one that another has made.
+    stale: () => left || headText(store) !== (run.ended ? null : run.held),
+  };
 }

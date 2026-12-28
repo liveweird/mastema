@@ -126,10 +126,17 @@ export interface CommandSource {
   commands(sim: Sim): readonly Command[];
   /** A new fight has begun: what was given before counts no more. */
   reset(): void;
+  /** A saved run has been taken up: the keys go on from what its character was doing. */
+  takeUp?(sim: Sim): void;
 }
 
 /** Someone who wants to know what happens in a fight. */
 export interface DuelListener {
+  /**
+   * That `ticked` only draws, and `takenUp` can make up for all of it: a saved run that is run again
+   * then leaves `ticked` out, which would take long.
+   */
+  readonly drawsOnly?: boolean;
   /**
    * One tick has run. `sim.events` holds what happened in it, until the next one, and `commands`
    * what it was given for it. The list and what is in it are only good until the next call.
@@ -139,6 +146,8 @@ export interface DuelListener {
   restarted?(sim: Sim): void;
   /** The fight is left for good, for another page. */
   abandoned?(): void;
+  /** A saved run has been run again to where it was left: what was felt on the way is over. */
+  takenUp?(sim: Sim): void;
 }
 
 /** A point that can be written to. */
@@ -173,8 +182,11 @@ export interface Duel {
   readonly ending: Ending | null;
   /** The tick on which a character died, or `null` while it lives. */
   diedAt(id: number): number | null;
-  /** Takes the commands for one tick, steps, and tells the listeners. */
-  tick(): void;
+  /**
+   * Takes the commands for one tick, steps, and tells the listeners. With `given`, those are all of
+   * them: neither the input nor what was played is asked, as for a saved run that is run again.
+   */
+  tick(given?: readonly Command[]): void;
   /** Commands for the next tick, on top of those of the input. They have the last word. */
   play(commands: readonly Command[]): void;
   /**
@@ -184,6 +196,8 @@ export interface Duel {
   restart(seed?: number): string | null;
   /** Tells the listeners that the fight is given up for another page. */
   abandon(): void;
+  /** Call once a saved run has been run again to where it was left. */
+  takenUp(): void;
   listen(listener: DuelListener): void;
   /** The fight that runs now, from its first tick to its last so far, for a file. */
   recording(): Recording;
@@ -302,13 +316,15 @@ export function createDuel({
       return ending;
     },
     diedAt: (id) => deaths.get(id) ?? null,
-    tick: () => {
-      const commands = commandsOfTick();
+    tick: (given) => {
+      const commands = given ?? commandsOfTick();
       keepPlaces(sim, before);
       step(sim, commands);
       recorder.note(sim, commands);
       remember();
-      for (const listener of listeners) listener.ticked?.(sim, commands);
+      for (const listener of listeners) {
+        if (given === undefined || !listener.drawsOnly) listener.ticked?.(sim, commands);
+      }
     },
     play: (commands) => {
       played.push(...commands);
@@ -336,6 +352,10 @@ export function createDuel({
     },
     abandon: () => {
       for (const listener of listeners) listener.abandoned?.();
+    },
+    takenUp: () => {
+      input?.takeUp?.(sim);
+      for (const listener of listeners) listener.takenUp?.(sim);
     },
     listen: (listener) => {
       listeners.push(listener);

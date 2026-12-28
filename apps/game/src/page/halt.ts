@@ -10,6 +10,8 @@ export interface HaltOptions extends Pick<Options, 'paused' | 'bench' | 'dungeon
   readonly ended: () => boolean;
   /** Told of each change. */
   readonly changed: (halted: boolean) => void;
+  /** Whether the page begins by running a saved run again, which `takenUp` ends. */
+  readonly takingUp?: boolean;
 }
 
 export interface Halt {
@@ -20,27 +22,41 @@ export interface Halt {
   readonly leave: () => void;
   /** Goes on. Only the player asks for it. */
   readonly resume: () => void;
-  /** Goes on and never halts again, for a game that has failed. */
+  /**
+   * Goes on and never halts again, for a game that has failed. One that was still running a saved run
+   * again stays standing: what would go on is not that run.
+   */
   readonly drop: () => void;
+  /** The saved run has been run again: from here it is halted, as if by one of its keys. */
+  readonly takenUp: () => void;
 }
 
-export function createHalt({ paused, bench, dungeon, ended, changed }: HaltOptions): Halt {
+export function createHalt({
+  paused,
+  bench,
+  dungeon,
+  ended,
+  changed,
+  takingUp = false,
+}: HaltOptions): Halt {
   let runs = !paused && !bench;
   let halted = false;
+  /** While a saved run is run again the game stands as it does halted, with no menu yet. */
+  let taking = takingUp;
   const set = (next: boolean): void => {
     if (next === halted) return;
     halted = next;
     changed(next);
   };
   return {
-    halted: () => halted,
+    halted: () => taking || halted,
     // In a room too, or one who has halted by chance could not get out.
     press: () => {
-      if (runs) set(!halted);
+      if (runs && !taking) set(!halted);
     },
     // By itself only where there is a run to lose.
     leave: () => {
-      if (runs && dungeon !== null && !ended()) set(true);
+      if (runs && !taking && dungeon !== null && !ended()) set(true);
     },
     resume: () => {
       set(false);
@@ -48,6 +64,11 @@ export function createHalt({ paused, bench, dungeon, ended, changed }: HaltOptio
     drop: () => {
       runs = false;
       set(false);
+    },
+    takenUp: () => {
+      if (!taking) return;
+      taking = false;
+      set(true);
     },
   };
 }

@@ -45,6 +45,14 @@ export function headOf(
   };
 }
 
+/** What of a file that is written already stays as it is while its run goes on. */
+export function headIn(file: RunFile): RunHead {
+  const { format, build, rulesVersion, generatorVersion, kind } = file;
+  const { dungeon, seed, playerClass, fingerprint, id, began } = file;
+  const run = { kind, dungeon, seed, playerClass, fingerprint, id, began };
+  return { format, build, rulesVersion, generatorVersion, ...run };
+}
+
 /** The file of the run of a dungeon that `recording` is of. */
 export function runFileOf(recording: Recording, facts: RunFacts): RunFile {
   const { ticks, commands, checkpoints } = recording;

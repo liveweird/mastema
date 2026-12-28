@@ -338,6 +338,17 @@ describe('the skill row', () => {
     expect(slot(read(), 'shield-bash').refused).toBe(false);
   });
 
+  it('forgets a refusal once a saved run has been run again', () => {
+    const { duel, read } = newHud();
+    run(duel, 60, atTheDummy, use('shield-bash'));
+    run(duel, 1, use('shield-bash'));
+    expect(slot(read(), 'shield-bash').refused).toBe(true);
+
+    duel.takenUp();
+
+    expect(slot(read(), 'shield-bash').refused).toBe(false);
+  });
+
   it('forgets a refusal at a restart', () => {
     const { duel, read } = newHud();
     run(duel, 60, atTheDummy, use('shield-bash'));
@@ -792,6 +803,16 @@ describe('leaving a dungeon', () => {
     expect(read().hand).toEqual({ ask: false, text: 'You broke off' });
     expect(read().channel.name).toBeNull();
     run(duel, NOTICE_TICKS + 1);
+    expect(read().hand.text).toBe('Leave the dungeon');
+  });
+
+  it('is told no more once a saved run has been run again', () => {
+    const { duel, read } = newHud(out);
+    run(duel, 30, interact);
+    run(duel, 1, guard(true));
+
+    duel.takenUp();
+
     expect(read().hand.text).toBe('Leave the dungeon');
   });
 

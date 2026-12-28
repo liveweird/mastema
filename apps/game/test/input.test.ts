@@ -1,4 +1,4 @@
-import { type Command, hashSim, type Sim } from '@mastema/sim';
+import { type Command, hashSim, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -494,6 +494,31 @@ describe('the commands of a tick', () => {
       move(...UP),
       { kind: 'aim', character: 0, x: 7.5, z: 0.5 },
     ]);
+  });
+
+  it('call off what the character was doing when its run was saved', () => {
+    const input = newInput();
+    const sim = newSim();
+    step(sim, [
+      { kind: 'move', character: 0, x: 1, z: 0, pace: 'run' },
+      { kind: 'guard', character: 0, up: true },
+    ]);
+
+    input.takeUp?.(sim);
+
+    expect(given(input, sim)).toEqual([move(0, 0), { kind: 'guard', character: 0, up: false }]);
+  });
+
+  it('go on sneaking where the saved run did', () => {
+    const input = newInput();
+    const sim = newSim();
+    step(sim, [{ kind: 'move', character: 0, x: 0, z: 0, pace: 'sneak' }]);
+
+    input.takeUp?.(sim);
+    expect(given(input, sim)).toEqual([]);
+    input.press('KeyW');
+
+    expect(given(input, sim)).toEqual([move(...UP, 'sneak')]);
   });
 
   it('give a guard that is still held to the new fight', () => {

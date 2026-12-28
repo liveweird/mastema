@@ -29,6 +29,7 @@ describe('readOptions', () => {
       loudness: 100,
       shake: 100,
       readout: false,
+      resume: false,
     });
   });
 
@@ -53,6 +54,7 @@ describe('readOptions', () => {
       loudness: 100,
       shake: 100,
       readout: false,
+      resume: false,
     });
   });
 

@@ -1,8 +1,9 @@
-// Which games are saved, and what of the page has the run written at once. When else it is written,
-// and what ends it, is save/writer.ts.
+// Which games are saved, what of the page has the run written at once, and how the page's own address
+// follows its save. When else it is written, and what ends it, is save/writer.ts.
 import type { Duel } from '../duel';
 import type { Listening } from '../input/input';
 import type { Options } from '../options';
+import { withResume } from '../restart';
 import { createWriter, type WriterOptions } from '../save/writer';
 import type { Store } from '../store/store';
 import type { Page } from './halt';
@@ -16,26 +17,36 @@ export function savedDungeon({ dungeon, paused, shot, bench }: Options): number 
   return paused || shot || bench ? null : dungeon;
 }
 
-export interface Saving extends Partial<Pick<WriterOptions, 'newId' | 'now'>> {
+/** The page's own address, as the browser keeps it. */
+export interface AddressBar {
+  readonly href: () => string;
+  /** Changes it where it is, with no new page and no new entry to go back to. */
+  readonly replace: (href: string) => void;
+  readonly reload: () => void;
+}
+
+export interface Saving extends Partial<Pick<WriterOptions, 'newId' | 'now' | 'taken'>> {
   readonly store: Store;
   /** What says that the run is not saved, hidden while it is. */
   readonly notSaved: { hidden: boolean | string };
   readonly window: Listening;
   readonly document: Listening & Pick<Page, 'hidden'>;
+  readonly address: AddressBar;
 }
 
 /**
  * Saves the run of this game, if it is one, from its first tick: call it before that. Returns what
- * writes it at once, which does nothing for a game that is not saved.
+ * writes it at once, which does nothing for a game that is not saved and never throws: the halt's
+ * menu opens whatever has become of the game.
  */
 export function attachSaving(
   duel: Duel,
   options: Options,
-  { store, notSaved, window, document, newId, now }: Saving,
+  { store, notSaved, window, document, address, newId, now, taken }: Saving,
 ): () => void {
   const dungeon = savedDungeon(options);
   if (dungeon === null) return () => undefined;
-  const { write } = createWriter({
+  const { write, stale } = createWriter({
     duel,
     store,
     dungeon,
@@ -46,11 +57,27 @@ export function attachSaving(
     told: (saved) => {
       notSaved.hidden = saved;
     },
+    stored: (held) => {
+      address.replace(withResume(address.href(), held));
+    },
+    taken,
+  });
+  const writeNow = (): void => {
+    try {
+      write();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  // A page that the browser has kept, and shows again on Back or Forward, may lie behind the save.
+  window.addEventListener('pageshow', (event) => {
+    // As a `PageTransitionEvent` says it, which only a browser has.
+    if ((event as Event & { readonly persisted?: boolean }).persisted && stale()) address.reload();
   });
   // Not `beforeunload`, which a browser need not send and which keeps a page from being kept.
-  window.addEventListener('pagehide', write);
+  window.addEventListener('pagehide', writeNow);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) write();
+    if (document.hidden) writeNow();
   });
-  return write;
+  return writeNow;
 }
