@@ -72,6 +72,11 @@ export function createRestart({
   };
 }
 
+/** A number by chance, for a new seed or a new dungeon. */
+export function drawSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+}
+
 /** What `draw` gives, drawn again until it is not `current`. */
 export function otherSeed(current: number, draw: () => number): number {
   let seed = draw();

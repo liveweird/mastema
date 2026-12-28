@@ -100,6 +100,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
+- [new] **A browser test that fails on a busy machine.** `e2e/torch.spec.ts`, "names what F would do while the game runs", gives the game 5 s of the clock to pick up the torch, and fails about once in five there.
 - [new] **Trim the character models.** Each file carries 76 clips and the game uses about a dozen.
 - [new] **One far route a tick.** A route across a dungeon costs 4 to 6 ms, and two can fall on one tick.
 - [new] **A cheaper hash of a run.** It grows with the square of the characters, and the game takes it once a second.

@@ -188,6 +188,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Refusal** | A skill asked for and not started: the character lacks it, or the energy or a target for it, or it is on cooldown. An effect can also refuse a dodge. |
 | **Stance** | How a character drawn with shapes holds its weapon, shield and body in the picture. |
 | **HUD** | What lies over the picture as text and bars: health, energy, skills and the end screen. |
+| **Title** | What an address that names no option shows: the class, the dungeon to enter and the way to practise (`apps/game/src/page/title.ts`). It draws nothing of the game. |
+| **Option** | A key of the address that says what the game opens or how it draws it, such as `dungeon=`. They are listed in `apps/game/src/options.ts`. |
+| **Practice** | The room `practice`, entered from the title with the class chosen: a training dummy to fight. |
 | **Chip** | The small label in the HUD for one effect on the player: its name and how long it lasts. |
 | **Feel** | What the game adds for the player to feel an event: hit pause, camera shake, flashes and sound. |
 | **Trauma** | How hard the camera shakes, from 0 to 1. Events add to it and it fades. |

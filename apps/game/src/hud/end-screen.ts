@@ -1,6 +1,7 @@
 // What shows once a fight has ended: who won, the treasure that was taken, the seed, the wins and
 // deaths since the page opened, the two ways to fight again and, when one of them could not be taken,
-// why.
+// why, and the way to the title.
+import { titleAddress } from '../page/start';
 import type { Restart } from '../restart';
 import { onChange } from './bars';
 import type { HudView } from './state';
@@ -12,7 +13,7 @@ const WORDS = {
   defeat: { title: 'You have died', tale: 'The dark keeps what it takes.' },
 };
 
-/** What the two buttons say in a dungeon; the page says what they say of a fight. */
+/** What the two buttons of a restart say in a dungeon; the page says what they say of a fight. */
 const IN_A_DUNGEON: Readonly<Record<Restart, string>> = {
   same: 'This dungeon again',
   new: 'Another dungeon',
@@ -25,8 +26,9 @@ function part(of: Element, selector: string): Element {
 }
 
 /**
- * `screen` is in the page, hidden. Its buttons ask for the two restarts, as R and N do, and
- * `refusal` says why the last could not be made. `dungeon` is the number of the dungeon, or `null`.
+ * `screen` is in the page, hidden. Two buttons ask for the two restarts, as R and N do, the third
+ * leaves for the title, and `refusal` says why the last restart could not be made. `dungeon` is the
+ * number of the dungeon, or `null`.
  */
 export function createEndScreen(
   screen: HTMLElement,
@@ -47,6 +49,9 @@ export function createEndScreen(
       restart(kind);
     });
   }
+  part(screen, 'button[data-title]').addEventListener('click', () => {
+    location.assign(titleAddress(location));
+  });
   const outcome = onChange((now: HudView['outcome']) => {
     screen.hidden = now === null;
     if (now === null) return;
