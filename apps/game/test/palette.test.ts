@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  dull as dulled,
   fieldAt,
   paintGlow,
   PALETTE_SIZE,
@@ -58,6 +59,15 @@ describe('the glow of a model', () => {
     expect(at(dull)).toEqual([...paintPalette([dull]).subarray(...pixelsOf(dull))]);
     expect(Math.max(...at(pale))).toBeLessThan(100);
     expect(Math.min(...at(pale))).toBeGreaterThan(75);
+  });
+
+  it('dulls the colours of a picture that a file brings just so', () => {
+    const picture = new Uint8Array([51, 26, 26, 255, 230, 230, 255, 255]);
+
+    expect(dulled(picture)).toBe(picture);
+    expect([...picture.subarray(0, 4)]).toEqual([51, 26, 26, 255]);
+    expect([...picture.subarray(4, 7)]).toEqual(at(pale));
+    expect(picture[7]).toBe(255);
   });
 });
 

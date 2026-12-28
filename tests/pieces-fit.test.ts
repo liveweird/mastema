@@ -591,11 +591,10 @@ describe('the models', () => {
     expect(issues.messages.filter(({ severity }) => severity === 0)).toEqual([]);
   });
 
-  it.each(['knight', 'rogue-hooded'])('%s keeps its 41 joints and 76 clips', async (id) => {
+  it.each(['knight', 'rogue-hooded'])('%s keeps its 41 joints', async (id) => {
     const document = await io.read(join(assets, 'characters', `${id}.glb`));
     const skins = document.getRoot().listSkins();
     expect(skins.length).toBeGreaterThan(0);
     expect(skins.map((skin) => skin.listJoints().length)).toEqual(skins.map(() => 41));
-    expect(document.getRoot().listAnimations()).toHaveLength(76);
   });
 });

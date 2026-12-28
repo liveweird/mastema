@@ -14,6 +14,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 ## Characters
 
 - The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
+- A character's file with a metallic-roughness texture is drawn in its own textures, any other in the palette of its look (`models.ts`). `global.preprocess` of the engine runs after its images are asked for, so read what a file says when it is fetched.
 - A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
 - Only the player's own figure gleams, glints or pales. Every other has one faint glow (`view.glow`), the same on all its parts and at all times.
 - What shows of an enemy goes by the player's view (`render/view/`): ask it for `share`, `live` and `poseOf`, never `duel.poseBetween`. Create it before every other listener of the duel.

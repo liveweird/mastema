@@ -40,11 +40,10 @@ export function paintPalette(fields: readonly Field[]): Uint8Array {
 const GLOWS_AT_MOST = 0.1;
 
 /**
- * The colours that a figure glows in: its own, but none brighter than a dull one. So what is pale in
- * the light, such as a blade, does not shine in the dark.
+ * Dulls colours, in place, to those that a figure glows in: its own, but none brighter than a dull
+ * one. So what is pale in the light, such as a blade, does not shine in the dark.
  */
-export function paintGlow(fields: readonly Field[]): Uint8Array {
-  const pixels = paintPalette(fields);
+export function dull<Pixels extends Uint8Array | Uint8ClampedArray>(pixels: Pixels): Pixels {
   for (let i = 0; i < pixels.length; i += 4) {
     const [r = 0, g = 0, b = 0] = pixels.subarray(i, i + 3);
     // Near enough to the curve of the screen.
@@ -54,6 +53,9 @@ export function paintGlow(fields: readonly Field[]): Uint8Array {
   }
   return pixels;
 }
+
+/** The colours of the fields as they glow. */
+export const paintGlow = (fields: readonly Field[]): Uint8Array => dull(paintPalette(fields));
 
 /** The same for the surfaces: how smooth each is in green, and how much of a metal in blue. */
 export function paintSurfaces(fields: readonly Field[]): Uint8Array {

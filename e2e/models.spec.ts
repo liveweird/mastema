@@ -92,6 +92,7 @@ test('asks for no model and no decoder in a room without characters', async ({ p
 for (const [what, answer] of [
   ['is missing', { status: 404, body: '' }],
   ['is no model', { status: 200, body: 'not a model' }],
+  ['is broken off', { status: 200, body: `glTF${'x'.repeat(40)}` }],
 ] as const) {
   base(`tells the player when a model ${what}`, async ({ page }) => {
     await page.route('**/*.glb', (route) => route.fulfill(answer));

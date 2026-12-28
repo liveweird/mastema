@@ -15,7 +15,14 @@ import { createGaits } from './gait';
 import { addEyes, type Glowing } from './glow';
 import type { Fight } from './index';
 import { clipsOf, createRig } from './rig';
-import { createDirt, createPaints, type Dirt, type Paints, wornMaterial } from './surfaces';
+import {
+  createDirt,
+  createPaints,
+  type Dirt,
+  ownMaterial,
+  type Paints,
+  wornMaterial,
+} from './surfaces';
 import { liftable, liftBy } from './lift';
 import { createSling } from './sling';
 
@@ -35,30 +42,61 @@ const DARK = { body: 9, weapon: 2.5, shield: 2.5 } as const;
 interface Gltf {
   animations: { readonly name: string }[];
   readonly nodes: { readonly name?: string; mesh?: number; readonly skin?: number }[];
+  readonly materials?: readonly {
+    readonly pbrMetallicRoughness?: { readonly metallicRoughnessTexture?: unknown };
+  }[];
 }
+
+/**
+ * Whether a file has textures of its own to be drawn in. One that says nothing of its surfaces has
+ * a palette, and takes the colours of the look.
+ */
+const bringsTextures = ({ materials = [] }: Gltf): boolean =>
+  materials.some(({ pbrMetallicRoughness: of }) => of?.metallicRoughnessTexture !== undefined);
 
 interface Model {
   readonly containers: ReadonlyMap<Look['model'], pc.ContainerResource>;
   readonly tracks: ReadonlyMap<string, pc.AnimTrack>;
   readonly paints: Paints;
   readonly dirt: Dirt;
+  /** The materials of the files that bring textures, as the engine built them. */
+  readonly brought: ReadonlySet<pc.Material | null>;
+}
+
+interface Built {
+  readonly container: pc.ContainerResource;
+  readonly brought: readonly pc.Material[];
 }
 
 type File = Look['model'];
-type Bytes = (file: File) => Promise<ArrayBuffer>;
+
+/** A file as it was fetched. */
+interface Fetched {
+  readonly contents: ArrayBuffer;
+  /** Whether it has textures of its own to be drawn in. */
+  readonly brings: boolean;
+}
+
+type Fetcher = (file: File) => Promise<Fetched>;
+
+/** What a `.glb` says of itself: JSON, whose length stands at byte 12 and which begins at 20. */
+function gltfOf(contents: ArrayBuffer): Gltf {
+  const length = new DataView(contents).getUint32(12, true);
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(contents, 20, length))) as Gltf;
+}
 
 /** Fetches each file once, however many figures take something from it. */
-function createFetcher(): Bytes {
-  const files = new Map<File, Promise<ArrayBuffer>>();
-  const load = async (file: File): Promise<ArrayBuffer> => {
+function createFetcher(): Fetcher {
+  const files = new Map<File, Promise<Fetched>>();
+  const load = async (file: File): Promise<Fetched> => {
     const response = await fetch(FILES[file]);
     if (!response.ok) throw new Error(`${file}.glb: ${String(response.status)}`);
     const contents = await response.arrayBuffer();
     // The engine reads the header in a timer, where nobody could catch what it throws.
-    if (new TextDecoder().decode(contents.slice(0, 4)) !== 'glTF' || contents.byteLength < 12) {
+    if (new TextDecoder().decode(contents.slice(0, 4)) !== 'glTF' || contents.byteLength < 20) {
       throw new Error(`${file}.glb is no model`);
     }
-    return contents;
+    return { contents, brings: bringsTextures(gltfOf(contents)) };
   };
   return (file) => {
     const found = files.get(file) ?? load(file);
@@ -68,16 +106,16 @@ function createFetcher(): Bytes {
 }
 
 /**
- * Lets the engine build what a look takes from one file: in the look's own colours, and only the
- * clips and the gear that it uses. The files carry far more.
+ * Lets the engine build what a look takes from one file: in the look's own colours, unless the file
+ * brings textures, and only the clips and the gear that it uses. The files carry more.
  */
 async function build(
   app: pc.AppBase,
   look: Look,
   file: File,
-  contents: ArrayBuffer,
+  { contents, brings }: Fetched,
   palette: pc.Asset,
-): Promise<pc.ContainerResource> {
+): Promise<Built> {
   // The body and the clips come from the look's own model alone.
   const own = file === look.model;
   const clips = clipsOf(look);
@@ -99,8 +137,9 @@ async function build(
       },
     },
     image: {
-      processAsync: (_image: unknown, done: (error: null, texture: pc.Asset) => void) => {
-        done(null, palette);
+      // Given nothing, the engine reads the image of the file.
+      processAsync: (_image: unknown, done: (error: null, texture: pc.Asset | null) => void) => {
+        done(null, brings ? null : palette);
       },
     },
   };
@@ -116,28 +155,37 @@ async function build(
     app.assets.add(asset);
     app.assets.load(asset);
   });
-  return asset.resource as pc.ContainerResource;
+  const container = asset.resource as pc.ContainerResource;
+  const materials = brings ? container.materials : [];
+  return { container, brought: materials.map(({ resource }) => resource as pc.Material) };
 }
 
 /** Loads what a look names, from its own model and from those that its hands take something from. */
-async function loadModel(app: pc.AppBase, look: Look, bytes: Bytes, dirt: Dirt): Promise<Model> {
+async function loadModel(
+  app: pc.AppBase,
+  look: Look,
+  fetched: Fetcher,
+  dirt: Dirt,
+): Promise<Model> {
   const paints = createPaints(app.graphicsDevice, look.id, look.palette);
   const palette = new pc.Asset(`palette of ${look.id}`, 'texture');
   palette.resource = paints.colour;
   const held = [look.weapon, look.second, look.shield].flatMap((item) => item?.model ?? []);
   const files = new Set([look.model, ...held]);
-  const containers = new Map(
+  const built = new Map(
     await Promise.all(
       Array.from(files, async (file) => {
-        return [file, await build(app, look, file, await bytes(file), palette)] as const;
+        return [file, await build(app, look, file, await fetched(file), palette)] as const;
       }),
     ),
   );
-  const tracks = containers
+  const tracks = built
     .get(look.model)
-    ?.animations.map((each) => each.resource as pc.AnimTrack);
+    ?.container.animations.map((each) => each.resource as pc.AnimTrack);
+  const all = Array.from(built);
   return {
-    containers,
+    containers: new Map(all.map(([file, { container }]) => [file, container])),
+    brought: new Set(all.flatMap(([, { brought }]) => brought)),
     tracks: new Map(tracks?.map((track) => [track.name, track])),
     paints,
     dirt,
@@ -151,11 +199,14 @@ async function loadModels(
 ): Promise<ReadonlyMap<Look, Model>> {
   try {
     await startDecoder();
-    const bytes = createFetcher();
+    const fetched = createFetcher();
     const dirt = createDirt(app.graphicsDevice);
     return new Map(
       await Promise.all(
-        Array.from(looks, async (look) => [look, await loadModel(app, look, bytes, dirt)] as const),
+        Array.from(
+          looks,
+          async (look) => [look, await loadModel(app, look, fetched, dirt)] as const,
+        ),
       ),
     );
   } catch (cause) {
@@ -209,15 +260,25 @@ function addFigure(
   const lifted: pc.StandardMaterial[] = [];
   const paint = (name: keyof typeof GLOW, meshes: readonly pc.MeshInstance[], bright: number) => {
     if (meshes.length === 0) throw new Error(`The model of '${look.id}' has no ${name}`);
-    const material = wornMaterial(model.paints, model.dirt, bright);
-    const colour = new pc.Color(1, 1, 1);
-    material.emissive = colour.clone();
-    if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
-    glows.push({ material, glow: own ? GLOW[name] : glow * bright });
-    liftable(app.graphicsDevice, material);
-    materials.push(material);
-    lifted.push(material);
-    for (const mesh of meshes) mesh.material = material;
+    // What the file has textures for, and what takes the colours of the look, as shapes always do.
+    const parts = new Map<pc.StandardMaterial | null, pc.MeshInstance[]>();
+    for (const mesh of meshes) {
+      const from = model.brought.has(mesh.material) ? (mesh.material as pc.StandardMaterial) : null;
+      parts.set(from, [...(parts.get(from) ?? []), mesh]);
+    }
+    for (const [from, those] of parts) {
+      const material = from
+        ? ownMaterial(from, bright)
+        : wornMaterial(model.paints, model.dirt, bright);
+      const colour = new pc.Color(1, 1, 1);
+      material.emissive = colour.clone();
+      if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
+      glows.push({ material, glow: own ? GLOW[name] : glow * bright });
+      liftable(app.graphicsDevice, material);
+      materials.push(material);
+      lifted.push(material);
+      for (const mesh of those) mesh.material = material;
+    }
   };
   const meshesOf = (entity: pc.GraphNode | null): pc.MeshInstance[] =>
     entity instanceof pc.Entity

@@ -151,6 +151,16 @@ const fighters = createDuel({
   world: new FakeWorld(PRACTICE.boxes),
 }).sim.characters;
 
+// The clips are most of a file, and `make assets` keeps those that the looks name.
+it.each([...new Set(looks.map(({ model }) => model))])(
+  'the file of %s has the clips that its looks name and no other: else run `make assets`',
+  async (name) => {
+    const named = looks.filter(({ model }) => model === name).flatMap((look) => [...clipsOf(look)]);
+
+    expect((await readSkeleton(name)).clips.toSorted()).toEqual([...new Set(named)].sort());
+  },
+);
+
 describe.each(looks)('the look of $id', (look) => {
   let model: Skeleton;
   /** The models that what the hands hold is from. */

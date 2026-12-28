@@ -1,9 +1,9 @@
-// KayKit's models: the props with their atlas taken out, the characters as they are.
+// KayKit's models: the props with their atlas taken out, the characters with the clips that are shown.
 
 import { PropertyType } from '@gltf-transform/core';
 import { prune } from '@gltf-transform/functions';
 
-import { compressedGlb } from './gltf.mjs';
+import { compressedGlb, keepClips } from './gltf.mjs';
 
 /** Every prop taken from the dungeon pack. What of each is solid is content: content/pieces/. */
 export const PROPS = [
@@ -100,9 +100,13 @@ function ownLegs(document) {
   }
 }
 
-/** A character with everything that its file has, and UVs for the dirt that the game lays on it. */
-export async function character(io, bytes) {
+/**
+ * A character with all that its file has but the clips that are not named, which are most of the
+ * file, and with UVs for the dirt that the game lays on it.
+ */
+export async function character(io, bytes, clips) {
   const document = await io.readBinary(new Uint8Array(bytes));
+  keepClips(document, clips);
   // Two nodes may show one mesh.
   for (const mesh of document.getRoot().listMeshes()) {
     for (const primitive of mesh.listPrimitives()) wrap(document, primitive);
