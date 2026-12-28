@@ -118,6 +118,10 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A minimap.**
 - [new] **A tutorial** that is played, beside "How to play".
 
+## Later: progression
+
+- [new] **Character progression.** Now a character ends a run as it began. To decide first: does it grow within one run, or does something outlast death?
+
 ## Later: around the game
 
 - [new] **A gamepad.**
@@ -135,4 +139,5 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Consumables.** Potions, elixirs and antidotes.
 - [new] **Healing potions as drops.** Defeated enemies sometimes leave one. Until then nothing gives health back: there is no resting at a brazier and no slow healing out of a fight.
 - [new] **Food system.**
+- [new] **Buffs and debuffs from what you find,** such as elixirs. The effects are there (`content/effects/`), and all but Hold ground are harmful. No enemy strengthens itself or another.
 - [new] **Varied loot and treasure.** Today a treasure is only counted: one with a worth of its own would be the first step.

@@ -318,6 +318,20 @@ The engine builds a shader and a pipeline when it first draws with them, in that
 
 **A new character:** write its look, then run `make test`. When it names a clip that no look of its model had, run `make assets` too, for a file holds only the clips that are named. For a new weapon, measure its tip in `tests/characters.test.ts`.
 
+## A model that somebody hands in
+
+For a character made elsewhere by [the brief](asset-brief.md). None has come yet, so the first one also builds what steps 2 and 3 name.
+
+1. **Look at what came,** before anything is committed, for this repository is public. `about.md` has to name the author or the tool and a licence that the brief allows. Look at the previews. Read a script that came along; do not run it.
+2. **Keep it** in `tools/assets/delivered/<name>/`, as it came. Its `.glb` and `.png` files go through Git LFS: `.gitattributes` covers only `assets/` so far, so add the folder there first.
+3. **Build it.** Let `build.mjs` pass the file and the clips of its looks to `deliveredCharacter` and write `assets/characters/<name>.glb`. Give its author, version and licence to `sourceOf` in `origins.mjs`, which now takes every character for one of KayKit's. `make assets` then writes them into `assets/LICENSES.md`, and the credits of the game read them there.
+4. **Name it** in the `model` of `contracts/schemas/look.schema.json`, run `make contracts`, and add the file to `FILES` in `apps/game/src/render/characters/models.ts`. Add it to the test of the 41 joints in `tests/pieces-fit.test.ts`.
+5. **Point the look at it.** Then take out what the new body no longer needs: `bones`, `attached` shapes, `without`, and fields of the palette. Name its own `gear` and weapons. The height in `content/characters/` stays, for the rules go by it. Run `make assets` again, for the clips go by the looks.
+6. **Measure.** `make test` prints the strides to write down, and holds the height, the clips and the reach of each blow. Restart `make dev`, or it does not find the file.
+7. **Look at it** against the floor (see "Figure against floor" above), in the dark, fading behind a wall, fallen, and when it is struck: the flash does not know cut-out edges yet. Run `make gallery`, and redraw the reference pictures that were meant to change.
+
+A file of the old model that no look names any more leaves with its lines in `kaykit.mjs`, the schema and `FILES`. Gear that others borrow keeps it: the goblin's shield is the knight's.
+
 ## Adding an asset
 
 **A piece of our own.** Write its builder in `tools/assets/pieces/`, add it to the list in its file, and run `make assets`. Then describe it in `content/pieces/` with its boxes, and import that file in `apps/game/src/content.ts`. If nothing should bump into it, give no boxes and name it in `tests/pieces-fit.test.ts`. Run `make check`. Look at it under one low light before you commit it.
