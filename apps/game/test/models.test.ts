@@ -38,6 +38,7 @@ async function playerIn(room: Room) {
     glow: 0.1,
     casts: true,
     hands: new Hands(),
+    isOn: () => true,
   });
 
   const figure = figures[WARRIOR];

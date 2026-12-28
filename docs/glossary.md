@@ -102,6 +102,8 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Share** | How much of a character is drawn, from 0 (nothing) to 1 (all). |
 | **Heard ring** | The faint ring on the floor where an enemy is heard and not seen. |
 | **Last-seen mark** | The dim broken ring where an enemy that was seen was last noticed. |
+| **Threat mark** | The small sign over an enemy that the player sees: a hook while it is suspicious of him or searching, a blade while it is alerted to him. See [senses](design/senses.md#that-he-was-noticed). |
+| **Start** | The short hop of an enemy's figure as it becomes suspicious of the player or alerted to him. Picture only. |
 | **Brain** | What decides the commands of a character that no player controls. |
 | **Personality** | The numbers a brain fights by, as content. |
 | **View** | All that a brain is handed to decide by: its own body now, and what its senses showed one reaction ago. See [ai](design/ai.md). |

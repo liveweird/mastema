@@ -80,6 +80,57 @@ describe('the figures', () => {
   });
 });
 
+describe('the start of a figure', () => {
+  /** Draws the goblin of the practice room, who becomes alerted to him in sight, for so long. */
+  const watch = (startles: () => boolean) => {
+    const posed: number[] = [];
+    const room = entry(ROOMS, 'practice');
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+    const figures = duel.sim.characters.map(({ id }): Figure => ({
+      root: new Root(),
+      materials: [new pc.StandardMaterial()],
+      glowing: [],
+      eyes: null,
+      hold: (_doing, _stance, _part, start) => {
+        if (id === GOBLIN) posed.push(start);
+      },
+    }));
+    const characters = followFigures(duel, view, figures, startles);
+    const root = figures[GOBLIN]?.root;
+    if (!root) throw new Error('There is no goblin');
+    const drawn: { lifted: number; tall: number; wide: number }[] = [];
+    for (let tick = 0; tick < 90; tick++) {
+      duel.tick();
+      characters.draw(1);
+      const at = duel.sim.characters[GOBLIN]?.position.y ?? 0;
+      const { x, y } = root.getLocalScale();
+      drawn.push({ lifted: root.getLocalPosition().y - at, tall: y, wide: x });
+    }
+    return { drawn, posed };
+  };
+
+  it('lifts and stretches it for a moment, and leaves it as it was', () => {
+    const { drawn, posed } = watch(() => true);
+    const started = drawn.filter(({ lifted }) => lifted > 0);
+
+    expect(started.length).toBeGreaterThan(10);
+    expect(started.length).toBeLessThan(30);
+    expect(Math.max(...started.map(({ tall }) => tall))).toBeGreaterThan(1.05);
+    expect(Math.min(...started.map(({ wide }) => wide))).toBeLessThan(1);
+    expect(Math.max(...posed)).toBeGreaterThan(0.9);
+    expect(drawn.at(-1)).toEqual({ lifted: 0, tall: 1, wide: 1 });
+    expect(posed.at(-1)).toBe(0);
+  });
+
+  it('is none while it is switched off', () => {
+    const { drawn, posed } = watch(() => false);
+
+    expect(drawn.every(({ lifted, tall }) => lifted === 0 && tall === 1)).toBe(true);
+    expect(posed.every((start) => start === 0)).toBe(true);
+  });
+});
+
 describe('the torch of a figure', () => {
   /** Whether the figures hold theirs, in the order of the calls. */
   const torches = (name: 'duel' | 'practice') => {

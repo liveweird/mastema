@@ -114,6 +114,12 @@ The time cannot be told from the noise. The price is memory, which a small graph
 
 Chrome on the Mac was not connected. Each arrow and each piece of a line is a draw call of its own.
 
+**The signs that he was noticed** ([senses](../design/senses.md#that-he-was-noticed)) add one thing.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=noticed` | The threat marks: two triangles for each, all in one draw call after the frame's picture, without depth, light or shadow. The start of a figure is the figure drawn elsewhere | 1 draw while any mark shows, none otherwise. **The time was not measured** |
+
 **A door** adds what is below. It is a thing of the room, so it has no switch.
 
 | What | Cost |

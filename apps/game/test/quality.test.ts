@@ -12,6 +12,7 @@ const NEVER_LEFT_OUT: readonly Switch[] = [
   'blind',
   'arrows',
   'aim',
+  'noticed',
   'merged',
   'skipped',
 ];

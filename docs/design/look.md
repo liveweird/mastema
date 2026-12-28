@@ -112,6 +112,13 @@ What an effect does to the picture. All of it is read from the fight. Two things
 
 The numbers are `view.lostSight` in `content/feel`. No rule gives poison yet, so only tests see the pale figure and the poisoned bar.
 
+## Signs that he was noticed
+
+What they tell, and for whom, is in [senses](senses.md#that-he-was-noticed). Here is how they look.
+
+- **A threat mark** (`render/view/threat-view.ts`) is thin, with a dark rim by which it stands off a lit wall, and lies over the finished picture: no fog, grading or bloom of a room changes it, and it lights nothing. The hook is pale as bone, the blade ember red, and they are told apart by their shapes. It hangs over the place of the enemy's bar and is 3.2 % of the picture's height, 13 pixels at the least, at any distance. It is in the picture itself, so a picture that is smaller than the window is scaled with it. All of them are one draw call, the blades drawn last.
+- **A start** (`render/characters/figures.ts`, and the head and back in `rig.ts`) lifts the figure up to 22 cm off the floor, makes it 13 % taller and a little thinner, and throws its head up. It takes 0.4 s, and 0.3 s at half the strength for the smaller one. No windup, blow or stagger moves a body so: those tip it and move its arms, and a hit flashes.
+
 ## Arrows
 
 Every arrow of a run exists from the start, so the picture makes one thin shape for each and keeps them (`render/arrow-view.ts`). A bolt is the same shape, shorter and thicker (`buildOfArrow`). A restart with another number of arrows makes them anew. `off=arrows` draws none.

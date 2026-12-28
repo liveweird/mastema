@@ -22,6 +22,9 @@ const LYING = { from: 0.85, whole: 0.5 };
 /** How far a sneaking body bends its knees and its back, in degrees. */
 const CROUCH = { knees: 42, back: 26 };
 
+/** How far a whole start throws the head up and straightens the back, in degrees. */
+const STARTLED = { head: 40, back: 14 };
+
 type Path = Parameters<pc.AnimBinder['resolve']>[0];
 
 /** Binds a clip to the bones, all of them or some. No clip changes the size of a bone. */
@@ -84,7 +87,7 @@ const SIDES = ['l', 'r'] as const;
 
 export interface Rig {
   /** Holds the skeleton as it is shown. It runs every frame and allocates nothing. */
-  readonly pose: (shown: Shown, gait: Gait, sneaking: boolean) => void;
+  readonly pose: (shown: Shown, gait: Gait, sneaking: boolean, start?: number) => void;
 }
 
 export function createRig(
@@ -141,6 +144,7 @@ export function createRig(
   const shin = nod(2 * CROUCH.knees);
   const bow = nod(CROUCH.back);
   const lookUp = nod(-CROUCH.back);
+  const jolt = new pc.Quat();
 
   const sway = SWAY / look.scale;
   /** How the hips, the spine and the chest lie, seen from the figure. */
@@ -225,6 +229,16 @@ export function createRig(
     head.setLocalRotation(turned.copy(lookUp).mul(head.getLocalRotation()));
   };
 
+  /** Throws the head up and draws the back straight, as one who has caught sight of something. */
+  const perk = (start: number): void => {
+    readPelvis();
+    jolt.setFromAxisAngle(pc.Vec3.RIGHT, -STARTLED.back * start);
+    back.copy(jolt).mul(pelvis).mul(spine.getLocalRotation());
+    setBack(back);
+    jolt.setFromAxisAngle(pc.Vec3.RIGHT, -STARTLED.head * start);
+    head.setLocalRotation(turned.copy(jolt).mul(head.getLocalRotation()));
+  };
+
   /** Moves the hips up or down until the lower foot is this high: longer legs lift them. */
   const standAt = (floor: number): void => {
     const { x, y, z } = hips.getLocalPosition();
@@ -263,7 +277,7 @@ export function createRig(
   };
 
   return {
-    pose: ({ clip, time, legsWalk }, { stride, time: strideTime, twist }, sneaking) => {
+    pose: ({ clip, time, legsWalk }, { stride, time: strideTime, twist }, sneaking, start = 0) => {
       whole.get(clip)?.poseAt(time);
       bend();
       if (stride) {
@@ -275,6 +289,7 @@ export function createRig(
       const floor = footing();
       stretch();
       if (sneaking) crouch();
+      if (start > 0) perk(start);
       standAt(floor);
       if (clip === look.clips.death.clip) lieDown(footing());
     },
