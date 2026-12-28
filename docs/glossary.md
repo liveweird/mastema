@@ -118,6 +118,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Roam** | To walk about and look for an enemy that one does not know of. |
 | **Recording** | A fight as a file: what it was made from, its commands and its checkpoints. |
 | **Checkpoint** | A tick of a recording and the hash of the simulation after it. |
+| **Run file** | A recording of a run of a dungeon that names its seed and class in place of its setup. See [the simulation](design/simulation.md#replay). |
+| **Chunk** (of commands) | The commands of a stretch of a run, packed as text that decodes alone. |
+| **Fingerprint** (of a setup) | One number that stands for all that a run was made from, to tell that the content is still the same. |
 | **Training dummy** | A brain that only repeats its attacks, and never moves or turns. |
 | **Skill** | Something a character does, such as Cleave, a shout or a bandaging. |
 | **Channelled** | Said of a skill that goes on working after its windup until its time is up or it is broken off. |

@@ -10,7 +10,7 @@ import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from './content';
 import { boxesOf } from './world/pieces';
 
 /** The kind of dungeon that is opened, as named in content/dungeons/. */
-const KIND = 'catacombs';
+export const KIND = 'catacombs';
 /** How far over his feet the torch begins, in metres. The run holds it in his hand from its first tick. */
 const HELD = 1.5;
 /** Which way he faces at the start, in degrees from +x to +z, until the player turns him. */

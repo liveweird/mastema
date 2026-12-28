@@ -135,6 +135,17 @@ export type Doing = Generator<readonly Command[], void, void>;
 /** After each tick of a way. `hunters` went into it, and `brain` says who had him. */
 export type Seen = (sim: Sim, hunters: readonly number[], brain: boolean) => void;
 
+/**
+ * A `Seen` of the way alone, told as well what the way itself gave the tick. While the brain has
+ * him, `commandsOf` tells the rest.
+ */
+export type Watched = (
+  sim: Sim,
+  hunters: readonly number[],
+  brain: boolean,
+  commands: readonly Command[],
+) => void;
+
 /** What one of another class does on his way beside what the Warrior does. Each may be left out. */
 export interface Habits {
   /** The pace at which he walks now. */
@@ -245,7 +256,7 @@ export interface Way {
 export function goThrough(
   sim: Sim,
   errands: readonly Errand[],
-  seen: Seen = () => undefined,
+  seen: Watched = () => undefined,
   habits: Habits = {},
 ): Way {
   const self = he(sim);
@@ -370,7 +381,7 @@ export function goThrough(
     step(sim, commands);
     for (const event of sim.events) if (event.kind === 'left') left = true;
     habits.seen?.(sim, hunters, brain);
-    seen(sim, hunters, brain);
+    seen(sim, hunters, brain, commands);
     if (left) end = 'left';
     else if (self.dead) end = 'dead';
     else if (end === '' && sim.tick >= FOR_THE_WAY) end = 'the way took too long';
@@ -403,7 +414,7 @@ export interface Journey {
 export interface Setting {
   readonly errands: (dungeon: Dungeon) => readonly Errand[];
   readonly undying?: boolean;
-  readonly seen?: (dungeon: Dungeon) => Seen;
+  readonly seen?: (dungeon: Dungeon) => Watched;
   /** Left out, he is the Warrior. */
   readonly playerClass?: PlayerClass;
   readonly habits?: (dungeon: Dungeon, sim: Sim) => Habits;
