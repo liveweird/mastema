@@ -169,7 +169,7 @@ describe('state, hash and events', () => {
     const tickWith = (tick: number, event: SimEvent): void => {
       events.length = 0;
       events.push(event);
-      listener?.ticked?.({ tick, events } as unknown as Sim);
+      listener?.ticked?.({ tick, events } as unknown as Sim, []);
     };
 
     const ended = { kind: 'ended', winner: null } as const;

@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RunRecord",
+  "description": "The runs that have ended, the last 200 of them, the latest last. It holds each id once.",
+  "type": "array",
+  "maxItems": 200,
+  "items": {
+    "$ref": "#/definitions/run"
+  },
+  "definitions": {
+    "run": {
+      "title": "RecordedRun",
+      "description": "One run that has ended: it cannot be taken up again.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "playerClass",
+        "dungeon",
+        "outcome",
+        "taken",
+        "treasures",
+        "ticks",
+        "began"
+      ],
+      "properties": {
+        "id": {
+          "description": "The id of the run, as in its file.",
+          "type": "string",
+          "minLength": 1
+        },
+        "playerClass": {
+          "description": "The name of the player's class.",
+          "type": "string",
+          "minLength": 1
+        },
+        "dungeon": {
+          "description": "The seed of the dungeon.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "outcome": {
+          "description": "How it ended: he left by the exit, he died, or the player gave it up.",
+          "enum": ["escaped", "died", "givenUp"]
+        },
+        "taken": {
+          "description": "How many treasures he took.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "treasures": {
+          "description": "How many treasures the run had.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "ticks": {
+          "description": "How long it was played, in ticks, 60 a second.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "began": {
+          "description": "When the run began, as an ISO 8601 time in UTC.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$"
+        }
+      }
+    }
+  }
+}

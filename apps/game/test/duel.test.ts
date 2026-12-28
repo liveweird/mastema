@@ -165,6 +165,38 @@ describe('a tick of a duel', () => {
     expect(heard.map(([tick]) => tick)).toEqual([1, 2]);
     expect(heard[1]?.[1]).toBe(duel.sim.events);
   });
+
+  it('has the checkpoint of its last tick, on a full second and between two', () => {
+    const duel = createDuel({ room, seed: 1, world });
+    const found: unknown[] = [];
+    const meant: unknown[] = [];
+    duel.listen({
+      ticked: (sim) => {
+        if (sim.tick < 60) return;
+        found.push(duel.lastCheckpoint());
+        meant.push({ tick: sim.tick, hash: hashSim(sim) });
+      },
+    });
+
+    for (let tick = 0; tick < 61; tick++) duel.tick();
+
+    expect(found).toEqual(meant);
+    duel.restart();
+    expect(() => duel.lastCheckpoint()).toThrow('tick 0');
+  });
+
+  it('gives its listeners the commands of the tick, those of the input before those played', () => {
+    const { source } = pretendInput((tick) => (tick === 0 ? [walkWest] : []));
+    const duel = createDuel({ room, seed: 1, world, input: source });
+    const heard: (readonly Command[])[] = [];
+    duel.listen({ ticked: (_sim, commands) => heard.push([...commands]) });
+
+    duel.play([stand]);
+    duel.tick();
+    duel.tick();
+
+    expect(heard).toEqual([[walkWest, stand], []]);
+  });
 });
 
 describe('drawing between ticks', () => {

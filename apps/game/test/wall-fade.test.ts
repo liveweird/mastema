@@ -572,7 +572,7 @@ describe('who the walls fade for', () => {
     attachWallFade(fade, {
       duel: {
         listen: (listener) => {
-          ticked = () => listener.ticked?.(sim as never);
+          ticked = () => listener.ticked?.(sim as never, []);
         },
       },
       view: {

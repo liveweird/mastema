@@ -321,6 +321,11 @@
         display: grid;
         gap: 0.7em;
       }
+      #halt p {
+        margin: 0;
+        font-size: 0.9em;
+        color: #d9705a;
+      }
       /* A label, its control and its percent, in a row each, and tight: it fits 640x360. */
       #settings[open] {
         display: grid;
@@ -671,6 +676,7 @@
       <button type="button" data-full-screen>Full screen</button>
       <button type="button" data-again>Begin again</button>
       <button type="button" data-title>To the title</button>
+      <p data-not-saved role="status" hidden>This run is not saved.</p>
     </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>

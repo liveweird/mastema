@@ -263,7 +263,7 @@ describe('what a character is read to be doing', () => {
       },
     };
     const again = createPosedReader(later, always);
-    told.ticked?.({ ...duel.sim, events: [blow(left)] });
+    told.ticked?.({ ...duel.sim, events: [blow(left)] }, []);
     expect(again(WARRIOR, 1)).toMatchObject({ kind: 'stagger', elapsed: 0, left: left - 3 });
   });
 });

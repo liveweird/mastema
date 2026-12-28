@@ -1,13 +1,15 @@
 // The halt's menu, the dialog of index.html, and what can call it up. When the halt begins and ends
-// is halt.ts.
+// is halt.ts. The run is saved from here too (save.ts), for it is written at each halt.
 import { listenForHalt } from '../input/input';
 import { KEYS } from '../input/keys';
 import type { Options } from '../options';
 import type { PageSettings } from '../store/settings';
+import type { Store } from '../store/store';
 import { find } from './find';
 import { attachFullScreen } from './full-screen';
 import type { Game, Live } from './game';
 import { createHalt, listenForLeaving } from './halt';
+import { attachSaving } from './save';
 import { attachSettings } from './settings';
 import { titleAddress } from './start';
 
@@ -28,9 +30,19 @@ export interface HaltMenu {
 export function attachHaltMenu(
   dialog: HTMLDialogElement,
   options: Options,
-  { panel, settings }: { readonly panel: HTMLDialogElement; readonly settings: PageSettings },
+  {
+    panel,
+    settings,
+    store,
+  }: {
+    readonly panel: HTMLDialogElement;
+    readonly settings: PageSettings;
+    readonly store: Store;
+  },
 ): HaltMenu {
   let game: Game | undefined;
+  /** Writes the run at once, where it is one that is saved. */
+  let save: () => void = () => undefined;
   /** What was changed in the settings: a game that was still loading has yet to take it. */
   let chosen: Live = {};
   const over = attachSettings(panel, settings, (changed) => {
@@ -44,8 +56,10 @@ export function attachHaltMenu(
     dungeon: options.dungeon,
     ended: () => (game?.duel.ending ?? null) !== null,
     changed: (halted) => {
-      if (halted) dialog.showModal();
-      else dialog.close();
+      if (halted) {
+        save();
+        dialog.showModal();
+      } else dialog.close();
       game?.followHalt();
     },
   });
@@ -66,6 +80,7 @@ export function attachHaltMenu(
     halt.resume();
   });
   button('[data-title]').addEventListener('click', () => {
+    save();
     location.assign(titleAddress(location));
   });
   // Where the browser closes it by itself. The word comes late: it may be open again by then.
@@ -77,6 +92,8 @@ export function attachHaltMenu(
     halted: halt.halted,
     connect: (made) => {
       game = made;
+      const notSaved = find(dialog, '[data-not-saved]', HTMLElement);
+      save = attachSaving(game.duel, options, { store, notSaved, window, document });
       game.apply(chosen);
       if (halt.halted()) game.followHalt();
     },

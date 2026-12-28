@@ -3,6 +3,7 @@
 import type { Character, Fight, Room } from '@mastema/contracts';
 import {
   type CharacterSpawn,
+  type Checkpoint,
   type Command,
   createRecorder,
   type IWorldQuery,
@@ -129,10 +130,15 @@ export interface CommandSource {
 
 /** Someone who wants to know what happens in a fight. */
 export interface DuelListener {
-  /** One tick has run. `sim.events` holds what happened in it, until the next one. */
-  ticked?(sim: Sim): void;
+  /**
+   * One tick has run. `sim.events` holds what happened in it, until the next one, and `commands`
+   * what it was given for it. The list and what is in it are only good until the next call.
+   */
+  ticked?(sim: Sim, commands: readonly Command[]): void;
   /** A new fight has begun, in a new simulation. */
   restarted?(sim: Sim): void;
+  /** The fight is left for good, for another page. */
+  abandoned?(): void;
 }
 
 /** A point that can be written to. */
@@ -176,9 +182,16 @@ export interface Duel {
    * `null`, or why no fight could be built from the content as it is now; then nothing has changed.
    */
   restart(seed?: number): string | null;
+  /** Tells the listeners that the fight is given up for another page. */
+  abandon(): void;
   listen(listener: DuelListener): void;
   /** The fight that runs now, from its first tick to its last so far, for a file. */
   recording(): Recording;
+  /**
+   * The checkpoint of the last tick, which the recording has worked out already on each full second.
+   * It throws at tick 0, which has none.
+   */
+  lastCheckpoint(): Checkpoint;
   /**
    * Writes into `out` where a character is to be drawn: `part` of the way from where it was before
    * the last tick, at 0, to where it is now, at 1. Returns `out`.
@@ -295,7 +308,7 @@ export function createDuel({
       step(sim, commands);
       recorder.note(sim, commands);
       remember();
-      for (const listener of listeners) listener.ticked?.(sim);
+      for (const listener of listeners) listener.ticked?.(sim, commands);
     },
     play: (commands) => {
       played.push(...commands);
@@ -321,10 +334,18 @@ export function createDuel({
       for (const listener of listeners) listener.restarted?.(sim);
       return null;
     },
+    abandon: () => {
+      for (const listener of listeners) listener.abandoned?.();
+    },
     listen: (listener) => {
       listeners.push(listener);
     },
     recording: () => recorder.file(sim),
+    lastCheckpoint: () => {
+      const last = recorder.file(sim).checkpoints.at(-1);
+      if (last?.tick !== sim.tick) throw new Error('There is no checkpoint of tick 0');
+      return last;
+    },
     poseBetween: (id, part, out) => {
       const from = before.poses[id];
       const to = sim.characters[id];

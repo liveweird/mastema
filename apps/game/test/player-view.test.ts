@@ -164,7 +164,7 @@ describe('what the player is shown', () => {
     );
     const ringShows = () => [0, 1].some((slot) => view.ring(GOBLIN, slot, 1, floorMark()));
     const tell = () => {
-      for (const listener of listeners) listener.ticked?.(sim);
+      for (const listener of listeners) listener.ticked?.(sim, []);
     };
     run(duel, 1, { kind: 'aim', character: WARRIOR, x: 60, z: 0 });
     duel.play([

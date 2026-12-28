@@ -80,33 +80,64 @@ function write(out: Out, command: Command, more: boolean, skills: readonly strin
   }
 }
 
-/** One chunk. The ticks must rise and each must have a command, as those of a recording do. */
-export function encodeCommands(commands: readonly Given[]): string {
-  const used = commands.flatMap(({ given }) =>
-    given.flatMap((command) => (command.kind === 'use' ? [command.skill] : [])),
-  );
-  const skills = [...new Set(used)];
-  const out = output();
-  out.whole(skills.length);
-  for (const skill of skills) {
-    out.whole(skill.length);
-    for (let i = 0; i < skill.length; i++) out.whole(skill.charCodeAt(i));
-  }
-  out.whole(commands.length);
+/** A chunk that is written tick by tick. It keeps the bytes, so no command has to be copied. */
+export interface ChunkWriter {
+  /** How many ticks with commands it holds. */
+  readonly ticks: number;
+  /** The ticks must rise and each must have a command, as those of a recording do. */
+  add(tick: number, given: readonly Command[]): void;
+  /** The chunk as text. It is then empty, for the next one. */
+  take(): string;
+}
+
+export function createChunkWriter(): ChunkWriter {
+  let body = output();
+  let skills: string[] = [];
+  let ticks = 0;
   let last = 0;
-  for (const { tick, given } of commands) {
-    if (tick <= last || given.length === 0) {
-      throw new Error(`Tick ${String(tick)} cannot follow tick ${String(last)} in a chunk`);
-    }
-    out.whole(tick - last);
-    last = tick;
-    given.forEach((command, index) => {
-      write(out, command, index < given.length - 1, skills);
-    });
-  }
-  let binary = '';
-  for (const byte of out.bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
+  return {
+    get ticks() {
+      return ticks;
+    },
+    add: (tick, given) => {
+      if (tick <= last || given.length === 0) {
+        throw new Error(`Tick ${String(tick)} cannot follow tick ${String(last)} in a chunk`);
+      }
+      body.whole(tick - last);
+      for (let i = 0; i < given.length; i++) {
+        const command = given[i];
+        if (!command) continue;
+        if (command.kind === 'use' && !skills.includes(command.skill)) skills.push(command.skill);
+        write(body, command, i < given.length - 1, skills);
+      }
+      last = tick;
+      ticks += 1;
+    },
+    take: () => {
+      const head = output();
+      head.whole(skills.length);
+      for (const skill of skills) {
+        head.whole(skill.length);
+        for (let i = 0; i < skill.length; i++) head.whole(skill.charCodeAt(i));
+      }
+      head.whole(ticks);
+      let binary = '';
+      for (const byte of head.bytes) binary += String.fromCharCode(byte);
+      for (const byte of body.bytes) binary += String.fromCharCode(byte);
+      body = output();
+      skills = [];
+      ticks = 0;
+      last = 0;
+      return btoa(binary);
+    },
+  };
+}
+
+/** The commands of a list as one chunk. */
+export function encodeCommands(commands: readonly Given[]): string {
+  const chunk = createChunkWriter();
+  for (const { tick, given } of commands) chunk.add(tick, given);
+  return chunk.take();
 }
 
 interface In {
