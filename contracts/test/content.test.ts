@@ -94,6 +94,7 @@ function* parts(value: unknown, path: string): Generator<[string, Record<string,
 const MAY_BE_LEFT_OUT: ReadonlyMap<string, readonly string[]> = new Map([
   ['record #/definitions/run', ['level']],
   ['save #', ['level']],
+  ['settings #', ['keys']],
 ]);
 
 /**

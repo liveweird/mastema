@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
+import { ignoreHeldKeys } from '../src/input/held';
 import { byKey, KEYS } from '../src/input/keys';
 import {
   type Bindings,
@@ -764,10 +765,65 @@ describe('the keys of a halted run', () => {
     const { input, keys, canvas, send, sim } = wired(() => true);
 
     expect(send(keys, 'keydown', { code: 'KeyW' }).defaultPrevented).toBe(false);
+    // Nor is one that is held: an arrow that walks scrolls "How to play" over the menu.
+    expect(send(keys, 'keydown', { code: 'KeyW', repeat: true }).defaultPrevented).toBe(false);
     send(canvas, 'mousedown', { button: 0 });
     send(canvas, 'mousedown', { button: 2 });
 
     expect(given(input, sim)).toEqual([]);
+  });
+});
+
+describe('a key of the page that presses a button', () => {
+  // The halt's menu and the end screen are worked by Enter and Space, whatever those are bound to.
+  it.each(['Space', 'Enter', 'NumpadEnter'])(
+    'leaves %s to the button that has the focus',
+    (code) => {
+      const keys = new EventTarget();
+      let presses = 0;
+      listenForHalt(keys, { ...KEYS, [code]: { act: 'halt' } }, () => {
+        presses += 1;
+      });
+      const send = (target: object): Event => {
+        const event = Object.assign(new Event('keydown', { cancelable: true }), { code });
+        Object.defineProperty(event, 'target', { value: target });
+        keys.dispatchEvent(event);
+        return event;
+      };
+
+      expect(send({ tagName: 'BUTTON' }).defaultPrevented).toBe(false);
+      expect(presses).toBe(0);
+      expect(send({ tagName: 'BODY' }).defaultPrevented).toBe(true);
+      expect(presses).toBe(1);
+    },
+  );
+});
+
+describe('a key that is held', () => {
+  const heldOn = (code: string, tagName: string, repeat = true): boolean => {
+    const keys = new EventTarget();
+    ignoreHeldKeys(keys);
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { code, repeat });
+    Object.defineProperty(event, 'target', { value: { tagName } });
+    keys.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  // As Enter bound to the halt: the menu that it opens gives its first button the focus.
+  it.each(['Space', 'Enter', 'NumpadEnter'])('as %s presses no button again', (code) => {
+    expect(heldOn(code, 'BUTTON')).toBe(true);
+    expect(heldOn(code, 'BUTTON', false)).toBe(false);
+  });
+
+  it('as Escape closes one dialog and not the next', () => {
+    expect(heldOn('Escape', 'DIALOG')).toBe(true);
+    expect(heldOn('Escape', 'DIALOG', false)).toBe(false);
+  });
+
+  it('goes on in a field and where it scrolls', () => {
+    expect(heldOn('Space', 'INPUT')).toBe(false);
+    expect(heldOn('Enter', 'TEXTAREA')).toBe(false);
+    expect(heldOn('ArrowDown', 'DIV')).toBe(false);
   });
 });
 

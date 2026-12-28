@@ -3,6 +3,7 @@ import type { Settings } from '@mastema/contracts';
 import { CLASSES } from '../src/classes';
 import { SWITCHES } from '../src/debug/picture';
 import { type Shot, SHOTS } from '../src/debug/shots';
+import { KEYS } from '../src/input/keys';
 import { readOptions } from '../src/options';
 import { QUALITY } from '../src/render/quality';
 import { DEFAULT_SETTINGS } from '../src/store/settings';
@@ -31,6 +32,7 @@ describe('readOptions', () => {
       shake: 100,
       readout: false,
       resume: false,
+      bindings: KEYS,
     });
   });
 
@@ -57,6 +59,7 @@ describe('readOptions', () => {
       shake: 100,
       readout: false,
       resume: false,
+      bindings: KEYS,
     });
   });
 
@@ -322,6 +325,7 @@ describe('readOptions with stored settings', () => {
     quality: 'low' as const,
     shake: 0,
     readout: true,
+    keys: { dodge: 'KeyX' },
   };
   const small = { width: 1920, height: 1080 };
   const still: Shot = { room: 'practice', seed: 9, tick: 40, script: [], places: [] };
@@ -380,6 +384,13 @@ describe('readOptions with stored settings', () => {
 
   it('takes the stored loudness, shake and frame-time line', () => {
     expect(read('?dungeon=1', other)).toMatchObject({ loudness: 40, shake: 0, readout: true });
+  });
+
+  it('takes the stored keys in the place of the table’s', () => {
+    const { bindings } = read('?dungeon=1', other);
+
+    expect(bindings['KeyX']).toEqual({ act: 'dodge' });
+    expect(bindings['Space']).toBeUndefined();
   });
 
   it('takes what the stored quality leaves out, and its shadow texture', () => {

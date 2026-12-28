@@ -15,6 +15,7 @@ import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
 import { type AimAt, type Spot, spotInPicture } from './aim';
+import { type Listening, pressesButton, tagOf } from './held';
 import type { AimAtThing } from './things';
 
 /** What one key does. `move` is a direction on the screen. */
@@ -54,7 +55,7 @@ export type Bindings = Readonly<Record<string, Action>>;
 export interface Input extends CommandSource {
   /** A key went down. Returns whether it is bound to anything. */
   press(code: string): boolean;
-  /** Whether a key is bound to anything. */
+  /** Whether a key is bound to anything. A halted run has no use for any. */
   binds(code: string): boolean;
   release(code: string): void;
   /** Releases every key, and drops what was pressed since the last tick. */
@@ -252,7 +253,7 @@ export function createInput({
   };
 
   return {
-    binds: (code) => keys.has(code),
+    binds: (code) => !halted() && keys.has(code),
     press: (code) => {
       const key = keys.get(code);
       if (!key || halted()) return false;
@@ -360,11 +361,6 @@ interface Pressed extends Event {
   readonly clientY: number;
 }
 
-/** What of the window, and of the canvas, is listened to. */
-export interface Listening {
-  addEventListener(type: string, listener: (event: Event) => void): void;
-}
-
 export interface Listened {
   /** The window. */
   readonly keys: Listening;
@@ -373,14 +369,6 @@ export interface Listened {
   };
   /** The resolution of the picture that the canvas shows. */
   readonly picture: { readonly width: number; readonly height: number };
-}
-
-const tagOf = ({ target }: Pressed): string | undefined =>
-  (target as { tagName?: string } | null)?.tagName;
-
-/** Space presses a button of the page that has the focus, as on the end screen. */
-function pressesButton(event: Pressed): boolean {
-  return event.code === 'Space' && tagOf(event) === 'BUTTON';
 }
 
 /** A key typed into a field, such as a number of the debug panel, belongs to the field. */
@@ -457,7 +445,7 @@ function listenForAct(
   keys.addEventListener('keydown', (event) => {
     const pressed = event as Pressed;
     if (bindings[pressed.code]?.act !== act) return;
-    if (forTheBrowser(pressed) || typed(pressed) || elsewhere()) return;
+    if (forTheBrowser(pressed) || pressesButton(pressed) || typed(pressed) || elsewhere()) return;
     pressed.preventDefault();
     if (pressed.repeat !== true) told();
   });

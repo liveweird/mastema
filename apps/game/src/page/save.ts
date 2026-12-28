@@ -3,7 +3,7 @@
 import type { RunFile } from '@mastema/contracts';
 
 import type { Duel } from '../duel';
-import type { Listening } from '../input/input';
+import type { Listening } from '../input/held';
 import type { Options } from '../options';
 import { withResume } from '../restart';
 import { createWriter, type WriterOptions } from '../save/writer';

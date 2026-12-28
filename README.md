@@ -55,6 +55,8 @@ Two more things to add to the address:
 
 The game has its own "How to play", on the title and in the pause menu, with the keys and the skills of the class that you play.
 
+The keys below can be changed on the title, under "Settings" and "Keys": press a row, then the key or the left, middle or right mouse button for it. The key of another act is refused until that act has another. `Escape`, which always pauses, and `` ` `` stay, and Ctrl, Alt, Cmd, `Tab` and the function keys are the browser's. Either `Shift` counts as the same key. A run keeps the keys that it began with.
+
 | Key | Does |
 |---|---|
 | `W`, `A`, `S`, `D` | Walk up, left, down and right on the screen |
@@ -96,7 +98,7 @@ Keys go by their place on the keyboard, not by the letter printed on them. Keys 
 
 ## Settings
 
-"Settings", on the title and in the pause menu, chooses the loudness, how much the camera shakes, the resolution, the quality (high, medium or low) and the frame-time line. The browser keeps them. Loudness, shake and the line change at once; resolution and quality when a page next loads.
+"Settings", on the title and in the pause menu, chooses the loudness, how much the camera shakes, the resolution, the quality (high, medium or low) and the frame-time line, and on the title the [keys](#controls) too. The browser keeps them. Loudness, shake and the line change at once; resolution and quality when a page next loads.
 
 With no resolution chosen, the picture is drawn at the largest 16:9 size that fits your screen, from 1280x720 to 2560x1440. What the address says wins: `width=` and `height=`, `atlas=`, and `readout=1` or `readout=0`. `off=` adds to what the quality leaves out. A shot, `paused=1` and `bench=1` take no setting and are drawn at 2560x1440 on every screen, so that pictures and measurements are the same on every machine.
 

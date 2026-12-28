@@ -75,7 +75,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Facing** | The way a character looks. Content states it in degrees seen from above: 0 along +x, 90 along +z. |
 | **Command** | What a character is told to do: move, aim, guard, use a skill or dodge. The player, a brain and the bot act only through these. |
 | **Aim** | The point on the floor that a character turns to. |
-| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`. That of a skill names a place among the player's skills, not the skill. A class with fewer than six still has its last, the bandage, on `B`. |
+| **Binding** | What one key or mouse button does, as data in `apps/game/src/input/keys.ts`, or as the player has chosen it on the title (`input/bindings.ts`). That of a skill names a place among the player's skills, not the skill. A class with fewer than six still has its last, the bandage, on `B`. |
 | **Class** | What the player is, such as the Warrior: the character and the bot that he has in place of those of the content. `class=` in the address picks it (`apps/game/src/classes.ts`). |
 | **Rogue** | The class that is quick, quiet and frail: it strikes hardest one who has not noticed it (`content/characters/rogue.json`). |
 | **Hunter** | The class that fights from far off with a bow and a crossbow, and is frail up close: it has a kick and a knife for that (`content/characters/hunter.json`). |

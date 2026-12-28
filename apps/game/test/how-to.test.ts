@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
 import { CHARACTERS, entry, SKILLS } from '../src/content';
+import { bindingsOf } from '../src/input/bindings';
 import { byKey, KEYS } from '../src/input/keys';
 import { howToOf } from '../src/page/how-to';
 
@@ -55,6 +56,21 @@ describe('how to play', () => {
       howToOf(bindings, 'warrior').keys.find((row) => row.keys === keys)?.does;
 
     expect(rowOf(rebound, 'G')).toBe(rowOf(KEYS, 'F'));
+  });
+
+  it.each(PLAYED)('shows the %s the keys that he has chosen, for acts and skills', (played) => {
+    const chosen = { up: 'ArrowUp', pause: 'KeyX', 'skill-6': 'KeyV', dodge: 'Mouse1' };
+    const bindings = bindingsOf(chosen);
+    const howTo = howToOf(bindings, played);
+    const rows = howTo.keys.map(({ keys }) => keys);
+
+    expect(rows).toContain('↑ A S D');
+    expect(rows).toContain('Esc X');
+    expect(rows).toContain('MMB');
+    expect(howTo.skills.at(-1)).toMatchObject({ name: 'Bandage', keys: 'V' });
+    expect([...howTo.keys, ...howTo.skills].flatMap(({ codes }) => codes).sort()).toEqual(
+      Object.keys(bindings).sort(),
+    );
   });
 
   it('names the class and tells a newcomer no more than six things', () => {

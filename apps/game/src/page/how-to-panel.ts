@@ -1,6 +1,6 @@
 // "How to play", the dialog of index.html over the title or over the halt's menu. What it says is in
 // how-to.ts.
-import { KEYS } from '../input/keys';
+import type { Bindings } from '../input/input';
 import { find } from './find';
 import { howToOf, type KeyRow, type SkillRow } from './how-to';
 
@@ -28,7 +28,8 @@ function entriesOf(row: KeyRow | SkillRow): HTMLElement[] {
   return [keys, does];
 }
 
-export function attachHowTo(dialog: HTMLDialogElement): HowToPanel {
+/** `bindings` is asked at each opening, for on the title the keys can have been changed. */
+export function attachHowTo(dialog: HTMLDialogElement, bindings: () => Bindings): HowToPanel {
   const scrolls = find(dialog, '[data-scroll]', HTMLElement);
   const heading = find(dialog, '[data-class]', HTMLElement);
   const keys = find(dialog, 'dl[data-keys]', HTMLDListElement);
@@ -44,7 +45,7 @@ export function attachHowTo(dialog: HTMLDialogElement): HowToPanel {
 
   return {
     open: (from, playerClass) => {
-      const howTo = howToOf(KEYS, playerClass);
+      const howTo = howToOf(bindings(), playerClass);
       heading.textContent = `The ${howTo.playerClass}’s skills`;
       keys.replaceChildren(...howTo.keys.flatMap(entriesOf));
       skills.replaceChildren(...howTo.skills.flatMap(entriesOf));

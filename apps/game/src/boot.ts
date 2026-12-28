@@ -27,7 +27,7 @@ import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
 import { createInput, type Input, listen } from './input/input';
-import { byKey, KEYS } from './input/keys';
+import { byKey } from './input/keys';
 import { createThingAim, type ThingAimOptions } from './input/things';
 import { createAutoDraw, createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
@@ -76,7 +76,7 @@ interface Player {
 function createPlayer(
   canvas: HTMLCanvasElement,
   room: Room,
-  { width, height, shot, bench }: Options,
+  { width, height, shot, bench, bindings }: Options,
   restart: (kind: Restart) => void,
   things: Pick<ThingAimOptions, 'running' | 'drawn' | 'shown'>,
   halted: () => boolean,
@@ -93,7 +93,7 @@ function createPlayer(
   const aimAtThing = createThingAim({ ...things, player: id, view: rig.now, aspect });
   const input = createInput({
     character: id,
-    bindings: KEYS,
+    bindings,
     skills: byKey(entry(CHARACTERS, spawn.character).skills),
     aimAt,
     aimAtThing,
@@ -198,7 +198,7 @@ function restartsOf(
 
 /** The bars, the skill row and the end screen, in a room with a player and when they are wanted. */
 function createPlayerHud(
-  { hud, width, height, paused, dungeon, level }: Options,
+  { hud, width, height, paused, dungeon, level, bindings }: Options,
   duel: Duel,
   view: CameraView,
   limited: PlayerView,
@@ -209,7 +209,7 @@ function createPlayerHud(
   const aspect = width / height;
   const running = !paused;
   const place = { aspect, running, dungeon, level };
-  return createHud({ duel, player, bindings: KEYS, view, limited, ...place, ...restarts });
+  return createHud({ duel, player, bindings, view, limited, ...place, ...restarts });
 }
 
 /**
@@ -361,7 +361,7 @@ export async function boot(
     camera,
     duel,
     view: limited,
-    keys: window,
+    keys: { window, bindings: options.bindings },
     placing: () => player?.placing.skill() ?? null,
     halted,
   });
@@ -401,7 +401,7 @@ export async function boot(
     },
     switches,
     releaseKeys: () => player?.input?.releaseAll(),
-    closes: (code) => KEYS[code]?.act === 'panel',
+    closes: (code) => options.bindings[code]?.act === 'panel',
     canSave: import.meta.env.DEV,
   });
 

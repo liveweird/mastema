@@ -5,8 +5,8 @@ import type * as pc from 'playcanvas';
 import { createSoundEngine, listenForSound } from '../audio/engine';
 import { entry, FEEL, SENSES_RULES } from '../content';
 import type { Duel } from '../duel';
-import { type Listening, listenForMute } from '../input/input';
-import { KEYS } from '../input/keys';
+import type { Listening } from '../input/held';
+import { type Bindings, listenForMute } from '../input/input';
 import type { Live } from '../page/game';
 import type { PlayerView } from '../render/view';
 import { createFeel } from './index';
@@ -40,8 +40,8 @@ export interface AttachOptions {
   readonly duel: Duel;
   /** What of each character shows. The player's own is the one who listens. */
   readonly view: PlayerView;
-  /** The window: it gives the first key or click. */
-  readonly keys: Listening;
+  /** The window, which gives the first key or click, and the keys of the page. */
+  readonly keys: { readonly window: Listening; readonly bindings: Bindings };
   /** The skill that the player holds a key for, to place it, or `null`. */
   readonly placing: () => string | null;
   /** Whether the run is halted. */
@@ -67,8 +67,8 @@ export function attachFeel({
   });
   const open = (): AudioContext => new AudioContext();
   const player = createSoundEngine({ open, numbers: numbers.sound, halted });
-  listenForSound(keys, player);
-  listenForMute(keys, KEYS, () => {
+  listenForSound(keys.window, player);
+  listenForMute(keys.window, keys.bindings, () => {
     player.toggleMute();
   });
   let shakeShare = 1;

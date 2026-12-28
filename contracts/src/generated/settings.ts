@@ -33,4 +33,16 @@ export interface Settings {
    * Whether the line with the frame times shows.
    */
   readout: boolean;
+  /**
+   * The keys that the player has chosen, each a KeyboardEvent.code or Mouse0 to Mouse2, by the act that it is for. An act that is left out has the key of apps/game/src/input/keys.ts, and so has every act where this is left out. The game also drops a key that two acts have, or that leaves an act without one.
+   */
+  keys?: {
+    /**
+     * A key: the halt and the sound take no mouse button.
+     *
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^(pause|mute)$".
+     */
+    [k: string]: string;
+  };
 }
