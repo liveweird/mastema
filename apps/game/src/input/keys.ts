@@ -44,6 +44,9 @@ export const KEYS: Bindings = {
   // Once the fight has ended.
   KeyR: { act: 'restart', seed: 'same' },
   KeyN: { act: 'restart', seed: 'new' },
+  // The halt, which the player sees as "Paused": each begins it and ends it.
+  Escape: { act: 'halt' },
+  KeyP: { act: 'halt' },
   // The debug panel, for tuning: it opens and closes it, in every room. The second is what a Mac
   // with an ISO keyboard sends for the key left of 1.
   Backquote: { act: 'panel' },

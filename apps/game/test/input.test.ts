@@ -6,7 +6,14 @@ import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
 import { byKey, KEYS } from '../src/input/keys';
-import { type Bindings, createInput, type Input, listen, listenForPanel } from '../src/input/input';
+import {
+  type Bindings,
+  createInput,
+  type Input,
+  listen,
+  listenForHalt,
+  listenForPanel,
+} from '../src/input/input';
 import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 
 const room = entry(ROOMS, 'duel');
@@ -21,12 +28,14 @@ function newInput(
   bindings: Bindings = KEYS,
   restart?: (kind: 'same' | 'new') => void,
   own: readonly (string | undefined)[] = skills,
+  halted?: () => boolean,
 ) {
   return createInput({
     character: 0,
     bindings,
     skills: own,
     restart,
+    halted,
     aimAt: (spot, out) => {
       out.x = camera.x + spot.u;
       out.z = camera.z + spot.v;
@@ -55,6 +64,7 @@ describe('the bindings', () => {
       'Backquote',
       'Digit1',
       'Digit2',
+      'Escape',
       'IntlBackslash',
       'KeyA',
       'KeyB',
@@ -64,6 +74,7 @@ describe('the bindings', () => {
       'KeyF',
       'KeyG',
       'KeyN',
+      'KeyP',
       'KeyQ',
       'KeyR',
       'KeyS',
@@ -92,6 +103,8 @@ describe('the bindings', () => {
     expect(KEYS.KeyR).toEqual({ act: 'restart', seed: 'same' });
     expect(KEYS.KeyN).toEqual({ act: 'restart', seed: 'new' });
     expect(KEYS.Backquote).toEqual({ act: 'panel' });
+    expect(KEYS.Escape).toEqual({ act: 'halt' });
+    expect(KEYS.KeyP).toEqual({ act: 'halt' });
   });
 });
 
@@ -408,7 +421,7 @@ describe('the commands of a tick', () => {
   it('take no notice of a key that is bound to nothing', () => {
     const input = newInput();
 
-    expect(input.press('KeyP')).toBe(false);
+    expect(input.press('KeyO')).toBe(false);
     expect(input.press('KeyW')).toBe(true);
   });
 
@@ -536,8 +549,8 @@ describe('the commands of a tick', () => {
 });
 
 /** The window and the canvas, as far as the input listens to them. */
-function wired() {
-  const input = newInput();
+function wired(halted?: () => boolean) {
+  const input = newInput(KEYS, undefined, skills, halted);
   const keys = new EventTarget();
   // 1000 by 1000 pixels showing a picture of 1000 by 500: bars of 250 above and below.
   const canvas = Object.assign(new EventTarget(), {
@@ -605,6 +618,106 @@ describe('the key of the debug panel', () => {
   });
 });
 
+describe('the keys of the halt', () => {
+  function listening() {
+    const keys = new EventTarget();
+    let presses = 0;
+    listenForHalt(keys, KEYS, () => {
+      presses += 1;
+    });
+    const press = (fields: object, target?: object): Event => {
+      const event = Object.assign(new Event('keydown', { cancelable: true }), fields);
+      if (target) Object.defineProperty(event, 'target', { value: target });
+      keys.dispatchEvent(event);
+      return event;
+    };
+    return { press, presses: () => presses };
+  }
+
+  it.each(['Escape', 'KeyP'])('tells of each press of %s once', (code) => {
+    const { press, presses } = listening();
+
+    press({ code });
+    press({ code, repeat: true });
+    press({ code });
+
+    expect(presses()).toBe(2);
+  });
+
+  // A modal dialog closes itself on an Escape that nobody has taken, held keys and all.
+  it('takes Escape from the browser, on each repeat of it too', () => {
+    const { press } = listening();
+
+    expect(press({ code: 'Escape' }).defaultPrevented).toBe(true);
+    expect(press({ code: 'Escape', repeat: true }).defaultPrevented).toBe(true);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves it with %s to the browser', (modifier) => {
+    const { press, presses } = listening();
+
+    expect(press({ code: 'KeyP', [modifier]: true }).defaultPrevented).toBe(false);
+    expect(presses()).toBe(0);
+  });
+
+  it('does nothing for another key, or while a field is typed into', () => {
+    const { press, presses } = listening();
+
+    press({ code: 'KeyW' });
+    press({ code: 'KeyP' }, { tagName: 'INPUT' });
+    press({ code: 'Escape' }, { tagName: 'INPUT' });
+
+    expect(presses()).toBe(0);
+  });
+});
+
+describe('the keys of a halted run', () => {
+  const CODES = ['KeyW', 'KeyC', 'Space', 'Mouse0', 'Mouse2', 'KeyQ', 'KeyF', 'KeyG', 'KeyT'];
+
+  it('reach nothing, not even as a request that waits, and ask for no restart', () => {
+    const asked: string[] = [];
+    let halted = true;
+    const input = newInput(
+      KEYS,
+      (kind) => asked.push(kind),
+      skills,
+      () => halted,
+    );
+
+    for (const code of [...CODES, 'KeyR', 'KeyN']) expect(input.press(code)).toBe(false);
+    expect(given(input, newSim())).toEqual([]);
+    halted = false;
+    for (const code of CODES) input.release(code);
+
+    expect(given(input, newSim())).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  it('are released as it begins, and what was pressed for is dropped', () => {
+    let halted = false;
+    const input = newInput(KEYS, undefined, skills, () => halted);
+    const sim = newSim();
+    input.press('KeyW');
+    expect(given(input, sim)).toEqual([move(...UP)]);
+    input.press('Space');
+
+    halted = true;
+    input.releaseAll();
+    halted = false;
+
+    expect(given(input, sim)).toEqual([move(0, 0)]);
+  });
+
+  it('are not taken from the browser, nor is a click', () => {
+    const { input, keys, canvas, send, sim } = wired(() => true);
+
+    expect(send(keys, 'keydown', { code: 'KeyW' }).defaultPrevented).toBe(false);
+    send(canvas, 'mousedown', { button: 0 });
+    send(canvas, 'mousedown', { button: 2 });
+
+    expect(given(input, sim)).toEqual([]);
+  });
+});
+
 describe('the keys of the browser', () => {
   it('are none of the bindings: no Ctrl, Alt or Cmd', () => {
     for (const code of Object.keys(KEYS)) expect(code).not.toMatch(/^(Control|Alt|Meta|OS)/);
@@ -644,7 +757,7 @@ describe('listening to the window', () => {
     send(keys, 'keyup', { code: 'KeyW' });
     expect(given(input, sim)).toEqual([move(0, 0)]);
 
-    expect(send(keys, 'keydown', { code: 'KeyP' }).defaultPrevented).toBe(false);
+    expect(send(keys, 'keydown', { code: 'KeyO' }).defaultPrevented).toBe(false);
   });
 
   it('leaves Space to a button that has the focus, which it presses', () => {
@@ -698,7 +811,7 @@ describe('listening to the window', () => {
     send(keys, 'keydown', { code: 'Space' });
 
     expect(send(keys, 'keydown', { code: 'Space', repeat: true }).defaultPrevented).toBe(true);
-    expect(send(keys, 'keydown', { code: 'KeyP', repeat: true }).defaultPrevented).toBe(false);
+    expect(send(keys, 'keydown', { code: 'KeyO', repeat: true }).defaultPrevented).toBe(false);
   });
 
   it('dodges at Space, once for each press', () => {

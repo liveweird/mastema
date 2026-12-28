@@ -243,6 +243,67 @@ describe('the sound engine', () => {
   });
 });
 
+describe('the sound of a halted run', () => {
+  function halting() {
+    const audio = fakeAudio();
+    const open = vi.fn(() => audio.context);
+    let halted = false;
+    const sound = createSoundEngine({ open, numbers: NUMBERS, halted: () => halted });
+    const halt = (now: boolean): void => {
+      halted = now;
+      sound.follow();
+    };
+    return { ...audio, open, sound, halt };
+  }
+
+  it('is suspended, and wakes as the run goes on', () => {
+    const { sound, context, halt } = halting();
+    sound.unlock();
+
+    halt(true);
+    expect([context.state, context.suspended]).toEqual(['suspended', 1]);
+
+    halt(false);
+    expect([context.state, context.resumed]).toEqual(['running', 1]);
+  });
+
+  it('is not woken by a key or a click, and M does nothing', () => {
+    const { sound, context, halt, nodes } = halting();
+    sound.unlock();
+    halt(true);
+
+    sound.unlock();
+
+    expect(sound.toggleMute()).toBe(false);
+    expect([context.state, context.resumed]).toEqual(['suspended', 0]);
+    expect(nodes[0]).toHaveProperty('gain.value', NUMBERS.volume);
+  });
+
+  it('is opened by no key while halted, and by the next one after', () => {
+    const { sound, open, halt } = halting();
+    halt(true);
+
+    sound.unlock();
+    expect(open).not.toHaveBeenCalled();
+    halt(false);
+    sound.unlock();
+
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  // The browser may still call it running while it is being suspended.
+  it('is woken even where it does not yet say that it is suspended', () => {
+    const { sound, context, halt } = halting();
+    sound.unlock();
+    halt(true);
+    context.state = 'running';
+
+    halt(false);
+
+    expect(context.resumed).toBe(1);
+  });
+});
+
 describe('the keys and clicks', () => {
   function listened() {
     const listeners = new Map<string, (event: Event) => void>();

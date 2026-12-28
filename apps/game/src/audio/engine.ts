@@ -22,6 +22,7 @@ export interface SoundPlayer {
 export interface SoundContext extends AudioGraph {
   readonly state: string;
   resume(): Promise<unknown>;
+  suspend(): Promise<unknown>;
 }
 
 export interface SoundEngine extends SoundPlayer {
@@ -29,6 +30,8 @@ export interface SoundEngine extends SoundPlayer {
   unlock(): void;
   /** Returns whether it is muted now. */
   toggleMute(): boolean;
+  /** Call when a halt begins or ends: the audio is suspended for as long as it lasts. */
+  follow(): void;
   /** How many sounds play. */
   playing(): number;
 }
@@ -38,6 +41,8 @@ export interface SoundOptions {
   readonly numbers: Pick<Feel['sound'], 'volume' | 'voices' | 'vary'>;
   /** Only varies the sounds: the simulation never sees it. From 0 to below 1. */
   readonly random?: () => number;
+  /** Whether the run is halted: then no key or click wakes the audio, and none mutes it. */
+  readonly halted?: () => boolean;
 }
 
 interface Voice {
@@ -56,6 +61,7 @@ export function createSoundEngine({
   open,
   numbers,
   random = Math.random,
+  halted = () => false,
 }: SoundOptions): SoundEngine {
   let audio: Opened | undefined;
   let muted = false;
@@ -123,6 +129,7 @@ export function createSoundEngine({
 
   return {
     unlock: () => {
+      if (halted()) return;
       try {
         if (!audio) {
           const context = open();
@@ -141,9 +148,18 @@ export function createSoundEngine({
       }
     },
     toggleMute: () => {
+      if (halted()) return muted;
       muted = !muted;
       if (audio) audio.master.gain.value = muted ? 0 : numbers.volume;
       return muted;
+    },
+    follow: () => {
+      // Audio that is not open yet is opened by the next key or click.
+      if (!audio) return;
+      const { context } = audio;
+      // Woken whatever it says: it may still call itself running while it is being suspended.
+      // Refused, the next key or click tries again.
+      void (halted() ? context.suspend() : context.resume()).catch(() => undefined);
     },
     play,
     stopAll: () => {

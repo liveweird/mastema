@@ -14,8 +14,8 @@ import {
   ROOMS,
   SKILLS,
 } from './content';
-import type { DebugTools, DebugToolsOptions } from './debug';
 import { createDebugHook } from './debug-hook';
+import { attachDebugTools } from './debug/attach';
 import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
@@ -27,11 +27,12 @@ import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
-import { createInput, type Input, listen, listenForPanel } from './input/input';
+import { createInput, type Input, listen } from './input/input';
 import { byKey, KEYS } from './input/keys';
 import { createThingAim, type ThingAimOptions } from './input/things';
-import { createStart, createUpdate, type Start, stepTo } from './loop';
+import { createAutoDraw, createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
+import type { Game } from './page/game';
 import { buildArrows } from './render/arrow-view';
 import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
@@ -87,6 +88,7 @@ function createPlayer(
   { width, height, shot, bench }: Options,
   restart: (kind: Restart) => void,
   things: Pick<ThingAimOptions, 'running' | 'drawn' | 'shown'>,
+  halted: () => boolean,
 ): Player | undefined {
   const id = playerOf(room);
   const spawn = id === undefined ? undefined : room.spawns[id];
@@ -107,6 +109,7 @@ function createPlayer(
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
     isShot: (skill) => entry(SKILLS, skill).ammunition !== null,
     restart,
+    halted,
   });
   listen(input, { keys: window, canvas, picture: { width, height } });
   return { id, rig, input, placing: { skill: input.placing, at: input.aimFrom } };
@@ -230,35 +233,6 @@ function showReadout(app: pc.AppBase, duel: Duel, tick: () => void): () => void 
 }
 
 /**
- * The debug panel and its overlay, loaded on the first press of their key, so that the game does not
- * carry them. Returns a function that draws the overlay, to call once a frame.
- */
-function attachDebugTools(options: DebugToolsOptions): (part: number) => void {
-  let tools: DebugTools | undefined;
-  let loading = false;
-  listenForPanel(window, KEYS, () => {
-    if (tools) {
-      tools.toggle();
-      return;
-    }
-    if (loading) return;
-    loading = true;
-    void import('./debug')
-      .then(({ openDebugTools }) => {
-        tools = openDebugTools(options);
-      })
-      .catch((error: unknown) => {
-        // The next press tries again.
-        loading = false;
-        console.error(error);
-      });
-  });
-  return (part) => {
-    tools?.draw(part);
-  };
-}
-
-/**
  * The room that the options ask for: a dungeon of a seed, that of a fight, or one of content, with
  * the player of their class in it.
  */
@@ -269,10 +243,14 @@ function chosenRoom({ dungeon, fight, room, playerClass }: Options): Room {
 }
 
 /**
- * Starts the game in the canvas, and resolves as the fight begins, or paused, before the first frame.
- * Throws if this browser cannot run it.
+ * Starts the game in the canvas, halted for as long as `halted` says so. Throws if this browser
+ * cannot run it.
  */
-export async function boot(canvas: HTMLCanvasElement, options: Options): Promise<void> {
+export async function boot(
+  canvas: HTMLCanvasElement,
+  options: Options,
+  halted: () => boolean,
+): Promise<Game> {
   const chosen = chosenRoom(options);
   const room =
     options.crowd === null ? chosen : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES));
@@ -295,6 +273,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       // The view is made below, before the first tick.
       shown: (character) => limited.live(character),
     },
+    halted,
   );
   const duel = createDuel({
     room,
@@ -329,7 +308,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   canvas.style.width = '100vw';
   canvas.style.height = '100vh';
   // Not before the build is done: see `begin`.
-  app.autoRender = false;
+  const autoDraw = createAutoDraw(app, options.paused, halted);
 
   fadeAsSimulated(gpu.device);
   // Fire, specks and a wound's blur and fan would lie over what is measured.
@@ -400,6 +379,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     view: limited,
     keys: window,
     placing: () => player?.placing.skill() ?? null,
+    halted,
   });
 
   const { lostSight } = entry(FEEL, 'standard').view;
@@ -479,7 +459,8 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
       : () => {
           duel.tick();
         };
-    start = createStart(createUpdate(showReadout(app, duel, tick), draw, feel.pause, feel.slowed));
+    const update = createUpdate(showReadout(app, duel, tick), draw, feel.pause, feel.slowed);
+    start = createStart(update, halted);
   }
 
   const renderFrame = async (): Promise<void> => {
@@ -510,7 +491,7 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
     await build();
     // Only now: its drawing would switch things off again between two passes of the build.
     if (start) app.on('update', start.update);
-    app.autoRender = !options.paused;
+    autoDraw.built();
     await renderFrame();
     if (!start) return;
     // The first drawing of a frame still takes its time, such as for the shadow maps, and the
@@ -577,5 +558,17 @@ export async function boot(canvas: HTMLCanvasElement, options: Options): Promise
   draw(1);
   app.start();
   run();
-  if (start) await begun;
+  return {
+    duel,
+    followHalt: () => {
+      if (halted()) player?.input?.releaseAll();
+      feel.followHalt();
+      autoDraw.follow();
+    },
+    // As the panel does: what R does waits for the end of a fight.
+    again: () => {
+      restart('same', true);
+    },
+    begun: start ? begun : Promise.resolve(),
+  };
 }

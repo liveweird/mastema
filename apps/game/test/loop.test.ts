@@ -4,8 +4,10 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import { createHitPause } from '../src/feel/hit-pause';
 import {
   createAccumulator,
+  createAutoDraw,
   createStart,
   createUpdate,
   MAX_TICKS_PER_FRAME,
@@ -175,6 +177,139 @@ describe('the start of a run', () => {
     // The time that it stood still is not caught up.
     for (const seconds of [1 / 60, 1 / 60]) start.update(seconds);
     expect(drawn).toEqual([0, 0, 0, 1, 2]);
+  });
+});
+
+describe('a halted run', () => {
+  const FRAME = 1 / 60;
+
+  function halting() {
+    const sim = newSim();
+    const pause = createHitPause();
+    const slowed: number[] = [];
+    let halted = false;
+    const update = createUpdate(
+      () => {
+        step(sim);
+      },
+      () => undefined,
+      pause,
+      (seconds) => {
+        slowed.push(seconds);
+        return seconds;
+      },
+    );
+    const start = createStart(update, () => halted);
+    const frames = (count: number, seconds = FRAME): void => {
+      for (let frame = 0; frame < count; frame++) start.update(seconds);
+    };
+    const halt = (now: boolean): void => {
+      halted = now;
+    };
+    return { sim, pause, slowed, start, frames, halt };
+  }
+
+  it('runs no tick, and owes none when it goes on', () => {
+    const { sim, start, frames, halt } = halting();
+    start.begin();
+    frames(3);
+
+    halt(true);
+    frames(600);
+    frames(1, 30);
+    expect(sim.tick).toBe(3);
+    halt(false);
+    frames(1);
+
+    expect(sim.tick).toBe(4);
+  });
+
+  it('lets no time through to the hit pause and the slowed time, which so stand still', () => {
+    const { sim, pause, slowed, start, frames, halt } = halting();
+    start.begin();
+    pause.hold(3 * FRAME);
+    frames(1);
+
+    halt(true);
+    frames(60);
+
+    expect(slowed.slice(1).every((seconds) => seconds === 0)).toBe(true);
+    expect(pause.held()).toBe(true);
+    halt(false);
+    frames(1);
+    expect(sim.tick).toBe(0);
+    frames(2);
+    expect(sim.tick).toBe(1);
+  });
+
+  it('stays at its first tick where it was halted before it began', () => {
+    const { sim, start, frames, halt } = halting();
+
+    halt(true);
+    frames(5);
+    start.begin();
+    frames(5);
+    expect(sim.tick).toBe(0);
+    halt(false);
+    frames(2);
+
+    expect(sim.tick).toBe(2);
+  });
+});
+
+describe('a picture that draws by itself', () => {
+  function drawing(paused = false) {
+    const screen = { autoRender: true, renderNextFrame: false };
+    let halted = false;
+    const auto = createAutoDraw(screen, paused, () => halted);
+    const halt = (now: boolean): void => {
+      halted = now;
+      auto.follow();
+    };
+    return { screen, auto, halt };
+  }
+
+  it('does not before it is built, nor paused', () => {
+    const { screen, auto } = drawing();
+    expect(screen.autoRender).toBe(false);
+    auto.built();
+    expect(screen.autoRender).toBe(true);
+
+    const paused = drawing(true);
+    paused.auto.built();
+    expect(paused.screen.autoRender).toBe(false);
+  });
+
+  it('is drawn once more as it halts, and goes on drawing after', () => {
+    const { screen, auto, halt } = drawing();
+    auto.built();
+
+    halt(true);
+    expect(screen).toEqual({ autoRender: false, renderNextFrame: true });
+    halt(false);
+
+    expect(screen.autoRender).toBe(true);
+  });
+
+  // What is drawn during the build would undo it.
+  it('neither starts nor is drawn by a halt that comes and goes before it is built', () => {
+    const { screen, halt } = drawing();
+
+    halt(true);
+    halt(false);
+
+    expect(screen).toEqual({ autoRender: false, renderNextFrame: false });
+  });
+
+  it('does not start as it is built while halted', () => {
+    const { screen, auto, halt } = drawing();
+    halt(true);
+
+    auto.built();
+
+    expect(screen.autoRender).toBe(false);
+    halt(false);
+    expect(screen.autoRender).toBe(true);
   });
 });
 
