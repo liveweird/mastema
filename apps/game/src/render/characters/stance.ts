@@ -44,6 +44,8 @@ export interface Posed {
   torch: boolean;
   /** Whether what its hand is at is a door or a way out, which it works upright. */
   atDoor: boolean;
+  /** Whether it drinks a potion, which it does upright too. */
+  drinking: boolean;
 }
 
 /**
@@ -523,9 +525,10 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       dodgeStance(character, doing, out);
       break;
     case 'interact': {
-      // He ducks for what lies low or stands on the floor. A door or a grate he works upright.
+      // He ducks for what lies low or stands on the floor. A door or a grate he works upright, and
+      // upright he drinks.
       const share = clamp((at + 1) / ONSET) * clamp((doing.left + 1 - doing.part) / ONSET);
-      between(character, REST, doing.atDoor ? REST : DUCKED, share, out);
+      between(character, REST, doing.atDoor || doing.drinking ? REST : DUCKED, share, out);
       break;
     }
     case 'feint': {

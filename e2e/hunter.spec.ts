@@ -66,6 +66,7 @@ test('draws the Hunter with his own models, and counts his arrows and bolts', as
     'bandage',
     'guard',
     'dodge',
+    'healing-potion',
   ]);
   await expect(stock(page, 'aimed-shot')).toHaveText('20');
   await expect(stock(page, 'crippling-bolt')).toHaveText('10');

@@ -1,0 +1,9 @@
+{
+  "id": "healing-potion",
+  "name": "Healing potion",
+  "most": 2,
+  "drink": {
+    "seconds": 1,
+    "heals": 40
+  }
+}

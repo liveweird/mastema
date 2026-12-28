@@ -2,11 +2,11 @@ import { type Command, effectsOf, type Sim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
+import { entry, PIECES, POTION, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
-import { withExit, withoutBrains } from './rooms';
+import { strikeUntil, withBrute, withExit, withoutBrains, withPotions } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -304,6 +304,20 @@ describe('what a hand is at', () => {
     run(duel, 90, { kind: 'drop', character: WARRIOR });
     run(duel, 5, { kind: 'aim', character: WARRIOR, x: 1.4, z: -4 }, interact);
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: false });
+  });
+
+  it('is told apart when he drinks a potion', () => {
+    const adapt = withPotions(1);
+    const duel = createDuel({ room: withBrute(room), seed: 1, world, adapt });
+    const read = createPosedReader(duel, always);
+    strikeUntil(duel, 1, 'brute-slam', 'head-wound');
+    run(duel, 90);
+
+    run(duel, 5, { kind: 'use', character: WARRIOR, skill: POTION });
+
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', drinking: true, atDoor: false });
+    run(duel, 60);
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', drinking: false });
   });
 
   it('is worked upright at a way out, as at a door', () => {

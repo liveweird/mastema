@@ -1,10 +1,11 @@
 // What a character does with its free hand: it picks up an arrow or a torch, takes a treasure,
-// lights a light and puts one out, opens or shuts a door, and leaves a run by an exit.
-// docs/design/combat.md says the same in words.
+// lights a light and puts one out, opens or shuts a door, drinks a potion, and leaves a run by an
+// exit. docs/design/combat.md says the same in words.
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
 import { exitHandle, isWayOut } from '../exits';
+import { itemAt } from '../finds';
 import { isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import { takes } from '../projectiles/ammunition';
@@ -14,12 +15,14 @@ import { treasureHandle } from '../treasures';
 import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
+import { heal } from './damage';
 import { fallThrough } from './fall';
 import { inHand, isNearHand } from './reach';
 
 /**
  * To pick up an arrow or a torch, to take a treasure, to put out a light or to light one with the
- * torch in the hand, to light that torch at a fire, to open or shut a door, or to leave.
+ * torch in the hand, to light that torch at a fire, to open or shut a door, to leave, or to drink a
+ * potion, which the hand does not find: a skill's command asks for it.
  */
 export type Work =
   | 'none'
@@ -31,14 +34,15 @@ export type Work =
   | 'relight'
   | 'open'
   | 'shut'
-  | 'leave';
+  | 'leave'
+  | 'drink';
 
 /** What a hand is at. Plain data, for the hash walks it. */
 export interface HandState {
   work: Work;
   /**
-   * The place of the thing among the arrows of the run, its lights, its treasures, its doorways or
-   * its exits; -1 for none.
+   * The place of the thing among the arrows of the run, its lights, its treasures, its doorways, its
+   * exits or the items of its rules; -1 for none.
    */
   thing: number;
   /** How far it is heard, in metres. */
@@ -272,6 +276,7 @@ function costOf(
     case 'leave':
       // A run with an exit has them: `createSim` sees to it.
       return rules.combat.exit ?? null;
+    case 'drink':
     case 'none':
       return null;
   }
@@ -307,22 +312,45 @@ export function beginWork(
   const cost = costOf(sim, rules, character, found);
   if (!cost) return atAChangedDoor(sim, character, rules) ? 'unsaid' : 'nothing';
   if (found.work === 'shut' && inTheWay(sim, found.thing)) return 'blocked';
+  begin(sim, character, fighter, found, cost);
+  return null;
+}
+
+/** Starts a work of the hand on this tick. */
+function begin(
+  sim: RunningSim,
+  character: SimCharacter,
+  fighter: Fighter,
+  { work, thing }: Found,
+  { seconds, noise }: { readonly seconds: number; readonly noise: number },
+): void {
   fighter.action = 'interact';
   fighter.since = sim.tick;
-  fighter.until = sim.tick + secondsToTicks(cost.seconds);
-  fighter.hand.work = found.work;
-  fighter.hand.thing = found.thing;
-  fighter.hand.noise = cost.noise;
+  fighter.until = sim.tick + secondsToTicks(seconds);
+  fighter.hand.work = work;
+  fighter.hand.thing = thing;
+  fighter.hand.noise = noise;
   hold(fighter.held, character.intent);
-  return null;
+}
+
+/** Sets its hand to drinking the item at this place among those of the rules. */
+export function beginDrink(
+  sim: RunningSim,
+  character: SimCharacter,
+  rules: SimRules,
+  fighter: Fighter,
+  item: number,
+): void {
+  const { seconds } = itemAt(rules, item).drink;
+  begin(sim, character, fighter, { work: 'drink', thing: item }, { seconds, noise: NO_NOISE });
 }
 
 const picksUp = (work: Work): boolean =>
   work === 'arrow' || work === 'torch' || work === 'treasure';
 
 /**
- * Whether it leaves a light or a door alone after all, for it wants to walk or to guard. To pick
- * something up takes so short a time that nothing but a dodge breaks it off.
+ * Whether it leaves a light, a door, a way out or a potion alone after all, for it wants to walk or
+ * to guard. To pick something up takes so short a time that nothing but a dodge breaks it off.
  */
 export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharacter): boolean {
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
@@ -337,7 +365,8 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
   action === 'interact' && tick >= until;
 
 /** Which list of the run the thing of a work is in. */
-function listOf(work: Work): 'arrows' | 'lights' | 'treasures' | 'doorways' | 'exits' {
+function listOf(work: Work): 'arrows' | 'lights' | 'treasures' | 'doorways' | 'exits' | 'items' {
+  if (work === 'drink') return 'items';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
   if (work === 'leave') return 'exits';
@@ -415,6 +444,25 @@ function take(sim: RunningSim, character: RunningCharacter, place: number): void
   });
 }
 
+/**
+ * Spends one potion, and gives back as much health as is missing, up to what it heals. A run in
+ * which one drinks has potions.
+ */
+function drink(sim: RunningSim, character: RunningCharacter, place: number): void {
+  const { finds, rules } = sim;
+  if (!finds || !rules) return;
+  const item = itemAt(rules, place);
+  finds.potions[character.id] = (finds.potions[character.id] ?? 0) - 1;
+  const fighter = ofCharacter(sim.combat, character.id);
+  sim.events.push({
+    kind: 'drank',
+    character: character.id,
+    item: item.id,
+    health: heal(fighter, item.drink.heals, character.stats.health),
+    at: placeOf(character),
+  });
+}
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
   const { work, thing, noise } = hand;
@@ -424,6 +472,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'treasure') {
     take(sim, character, thing);
+    return;
+  }
+  if (work === 'drink') {
+    drink(sim, character, thing);
     return;
   }
   if (work === 'arrow') {
@@ -526,6 +578,11 @@ export function finishWork(sim: RunningSim): void {
   for (const character of sim.characters) {
     const fighter = ofCharacter(sim.combat, character.id);
     if (character.dead || !isDone(fighter, sim.tick)) continue;
+    // What he drinks is his own: no other hand can be at it.
+    if (fighter.hand.work === 'drink') {
+      done.push(character);
+      continue;
+    }
     const thing = placeAt(sim, fighter.hand);
     if (thing && !isBeaten(sim, character, fighter.hand, thing)) done.push(character);
   }

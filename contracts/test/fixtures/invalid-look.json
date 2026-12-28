@@ -150,6 +150,7 @@
       "from": 0.1,
       "to": 1
     },
+    "drink": null,
     "throw": {
       "clip": "Throw",
       "from": 0.1,

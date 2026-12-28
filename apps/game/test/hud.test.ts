@@ -9,11 +9,12 @@ import {
   FEEL,
   LIGHT_SOURCES,
   PIECES,
+  POTION,
   ROOMS,
   SKILLS,
 } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, type Duel, type DuelListener } from '../src/duel';
+import { createDuel, type Duel, type DuelListener, type DuelOptions } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
 import { bindingsOf } from '../src/input/bindings';
 import { keyPlace, KEYS } from '../src/input/keys';
@@ -28,7 +29,14 @@ import {
 import { createTally, createTallyLine } from '../src/hud/tally';
 import { createPlayerView } from '../src/render/view';
 import { END_DELAY } from '../src/restart';
-import { strikeUntil, withBrute, withExit, withoutBrains, withTreasure } from './rooms';
+import {
+  strikeUntil,
+  withBrute,
+  withExit,
+  withoutBrains,
+  withPotions,
+  withTreasure,
+} from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -40,8 +48,8 @@ const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skil
 /** At the dummy, so that the Bash finds its target. */
 const atTheDummy: Command = { kind: 'aim', character: WARRIOR, x: -1, z: 0 };
 
-function newHud(of = room) {
-  const duel = createDuel({ room: of, seed: 1, world });
+function newHud(of = room, adapt?: DuelOptions['adapt']) {
+  const duel = createDuel({ room: of, seed: 1, world, adapt });
   const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
   // Nobody has noticed anybody before the first tick, so a target skill finds no target.
   duel.tick();
@@ -228,7 +236,7 @@ describe('the bars', () => {
 });
 
 describe('the skill row', () => {
-  it('has a slot for each of the character’s skills, in order, then the guard and the dodge', () => {
+  it('has its skills in order, then the guard, the dodge and the potion', () => {
     const { read } = newHud();
 
     expect(read().slots.map(({ skill }) => skill)).toEqual([
@@ -240,6 +248,7 @@ describe('the skill row', () => {
       'bandage',
       'guard',
       'dodge',
+      'healing-potion',
     ]);
   });
 
@@ -259,6 +268,7 @@ describe('the skill row', () => {
     expect(read().slots.map(({ cost }) => cost)).toEqual([
       ...Array.from({ length: 7 }, () => null),
       25,
+      null,
     ]);
   });
 
@@ -365,7 +375,7 @@ describe('the skill row', () => {
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();
 
     expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual(
-      Array.from({ length: 8 }, () => [true, null]),
+      Array.from({ length: 9 }, () => [true, null]),
     );
   });
 
@@ -398,6 +408,7 @@ describe('the skill row', () => {
       'B',
     ]);
     expect(keyOf(KEYS, 'guard')).toBe('RMB');
+    expect(keyOf(KEYS, 'potion')).toBe('3');
     expect(keyOf(KEYS, 'dodge')).toBe('Space');
     // A class with fewer than six still has its last, the bandage, on B.
     expect([0, 1, 2, 3, 4].map((place) => keyOf(KEYS, keyPlace(place, 5)))).toEqual([
@@ -522,10 +533,13 @@ describe('the chips of the effects on the player', () => {
 });
 
 describe('the bandages', () => {
-  it('are counted on their slot, and on no other', () => {
+  it('are counted on their slot, and on no other of the skills', () => {
     const { duel, read } = newHud(withBrute(room));
-    expect(read().slots.map(({ skill, stock }) => [skill, stock])).toContainEqual(['bandage', 3]);
-    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(1);
+    expect(read().slots.flatMap(({ skill, stock }) => (stock === null ? [] : [skill]))).toEqual([
+      'bandage',
+      POTION,
+    ]);
+    expect(slot(read(), 'bandage').stock).toBe(3);
 
     strikeUntil(duel, 1, 'brute-slam', 'head-wound');
     run(duel, 90);
@@ -544,6 +558,55 @@ describe('the bandages', () => {
 
     expect(refused).toBe(true);
     expect(stateText(refusal, 0)).toBe('no wound');
+  });
+});
+
+describe('the potions', () => {
+  const drink = use(POTION);
+  const words = ({ refusal, skill }: ReturnType<typeof slot>): string =>
+    stateText(refusal, 0, skill);
+  /** A Warrior with two, whom the brute has struck: his health is short. */
+  function hurt() {
+    const { duel, read } = newHud(withBrute(room), withPotions(2));
+    strikeUntil(duel, 1, 'brute-slam', 'head-wound');
+    run(duel, 90);
+    return { duel, read };
+  }
+
+  it('show from the start, with none, and say so when one is asked for', () => {
+    const { duel, read } = newHud();
+
+    expect(slot(read(), POTION)).toMatchObject({ stock: 0, refusal: 'supplies', unusable: true });
+    expect(words(slot(read(), POTION))).toBe('none left');
+    run(duel, 1, drink);
+    expect(slot(read(), POTION).refused).toBe(true);
+  });
+
+  it('are refused in full health in words of their own', () => {
+    const { read } = newHud(room, withPotions(2));
+
+    expect(slot(read(), POTION)).toMatchObject({ stock: 2, refusal: 'unhurt' });
+    expect(words(slot(read(), POTION))).toBe('not hurt');
+    expect(stateText('unhurt', 0, 'bandage')).toBe('no wound');
+  });
+
+  it('fill a bar while one is drunk, and are counted again after it', () => {
+    const { duel, read } = hurt();
+    expect(slot(read(), POTION)).toMatchObject({ stock: 2, refusal: null, unusable: false });
+
+    run(duel, 31, drink);
+
+    expect(read().channel.name).toBe('Drinking');
+    expect(read().channel.share).toBeCloseTo(0.5, 1);
+    expect(read().hand.text).toBeNull();
+    expect(slot(read(), POTION)).toMatchObject({ stock: 2, inUse: true });
+
+    run(duel, 31);
+
+    expect(read().channel.name).toBeNull();
+    expect(slot(read(), POTION)).toMatchObject({ stock: 1, inUse: false });
+    duel.restart();
+    expect(slot(read(), POTION).stock).toBe(2);
   });
 });
 
@@ -610,6 +673,7 @@ describe('the arrows', () => {
       ['test-bolt', 5],
       ['guard', null],
       ['dodge', null],
+      [POTION, 0],
     ]);
 
     run(duel, 100, away, use('test-bolt'));
@@ -624,7 +688,7 @@ describe('the arrows', () => {
     const { read } = archer();
 
     expect(slot(read(), 'goblin-shot').stock).toBe(12);
-    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(1);
+    expect(read().slots.filter(({ stock }) => stock !== null)).toHaveLength(2);
   });
 
   it('are said to be none left, and counted again as one is picked up', () => {

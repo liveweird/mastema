@@ -34,6 +34,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   sneak: 'Start or stop sneaking',
   guard: 'Guard: hold it to block, press it just before a hit to parry',
   dodge: 'Dodge the way you walk, or backwards as you stand',
+  potion: 'Drink a healing potion. You stand still; a step, the guard or a dodge ends it',
   interact: 'Your free hand: pick up, take, light, put out, open, shut, leave',
   drop: 'Let your torch fall',
   throw: 'Throw your torch at the cursor',

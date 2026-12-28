@@ -185,6 +185,17 @@ export const SOUNDS = {
       tone('sine', [130, 100], 0.9, 0.01, 0.1, 0.12),
     ],
   },
+  // Two swallows from a flask, and a breath let out.
+  drink: {
+    priority: 1,
+    layers: [
+      tone('sine', [180, 430], 0, 0.02, 0.11, 0.4),
+      dull(1800, noise(0, 0.01, 0.12, 0.8, band(520, 900, 5))),
+      tone('sine', [165, 390], 0.24, 0.02, 0.11, 0.35),
+      dull(1800, noise(0.24, 0.01, 0.12, 0.7, band(470, 840, 5))),
+      dull(2200, noise(0.5, 0.12, 0.42, 0.55, band(950, 500, 1.4))),
+    ],
+  },
   // The air torn round and round: a long rush that swells and falls.
   whirlwind: {
     priority: 2,

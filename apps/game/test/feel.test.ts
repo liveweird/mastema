@@ -135,6 +135,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     opened: { kind: 'opened', ...who, door: 0, noise: 6 },
     shut: { kind: 'shut', ...who, door: 0, noise: 6 },
     left: { kind: 'left', ...who },
+    drank: { kind: 'drank', ...who, item: 'healing-potion', health: 40 },
   };
 }
 
@@ -323,6 +324,17 @@ describe('the table', () => {
     pretend([{ ...refused, character: WARRIOR } as SimEvent]);
 
     expect(names()).toEqual(['refused']);
+  });
+
+  it('lets the player hear his own draught, and nobody hear another’s', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { drank } = eventsOf(duel.sim);
+    pretend([drank]);
+    expect(names()).toEqual([]);
+
+    pretend([{ ...drank, character: WARRIOR } as SimEvent]);
+
+    expect(names()).toEqual(['drink']);
   });
 
   it('lets one that takes flight shriek', () => {

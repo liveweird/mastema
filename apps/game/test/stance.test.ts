@@ -41,6 +41,7 @@ const FREE: Posed = {
   jarred: null,
   torch: false,
   atDoor: false,
+  drinking: false,
 };
 
 const ticks = (id: string) => {
@@ -503,5 +504,7 @@ describe('a hand at a door', () => {
 
     expect(picking).not.toEqual(standing);
     expect(atDoor).toEqual(standing);
+    // And so does a draught.
+    expect(stance('warrior', { ...work, drinking: true })).toEqual(standing);
   });
 });

@@ -129,6 +129,10 @@ export interface Look {
      */
     pickUp: Part;
     /**
+     * Drinking a potion, over all the time that it takes, or null for one who never drinks.
+     */
+    drink: Part | null;
+    /**
      * Throwing what it holds.
      */
     throw: Part;

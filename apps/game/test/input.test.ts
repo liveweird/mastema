@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createFight } from '../src/duel';
+import { bindingsOf } from '../src/input/bindings';
 import { ignoreHeldKeys } from '../src/input/held';
 import { byKey, KEYS } from '../src/input/keys';
 import {
@@ -65,6 +66,7 @@ describe('the bindings', () => {
       'Backquote',
       'Digit1',
       'Digit2',
+      'Digit3',
       'Escape',
       'IntlBackslash',
       'KeyA',
@@ -98,6 +100,7 @@ describe('the bindings', () => {
     expect(KEYS.Digit1).toEqual({ act: 'use', place: 3 });
     expect(KEYS.Digit2).toEqual({ act: 'use', place: 4 });
     expect(KEYS.KeyB).toEqual({ act: 'use', place: 5 });
+    expect(KEYS.Digit3).toEqual({ act: 'potion' });
     expect(KEYS.KeyF).toEqual({ act: 'interact' });
     expect(KEYS.KeyG).toEqual({ act: 'drop' });
     expect(KEYS.KeyT).toEqual({ act: 'throw' });
@@ -168,6 +171,46 @@ describe('the keys of the skills', () => {
 
     expect(input.placing()).toBe('cleave');
     expect(given(input, newSim())).toEqual([]);
+  });
+});
+
+describe('the key of the potion', () => {
+  const drink = { kind: 'use', character: 0, skill: 'healing-potion' };
+
+  it('asks for one, once for each press', () => {
+    const input = newInput();
+    const sim = newSim();
+
+    expect(input.press('Digit3')).toBe(true);
+
+    expect(given(input, sim)).toEqual([drink]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('is the key that the player has chosen', () => {
+    const input = newInput(bindingsOf({ potion: 'KeyV' }));
+
+    expect(input.press('Digit3')).toBe(false);
+    input.press('KeyV');
+
+    expect(given(input, newSim())).toEqual([drink]);
+  });
+
+  it('calls off a skill that is being placed', () => {
+    const input = createInput({
+      character: 0,
+      bindings: KEYS,
+      skills,
+      aimAt: () => false,
+      isPlaced: () => true,
+    });
+    input.press('Mouse0');
+
+    input.press('Digit3');
+    input.release('Mouse0');
+
+    expect(input.placing()).toBeNull();
+    expect(given(input, newSim())).toEqual([drink]);
   });
 });
 

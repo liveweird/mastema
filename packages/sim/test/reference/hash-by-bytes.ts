@@ -92,5 +92,7 @@ export function hashByBytes(sim: Sim): number {
   if (running.exits) hash = addValue(hash, running.exits.left);
   // And only one with treasure, who has taken what.
   if (running.treasures) hash = addValue(hash, running.treasures.takenBy);
+  // And only one with potions, how many each carries.
+  if (running.finds) hash = addValue(hash, running.finds.potions);
   return hash >>> 0;
 }

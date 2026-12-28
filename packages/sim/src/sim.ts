@@ -4,6 +4,7 @@ import type {
   CombatRules,
   Effect,
   GroupRules,
+  Item,
   LightSource,
   RoomArea,
   RoomDoorway,
@@ -45,6 +46,7 @@ import { type Active, createEffects, stepEffects } from './effects';
 import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
 import { createExits, type Exits, hasLeft } from './exits';
+import { createFinds, type Finds } from './finds';
 import { firesOf, stepFires } from './fires';
 import {
   advanceFlicker,
@@ -89,7 +91,7 @@ export interface LightPlacement {
 
 /**
  * What is the same for every character, as content/ gives it: the rules of combat, of the senses and
- * of groups, and the effects and ammunition by id. Of the groups
+ * of groups, and the effects, ammunition and items by id. Of the groups
  * a rule reads only how long a brain keeps to its enemy and how far an archer keeps from its friends.
  */
 export interface SimRules {
@@ -99,6 +101,8 @@ export interface SimRules {
   readonly effects: Readonly<Record<string, Effect>>;
   readonly ammunition: Readonly<Record<string, Ammunition>>;
   readonly groups: GroupRules;
+  /** Only a run with potions has them. */
+  readonly items?: Readonly<Record<string, Item>>;
 }
 
 /** What a new simulation is made from. One with characters needs rules. */
@@ -202,6 +206,8 @@ export interface RunningSim extends Sim {
   readonly exits: Exits | null;
   /** The treasure, or `null` in a run without any, which hashes nothing of it. */
   readonly treasures: Treasures | null;
+  /** The potions that are carried, or `null` in a run without any, which hashes nothing of them. */
+  readonly finds: Finds | null;
 }
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -214,8 +220,8 @@ export function bottomOf(boxes: readonly Box[]): number {
  * a number changed afterwards waits for the next run. It throws when a character
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
- * that there is not, for arrows of a kind that their carrier cannot loose, and for an exit without the
- * rules of leaving.
+ * that there is not, for arrows of a kind that their carrier cannot loose, for an exit without the
+ * rules of leaving and for a potion without those of one.
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world: given, boxes } = options;
@@ -295,6 +301,7 @@ export function createSim(options: SimOptions): Sim {
     doors,
     exits,
     treasures: createTreasures(options.treasures),
+    finds: createFinds(options.characters ?? [], rules),
   };
   for (const character of sim.characters) {
     for (const { gives, ammunition } of character.skills) {

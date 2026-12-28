@@ -215,6 +215,18 @@ Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while
 - **What is on the way meets the new door.** An arrow in the air inside a door that shuts sticks there. A thrown torch keeps the way that the throw gave it. If that ends on the top of a door which is open by then, the torch comes down from there on that tick.
 - Every hand that is done on a tick meets the doors, and what lies in them, as they stood: the doors are judged first and changed last. Of two who are done with one door the nearer to its middle has done it.
 
+## Potions
+
+A potion is an [item](../glossary.md), not a skill (`content/items/`, [ADR 0013](../adr/0013-what-is-found-and-carried.md)). `use` with its id drinks it. The healing potion takes 1 s and gives back 40 of health.
+
+- **Drinking is work of [the free hand](#the-free-hand).** He stands still, makes no noise and lowers his guard. A torch in that hand does not hinder it.
+- **A dodge or a stagger ends it,** and so does a new wish to walk or to guard. A blow that does not stagger does not.
+- **It is spent as it finishes,** so one that is broken off is kept. He is then free at once, with no recovery.
+- **It gives back what is missing and no more.** Nothing else in a run gives health back.
+- **It is [refused](#refusals)** with none left, and in full health.
+- A run in which nobody carries a potion has no rules of one and no count, so `use` of its id is `unknown` there. The [HUD](look.md#wounds) words that as none left.
+- No run of the game gives anyone a potion yet: only a test does (`potions` of a spawn). No brain drinks.
+
 ## Quenching
 
 A skill that states `quenches` puts out a flame from afar (`combat/quench.ts`). In `content/` the Rogue's Snuff alone does: it costs 10 energy, waits 4 s, and lays a circle of 0.6 m up to 8 m off, which lies still from its first tick. **As it becomes active,** on the tick on which its windup ends, one light goes out in its area, the one nearest to the middle; of two as near, the one listed first. It goes out only if all of these hold:
@@ -268,8 +280,8 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
 | `held` | A dodge, while an effect forbids it. |
-| `supplies` | A bandage or a shot, and no bandage or no arrow of its kind is left. |
-| `unhurt` | A bandage, and nothing lies on him that it would treat. So none is wasted. |
+| `supplies` | A bandage, a shot or a potion, and no bandage, no arrow of its kind or no potion is left. |
+| `unhurt` | A bandage, and nothing lies on him that it would treat; or a potion, and he is in full health. So none is wasted. |
 | `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
 | `blocked` | A door does not shut: something is in the way. |
 | `hands` | The guard, or a skill that needs the hand (`needsHand`), with a torch in that hand. |
@@ -292,7 +304,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 **Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them. A spark shows as much as the one who guards.
 
-**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Beside it stands the potion, with its key and how many he carries. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
 
 ## Noise
 

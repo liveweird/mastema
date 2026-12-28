@@ -101,7 +101,7 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
         price = cost;
         priceText = `${String(price)} energy`;
       }
-      reason(cost !== null ? priceText : stateText(view.refusal, 0));
+      reason(cost !== null ? priceText : stateText(view.refusal, 0, view.skill));
     }
   };
 }

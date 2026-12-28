@@ -26,7 +26,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 ## Health, skills and arrows
 
-- Health falls only through `damage()` (`combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
+- Health falls only through `damage()` and rises only through `heal()` (both in `combat/damage.ts`). What takes health and is no blow asks `isOver` first. Effects change a character's `stats`, worked out anew from its `base`: never write either elsewhere.
 - A skill's `ambush` multiplies the damage of a blow on one whose stage towards the striker is not `alerted`. `add` (`combat/hits.ts`) reads the stage, and `resolveHits` tells the senses only after all blows are dealt: keep that order. An arrow takes that of the skill that loosed it.
 - The blow of an arrow is `shotHarm` (`projectiles/ammunition.ts`): the numbers and the gifts of its skill and of its ammunition, added, worked out once at `createSim` (`sim.shots`). A new number of a blow goes into it, and whatever reckons with a shot asks it. The scatter is the skill's, on its line.
 - The mark of a shot is `markOf` (`projectiles/index.ts`): noticed, its middle in a clear line from the eyes of the archer, and the nearest to his aim. Without one the shot flies level, and over a goblin.

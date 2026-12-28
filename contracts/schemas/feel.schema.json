@@ -412,6 +412,7 @@
         "loosed",
         "struck",
         "took",
+        "drank",
         "called",
         "fled",
         "rallied",
@@ -579,6 +580,14 @@
         },
         "took": {
           "description": "When a character picks a thing up.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "drank": {
+          "description": "When a character has drunk a potion.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

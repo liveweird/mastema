@@ -1,0 +1,23 @@
+# 13. What is found and carried
+
+Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion is built; finds on the floor are not.
+
+## Context
+
+A side room is to be worth its danger. What it holds is carried and used up, the healing potion first. Every run starts from nothing, and there is no bag. The keys ask for six skills, each class has six, and every kept fight and banded fight is to run as before.
+
+## Options
+
+1. **A skill,** as the bandage is, with a new key in `skill.schema.json`. No key is free for a seventh. A brain takes the first skill on itself that treats nothing for its buff, so the bots of two classes would begin to use it. And a new key of a skill moves every kept hash.
+2. **An item,** with a kind of content, a key and a count of its own.
+
+## Decision
+
+Option 2.
+
+- **Data:** a file in `content/items/` for each, with its own schema: what one can carry of it, and what drinking takes and gives. Only a run that has potions gets them, as `rules.items`: another keeps its setup, and so its hash. No item has the id of a skill.
+- **One command:** `use` with the id of the item. A saved run packs a skill as text from a table, so its format stays.
+- **Drinking is work of the free hand,** as leaving is, with the rules of [combat](../design/combat.md#potions).
+- **The count is a part of the run of its own** (`sim.finds`, `finds.ts`), `null` in a run without potions, which hashes nothing of it. It is on no fighter and in no character's supplies, for the hash walks both. A run without potions has neither their rules nor a key for them in its setup, so it is as before, but for the rules version.
+- **A start count is for tests** (`potions` of a spawn). The game leaves it out.
+- **No brain drinks,** and no file of a brain changes.

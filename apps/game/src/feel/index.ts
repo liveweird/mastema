@@ -150,6 +150,8 @@ export const SOUND_OF: {
   // the player takes himself has a sound, which tells him nothing that he has not done.
   took: ({ item, character }, _, listener) =>
     item === 'treasure' && character === listener ? 'treasure' : null,
+  // As with a treasure, only his own: drinking makes no noise.
+  drank: ({ character }, _, listener) => (character === listener ? 'drink' : null),
   left: () => 'grate',
   called: ({ character }, sim) => callOf(sim, character),
   fled: () => 'shriek',
