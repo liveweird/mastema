@@ -7,6 +7,7 @@ import { createFighter, type Fighter } from './actions';
 export {
   type Action,
   actionOf,
+  isFromAFall,
   type Attack,
   attackOf,
   type AttackPhase,

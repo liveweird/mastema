@@ -7,7 +7,7 @@ import type { Feel } from '@mastema/contracts';
 import type { Box, Point, Sim } from '@mastema/sim';
 
 import type { Placed, RoomCut, Thing } from './cut';
-import { createWallFade, type WallFade } from './wall-fade';
+import { createWallFade, type Someone, type WallFade } from './wall-fade';
 
 /**
  * How it is after a tick. It `lies` somewhere; or it is `free`, in a hand, in the air or on its
@@ -41,6 +41,10 @@ export interface LooseOptions {
   /** While it says no, all is drawn whole. */
   readonly isOn: () => boolean;
 }
+
+/** None of them hides anybody, so no eye is asked and nobody looked for. */
+const NOWHERE = { x: 0, y: 0, z: 0 };
+const NOBODY: readonly Someone[] = [];
 
 /** The fades of one list of loose things, for as long as it is that list. */
 interface Group {
@@ -93,8 +97,6 @@ function createGroup(all: readonly Loose[], { place, cut, numbers, isOn }: Loose
   const things = all.map((one) => followed(one, place));
   const shares = new Float64Array(things.length).fill(1);
   const fade = createWallFade(things, numbers, () => false, isOn);
-  // None of them hides anybody, so no eye is asked.
-  const nowhere = { x: 0, y: 0, z: 0 };
   return {
     all,
     fade,
@@ -103,7 +105,7 @@ function createGroup(all: readonly Loose[], { place, cut, numbers, isOn }: Loose
         const thing = things[i];
         if (thing) shares[i] = thing.follow(sim) === 'lies' ? cut.of(thing) : 1;
       }
-      fade.step(nowhere, [], 0, shares);
+      fade.step(NOWHERE, NOBODY, 0, shares);
     },
   };
 }

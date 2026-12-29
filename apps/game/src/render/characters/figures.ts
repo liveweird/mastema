@@ -1,7 +1,7 @@
 // What figures drawn with models and with shapes have in common: how much of each is drawn, where it
 // stands and what it gives off. The two kinds differ in what they are built of and how they hold
 // themselves.
-import { lightLevelAt, type Point } from '@mastema/sim';
+import { isFromAFall, lightLevelAt, type Point } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import type { Duel, Place, Pose } from '../../duel';
@@ -116,7 +116,8 @@ export function followFigures(
         size: { x: 2 * radius, y: 2 * radius, z: 2 * radius },
         where: (sim, under) => {
           const character = sim.characters[id];
-          if (!character?.dead) return 'free';
+          // One who dies in the air falls on, and is drawn until he lies.
+          if (!character?.dead || isFromAFall(sim, id)) return 'free';
           under.x = character.position.x;
           under.y = character.position.y;
           under.z = character.position.z;

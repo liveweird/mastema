@@ -94,13 +94,16 @@ export function buildArrows(
     },
   });
   const at: DrawnArrow = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0 };
-  const looseOf = (shape: Shape, place: number): Loose => ({
-    size: HEAD_SIZE,
-    where: (sim, under) => arrowLies(sim, place, under),
-    setOpacity: (share) => {
-      fadeParts([{ mesh: shape.mesh, surface }], share, isOn('skipped'));
-    },
-  });
+  const looseOf = ({ mesh }: Shape, place: number): Loose => {
+    const parts = [{ mesh, surface }];
+    return {
+      size: HEAD_SIZE,
+      where: (sim, under) => arrowLies(sim, place, under),
+      setOpacity: (share) => {
+        fadeParts(parts, share, isOn('skipped'));
+      },
+    };
+  };
   /** The list of loose things, and the shapes that it was made of. */
   let followed: readonly Shape[] | null = null;
   let loose: readonly Loose[] = [];

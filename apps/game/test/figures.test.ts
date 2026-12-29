@@ -232,6 +232,13 @@ describe('the shield and the shadow of a figure', () => {
     expect(one?.where(duel.sim, under)).toBe('lies');
     expect(under).toEqual(goblin.position);
 
+    // One who dies in the air falls on, and is drawn until he lies.
+    const fighter = (duel.sim as unknown as { combat: { action: string }[] }).combat[GOBLIN];
+    if (!fighter) throw new Error('The goblin does not fight');
+    fighter.action = 'fall';
+    expect(one?.where(duel.sim, under)).toBe('free');
+    fighter.action = 'free';
+
     one?.setOpacity(0.5);
     duel.tick();
     characters.draw(1);
