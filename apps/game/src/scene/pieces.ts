@@ -8,6 +8,7 @@ import { loadSurface, type Surface } from '../render/materials';
 import type { Fadeable } from '../render/wall-fade';
 import { boxesOf } from '../world/pieces';
 import { drawnBounds } from './bounds';
+import type { Instance, Repeatable } from './instances';
 
 /** A piece as it stands in the room. */
 export interface DrawnPiece {
@@ -16,6 +17,8 @@ export interface DrawnPiece {
   readonly place: pc.Entity;
   /** How much of it is drawn, from 0 (nothing) to 1 (all). */
   readonly setOpacity: (share: number) => void;
+  /** What is drawn of it, part by part. */
+  readonly parts: readonly Repeatable[];
 }
 
 /**
@@ -51,6 +54,8 @@ export function placeAt(parent: pc.GraphNode, { position, turn }: RoomPiece): vo
 export interface Part {
   readonly mesh: Pick<pc.MeshInstance, 'material' | 'setParameter' | 'visible' | 'castShadows'>;
   readonly surface: Surface;
+  /** Set on a part that a group can draw with others like it (instances.ts). */
+  readonly instance?: Instance;
 }
 
 /** The switch `skipped`, asked each time a share is drawn. */
@@ -59,15 +64,17 @@ export type Skipping = () => boolean;
 /**
  * Draws a share of the parts, from 0 (nothing) to 1 (all). While `skipping`, a part of which nothing
  * is drawn and which casts no shadow is left out of the frame. One that casts is drawn still, with
- * none of its pixels: the engine takes its shadow from what is drawn.
+ * none of its pixels: the engine takes its shadow from what is drawn. A part that its group draws is
+ * left out as well.
  */
 export function fadeParts(parts: readonly Part[], share: number, skipping: boolean): void {
-  for (const { mesh, surface } of parts) {
+  for (const { mesh, surface, instance } of parts) {
     const material = share < 1 ? surface.dithered : surface.whole;
     // Even the same one makes the engine look for its shaders again.
     if (mesh.material !== material) mesh.material = material;
     mesh.setParameter('material_opacity', share);
-    mesh.visible = share > 0 || mesh.castShadows || !skipping;
+    const grouped = instance?.draws(share === 1) === true;
+    mesh.visible = !grouped && (share > 0 || mesh.castShadows || !skipping);
   }
 }
 
@@ -84,7 +91,7 @@ function addPiece(
   place.addChild(body);
   app.root.addChild(place);
 
-  const parts = body
+  const parts: Repeatable[] = body
     .findComponents('render')
     .flatMap(({ meshInstances }) => meshInstances)
     .map((mesh) => {
@@ -100,6 +107,7 @@ function addPiece(
     setOpacity: (share) => {
       fadeParts(parts, share, skipping());
     },
+    parts,
   };
 }
 

@@ -296,6 +296,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - To scale UVs in metres, set every map's tiling to `1 / metres` and its offset to `(0, 1 - 1 / metres)`. The engine counts v from the other end, and without the offset the texture slides off the stones.
 - `arm`: `aoMap` reads `r`; `glossMap` reads `g` with `glossInvert`; `metalnessMap` reads `b`. `occludeDirect` lets the occlusion darken torchlight too, for there is almost no ambient light.
 - `setOpacity` of a drawn piece dithers it, so nothing needs sorting. Its shadow stays, for the proxies cast it.
+- **Pieces that repeat are one call** (`scene/instances.ts`): the parts of one mesh and material in one area, or in one square of 8 m, are instances of one group, as the boxes are one [shadow mesh](#shadows). Each thing fades by itself, so only a part that is drawn whole is among them. One drawn in part, as when it fades or is cut, draws itself for so long, and the group is written anew as it leaves and joins. Only the pieces of the room: not a door, what stands at a light, or what can be taken. A group is left out of the picture only as a whole, so the camera draws more triangles. `off=instanced` draws every part by itself. The picture is the same, byte for byte (`e2e/near.spec.ts`).
 
 ## Built before the run
 

@@ -332,6 +332,21 @@ describe('every piece', () => {
     },
   );
 
+  // A part that is drawn as an instance takes its normals from the transform itself (`scene/instances.ts`):
+  // a scale that differs by the axis would bend them.
+  it.each(pieces.map((piece) => [piece.id, piece] as const))(
+    '%s is scaled alike along every axis',
+    async (_, { model }) => {
+      const document = await io.read(join(assets, model));
+      for (const node of document.getRoot().listNodes()) {
+        const [x, y, z] = node.getWorldScale();
+        expect(y).toBeCloseTo(x, 6);
+        expect(z).toBeCloseTo(x, 6);
+        expect(x).toBeGreaterThan(0);
+      }
+    },
+  );
+
   // The core of a filled box casts by its near side, and would blacken what is drawn inside it.
   it.each(
     pieces.flatMap((piece) =>

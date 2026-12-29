@@ -3,6 +3,7 @@
 Read `apps/game/CLAUDE.md` too.
 
 - Every stone box, piece, door and look of a room is a thing with its floor and its area. A new kind of drawn thing joins them, and draws its share through `fadeParts`.
+- A piece of the room that repeats is drawn by its group while whole (`instances.ts`), which then holds the `visible` of its mesh and its place as built. So a piece that moves, is switched off or changes its mesh is kept out of `createInstances`, as the reliquaries and flasks are.
 - Something that is only drawn, such as a torch stand or the arm of a wall torch, is not among the `boxes` of its room and casts no shadow. The picture then agrees with the light level.
 - Embers end under the lowest floor over their fire (`ceilingAt`, `scene/wall.ts`), or they come out of the floor above.
 - What stands at a light is in `apps/game/src/scene/light-looks.ts`. A new fire with the mount `none` needs a look there.

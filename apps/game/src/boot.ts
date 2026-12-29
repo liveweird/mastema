@@ -284,6 +284,7 @@ export async function boot(
   const switches = createSwitches(off, (left) => {
     setLighting(left);
     mergeShadows(!left.includes('merged'));
+    built.instances.set(!left.includes('instanced'));
     // What `skipped` changes is done as a thing is told its share, so all are told anew.
     roomFade.refresh();
     characters.retune();
@@ -388,6 +389,8 @@ export async function boot(
   const draw = (part: number): void => {
     // Before the figures and the lights: a cut body is not drawn, and what is cut has no flame.
     roomFade.draw(part);
+    // By what the fade has just told its parts.
+    built.instances.follow();
     characters.draw(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);

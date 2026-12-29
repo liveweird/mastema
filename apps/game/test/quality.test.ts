@@ -15,6 +15,7 @@ const NEVER_LEFT_OUT: readonly Switch[] = [
   'noticed',
   'merged',
   'skipped',
+  'instanced',
 ];
 
 describe('the qualities', () => {
