@@ -21,7 +21,7 @@ import { buildMarkings } from '../src/render/markings';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
-import { withoutBrains } from './rooms';
+import { NO_RISE, withoutBrains } from './rooms';
 
 const WARRIOR = 0;
 const ARCHER = 2;
@@ -81,7 +81,7 @@ function putOut(duel: Duel): void {
 describe('which arrows are drawn', () => {
   it('is none in a quiver, and none that is broken', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, undefined);
+    const read = createArrowReader(duel, undefined, NO_RISE);
     duel.tick();
     expect(drawnOf(duel, read)).toEqual([]);
 
@@ -97,7 +97,7 @@ describe('which arrows are drawn', () => {
 
   it('is never one at a place that the Warrior does not see, between ticks or on them', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, WARRIOR);
+    const read = createArrowReader(duel, WARRIOR, NO_RISE);
     const out = createDrawn();
     const met = { drawn: 0, hidden: 0 };
     volley(duel, [LIT_WALL, BEHIND_A_PIER, [-9, 6], [6, 6.5]], () => {
@@ -122,7 +122,7 @@ describe('which arrows are drawn', () => {
 
   it('leaves out one stuck on the far side of a pier, which is there all the same', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, WARRIOR);
+    const read = createArrowReader(duel, WARRIOR, NO_RISE);
 
     volley(duel, [BEHIND_A_PIER]);
 
@@ -132,7 +132,7 @@ describe('which arrows are drawn', () => {
 
   it('loses the one in the wall when the light goes out', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, WARRIOR);
+    const read = createArrowReader(duel, WARRIOR, NO_RISE);
     volley(duel, [LIT_WALL]);
     const lit = drawnOf(duel, read);
     expect(lit.length).toBeGreaterThan(0);
@@ -145,7 +145,7 @@ describe('which arrows are drawn', () => {
 
   it('is every loose one once the Warrior is dead, as the view has everyone then', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, WARRIOR);
+    const read = createArrowReader(duel, WARRIOR, NO_RISE);
     volley(duel, [BEHIND_A_PIER]);
     Object.assign(duel.sim.characters[WARRIOR] ?? {}, { dead: true });
 
@@ -156,7 +156,7 @@ describe('which arrows are drawn', () => {
 describe('where an arrow is drawn', () => {
   it('is between where it was and where it is, while it flies and as it strikes', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, undefined);
+    const read = createArrowReader(duel, undefined, NO_RISE);
     duel.play(shootAt(LIT_WALL));
     while (arrowsIn(duel.sim)[0]?.state !== 'flight' && duel.sim.tick < 100) duel.tick();
     const arrow = arrowsIn(duel.sim)[0];
@@ -196,9 +196,37 @@ describe('where an arrow is drawn', () => {
     expect(at(0)).toEqual(at(1));
   });
 
+  it('is on top of the stone that is only drawn once it rests in it, and not while it flies', () => {
+    const duel = newDuel();
+    /** How far under an arrow reaches, as the reader asks. */
+    const asked = new Set<number>();
+    const read = createArrowReader(duel, undefined, (_, under) => {
+      asked.add(under);
+      return 5;
+    });
+    const out = createDrawn();
+    const met = new Set<string>();
+    volley(duel, [LIT_WALL], () => {
+      for (const place of loose(duel.sim)) {
+        const arrow = arrowsIn(duel.sim)[place];
+        if (!arrow || !read(place, 1, out)) continue;
+        met.add(arrow.state);
+        const raised = arrow.state === 'flight' ? 0 : 5;
+        // Compared first: an expect on every tick is slow.
+        if (Math.abs(out.y - arrow.position.y - raised) > 1e-9) {
+          expect({ state: arrow.state, y: out.y }).toBe(arrow.position.y + raised);
+        }
+      }
+    });
+
+    expect([...met].sort()).toEqual(expect.arrayContaining(['flight', 'stuck']));
+    // Its head, the widest of it that could be under it.
+    expect([...asked]).toEqual([0.05]);
+  });
+
   it('starts from the bow again after a restart', () => {
     const duel = newDuel();
-    const read = createArrowReader(duel, undefined);
+    const read = createArrowReader(duel, undefined, NO_RISE);
     volley(duel, [LIT_WALL]);
     duel.restart();
     duel.tick();
@@ -246,7 +274,7 @@ describe('the arrows in the scene', () => {
       seed: 1,
       world: new FakeWorld(boxesOf(among, PIECES)),
     });
-    const view = buildArrows(app, duel, undefined, (name) => !off.has(name));
+    const view = buildArrows(app, duel, undefined, (name) => !off.has(name), NO_RISE);
     return { app, duel, view, off };
   }
 

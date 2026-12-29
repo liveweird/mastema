@@ -12,6 +12,7 @@ import { createHudReader, ELIXIR_SLOT } from '../src/hud/state';
 import { createPlayerView } from '../src/render/view';
 import { catchUp } from '../src/save/catch-up';
 import { dungeonOf } from '../src/dungeon';
+import { createRise } from '../src/scene/drawn-stone';
 import { createFindView, findStandings, withoutDrops } from '../src/scene/finds';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
@@ -35,6 +36,7 @@ function built(of: Room = room, player: number | null = WARRIOR, adapt?: DuelOpt
     player ?? undefined,
     of.finds,
     places.map((place) => ({ place })),
+    createRise(of, duel),
   );
   view.follow();
   return { duel, places, view };
@@ -201,6 +203,24 @@ describe('a find that somebody holds, as it is drawn', () => {
     const at = places[0]?.getLocalPosition();
     expect(at?.x).toBeCloseTo(lies.x, 5);
     expect(at?.y).toBeCloseTo(lies.y, 5);
+    expect(at?.z).toBeCloseTo(lies.z, 5);
+  });
+
+  it('is drawn on the roof of a reliquary that it came to lie in', () => {
+    const first = dropped();
+    first.tell(FELLED, ...fellingIt);
+    const lies = { x: 0, y: 0, z: 0 };
+    liesAt(first.duel.sim, 0, lies);
+    const over: Room = { ...held(), treasures: [{ position: { ...lies }, worth: 0 }] };
+    const { duel, places, view } = built(over, WARRIOR, withFrailFoe);
+
+    duel.play(fellingIt);
+    for (let tick = 0; tick < FELLED; tick++) duel.tick();
+    view.follow();
+
+    const at = places[0]?.getLocalPosition();
+    expect(at?.x).toBeCloseTo(lies.x, 5);
+    expect(at?.y).toBeCloseTo(lies.y + 0.68, 5);
     expect(at?.z).toBeCloseTo(lies.z, 5);
   });
 

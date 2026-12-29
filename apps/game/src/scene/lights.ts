@@ -3,6 +3,7 @@ import type { Atmosphere, Room, RoomBox } from '@mastema/contracts';
 import { type Box, type SimLight, TICKS_PER_SECOND } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
+import { COMBAT_RULES, entry } from '../content';
 import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
 import { type Thrown, thrownOf } from '../flight';
@@ -26,6 +27,7 @@ import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/spec
 import type { Fadeable } from '../render/wall-fade';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
+import type { Rise } from './drawn-stone';
 import { type LightLook, type LightPiece, lookOf, LYING, type Stuff } from './light-looks';
 import { fadeParts, type Skipping } from './pieces';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
@@ -204,6 +206,9 @@ function addPieces(
 const EMBER_GLOW = 6;
 const DUST_GLOW = 0.28;
 
+/** How far under its light the underside of a torch lies, in metres: the rules have it so high. */
+const TORCH_LIES = entry(COMBAT_RULES, 'rules').torch.lies;
+
 /** How many motes float in a shaft, for each metre that it is long. */
 const DUST_PER_METRE = 24;
 
@@ -331,6 +336,7 @@ function addLight(
   surfaces: Surfaces,
   firstTongue: number,
   skipping: Skipping,
+  rise: Rise,
 ): DrawnAt {
   const place = new pc.Entity();
   place.addComponent('light', {
@@ -427,6 +433,8 @@ function addLight(
       const thrown = look.pivot === null ? null : thrownOf(now);
       const lies = look.pivot !== null && !carried && !thrown;
       flamePoseOf(lies, thrown, flame);
+      // In stone that is only drawn it lies on top of it, and shines from where it is.
+      if (lies) at.y += rise(at, TORCH_LIES);
       if (look.pivot !== null) placeTorch(body, look.pivot, at, lies, thrown, moment);
       if (!lit || drawnShare === 0) return;
       const flames = views.flames;
@@ -452,6 +460,8 @@ export interface LightOptions {
   readonly isOn: (name: Switch) => boolean;
   /** Where the characters hold their torches. */
   readonly hands: Hands;
+  /** How much higher a torch is drawn that lies in stone that is only drawn. */
+  readonly rise: Rise;
 }
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
@@ -476,7 +486,7 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands }: LightOptions,
+  { shadows, isOn, hands, rise }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
@@ -491,7 +501,7 @@ export function buildLights(
     const first = tongues;
     // Counted whether they burn or not, so that a flame stays the same when another goes out.
     tongues += look.tongues.length;
-    return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping);
+    return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping, rise);
   });
   const flames = createFlameView(app, tongues);
   const specks = createSpeckView(

@@ -11,6 +11,7 @@ import { createDuel } from '../src/duel';
 import { NUMBERS } from '../src/render/cards';
 import { Hands } from '../src/render/characters/torch';
 import { FADE_TICKS } from '../src/render/shadow-budget';
+import { createRise } from '../src/scene/drawn-stone';
 import { lookOf } from '../src/scene/light-looks';
 import { buildLights } from '../src/scene/lights';
 import { CARRIED_LAYERS, LIT_LAYERS } from '../src/scene/shadow-proxies';
@@ -38,8 +39,12 @@ const row = (count: number): Light[] =>
   }));
 
 /** The duel room with these lights and the player alone, and what is drawn of them. */
-function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
-  const room: Room = { ...plain, spawns: [player], lights };
+function draw(
+  lights: Light[],
+  off: Switch[] = ['flames', 'specks'],
+  treasures: Room['treasures'] = [],
+) {
+  const room: Room = { ...plain, spawns: [player], lights, treasures };
   const app = headlessApp();
   const boxes = boxesOf(room, PIECES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
@@ -48,6 +53,7 @@ function draw(lights: Light[], off: Switch[] = ['flames', 'specks']) {
     shadows,
     hands,
     isOn: (name) => !off.includes(name),
+    rise: createRise(room, duel),
   });
   follow(1);
   /** How strong the shadow of each light is, as the engine draws it. */
@@ -264,6 +270,33 @@ describe('the lights of a room', () => {
     follow(1);
     expect(flame()).toEqual(free);
     expect(stick?.getPosition().x).toBeCloseTo(at.x, 5);
+  });
+
+  // The ridge of its roof is 0.68 m over its floor, and a torch lies 0.3 m over what it rests on.
+  it.each([
+    ['on the roof of the reliquary that it lies in', 0, 0.68],
+    ['on the floor beside a reliquary', 1, 0],
+  ])('draw a torch %s, and leave its light where it is', (_, aside, rise) => {
+    const lying: Light = {
+      ...torch,
+      mount: 'hand',
+      carriedBy: null,
+      position: { x: 0, y: 0.3, z: 0 },
+    };
+    const treasure = { position: { x: aside, y: 0, z: 0 }, worth: 0 };
+    const { app, follow } = draw([lying], ['specks'], [treasure]);
+    follow(1);
+    const light = (app.root.findComponent('light') as pc.LightComponent).entity;
+    const body = light.children[0] as pc.Entity;
+    const flames = app.root.findByName('flames') as pc.Entity;
+    const numbers = flames.render?.meshInstances[0]?.instancingData?.vertexBuffer?.lock();
+    if (!(numbers instanceof Float32Array)) throw new Error('There are no flames');
+
+    expect(light.getPosition().y).toBeCloseTo(0.3, 5);
+    // The stick lies flat, turned about its rag, which is 0.23 m under the light.
+    expect(body.getPosition().y).toBeCloseTo(0.07 + rise, 5);
+    // The foot of its flame.
+    expect(numbers[1]).toBeCloseTo(0.08 + rise, 5);
   });
 
   /** The Warrior with his torch, and what tests ask of what is drawn of it. */

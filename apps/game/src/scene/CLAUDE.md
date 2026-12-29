@@ -10,5 +10,6 @@ Read `apps/game/CLAUDE.md` too.
 - The picture reads a door through `doorOf` and draws it as it is (`scene/doors.ts`). Its shadow box is there exactly while it is shut. `door-leaf` is never a piece of a room or a template: there it would be solid.
 - No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`, and one that is carried `CARRIED_LAYERS`.
 - The still boxes of a room cast as one mesh for each area (`scene/shadow-proxies.ts`). Each corner is `fround(fround(corner) + fround(centre))`, or the shadow moves by a bit. What comes and goes, as a door, keeps a proxy of its own.
+- What comes to rest in stone that is only drawn is drawn on top of it: that stone is listed in `drawn-stone.ts`, and whatever draws a thing at rest asks its `Rise`. A new model with such stone gets a row there.
 - The picture reads treasure through `treasureOf` (`scene/treasures.ts`). A reliquary is a piece without boxes. The HUD counts it only once the run is over.
 - A find is drawn in the same way, by the piece of its item, and read through `liesAt` (`scene/finds.ts`). One that somebody holds is shown by the rule of a loose arrow, and is not among `things` (`withoutDrops`): no cut and no fade takes it.

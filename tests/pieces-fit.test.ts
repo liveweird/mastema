@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { CHARACTERS, entry, MATERIALS, PIECES, TEMPLATES } from '../apps/game/src/content';
 import { createPlacing } from '../apps/game/src/render/cut';
+import { DRAWN_STONE } from '../apps/game/src/scene/drawn-stone';
 import { CORE_DEPTH } from '../apps/game/src/scene/shadow-proxies';
 import { STEP } from '../packages/sim/src/world-query.ts';
 import { createIO, pieceGlb } from '../tools/assets/gltf.mjs';
@@ -367,6 +368,38 @@ describe('the way out', () => {
   it('ends at 2.65 m or lower', async () => {
     const { max } = bounds((await trianglesOf(byId('well-grate').model)).flat());
     expect(max[1]).toBeLessThanOrEqual(2.65);
+  });
+});
+
+describe('the stone that a thing is drawn on', () => {
+  /** How high a model reaches over a small square about a place, from its floor. */
+  function highest(triangles: readonly Triangle[], x: number, z: number): number {
+    const column: Box = { min: [x - 0.01, 0, z - 0.01], max: [x + 0.01, 3, z + 0.01] };
+    const points = triangles.flatMap((triangle) => inside(triangle, column));
+    return points.reduce((most, [, y]) => Math.max(most, y), 0);
+  }
+
+  /** Places over the stone, clear of the cross of the reliquary and of the arch of the way out. */
+  const PLACES: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
+    reliquary: [
+      [0.2, 0],
+      [-0.2, 0],
+    ],
+    'well-grate': Array.from({ length: 9 }, (_, step) =>
+      [-0.5, 0, 0.5].map((x) => [x, -0.24 - step * 0.2] as const),
+    ).flat(),
+  };
+
+  it('is where the model has it', async () => {
+    expect(Object.keys(PLACES)).toEqual(Object.keys(DRAWN_STONE));
+    for (const [id, places] of Object.entries(PLACES)) {
+      const triangles = await trianglesOf(byId(id).model);
+      for (const [x, z] of places) {
+        const drawn = DRAWN_STONE[id]?.(x, z) ?? 0;
+        const off = Math.abs(highest(triangles, x, z) - drawn);
+        expect(off, `${id} at ${String(x)}, ${String(z)}`).toBeLessThan(LEEWAY);
+      }
+    }
   });
 });
 

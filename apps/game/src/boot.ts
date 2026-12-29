@@ -347,7 +347,7 @@ export async function boot(
     options.figures,
   );
   const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);
-  const arrows = buildArrows(app, duel, player?.id, switches.isOn);
+  const arrows = buildArrows(app, duel, player?.id, switches.isOn, built.rise);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {

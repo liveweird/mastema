@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 import type { Switches } from '../debug/picture';
 import type { ShownArrow } from '../debug/reports';
 import type { Duel } from '../duel';
+import type { Rise } from '../scene/drawn-stone';
 import {
   arrowGeometry,
   buildOfArrow,
@@ -50,8 +51,9 @@ export function buildArrows(
   duel: Duel,
   player: number | undefined,
   isOn: Switches['isOn'],
+  rise: Rise,
 ): ArrowView {
-  const read = createArrowReader(duel, player);
+  const read = createArrowReader(duel, player, rise);
   const material = arrowMaterial();
   const pool = createArrowPool(
     () => {
