@@ -11,12 +11,14 @@ import {
   effectsOf,
   type Guard,
   guardOf,
+  TICKS_PER_SECOND,
   type Vitals,
   vitalsOf,
   wieldedOf,
   workOf,
 } from '@mastema/sim';
 
+import { entry, LOOKS } from '../../content';
 import type { Duel } from '../../duel';
 import { isEnemy } from '../../level-factors';
 import type { Posed } from './stance';
@@ -88,6 +90,11 @@ export function createPosedReader(
 
   /** By id: how tired each is, followed for those out of sight too. */
   const tirings = duel.sim.characters.map(createTiring);
+  /** By id: for how many ticks a blow shows in its guard, as its clip is long. */
+  const recoils = duel.sim.characters.map(({ stats }) => {
+    const { from, to } = entry(LOOKS, stats.id).clips.jarred;
+    return Math.ceil((to - from) * TICKS_PER_SECOND);
+  });
   /** By id: the same as it was read last. */
   const read = duel.sim.characters.map(() => ({ before: 0, now: 0 }));
 
@@ -126,7 +133,9 @@ export function createPosedReader(
     if (!tiring || !stats || !isEnemy(stats)) return;
     const { sim } = duel;
     const { energy } = vitalsOf(sim, id, vitals);
-    const blow = met[id] === sim.tick || parried[id] === sim.tick;
+    // A parry leaves no recoil in the guard: the tick itself is all that there is of it.
+    const parry = parried[id] === sim.tick ? 1 : 0;
+    const blow = met[id] === sim.tick ? (recoils[id] ?? 0) : parry;
     tire(tiring, energy, stats.energy, poiseOf(actionOf(sim, id, action).kind), blow);
   };
 

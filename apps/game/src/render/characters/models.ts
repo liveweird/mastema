@@ -14,7 +14,7 @@ import type { Figure } from './figures';
 import { createGaits } from './gait';
 import { addEyes, type Glowing } from './glow';
 import type { Fight } from './index';
-import { clipsOf, createRig } from './rig';
+import { clipsOf, createRig, type Winded } from './rig';
 import {
   createDirt,
   createPaints,
@@ -378,6 +378,7 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
   const models = await loadModels(app, new Set(looks));
   const gaitOf = createGaits(duel, looks, view.live);
   const shown = createShown();
+  const winded: Winded = { spent: 0, breath: 0, guard: false };
   return duel.sim.characters.map(({ id }) => {
     const look = looks[id];
     const model = look && models.get(look);
@@ -387,9 +388,10 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
       ...figure,
       hold: (doing, _stance, part, start) => {
         const gait = gaitOf(id, part);
-        const { sneaking, spent, tick } = doing;
-        const breath = breathOf(tick, part);
-        rig.pose(shownOf(look, doing, gait, shown), gait, sneaking, start, spent, breath);
+        winded.spent = doing.spent;
+        winded.breath = breathOf(doing.tick, part);
+        winded.guard = doing.kind === 'guard';
+        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking, start, winded);
       },
     };
   });

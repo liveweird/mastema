@@ -320,7 +320,7 @@ describe('an enemy that is out of breath', () => {
     expect(read(DUMMY, 0.5).spent).toBeCloseTo(whole - 0.5 / 18, 9);
   });
 
-  it('shows none of it from the first tick of a windup or a dodge', () => {
+  it('shows none of it from the first tick of a windup', () => {
     const duel = goblin();
     const read = createPosedReader(duel, always);
     spend(duel);
@@ -328,6 +328,80 @@ describe('an enemy that is out of breath', () => {
     run(duel, 1, used('goblin-stab'));
 
     expect(read(DUMMY, 0)).toMatchObject({ kind: 'attack', spent: 0 });
+  });
+
+  it('shows none of it from the first tick of a dodge', () => {
+    const duel = goblin();
+    const read = createPosedReader(duel, always);
+    spend(duel);
+    // Enough for a dodge, and still too little to be rested.
+    while (energy(duel) < 40) duel.tick();
+    expect(read(DUMMY, 1).spent).toBe(1);
+
+    run(duel, 1, dodges);
+
+    expect(read(DUMMY, 0)).toMatchObject({ kind: 'dodge', spent: 0 });
+  });
+
+  /** The goblin of the practice room, low and behind its guard, with the Warrior before it. */
+  function guarding(): Duel {
+    const duel = createDuel({ room: withoutBrains(room), seed: 1, world });
+    for (let stab = 0; stab < 4; stab++) {
+      run(duel, 1, used('goblin-stab'));
+      while (vitalsOf(duel.sim, DUMMY).left > 0) duel.tick();
+    }
+    expect(energy(duel)).toBeLessThan(0.4 * 70);
+    return duel;
+  }
+  const raise: Command = { kind: 'guard', character: DUMMY, up: true };
+  const cleaves: Command = { kind: 'use', character: WARRIOR, skill: 'cleave' };
+  const met = (duel: Duel, kind: 'blocked' | 'parried'): boolean =>
+    duel.sim.events.some((event) => event.kind === kind);
+
+  it('holds its guard as ever while a blow that it blocked shows in it', () => {
+    const duel = guarding();
+    const read = createPosedReader(duel, always);
+    run(duel, 30, raise);
+    expect(read(DUMMY, 1).spent).toBeGreaterThan(0);
+
+    run(duel, 1, cleaves);
+    for (let tick = 0; tick < 90 && !met(duel, 'blocked'); tick++) duel.tick();
+    expect(met(duel, 'blocked')).toBe(true);
+
+    expect(read(DUMMY, 0)).toMatchObject({ kind: 'guard', spent: 0 });
+    // The recoil of the clip of a goblin runs 61 ticks.
+    for (let tick = 0; tick < 60; tick++) {
+      duel.tick();
+      expect(read(DUMMY, 1)).toMatchObject({ kind: 'guard', spent: 0 });
+    }
+    run(duel, 3);
+    expect(read(DUMMY, 1).spent).toBeGreaterThan(0);
+  });
+
+  it('holds its guard as ever on the tick on which it parries', () => {
+    // A blow lands so many ticks after it was asked for: the guard is raised a moment before.
+    const dry = guarding();
+    run(dry, 30, raise);
+    run(dry, 1, cleaves);
+    const asked = dry.sim.tick;
+    while (!met(dry, 'blocked')) dry.tick();
+    const lands = dry.sim.tick - asked;
+
+    const duel = guarding();
+    const read = createPosedReader(duel, always);
+    run(duel, 30);
+    run(duel, 1, cleaves);
+    run(duel, lands - 8);
+    run(duel, 1, raise);
+    let before = 0;
+    for (let tick = 0; tick < 20 && !met(duel, 'parried'); tick++) {
+      before = read(DUMMY, 1).spent;
+      duel.tick();
+    }
+    expect(met(duel, 'parried')).toBe(true);
+
+    expect(before).toBeGreaterThan(0);
+    expect(read(DUMMY, 0)).toMatchObject({ kind: 'guard', spent: 0 });
   });
 
   it('is never said of the player’s side, who has his bar', () => {

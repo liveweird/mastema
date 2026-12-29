@@ -18,37 +18,50 @@ export interface Tiring {
   tired: boolean;
   /** Whether it stood behind its guard on the last tick. */
   guarding: boolean;
+  /** For how many ticks a blow that met that guard is still to be seen in it. */
+  recoil: number;
   /** How much of it shows after the last tick and after the one before it, from 0 to 1. */
   now: number;
   before: number;
 }
 
-export const createTiring = (): Tiring => ({ tired: false, guarding: false, now: 0, before: 0 });
+export const createTiring = (): Tiring => ({
+  tired: false,
+  guarding: false,
+  recoil: 0,
+  now: 0,
+  before: 0,
+});
 
 /** Rested, for a new fight. */
 export function rest(tiring: Tiring): void {
   tiring.tired = false;
   tiring.guarding = false;
+  tiring.recoil = 0;
   tiring.now = 0;
   tiring.before = 0;
 }
 
 /**
- * Takes what is true of one after a tick: its energy, the most that it can have, how it is, and
- * whether a blow met its guard on this tick.
+ * Takes what is true of one after a tick: its energy, the most that it can have, how it is, and for
+ * how many ticks from this one a blow that met its guard on it is to be seen, or 0 for none.
  */
 export function tire(
   tiring: Tiring,
   energy: number,
   most: number,
   poise: Poise,
-  met: boolean,
+  met: number,
 ): void {
   if (energy < TIRED.below * most) tiring.tired = true;
   else if (energy >= TIRED.until * most) tiring.tired = false;
   const guards = poise === 'guard';
-  // What a player has to read is drawn as ever from its first tick, so it goes at a stroke.
-  const gone = poise === 'busy' || (guards && (met || !tiring.guarding));
+  if (!guards) tiring.recoil = 0;
+  else if (met > 0) tiring.recoil = met;
+  else if (tiring.recoil > 0) tiring.recoil -= 1;
+  // What a player has to read is drawn as ever from its first tick, so it goes at a stroke. A guard
+  // is as ever as it is raised, and for as long as a blow still shows in it.
+  const gone = poise === 'busy' || (guards && (tiring.recoil > 0 || !tiring.guarding));
   tiring.guarding = guards;
   if (gone) {
     tiring.now = 0;

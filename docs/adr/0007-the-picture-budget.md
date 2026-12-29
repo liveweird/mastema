@@ -125,7 +125,7 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 
 | Switch | What | Cost |
 |---|---|---|
-| `off=tired` | Six bones of an enemy that is low on energy are turned after its clip, and it is drawn as before | No draw call. A few quaternions on the CPU for each such figure in a frame. **The time was not measured** |
+| `off=tired` | The bones of an enemy that is low on energy are bent after its clip, and it is drawn as before | No draw call. On the CPU, for each such figure in a frame: a few quaternions, and at most four passes over the 70 to 100 points of its weapon, to keep it out of the floor. **The time was not measured** |
 
 **A door** adds what is below. It is a thing of the room, so it has no switch.
 

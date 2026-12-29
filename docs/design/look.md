@@ -122,12 +122,15 @@ What they tell, and for whom, is in [senses](senses.md#that-he-was-noticed). Her
 
 ## Tired enemies
 
-An enemy that is low on [energy](combat.md#energy) shows it, so that the player knows when to press on. It is the picture alone: no rule and no brain knows of it (`render/characters/tired.ts`).
+An enemy that is low on [energy](combat.md#energy) shows it, so that the player knows when to press on. It is the picture alone: no rule and no brain knows of it (`render/characters/tired.ts`). It is the second thing that the picture tells and the simulation keeps from the player's character, beside [that he was noticed](senses.md#that-he-was-noticed).
 
 - **When:** below 40 % of its most, until it is back at 60 %. The player has his bar and never shows it.
-- **What:** it stoops, its head and arms sink, the point of its weapon goes down, and chest and shoulders heave once in 0.7 s. A model is bent at its bones (`rig.ts`), a figure of shapes by its stance (`stance.ts`). The legs walk as ever.
-- **Where:** while it stands and walks, and a third as much behind a raised guard. It comes and goes over 0.3 s.
-- **Never in the way:** a windup, a blow, a feint, a dodge, a stagger, a guard as it is raised or met, and a death are drawn as ever from their first tick. A [start](#signs-that-he-was-noticed) takes the stoop away for as far as it goes.
+- **What:** it stoops, its head sinks, its weapon arm and a free left arm are let down, and the point of its weapon goes down. That stays. A hand with a shield or a bow is held up, for what it holds is wide. On top, once in 0.7 s, its body and shoulders rise and fall and its elbows go out. A model is bent at its bones (`rig.ts`), a figure of shapes by its stance (`stance.ts`). The legs walk as ever.
+- **Its face is still seen:** it looks 37 degrees down, 4 more or less with a breath and no further, for the camera looks down at about 42.
+- **Nothing goes into the floor:** the weapon droops only as far as leaves its lowest point where it is without the stoop, or at the floor. Where that is not enough, its arm is not let down so far. What a left hand holds lies and hangs as it did.
+- **Where:** while it stands and walks. It comes and goes over 0.3 s.
+- **Behind a raised guard** a third as much, in back and head alone: arms, shield and weapon are where the guard has them.
+- **Never in the way:** a windup, a blow, a feint, a dodge, a stagger, a guard as it is raised or for as long as a blow shows in it, and a death are drawn as ever from their first tick. A [start](#signs-that-he-was-noticed) takes the stoop away for as far as it goes.
 - **What of it is kept:** whether it is tired goes by what was before, so the figures hear every tick from the first, those of a saved run that is run again too. A new fight begins rested. One that the player does not see stays as he saw it last.
 
 `off=tired` draws none.

@@ -22,7 +22,7 @@ function run(
   ticks: number,
   energy: number,
   poise: Poise = 'free',
-  met = false,
+  met = 0,
 ): number {
   for (let tick = 0; tick < ticks; tick++) tire(tiring, energy, MOST, poise, met);
   return tiring.now;
@@ -84,13 +84,23 @@ describe('a tired enemy', () => {
     expect(run(tiring, 1, 10)).toBeCloseTo(GUARDED + 1 / TIRED_EASE, 9);
   });
 
-  it('holds its guard as ever on the tick on which a blow meets it', () => {
+  it('holds its guard as ever for as long as a blow that met it shows', () => {
     const tiring = createTiring();
     run(tiring, 60, 10, 'guard');
 
-    run(tiring, 1, 10, 'guard', true);
-
+    run(tiring, 1, 10, 'guard', 30);
     expect([tiring.before, tiring.now]).toEqual([0, 0]);
+
+    expect(run(tiring, 29, 10, 'guard')).toBe(0);
+    expect(run(tiring, 1, 10, 'guard')).toBeGreaterThan(0);
+  });
+
+  it('leaves the recoil behind with the guard', () => {
+    const tiring = createTiring();
+    run(tiring, 60, 10, 'guard');
+    run(tiring, 1, 10, 'guard', 30);
+
+    expect(run(tiring, 1, 10)).toBeGreaterThan(0);
   });
 
   it('forgets it all for a new fight', () => {

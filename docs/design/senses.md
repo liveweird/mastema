@@ -103,7 +103,7 @@ All of it is counted in ticks, so the same tick gives the same picture whatever 
 
 ### That he was noticed
 
-One thing is told that his character does not notice: how aware an enemy is of him, its [stage](#stages). This is the one exception to the rule that the picture tells nothing that the simulation keeps from him, taken by the user on 2026-12-28 (`render/view/threat.ts`). It is told of an enemy only while that one is drawn as he is now, and in two ways:
+The picture tells nothing that the simulation keeps from his character, with two exceptions, both taken by the user. Since 2026-12-29 an enemy that is low on energy [looks tired](look.md#tired-enemies), one that is drawn as it is now. And since 2026-12-28 this is told, how aware an enemy is of him, its [stage](#stages) (`render/view/threat.ts`). It is told of an enemy only while that one is drawn as he is now, and in two ways:
 
 | The enemy's stage towards him | Threat mark over its head | Start of its figure |
 |---|---|---|

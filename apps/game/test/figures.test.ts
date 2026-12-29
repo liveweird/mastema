@@ -134,10 +134,11 @@ describe('the start of a figure', () => {
 
 describe('the breath of a figure', () => {
   /** How far out of breath the goblin is held to be once it has spent itself. */
-  const spent = (pants: () => boolean): number => {
+  const spent = (pants: () => boolean, start = 0): number => {
     const room = withoutBrains(entry(ROOMS, 'practice'));
     const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
     const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+    vi.spyOn(view.threats, 'start').mockReturnValue(start);
     let held = 0;
     const figures = duel.sim.characters.map(({ id }): Figure => ({
       root: new Root(),
@@ -163,6 +164,11 @@ describe('the breath of a figure', () => {
 
   it('is told to its figure', () => {
     expect(spent(() => true)).toBe(1);
+  });
+
+  it('is taken away by a start at noticing him, for as far as that goes', () => {
+    expect(spent(() => true, 1)).toBe(0);
+    expect(spent(() => true, 0.25)).toBe(0.75);
   });
 
   it('is none while it is switched off', () => {
