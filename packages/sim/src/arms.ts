@@ -34,8 +34,10 @@ function placeIn(skills: readonly Skill[], id: string): number {
 
 /**
  * The weapons of a new run, or `null` for one without a weapon among its items. It throws for a skill
- * of a weapon that the rules do not hold, that looses an arrow, or that gives an effect that there is
- * not: asked now, so that a run never stops as one changes.
+ * of a weapon that the rules do not hold, that looses an arrow, that gives an effect that there is
+ * not, or that another weapon gives too, for what one holds is read from his skills. And it throws
+ * for a weapon that replaces a skill that looses arrows: one in the air is still his who has it
+ * (`combat/hits.ts`). Asked now, so that a run never stops as one changes.
  */
 export function createArms(
   characters: readonly SimCharacter[],
@@ -43,8 +45,15 @@ export function createArms(
 ): Arms | null {
   const weapons = Object.values(rules?.items ?? {}).filter(isWeapon);
   if (!rules || weapons.length === 0) return null;
+  const given = new Set<string>();
+  const shoots = characters.flatMap(({ skills }) =>
+    skills.flatMap((skill) => (skill.ammunition === null ? [] : [skill.id])),
+  );
   for (const { id, wield: does } of weapons) {
-    for (const { skill: name } of does.skills) {
+    for (const { for: replaced, skill: name } of does.skills) {
+      if (given.has(name)) throw new Error(`Two weapons give the skill ${name}`);
+      given.add(name);
+      if (shoots.includes(replaced)) throw new Error(`${id} cannot replace ${replaced}, a shot`);
       const skill = rules.skills?.[name];
       if (!skill) throw new Error(`The weapon ${id} needs the rules of the skill ${name}`);
       // No arrow is made in a run, and a bow has none but those of the setup.
@@ -86,7 +95,8 @@ export function wieldedOf(sim: Sim, character: number): string | null {
 /**
  * Changes a character to a weapon, or from it back to his own: each skill that it gives takes the
  * place of the one that it replaces, and every brain learns what he now holds. A cooldown stays at
- * its place.
+ * its place, and so does what he has asked for and that waits: a blow pressed as he changes is struck
+ * with what he then holds.
  */
 export function wield(
   sim: RunningSim,
@@ -96,11 +106,14 @@ export function wield(
   const own = sim.arms?.own[character.id];
   if (!own || !does) return;
   const inHand = wieldedOf(sim, character.id) !== id;
+  const { intent, skills } = character;
+  const waits = intent.request === 'use' ? placeIn(skills, intent.skill) : -1;
   for (const [place, skill] of own.entries()) character.skills[place] = skill;
   for (const swap of inHand ? does.skills : []) {
     const given = sim.rules?.skills?.[swap.skill];
     if (given) character.skills[placeIn(own, swap.for)] = given;
   }
+  intent.skill = skills[waits]?.id ?? intent.skill;
   sim.events.push({
     kind: 'wielded',
     character: character.id,

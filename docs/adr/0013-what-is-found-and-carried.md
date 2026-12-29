@@ -15,7 +15,7 @@ A side room is to be worth its danger. What it holds is carried and used up, the
 
 Option 2.
 
-- **Data:** a file in `content/items/` for each, with its own schema: its slot, `potion` or `elixir`, what one can carry of that slot, and what drinking takes and gives: health, an effect or both. Only a run that has finds, or in which somebody carries an item, gets them, as `rules.items`: another keeps its setup, and so its hash. No item has the id of a skill.
+- **Data:** a file in `content/items/` for each, with its own schema: its slot (`potion`, `elixir` or `weapon`), what one can carry of that slot, and either what drinking takes and gives, health, an effect or both, or the skills that a [weapon](#weapons) swaps. Only a run that has finds, or in which somebody carries an item, gets them, as `rules.items`: another keeps its setup, and so its hash. No item has the id of a skill.
 - **One command:** `use` with the id of the item. A saved run packs a skill as text from a table, so its format stays.
 - **Drinking is work of the free hand,** as leaving is, with the rules of [combat](../design/combat.md#potions).
 - **What is carried is a part of the run of its own** (`sim.finds`, `finds.ts`), as a list of item ids for each character, with who took each find, `null` in a run without items or finds, which hashes nothing of it. It is on no fighter and in no character's supplies, for the hash walks both. A run without them has neither their rules nor a key for them in its setup, so it is as before, but for the rules version.

@@ -29,6 +29,7 @@ import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLINS, viewOf } from '../brain/scenes';
 import { source } from '../fixtures';
 import { hashByBytes } from '../reference/hash-by-bytes';
+import { rulesWith } from '../projectiles/fixtures';
 import { slab } from '../walks';
 import {
   BASH,
@@ -175,6 +176,8 @@ const of = (events: Told, kind: SimEvent['kind']): Told =>
 const refusals = (events: Told) =>
   events.flatMap((event) => (event.kind === 'refused' ? [[event.skill, event.reason]] : []));
 const skillsOf = (sim: Sim, id = 0) => sim.characters[id]?.skills.map((skill) => skill.id);
+/** The skill that the Warrior is at. */
+const striking = (sim: Sim) => sim.characters[0]?.skills[describeCombat(sim, 0).skill]?.id;
 /** Changes to the axe, or back, and waits until it is done. */
 const changed = (sim: Sim, character = 0) => run(sim, WORK + 1, change(character));
 
@@ -232,6 +235,32 @@ describe('changing to a weapon', () => {
     const events = run(sim, 60, use(0, CHOP));
 
     expect(of(events, 'hit')).toMatchObject([{ character: 1, skill: CHOP.id, damage: 28 }]);
+  });
+
+  // The buffer holds a skill by its id, and the key that he pressed stands for a place.
+  it('strikes what was asked for in its last ticks with what he then holds, both ways', () => {
+    const pressed = (sim: Sim, at: number, asked: Skill) => {
+      run(sim, 1, change());
+      run(sim, at - 2);
+      const events = run(sim, WORK + 40 - at, use(0, asked));
+      return [refusals(events), striking(sim)];
+    };
+    for (const at of [WORK - 4, WORK, WORK + 1]) {
+      const sim = scene([HE, FAR]);
+      expect(pressed(sim, at, CLEAVE), `at ${String(at)}`).toEqual([[], CHOP.id]);
+      run(sim, 60);
+      expect(pressed(sim, at, CHOP), `back at ${String(at)}`).toEqual([[], CLEAVE.id]);
+    }
+  });
+
+  it('lets a skill that both have wait as it is', () => {
+    const sim = scene([HE, BESIDE]);
+    run(sim, 1, change());
+    run(sim, WORK - 4);
+
+    const events = run(sim, 10, use(0, BASH));
+
+    expect([refusals(events), striking(sim)]).toEqual([[], BASH.id]);
   });
 
   it.each([
@@ -459,5 +488,32 @@ describe('the rules of a weapon', () => {
     ],
   ])('are asked at the start: a skill that the run %s', (_what, skills, message) => {
     expect(() => scene([HE, FAR], { ...WITH_ARMS, skills })).toThrow(message);
+  });
+
+  // What he holds is read from his skills, so they must tell one weapon from another.
+  it('are asked at the start: that no other weapon gives a skill of it', () => {
+    const mace: Item = {
+      ...AXE,
+      id: 'mace',
+      wield: { seconds: 1, skills: [{ for: BASH.id, skill: CHOP.id }] },
+    };
+    const items = { [AXE.id]: AXE, mace };
+
+    expect(() => scene([HE, FAR], { ...WITH_ARMS, items })).toThrow(
+      /Two weapons give the skill chop/,
+    );
+  });
+
+  // An arrow in the air asks its archer for the skill that loosed it.
+  it('are asked at the start: that it replaces no shot of anybody', () => {
+    const archer: Wielder = {
+      ...HE,
+      skills: [{ ...CLEAVE, ammunition: 'arrow' }, BASH, SMASH, WHIRL],
+    };
+
+    const { ammunition } = rulesWith();
+    expect(() => scene([archer, FAR], { ...WITH_ARMS, ammunition })).toThrow(
+      /axe cannot replace cleave, a shot/,
+    );
   });
 });

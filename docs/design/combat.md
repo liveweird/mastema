@@ -269,12 +269,12 @@ A find that states `heldBy`, the place of a spawn of its room, is held by that o
 A weapon is an item of the slot `weapon`: he changes to it and back, and it is never spent. His own weapon is no item, so he never loses it. It is [found](#finds) as any item is. No content has one yet ([M7 4f](../milestones/m7.md#4f-step-9-the-warriors-axe-l)).
 
 - **It swaps the skill at a place.** Its `wield` states, for each skill that it replaces, the one that it gives. While he holds it that one is at the other's place among his skills, and the others stay. `use` with the weapon's id changes to it, and again back to his own.
-- **A cooldown belongs to the place,** so changing never shortens one.
+- **A cooldown belongs to the place,** so changing never shortens one. So does what waits in the buffer: a blow pressed in the last 0.2 s of a change is struck with what he then holds.
 - **Changing is work of [the free hand](#the-free-hand),** by the rules of [drinking](#potions): he stands still, makes no noise and lowers his guard, and a dodge, a stagger or a new wish to walk or to guard ends it with nothing changed. It takes the `seconds` of the weapon, and he is free at once.
 - **It fits one who has every skill of his own that it replaces.** For another it is no find: nothing is offered and nothing is [refused](#refusals) as `full`. One who carries it all the same is refused it as `unknown`.
 - **What he holds is read from his skills** (`wieldedOf`), which the hash walks, so it is no state of its own. The event is `wielded`, and `wieldOf` says what he is changing to or from.
 - **Every brain knows what he holds** from the tick on which he holds it: its reach, its windups and its next blow. A foe that did not see the change knows it too, as it knows his kind. No brain changes weapon.
-- A skill of a weapon looses no arrow.
+- A skill of a weapon looses no arrow, a weapon replaces no skill that does, and no two weapons give the same skill. A run with one that breaks this does not start (`createArms`).
 
 ## Quenching
 
