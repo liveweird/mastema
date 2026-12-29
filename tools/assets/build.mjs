@@ -119,11 +119,19 @@ for (const { id, art, gear, gearLicence } of handIns) {
   const names = clipsByLook.get(id);
   if (!names) throw new Error(`The local ${id} has no look.`);
   const bytes = await deliveredCharacter(io, input, names);
+  // A local hand-in can have the same filename as V2 but different rights.
+  const hash = sha256(input);
+  const bundled =
+    id === 'goblin-skirmisher' &&
+    hash === '623e05718bf8c605d75253ff410c3fc1c91a1c86d2633f9dfce42e5000598086';
+  const sculpt = bundled
+    ? 'Goblin V2 (redistribution confirmed by project owner)'
+    : 'Local sculpt (redistribution unverified)';
   const source = {
     home: `tools/assets/local/${file} + ${gear} + ${adventurers.set.home}`,
     author: `${art}, Mastema + ${adventurers.set.author}`,
-    version: `${sha256(input)} + ${adventurers.set.version}`,
-    licence: `Local sculpt (redistribution unverified), ${gearLicence}, ${adventurers.set.licence} (rig and motions)`,
+    version: `${hash} + ${adventurers.set.version}`,
+    licence: `${sculpt}, ${gearLicence}, ${adventurers.set.licence} (rig and motions)`,
   };
   privateFiles.set(path, { path, bytes, source });
 }

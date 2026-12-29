@@ -94,11 +94,11 @@ Run `make assets` to rebuild [the runtime GLB](../../../assets/characters/goblin
 
 ### Playing the painted sculpts locally
 
-The painted variant uses the supplied sculpt and the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The original knife was fused to the sculpt. We rebuilt the hands around the existing knife and buckler grips and joined the clawed feet to the new shins. The body uses 8,742 triangles, or **9,982 with both weapons equipped**. The combat timings and collision shape stay the same.
+[Goblin V2](../../../tools/assets/goblin-v2/README.md) is available in Git LFS. It uses the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The hands close around the existing knife and buckler grips. The body and strap use 8,746 triangles, or **9,986 with both weapons equipped**. The combat timings and collision shape stay the same.
 
 The painted Warrior uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon. The Hunter still uses the original Knight.
 
-Put either rigged source (`goblin-skirmisher.glb` or `warrior.glb`) or both in `tools/assets/local/`. This folder stays out of Git because redistribution rights for the supplied sculpts are unconfirmed. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
+Copy [the rigged goblin](../../../tools/assets/goblin-v2/goblin-skirmisher.glb), a private `warrior.glb`, or both into `tools/assets/local/`. This folder stays out of Git so each developer can choose which sculpts to use. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
 
 Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=duel` to fight the skirmisher.
 
