@@ -24,7 +24,7 @@ export interface Fight {
   readonly casts: boolean;
   /** Where their torches are to be drawn. */
   readonly hands: Hands;
-  /** Which effects are on: the switch `noticed` is asked on every frame. */
+  /** Which effects are on: the switches `noticed` and `tired` are asked on every frame. */
   readonly isOn: Switches['isOn'];
 }
 
@@ -34,5 +34,11 @@ export async function buildCharacters(
   figures: Options['figures'],
 ): Promise<CharacterView> {
   const built = figures === 'models' ? await buildModels(fight) : buildShapes(fight);
-  return followFigures(fight.duel, fight.view, built, () => fight.isOn('noticed'));
+  return followFigures(
+    fight.duel,
+    fight.view,
+    built,
+    () => fight.isOn('noticed'),
+    () => fight.isOn('tired'),
+  );
 }

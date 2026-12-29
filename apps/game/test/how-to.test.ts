@@ -119,6 +119,12 @@ describe('how to play', () => {
     expect(line).toMatch(/lit torch in your hand.*let it fall first/);
   });
 
+  it('says where it speaks of energy that foes tire too, and what one sees then', () => {
+    const line = howToOf(KEYS, 'warrior').rules.find((rule) => /energy/i.test(rule));
+
+    expect(line).toMatch(/foes tire too.*stoops and pants/i);
+  });
+
   it('says that a harder guard keeps the richer treasure', () => {
     expect(howToOf(KEYS, 'hunter').rules.join(' ')).toMatch(
       /harder guard keeps the richer treasure/,

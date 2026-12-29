@@ -6,17 +6,9 @@ The skirmisher has 8,746 skinned triangles including the strap, plus 522 for the
 
 ## Play
 
-Fetch the two GLBs with Git LFS. From the repository root, copy the rigged source into the local character folder. Keep any existing local goblin you want to restore.
+`make assets` builds [the runtime GLB](../../../assets/characters/goblin-skirmisher.glb) from the playable source, for development and releases alike. A `goblin-skirmisher.glb` in `tools/assets/local/` takes its place in development alone.
 
-```sh
-git lfs pull --include="tools/assets/goblin-v2/*.glb"
-mkdir -p tools/assets/local
-cp -i tools/assets/goblin-v2/goblin-skirmisher.glb tools/assets/local/
-make assets
-make dev
-```
-
-Open [the duel](http://localhost:5180/?room=duel&class=warrior). The skirmisher works with either the stock Warrior or a locally supplied Warrior. Move the local goblin out of the folder and restart the server to restore the stock skirmisher. Standard release builds always use the stock model.
+Open [the duel](http://localhost:5180/?room=duel&class=warrior).
 
 ## Rebuild and verify
 

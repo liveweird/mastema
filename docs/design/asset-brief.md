@@ -105,6 +105,6 @@ A folder with a name in small letters and hyphens, such as `goblin-skirmisher`, 
 
 **The licence** must be CC0, or it is our own work given under the repository's MIT licence. This repository is public. Whatever a generator makes must be free to share and to change by its terms: name the generator and link the terms.
 
-**The room for files is small.** Everything the game loads stays under 20 MB, and about 13.58 MB are used. A character of 10,000 triangles with its three textures takes about 2 MB.
+**The room for files is small.** Everything the game loads stays under 25 MB, and about 21.96 MB are used. A character of 10,000 triangles with its three textures takes about 2 MB.
 
 **Begin with one,** the goblin skirmisher, and show it in the game before the rest is made. The [in-game comparison](character-study/README.md#the-skirmisher-in-the-game) shows the two skinned versions in the same torchlight.

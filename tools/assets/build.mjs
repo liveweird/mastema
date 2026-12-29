@@ -9,9 +9,8 @@ import { fetchSource, sha256 } from './fetch.mjs';
 import { createIO, pieceGlb } from './gltf.mjs';
 import { character, CHARACTERS, prop, PROPS } from './kaykit.mjs';
 import { licences } from './licences.mjs';
-import { sourceOf, TEXTURES } from './origins.mjs';
+import { SCULPTS, sourceOf, TEXTURES } from './origins.mjs';
 import { buildPiece, PIECES } from './pieces/index.mjs';
-import { skirmisher } from './skirmisher/index.mjs';
 import { armMap, colourMap, grimAtlas, normalMap } from './textures.mjs';
 
 const root = join(import.meta.dirname, '../..');
@@ -83,14 +82,14 @@ for (const { key, id } of CHARACTERS) {
   );
 }
 
-const goblin = await skirmisher(io, adventurers.files['rogue-hooded']);
-const motions = clips.get('goblin-skirmisher') ?? new Set();
-const skirmisherPath = 'characters/goblin-skirmisher.glb';
-output(skirmisherPath, await deliveredCharacter(io, goblin, motions));
+for (const [id, { home }] of Object.entries(SCULPTS)) {
+  const rigged = await readFile(join(root, home, `${id}.glb`));
+  output(`characters/${id}.glb`, await deliveredCharacter(io, rigged, clipsByLook.get(id)));
+}
 
 built.sort((a, b) => (a.path < b.path ? -1 : 1));
-// A hand-in can be played locally without putting its artwork in Git LFS
-// or a release. The public model and its register are always built as usual.
+// Another hand-in can be played locally in place of a sculpt, without putting its artwork in Git
+// LFS or a release. The public model and its register are always built as usual.
 const local = join(import.meta.dirname, 'local');
 const runtime = join(local, 'runtime');
 const handIns = [
@@ -117,6 +116,10 @@ const handIns = [
     art: 'User-supplied sculpt and textures',
     gear: 'Mastema axe',
     gearLicence: 'MIT (axe)',
+    approved: {
+      name: 'Painted Warrior',
+      hash: '9d9ea0e27e30fd3ae4eb390836965ef10478f3c4bc57ec94cec9ce0e5f5b669c',
+    },
   },
   {
     id: 'rogue',

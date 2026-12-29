@@ -11,14 +11,18 @@ import {
   effectsOf,
   type Guard,
   guardOf,
+  TICKS_PER_SECOND,
   type Vitals,
   vitalsOf,
   wieldedOf,
   workOf,
 } from '@mastema/sim';
 
+import { entry, LOOKS } from '../../content';
 import type { Duel } from '../../duel';
+import { isEnemy } from '../../level-factors';
 import type { Posed } from './stance';
+import { createTiring, type Poise, rest, tire } from './tired';
 
 /** Room for the simulation to write into, for one character. */
 interface Room {
@@ -50,12 +54,20 @@ const createPosed = (): Posed => ({
   atDoor: false,
   drinking: false,
   wields: null,
+  spent: 0,
 });
+
+/** It may be out of breath only where nothing that it does has to be read. */
+const poiseOf = (kind: Action['kind']): Poise =>
+  kind === 'free' || kind === 'guard' ? kind : 'busy';
 
 /**
  * Reads what every character is doing after each tick, and returns a function that gives it, `part`
  * of the way from the tick before the last to the last. Of one that is not `live` it keeps what was
  * read last: what goes on out of sight does not show.
+ *
+ * Whether an enemy is tired goes by every tick from the first, so it hears them all, those of a saved
+ * run that is run again too (not `drawsOnly`).
  */
 export function createPosedReader(
   duel: Duel,
@@ -76,8 +88,20 @@ export function createPosedReader(
     return false;
   };
 
+  /** By id: how tired each is, followed for those out of sight too. */
+  const tirings = duel.sim.characters.map(createTiring);
+  /** By id: for how many ticks a blow shows in its guard, as its clip is long. */
+  const recoils = duel.sim.characters.map(({ stats }) => {
+    const { from, to } = entry(LOOKS, stats.id).clips.jarred;
+    return Math.ceil((to - from) * TICKS_PER_SECOND);
+  });
+  /** By id: the same as it was read last. */
+  const read = duel.sim.characters.map(() => ({ before: 0, now: 0 }));
+
   /** By id: the tick on which a blow last met its guard. */
   const met: (number | undefined)[] = [];
+  /** By id: the tick on which it last parried one, which the picture of its guard does not show. */
+  const parried: (number | undefined)[] = [];
   /** By id: the tick of the blow that staggered it last. */
   const staggered: (number | undefined)[] = [];
   duel.listen({
@@ -85,16 +109,35 @@ export function createPosedReader(
       for (let i = 0; i < sim.events.length; i++) {
         const event = sim.events[i];
         if (event?.kind === 'blocked') met[event.character] = sim.tick;
+        else if (event?.kind === 'parried') parried[event.character] = sim.tick;
         else if (event?.kind === 'staggered') staggered[event.character] = sim.tick;
       }
-      for (let id = 0; id < all.length; id++) if (live(id)) readAt(id);
+      for (let id = 0; id < all.length; id++) {
+        follow(id);
+        if (live(id)) readAt(id);
+      }
     },
     restarted: () => {
       met.length = 0;
+      parried.length = 0;
       staggered.length = 0;
+      for (const tiring of tirings) rest(tiring);
       for (let id = 0; id < all.length; id++) readAt(id);
     },
   });
+
+  /** The player has his bar: of his side nobody is shown to tire. */
+  const follow = (id: number): void => {
+    const tiring = tirings[id];
+    const stats = duel.sim.characters[id]?.stats;
+    if (!tiring || !stats || !isEnemy(stats)) return;
+    const { sim } = duel;
+    const { energy } = vitalsOf(sim, id, vitals);
+    // A parry leaves no recoil in the guard: the tick itself is all that there is of it.
+    const parry = parried[id] === sim.tick ? 1 : 0;
+    const blow = met[id] === sim.tick ? (recoils[id] ?? 0) : parry;
+    tire(tiring, energy, stats.energy, poiseOf(actionOf(sim, id, action).kind), blow);
+  };
 
   const readAttack = (id: number, room: Room, posed: Posed): void => {
     const attack = attackOf(duel.sim, id, room.attack);
@@ -182,6 +225,12 @@ export function createPosedReader(
     posed.atDoor = action.kind === 'interact' && isUpright(id);
     posed.drinking = action.kind === 'interact' && workOf(sim, id) === 'drink';
     posed.wields = wieldedOf(sim, id);
+    const tiring = tirings[id];
+    const last = read[id];
+    if (tiring && last) {
+      last.before = tiring.before;
+      last.now = tiring.now;
+    }
     if (posed.kind === 'attack') readAttack(id, room, posed);
     else if (action.kind === 'guard') readGuard(id, posed);
     else if (action.kind === 'dodge') readDodge(id, room, posed);
@@ -193,6 +242,8 @@ export function createPosedReader(
     const posed = all[id];
     if (!posed) throw new Error(`There is no character ${String(id)}`);
     posed.part = part;
+    const last = read[id];
+    posed.spent = last ? last.before + (last.now - last.before) * part : 0;
     return posed;
   };
 }

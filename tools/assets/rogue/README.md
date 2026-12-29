@@ -6,17 +6,9 @@ The skinned body, hood and cape use 8,808 triangles. Each dagger adds 500, for a
 
 ## Play
 
-From the repository root, fetch both GLBs with Git LFS. Back up any local Rogue you want to keep before replacing it.
+`make assets` builds [the runtime GLB](../../../assets/characters/rogue.glb) from the playable source, for development and releases alike. A `rogue.glb` in `tools/assets/local/` takes its place in development alone.
 
-```sh
-git lfs pull --include="tools/assets/rogue/*.glb"
-mkdir -p tools/assets/local
-cp -i tools/assets/rogue/rogue.glb tools/assets/local/
-make assets
-make dev
-```
-
-Open [the practice room](http://localhost:5180/?room=practice&class=rogue) to try both daggers. In [the catacomb](http://localhost:5180/?room=catacomb&class=rogue), the offhand dagger moves to the Rogue's back while the left hand holds a torch. To restore the stock Rogue, move `tools/assets/local/rogue.glb` out of the folder and restart the server. Standard releases still use the stock character.
+Open [the practice room](http://localhost:5180/?room=practice&class=rogue) to try both daggers. In [the catacomb](http://localhost:5180/?room=catacomb&class=rogue), the offhand dagger moves to the Rogue's back while the left hand holds a torch.
 
 ## Rebuild and verify
 

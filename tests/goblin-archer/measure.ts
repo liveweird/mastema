@@ -28,7 +28,7 @@ async function load(model: string, assets: string, look: typeof stock) {
   const skin = root.listSkins()[0];
   const inverse = skin?.getInverseBindMatrices();
   assert(skin && inverse, 'Expected an Archer skin with inverse bind matrices');
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   entity.setLocalScale(look.scale, look.scale, look.scale);
   const nodeOf = (name: string) => {
     const node = entity.findByName(name);

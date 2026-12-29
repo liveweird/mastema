@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as pc from 'playcanvas';
@@ -14,7 +13,7 @@ import { createSling } from '../apps/game/src/render/characters/sling';
 import { createIO } from '../tools/assets/gltf.mjs';
 import { buildBones, type Vector } from './skeleton';
 
-const assets = join(import.meta.dirname, '../tools/assets/local/runtime');
+const assets = join(import.meta.dirname, '../assets');
 const file = join(assets, 'characters/hunter.glb');
 const stock = entry(LOOKS, 'hunter');
 const look = paintedLook(stock, true);
@@ -32,7 +31,7 @@ async function loadHunter() {
     return node;
   };
   entity.setLocalScale(look.scale, look.scale, look.scale);
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   const skins = new Map(
     root.listSkins().map((skin) => {
       const inverse = skin.getInverseBindMatrices();
@@ -107,7 +106,7 @@ it('keeps the original Hunter equipment and pose selection available without the
   expect(clipsOf(look)).toEqual(clipsOf(stock));
 });
 
-describe.skipIf(!existsSync(file))('painted Hunter', () => {
+describe('painted Hunter', () => {
   let hunter: Awaited<ReturnType<typeof loadHunter>>;
   beforeAll(async () => {
     hunter = await loadHunter();

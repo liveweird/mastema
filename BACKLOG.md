@@ -21,6 +21,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 - [new] **A blow from behind that counts, for every class.** Only the Rogue's Backstab and the Hunter's Quick Shot and Aimed Shot can land unheard. Any other attack is heard from its windup, and the foe has turned before the blow lands.
 - [new] **A fight that neither side ends.** With 1 health left, the bot's Hunter and an archer on a stair kept each other going for five minutes, the archer after an arrow and the Hunter in and out of its sight (`?class=hunter&dungeon=142`).
 - [new] **A blow that gives an arm wound.** The wound is in `content/effects/` and no skill gives it.
+- [new] **An enemy that has to catch its breath.** Now a tired one still strikes into every opening, and is without the energy for a blow only 2 to 11 % of a fight. A real pause would move the bands.
 
 ## Classes (0.1)
 
@@ -56,7 +57,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **Loose and breakable things,** and bodies that fall like bodies. The physics engine now answers only whether a line is clear.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
-- [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
 - [new] **A living enemy on a cut floor stands in the air.** He stays drawn, for the player has to see a danger that his character sees ([ADR 0012](docs/adr/0012-the-cut.md)).
 - [new] **Show from across a room where a door is** in a wall that faded: until he stands within reach nothing of it can be seen.
 - [new] **A reliquary is not solid either,** so one can stand inside it.
@@ -112,6 +112,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
   - **Across a way,** like a door: he cuts through, and it never closes again.
   - **Over a thing,** such as a chest, a brazier or a torch on the wall: it has to be cut or burnt away first. Burning needs "Setting things on fire", or a rule for webs alone.
   - **For the gloom alone,** in corners and between pillars.
+- [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
 - [new] **Doors that can be destroyed.**
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.

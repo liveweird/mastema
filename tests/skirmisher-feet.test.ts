@@ -84,7 +84,7 @@ beforeAll(async () => {
   model = entity;
   entity.setLocalScale(look.scale, look.scale, look.scale);
   entity.setEulerAngles(0, 37, 0);
-  rig = createRig(entity, look, tracks);
+  rig = createRig(entity, look, tracks, () => []);
   feet = await footHeights(entity);
 });
 

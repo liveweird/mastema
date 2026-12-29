@@ -18,7 +18,7 @@ const { sets } = JSON.parse(readFileSync(join(root, 'tools/assets/sources.json')
 };
 
 /** Everything under assets/ together, the register aside. */
-const BUDGET = 20_000_000;
+const BUDGET = 25_000_000;
 
 /** What a file of each kind begins with. */
 const STARTS: Record<string, readonly [number, string][]> = {
@@ -90,7 +90,7 @@ function assetFiles(): Map<string, Buffer> {
 }
 
 describe('assets/', () => {
-  it('holds only what is registered, whole and within 20 MB', () => {
+  it('holds only what is registered, whole and within 25 MB', () => {
     const files = assetFiles();
     expect(files.size).toBeGreaterThan(30);
     expect(problemsOf(files, readFileSync(join(assets, 'LICENSES.md'), 'utf8'))).toEqual([]);

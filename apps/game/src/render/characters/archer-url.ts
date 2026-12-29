@@ -1,3 +1,2 @@
-// Vite supplies a URL when the painted goblin archer is available for private play.
-const url: string | null = null;
-export default url;
+// Vite can serve a different file for local play. This is the ordinary goblin archer.
+export default new URL('../../../../../assets/characters/goblin-archer.glb', import.meta.url).href;

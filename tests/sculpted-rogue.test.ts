@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as pc from 'playcanvas';
@@ -13,7 +12,7 @@ import { createSling } from '../apps/game/src/render/characters/sling';
 import { createIO } from '../tools/assets/gltf.mjs';
 import { buildBones, type Vector } from './skeleton';
 
-const assets = join(import.meta.dirname, '../tools/assets/local/runtime');
+const assets = join(import.meta.dirname, '../assets');
 const file = join(assets, 'characters/rogue.glb');
 const look = paintedLook(entry(LOOKS, 'rogue'), true);
 
@@ -30,7 +29,7 @@ async function loadRogue() {
     return node;
   };
   entity.setLocalScale(look.scale, look.scale, look.scale);
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   const skins = new Map(
     root.listSkins().map((skin) => {
       const inverse = skin.getInverseBindMatrices();
@@ -89,7 +88,7 @@ async function loadRogue() {
   return { bone, nodes, pose, root, surface, tracks };
 }
 
-describe.skipIf(!existsSync(file))('painted Rogue', () => {
+describe('painted Rogue', () => {
   let rogue: Awaited<ReturnType<typeof loadRogue>>;
   beforeAll(async () => {
     rogue = await loadRogue();
