@@ -58,6 +58,7 @@ import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
 import { attachWallFade, createWallFade, type WallFade } from './render/wall-fade';
 import { createRestart, drawSeed, otherSeed, type Restart, withDungeon, withSeed } from './restart';
+import type { Rise } from './scene/drawn-stone';
 import { buildRoom } from './scene/room';
 import { castingBoxes } from './scene/shadow-proxies';
 import { boxesOf } from './world/pieces';
@@ -79,7 +80,7 @@ function createPlayer(
   room: Room,
   { width, height, shot, bench, bindings }: Options,
   restart: (kind: Restart) => void,
-  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'shown'>,
+  things: Pick<ThingAimOptions, 'running' | 'drawn' | 'rise' | 'shown'>,
   halted: () => boolean,
 ): Player | undefined {
   const id = playerOf(room);
@@ -243,6 +244,7 @@ export async function boot(
   const [gpu, world] = await Promise.all([createGpu(canvas), startWorld(boxesOf(room, PIECES))]);
   // Set once the room is built, and no tick runs before that.
   let lightDrawn: (light: number) => boolean = () => false;
+  let rise: Rise = () => 0;
   // The keys can ask only once the duel is there.
   const player = createPlayer(
     canvas,
@@ -254,6 +256,7 @@ export async function boot(
     {
       running: () => duel.sim,
       drawn: (light) => lightDrawn(light),
+      rise: (at, under) => rise(at, under),
       // The view is made below, before the first tick.
       shown: (character) => limited.live(character),
     },
@@ -329,7 +332,7 @@ export async function boot(
     player: player?.id,
   });
   const { followLights, warmLights, things, doors, treasures, finds, mergeShadows } = built;
-  ({ lightDrawn } = built);
+  ({ lightDrawn, rise } = built);
   const roomFade = createRoomFade(
     options,
     { things, areas: room.areas },
@@ -347,7 +350,7 @@ export async function boot(
     options.figures,
   );
   const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);
-  const arrows = buildArrows(app, duel, player?.id, switches.isOn, built.rise);
+  const arrows = buildArrows(app, duel, player?.id, switches.isOn, rise);
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {

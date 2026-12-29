@@ -3,9 +3,11 @@
 // be hidden inside. The picture has it on top instead; where it is stays the simulation's. No engine
 // here, so that tests run it in Node.
 import type { Room, RoomPiece } from '@mastema/contracts';
-import { type Point, treasureOf } from '@mastema/sim';
+import { type Point, type SimLight, treasureOf } from '@mastema/sim';
 
+import { COMBAT_RULES, entry } from '../content';
 import type { Duel } from '../duel';
+import { thrownOf } from '../flight';
 import { treasureStandings } from './treasures';
 
 /** How high the stone of a piece stands over a place of it, from its floor; 0 where it has none. */
@@ -35,6 +37,13 @@ const SLACK = 0.001;
  * How much higher than it is a thing at `at` is drawn, which reaches `under` metres below that point.
  */
 export type Rise = (at: Point, under: number) => number;
+
+/** How far under its light the underside of a torch lies, in metres: the rules have it so high. */
+export const TORCH_LIES = entry(COMBAT_RULES, 'rules').torch.lies;
+
+/** How much higher the flame of a light is drawn: only a torch that lies can be in such stone. */
+export const flameRise = (rise: Rise, light: SimLight): number =>
+  light.carriedBy === null && thrownOf(light) === null ? rise(light.position, TORCH_LIES) : 0;
 
 function riseOver({ piece, position, turn }: RoomPiece, at: Point, under: number): number {
   // Below the floor of the piece is another storey.

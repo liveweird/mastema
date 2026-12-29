@@ -3,7 +3,6 @@ import type { Atmosphere, Room, RoomBox } from '@mastema/contracts';
 import { type Box, type SimLight, TICKS_PER_SECOND } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
-import { COMBAT_RULES, entry } from '../content';
 import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
 import { type Thrown, thrownOf } from '../flight';
@@ -27,7 +26,7 @@ import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/spec
 import type { Fadeable } from '../render/wall-fade';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
-import type { Rise } from './drawn-stone';
+import { type Rise, TORCH_LIES } from './drawn-stone';
 import { type LightLook, type LightPiece, lookOf, LYING, type Stuff } from './light-looks';
 import { fadeParts, type Skipping } from './pieces';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
@@ -205,9 +204,6 @@ function addPieces(
 /** How strongly an ember glows, and a mote of dust in the light of its shaft. */
 const EMBER_GLOW = 6;
 const DUST_GLOW = 0.28;
-
-/** How far under its light the underside of a torch lies, in metres: the rules have it so high. */
-const TORCH_LIES = entry(COMBAT_RULES, 'rules').torch.lies;
 
 /** How many motes float in a shaft, for each metre that it is long. */
 const DUST_PER_METRE = 24;

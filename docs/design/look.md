@@ -231,7 +231,7 @@ The boxes are the bars, the rails and the plate alone: light and sight pass betw
 
 ## What comes to rest in drawn stone
 
-A [reliquary](#the-reliquary) and the stair of the [way out](#the-way-out) are drawn and not solid, so a torch, an arrow or a potion may come to rest inside one, where nothing of it could be seen. It is drawn on top instead (`scene/drawn-stone.ts`): on the ridge of a reliquary while its treasure is there, and on the step of the stair that it lies under. The picture alone does this. The thing is where the simulation has it, and so are a torch's light and shadows, and what the hand reaches. So its flame stands over its light.
+A [reliquary](#the-reliquary) and the stair of the [way out](#the-way-out) are drawn and not solid, so a torch, an arrow or a potion may come to rest inside one, where nothing of it could be seen. It is drawn on top instead (`scene/drawn-stone.ts`): on the ridge of a reliquary while its treasure is there, and on the step of the stair that it lies under. The picture alone does this. A cursor on that flame aims at the torch (`input/things.ts`). The thing is where the simulation has it, and so are a torch's light and shadows, and what the hand reaches. So its flame stands over its light.
 
 ## Shadows
 
