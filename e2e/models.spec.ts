@@ -35,7 +35,10 @@ test('draws the characters with models of its own, the same way from run to run'
   const urls = requestsOf(page);
   const first = await cleave(page, PRACTICE);
 
-  expect(charactersIn(urls)).toHaveLength(2);
+  expect(charactersIn(urls)).toEqual([
+    expect.stringMatching(/^goblin-skirmisher/),
+    expect.stringMatching(/^knight/),
+  ]);
   // What the test of the empty room looks for is really there in this one.
   expect(urls.filter((url) => url.includes('meshopt'))).toHaveLength(1);
   const own = new URL(page.url()).origin;
@@ -55,7 +58,7 @@ test('draws a figure of its own for each kind of character', async ({ page }) =>
   // By now the view shows all whom he sees, and no brain has yet recalled anything to act on.
   await game.evaluate((hook) => hook.frame(12));
 
-  expect(modelsIn(urls)).toHaveLength(3);
+  expect(modelsIn(urls)).toHaveLength(4);
   const clip = { x: 500, y: 210, width: 780, height: 320 };
   await expect(page).toHaveScreenshot('models.png', { clip });
 });

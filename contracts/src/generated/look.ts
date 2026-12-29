@@ -3,7 +3,7 @@
 /**
  * A model, by its file name in assets/characters.
  */
-export type Model = 'knight' | 'rogue-hooded' | 'barbarian';
+export type Model = 'knight' | 'rogue-hooded' | 'barbarian' | 'goblin-skirmisher';
 
 /**
  * How a character is drawn with a model: what it wears, its colours and which clip shows what it is doing.
@@ -59,11 +59,9 @@ export interface Look {
    */
   torch: Grip | null;
   /**
-   * The colours of the model. They take the place of the texture in the file, which is 8 fields wide and 4 high.
-   *
-   * @minItems 1
+   * The colours of palette-based parts in a model. The palette is 8 fields wide and 4 high. Leave it empty when every part brings its own textures.
    */
-  palette: [Field, ...Field[]];
+  palette: Field[];
   /**
    * The clips of everything but a skill.
    */

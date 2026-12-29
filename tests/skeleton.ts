@@ -37,8 +37,8 @@ function valueAt(sampler: AnimationSampler, time: number): number[] {
   return mixed.map((x) => x / length);
 }
 
-async function readRoot(model: string) {
-  const file = join(import.meta.dirname, '../assets/characters', `${model}.glb`);
+async function readRoot(model: string, assets = join(import.meta.dirname, '../assets')) {
+  const file = join(assets, 'characters', `${model}.glb`);
   return (await (await createIO()).readBinary(new Uint8Array(readFileSync(file)))).getRoot();
 }
 
@@ -49,8 +49,8 @@ const PROPERTIES = {
 } as const;
 
 /** The bones and clips of a model as the engine builds them, with nothing to draw. */
-export async function buildBones(model: string) {
-  const root = await readRoot(model);
+export async function buildBones(model: string, assets?: string) {
+  const root = await readRoot(model, assets);
   const paths = new Map<Node, string[]>();
   // An entity without an app: these bones are never drawn.
   const app = Object.create(pc.AppBase.prototype) as pc.AppBase;
@@ -81,7 +81,21 @@ export async function buildBones(model: string) {
         const [count, size] = [values?.getCount() ?? 0, values?.getElementSize() ?? 0];
         if (!node || !path || path === 'weights') throw new Error('A curve moves no bone');
         inputs.push(new pc.AnimData(1, new Float32Array(sampler?.getInput()?.getArray() ?? [])));
-        const points = Array.from({ length: count }, (_, at) => values?.getElement(at, []) ?? []);
+        const points = Array.from(
+          { length: count },
+          (_, at) => values?.getElement<number[]>(at, []) ?? [],
+        );
+        // PlayCanvas's GLB loader puts consecutive rotations on the same hemisphere
+        // before linear interpolation. Otherwise a step can flip through half a turn.
+        if (path === 'rotation') {
+          for (let k = 1; k < points.length; k++) {
+            const from = points[k - 1];
+            const to = points[k];
+            if (from && to && from.reduce((dot, v, j) => dot + v * (to[j] ?? 0), 0) < 0) {
+              points[k] = to.map((v) => -v);
+            }
+          }
+        }
         outputs.push(new pc.AnimData(size, new Float32Array(points.flat())));
         const target = {
           entityPath: paths.get(node) ?? [],

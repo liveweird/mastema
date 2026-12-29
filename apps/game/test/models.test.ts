@@ -27,6 +27,12 @@ async function playerIn(room: Room) {
   vi.stubGlobal('fetch', async (url: URL) => new Response(await readFile(url)));
   const app = headlessApp();
   app.loader.addHandler('container', new pc.ContainerHandler(app));
+  // The GLB parser still builds the real meshes and materials. The null device needs no image data.
+  const textures = new pc.ResourceHandler(app, 'texture');
+  textures.load = (_url, done) => {
+    done(null, new pc.Texture(app.graphicsDevice, { width: 1, height: 1 }));
+  };
+  app.loader.addHandler('texture', textures);
   addShadowProxies(app, [], []);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);

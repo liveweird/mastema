@@ -32,5 +32,13 @@ export function sourceOf(path, sets) {
   if (name === undefined) return OWN;
   const set = sets.find((candidate) => candidate.name === name);
   if (!set) throw new Error(`sources.json has no set ${name}`);
+  if (path === 'characters/goblin-skirmisher.glb') {
+    return {
+      home: `tools/assets/skirmisher + ${set.home}`,
+      author: `Mastema + ${set.author}`,
+      version: `this repository + ${set.version}`,
+      licence: `MIT (art), ${set.licence} (rig and motions)`,
+    };
+  }
   return set;
 }

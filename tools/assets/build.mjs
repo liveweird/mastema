@@ -4,12 +4,14 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { fetchSource } from './fetch.mjs';
+import { deliveredCharacter } from './delivered.mjs';
+import { fetchSource, sha256 } from './fetch.mjs';
 import { createIO, pieceGlb } from './gltf.mjs';
 import { character, CHARACTERS, prop, PROPS } from './kaykit.mjs';
 import { licences } from './licences.mjs';
 import { sourceOf, TEXTURES } from './origins.mjs';
 import { buildPiece, PIECES } from './pieces/index.mjs';
+import { skirmisher } from './skirmisher/index.mjs';
 import { armMap, colourMap, grimAtlas, normalMap } from './textures.mjs';
 
 const root = join(import.meta.dirname, '../..');
@@ -63,6 +65,7 @@ output('textures/props/colour.webp', await grimAtlas(atlas));
 const adventurers = from('kaykit-adventurers');
 /** The clips that the looks name, by the model that has them. */
 const clips = new Map();
+const clipsByLook = new Map();
 const looks = join(root, 'content/looks');
 for (const file of await readdir(looks)) {
   const names = new Set();
@@ -71,6 +74,7 @@ for (const file of await readdir(looks)) {
     return value;
   });
   clips.set(look.model, names.union(clips.get(look.model) ?? new Set()));
+  clipsByLook.set(look.id, names);
 }
 for (const { key, id } of CHARACTERS) {
   output(
@@ -79,7 +83,62 @@ for (const { key, id } of CHARACTERS) {
   );
 }
 
+const goblin = await skirmisher(io, adventurers.files['rogue-hooded']);
+const motions = clips.get('goblin-skirmisher') ?? new Set();
+const skirmisherPath = 'characters/goblin-skirmisher.glb';
+output(skirmisherPath, await deliveredCharacter(io, goblin, motions));
+
 built.sort((a, b) => (a.path < b.path ? -1 : 1));
+// A hand-in can be played locally without putting its artwork in Git LFS
+// or a release. The public model and its register are always built as usual.
+const local = join(import.meta.dirname, 'local');
+const runtime = join(local, 'runtime');
+const handIns = [
+  {
+    id: 'goblin-skirmisher',
+    art: 'User-supplied sculpt, OpenAI concept art',
+    gear: 'tools/assets/skirmisher',
+    gearLicence: 'MIT (gear)',
+  },
+  {
+    id: 'warrior',
+    art: 'User-supplied sculpt and textures',
+    gear: 'Mastema axe',
+    gearLicence: 'MIT (axe)',
+  },
+];
+const privateFiles = new Map();
+for (const { id, art, gear, gearLicence } of handIns) {
+  const file = `${id}.glb`;
+  const input = await readFile(join(local, file)).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!input) continue;
+  const path = `characters/${file}`;
+  const names = clipsByLook.get(id);
+  if (!names) throw new Error(`The local ${id} has no look.`);
+  const bytes = await deliveredCharacter(io, input, names);
+  const source = {
+    home: `tools/assets/local/${file} + ${gear} + ${adventurers.set.home}`,
+    author: `${art}, Mastema + ${adventurers.set.author}`,
+    version: `${sha256(input)} + ${adventurers.set.version}`,
+    licence: `Local sculpt (redistribution unverified), ${gearLicence}, ${adventurers.set.licence} (rig and motions)`,
+  };
+  privateFiles.set(path, { path, bytes, source });
+}
+if (privateFiles.size > 0) {
+  await mkdir(join(runtime, 'characters'), { recursive: true });
+  const registered = new Map(built.map((file) => [file.path, file]));
+  for (const [path, file] of privateFiles) {
+    await writeFile(join(runtime, path), file.bytes);
+    registered.set(path, file);
+    console.log(`Built local ${path} for development and private play.`);
+  }
+  const files = [...registered.values()].sort((a, b) => (a.path < b.path ? -1 : 1));
+  await writeFile(join(runtime, 'LICENSES.md'), licences(files, sets));
+}
+
 for (const folder of FOLDERS) await rm(join(assets, folder), { recursive: true, force: true });
 for (const { path, bytes } of built) {
   await mkdir(dirname(join(assets, path)), { recursive: true });

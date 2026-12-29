@@ -50,9 +50,10 @@ test('draws the Hunter with his own models, and counts his arrows and bolts', as
   const game = await openGame(page, QUERY);
   await frame(game, 30);
 
-  // His own, and the file that lends him his crossbow and the dummy its body: each once.
+  // His own, the file that lends him his crossbow and the dummy: each once.
   expect(models.filter((path) => path.includes('knight'))).toHaveLength(1);
   expect(models.filter((path) => path.includes('rogue-hooded'))).toHaveLength(1);
+  expect(models.filter((path) => path.includes('goblin-skirmisher'))).toHaveLength(1);
   expect(await game.evaluate((hook) => hook.shown()?.[0]?.share)).toBe(1);
   const skills = await page
     .locator('#vitals [data-skill]')

@@ -78,7 +78,9 @@ export async function deliveredCharacter(io, bytes, clips) {
     // The occlusion is in the red of the same picture.
     material.setOcclusionTexture(surface);
     await once(colour, (picture) =>
-      (cut.has(colour) ? picture : picture.removeAlpha()).webp({ quality: 82, effort: 6 }).toBuffer(),
+      (cut.has(colour) ? picture : picture.removeAlpha())
+        .webp({ quality: 82, effort: 6 })
+        .toBuffer(),
     );
     await once(normal, (picture) =>
       picture.removeAlpha().webp({ nearLossless: true, quality: 40, effort: 6 }).toBuffer(),
@@ -87,7 +89,13 @@ export async function deliveredCharacter(io, bytes, clips) {
       picture.removeAlpha().webp({ quality: 86, effort: 6 }).toBuffer(),
     );
   }
-  // What the file had for light or for occlusion alone is of no use now.
-  await document.transform(prune({ propertyTypes: [PropertyType.TEXTURE], keepSolidTextures: true }));
+  // Drop replaced images and the samples belonging only to discarded clips.
+  await document.transform(
+    prune({
+      propertyTypes: [PropertyType.TEXTURE, PropertyType.ACCESSOR],
+      keepAttributes: true,
+      keepSolidTextures: true,
+    }),
+  );
   return compressedGlb(io, document);
 }

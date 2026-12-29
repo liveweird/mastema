@@ -14,6 +14,7 @@ import type { Figure } from './figures';
 import { createGaits } from './gait';
 import { addEyes, type Glowing } from './glow';
 import type { Fight } from './index';
+import { paintedLook } from './painted-look';
 import { clipsOf, createRig } from './rig';
 import {
   createDirt,
@@ -25,13 +26,17 @@ import {
 } from './surfaces';
 import { liftable, liftBy } from './lift';
 import { createSling } from './sling';
+import skirmisher from './skirmisher-url';
+import warrior from './warrior-url';
 
 /** Served by the game itself. */
 const FILES: Record<Look['model'], URL> = {
   knight: new URL('../../../../../assets/characters/knight.glb', import.meta.url),
   'rogue-hooded': new URL('../../../../../assets/characters/rogue-hooded.glb', import.meta.url),
   barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
+  'goblin-skirmisher': new URL(skirmisher, import.meta.url),
 };
+const WARRIOR = warrior === null ? null : new URL(warrior, import.meta.url);
 
 /** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;
@@ -72,12 +77,13 @@ type File = Look['model'];
 
 /** A file as it was fetched. */
 interface Fetched {
+  readonly url: URL;
   readonly contents: ArrayBuffer;
   /** Whether it has textures of its own to be drawn in. */
   readonly brings: boolean;
 }
 
-type Fetcher = (file: File) => Promise<Fetched>;
+type Fetcher = (url: URL) => Promise<Fetched>;
 
 /** What a `.glb` says of itself: JSON, whose length stands at byte 12 and which begins at 20. */
 function gltfOf(contents: ArrayBuffer): Gltf {
@@ -87,20 +93,20 @@ function gltfOf(contents: ArrayBuffer): Gltf {
 
 /** Fetches each file once, however many figures take something from it. */
 function createFetcher(): Fetcher {
-  const files = new Map<File, Promise<Fetched>>();
-  const load = async (file: File): Promise<Fetched> => {
-    const response = await fetch(FILES[file]);
-    if (!response.ok) throw new Error(`${file}.glb: ${String(response.status)}`);
+  const files = new Map<string, Promise<Fetched>>();
+  const load = async (url: URL): Promise<Fetched> => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url.pathname}: ${String(response.status)}`);
     const contents = await response.arrayBuffer();
     // The engine reads the header in a timer, where nobody could catch what it throws.
     if (new TextDecoder().decode(contents.slice(0, 4)) !== 'glTF' || contents.byteLength < 20) {
-      throw new Error(`${file}.glb is no model`);
+      throw new Error(`${url.pathname} is no model`);
     }
-    return { contents, brings: bringsTextures(gltfOf(contents)) };
+    return { url, contents, brings: bringsTextures(gltfOf(contents)) };
   };
-  return (file) => {
-    const found = files.get(file) ?? load(file);
-    files.set(file, found);
+  return (url) => {
+    const found = files.get(url.href) ?? load(url);
+    files.set(url.href, found);
     return found;
   };
 }
@@ -113,7 +119,7 @@ async function build(
   app: pc.AppBase,
   look: Look,
   file: File,
-  { contents, brings }: Fetched,
+  { url, contents, brings }: Fetched,
   palette: pc.Asset,
 ): Promise<Built> {
   // The body and the clips come from the look's own model alone.
@@ -145,7 +151,9 @@ async function build(
   };
   // The engine keeps what it built by address, and each look has a file built its own way. Nothing
   // is asked for at this one: the contents are here.
-  const source = { url: `${FILES[file].href}?for=${look.id}`, contents };
+  const address = new URL(url);
+  address.searchParams.set('for', look.id);
+  const source = { url: address.href, contents };
   const asset = new pc.Asset(`${file} of ${look.id}`, 'container', source, undefined, hooks);
   await new Promise<void>((resolve, reject) => {
     asset.once('load', () => {
@@ -175,7 +183,8 @@ async function loadModel(
   const built = new Map(
     await Promise.all(
       Array.from(files, async (file) => {
-        return [file, await build(app, look, file, await fetched(file), palette)] as const;
+        const url = WARRIOR && look.id === 'warrior' && file === look.model ? WARRIOR : FILES[file];
+        return [file, await build(app, look, file, await fetched(url), palette)] as const;
       }),
     ),
   );
@@ -244,11 +253,18 @@ function addFigure(
   }
 
   /** What each part gives off in a room of exposure 1. */
-  const glows: { readonly material: pc.StandardMaterial; readonly glow: number }[] = [];
+  const glows: {
+    readonly material: pc.StandardMaterial;
+    readonly glow: number;
+    readonly skin: pc.Color | null;
+  }[] = [];
   // The exposure of a room is for its lights: who glows is as faint in every room.
   const retune = (): void => {
     const { exposure } = app.scene;
-    for (const { material, glow } of glows) {
+    for (const { material, glow, skin } of glows) {
+      // PlayCanvas converts diffuse from sRGB to linear. A square root here
+      // roughly cancels the extra exposure before the skin loses its colour.
+      if (skin) material.diffuse.copy(skin).mulScalar(1 / Math.sqrt(Math.max(1, exposure)));
       material.emissiveIntensity = glow / exposure;
       material.update();
       const part = glowing.find((each) => each.material === material);
@@ -271,9 +287,15 @@ function addFigure(
         ? ownMaterial(from, bright)
         : wornMaterial(model.paints, model.dirt, bright);
       const colour = new pc.Color(1, 1, 1);
+      // Keep the original colour for room changes. The weapon and shield
+      // share the atlas but have separate materials and retain their glints.
+      const skin =
+        from && name === 'body' && look.model === 'goblin-skirmisher'
+          ? material.diffuse.clone()
+          : null;
       material.emissive = colour.clone();
       if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
-      glows.push({ material, glow: own ? GLOW[name] : glow * bright });
+      glows.push({ material, glow: own ? GLOW[name] : glow * bright, skin });
       liftable(app.graphicsDevice, material);
       materials.push(material);
       lifted.push(material);
@@ -372,7 +394,10 @@ function addFigure(
 export async function buildModels(fight: Fight): Promise<Figure[]> {
   const { app, duel, view } = fight;
   // Those of one kind share one look, and so its model.
-  const looks = duel.sim.characters.map(({ stats }) => entry(LOOKS, stats.id));
+  const warriorLook = paintedLook(entry(LOOKS, 'warrior'), WARRIOR !== null);
+  const looks = duel.sim.characters.map(({ stats }) =>
+    stats.id === 'warrior' ? warriorLook : entry(LOOKS, stats.id),
+  );
   if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
   const gaitOf = createGaits(duel, looks, view.live);

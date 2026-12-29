@@ -17,14 +17,16 @@ import { buildBones, readSkeleton, type Skeleton, type Vector } from './skeleton
 const looks = Object.values(LOOKS);
 
 /** The point that a blow is judged by, in the units of the file, from the node that is held. */
-function tipOf({ node, shapes }: Held): Vector {
-  // Its bounds say how far the mesh of a node reaches. A shape says so itself.
-  if (shapes.length === 0) throw new Error(`Nobody measured '${node}'`);
-  const tips = shapes.flatMap(({ at, turn, rings }) =>
-    turn.x === 0 && turn.z === 0
-      ? rings.map(({ up, x, z }): Vector => [at.x + x, at.y + up, at.z + z])
-      : [],
-  );
+function tipOf({ node, shapes }: Held, model: Skeleton): Vector {
+  const tips =
+    shapes.length === 0
+      ? model.points(node)
+      : shapes.flatMap(({ at, turn, rings }) =>
+          turn.x === 0 && turn.z === 0
+            ? rings.map(({ up, x, z }): Vector => [at.x + x, at.y + up, at.z + z])
+            : [],
+        );
+  if (tips.length === 0) throw new Error(`Nobody measured '${node}'`);
   return tips.reduce((highest, tip) => (tip[1] > highest[1] ? tip : highest));
 }
 
@@ -300,7 +302,9 @@ describe.each(looks)('the look of $id', (look) => {
   // A second blade or a bow in the left hand is picture alone: the rules give such a one no shield.
   it('holds a shield when its character has one, and else nothing, a second blade or a bow', () => {
     const { shield, skills } = entry(CHARACTERS, look.id);
-    const blade = JSON.stringify(look.shield?.shapes) === JSON.stringify(look.weapon.shapes);
+    const blade =
+      look.weapon.shapes.length > 0 &&
+      JSON.stringify(look.shield?.shapes) === JSON.stringify(look.weapon.shapes);
     const shoots = skills.some((skill) => entry(SKILLS, skill).ammunition !== null);
     const bow = shoots && isBow(look.shield);
 
@@ -420,6 +424,10 @@ describe.each(looks)('the look of $id', (look) => {
     const [windup = 0, active = 0, recovery = 0] = [skill.windup, skill.active, skill.recovery].map(
       (seconds) => Math.round(seconds * TICKS_PER_SECOND),
     );
+    const shield = skill.needsHand ? look.shield : null;
+    const held = shield ?? heldFor(look, strike.skill);
+    const limb = LIMBS[strike.skill];
+    let tip: Vector | undefined;
     /** Where the blow is after so many ticks, in metres from the feet, with the body facing +z. */
     const blowAt = (elapsed: number): Vector => {
       const doing = { windup, active, recovery, elapsed, left: 0, part: 1, skill: strike.skill };
@@ -428,10 +436,8 @@ describe.each(looks)('the look of $id', (look) => {
         stands,
         false,
       );
-      const shield = skill.needsHand ? look.shield : null;
-      const held = shield ?? heldFor(look, strike.skill);
-      const limb = LIMBS[strike.skill];
-      const tip = shield || limb ? ([0, 0, 0] as Vector) : tipOf(held);
+      tip ??=
+        shield || limb ? [0, 0, 0] : tipOf(held, heldFrom[held === look.second ? 1 : 0] ?? model);
       const name = limb ?? held.node;
       const node = bones.findByName(name);
       if (!node) throw new Error(`There is no '${name}'`);
@@ -475,6 +481,24 @@ describe.each(looks)('the look of $id', (look) => {
       expect(fastest).toBeLessThan(windup + active);
     });
   });
+});
+
+// Death_A translates the hand slots away from the hands unless the look fixes their offsets.
+it('keeps the skirmisher’s knife and shield in its fists as it falls', async () => {
+  const look = entry(LOOKS, 'goblin-skirmisher');
+  const { entity, tracks } = await buildBones(look.model);
+  const rig = createRig(entity, look, tracks);
+  const { clip, from, to } = look.clips.death;
+  for (const side of ['r', 'l']) {
+    const slot = entity.findByName(`handslot.${side}`);
+    if (!slot) throw new Error('Missing hand slot');
+    rig.pose(shownOf(look, FREE, stands, createShown()), stands, false);
+    const grip = slot.getLocalPosition().clone();
+    for (const time of [from, (from + to) / 2, to]) {
+      rig.pose({ clip, time, legsWalk: false }, stands, false);
+      expect(slot.getLocalPosition().distance(grip) * look.scale).toBeLessThan(0.01);
+    }
+  }
 });
 
 // The crouch of a sneak is in the code and shortens every step alike, so feet are compared by the

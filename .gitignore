@@ -5,3 +5,4 @@ test-results/
 reports/
 .DS_Store
 tools/assets/.cache/
+tools/assets/local/
