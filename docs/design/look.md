@@ -219,7 +219,9 @@ An elixir is a phial: the pieces `phial-swiftness`, `phial-owls-eyes` and `phial
 
 ## The axe
 
-- **On the floor** it is the piece `axe`, of our own shapes: a head of bright steel (`content/materials/steel.json`) lying flat on a low chopping block, and a haft from it to the floor. The head lies flat for a face that stands upright is seen from above as a dark edge. It is pale, long and flat where a flask is red and round, and no box or plate as a treasure is. It is not drawn for one whom it does not fit.
+- **On the floor** it is the piece `axe`, of our own shapes, about 1 m from end to end: a bearded head lying flat on a low chopping block, and a thick haft with a knob that runs from it to the floor. The head lies flat, for a face that stands upright is seen from above as a dark edge. The edge points left and the haft falls to the lower right, so that the outline says axe.
+  - Close beside a torch a pale head burns out to a white shape without form. So the head is dark steel (`content/materials/dark-steel.json`) with a ground edge of paler `steel`, and the haft is `ash`, paler than the `wood` of the block.
+  - A curved edge on a long haft is what no flask, phial or treasure has. It is not drawn for one whom it does not fit.
 - **In the hand** it is the `second` of the Warrior's look: our own shapes on the knight's node for a second sword, so that no other model is loaded. It has a dark haft and a broad bearded head, where the sword is one thin line, and it gleams as the sword does.
 - **His strikes.** Chop is the sword's clip for Overhead Smash and Hamstring that for Cleave. Sunder is struck with both hands (`2H_Melee_Attack_Chop`), for the blow of one hand lands 28° to a side, more than its narrow arc. While he changes, his hand works upright, as at a door.
 

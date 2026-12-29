@@ -1,7 +1,7 @@
 {
   "id": "steel",
   "kind": "plain",
-  "colour": [0.62, 0.66, 0.72],
-  "gloss": 0.5,
+  "colour": [0.46, 0.52, 0.6],
+  "gloss": 0.35,
   "metalness": 0.2
 }
