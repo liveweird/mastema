@@ -121,6 +121,12 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 |---|---|---|
 | `off=noticed` | The threat marks: two triangles for each, all in one draw call after the frame's picture, without depth, light or shadow. The start of a figure is the figure drawn elsewhere | 1 draw while any mark shows, none otherwise. **The time was not measured** |
 
+**A tired enemy** ([look](../design/look.md#tired-enemies)) adds one thing.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=tired` | The bones of an enemy that is low on energy are bent after its clip, and it is drawn as before | No draw call. On the CPU, for each such figure in a frame: a few quaternions, and at most three passes over the points of what each hand holds, to keep it out of the floor: 70 to 150 of them for today's looks. **The time was not measured** |
+
 **A door** adds what is below. It is a thing of the room, so it has no switch.
 
 | What | Cost |

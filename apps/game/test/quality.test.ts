@@ -13,6 +13,7 @@ const NEVER_LEFT_OUT: readonly Switch[] = [
   'arrows',
   'aim',
   'noticed',
+  'tired',
   'merged',
   'skipped',
   'instanced',

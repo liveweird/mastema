@@ -30,7 +30,7 @@ async function loadWarrior() {
     return node;
   };
   entity.setLocalScale(look.scale, look.scale, look.scale);
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   const skins = new Map(
     root.listSkins().map((skin) => {
       const inverse = skin.getInverseBindMatrices();
