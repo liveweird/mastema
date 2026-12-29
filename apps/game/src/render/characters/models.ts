@@ -6,7 +6,7 @@ import * as pc from 'playcanvas';
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
-import { createArms, type Taken } from './arms';
+import { createArms, type Swapped, type Taken } from './arms';
 import { shapesEntity } from './attach';
 import { castShadows } from './casting';
 import { createShown, shownOf } from './clips';
@@ -298,6 +298,8 @@ function addFigure(
   const held: pc.MeshInstance[] = [];
   /** What is in the hand for some skills alone. */
   const taken: Taken[] = [];
+  /** His own weapon and those that he may change to, where his look has more than his own. */
+  const swapped: Swapped[] = [];
   /** Where the left hand's thing hangs while that hand is not free for it. */
   let sling: ((slung: boolean) => void) | undefined;
   const boneOf = (name: string): pc.GraphNode => {
@@ -319,6 +321,16 @@ function addFigure(
     const meshes = meshesOf(node);
     paint(name, meshes, item.brightness);
     held.push(...meshes);
+    // Who has no other weapon never puts his own away. What is not drawn casts no shadow either, for
+    // the copy that casts it hangs on the part (casting.ts).
+    if (node && name === 'weapon' && look.second?.wielded) {
+      swapped.push({
+        wielded: item.wielded,
+        show: (shown) => {
+          node.enabled = shown;
+        },
+      });
+    }
     const back = name === 'shield' ? look.torch?.shield : null;
     if (back && node) sling = createSling(node, boneOf(back.bone), back);
     const { only } = item;
@@ -351,7 +363,8 @@ function addFigure(
   const lift = (level: number): void => {
     liftBy(lifted, level);
   };
-  const arm = createArms(taken, sling);
+  // After the shadows, so that the copies hang on what is put away too.
+  const arm = createArms(taken, sling, swapped);
   return { root, rig, holdTorch, arm, carry, materials, glowing, eyes, lift, retune };
 }
 

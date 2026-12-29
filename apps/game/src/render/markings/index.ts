@@ -7,9 +7,10 @@ import type { Skill } from '@mastema/contracts';
 import type { Area, SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
-import { AMMUNITION } from '../../content';
+import { AMMUNITION, entry, SKILLS } from '../../content';
 import type { Switches } from '../../debug/picture';
 import type { Duel } from '../../duel';
+import { weaponsFor } from '../../weapons';
 import { yawDegrees } from '../characters/layout';
 import { meshOf, unlitMaterial } from '../flat';
 import type { PlayerView } from '../view';
@@ -33,6 +34,7 @@ const HEIGHT = { fill: 0.02, rim: 0.026, teeth: 0.032 };
 
 /** One skill of one character: the meshes of its area. */
 interface Group {
+  readonly skill: string;
   readonly root: pc.Entity;
   readonly fill: pc.Entity;
   readonly thin: pc.Entity;
@@ -74,6 +76,7 @@ function addGroup(app: pc.AppBase, skill: Skill, materials: Paint): Group | null
     return entity;
   };
   const group = {
+    skill: skill.id,
     shape,
     root,
     fill: add(fillGeometry(shape), materials.fill, HEIGHT.fill),
@@ -112,10 +115,20 @@ function show(group: Group, materials: Paint, look: MarkingLook): void {
   tint(materials.teeth, look.colour, look.teeth);
 }
 
+/**
+ * Every skill that a character can have in hand: its own, and those of the weapons that fit it. It
+ * is asked while it holds its own, at the load and of a new fight.
+ */
+function skillsOf({ skills }: SimCharacter): readonly Skill[] {
+  const weapons = weaponsFor(skills.map(({ id }) => id));
+  const given = weapons.flatMap(({ wield }) => wield.skills);
+  return [...skills, ...given.map(({ skill }) => entry(SKILLS, skill))];
+}
+
 /** What one character's markings are made of. */
 interface Marked {
-  /** By the place of the skill. */
-  readonly groups: (Group | null)[];
+  /** One for each of those skills that has an area, found by its id. */
+  readonly groups: Group[];
   readonly materials: Paint;
   /** The line of its draw, for one that aims a skill along a line. */
   readonly line: AimLineView | null;
@@ -124,22 +137,23 @@ interface Marked {
 function addMarked(app: pc.AppBase, character: SimCharacter, atLeast: number): Marked {
   const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
   return {
-    groups: character.skills.map((skill) => addGroup(app, skill, materials)),
+    groups: skillsOf(character).flatMap((skill) => addGroup(app, skill, materials) ?? []),
     materials,
     line: buildAimLine(app, character, atLeast),
   };
 }
 
 /** Makes anew the meshes of each skill whose reach or arc a new fight has changed. */
-function reshape(app: pc.AppBase, { skills }: SimCharacter, { groups, materials }: Marked): void {
-  for (let place = 0; place < skills.length; place++) {
-    const skill = skills[place];
+function reshape(app: pc.AppBase, character: SimCharacter, { groups, materials }: Marked): void {
+  for (const skill of skillsOf(character)) {
+    const place = groups.findIndex((group) => group.skill === skill.id);
     const group = groups[place];
-    if (!skill || !group) continue;
     const shape = shapeOf(skill);
-    if (shape?.radius === group.shape.radius && shape.arc === group.shape.arc) continue;
+    if (!group || !shape) continue;
+    if (shape.radius === group.shape.radius && shape.arc === group.shape.arc) continue;
     group.root.destroy();
-    groups[place] = addGroup(app, skill, materials);
+    const made = addGroup(app, skill, materials);
+    if (made) groups[place] = made;
   }
 }
 
@@ -193,11 +207,10 @@ export function buildMarkings(
   };
 
   /** Puts the marking of a skill at its area, in the look worked out last. Returns its place, or -1. */
-  const put = (id: number, one: Marked, skill: string, area: Area): number => {
-    const skills = duel.sim.characters[id]?.skills ?? [];
-    for (let place = 0; place < skills.length; place++) {
+  const put = (one: Marked, skill: string, area: Area): number => {
+    for (let place = 0; place < one.groups.length; place++) {
       const group = one.groups[place];
-      if (!group || skills[place]?.id !== skill) continue;
+      if (group?.skill !== skill) continue;
       group.root.setLocalPosition(area.x, area.y, area.z);
       group.root.setLocalEulerAngles(0, yawDegrees(area.dirX, area.dirZ), 0);
       show(group, one.materials, look);
@@ -241,14 +254,14 @@ export function buildMarkings(
     one.line?.draw(sim, lined, id === view.player, view.share(id, part), endsAt);
     if (skill && area) {
       placingLook(look);
-      return put(id, one, skill.id, area);
+      return put(one, skill.id, area);
     }
     if (!attack) return -1;
     const at = view.live(id) ? part : 1;
     lookOf(sim, attack, id === view.player, view.share(id, part), at, look);
     // In the dark, out of sight, or once nothing more can be hit, there is nothing.
     if (look.rim <= 0 && look.fill <= 0) return -1;
-    return put(id, one, attack.skill, attack.area);
+    return put(one, attack.skill, attack.area);
   };
 
   return (part) => {

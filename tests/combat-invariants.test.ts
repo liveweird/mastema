@@ -11,7 +11,8 @@
 // Backstab are quicker than an orc can answer, and are meant to be. Nor does a broken
 // guard pay for the shot after which the Hunter has to load: RELOADS.
 //
-// They hold on every level (docs/design/levels.md), with the enemies as that level makes them.
+// They hold on every level (docs/design/levels.md), with the enemies as that level makes them, and
+// for the Warrior with each weapon that fits him as for the Warrior with his sword.
 import { describeCombat, secondsToTicks } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import type { Room, Skill, Spawn } from '@mastema/contracts';
@@ -35,6 +36,7 @@ import {
 import { createDuel, roomOf, withClass } from '../apps/game/src/duel';
 import { LEVEL_NAMES, type LevelName } from '../apps/game/src/level';
 import { onLevel } from '../apps/game/src/level-factors';
+import { weaponsFor } from '../apps/game/src/weapons';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { withPotions } from '../apps/game/test/rooms';
 
@@ -73,8 +75,28 @@ function attacksOf(skill: Skill): Skill[] {
   return [{ ...skill, ...numbers }];
 }
 
+/** Who starts somewhere, and the weapon that it holds in the place of its own, if any. */
+type Met = Spawn & { readonly weapon?: string };
+
+/** The ids of its skills with such a weapon in hand. */
+function inHand(skills: readonly string[], weapon: string | undefined): readonly string[] {
+  if (weapon === undefined) return skills;
+  const swaps = entry(ITEMS, weapon).wield?.skills ?? [];
+  return skills.map((id) => swaps.find((swap) => swap.for === id)?.skill ?? id);
+}
+
+/** The same meeting once more for each weapon that one of those in it can change to. */
+function withWeapons(spawns: readonly Spawn[]): readonly (readonly Met[])[] {
+  const fitting = (spawn: Spawn): readonly string[] =>
+    weaponsFor(entry(CHARACTERS, spawn.character).skills).map(({ id }) => id);
+  const armed = [...new Set(spawns.flatMap(fitting))].map((weapon) =>
+    spawns.map((spawn) => (fitting(spawn).includes(weapon) ? { ...spawn, weapon } : spawn)),
+  );
+  return [spawns, ...armed];
+}
+
 /** A character as it is fought: what it can do, how late it reacts and whether it parries. */
-function fighterOf({ character, personality }: Spawn, level: LevelName) {
+function fighterOf({ character, personality, weapon }: Met, level: LevelName) {
   const { character: put, personality: fought } = onLevel(
     entry(LEVELS, level),
     entry(CHARACTERS, character),
@@ -82,13 +104,14 @@ function fighterOf({ character, personality }: Spawn, level: LevelName) {
   );
   const { id, side, skills } = put;
   if (fought.brain !== 'utility') throw new Error(`${personality} states no reaction`);
+  const held = weapon === undefined ? '' : ` with the ${weapon}`;
   return {
-    name: `${id} as ${personality}`,
+    name: `${id} as ${personality}${held}`,
     id,
     side,
     reaction: secondsToTicks(fought.reaction),
     parries: fought.parryShare > 0,
-    skills: skills.flatMap((skill) => attacksOf(entry(SKILLS, skill))),
+    skills: inHand(skills, weapon).flatMap((skill) => attacksOf(entry(SKILLS, skill))),
   };
 }
 
@@ -105,13 +128,15 @@ const isAnotherClass = ({ id }: { readonly id: string }): boolean =>
 const inDuel = [
   entry(ROOMS, 'duel'),
   ...otherClasses.map((its) => withClass(entry(ROOMS, 'duel'), its)),
-].map(({ spawns }) => spawns);
+].flatMap(({ spawns }) => withWeapons(spawns));
 /** Who starts in the duel room, and in each fight. */
 const meetings = [
   ...inDuel,
   ...Object.values(FIGHTS).flatMap((fight) => {
     const room = roomOf(fight);
-    return [room, ...otherClasses.map((its) => withClass(room, its))].map(({ spawns }) => spawns);
+    return [room, ...otherClasses.map((its) => withClass(room, its))].flatMap(({ spawns }) =>
+      withWeapons(spawns),
+    );
   }),
 ];
 /** Everyone who meets anyone, as they are on a level, and whom each of them meets. */
@@ -159,7 +184,8 @@ it('holds them for everyone who meets in content', () => {
   const pairs = fighters.flatMap((fighter) =>
     opponentsOf(fighter).map((other) => `${fighter.id} against ${other.id}`),
   );
-  expect(pairs.sort()).toEqual([
+  // With a weapon he meets the same ones again.
+  expect([...new Set(pairs)].sort()).toEqual([
     'goblin-archer against hunter',
     'goblin-archer against rogue',
     'goblin-archer against warrior',
@@ -255,6 +281,19 @@ describe.each(LEVEL_NAMES)('on %s', (level) => {
       }
     });
   });
+});
+
+it('holds them for the Warrior with the axe too', () => {
+  const { fighters, opponentsOf } = metOn('normal');
+  const against = (name: string) => {
+    const one = fighters.find((each) => each.name === name);
+    return one ? opponentsOf(one).map((other) => other.name) : [];
+  };
+
+  expect(against('warrior as average-player')).not.toEqual([]);
+  expect(against('warrior as average-player with the axe')).toEqual(
+    against('warrior as average-player'),
+  );
 });
 
 it('gives no item the id of a skill, for a command asks for either by it', () => {

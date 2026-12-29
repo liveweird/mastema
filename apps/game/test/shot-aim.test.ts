@@ -110,7 +110,7 @@ function scene({ room, at, foes, skill = SHOT, shown, health }: Scene) {
     character: 0,
     bindings: KEYS,
     // At the first place, which the left button asks for.
-    skills: [skill.id],
+    skillAt: (place) => [skill.id][place],
     aimAt: createAim(ASPECT, view),
     aimAtThing: createThingAim({
       running: () => duel.sim,

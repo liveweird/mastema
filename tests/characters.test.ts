@@ -6,7 +6,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, LOOKS, ROOMS, SKILLS } from '../apps/game/src/content';
+import { CHARACTERS, ITEMS, LOOKS, ROOMS, SKILLS, entry } from '../apps/game/src/content';
 import { createDuel } from '../apps/game/src/duel';
 import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
 import { clipsOf, createRig, type Rig } from '../apps/game/src/render/characters/rig';
@@ -51,6 +51,7 @@ const FREE: Posed = {
   torch: false,
   atDoor: false,
   drinking: false,
+  wields: null,
 };
 
 const partsOf = ({ clips, strikes }: Look): Part[] => {
@@ -65,6 +66,12 @@ const heldBy = ({ weapon, second, shield }: Look): (Held | null)[] => [weapon, s
 const RIGHT_HAND = ['handslot.r', 'handslot.r', 'handslot.l'] as const;
 /** What strikes with no thing in a hand, by the skill: the bone that gets there. */
 const LIMBS: Readonly<Record<string, string>> = { kick: 'toes.r' };
+
+/** What the right hand strikes with for a skill: the thing of the weapon that gives it, or his own. */
+function heldFor({ weapon, second }: Look, skill: string): Held {
+  const does = second?.wielded ? entry(ITEMS, second.wielded).wield : null;
+  return second && does?.skills.some((swap) => swap.skill === skill) ? second : weapon;
+}
 
 const isBow = (item: Held | null): boolean =>
   item?.shapes.some(({ what }) => what === 'bow') === true;
@@ -306,7 +313,15 @@ describe.each(looks)('the look of $id', (look) => {
       for (const skill of item?.only?.for ?? []) expect(skills).toContain(skill);
     }
     // What the right hand takes besides the weapon is never there at the same time.
-    if (look.second) {
+    if (look.second?.wielded) {
+      // The thing of a weapon takes the place of his own, and is for no skill alone.
+      expect(Object.keys(ITEMS)).toContain(look.second.wielded);
+      expect([look.weapon.wielded, look.second.only, look.shield?.wielded ?? null]).toEqual([
+        null,
+        null,
+        null,
+      ]);
+    } else if (look.second) {
       const first = look.weapon.only?.for;
       expect(first).toBeDefined();
       for (const skill of look.second.only?.for ?? []) expect(first).not.toContain(skill);
@@ -414,7 +429,7 @@ describe.each(looks)('the look of $id', (look) => {
         false,
       );
       const shield = skill.needsHand ? look.shield : null;
-      const held = shield ?? look.weapon;
+      const held = shield ?? heldFor(look, strike.skill);
       const limb = LIMBS[strike.skill];
       const tip = shield || limb ? ([0, 0, 0] as Vector) : tipOf(held);
       const name = limb ?? held.node;

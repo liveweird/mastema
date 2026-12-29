@@ -1200,6 +1200,7 @@
     "node": "1H_Axe",
     "size": 0.75,
     "brightness": 1.3,
+    "wielded": null,
     "only": null,
     "shapes": [
       {
@@ -1426,6 +1427,7 @@
     "node": "Barbarian_Round_Shield",
     "size": 0.95,
     "brightness": 0.9,
+    "wielded": null,
     "only": null,
     "shapes": [
       {

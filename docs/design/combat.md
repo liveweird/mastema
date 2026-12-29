@@ -266,7 +266,7 @@ A find that states `heldBy`, the place of a spawn of its room, is held by that o
 
 ### Weapons
 
-A weapon is an item of the slot `weapon`: he changes to it and back, and it is never spent. His own weapon is no item, so he never loses it. It is [found](#finds) as any item is. No content has one yet ([M7 4f](../milestones/m7.md#4f-step-9-the-warriors-axe-l)).
+A weapon is an item of the slot `weapon`: he changes to it and back, and it is never spent. His own weapon is no item, so he never loses it. It is [found](#finds) as any item is. The Warrior's axe is the one so far: it lies in the practice room, and in no dungeon yet ([M7 4f](../milestones/m7.md#4f-step-9-the-warriors-axe-l)).
 
 - **It swaps the skill at a place.** Its `wield` states, for each skill that it replaces, the one that it gives. While he holds it that one is at the other's place among his skills, and the others stay. `use` with the weapon's id changes to it, and again back to his own.
 - **A cooldown belongs to the place,** so changing never shortens one. So does what waits in the buffer: a blow pressed in the last 0.2 s of a change is struck with what he then holds.
@@ -275,6 +275,13 @@ A weapon is an item of the slot `weapon`: he changes to it and back, and it is n
 - **What he holds is read from his skills** (`wieldedOf`), which the hash walks, so it is no state of its own. The event is `wielded`, and `wieldOf` says what he is changing to or from.
 - **Every brain knows what he holds** from the tick on which he holds it: its reach, its windups and its next blow. A foe that did not see the change knows it too, as it knows his kind. No brain changes weapon.
 - A skill of a weapon looses no arrow, a weapon replaces no skill that does, and no two weapons give the same skill. A run with one that breaks this does not start (`createArms`).
+- **The axe** takes 0.8 s to change to, and as long to change back. It is for the one foe, as the sword is for the many. The numbers are in `content/skills/`.
+
+| For the sword's | The axe's | What it is |
+|---|---|---|
+| Cleave | Chop | narrower, shorter and harder; a critical hit bleeds |
+| Overhead Smash | Sunder | straight ahead and breaks a guard; every hit bleeds, and none wounds the head |
+| Whirlwind | Hamstring | one low cut that wounds the leg; a cooldown of 8 s |
 
 ## Quenching
 
@@ -298,9 +305,9 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 
 | Effect | What it does | Lasts | Stacks | Given by |
 |---|---|---|---|---|
-| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Whirlwind, Stab (the goblin's or the Rogue's), Lunge or Hew |
+| Bleeding | 1 health every 2 s | 20 s | to 3 | a critical Cleave, Chop, Whirlwind, Stab (the goblin's or the Rogue's), Lunge or Hew; a Sunder |
 | Head wound | sight cone × 0.6, sight ranges × 0.7 | until treated | no | Overhead Smash and the brute's Slam |
-| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a critical hit of an arrow; a hit of a bolt |
+| Leg wound | speed × 0.7, dodge distance × 0.7 | until treated | no | a critical Sweep; a critical hit of an arrow; a hit of a bolt or of Hamstring |
 | Arm wound | windups × 1.25 | until treated | no | no skill yet |
 | Poison | 1 health a second | 6 s | no | a goblin's shot |
 | Venom | 3 health a second | 8 s | no | Poisoned Blade |
@@ -369,7 +376,7 @@ A skill that harms, until its recovery, a hit and a blow taken, blocked or parri
 
 ## What the numbers keep
 
-`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`, and again with each other [class](../glossary.md) in the player's place, on every [level](levels.md). A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
+`tests/combat-invariants.test.ts` holds these for every two of different sides who start a fight in the duel room or in `content/fights/`, and again with each other [class](../glossary.md) in the player's place, and with each weapon that fits him, on every [level](levels.md). A change of a number must keep them. An attack is a skill that harms, itself or by its arrow.
 
 | Rule | Unless |
 |---|---|

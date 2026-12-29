@@ -80,6 +80,31 @@ describe('how to play', () => {
     expect(row?.does).toMatch(/potion.*stand still.*dodge/i);
   });
 
+  it('names the skills of the axe at the keys of those that they replace, for the Warrior', () => {
+    const { wielded, skills, keys } = howToOf(KEYS, 'warrior');
+
+    expect(wielded.map(({ name, keys: printed }) => [name, printed])).toEqual([
+      ['Chop', 'LMB'],
+      ['Sunder', 'E'],
+      ['Hamstring', '1'],
+    ]);
+    for (const { does } of wielded) expect(does).toMatch(/^With the axe\. [A-Z].*\.$/);
+    expect(skills.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['Cleave', 'Overhead Smash', 'Whirlwind']),
+    );
+    expect(keys.find((row) => row.keys === 'X')?.does).toMatch(/weapon.*stand still/i);
+  });
+
+  it.each(['rogue', 'hunter'])(
+    'names no skill of a weapon to the %s, and names its key',
+    (played) => {
+      const { wielded, keys } = howToOf(KEYS, played);
+
+      expect(wielded).toEqual([]);
+      expect(keys.some((row) => row.codes.includes('KeyX'))).toBe(true);
+    },
+  );
+
   it('names the key of the elixir', () => {
     const row = howToOf(KEYS, 'hunter').keys.find((each) => each.codes.includes('Digit4'));
 

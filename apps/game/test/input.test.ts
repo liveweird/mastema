@@ -1,14 +1,15 @@
-import { carriedOf, type Command, hashSim, type Sim, step } from '@mastema/sim';
+import { carriedOf, type Command, hashSim, type Sim, step, wieldedOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, ELIXIR, entry, ITEMS, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, ELIXIR, entry, ITEMS, PIECES, ROOMS, WEAPON } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createFight } from '../src/duel';
+import { createDuel, createFight } from '../src/duel';
 import { bindingsOf } from '../src/input/bindings';
-import { elixirOf } from '../src/input/elixir';
+import { carriedFor, skillAt } from '../src/input/carried';
 import { ignoreHeldKeys } from '../src/input/held';
 import { byKey, KEYS } from '../src/input/keys';
+import { catchUp } from '../src/save/catch-up';
 import {
   type Bindings,
   createInput,
@@ -18,11 +19,17 @@ import {
   listenForPanel,
 } from '../src/input/input';
 import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
+import { withFindsOf } from './rooms';
 
 const room = entry(ROOMS, 'duel');
 const world = new FakeWorld(boxesOf(room, PIECES));
 const newSim = (): Sim => createFight(room, 1, world);
 const { skills } = entry(CHARACTERS, 'warrior');
+/** The skills of a list by their places, as the run would give them. */
+const byPlaces =
+  (own: readonly (string | undefined)[] = skills) =>
+  (place: number): string | undefined =>
+    own[place];
 
 /** A pretend aim: the spot itself, offset by where the camera stands, which the test moves. */
 const camera = { x: 7, z: 0 };
@@ -36,7 +43,7 @@ function newInput(
   return createInput({
     character: 0,
     bindings,
-    skills: own,
+    skillAt: byPlaces(own),
     restart,
     halted,
     aimAt: (spot, out) => {
@@ -86,6 +93,7 @@ describe('the bindings', () => {
       'KeyS',
       'KeyT',
       'KeyW',
+      'KeyX',
       'Mouse0',
       'Mouse2',
       'ShiftLeft',
@@ -164,7 +172,7 @@ describe('the keys of the skills', () => {
     const input = createInput({
       character: 0,
       bindings: KEYS,
-      skills: ['cleave'],
+      skillAt: byPlaces(['cleave']),
       aimAt: () => false,
       isPlaced: () => true,
     });
@@ -203,7 +211,7 @@ describe('the key of the potion', () => {
     const input = createInput({
       character: 0,
       bindings: KEYS,
-      skills,
+      skillAt: byPlaces(),
       aimAt: () => false,
       isPlaced: () => true,
     });
@@ -220,7 +228,7 @@ describe('the key of the potion', () => {
 describe('the key of the elixir', () => {
   const drink = (skill: string) => ({ kind: 'use', character: 0, skill });
   const carrying = (elixir: () => string | null, bindings: Bindings = KEYS) =>
-    createInput({ character: 0, bindings, skills, elixir, aimAt: () => false });
+    createInput({ character: 0, bindings, skillAt: byPlaces(), elixir, aimAt: () => false });
 
   it('asks for the elixir that he carries at each press', () => {
     let carried = 'elixir-of-stoneskin';
@@ -254,7 +262,7 @@ describe('the key of the elixir', () => {
       if (!him) throw new Error('Nobody is there to drink');
       const finds = [{ item: id, position: { ...him.position }, heldBy: null }];
       const sim = createFight({ ...room, spawns: [him], finds }, 1, world);
-      const input = carrying(() => elixirOf(sim, 0));
+      const input = carrying(() => carriedFor(sim, 0, 'elixir'));
       step(sim, [{ kind: 'interact', character: 0 }]);
       for (let tick = 0; tick < 29; tick += 1) step(sim, []);
       expect(carriedOf(sim, 0, id)).toBe(0);
@@ -281,12 +289,165 @@ describe('the key of the elixir', () => {
   });
 });
 
+/** The practice room with nobody at work and the axe at his feet, and a way to take and change. */
+function withTheAxe() {
+  const practice = entry(ROOMS, 'practice');
+  const of = withFindsOf(practice, ['axe']);
+  const sim = createFight(of, 1, new FakeWorld(boxesOf(of, PIECES)));
+  const run = (ticks: number, ...commands: Command[]): void => {
+    step(sim, commands);
+    for (let tick = 1; tick < ticks; tick += 1) step(sim, []);
+  };
+  const take = (): void => {
+    run(40, { kind: 'interact', character: 0 });
+  };
+  const change = (): void => {
+    run(60, { kind: 'use', character: 0, skill: 'axe' });
+  };
+  return { sim, run, take, change };
+}
+
+describe('the key of the weapon', () => {
+  const use = (skill: string) => ({ kind: 'use', character: 0, skill });
+  const carrying = (weapon: () => string | null, bindings: Bindings = KEYS) =>
+    createInput({ character: 0, bindings, skillAt: byPlaces(), weapon, aimAt: () => false });
+
+  it('asks for the weapon that he carries at each press', () => {
+    let carried: string | null = null;
+    const input = carrying(() => carried);
+    const sim = newSim();
+
+    // With none, it asks for one of content, to be told so.
+    expect(input.press('KeyX')).toBe(true);
+    expect(given(input, sim)).toEqual([use(WEAPON)]);
+    expect(entry(ITEMS, WEAPON).slot).toBe('weapon');
+    input.release('KeyX');
+    carried = 'axe';
+    input.press('KeyX');
+
+    expect(given(input, sim)).toEqual([use('axe')]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('is the key that the player has chosen', () => {
+    const input = carrying(() => 'axe', bindingsOf({ weapon: 'KeyV' }));
+
+    expect(input.press('KeyX')).toBe(false);
+    input.press('KeyV');
+
+    expect(given(input, newSim())).toEqual([use('axe')]);
+  });
+
+  it('changes to it although it is pressed before he has it in his hand', () => {
+    const { sim, run } = withTheAxe();
+    const input = carrying(() => carriedFor(sim, 0, 'weapon'));
+    run(30, { kind: 'interact', character: 0 });
+    expect(carriedOf(sim, 0, 'axe')).toBe(0);
+
+    input.press('KeyX');
+    step(sim, given(input, sim));
+    run(90);
+
+    expect(wieldedOf(sim, 0)).toBe('axe');
+  });
+});
+
+describe('the keys of the skills of one who changes his weapon', () => {
+  const use = (skill: string) => ({ kind: 'use', character: 0, skill });
+  const reading = (sim: Sim, isPlaced: (skill: string) => boolean = () => false) =>
+    createInput({
+      character: 0,
+      bindings: KEYS,
+      skillAt: (place) => skillAt(sim, 0, place),
+      aimAt: () => false,
+      isPlaced,
+    });
+  const pressed = (input: Input, sim: Sim, code: string): Command[] => {
+    input.press(code);
+    input.release(code);
+    return given(input, sim);
+  };
+
+  it('ask for what is at their places now', () => {
+    const { sim, take, change } = withTheAxe();
+    const input = reading(sim);
+    take();
+    expect(pressed(input, sim, 'Mouse0')).toEqual([use('cleave')]);
+
+    change();
+
+    expect(pressed(input, sim, 'Mouse0')).toEqual([use('chop')]);
+    expect(pressed(input, sim, 'KeyE')).toEqual([use('sunder')]);
+    expect(pressed(input, sim, 'Digit1')).toEqual([use('hamstring')]);
+    expect(pressed(input, sim, 'KeyQ')).toEqual([use('shield-bash')]);
+    // The bandage stays on the last key.
+    expect(pressed(input, sim, 'KeyB')).toEqual([use('bandage')]);
+
+    change();
+
+    expect(pressed(input, sim, 'Mouse0')).toEqual([use('cleave')]);
+  });
+
+  it('ask for his own again after a restart, and for his weapon s in a saved run taken up', async () => {
+    const lying = withFindsOf(entry(ROOMS, 'practice'), ['axe']);
+    const duel = createDuel({
+      room: lying,
+      seed: 1,
+      world: new FakeWorld(boxesOf(lying, PIECES)),
+    });
+    const input = createInput({
+      character: 0,
+      bindings: KEYS,
+      // As at the boot: the run that is played now, whichever that is.
+      skillAt: (place) => skillAt(duel.sim, 0, place),
+      aimAt: () => false,
+    });
+
+    const wrong = await catchUp({
+      duel,
+      recording: {
+        ticks: 110,
+        commands: [
+          { tick: 1, given: [{ kind: 'interact', character: 0 }] },
+          { tick: 50, given: [{ kind: 'use', character: 0, skill: 'axe' }] },
+        ],
+        checkpoints: [],
+      },
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+
+    expect(wrong).toBeNull();
+    expect(pressed(input, duel.sim, 'Mouse0')).toEqual([use('chop')]);
+
+    duel.restart();
+
+    expect(pressed(input, duel.sim, 'Mouse0')).toEqual([use('cleave')]);
+  });
+
+  it('place what is in his hand, although the key went down before the change', () => {
+    const { sim, take, change } = withTheAxe();
+    const input = reading(sim, () => true);
+    take();
+    input.press('Mouse0');
+    expect(input.placing()).toBe('cleave');
+
+    change();
+
+    expect(input.placing()).toBe('chop');
+    input.release('Mouse0');
+    expect(given(input, sim)).toEqual([use('chop')]);
+    expect(input.placing()).toBeNull();
+  });
+});
+
 describe('a skill that the player places', () => {
   const placed = () =>
     createInput({
       character: 0,
       bindings: KEYS,
-      skills,
+      skillAt: byPlaces(),
       aimAt: () => false,
       isPlaced: (skill) => skill === 'cleave' || skill === 'overhead-smash',
     });
@@ -1124,7 +1285,7 @@ describe('the aim of a player who stands higher', () => {
     const input = createInput({
       character: 0,
       bindings: KEYS,
-      skills,
+      skillAt: byPlaces(),
       aimAt: (_, out, height) => {
         heights.push(height);
         out.x = 0;

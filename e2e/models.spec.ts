@@ -15,9 +15,9 @@ function requestsOf(page: Page): string[] {
 const modelsIn = (urls: readonly string[]): string[] =>
   urls.flatMap((url) => /([a-z-]+)[^/]*\.glb$/.exec(new URL(url).pathname)?.[1] ?? []).sort();
 
-/** Those but the flasks and phials that lie in the practice room. */
+/** Those but the flasks, the phials and the axe that lie in the practice room. */
 const charactersIn = (urls: readonly string[]): string[] =>
-  modelsIn(urls).filter((name) => !/^(flask|phial)/.test(name));
+  modelsIn(urls).filter((name) => !/^(flask|phial|axe)/.test(name));
 
 /** The picture of the Warrior in the middle of a Cleave. */
 async function cleave(page: Page, query: string): Promise<Buffer> {

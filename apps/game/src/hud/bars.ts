@@ -84,7 +84,12 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
   const costs = flag('data-cost');
   let price = 0;
   let priceText = '';
+  // That of a skill changes with the weapon in his hand.
+  const asks = onChange((id: string) => {
+    element.dataset.skill = id;
+  });
   return (view) => {
+    asks(view.skill);
     unusable(view.unusable);
     inUse(view.inUse);
     refused(view.refused);

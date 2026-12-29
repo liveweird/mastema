@@ -83,7 +83,15 @@ function lookProblems(files: Content): string[] {
   const looks = (files['looks'] ?? {}) as Record<string, Look>;
   const characters = (files['characters'] ?? {}) as Record<string, Character>;
   const problems: string[] = [];
-  for (const [name, { skills }] of Object.entries(characters)) {
+  const items = (files['items'] ?? {}) as Record<string, Item>;
+  for (const [name, { skills: own }] of Object.entries(characters)) {
+    // What it can have in hand: its own skills, and those of each weapon that replaces its own.
+    const skills = own.concat(
+      Object.values(items).flatMap(({ wield }) => {
+        const swaps = wield?.skills ?? [];
+        return swaps.every((swap) => own.includes(swap.for)) ? swaps.map(({ skill }) => skill) : [];
+      }),
+    );
     const strikes = Object.hasOwn(looks, name) ? looks[name]?.strikes : undefined;
     if (!strikes) {
       problems.push(`characters/${name}.json: has no look`);
@@ -390,6 +398,10 @@ describe('the names in content', () => {
         cat: { id: 'cat', skills: [] },
         rat: { id: 'rat', skills: ['bite', 'claw'] },
       },
+      items: {
+        fang: { id: 'fang', wield: { skills: [{ for: 'bite', skill: 'gnaw' }] } },
+        horn: { id: 'horn', wield: { skills: [{ for: 'gore', skill: 'toss' }] } },
+      },
       looks: {
         dog: { id: 'dog', strikes: [] },
         rat: { id: 'rat', strikes: [{ skill: 'bite' }, { skill: 'sting' }, { skill: 'bite' }] },
@@ -399,6 +411,7 @@ describe('the names in content', () => {
     expect(lookProblems(broken)).toEqual([
       'characters/cat.json: has no look',
       "looks/rat.json: has no clip for 'claw'",
+      "looks/rat.json: has no clip for 'gnaw'",
       "looks/rat.json: 'sting' is not its skill",
       "looks/rat.json: has two clips for 'bite'",
       'looks/dog.json: is of no character',

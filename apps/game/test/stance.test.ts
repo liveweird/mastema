@@ -42,6 +42,7 @@ const FREE: Posed = {
   torch: false,
   atDoor: false,
   drinking: false,
+  wields: null,
 };
 
 const ticks = (id: string) => {

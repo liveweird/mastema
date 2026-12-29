@@ -13,9 +13,12 @@ import {
   POTION,
   ROOMS,
   SKILLS,
+  WEAPON,
 } from '../src/content';
+import { CLASSES } from '../src/classes';
+import { catchUp } from '../src/save/catch-up';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, type Duel, type DuelListener, type DuelOptions } from '../src/duel';
+import { createDuel, type Duel, type DuelListener, type DuelOptions, withClass } from '../src/duel';
 import { chipText, harmOf } from '../src/hud/effects';
 import { bindingsOf } from '../src/input/bindings';
 import { keyPlace, KEYS } from '../src/input/keys';
@@ -27,6 +30,7 @@ import {
   NOTICE_TICKS,
   promptFor,
   stateText,
+  WEAPON_SLOT,
 } from '../src/hud/state';
 import { createTally, createTallyLine } from '../src/hud/tally';
 import { createTreasureLine } from '../src/hud/treasure';
@@ -243,7 +247,7 @@ describe('the bars', () => {
 });
 
 describe('the skill row', () => {
-  it('has its skills in order, then the guard, the dodge, the potion and the elixir', () => {
+  it('has its skills in order, then the guard, the dodge, the potion, the elixir and the weapon', () => {
     const { read } = newHud();
 
     expect(read().slots.map(({ skill }) => skill)).toEqual([
@@ -257,7 +261,16 @@ describe('the skill row', () => {
       'dodge',
       'healing-potion',
       'elixir',
+      'weapon',
     ]);
+  });
+
+  // No weapon of content fits them, so a slot for one would say 0 for ever.
+  it.each(['rogue', 'hunter'] as const)('has no slot of a weapon for the %s', (name) => {
+    const { read } = newHud(withClass(room, CLASSES[name]));
+
+    expect(read().slots.map(({ skill }) => skill)).toContain('elixir');
+    expect(read().slots.map(({ skill }) => skill)).not.toContain(WEAPON_SLOT);
   });
 
   it('marks the guard while it is up', () => {
@@ -276,6 +289,7 @@ describe('the skill row', () => {
     expect(read().slots.map(({ cost }) => cost)).toEqual([
       ...Array.from({ length: 7 }, () => null),
       25,
+      null,
       null,
       null,
     ]);
@@ -384,7 +398,7 @@ describe('the skill row', () => {
     while (!duel.ending && duel.sim.tick < 2000) duel.tick();
 
     expect(read().slots.map(({ unusable, refusal }) => [unusable, refusal])).toEqual(
-      Array.from({ length: 10 }, () => [true, null]),
+      Array.from({ length: 11 }, () => [true, null]),
     );
   });
 
@@ -604,6 +618,7 @@ describe('the bandages', () => {
       'bandage',
       POTION,
       'elixir',
+      'weapon',
     ]);
     expect(slot(read(), 'bandage').stock).toBe(3);
 
@@ -766,6 +781,108 @@ describe('the elixirs', () => {
     run(duel, 1, { kind: 'interact', character: WARRIOR });
 
     expect(read().hand).toEqual({ ask: false, text: 'You have no room for it' });
+  });
+});
+
+describe('the weapon', () => {
+  const weapon = (view: Parameters<typeof slot>[0]) => slot(view, WEAPON_SLOT);
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const change = use('axe');
+  const own = ['cleave', 'shield-bash', 'overhead-smash', 'whirlwind', 'hold-ground', 'bandage'];
+  const armed = ['chop', 'shield-bash', 'sunder', 'hamstring', 'hold-ground', 'bandage'];
+  /** The first six slots, which are the skills: what each asks for and what it is called. */
+  const skillSlots = (view: Parameters<typeof slot>[0]) =>
+    view.slots.slice(0, 6).map(({ skill, name }) => [skill, name ?? entry(SKILLS, skill).name]);
+  const named = (ids: readonly string[]) => ids.map((id) => [id, entry(SKILLS, id).name]);
+  /** A Warrior with the axe at his feet, and no brain at work. */
+  const lying = () => withFindsOf(room, ['axe']);
+
+  it('has a slot that says Weapon and 0 while he carries none, and flashes as he asks', () => {
+    const { duel, read } = newHud();
+
+    expect(weapon(read())).toMatchObject({
+      name: 'Weapon',
+      stock: 0,
+      refusal: 'supplies',
+      inUse: false,
+    });
+
+    // As the key does: with none, it asks for the first weapon there is.
+    run(duel, 1, use(WEAPON));
+
+    expect(weapon(read()).refused).toBe(true);
+  });
+
+  it('names the axe that he carries, and is lit while it is in his hand', () => {
+    const { duel, read } = newHud(lying());
+    run(duel, 40, interact);
+    expect(weapon(read())).toMatchObject({ name: 'Axe', stock: 1, refusal: null, inUse: false });
+
+    run(duel, 10, change);
+
+    expect(read().channel.name).toBe('Changing weapon');
+    expect(weapon(read()).inUse).toBe(false);
+    expect(skillSlots(read())).toEqual(named(own));
+
+    run(duel, 50);
+
+    expect(read().channel.name).toBeNull();
+    expect(weapon(read())).toMatchObject({ name: 'Axe', stock: 1, inUse: true });
+  });
+
+  it('gives the slots the skills that are in his hand, and his own again', () => {
+    const { duel, read } = newHud(lying());
+    run(duel, 40, interact);
+
+    run(duel, 60, change);
+
+    expect(skillSlots(read())).toEqual(named(armed));
+    // The bandage is counted on its slot as before, and no other skill spends anything.
+    expect(
+      read()
+        .slots.slice(0, 6)
+        .map(({ stock }) => stock),
+    ).toEqual([null, null, null, null, null, 3]);
+
+    run(duel, 60, change);
+
+    expect(skillSlots(read())).toEqual(named(own));
+    expect(weapon(read()).inUse).toBe(false);
+  });
+
+  it('gives the slots his own skills after a restart', () => {
+    const { duel, read } = newHud(lying());
+    run(duel, 40, interact);
+    run(duel, 60, change);
+
+    duel.restart();
+
+    expect(skillSlots(read())).toEqual(named(own));
+    expect(weapon(read())).toMatchObject({ name: 'Weapon', stock: 0, inUse: false });
+  });
+
+  it('gives the slots the axe in a saved run that is taken up with it in hand', async () => {
+    const duel = createDuel({ room: lying(), seed: 1, world });
+    const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
+
+    const wrong = await catchUp({
+      duel,
+      recording: {
+        ticks: 110,
+        commands: [
+          { tick: 1, given: [interact] },
+          { tick: 50, given: [change] },
+        ],
+        checkpoints: [],
+      },
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+
+    expect(wrong).toBeNull();
+    expect(skillSlots(read())).toEqual(named(armed));
+    expect(weapon(read())).toMatchObject({ name: 'Axe', stock: 1, inUse: true });
   });
 });
 

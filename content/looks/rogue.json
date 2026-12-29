@@ -104,6 +104,7 @@
     "node": "Knife",
     "size": 1.1,
     "brightness": 1.3,
+    "wielded": null,
     "only": null,
     "shapes": [
       {
@@ -231,6 +232,7 @@
     "node": "Knife_Offhand",
     "size": 1.1,
     "brightness": 1.3,
+    "wielded": null,
     "only": null,
     "shapes": [
       {

@@ -48,7 +48,7 @@ export function attachHowTo(dialog: HTMLDialogElement, bindings: () => Bindings)
       const howTo = howToOf(bindings(), playerClass);
       heading.textContent = `The ${howTo.playerClass}’s skills`;
       keys.replaceChildren(...howTo.keys.flatMap(entriesOf));
-      skills.replaceChildren(...howTo.skills.flatMap(entriesOf));
+      skills.replaceChildren(...[...howTo.skills, ...howTo.wielded].flatMap(entriesOf));
       rules.replaceChildren(
         ...howTo.rules.map((rule) => {
           const item = document.createElement('li');

@@ -3,10 +3,11 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import { entry, PIECES, POTION, ROOMS, SKILLS } from '../src/content';
+import { catchUp } from '../src/save/catch-up';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
-import { strikeUntil, withBrute, withExit, withoutBrains, withPotions } from './rooms';
+import { strikeUntil, withBrute, withExit, withFindsOf, withoutBrains, withPotions } from './rooms';
 
 const room = entry(ROOMS, 'practice');
 const world = new FakeWorld(boxesOf(room, PIECES));
@@ -328,5 +329,56 @@ describe('what a hand is at', () => {
     run(duel, 5, interact);
 
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true });
+  });
+});
+
+describe('which weapon a character is read to hold', () => {
+  const lying = () => withFindsOf(room, ['axe']);
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const change: Command = { kind: 'use', character: WARRIOR, skill: 'axe' };
+  const onTheAxe = () => createDuel({ room: lying(), seed: 1, world });
+
+  it('is the axe from the change on, upright all the while, and his own after a restart', () => {
+    const duel = onTheAxe();
+    const read = createPosedReader(duel, always);
+    run(duel, 40, interact);
+    expect(read(WARRIOR, 1).wields).toBeNull();
+
+    run(duel, 10, change);
+
+    // As at a door, he does not duck for it.
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true, wields: null });
+
+    run(duel, 50);
+
+    expect(read(WARRIOR, 1)).toMatchObject({ kind: 'free', wields: 'axe' });
+    expect(read(DUMMY, 1).wields).toBeNull();
+
+    duel.restart();
+
+    expect(read(WARRIOR, 1).wields).toBeNull();
+  });
+
+  it('is the axe in a saved run that is taken up with it in hand', async () => {
+    const duel = onTheAxe();
+    const read = createPosedReader(duel, always);
+
+    const wrong = await catchUp({
+      duel,
+      recording: {
+        ticks: 110,
+        commands: [
+          { tick: 1, given: [interact] },
+          { tick: 50, given: [change] },
+        ],
+        checkpoints: [],
+      },
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+
+    expect(wrong).toBeNull();
+    expect(read(WARRIOR, 1).wields).toBe('axe');
   });
 });

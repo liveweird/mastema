@@ -49,6 +49,7 @@
     "node": "Knife",
     "size": 1.5,
     "brightness": 1.6,
+    "wielded": null,
     "only": null,
     "shapes": []
   },

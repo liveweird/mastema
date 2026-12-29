@@ -11,7 +11,7 @@ import {
   type SimCharacter,
 } from '@mastema/sim';
 
-import { ELIXIR, POTION } from '../content';
+import { ELIXIR, POTION, WEAPON } from '../content';
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
@@ -38,6 +38,8 @@ export type Action =
   | { readonly act: 'use'; readonly place: number }
   /** Ask to drink a potion, or the elixir that he carries, at each press. */
   | { readonly act: 'potion' | 'elixir' }
+  /** Ask to change to the weapon that he carries, or from it back, at each press. */
+  | { readonly act: 'weapon' }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
   | { readonly act: 'interact' | 'drop' | 'throw' }
   /** Ask to fight again, at each press. It is no command: the run knows nothing of it. */
@@ -87,10 +89,15 @@ export interface InputOptions {
   /** The id of the player's character. */
   readonly character: number;
   readonly bindings: Bindings;
-  /** The ids of the player's skills, by the places that the keys ask for (`byKey`). */
-  readonly skills: readonly (string | undefined)[];
+  /**
+   * The id of the player's skill that is now at the place that a key asks for (`keyPlace`), or
+   * `undefined`. It is asked at each press, and on every frame while he places.
+   */
+  readonly skillAt: (place: number) => string | undefined;
   /** The id of the elixir that he carries now, or `null`. */
   readonly elixir?: (() => string | null) | undefined;
+  /** The id of the weapon that he carries now, or `null`. */
+  readonly weapon?: (() => string | null) | undefined;
   readonly aimAt: AimAt;
   /** The place of a thing that the cursor is on, for a skill that aims at such things. */
   readonly aimAtThing?: AimAtThing | undefined;
@@ -117,8 +124,9 @@ type CommandOf<K extends Command['kind']> = Extract<Command, { kind: K }>;
 export function createInput({
   character,
   bindings,
-  skills,
+  skillAt,
   elixir = () => null,
+  weapon = () => null,
   aimAt,
   aimAtThing = () => false,
   isPlaced = () => false,
@@ -137,8 +145,10 @@ export function createInput({
   let sneaking = false;
   /** What was pressed for since the last tick and is asked once, such as a skill, in order. */
   const asked: Command[] = [];
-  /** The key that is held to place its skill. */
-  let placing: { readonly code: string; readonly skill: string } | null = null;
+  /** The key that is held to place its skill, and the place that it asks for. */
+  let placing: { readonly code: string; readonly place: number } | null = null;
+  /** The skill that he places: what is at its place now, for he may change his weapon meanwhile. */
+  const placed = (): string | null => (placing === null ? null : (skillAt(placing.place) ?? null));
   /** The skill that is asked for and not yet begun, which he still aims for. */
   let waiting: string | null = null;
   /** The shot that he draws, which he aims for until it is loosed. */
@@ -200,7 +210,7 @@ export function createInput({
 
   const aimFrom = (at: Point, out: { x: number; z: number }): boolean => {
     if (!pointed) return false;
-    const skill = drawing ?? placing?.skill ?? waiting;
+    const skill = drawing ?? placed() ?? waiting;
     // Else on the floor that he stands on, or he would aim past what the cursor is on.
     if (!(skill !== null && aimAtThing(skill, spot, at, under)) && !aimAt(spot, under, at.y)) {
       return false;
@@ -270,16 +280,19 @@ export function createInput({
       const { action } = key;
       if (action.act === 'sneak') sneaking = !sneaking;
       else if (action.act === 'use') {
-        const skill = skills[action.place];
+        const skill = skillAt(action.place);
         // A place without a skill sends nothing, and calls nothing off.
         if (skill === undefined) return true;
         // Another skill takes the place of the one that is held.
-        placing = isPlaced(skill) ? { code, skill } : null;
+        placing = isPlaced(skill) ? { code, place: action.place } : null;
         if (!placing) asked.push({ kind: 'use', character, skill });
       } else if (action.act === 'potion' || action.act === 'elixir') {
         placing = null;
         const item = action.act === 'potion' ? POTION : (elixir() ?? ELIXIR);
         asked.push({ kind: 'use', character, skill: item });
+      } else if (action.act === 'weapon') {
+        placing = null;
+        asked.push({ kind: 'use', character, skill: weapon() ?? WEAPON });
       } else if (action.act === 'guard') placing = null;
       else if (action.act === 'restart') restart?.(action.seed);
       else if (
@@ -297,7 +310,8 @@ export function createInput({
       const key = keys.get(code);
       if (key) key.down = false;
       if (placing?.code !== code) return;
-      asked.push({ kind: 'use', character, skill: placing.skill });
+      const skill = placed();
+      if (skill !== null) asked.push({ kind: 'use', character, skill });
       placing = null;
     },
     releaseAll,
@@ -308,7 +322,7 @@ export function createInput({
     },
     cursor: () => (pointed ? spot : null),
     aimFrom,
-    placing: () => placing?.skill ?? null,
+    placing: placed,
     commands: (sim) => {
       const player = sim.characters[character];
       commands.length = 0;

@@ -38,8 +38,8 @@ async function chooseDodge(page: Page): Promise<void> {
   await expect(said).toContainText('click the row itself');
   await dodge.click();
   await expect(said).toContainText('LMB is taken by Skill 1');
-  await page.keyboard.press('KeyX');
-  await expect(said).toHaveText('Dodge: X.');
+  await page.keyboard.press('KeyL');
+  await expect(said).toHaveText('Dodge: L.');
   await expect(dodge).toBeFocused();
   // A row that does not wait lets Tab pass.
   await page.keyboard.press('Tab');
@@ -77,7 +77,7 @@ test('keeps what is chosen on the title, for a game whose address names no size'
   await expect(settings.getByLabel('Frame-time line')).toBeChecked();
   await settings.getByRole('button', { name: 'Keys' }).click();
   const dodge = page.getByRole('dialog', { name: 'Keys' }).getByRole('button', { name: /^Dodge/ });
-  await expect(dodge).toHaveText('Dodge X');
+  await expect(dodge).toHaveText('Dodge L');
 
   // Not waited for: the size and the line are there long before the fight begins.
   await page.goto('/?room=torch-room');

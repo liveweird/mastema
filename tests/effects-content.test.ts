@@ -31,6 +31,14 @@ describe.each(Object.values(ITEMS))('the item $id', ({ slot, most, drink, wield 
     expect(swaps.filter((swap) => own.includes(swap.skill))).toEqual([]);
   });
 
+  // The picture makes its marking once, at the load, and the line of a shot goes by the skills that
+  // he has there (render/markings).
+  it('gives no skill that aims along a line', () => {
+    for (const swap of wield?.skills ?? []) {
+      expect(entry(SKILLS, swap.skill).aim.kind, swap.skill).not.toBe('line');
+    }
+  });
+
   // The room of a slot is one, whatever lies in it.
   it('states the most of its slot as every other item of it does', () => {
     const others = Object.values(ITEMS).filter((item) => item.slot === slot);

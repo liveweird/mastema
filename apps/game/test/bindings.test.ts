@@ -84,6 +84,30 @@ describe('a chosen key', () => {
   });
 });
 
+// The key of the weapon came after keys could be chosen: a player may have X elsewhere already.
+describe('a chosen key that is the default of a later act', () => {
+  it('stays with the act that it was chosen for, and the later one takes another', () => {
+    const chosen = keyChoicesOf({ dodge: 'KeyX' });
+
+    expect(chosen).toEqual({ dodge: 'KeyX' });
+    expect(codesOf(bindingsOf(chosen), 'dodge')).toEqual(['KeyX']);
+    expect(codesOf(bindingsOf(chosen), 'weapon')).toEqual(['KeyZ']);
+    expect(codesOf(pageOf('{"keys":{"dodge":"KeyX"}}'), 'dodge')).toEqual(['KeyX']);
+  });
+
+  it('leaves it one that nothing else has', () => {
+    const keys = bindingsOf(keyChoicesOf({ dodge: 'KeyX', sneak: 'KeyZ' }));
+
+    expect(codesOf(keys, 'sneak')).toEqual(['KeyZ']);
+    expect(codesOf(keys, 'weapon')).toEqual(['KeyV']);
+  });
+
+  it('is not given to another act while the later one has it as its own', () => {
+    expect(withKey({}, 'dodge', 'KeyX')).toEqual({ refused: 'taken', by: 'weapon' });
+    expect(codesOf(bindingsOf(), 'weapon')).toEqual(['KeyX']);
+  });
+});
+
 describe('what is stored of the keys', () => {
   it('is kept where it is good', () => {
     const stored = { interact: 'KeyG', drop: 'KeyF', 'skill-1': 'Mouse1' };
@@ -156,8 +180,8 @@ describe('what is stored of the keys', () => {
 
 describe('to give an act a key', () => {
   it('stores only what differs from the table', () => {
-    expect(withKey({}, 'dodge', 'KeyX')).toEqual({ keys: { dodge: 'KeyX' } });
-    expect(withKey({ dodge: 'KeyX' }, 'dodge', 'Space')).toEqual({ keys: {} });
+    expect(withKey({}, 'dodge', 'KeyL')).toEqual({ keys: { dodge: 'KeyL' } });
+    expect(withKey({ dodge: 'KeyL' }, 'dodge', 'Space')).toEqual({ keys: {} });
     expect(withKey({ run: 'KeyX' }, 'run', 'ShiftRight')).toEqual({ keys: {} });
     expect(withKey({}, 'pause', 'KeyP')).toEqual({ keys: {} });
     expect(withKey({}, 'dodge', 'ShiftRight')).toEqual({ refused: 'taken', by: 'run' });

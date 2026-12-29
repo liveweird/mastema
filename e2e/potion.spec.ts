@@ -1,6 +1,7 @@
-// What is drunk as the player meets it: it lies on the floor, the key of the free hand takes it and
-// its slot counts it. In full health a potion is not drunk, and an elixir is. The words of the line of
-// the hand are held by apps/game/test/hud.test.ts: a paused game has none.
+// What is found as the player meets it: it lies on the floor, the key of the free hand takes it and
+// its slot counts it. In full health a potion is not drunk, and an elixir is. A weapon he changes to,
+// and its skills take the slots of his own. The words of the line of the hand are held by
+// apps/game/test/hud.test.ts: a paused game has none.
 import { expect, type JSHandle } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
@@ -10,9 +11,10 @@ import { test } from './test';
 // Hard and small shadows: none of this turns on them, and software is slow.
 const QUERY = 'room=practice&width=640&height=360&atlas=2048&off=soft&paused=1&seed=1&hud=1';
 const WARRIOR = 0;
-/** One of the two flasks of the room and one phial, as content/rooms/practice.json lays them. */
+/** One of the two flasks of the room, one phial and the axe, as content/rooms/practice.json lays them. */
 const FLASK = { x: 3, z: 2.25 };
 const PHIAL = { x: 3.8, z: 0 };
+const AXE = { x: 1.2, z: -2.5 };
 /** So near to it he stops: his hand reaches further. */
 const BY = 1;
 
@@ -50,8 +52,9 @@ test('takes a flask from the floor, counts it and keeps it while he is unhurt', 
   const game = await openGame(page, QUERY);
   const slot = page.locator('#vitals [data-skill="healing-potion"]');
   await on(game, 1);
-  // The sixth is the potion that the dummy holds, which lies nowhere while it lives.
+  // The last is the potion that the dummy holds, which lies nowhere while it lives.
   expect(await game.evaluate((hook) => hook.finds())).toEqual([
+    true,
     true,
     true,
     true,
@@ -68,6 +71,7 @@ test('takes a flask from the floor, counts it and keeps it while he is unhurt', 
   // The one that he did not go to lies where it was.
   expect(await game.evaluate((hook) => hook.finds())).toEqual([
     false,
+    true,
     true,
     true,
     true,
@@ -105,6 +109,7 @@ test('takes a phial from the floor, drinks it and shows what it gives', async ({
     true,
     false,
     true,
+    true,
     false,
   ]);
   await expect(slot.locator('b')).toHaveText("Elixir of owl's eyes");
@@ -119,4 +124,37 @@ test('takes a phial from the floor, drinks it and shows what it gives', async ({
   await expect(chip).toContainText("Owl's eyes");
   const events = await game.evaluate((hook) => hook.events());
   expect(events.filter(({ kind }) => kind === 'drank')).toHaveLength(1);
+});
+
+test('takes the axe from the floor, changes to it and back', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await openGame(page, QUERY);
+  const slot = page.locator('#vitals [data-skill="weapon"]');
+  const first = page.locator('#vitals .skill').first();
+  await on(game, 1);
+  await expect(slot.locator('b')).toHaveText('Weapon');
+  await expect(slot.locator('em')).toHaveText('0');
+  await expect(first).toHaveAttribute('data-skill', 'cleave');
+
+  await comeTo(game, AXE);
+  await page.keyboard.press('KeyF');
+  await on(game, 40);
+
+  await expect(slot.locator('b')).toHaveText('Axe');
+  await expect(slot.locator('em')).toHaveText('1');
+  expect(await game.evaluate((hook) => hook.sounds())).toContain('find');
+
+  await page.keyboard.press('KeyX');
+  await on(game, 60);
+
+  await expect(slot).toHaveAttribute('data-in-use');
+  await expect(first).toHaveAttribute('data-skill', 'chop');
+  await expect(first.locator('b')).toHaveText('Chop');
+
+  await page.keyboard.press('KeyX');
+  await on(game, 60);
+
+  await expect(slot).not.toHaveAttribute('data-in-use');
+  await expect(first).toHaveAttribute('data-skill', 'cleave');
+  await expect(first.locator('b')).toHaveText('Cleave');
 });

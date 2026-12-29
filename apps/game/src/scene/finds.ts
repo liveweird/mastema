@@ -5,7 +5,7 @@
 // lie: that may be in another room than its holder's, so it is no thing of the room (`withoutDrops`)
 // but a loose thing, which is cut where it lies (`render/loose.ts`).
 import type { RoomFind, RoomPiece } from '@mastema/contracts';
-import { CLEARANCE, liesAt, seesPlace, type Sim } from '@mastema/sim';
+import { CLEARANCE, fits, liesAt, seesPlace, type Sim } from '@mastema/sim';
 
 import { entry, ITEMS } from '../content';
 import type { Duel } from '../duel';
@@ -42,7 +42,8 @@ const LYING_FIND = { x: 0.3, y: 0.3, z: 0.3 };
  * Draws these finds with these pieces, one for each in the order of `findStandings`. A piece that is
  * not enabled is left out of the frame, whatever share of it is to be drawn. A find that somebody
  * holds is drawn only where the player's character sees the place; without a player, or once he is
- * dead, wherever it lies. One that lies in stone that is only drawn is drawn on top of it.
+ * dead, wherever it lies. A weapon that does not fit the player is not drawn: for him it is no find.
+ * One that lies in stone that is only drawn is drawn on top of it.
  */
 export function createFindView(
   duel: Pick<Duel, 'sim'>,
@@ -62,14 +63,19 @@ export function createFindView(
     over.z = at.z;
     return seesPlace(sim, player, over);
   };
+  /** Whether it is one for the player: with no player there is nobody to leave it out for. */
+  const isForHim = (sim: Sim, item: string): boolean =>
+    player === undefined || fits(sim, player, item);
   return {
     follow: () => {
       const { sim } = duel;
       for (let i = 0; i < pieces.length; i++) {
         const piece = pieces[i];
         if (!piece) continue;
-        const dropped = finds[i]?.heldBy !== null;
-        const drawn = liesAt(sim, i, at) && (!dropped || shows(sim));
+        const find = finds[i];
+        if (!find) continue;
+        const dropped = find.heldBy !== null;
+        const drawn = isForHim(sim, find.item) && liesAt(sim, i, at) && (!dropped || shows(sim));
         piece.place.enabled = drawn;
         if (drawn && dropped) piece.place.setLocalPosition(at.x, at.y + rise(at, 0), at.z);
       }

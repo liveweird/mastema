@@ -38,7 +38,7 @@ A door is iron, old wood and stone: the latch and the grinding of the leaves as 
 
 A door worked [quietly](combat.md#doors) sounds the same, at the share `sound.quietDoor` of its loudness, and is heard only as far as that work was.
 
-A treasure drags a little on its stone and comes free with a dull click of old metal: no chime. It is silent to the [simulation](combat.md#treasure), so only the one who takes it hears it, and an arrow or a torch picked up makes no sound at all. A [find](combat.md#finds) is silent in the same way and sounds of glass: a small clink as the flask comes free, and one slop of what is in it.
+A treasure drags a little on its stone and comes free with a dull click of old metal: no chime. It is silent to the [simulation](combat.md#treasure), so only the one who takes it hears it, and an arrow or a torch picked up makes no sound at all. A [find](combat.md#finds) is silent in the same way and sounds of glass: a small clink as the flask comes free, and one slop of what is in it. The [axe](combat.md#weapons) has no sound of its own yet: taking it, and changing to it or back, sound as a find does.
 
 The way out sounds as the run ends: the grate groans, clanks and falls back. The 2 s of work before have no sound here, as the work at a door has none until it is done.
 

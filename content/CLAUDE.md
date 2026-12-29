@@ -33,6 +33,7 @@
 - Light a brazier or a pyre well above its coals: what holds it shades the floor. The piece `brazier` holds flames from 1.3 m up, but there its bowl darkens the floor 2.6 m each way: the templates light it at 1.7 m, where the shade ends at 1.1 m.
 - A new class stands in the Warrior's place in `tests/combat-invariants.test.ts`: what enemies do must be answerable by him, but not what he does. Nothing of an enemy is tuned for a class.
 - An item is drunk or, a weapon, wielded. A drunk one gives health, an effect or both, a weapon's skills are no character's, and the items of one slot state the same `most` (`tests/effects-content.test.ts`).
+- A weapon needs, for every character that it fits, a skill for each that it replaces, a clip for each in the look, a `second` there with `wielded`, and a motion in `MOTIONS` (`render/characters/stance.ts`). The invariants of combat are asked with it in hand.
 - A find's `heldBy` names a spawn of its room that is no player's, and a dungeon has one row of `drops` for a character at the most (`contracts/test/references.test.ts`).
 - A new effect or ammunition moves the setups in `e2e/fights/` and the fingerprint of the one in `apps/game/test/kept/twelve-catacombs.json`, and no checkpoint.
 - The fights of the room `watch` keep the Warrior's places, 3 m further back. `away` turns everyone from the way in, `across` turns them over it, and no two face each other.

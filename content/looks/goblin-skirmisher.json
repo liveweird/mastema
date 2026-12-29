@@ -767,6 +767,7 @@
     "node": "Knife",
     "size": 1.15,
     "brightness": 1.6,
+    "wielded": null,
     "only": null,
     "shapes": [
       {
@@ -936,6 +937,7 @@
     "node": "Round_Shield",
     "size": 1.1,
     "brightness": 0.8,
+    "wielded": null,
     "only": null,
     "shapes": []
   },

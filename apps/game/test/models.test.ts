@@ -45,7 +45,8 @@ async function playerIn(room: Room) {
   if (!figure) throw new Error('The player has no figure');
   /** What a node of the figure hangs on. */
   const on = (name: string) => (figure.root.findByName(name) as pc.GraphNode).parent?.name;
-  return { figure, on };
+  const node = (name: string) => figure.root.findByName(name) as pc.GraphNode;
+  return { figure, on, node };
 }
 
 describe('the figure of a character with a model', () => {
@@ -55,11 +56,31 @@ describe('the figure of a character with a model', () => {
     const name = shield?.node ?? '';
     const arm = on(name);
 
-    figure.arm?.({ skill: null, torch: true });
+    figure.arm?.({ skill: null, torch: true, wields: null });
     expect(on(name)).toBe(torch?.shield?.bone);
-    figure.arm?.({ skill: null, torch: false });
+    figure.arm?.({ skill: null, torch: false, wields: null });
     expect(on(name)).toBe(arm);
     expect(figure.carry).toBeDefined();
+  });
+
+  it('draws the weapon in its hand alone, and casts no shadow of the other', async () => {
+    const { weapon, second } = entry(LOOKS, 'warrior');
+    const { figure, node } = await playerIn(entry(ROOMS, 'practice'));
+    const [sword, axe] = [node(weapon.node), node(second?.node ?? '')];
+    // The copies of its parts that cast its shadow (render/characters/casting.ts).
+    const shadows = (of: pc.GraphNode) => of.find((each) => each.name === 'shadow of a figure');
+    const cast = (of: pc.GraphNode) => shadows(of).filter((each) => each.enabled).length;
+    expect(second?.wielded).toBe('axe');
+    expect(shadows(sword).length).toBeGreaterThan(0);
+    expect(shadows(axe).length).toBeGreaterThan(0);
+    // As it is built, before the first frame.
+    expect([sword.enabled, axe.enabled]).toEqual([true, false]);
+    expect([cast(sword), cast(axe)]).toEqual([shadows(sword).length, 0]);
+
+    figure.arm?.({ skill: null, torch: false, wields: 'axe' });
+
+    expect([sword.enabled, axe.enabled]).toEqual([false, true]);
+    expect([cast(sword), cast(axe)]).toEqual([0, shadows(axe).length]);
   });
 
   it('takes up what a skill needs, and puts away what is in its way', async () => {
@@ -67,7 +88,7 @@ describe('the figure of a character with a model', () => {
     const { figure, on } = await playerIn(withClass(entry(ROOMS, 'practice'), CLASSES.hunter));
     const hung = () => [weapon, second, shield].map((item) => on(item?.node ?? ''));
     const held = (skill: string | null) => {
-      figure.arm?.({ skill, torch: false });
+      figure.arm?.({ skill, torch: false, wields: null });
       return hung();
     };
     const [knife, crossbow] = [weapon.only, second?.only].map((only) => only?.stowed.bone);

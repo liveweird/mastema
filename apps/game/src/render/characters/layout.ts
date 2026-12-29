@@ -77,6 +77,7 @@ const STANDING = {
   torch: false,
   atDoor: false,
   drinking: false,
+  wields: null,
 } as const;
 
 /**

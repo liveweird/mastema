@@ -22,18 +22,20 @@ import {
   TICKS_PER_SECOND,
   type Vitals,
   vitalsOf,
+  wieldedOf,
   type Work,
   workOf,
   worthOf,
 } from '@mastema/sim';
 
-import { AMMUNITION, ELIXIR, entry, ITEMS, POTION, SKILLS } from '../content';
+import { AMMUNITION, ELIXIR, entry, ITEMS, POTION, SKILLS, WEAPON } from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
 import { labelOf } from '../input/keys';
 import type { PlayerView } from '../render/view';
 import { endShows } from '../restart';
+import { weaponsFor } from '../weapons';
 import { type ChipView, createChips, type Harm, harmOf } from './effects';
 import { createTally, type Tally } from './tally';
 import { createTreasureLine } from './treasure';
@@ -46,17 +48,23 @@ export const NOTICE_TICKS = TICKS_PER_SECOND;
 
 /**
  * The two slots after the skills. They are no skills of the character, but ways to defend. After
- * them come the slots of the potion and of the elixir.
+ * them come the slots of the potion, of the elixir and, for one whom a weapon fits, of the weapon.
  */
 export const DEFENCES = ['guard', 'dodge'] as const;
 
 /** The slot of whichever elixir he carries, and what it is called while he carries none. */
 export const ELIXIR_SLOT = 'elixir';
 export const NO_ELIXIR = 'Elixir';
+/** The same of the weapon that he carries. */
+export const WEAPON_SLOT = 'weapon';
+export const NO_WEAPON = 'Weapon';
 
 export interface SlotView {
-  /** The id of a skill or of the potion, one of `DEFENCES` or `ELIXIR_SLOT`. */
-  readonly skill: string;
+  /**
+   * The id of a skill or of the potion, one of `DEFENCES`, `ELIXIR_SLOT` or `WEAPON_SLOT`. That of a
+   * skill changes with the weapon in his hand.
+   */
+  skill: string;
   /** What it is called now, for a slot whose name changes; else `null`. */
   name: string | null;
   /** The energy it takes, where the row shows it; `null` elsewhere. */
@@ -163,9 +171,10 @@ const REASONS: ReadonlyMap<string, string> = new Map([
 /** Why his leaving was broken off: a blow, or what he did himself. */
 const STRUCK = 'A blow stopped you';
 const STAYED = 'You broke off';
-/** What the bar says while he leaves, and while he drinks. */
+/** What the bar says while he leaves, while he drinks and while he changes his weapon. */
 const LEAVING = 'Leaving';
 const DRINKING = 'Drinking';
+const CHANGING = 'Changing weapon';
 
 /** What is written under the potion of one in full health: "no wound" is the bandage's word. */
 const NOT_HURT = 'not hurt';
@@ -232,9 +241,13 @@ export function promptFor(work: Work, of: string | number | undefined): string |
   }
 }
 
-/** The slot that shows what was asked for: an elixir has the one of its kind. */
-const slotFor = (asked: string): string =>
-  Object.hasOwn(ITEMS, asked) && entry(ITEMS, asked).slot === 'elixir' ? ELIXIR_SLOT : asked;
+/** The slot that shows what was asked for: an elixir and a weapon have the one of their kind. */
+function slotFor(asked: string): string {
+  if (!Object.hasOwn(ITEMS, asked)) return asked;
+  const { slot } = entry(ITEMS, asked);
+  if (slot === 'elixir') return ELIXIR_SLOT;
+  return slot === 'weapon' ? WEAPON_SLOT : asked;
+}
 
 /** The short reason under a slot that cannot be used. */
 export function stateText(refusal: string | null, cooldown: number, skill?: string): string {
@@ -272,12 +285,15 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
   });
   if (!who) return [];
   const [guard, dodge] = DEFENCES;
+  // No slot for one whom no weapon fits: it would say 0 for ever.
+  const armed = weaponsFor(who.skills.map(({ id }) => id)).length > 0;
   return [
     ...who.skills.map(({ id }) => slot(id)),
     slot(guard),
     slot(dodge, who.stats.dodge.energy),
     slot(POTION),
     slot(ELIXIR_SLOT),
+    ...(armed ? [slot(WEAPON_SLOT)] : []),
   ];
 }
 
@@ -315,37 +331,55 @@ export function createHudReader(
   };
   const chips = createChips(player);
   const treasureLine = createTreasureLine();
-  /** The skills that spend a bandage. */
-  const treating = new Set(
-    characters[player]?.skills.filter(({ treats }) => treats).map(({ id }) => id),
-  );
-  /** What each skill that shoots looses. */
-  const loosing = new Map(
-    characters[player]?.skills.flatMap(({ id, ammunition }) =>
-      ammunition === null ? [] : [[id, ammunition] as const],
-    ),
-  );
+  /** Gives the slots of the skills those that are now at their places. */
+  const readSkills = (sim: Sim): void => {
+    const skills = sim.characters[player]?.skills ?? [];
+    for (let i = 0; i < skills.length; i++) {
+      const slot = view.slots[i];
+      const id = skills[i]?.id;
+      if (!slot || id === undefined || slot.skill === id) continue;
+      slot.skill = id;
+      slot.name = entry(SKILLS, id).name;
+    }
+  };
   /**
    * The simulation gives the count of the bandages only as a copy, so what he has left is read when
    * it can have changed: at a start, when an effect leaves him, as one does with each bandage, when
-   * an arrow leaves his quiver or comes into it, and when he takes or drinks an item.
+   * an arrow leaves his quiver or comes into it, when he takes or drinks an item, and when he
+   * changes his weapon, for the skills at the places may then spend another thing.
    */
   const countSupplies = (sim: Sim): void => {
-    if (!characters[player]) return;
+    const who = sim.characters[player];
+    if (!who) return;
     const { bandages } = describeCombat(sim, player).supplies;
+    for (let i = 0; i < who.skills.length; i++) {
+      const skill = who.skills[i];
+      const slot = view.slots[i];
+      if (!skill || !slot) continue;
+      if (skill.treats) slot.stock = bandages;
+      else if (skill.ammunition !== null) slot.stock = arrowsOf(sim, player, skill.ammunition);
+      else slot.stock = null;
+    }
     for (const slot of view.slots) {
-      if (treating.has(slot.skill)) slot.stock = bandages;
       if (slot.skill === POTION) slot.stock = carriedOf(sim, player, POTION);
       if (slot.skill === ELIXIR_SLOT) {
         const elixir = carriedIn(sim, player, 'elixir');
         slot.stock = elixir === null ? 0 : 1;
         slot.name = elixir === null ? NO_ELIXIR : entry(ITEMS, elixir).name;
       }
-      const ammunition = loosing.get(slot.skill);
-      if (ammunition !== undefined) slot.stock = arrowsOf(sim, player, ammunition);
+      if (slot.skill === WEAPON_SLOT) {
+        const weapon = carriedIn(sim, player, 'weapon');
+        slot.stock = weapon === null ? 0 : 1;
+        slot.name = weapon === null ? NO_WEAPON : entry(ITEMS, weapon).name;
+      }
     }
   };
   countSupplies(duel.sim);
+  /** All that hangs on the skills that he holds and on what he carries. */
+  const readHeld = (sim: Sim): void => {
+    readSkills(sim);
+    countSupplies(sim);
+  };
 
   const refusedAt = new Map<string, number>();
   /** Why the last press of a key of the hand or the torch got nothing, and since which tick. */
@@ -371,7 +405,10 @@ export function createHudReader(
     notice = null;
   };
   duel.listen({
-    takenUp: forget,
+    takenUp: (sim) => {
+      forget();
+      readHeld(sim);
+    },
     ticked: (sim) => {
       for (let i = 0; i < sim.events.length; i++) {
         const event = sim.events[i];
@@ -387,6 +424,7 @@ export function createHudReader(
           event?.kind === 'took' ||
           event?.kind === 'drank';
         if (spent && event.character === player) countSupplies(sim);
+        if (event?.kind === 'wielded' && event.character === player) readHeld(sim);
       }
       for (const foe of view.foes) if (limited.live(foe.id)) readFoe(sim, foe);
       readLeaving(sim);
@@ -398,7 +436,7 @@ export function createHudReader(
       const cost = sim.characters[player]?.stats.dodge.energy ?? null;
       for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
       for (const foe of view.foes) readFoe(sim, foe);
-      countSupplies(sim);
+      readHeld(sim);
     },
   });
 
@@ -418,10 +456,12 @@ export function createHudReader(
 
   /** Why the slot would get nothing if asked now. */
   const refusalFor = (sim: Sim, id: string): Refusal | null => {
-    const asked = id === ELIXIR_SLOT ? (carriedIn(sim, player, 'elixir') ?? ELIXIR) : id;
+    let asked = id;
+    if (id === ELIXIR_SLOT) asked = carriedIn(sim, player, 'elixir') ?? ELIXIR;
+    else if (id === WEAPON_SLOT) asked = carriedIn(sim, player, 'weapon') ?? WEAPON;
     const refusal = refusalOf(sim, player, id === 'dodge' ? null : asked);
     // A run in which nobody carries an item has no rules of one, and so does not know its name.
-    const item = id === POTION || id === ELIXIR_SLOT;
+    const item = id === POTION || id === ELIXIR_SLOT || id === WEAPON_SLOT;
     return refusal === 'unknown' && item ? 'supplies' : refusal;
   };
 
@@ -431,6 +471,8 @@ export function createHudReader(
       const drunk = drinkOf(sim, player);
       return drunk !== null && slotFor(drunk) === ELIXIR_SLOT;
     }
+    // Lit for as long as it is in his hand, not only while he changes to it.
+    if (id === WEAPON_SLOT) return wieldedOf(sim, player) !== null;
     if (id === 'guard' || id === 'dodge') return action.kind === id;
     return (action.kind === 'attack' || action.kind === 'channel') && action.skill === id;
   };
@@ -461,14 +503,21 @@ export function createHudReader(
 
   /** Room for the simulation to write into. */
   let attack: Attack | undefined;
-  /** The bar of what takes a while: a channelled skill, his way out, or his drinking. */
+  /** What the bar says of the work that his hand is at, where it takes a while. */
+  const barOf = (sim: Sim): string | null => {
+    if (busyWith(sim, 'leave')) return LEAVING;
+    if (busyWith(sim, 'drink')) return DRINKING;
+    return busyWith(sim, 'wield') ? CHANGING : null;
+  };
+
+  /** The bar of what takes a while: a channelled skill, or such a work of his hand. */
   const readChannel = (sim: Sim): void => {
     const { channel } = view;
     channel.name = null;
     channel.share = 0;
-    const leaves = busyWith(sim, 'leave');
-    if (leaves || busyWith(sim, 'drink')) {
-      channel.name = leaves ? LEAVING : DRINKING;
+    const work = barOf(sim);
+    if (work !== null) {
+      channel.name = work;
       channel.share = vitals.elapsed / (vitals.elapsed + vitals.left);
       return;
     }

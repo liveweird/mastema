@@ -5,6 +5,7 @@ import { CHARACTERS, entry, SKILLS } from '../content';
 import type { Action, Bindings } from '../input/input';
 import { byKey, labelOf } from '../input/keys';
 import { titled } from '../level';
+import { weaponsFor } from '../weapons';
 
 export interface KeyRow {
   /** The codes of the keys of this row. */
@@ -22,6 +23,8 @@ export interface HowTo {
   readonly playerClass: string;
   readonly keys: readonly KeyRow[];
   readonly skills: readonly SkillRow[];
+  /** What a weapon that the class can change to puts at the keys of its skills. */
+  readonly wielded: readonly SkillRow[];
   readonly rules: readonly string[];
 }
 
@@ -36,6 +39,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   dodge: 'Dodge the way you walk, or backwards as you stand',
   potion: 'Drink a healing potion. You stand still; a step, the guard or a dodge ends it',
   elixir: 'Drink the elixir that you carry. You stand still, as for a potion',
+  weapon: 'Change to the weapon that you found, and back. You stand still, as for a potion',
   interact: 'Your free hand: pick up, take, light, put out, open, shut, leave',
   drop: 'Let your torch fall',
   throw: 'Throw your torch at the cursor',
@@ -65,6 +69,9 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
   kick: 'Stops the attack of the foe by the cursor and staggers him.',
   knife: 'A quick cut up close.',
   bandage: 'Stand still to take away bleeding and wounds. You carry only a few.',
+  chop: 'A narrow, harder cut in front of you.',
+  sunder: 'A blow straight ahead that breaks a guard. Every hit of it bleeds.',
+  hamstring: 'A low cut that wounds the leg: the foe walks slower until it is treated.',
 };
 
 const RULES: readonly string[] = [
@@ -95,19 +102,20 @@ export function howToOf(bindings: Bindings, playerClass: string): HowTo {
     if (action.act === 'use') used[action.place]?.push(code);
     else acts.set(deedOf(action), [...(acts.get(deedOf(action)) ?? []), code]);
   }
+  /** The row of a skill at the keys of a place. */
+  const rowAt = (place: number, id: string, before = ''): SkillRow => ({
+    ...rowOf(used[place] ?? []),
+    name: entry(SKILLS, id).name,
+    does: `${before}${SKILL_LINES[id] ?? ''}`,
+  });
   return {
     playerClass: titled(playerClass),
     keys: [...acts].map(([deed, codes]) => ({ ...rowOf(codes), does: DOES[deed] })),
-    skills: places.flatMap((id, place) =>
-      id === undefined
-        ? []
-        : [
-            {
-              ...rowOf(used[place] ?? []),
-              name: entry(SKILLS, id).name,
-              does: SKILL_LINES[id] ?? '',
-            },
-          ],
+    skills: places.flatMap((id, place) => (id === undefined ? [] : [rowAt(place, id)])),
+    wielded: weaponsFor(entry(CHARACTERS, played.character).skills).flatMap(({ name, wield }) =>
+      wield.skills.map((swap) =>
+        rowAt(places.indexOf(swap.for), swap.skill, `With the ${name.toLowerCase()}. `),
+      ),
     ),
     rules: RULES,
   };

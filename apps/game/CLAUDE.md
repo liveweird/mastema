@@ -12,6 +12,7 @@
 - The picture tells nothing that the simulation keeps from the player's character. The one exception is that an enemy which he sees has noticed him (`docs/design/senses.md`, "That he was noticed"): add no other without the user.
 - A run that is left stands still, and its senses with it: what would go on by the frame or a held key asks `duel.ending?.escaped`, as the rings (`render/view`), the outline and the slowed time of a placed attack and the skill row do.
 - What runs every frame allocates nothing.
+- A weapon swaps a character's skills at their places, so nothing keeps them from the load. Ask the run at each use (`input/carried.ts`), read them again on `wielded`, `restarted` and `takenUp` (`hud/state.ts`), or make at the load what every skill that he can have needs (`weaponsFor`, `weapons.ts`), as the markings do.
 
 ## Rooms, fights and dungeons
 
@@ -38,15 +39,15 @@
 
 - An address that names no option is the title (`page/title.ts`), which starts no graphics device and imports nothing of `boot.ts`. A new option goes into `OPTION_KEYS` of `options.ts`.
 - The halt is one state (`page/halt.ts`), made before `boot()` so that a halt during the loading holds. Whatever goes on by itself or takes a key or a click asks its `halted`, as the loop, the input, the sound and the picture do, and hears of a change through `followHalt` of the handle (`page/game.ts`). What is new on the page attaches from `page/` by that handle: `boot.ts` gets no longer. A dialog over the menu takes Escape for itself: tell `listenForHalt` of it, as for the settings.
-- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills. An [item](../../docs/glossary.md) is no skill: each slot of items has an act of its own, `potion` on `3` and `elixir` on `4`, and a slot of the HUD beside the rows (`index.html`).
-- A new act also needs its name in `contracts/schemas/settings.schema.json`, by which a chosen key is stored (`actOf` in `input/bindings.ts`), and in `NAMES` of `page/keys.ts`. A renamed act loses what was chosen for it.
+- A new key is a row in `apps/game/src/input/keys.ts`. No Ctrl, Alt or Cmd. A skill's key names its place among the character's skills, never its id (`byKey`): every class lists `bandage` last, which is on `B` however few it has, and has at most 6 skills. An [item](../../docs/glossary.md) is no skill: each slot of items has an act of its own, `potion` on `3`, `elixir` on `4` and `weapon` on `X`, and a slot of the HUD beside the rows (`index.html`).
+- A new act also needs its name in `contracts/schemas/settings.schema.json`, by which a chosen key is stored (`actOf` in `input/bindings.ts`), and in `NAMES` of `page/keys.ts`. A renamed act loses what was chosen for it. An act that is new has spare keys (`SPARE` in `input/bindings.ts`), so that who chose its default for another act keeps his choice.
 - What reads a key takes the bindings of the page, `Options.bindings`, never `KEYS`: the player changes keys on the title, and a page keeps those that it began with. Only what hears a fixed key, the debug panel's, reads `KEYS`.
 - "How to play" says of every key and skill what it does: a new deed needs its line in `DOES` of `page/how-to.ts`, a new skill one in `SKILL_LINES`.
 - A step of the loading is told by `boot` to `page/loading.ts`, where it has its line and its cost in ms, as measured: the bar's share of it. A game with `paused=1`, a shot or a bench shows none.
 - The facing, the marking and the command all aim through `aimFrom` (`input/input.ts`): a new way of aiming goes in there, never into one of them. A cursor on a thing that the skill aims at takes the place of that thing (`input/things.ts`), within `aim.near` of the feel: a flame for a skill that quenches, the figure of an enemy for a shot or a skill with a target. A shot keeps that aim while it is drawn (`isShot`), for its mark is taken as the arrow leaves. Only what the player is shown counts, and what his eyes have a clear line to.
 - `class=` picks the player's class (`apps/game/src/classes.ts`: its character and its bot). `withClass` (`duel.ts`) and `dungeonOf` put it in the place of the player's spawn, so that content rooms and fights keep naming the Warrior. A shot takes no class from the address: it is the Warrior's unless it names a `playerClass`.
 - The HUD is DOM over the canvas. Paused, it shows only with `hud=1`, so that reference pictures hold the canvas alone.
-- What is left of a supply is read again on `loosed`, `took`, `relieved` and `drank` (`hud/state.ts`): a new way to spend or gain one needs its event there.
+- What is left of a supply is read again on `loosed`, `took`, `relieved`, `drank` and `wielded` (`hud/state.ts`): a new way to spend or gain one needs its event there.
 - Text over the canvas shows only while the game is not paused, or it ends up in the reference screenshots.
 - Only `startDecoder` in `apps/game/src/assets.ts` imports `meshoptimizer`, which starts WebAssembly at once: call it when there is a model to load.
 - Load every piece and texture of a room through `apps/game/src/assets.ts`. A new folder of `assets/` needs a line in its list.
