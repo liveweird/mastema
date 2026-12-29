@@ -180,7 +180,7 @@ describe('the states', () => {
     };
   };
 
-  it('hold both twins of all, burning and out, and everyone at each place, lit and not', () => {
+  it('hold twins and all, burning and out, lit and not, each with the blur and without', () => {
     const on = new Set<string>();
     const places = [
       { at: { x: 1, y: 0, z: 0 }, light: 3 },
@@ -197,15 +197,19 @@ describe('the states', () => {
 
     const there = ['camera at 1', 'figures at 1', 'light 3 casts', 'whole'];
     const here = ['camera at 2', 'figures at 2', 'whole'];
+    const without = [
+      ['twins', 'burning'],
+      ['twins', 'out'],
+      [...there, 'burning'],
+      [...there, 'out', 'flash'],
+      [...here, 'burning'],
+      [...here, 'out', 'flash'],
+    ];
+    // The blur alone is the picture as it is, with the blur.
     expect(seen).toEqual(
-      [
-        ['twins', 'burning', 'blur'],
-        ['twins', 'out'],
-        [...there, 'burning'],
-        [...there, 'out', 'flash'],
-        [...here, 'burning'],
-        [...here, 'out', 'flash'],
-      ].map((held) => held.sort()),
+      [...without, ...without.map((held) => [...held, 'blur']), ['blur']].map((held) =>
+        held.sort(),
+      ),
     );
   });
 });

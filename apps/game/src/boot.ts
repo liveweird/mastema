@@ -495,6 +495,7 @@ export async function boot(
       doors: doors.shown,
       treasures: treasures.shown,
       finds: finds.shown,
+      blurred: frame.blurred,
       torches: () =>
         duel.sim.lights.flatMap(({ carriedBy, lastCarrier, position }) => {
           if (lastCarrier === null) return [];

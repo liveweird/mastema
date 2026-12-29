@@ -171,5 +171,9 @@ export function statesOf(
     );
     return [together(there, burning), together(there, out, flash.warm)];
   });
-  return [together(twins, burning, frame.warm), together(twins, out), ...atEach];
+  const states = [together(twins, burning), together(twins, out), ...atEach];
+  // Where neither occlusion nor fog asks for the depth pass before the picture, it comes with the
+  // blur of a wound. It has shaders of its own, and the picture then draws with others as well. So
+  // each state is built without the blur and with it, and the picture as it is with it.
+  return [...states, ...states.map((state) => together(state, frame.warm)), frame.warm];
 }

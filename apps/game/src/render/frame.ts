@@ -200,6 +200,8 @@ export interface Frame {
    * is called: for the build before the run (built.ts).
    */
   readonly warm: () => () => void;
+  /** Whether the blur is in the frame now. */
+  readonly blurred: () => boolean;
   /** While it does: how far from the camera he stands, in metres. It allocates nothing. */
   readonly focus: (depth: number) => void;
   /**
@@ -279,6 +281,7 @@ export function createFrame(
       hurt = next;
       apply();
     },
+    blurred: () => frame.dof.enabled,
     // The effect alone, not the frame: the frame would build its options anew.
     focus: (depth) => {
       const { dof } = frame;
