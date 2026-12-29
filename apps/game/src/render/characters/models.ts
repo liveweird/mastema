@@ -6,6 +6,8 @@ import * as pc from 'playcanvas';
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
+import { createArcherBow } from './archer-bow';
+import archer from './archer-url';
 import { createArms, type Swapped, type Taken } from './arms';
 import { shapesEntity } from './attach';
 import { castShadows } from './casting';
@@ -43,6 +45,7 @@ const SCULPTS = new Map<string, URL>();
 if (warrior !== null) SCULPTS.set('warrior', new URL(warrior, import.meta.url));
 if (rogue !== null) SCULPTS.set('rogue', new URL(rogue, import.meta.url));
 if (hunter !== null) SCULPTS.set('hunter', new URL(hunter, import.meta.url));
+if (archer !== null) SCULPTS.set('goblin-archer', new URL(archer, import.meta.url));
 
 /** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;
@@ -399,8 +402,13 @@ function addFigure(
   };
   // After the shadows, so that the copies hang on what is put away too.
   const arm = createArms(taken, sling, swapped);
+  const painted = SCULPTS.has(look.id);
   const bow =
-    look.id === 'hunter' && SCULPTS.has(look.id) ? createHunterBow(body, look) : undefined;
+    painted && look.id === 'hunter'
+      ? createHunterBow(body, look)
+      : painted && look.id === 'goblin-archer'
+        ? createArcherBow(body, look)
+        : undefined;
   return { root, rig, holdTorch, arm, bow, carry, materials, glowing, eyes, lift, retune };
 }
 

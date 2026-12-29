@@ -155,6 +155,62 @@ it('uses the Hunter’s fitted knife and bow with the existing crossbow and torc
   expect(painted.second).toBe(standardHunter.second);
 });
 
+it('serves the painted archer independently of the Rogue and omits it from release builds', () => {
+  const root = mkdtempSync(join(tmpdir(), 'sculpts-'));
+  const dir = join(root, 'tools/assets/local');
+  const runtime = join(dir, 'runtime/characters');
+  const id = 'goblin-archer';
+  const file = join(runtime, `${id}.glb`);
+  const row = `| characters/${id}.glb | tools/assets/local/${id}.glb | Painted Archer |`;
+  try {
+    mkdirSync(runtime, { recursive: true });
+    writeFileSync(join(dir, `${id}.glb`), 'source');
+    writeFileSync(file, 'runtime');
+    expect(() => localCharacters(root, dev)).toThrow(
+      'The local goblin-archer needs a run of make assets',
+    );
+    writeFileSync(join(runtime, '../LICENSES.md'), row);
+
+    const local = localCharacters(root, dev);
+    expect(local?.models).toEqual({ [id]: file });
+    expect(localCharacters(root, privateBuild)).toEqual(local);
+    expect(localCharacters(root, production)).toBeUndefined();
+    expect(localRegister(published, local)).toBe(`${published}\n${row}`);
+
+    const renderer = join(root, 'apps/game/src/render/characters');
+    const url = join(renderer, 'archer-url.ts');
+    const serve = sculptModels(root, local).load;
+    const release = sculptModels(root, localCharacters(root, production)).load;
+    if (typeof serve !== 'function' || typeof release !== 'function')
+      throw new Error('Expected the Vite sculpt URL hook');
+    expect(Reflect.apply(serve, undefined, [url])).toBe(
+      `export { default } from ${JSON.stringify(file + '?url')};`,
+    );
+    expect(Reflect.apply(serve, undefined, [join(renderer, 'rogue-url.ts')])).toBeUndefined();
+    expect(Reflect.apply(release, undefined, [url])).toBeUndefined();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('uses the painted archer’s equipment and eyes with its existing motions', () => {
+  const stock = entry(LOOKS, 'goblin-archer');
+  const archer = paintedLook(stock, true);
+  expect(paintedLook(stock, false)).toBe(stock);
+  expect(archer.model).toBe(stock.model);
+  expect(archer.clips).toBe(stock.clips);
+  expect(archer.strikes).toBe(stock.strikes);
+  expect(archer.attached).toEqual([]);
+  expect(archer.eyes).toBeNull();
+  expect(archer.gear).toEqual(['Archer_StringTop', 'Archer_StringBottom']);
+  expect(archer.shield).toMatchObject({ node: 'Archer_Bow', shapes: [], model: stock.model });
+  expect(archer.weapon).toMatchObject({
+    node: 'Knife',
+    shapes: [],
+    only: { for: ['goblin-stab'], both: false, stowed: { bone: 'hips' } },
+  });
+});
+
 it('wears both fitted Rogue daggers at their authored size and keeps the offhand torch sling', () => {
   const standardRogue = entry(LOOKS, 'rogue');
   expect(standardRogue.weapon.shapes.length).toBeGreaterThan(0);
