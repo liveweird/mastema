@@ -233,14 +233,21 @@ test('builds nothing as the Warrior takes the axe and strikes with it', async ({
       { at: 206, command: { kind: 'aim', character: WARRIOR, x: -1, z: 0 } },
       { at: 210, command: use('chop') },
       { at: 290, command: use('hamstring') },
-      { at: 370, command: use('sunder') },
+      // After the dummy's stab of tick 384, which staggers him.
+      { at: 420, command: use('sunder') },
     ],
-    until: 460,
+    until: 500,
     every: 20,
   });
 
   report(late);
-  expect(happened).toEqual(expect.arrayContaining(['took', 'wielded', 'hit']));
+  expect(happened).toEqual(expect.arrayContaining(['took', 'wielded']));
+  // The dummy strikes too, so a hit alone does not say that the axe was drawn striking.
+  const struck = await game.evaluate(
+    (hook, by) => hook.events().flatMap((e) => (e.kind === 'hit' && e.by === by ? [e.skill] : [])),
+    WARRIOR,
+  );
+  expect(struck).toEqual(expect.arrayContaining(['chop', 'hamstring', 'sunder']));
   expect(late).toEqual([]);
 });
 

@@ -364,7 +364,7 @@ The picture follows these rules and adds none (`apps/game/src/render`, `apps/gam
 
 **Sparks.** For either side, a star where the blow met the guard: large and golden for a parry, small and dull for a block, red shards that fall for a broken guard. They go by the ticks, so a paused picture holds them. A spark shows as much as the one who guards.
 
-**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Beside it stand the potion, with its key and how many he carries, and above that the elixir. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
+**Bars.** The player's health and energy; the health of an enemy once it is hurt, while the player's character sees it. The row below holds the skills, the guard and the dodge, each with its key, says why one would be refused, and what a dodge costs. Beside it stand the potion, with its key and how many he carries, and above that the elixir. On the other side stands the [weapon](#weapons), for one whom one fits. Once the fight is over, the end screen says who won, or that the player is out, and offers the same seed again or a new one. A dungeon offers the same again or another.
 
 ## Noise
 

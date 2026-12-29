@@ -75,6 +75,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **One material a piece.** A piece is two or three draws in each of the camera's passes.
 - [new] **No depth pass before the picture.** Occlusion with 4 samples needs it, and it draws every solid thing a second time.
 - [new] **Two loads of a dungeon draw alike.** Things are drawn in the order of the ids of their materials, which go by which file came first. Where two pieces lie in one plane, 3 pixels then differ.
+- [new] **The first head wound at low quality builds during a run.** With `off=occlusion,fog`, as low quality has it, only the blur of the wound asks for the depth pass, and no state of the build before a run holds it with the parts drawn whole (`render/built.ts`): 40 shaders came at tick 215 of `fight=orc-brute`. `e2e/built.spec.ts` asks at high quality alone.
 - [new] **The bench walks any dungeon** along its main path.
 
 ## Later: fire and light

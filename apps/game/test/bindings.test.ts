@@ -102,6 +102,13 @@ describe('a chosen key that is the default of a later act', () => {
     expect(codesOf(keys, 'weapon')).toEqual(['KeyV']);
   });
 
+  it('gives way where every key that the later one could take instead is chosen too', () => {
+    const all = { dodge: 'KeyX', sneak: 'KeyZ', run: 'KeyV', drop: 'KeyH', throw: 'KeyY' };
+    const keys = bindingsOf(keyChoicesOf(all));
+
+    for (const id of IDS) expect(codesOf(keys, id).length, id).toBeGreaterThan(0);
+  });
+
   it('is not given to another act while the later one has it as its own', () => {
     expect(withKey({}, 'dodge', 'KeyX')).toEqual({ refused: 'taken', by: 'weapon' });
     expect(codesOf(bindingsOf(), 'weapon')).toEqual(['KeyX']);
@@ -153,7 +160,19 @@ describe('what is stored of the keys', () => {
   // Whatever is stored, a page can be played.
   it('gives each act a key and each key one act, whatever it is', async () => {
     const codes = [
-      ...new Set([...Object.keys(KEYS), 'KeyX', 'ArrowUp', 'Mouse1', 'Mouse4', 'F1', 'Tab']),
+      // The spare keys of the weapon among them.
+      ...new Set([
+        ...Object.keys(KEYS),
+        'KeyZ',
+        'KeyV',
+        'KeyH',
+        'KeyY',
+        'ArrowUp',
+        'Mouse1',
+        'Mouse4',
+        'F1',
+        'Tab',
+      ]),
     ];
     const act = fc.oneof(fc.constantFrom(...IDS), fc.string());
     const code = fc.oneof(fc.constantFrom(...codes), fc.string(), fc.jsonValue());
