@@ -13,6 +13,8 @@ import { createShown, shownOf } from './clips';
 import type { Figure } from './figures';
 import { createGaits } from './gait';
 import { addEyes, type Glowing } from './glow';
+import { createHunterBow } from './hunter-bow';
+import hunter from './hunter-url';
 import type { Fight } from './index';
 import { paintedLook } from './painted-look';
 import { clipsOf, createRig } from './rig';
@@ -40,6 +42,7 @@ const FILES: Record<Look['model'], URL> = {
 const SCULPTS = new Map<string, URL>();
 if (warrior !== null) SCULPTS.set('warrior', new URL(warrior, import.meta.url));
 if (rogue !== null) SCULPTS.set('rogue', new URL(rogue, import.meta.url));
+if (hunter !== null) SCULPTS.set('hunter', new URL(hunter, import.meta.url));
 
 /** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;
@@ -361,7 +364,12 @@ function addFigure(
     if (back && node) sling = createSling(node, boneOf(back.bone), back);
     const { only } = item;
     if (only && node) {
-      taken.push({ only, stow: createSling(node, boneOf(only.stowed.bone), only.stowed) });
+      const sheathed =
+        item === look.weapon && look.id === 'hunter' ? body.findByName('Hunter_Sheathed') : null;
+      taken.push({
+        only,
+        stow: createSling(node, boneOf(only.stowed.bone), only.stowed, sheathed),
+      });
     }
   }
   paint(
@@ -391,7 +399,9 @@ function addFigure(
   };
   // After the shadows, so that the copies hang on what is put away too.
   const arm = createArms(taken, sling, swapped);
-  return { root, rig, holdTorch, arm, carry, materials, glowing, eyes, lift, retune };
+  const bow =
+    look.id === 'hunter' && SCULPTS.has(look.id) ? createHunterBow(body, look) : undefined;
+  return { root, rig, holdTorch, arm, bow, carry, materials, glowing, eyes, lift, retune };
 }
 
 /** Loads the models and builds a figure for each character of the fight. */
@@ -409,14 +419,20 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
   if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
   const gaitOf = createGaits(duel, looks, view.live);
-  const shown = createShown();
   return duel.sim.characters.map(({ id }) => {
     const look = looks[id];
     const model = look && models.get(look);
     if (!model) throw new Error(`Character ${String(id)} has no model`);
-    const { rig, ...figure } = addFigure(fight, look, model, id, id === view.player);
+    const shown = createShown();
+    const { rig, bow, arm, ...figure } = addFigure(fight, look, model, id, id === view.player);
     return {
       ...figure,
+      arm: bow
+        ? (doing) => {
+            arm(doing);
+            bow(doing.skill, shown.time);
+          }
+        : arm,
       hold: (doing, _stance, part, start) => {
         const gait = gaitOf(id, part);
         rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking, start);

@@ -94,7 +94,7 @@ function paintedBoots(
   model: pc.Entity,
   hips: pc.GraphNode,
   bone: (name: string) => pc.GraphNode,
-  kind: 'warrior' | 'rogue',
+  kind: 'warrior' | 'rogue' | 'hunter',
 ) {
   const support = (name: string, x: number, y: number, z: number) => {
     const node = bone(name);
@@ -102,24 +102,36 @@ function paintedBoots(
     return { node, point: local.transformPoint(new pc.Vec3(x, y, z)) };
   };
   const soles =
-    kind === 'rogue'
+    kind === 'hunter'
       ? [
-          support('lowerleg.r', -0.1737, 0.1664, 0.061),
-          support('lowerleg.l', 0.1847, 0.1639, 0.0633),
-          support('foot.r', -0.172, -0.0152, -0.1173),
-          support('foot.l', 0.1504, -0.0046, -0.1169),
-          support('toes.r', -0.1314, 0.0372, 0.1857),
+          support('foot.r', -0.15614, -0.00965, -0.11719),
+          support('foot.l', 0.17098, -0.01037, -0.11047),
+          support('toes.r', -0.11721, 0.03154, 0.19027),
+          support('lowerleg.r', -0.16633, 0.14654, 0.0419),
+          support('lowerleg.l', 0.1698, 0.15742, 0.05619),
+          support('foot.r', -0.11318, -0.01509, -0.07218),
+          support('foot.l', 0.22018, -0.01653, 0.00048),
+          support('foot.l', 0.13104, -0.01453, -0.08929),
+          support('foot.l', 0.24176, -0.00201, 0.08159),
         ]
-      : [
-          support('lowerleg.r', -0.182, 0.192, 0.048),
-          support('foot.l', 0.219, -0.021, -0.093),
-          support('foot.r', -0.201, -0.021, -0.101),
-          support('foot.r', -0.16, -0.021, -0.078),
-          support('toes.l', 0.268, -0.017, 0.16),
-          support('toes.l', 0.177, -0.017, 0.111),
-          support('toes.r', -0.135, -0.018, 0.099),
-          support('toes.r', -0.193, -0.019, 0.107),
-        ];
+      : kind === 'rogue'
+        ? [
+            support('lowerleg.r', -0.1737, 0.1664, 0.061),
+            support('lowerleg.l', 0.1847, 0.1639, 0.0633),
+            support('foot.r', -0.172, -0.0152, -0.1173),
+            support('foot.l', 0.1504, -0.0046, -0.1169),
+            support('toes.r', -0.1314, 0.0372, 0.1857),
+          ]
+        : [
+            support('lowerleg.r', -0.182, 0.192, 0.048),
+            support('foot.l', 0.219, -0.021, -0.093),
+            support('foot.r', -0.201, -0.021, -0.101),
+            support('foot.r', -0.16, -0.021, -0.078),
+            support('toes.l', 0.268, -0.017, 0.16),
+            support('toes.l', 0.177, -0.017, 0.111),
+            support('toes.r', -0.135, -0.018, 0.099),
+            support('toes.r', -0.193, -0.019, 0.107),
+          ];
   const moved = new pc.Vec3();
   return (sneaking: boolean) => {
     // When crouching the greave leans past the heel by a few millimetres.
@@ -187,7 +199,8 @@ export function createRig(
     look.model === 'goblin-skirmisher' ? skirmisherFeet(model, hips, legsOf, look) : null;
   const clearBoots =
     (look.id === 'warrior' && model.findByName('Warrior')) ||
-    (look.id === 'rogue' && model.findByName('Rogue_Hood'))
+    (look.id === 'rogue' && model.findByName('Rogue_Hood')) ||
+    (look.id === 'hunter' && model.findByName('Hunter_Capelet'))
       ? paintedBoots(model, hips, bone, look.id)
       : null;
   const build = look.bones.map(({ bone: name, scale: size, length, lean }) => {

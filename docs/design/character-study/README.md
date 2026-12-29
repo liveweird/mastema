@@ -96,13 +96,17 @@ Run `make assets` to rebuild [the runtime GLB](../../../assets/characters/goblin
 
 [Goblin V2](../../../tools/assets/goblin-v2/README.md) is available in Git LFS. It uses the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The hands close around the existing knife and buckler grips. The body and strap use 8,746 triangles, or **9,986 with both weapons equipped**. The combat timings and collision shape stay the same.
 
-The painted Warrior uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon. The Hunter still uses the original Knight.
+The painted Warrior uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon.
 
 The [painted Rogue](../../../tools/assets/rogue/README.md) is available in Git LFS. It uses the existing 41 joints and 23 in-game clips, with **9,808 triangles** including both daggers. The skinned hood and cape follow the body, and each sculpted dagger sits in its own hand socket. The left dagger hangs on the back while the Rogue carries a torch.
 
-Copy [the rigged goblin](../../../tools/assets/goblin-v2/goblin-skirmisher.glb), a private `warrior.glb`, or [the rigged Rogue](../../../tools/assets/rogue/rogue.glb) into `tools/assets/local/`. This folder stays out of Git so each developer can choose which sculpts to use. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
+The [painted Hunter](../../../tools/assets/hunter/README.md) is available in Git LFS. It uses the Knight's 41 joints and all 23 Hunter clips. The capelet follows the shoulders and the quiver rides on the chest bone. Both bow shots draw the string to the right hand. Crippling Bolt uses the existing crossbow and reload. The belt knife switches to a bare blade during a stab. The rig totals **9,978 triangles** counting the crossbow and both knife meshes.
+
+Copy [the rigged goblin](../../../tools/assets/goblin-v2/goblin-skirmisher.glb), [the rigged Rogue](../../../tools/assets/rogue/rogue.glb), [the rigged Hunter](../../../tools/assets/hunter/hunter.glb), or a private `warrior.glb` into `tools/assets/local/`. This folder stays out of Git so each developer can choose which sculpts to use. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
 
 Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=practice&class=rogue` to try both daggers or `?room=catacomb&class=rogue` to see the offhand stowed. Open `?room=duel` to fight the skirmisher.
+
+Open `?room=practice&class=hunter` to try the bow, crossbow and knife. In `?room=catacomb&class=hunter`, drop the torch to take the bow in hand. Picking the torch back up stows the bow beside the quiver.
 
 For a private build, run `npm run build --workspace @mastema/game -- --mode sculpt --outDir ../../reports/rig/play` in the project container. Ordinary release builds always use the models in `assets/`.
 

@@ -118,6 +118,14 @@ const handIns = [
       hash: 'c5607def48c7f15a40ca349a8a3dc133ac01cf3876b1b9f93f411bcc47e50fb0',
     },
   },
+  {
+    id: 'hunter',
+    art: 'User-supplied sculpt and textures',
+    approved: {
+      name: 'Painted Hunter',
+      hash: 'ccb8e37420bbb7a009608e155117dfbc81dcb2439247558cb3fc7af673e3a210',
+    },
+  },
 ];
 const privateFiles = new Map();
 for (const { id, art, gear, gearLicence, approved } of handIns) {
