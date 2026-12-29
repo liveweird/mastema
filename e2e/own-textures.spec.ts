@@ -1,5 +1,6 @@
 // A test character in a controlled colour (docs/design/asset-brief.md). It starts as the knight
-// with three plain textures in place of the palette, then goes through `tools/assets/delivered.mjs`.
+// with three plain textures in place of the palette, goes through `tools/assets/delivered.mjs`, and
+// stands in for the Warrior's sculpt.
 import { expect, type Page } from '@playwright/test';
 
 import { deliveredCharacter } from '../tools/assets/delivered.mjs';
@@ -51,7 +52,7 @@ test('draws a character in the textures that its file brings, all built before t
   const clips = (await io.readBinary(file)).getRoot().listAnimations();
   const named = new Set(clips.map((clip) => clip.getName()));
   const body = await deliveredCharacter(io, file, named);
-  await page.route(/knight[^/]*\.glb/, (route) =>
+  await page.route(/\/warrior[^/]*\.glb/, (route) =>
     route.fulfill({ body, contentType: 'model/gltf-binary' }),
   );
   const brought = await swing();

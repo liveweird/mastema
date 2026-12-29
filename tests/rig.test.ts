@@ -155,13 +155,19 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
     return Math.hypot(x, z) * look.scale;
   };
 
+  /** How far the file itself lifts the whole skeleton: a sculpt lies on a deeper back. */
+  const lifted = (): number => bone('Rig').getPosition().y;
+
   // The clips travel by themselves. If the picture did too, he would strike at what is not there.
   it('is drawn where the simulation has it, whatever it does', () => {
     for (const doing of everything(look.id)) {
       for (const sneaking of [false, true]) {
         hold(doing, STANDS, sneaking);
         expect(astray(), JSON.stringify(doing)).toBeLessThan(NEAR);
-        expect(bone('root').getPosition().length()).toBeLessThan(1e-6);
+        const at = bone('root').getPosition();
+        expect(Math.hypot(at.x, at.z)).toBeLessThan(1e-6);
+        expect(at.y - lifted()).toBeCloseTo(0, 6);
+        if (doing.kind !== 'dead') expect(lifted()).toBeCloseTo(0, 6);
       }
     }
   });
@@ -551,8 +557,10 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
     const floor = Math.min(...feet());
     hold({ ...FREE, kind: 'dead', fallen: 70 });
 
-    expect(bone('hips').getPosition().y * look.scale).toBeCloseTo(look.rests, 6);
-    for (const foot of feet()) expect(Math.abs(foot - floor)).toBeLessThan(0.06);
+    const hips = bone('hips').getPosition().y - lifted();
+    expect(hips * look.scale).toBeCloseTo(look.rests, 6);
+    const up = lifted() * look.scale;
+    for (const foot of feet()) expect(Math.abs(foot - up - floor)).toBeLessThan(0.06);
   });
 
   it('holds the same pose again, whatever it did before', () => {

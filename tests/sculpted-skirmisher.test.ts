@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as pc from 'playcanvas';
@@ -13,7 +12,7 @@ import { buildBones, type Vector } from './skeleton';
 const look = entry(LOOKS, 'goblin-skirmisher');
 const standing = { stride: null, time: 0, twist: 0 };
 
-async function loadSkirmisher(assets: string) {
+async function loadSkirmisher() {
   const file = join(assets, 'characters', `${look.model}.glb`);
   const [{ entity, tracks }, document] = await Promise.all([
     buildBones(look.model, assets),
@@ -90,21 +89,12 @@ async function loadSkirmisher(assets: string) {
   return { assetNodes, bone, joints, mesh, posedVertex, region, rig, updateJoints, vertices };
 }
 
-const root = join(import.meta.dirname, '..');
-const local = join(root, 'tools/assets/local');
-const runtime = join(local, 'runtime');
-const folders = [join(root, 'assets')];
-if (
-  existsSync(join(local, `${look.model}.glb`)) &&
-  existsSync(join(runtime, 'characters', `${look.model}.glb`))
-) {
-  folders.push(runtime);
-}
+const assets = join(import.meta.dirname, '../assets');
 
-describe.each(folders)('skirmisher in %s', (assets) => {
+describe('skirmisher', () => {
   let skirmisher: Awaited<ReturnType<typeof loadSkirmisher>>;
   beforeAll(async () => {
-    skirmisher = await loadSkirmisher(assets);
+    skirmisher = await loadSkirmisher();
   });
 
   it('draws the complete body with its own textures and normalized skin weights', () => {

@@ -11,15 +11,21 @@ export function createSling(
   held: pc.GraphNode,
   back: pc.GraphNode,
   { at, turn }: Slung,
+  sheathed?: pc.GraphNode | null,
 ): (slung: boolean) => void {
   const hand = held.parent;
   if (!hand) throw new Error(`No hand holds '${held.name}'`);
   const position = held.getLocalPosition().clone();
   const rotation = held.getLocalRotation().clone();
+  if (sheathed) sheathed.enabled = false;
   let hangs = false;
   return (slung) => {
     if (slung === hangs) return;
     hangs = slung;
+    if (sheathed) {
+      sheathed.enabled = slung;
+      held.enabled = !slung;
+    }
     held.reparent(slung ? back : hand);
     if (slung) {
       held.setLocalPosition(at.x, at.y, at.z);

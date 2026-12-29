@@ -9,9 +9,8 @@ import { fetchSource, sha256 } from './fetch.mjs';
 import { createIO, pieceGlb } from './gltf.mjs';
 import { character, CHARACTERS, prop, PROPS } from './kaykit.mjs';
 import { licences } from './licences.mjs';
-import { sourceOf, TEXTURES } from './origins.mjs';
+import { SCULPTS, sourceOf, TEXTURES } from './origins.mjs';
 import { buildPiece, PIECES } from './pieces/index.mjs';
-import { skirmisher } from './skirmisher/index.mjs';
 import { armMap, colourMap, grimAtlas, normalMap } from './textures.mjs';
 
 const root = join(import.meta.dirname, '../..');
@@ -83,14 +82,14 @@ for (const { key, id } of CHARACTERS) {
   );
 }
 
-const goblin = await skirmisher(io, adventurers.files['rogue-hooded']);
-const motions = clips.get('goblin-skirmisher') ?? new Set();
-const skirmisherPath = 'characters/goblin-skirmisher.glb';
-output(skirmisherPath, await deliveredCharacter(io, goblin, motions));
+for (const [id, { home }] of Object.entries(SCULPTS)) {
+  const rigged = await readFile(join(root, home, `${id}.glb`));
+  output(`characters/${id}.glb`, await deliveredCharacter(io, rigged, clipsByLook.get(id)));
+}
 
 built.sort((a, b) => (a.path < b.path ? -1 : 1));
-// A hand-in can be played locally without putting its artwork in Git LFS
-// or a release. The public model and its register are always built as usual.
+// Another hand-in can be played locally in place of a sculpt, without putting its artwork in Git
+// LFS or a release. The public model and its register are always built as usual.
 const local = join(import.meta.dirname, 'local');
 const runtime = join(local, 'runtime');
 const handIns = [
@@ -99,16 +98,40 @@ const handIns = [
     art: 'User-supplied sculpt, OpenAI concept art',
     gear: 'tools/assets/skirmisher',
     gearLicence: 'MIT (gear)',
+    approved: {
+      name: 'Goblin V2',
+      hash: '623e05718bf8c605d75253ff410c3fc1c91a1c86d2633f9dfce42e5000598086',
+    },
   },
   {
     id: 'warrior',
     art: 'User-supplied sculpt and textures',
     gear: 'Mastema axe',
     gearLicence: 'MIT (axe)',
+    approved: {
+      name: 'Painted Warrior',
+      hash: '9d9ea0e27e30fd3ae4eb390836965ef10478f3c4bc57ec94cec9ce0e5f5b669c',
+    },
+  },
+  {
+    id: 'rogue',
+    art: 'User-supplied sculpt and textures',
+    approved: {
+      name: 'Painted Rogue',
+      hash: 'c5607def48c7f15a40ca349a8a3dc133ac01cf3876b1b9f93f411bcc47e50fb0',
+    },
+  },
+  {
+    id: 'hunter',
+    art: 'User-supplied sculpt and textures',
+    approved: {
+      name: 'Painted Hunter',
+      hash: 'ccb8e37420bbb7a009608e155117dfbc81dcb2439247558cb3fc7af673e3a210',
+    },
   },
 ];
 const privateFiles = new Map();
-for (const { id, art, gear, gearLicence } of handIns) {
+for (const { id, art, gear, gearLicence, approved } of handIns) {
   const file = `${id}.glb`;
   const input = await readFile(join(local, file)).catch((error) => {
     if (error.code !== 'ENOENT') throw error;
@@ -119,19 +142,19 @@ for (const { id, art, gear, gearLicence } of handIns) {
   const names = clipsByLook.get(id);
   if (!names) throw new Error(`The local ${id} has no look.`);
   const bytes = await deliveredCharacter(io, input, names);
-  // A local hand-in can have the same filename as V2 but different rights.
+  // A replacement can have the same filename but different rights.
   const hash = sha256(input);
-  const bundled =
-    id === 'goblin-skirmisher' &&
-    hash === '623e05718bf8c605d75253ff410c3fc1c91a1c86d2633f9dfce42e5000598086';
-  const sculpt = bundled
-    ? 'Goblin V2 (redistribution confirmed by project owner)'
-    : 'Local sculpt (redistribution unverified)';
+  const sculpt =
+    approved?.hash === hash
+      ? `${approved.name} (redistribution confirmed by project owner)`
+      : 'Local sculpt (redistribution unverified)';
   const source = {
-    home: `tools/assets/local/${file} + ${gear} + ${adventurers.set.home}`,
+    home: [`tools/assets/local/${file}`, gear, adventurers.set.home].filter(Boolean).join(' + '),
     author: `${art}, Mastema + ${adventurers.set.author}`,
     version: `${hash} + ${adventurers.set.version}`,
-    licence: `${sculpt}, ${gearLicence}, ${adventurers.set.licence} (rig and motions)`,
+    licence: [sculpt, gearLicence, `${adventurers.set.licence} (rig and motions)`]
+      .filter(Boolean)
+      .join(', '),
   };
   privateFiles.set(path, { path, bytes, source });
 }

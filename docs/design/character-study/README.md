@@ -90,17 +90,23 @@ The [body](../../../tools/assets/skirmisher/body.mjs) and [head](../../../tools/
 
 At build time, [short rays](../../../tools/assets/skirmisher/creases.mjs) find the sheltered parts of the sculpt. Vertex colours darken those folds and give the skin a warmer tint there. The material reflects less light from the skin while the edge of the knife still catches the torch.
 
-Run `make assets` to rebuild [the runtime GLB](../../../assets/characters/goblin-skirmisher.glb). The delivery step keeps the 22 clips used in the game, converts the maps to WebP and adds a smaller glow map.
+The fitting of Goblin V2 takes its skeleton and gear from this builder. The delivery step of `make assets` keeps the 22 clips used in the game, converts the maps to WebP and adds a smaller glow map.
 
-### Playing the painted sculpts locally
+### The painted sculpts
 
-[Goblin V2](../../../tools/assets/goblin-v2/README.md) is available in Git LFS. It uses the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The hands close around the existing knife and buckler grips. The body and strap use 8,746 triangles, or **9,986 with both weapons equipped**. The combat timings and collision shape stay the same.
+The game draws the skirmisher and the three classes as painted sculpts. [Goblin V2](../../../tools/assets/goblin-v2/README.md) took the place of the skirmisher above. It uses the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The hands close around the existing knife and buckler grips. The body and strap use 8,746 triangles, or **9,986 with both weapons equipped**. The combat timings and collision shape stay the same.
 
-The painted Warrior uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon. The Hunter still uses the original Knight.
+The [painted Warrior](../../../tools/assets/warrior/README.md) uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon.
 
-Copy [the rigged goblin](../../../tools/assets/goblin-v2/goblin-skirmisher.glb), a private `warrior.glb`, or both into `tools/assets/local/`. This folder stays out of Git so each developer can choose which sculpts to use. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
+The [painted Rogue](../../../tools/assets/rogue/README.md) uses the existing 41 joints and 23 in-game clips, with **9,808 triangles** including both daggers. The skinned hood and cape follow the body, and each sculpted dagger sits in its own hand socket. The left dagger hangs on the back while the Rogue carries a torch.
 
-Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=duel` to fight the skirmisher.
+The [painted Hunter](../../../tools/assets/hunter/README.md) uses the Knight's 41 joints and all 23 Hunter clips. The capelet follows the shoulders and the quiver rides on the chest bone. Both bow shots draw the string to the right hand. Crippling Bolt uses the existing crossbow and reload. The belt knife switches to a bare blade during a stab. The rig totals **9,978 triangles** counting the crossbow and both knife meshes.
+
+To try another sculpt, put a rigged `goblin-skirmisher.glb`, `warrior.glb`, `rogue.glb` or `hunter.glb` into `tools/assets/local/`, which stays out of Git. Run `make assets` to prepare its textures, clips and credits under `tools/assets/local/runtime/`, and restart `make dev`. To go back, move the file out of that folder and restart the server.
+
+Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=practice&class=rogue` to try both daggers or `?room=catacomb&class=rogue` to see the offhand stowed. Open `?room=duel` to fight the skirmisher.
+
+Open `?room=practice&class=hunter` to try the bow, crossbow and knife. In `?room=catacomb&class=hunter`, drop the torch to take the bow in hand. Picking the torch back up stows the bow beside the quiver.
 
 For a private build, run `npm run build --workspace @mastema/game -- --mode sculpt --outDir ../../reports/rig/play` in the project container. Ordinary release builds always use the models in `assets/`.
 
@@ -156,4 +162,4 @@ Each sheet shows the front and an elevated view, first in neutral light and then
 
 ### Sources
 
-The concept sheets, class lineup and crypt study were made with OpenAI's built-in image generator. [Prompts and reference images](prompts.md) · [OpenAI terms](https://openai.com/policies/terms-of-use/). The local sculpt uses colour baked from the goblin illustrations. The public skirmisher geometry and paint are original project work under the [repository licence](../../../LICENSE). The rig and original animations come from [KayKit Adventurers](../../../assets/LICENSES.md).
+The concept sheets, class lineup and crypt study were made with OpenAI's built-in image generator. [Prompts and reference images](prompts.md) · [OpenAI terms](https://openai.com/policies/terms-of-use/). The painted goblin uses colour baked from the goblin illustrations. The geometry and paint of the skirmisher before it are original project work under the [repository licence](../../../LICENSE). The rig and original animations come from [KayKit Adventurers](../../../assets/LICENSES.md).
