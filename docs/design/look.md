@@ -393,4 +393,4 @@ A file of the old model that no look names any more leaves with its lines in `ka
 
 A texture also needs an entry in `TEXTURES` in `origins.mjs` and a material in `content/materials/`.
 
-All of `assets/` stays under 20 MB.
+All of `assets/` stays under 25 MB.
