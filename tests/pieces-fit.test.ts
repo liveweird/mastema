@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import type { NodeIO } from '@gltf-transform/core';
+import type { Specular } from '@gltf-transform/extensions';
 import type { Material, Piece, PieceBox } from '@mastema/contracts';
 import { validateBytes } from 'gltf-validator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -644,10 +645,253 @@ describe('the models', () => {
     expect(issues.messages.filter(({ severity }) => severity === 0)).toEqual([]);
   });
 
-  it.each(['knight', 'rogue-hooded'])('%s keeps its 41 joints', async (id) => {
+  it.each(['knight', 'rogue-hooded', 'goblin-skirmisher'])('%s keeps its 41 joints', async (id) => {
     const document = await io.read(join(assets, 'characters', `${id}.glb`));
     const skins = document.getRoot().listSkins();
     expect(skins.length).toBeGreaterThan(0);
     expect(skins.map((skin) => skin.listJoints().length)).toEqual(skins.map(() => 41));
+  });
+
+  it('gives the skirmisher and its gear one set of opaque textures within the triangle budget', async () => {
+    const root = (await io.read(join(assets, 'characters', 'goblin-skirmisher.glb'))).getRoot();
+    const nodes = root.listNodes().filter((node) => node.getMesh() !== null);
+    expect(nodes.map((node) => node.getName()).sort()).toEqual(['Buckler', 'Knife', 'Skirmisher']);
+    const primitives = nodes.flatMap((node) => node.getMesh()?.listPrimitives() ?? []);
+    const corners = primitives.reduce((total, part) => {
+      const vertices = part.getIndices() ?? part.getAttribute('POSITION');
+      if (!vertices) throw new Error('A skirmisher mesh has no vertices');
+      return total + vertices.getCount();
+    }, 0);
+    expect(corners / 3).toBeLessThanOrEqual(10_000);
+    const materials = new Set(primitives.map((part) => part.getMaterial()));
+    expect(materials.size).toBe(1);
+    for (const material of materials) {
+      expect(material?.getAlphaMode()).toBe('OPAQUE');
+      const surface = material?.getMetallicRoughnessTexture();
+      expect(material?.getOcclusionTexture()).toBe(surface);
+      for (const texture of [
+        material?.getBaseColorTexture(),
+        material?.getNormalTexture(),
+        surface,
+      ]) {
+        expect(texture?.getSize()).toEqual([1024, 1024]);
+      }
+      expect(material?.getEmissiveTexture()).toBeTruthy();
+      const specular = material?.getExtension<Specular>('KHR_materials_specular');
+      expect(specular?.getSpecularFactor()).toBeCloseTo(0.26);
+    }
+  });
+
+  it('blends the skirmisher’s body across the joints that bend', async () => {
+    const root = (await io.read(join(assets, 'characters', 'goblin-skirmisher.glb'))).getRoot();
+    const body = root.listNodes().find((node) => node.getName() === 'Skirmisher');
+    const skin = body?.getSkin();
+    const part = body?.getMesh()?.listPrimitives()[0];
+    const joints = part?.getAttribute('JOINTS_0');
+    const weights = part?.getAttribute('WEIGHTS_0');
+    if (!skin || !part || !joints || !weights) {
+      throw new Error('The skirmisher has no weighted body');
+    }
+    expect(part.listSemantics().filter((name) => name.startsWith('JOINTS_'))).toEqual(['JOINTS_0']);
+    const pigment = part.getAttribute('COLOR_0');
+    if (!pigment) throw new Error('The skirmisher lost its baked skin tones');
+    expect(pigment.getNormalized()).toBe(true);
+    expect(pigment.getCount()).toBe(weights.getCount());
+    const [darkest = 1] = pigment.getMinNormalized([]);
+    const [lightest = 0] = pigment.getMaxNormalized([]);
+    expect(lightest - darkest).toBeGreaterThan(0.4);
+    const rogue = (await io.read(join(assets, 'characters', 'rogue-hooded.glb'))).getRoot();
+    const names = skin.listJoints().map((joint) => joint.getName());
+    expect(skin.listJoints().map((joint) => [joint.getName(), joint.getMatrix()])).toEqual(
+      rogue
+        .listSkins()[0]
+        ?.listJoints()
+        .map((joint) => [joint.getName(), joint.getMatrix()]),
+    );
+    const blended = new Set<string>();
+    let weightError = 0;
+    for (let vertex = 0; vertex < weights.getCount(); vertex++) {
+      const indices = joints.getElement<number[]>(vertex, []);
+      const shares = weights.getElement<number[]>(vertex, []);
+      weightError = Math.max(
+        weightError,
+        Math.abs(shares.reduce((sum, share) => sum + share, 0) - 1),
+      );
+      const anchors = indices
+        .filter((_, index) => (shares[index] ?? 0) >= 0.1)
+        .map((index) => names[index] ?? '');
+      for (const a of anchors) {
+        for (const b of anchors) {
+          if (a !== b) blended.add(`${a}/${b}`);
+        }
+      }
+    }
+    expect(weightError).toBeLessThan(0.001);
+    expect(blended).toContain('spine/chest');
+    for (const side of ['l', 'r']) {
+      expect(blended).toContain(`upperarm.${side}/lowerarm.${side}`);
+      expect(blended).toContain(`upperleg.${side}/lowerleg.${side}`);
+      expect(blended).toContain(`chest/upperarm.${side}`);
+    }
+  });
+
+  it('keeps the skirmisher’s arms and torso closed and each leg continuous through the toes', async () => {
+    const root = (await io.read(join(assets, 'characters', 'goblin-skirmisher.glb'))).getRoot();
+    const body = root.listNodes().find((node) => node.getName() === 'Skirmisher');
+    const bones = body?.getSkin()?.listJoints();
+    const part = body?.getMesh()?.listPrimitives()[0];
+    const positions = part?.getAttribute('POSITION');
+    const joints = part?.getAttribute('JOINTS_0');
+    const weights = part?.getAttribute('WEIGHTS_0');
+    const indices = part?.getIndices();
+    if (!bones || !positions || !joints || !weights || !indices) {
+      throw new Error('The skirmisher has no weighted triangles');
+    }
+
+    // UVs and hard normals can split a vertex. Matching bind positions and joint
+    // weights keeps such edges connected in every pose, even with separate indices.
+    const vertices = Array.from({ length: positions.getCount() }, (_, vertex) => {
+      const weightsOfJoint = new Map<number, number>();
+      const shares = weights.getElement<number[]>(vertex, []);
+      for (const [k, joint] of joints.getElement<number[]>(vertex, []).entries()) {
+        const share = shares[k] ?? 0;
+        if (share > 0) weightsOfJoint.set(joint, (weightsOfJoint.get(joint) ?? 0) + share);
+      }
+      const influences = [...weightsOfJoint].sort(([a], [b]) => a - b);
+      const anchors = influences
+        .filter(([, share]) => share >= 0.1)
+        .map(([joint]) => bones[joint]?.getName());
+      const position = positions.getElement<number[]>(vertex, []);
+      return { key: JSON.stringify([position, influences]), anchors };
+    });
+
+    const along = new Map<string, { faces: number[]; winding: number }>();
+    const faces = Array.from({ length: indices.getCount() / 3 }, (_, face) => {
+      const corners = AXES.map((i) => {
+        const vertex = vertices[indices.getScalar(3 * face + i)];
+        if (!vertex) throw new Error('The skirmisher has a triangle with a missing vertex');
+        return vertex;
+      });
+      const edges = corners.map((corner, i) => {
+        const next = corners[(i + 1) % 3];
+        if (!next) throw new Error('The skirmisher has an incomplete triangle');
+        const edge = [corner.key, next.key].sort().join('/');
+        const neighbours = along.get(edge) ?? { faces: [], winding: 0 };
+        neighbours.faces.push(face);
+        neighbours.winding += corner.key < next.key ? 1 : -1;
+        along.set(edge, neighbours);
+        return neighbours;
+      });
+      return { corners, edges };
+    });
+
+    // Elbows have contributions from the upper and lower arm. Use them to find
+    // the arm surfaces without relying on the builder's vertex or face order.
+    const elbows = (side: string) =>
+      faces.flatMap(({ corners }, face) =>
+        corners.some(({ anchors }) =>
+          ['upperarm', 'lowerarm'].every((bone) => anchors.includes(`${bone}.${side}`)),
+        )
+          ? [face]
+          : [],
+      );
+    const left = elbows('l');
+    const right = elbows('r');
+    const start = left[0];
+    if (start === undefined || right.length === 0) throw new Error('Could not find both elbows');
+    function surfaceFrom(first: number, within?: ReadonlySet<number>) {
+      const surface = new Set([first]);
+      for (const face of surface) {
+        for (const neighbours of faces[face]?.edges ?? []) {
+          for (const neighbour of neighbours.faces) {
+            if (!within || within.has(neighbour)) surface.add(neighbour);
+          }
+        }
+      }
+      return surface;
+    }
+    const connected = surfaceFrom(start);
+    expect(
+      [...left, ...right].every((face) => connected.has(face)),
+      'both arms meet',
+    ).toBe(true);
+    const skin = [...connected].flatMap((face) => faces[face]?.corners ?? []);
+    expect(
+      skin.some(({ anchors }) => anchors.includes('spine')),
+      'the arms meet the torso',
+    ).toBe(true);
+    // The wrist wraps bend too. Check the skin reached from the elbows so a
+    // separate wrap cannot mask a break between the forearm and palm.
+    for (const side of ['l', 'r']) {
+      expect(
+        skin.some(
+          ({ anchors }) =>
+            anchors.includes(`lowerarm.${side}`) && anchors.includes(`wrist.${side}`),
+        ),
+        `the forearm blends into wrist.${side}`,
+      ).toBe(true);
+      expect(
+        skin.some(
+          ({ anchors }) => anchors.includes(`wrist.${side}`) && anchors.includes(`hand.${side}`),
+        ),
+        `the wrist blends into hand.${side}`,
+      ).toBe(true);
+      // A capped forearm can have a hand-weighted tip under a detached
+      // palm. Require an entire knuckle triangle on this surface that
+      // moves with the grip, even when the socket rolls in the hand.
+      expect(
+        [...connected].some((face) =>
+          faces[face]?.corners.every(
+            ({ anchors }) => anchors.length === 1 && anchors[0] === `handslot.${side}`,
+          ),
+        ),
+        `the knuckles follow handslot.${side}`,
+      ).toBe(true);
+    }
+    const badEdges = [...connected]
+      .flatMap((face) => faces[face]?.edges ?? [])
+      .filter(({ faces, winding }) => faces.length !== 2 || winding !== 0);
+    expect(badEdges.length, 'the torso and arms form a closed, consistently wound surface').toBe(0);
+
+    for (const side of ['l', 'r']) {
+      // Start on the thigh above the wraps. A bandage can bridge the ankle
+      // even when the underlying skin has an open edge or a detached calf.
+      const upper = `upperleg.${side}`;
+      const lower = `lowerleg.${side}`;
+      const knee = faces.findIndex(({ corners }) =>
+        corners.some(({ anchors }) => anchors.includes(upper) && anchors.includes(lower)),
+      );
+      expect(knee).toBeGreaterThanOrEqual(0);
+      const connectedLeg = [...surfaceFrom(knee)];
+      const leg = connectedLeg.flatMap((face) => faces[face] ?? []);
+      const reaches = (a: string, b: string) =>
+        leg.some(({ corners }) =>
+          corners.some(({ anchors }) => anchors.includes(a) && anchors.includes(b)),
+        );
+      expect(reaches('hips', upper), `thigh reaches hip on ${side}`).toBe(true);
+      expect(reaches(lower, `foot.${side}`), `calf reaches ankle on ${side}`).toBe(true);
+      expect(reaches(`foot.${side}`, `toes.${side}`), `arch reaches toes on ${side}`).toBe(true);
+      // Beyond the web where the foot and toes share the bend, the skin
+      // branches into four distinct pads. Disconnected claws cannot count.
+      const tips = new Set(
+        connectedLeg.filter((face) =>
+          faces[face]?.corners.every(
+            ({ anchors }) => anchors.length === 1 && anchors[0] === `toes.${side}`,
+          ),
+        ),
+      );
+      let pads = 0;
+      for (const tip of tips) {
+        for (const face of surfaceFrom(tip, tips)) tips.delete(face);
+        pads++;
+      }
+      expect(pads, `toe pads joined to the calf on ${side}`).toBe(4);
+      expect(
+        leg.every(({ edges }) =>
+          edges.every((edge) => edge.faces.length === 2 && edge.winding === 0),
+        ),
+        `closed leg skin on ${side}`,
+      ).toBe(true);
+    }
   });
 });

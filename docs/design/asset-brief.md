@@ -21,7 +21,9 @@ A change of the look, or a new style for a group of things, begins with pictures
 - a line on what it is to be known by, and what it could be taken for;
 - for a new style: the goblin skirmisher, the Warrior and one corner of a room side by side.
 
-The game as it is on 2026-12-29, at 1920 × 1080:
+The [character study](character-study/README.md) compares the skinned skirmisher with the earlier prototype in the game and proposes models for the three player classes.
+
+The game before the prototype on 2026-12-29, at 1920 × 1080:
 
 - [A hall](asset-brief/nave.jpg): the Warrior with a torch, a goblin skirmisher, piers, a brazier and a door.
 - [A side room](asset-brief/find.jpg) with all that can be found: from left to right a healing potion, the axe, the treasure and an elixir.
@@ -103,6 +105,6 @@ A folder with a name in small letters and hyphens, such as `goblin-skirmisher`, 
 
 **The licence** must be CC0, or it is our own work given under the repository's MIT licence. This repository is public. Whatever a generator makes must be free to share and to change by its terms: name the generator and link the terms.
 
-**The room for files is small.** Everything the game loads stays under 20 MB, and 11 MB are used. A character of 10,000 triangles with its three textures takes about 2 MB.
+**The room for files is small.** Everything the game loads stays under 20 MB, and about 13.58 MB are used. A character of 10,000 triangles with its three textures takes about 2 MB.
 
-**Begin with one,** the goblin skirmisher, and show it in the game before the rest is made. The game can draw a file in its own textures, but so far only a stand-in has been tried.
+**Begin with one,** the goblin skirmisher, and show it in the game before the rest is made. The [in-game comparison](character-study/README.md#the-skirmisher-in-the-game) shows the two skinned versions in the same torchlight.

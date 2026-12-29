@@ -223,6 +223,16 @@ describe('the rest of what a character does', () => {
   it('says so when a look has no clip for a skill', () => {
     expect(() => show({ kind: 'attack', skill: 'juggle' })).toThrow('juggle');
   });
+
+  it('continues a moving stab through contact but lets the skirmisher leap for a lunge', () => {
+    const goblin = entry(LOOKS, 'goblin-skirmisher');
+    const gait = { ...WALKS, stride: goblin.clips.walk };
+    for (const skill of ['goblin-stab', 'goblin-lunge']) {
+      const attack = { kind: 'attack', skill, ...ticks(skill) } as const;
+      const moving = show({ ...attack, elapsed: attack.windup }, gait, goblin);
+      expect(moving.legsWalk).toBe(skill === 'goblin-stab');
+    }
+  });
 });
 
 describe('a hand at work', () => {

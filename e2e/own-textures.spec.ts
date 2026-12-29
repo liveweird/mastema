@@ -1,6 +1,5 @@
-// A character whose file brings textures of its own (docs/design/asset-brief.md). There is none yet,
-// so the knight stands in: his file with three plain textures in place of the palette, as somebody
-// would hand it in, and then built by `tools/assets/delivered.mjs`.
+// A test character in a controlled colour (docs/design/asset-brief.md). It starts as the knight
+// with three plain textures in place of the palette, then goes through `tools/assets/delivered.mjs`.
 import { expect, type Page } from '@playwright/test';
 
 import { deliveredCharacter } from '../tools/assets/delivered.mjs';

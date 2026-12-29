@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 import type { Shown } from './clips';
 import type { Gait } from './gait';
 import { skinOf } from './rings';
+import { skirmisherFeet } from './skirmisher-feet';
 
 /** The bones that a walk moves, on both sides. The root and the hips carry everything. */
 const LEGS = ['upperleg', 'lowerleg', 'foot', 'toes'].flatMap((bone) => [`${bone}.l`, `${bone}.r`]);
@@ -42,11 +43,11 @@ const STARTLED = { head: 40, back: 14 };
 const SPENT = {
   back: 22,
   chest: 8,
-  face: 12,
+  face: 11,
   arm: 30,
   neck: { bare: 0.1, covered: 0.2, behind: 0.15 },
   sag: 0.02,
-  heave: { back: 3, chest: 4, face: 2, body: 0.035, shoulders: 0.065, elbows: 8 },
+  heave: { back: 3, chest: 4, face: 1, body: 0.035, shoulders: 0.065, elbows: 8 },
 };
 
 /** How tired a body is to be held. Its owner keeps one and fills it for each frame. */
@@ -121,6 +122,43 @@ export function clipsOf({ clips: { dodge, ...clips }, strikes }: Look): Set<stri
 
 const SIDES = ['l', 'r'] as const;
 
+// Points on the painted Warrior's heel and toe plates, in the unscaled Knight bind pose.
+// The original clips know the position of the toe joints but not the extra length of the boots.
+function armoredBoots(model: pc.Entity, hips: pc.GraphNode, bone: (name: string) => pc.GraphNode) {
+  const support = (name: string, x: number, y: number, z: number) => {
+    const node = bone(name);
+    const local = new pc.Mat4().invert(node.getWorldTransform()).mul(model.getWorldTransform());
+    return { node, point: local.transformPoint(new pc.Vec3(x, y, z)) };
+  };
+  const soles = [
+    support('lowerleg.r', -0.182, 0.192, 0.048),
+    support('foot.l', 0.219, -0.021, -0.093),
+    support('foot.r', -0.201, -0.021, -0.101),
+    support('foot.r', -0.16, -0.021, -0.078),
+    support('toes.l', 0.268, -0.017, 0.16),
+    support('toes.l', 0.177, -0.017, 0.111),
+    support('toes.r', -0.135, -0.018, 0.099),
+    support('toes.r', -0.193, -0.019, 0.107),
+  ];
+  const moved = new pc.Vec3();
+  return (sneaking: boolean) => {
+    // When crouching the greave leans past the heel by a few millimetres.
+    const floor = model.getPosition().y + (sneaking ? 0.006 : 0);
+    let low = floor;
+    for (let i = 0; i < soles.length; i++) {
+      const sample = soles[i];
+      if (sample) {
+        low = Math.min(low, sample.node.getWorldTransform().transformPoint(sample.point, moved).y);
+      }
+    }
+    if (low < floor) {
+      const { x, y, z } = hips.getLocalPosition();
+      const size = model.getWorldTransform().getScale(moved).y;
+      hips.setLocalPosition(x, y + (floor - low) / size, z);
+    }
+  };
+}
+
 export interface Rig {
   /**
    * Holds the skeleton as it is shown. `start` is how far it starts, from 0 to 1, and `winded` how
@@ -175,6 +213,10 @@ export function createRig(
     foot: bone(`foot.${side}`),
     toes: bone(`toes.${side}`),
   }));
+  const plant =
+    look.model === 'goblin-skirmisher' ? skirmisherFeet(model, hips, legsOf, look) : null;
+  const clearBoots =
+    look.id === 'warrior' && model.findByName('Warrior') ? armoredBoots(model, hips, bone) : null;
   const build = look.bones.map(({ bone: name, scale: size, length, lean }) => {
     if (WALKING.has(name) && lean !== 0) throw new Error(`'${name}' walks, so it cannot lean`);
     const node = bone(name);
@@ -260,7 +302,7 @@ export function createRig(
     }
   };
 
-  const crouch = (): void => {
+  const bendKnees = (): void => {
     for (let i = 0; i < legsOf.length; i++) {
       const side = legsOf[i];
       if (!side) continue;
@@ -268,6 +310,10 @@ export function createRig(
       side.lower.setLocalRotation(turned.copy(side.lower.getLocalRotation()).mul(shin));
       side.foot.setLocalRotation(turned.copy(side.foot.getLocalRotation()).mul(thigh));
     }
+  };
+
+  const crouch = (): void => {
+    if (!plant) bendKnees();
     // He bows the way his chest faces, whichever way his hips are turned.
     readPelvis();
     back.copy(bow).mul(pelvis).mul(spine.getLocalRotation());
@@ -556,8 +602,14 @@ export function createRig(
       if (bows) mark(floor);
       if (tired) pant(tired);
       standAt(floor);
-      if (bows) keep();
       if (clip === look.clips.death.clip) lieDown(footing());
+      else if (plant) {
+        readPelvis();
+        const walking = stride && legsWalk;
+        plant(pelvis, sneaking, walking ? stride.clip : clip, walking ? strideTime : time, twist);
+      } else clearBoots?.(sneaking);
+      // Last, for the feet may move the hips, and with them what is in the hands.
+      if (bows) keep();
     },
   };
 }

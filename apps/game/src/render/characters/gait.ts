@@ -6,6 +6,7 @@ import { TICKS_PER_SECOND } from '@mastema/sim';
 
 import type { Duel } from '../../duel';
 import { STILL } from '../../feel/motion';
+import { changePace } from './skirmisher-gait';
 
 export interface Gait {
   /** The clip of the legs, or `null` for one who stands. */
@@ -129,8 +130,17 @@ export function createGaits(
       least = off;
       best = way;
     }
+    const previous = trace.way;
     trace.way = best;
     if (!best) return;
+    if (
+      look.model === 'goblin-skirmisher' &&
+      previous &&
+      previous.stride !== best.stride &&
+      previous.direction === best.direction
+    ) {
+      trace.after = changePace(look.clips, previous.stride, best.stride, trace.after);
+    }
     trace.twist = turn(leads(best), towards);
     trace.before = trace.after;
     trace.after += (best.direction * moved) / (best.stride.metres * look.scale);

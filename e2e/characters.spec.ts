@@ -183,10 +183,10 @@ async function headOf(page: Page, game: JSHandle<DebugHook>) {
   const spots = await spotsOf(game, [{ x, y: 1.05, z }]);
   const [spot] = spots;
   if (!spot) throw new Error('It is not in the picture');
-  // Every other pixel of a square of 28 about its head.
-  const around = Array.from({ length: 196 }, (_, i) => ({
-    x: spot.x + ((i % 14) * 2 - 13) / 640,
-    y: spot.y + (Math.floor(i / 14) * 2 - 13) / 360,
+  // Every other pixel of a square of 40 about its head, which it holds out ahead of its feet.
+  const around = Array.from({ length: 400 }, (_, i) => ({
+    x: spot.x + ((i % 20) * 2 - 19) / 640,
+    y: spot.y + (Math.floor(i / 20) * 2 - 19) / 360,
   }));
   const picture = await page.locator('canvas').screenshot();
   const all = await brightness(page, picture, around, { side: 2, linear: false });
@@ -194,7 +194,8 @@ async function headOf(page: Page, game: JSHandle<DebugHook>) {
 }
 
 test('shows of a goblin in the dark little but its eyes', async ({ page }) => {
-  const game = await openGame(page, `room=duel&${SMALL}&off=cone`);
+  // The mark over its head is brighter than any eye, and would be taken for one.
+  const game = await openGame(page, `room=duel&${SMALL}&off=cone,noticed`);
   await walk(
     game,
     [

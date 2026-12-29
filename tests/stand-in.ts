@@ -1,5 +1,5 @@
 // A character as somebody would hand it in, with textures of its own (docs/design/asset-brief.md).
-// There is none yet, so the knight stands in: his file with three plain pictures for his palette.
+// The knight stands in with three plain pictures so a test can choose an exact colour.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

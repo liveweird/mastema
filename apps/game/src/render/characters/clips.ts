@@ -116,7 +116,8 @@ export function shownOf(look: Look, doing: Posed, gait: Gait, out: Shown): Shown
       }
       // While it can hit, a leap may carry it. That is no walk.
       const striking = doing.elapsed >= doing.windup && doing.elapsed < doing.windup + doing.active;
-      out.legsWalk = gait.stride !== null && !striking;
+      // The skirmisher can keep moving through his short jab.
+      out.legsWalk = gait.stride !== null && (!striking || strike.skill === 'goblin-stab');
       break;
     }
     case 'guard':
