@@ -9,6 +9,12 @@ import * as pc from 'playcanvas';
 import { createIO } from '../tools/assets/gltf.mjs';
 
 export type Vector = [number, number, number];
+/** How much of a corner of a mesh goes with one bone, and where it lies from that bone. */
+export interface Share {
+  readonly bone: string;
+  readonly point: Vector;
+  readonly share: number;
+}
 type Turn = [number, number, number, number];
 
 const turned = ([x, y, z, w]: Turn, [a, b, c]: Vector): Vector => {
@@ -179,6 +185,39 @@ export async function readSkeleton(model: string) {
             const { x, y, z } = bind.transformPoint(at);
             return { bone: bones[most] ?? '', point: [x, y, z] as Vector };
           });
+        });
+      });
+    },
+    /**
+     * The triangles of every mesh that is shown, as the three corners of each. A corner of a skinned
+     * mesh goes with several bones, each by its share: the point is in the space of that bone. A
+     * corner of any other mesh goes with its own node.
+     */
+    corners(shown: (node: Node) => boolean): (readonly Share[])[] {
+      return Array.from(nodes.values()).flatMap((node) => {
+        const [skin, mesh] = [node.getSkin(), node.getMesh()];
+        if (!mesh || !shown(node)) return [];
+        const bones = skin?.listJoints().map((joint) => joint.getName()) ?? [];
+        const binds = skin?.getInverseBindMatrices();
+        return mesh.listPrimitives().flatMap((primitive) => {
+          const [points, joints, weights] = ['POSITION', 'JOINTS_0', 'WEIGHTS_0'].map((name) =>
+            primitive.getAttribute(name),
+          );
+          const corner = (i: number): readonly Share[] => {
+            const point = points?.getElement<Vector>(i, [0, 0, 0]) ?? [0, 0, 0];
+            if (!skin) return [{ bone: node.getName(), point, share: 1 }];
+            const of = joints?.getElement<number[]>(i, []) ?? [];
+            return (weights?.getElement<number[]>(i, []) ?? []).flatMap((share, j) => {
+              if (share <= 0) return [];
+              const bone = of[j] ?? 0;
+              const bind = new pc.Mat4().set(binds?.getElement(bone, []) ?? []);
+              const { x, y, z } = bind.transformPoint(new pc.Vec3(...point));
+              return [{ bone: bones[bone] ?? '', point: [x, y, z], share }];
+            });
+          };
+          const order = primitive.getIndices()?.getArray();
+          const count = order?.length ?? points?.getCount() ?? 0;
+          return Array.from({ length: count }, (_, i) => corner(order?.[i] ?? i));
         });
       });
     },

@@ -349,7 +349,14 @@ function addFigure(
   const carry = casts ? castShadows(meshesOf(body), carries) : undefined;
   const holdTorch = look.torch ? hands.give(id, body, look.torch) : undefined;
   retune();
-  const rig = createRig(body, look, model.tracks);
+  /** The points of what a node of a file is drawn from, as they lie from that node. */
+  const pointsOf = (node: pc.GraphNode): number[] =>
+    meshesOf(node).flatMap(({ mesh }) => {
+      const positions: number[] = [];
+      mesh?.getPositions(positions);
+      return positions;
+    });
+  const rig = createRig(body, look, model.tracks, pointsOf);
   const head = body.findByName('head');
   const eyes =
     look.eyes && head
