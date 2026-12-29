@@ -5,6 +5,7 @@
 import { type Arrow, arrowsIn, type Point, seesPlace, type Sim } from '@mastema/sim';
 
 import type { Duel, Place } from '../duel';
+import type { Rise } from '../scene/drawn-stone';
 import { yawDegrees } from './characters/layout';
 
 /** Whether an arrow is out of its quiver and whole. */
@@ -66,11 +67,13 @@ export type ArrowReader = (place: number, part: number, out: DrawnArrow) => bool
 /**
  * Follows the arrows of the duel, and returns a function that gives the one at a place among them,
  * or says that it is not drawn: it is in a quiver or broken, or the player's character does not see
- * where it is. Without a player, or once he is dead, every loose one is drawn, as everyone is.
+ * where it is. Without a player, or once he is dead, every loose one is drawn, as everyone is. One
+ * at rest in stone that is only drawn is drawn on top of it.
  */
 export function createArrowReader(
   duel: Pick<Duel, 'sim' | 'listen'>,
   player: number | undefined,
+  rise: Rise,
 ): ArrowReader {
   let all: Kept[] = [];
   const start = (sim: Sim): void => {
@@ -102,9 +105,12 @@ export function createArrowReader(
     out.y = kept.from.y * rest + arrow.position.y * part;
     out.z = kept.from.z * rest + arrow.position.z * part;
     turn(arrow.way, arrow.state === 'lying', out);
-    if (player === undefined || sim.characters[player]?.dead === true) return true;
+    const everyone = player === undefined || sim.characters[player]?.dead === true;
     // Asked of the place where it is drawn, so that none ever shows where he does not see.
-    return seesPlace(sim, player, out);
+    if (!everyone && !seesPlace(sim, player, out)) return false;
+    // After the eyes, which look where it is.
+    if (arrow.state !== 'flight') out.y += rise(out, HEAD);
+    return true;
   };
 }
 

@@ -9,6 +9,7 @@ import type * as pc from 'playcanvas';
 
 import { entry, ITEMS } from '../content';
 import type { Duel } from '../duel';
+import type { Rise } from './drawn-stone';
 
 /** The pieces to be drawn for the finds of a room, in their order. */
 export const findStandings = (finds: readonly RoomFind[]): RoomPiece[] =>
@@ -34,13 +35,14 @@ export interface FindView {
  * Draws these finds with these pieces, one for each in the order of `findStandings`. A piece that is
  * not enabled is left out of the frame, whatever share of it is to be drawn. A find that somebody
  * holds is drawn only where the player's character sees the place; without a player, or once he is
- * dead, wherever it lies.
+ * dead, wherever it lies. One that lies in stone that is only drawn is drawn on top of it.
  */
 export function createFindView(
   duel: Pick<Duel, 'sim'>,
   player: number | undefined,
   finds: readonly RoomFind[],
   pieces: readonly { readonly place: pc.Entity }[],
+  rise: Rise,
 ): FindView {
   // Scratch, for this runs on every frame: where one lies, and the point that the eyes are asked of.
   const at = { x: 0, y: 0, z: 0 };
@@ -62,7 +64,7 @@ export function createFindView(
         const dropped = finds[i]?.heldBy !== null;
         const drawn = liesAt(sim, i, at) && (!dropped || shows(sim));
         piece.place.enabled = drawn;
-        if (drawn && dropped) piece.place.setLocalPosition(at.x, at.y, at.z);
+        if (drawn && dropped) piece.place.setLocalPosition(at.x, at.y + rise(at, 0), at.z);
       }
     },
     shown: () => pieces.map(({ place }) => place.enabled),

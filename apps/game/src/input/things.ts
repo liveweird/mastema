@@ -7,6 +7,7 @@ import { canQuench, type Point, type Sim, type SimCharacter, type SimLight } fro
 
 import { entry, FEEL, SKILLS } from '../content';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
+import { flameRise, type Rise } from '../scene/drawn-stone';
 import { type Spot, spotOf } from './aim';
 
 /**
@@ -30,6 +31,8 @@ export interface ThingAimOptions {
   readonly aspect: number;
   /** Whether anything of what is at the light in this place is drawn. */
   readonly drawn: (light: number) => boolean;
+  /** How much higher a thing is drawn that rests in stone that is only drawn. */
+  readonly rise: Rise;
   /** Whether a character is drawn as it is now: not from memory, and not left out. */
   readonly shown: (character: number) => boolean;
 }
@@ -44,11 +47,13 @@ export function createThingAim({
   view,
   aspect,
   drawn,
+  rise,
   shown,
 }: ThingAimOptions): AimAtThing {
   const seen: Spot = { u: 0, v: 0 };
   const top: Spot = { u: 0, v: 0 };
   const nearest: Spot = { u: 0, v: 0 };
+  const flame = { x: 0, y: 0, z: 0 };
   const eyes = { x: 0, y: 0, z: 0 };
   const head = { x: 0, y: 0, z: 0 };
   const middle = { x: 0, y: 0, z: 0 };
@@ -96,7 +101,11 @@ export function createThingAim({
       const light = sim.lights[i];
       // How far off it is has no say: the skill's range pulls the circle in.
       if (!light || !canQuench(sim, i, from.y)) continue;
-      const far = farOnScreen(spot, light.position);
+      // The cursor is on the flame where it is drawn, and the aim goes to where it is.
+      flame.x = light.position.x;
+      flame.y = light.position.y + flameRise(rise, light);
+      flame.z = light.position.z;
+      const far = farOnScreen(spot, flame);
       // He learns nothing of a flame that he is not shown: one that is cut, or behind a wall.
       if (far > least || !drawn(i) || !sim.world.lineOfSight(eyes, light.position)) continue;
       found = light;

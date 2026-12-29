@@ -56,8 +56,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
 - [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
 - [new] **Show from across a room where a door is** in a wall that faded: until he stands within reach nothing of it can be seen.
-- [new] **What is thrown between the bars of the way out** (a torch, an arrow) **may lie hidden inside its stair,** which is only drawn. Not tried.
-- [new] **A torch that lies on a reliquary vanishes inside it** until the treasure is taken: its light is there and its flame is not. A reliquary is not solid either, so one can stand inside it.
+- [new] **A reliquary is not solid either,** so one can stand inside it.
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
 - [new] **Rooms two doorways away are not drawn.** It saves 20 to 31 % of what the camera draws in the halls of a dungeon, and such a room is then black until he steps through a doorway ([slice 21](docs/milestones/m4-near.md), decision 1). It could go with the lit edges above.
 - [new] **Rock beyond the outer walls of a dungeon,** so that past a rim there is no black.

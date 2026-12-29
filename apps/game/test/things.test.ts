@@ -13,6 +13,8 @@ import { byKey, KEYS } from '../src/input/keys';
 import { createThingAim } from '../src/input/things';
 import { isPlaced } from '../src/render/markings/placing';
 import { CAMERA_FOV, cameraAround, SCREEN_RIGHT } from '../src/render/camera';
+import type { Rise } from '../src/scene/drawn-stone';
+import { NO_RISE } from './rooms';
 
 type Light = Room['lights'][number];
 
@@ -46,10 +48,17 @@ interface Scene {
   readonly at?: Point;
   readonly boxes?: RoomBox[];
   readonly drawn?: (light: number) => boolean;
+  readonly rise?: Rise;
 }
 
 /** The Rogue alone, the camera on him, and the keys and the mouse as the game wires them. */
-function scene({ lights, at = ORIGIN, boxes = [FLOOR], drawn = () => true }: Scene) {
+function scene({
+  lights,
+  at = ORIGIN,
+  boxes = [FLOOR],
+  drawn = () => true,
+  rise = NO_RISE,
+}: Scene) {
   const room: Room = {
     id: 'floor',
     atmosphere: 'plain',
@@ -84,6 +93,7 @@ function scene({ lights, at = ORIGIN, boxes = [FLOOR], drawn = () => true }: Sce
       view,
       aspect: ASPECT,
       drawn,
+      rise,
       shown: () => true,
     }),
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),
@@ -147,6 +157,17 @@ describe('a cursor on a flame, while he places Snuff', () => {
     point(BRAZIER.position);
 
     expect(aimHolding()).toEqual(footOf(BRAZIER));
+  });
+
+  // As on the stair behind the way out: the flame is drawn on top of the stone that it lies in.
+  it('goes by where the flame of a torch that lies is drawn, and aims at where it is', () => {
+    const lying = light(-3, -4, 0.3, 'torch');
+    const { point, floorAt, aimHolding } = scene({ lights: [lying], rise: () => 2 });
+    point({ ...lying.position, y: 2.3 });
+    expect(aimHolding()).toEqual(footOf(lying));
+
+    const spot = point(lying.position);
+    expect(aimHolding()).toEqual(floorAt(spot));
   });
 
   // The floor under the cursor lies further from the flame than the circle is wide, so that the

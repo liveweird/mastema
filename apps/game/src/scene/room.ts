@@ -10,6 +10,7 @@ import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
 import { addBoxes } from './boxes';
 import { buildDoors, type DoorView } from './doors';
+import { createRise, type Rise } from './drawn-stone';
 import { createFindView, findStandings, type FindView, withoutDrops } from './finds';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
@@ -36,6 +37,8 @@ export interface BuiltRoom {
   readonly treasures: TreasureView;
   /** The finds. Call `follow` as `followLights`. */
   readonly finds: FindView;
+  /** How much higher a thing is drawn that rests in stone that is only drawn. */
+  readonly rise: Rise;
   /** What the build before the run has the lights be. */
   readonly warmLights: Buildable['lights'];
   /** The switch `merged`: whether the still boxes cast from one mesh for each area. */
@@ -47,7 +50,10 @@ export async function buildRoom(
   app: pc.AppBase,
   room: Room,
   duel: Duel,
-  options: LightOptions & { readonly door: Feel['door']; readonly player: number | undefined },
+  options: Omit<LightOptions, 'rise'> & {
+    readonly door: Feel['door'];
+    readonly player: number | undefined;
+  },
 ): Promise<BuiltRoom> {
   const boxes = boxesOf(room, PIECES);
   const skipping = (): boolean => options.isOn('skipped');
@@ -60,12 +66,13 @@ export async function buildRoom(
   const afterReliquaries = room.pieces.length + reliquaries.length;
   const treasures = createTreasureView(duel, pieces.slice(room.pieces.length, afterReliquaries));
   const found = pieces.slice(afterReliquaries);
-  const finds = createFindView(duel, options.player, room.finds, found);
+  const rise = createRise(room, duel);
+  const finds = createFindView(duel, options.player, room.finds, found, rise);
   const mergeShadows = addShadowProxies(app, boxes, room.areas);
   mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
-  const lights = buildLights(app, room, boxes, duel, options);
+  const lights = buildLights(app, room, boxes, duel, { ...options, rise });
   const place = createPlacing(room.areas, boxes);
   const standing = withoutDrops(pieces, room.finds);
   const fixed = [...stone, ...thingsOfPieces(room, standing), ...lights.looks];
@@ -80,6 +87,7 @@ export async function buildRoom(
     doors,
     treasures,
     finds,
+    rise,
     mergeShadows,
   };
 }

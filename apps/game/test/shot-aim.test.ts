@@ -16,6 +16,7 @@ import { CAMERA_FOV, cameraAround, SCREEN_RIGHT } from '../src/render/camera';
 import { isPlaced } from '../src/render/markings/placing';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
+import { NO_RISE } from './rooms';
 
 const ASPECT = 16 / 9;
 const NEAR = entry(FEEL, 'standard').aim.near;
@@ -117,6 +118,7 @@ function scene({ room, at, foes, skill = SHOT, shown, health }: Scene) {
       view,
       aspect: ASPECT,
       drawn: () => true,
+      rise: NO_RISE,
       shown: shown ?? ((id) => limited.live(id)),
     }),
     isPlaced: (id) => isPlaced(entry(SKILLS, id)),

@@ -26,6 +26,7 @@ import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/spec
 import type { Fadeable } from '../render/wall-fade';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
+import { type Rise, TORCH_LIES } from './drawn-stone';
 import { type LightLook, type LightPiece, lookOf, LYING, type Stuff } from './light-looks';
 import { fadeParts, type Skipping } from './pieces';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
@@ -331,6 +332,7 @@ function addLight(
   surfaces: Surfaces,
   firstTongue: number,
   skipping: Skipping,
+  rise: Rise,
 ): DrawnAt {
   const place = new pc.Entity();
   place.addComponent('light', {
@@ -427,6 +429,8 @@ function addLight(
       const thrown = look.pivot === null ? null : thrownOf(now);
       const lies = look.pivot !== null && !carried && !thrown;
       flamePoseOf(lies, thrown, flame);
+      // In stone that is only drawn it lies on top of it, and shines from where it is.
+      if (lies) at.y += rise(at, TORCH_LIES);
       if (look.pivot !== null) placeTorch(body, look.pivot, at, lies, thrown, moment);
       if (!lit || drawnShare === 0) return;
       const flames = views.flames;
@@ -452,6 +456,8 @@ export interface LightOptions {
   readonly isOn: (name: Switch) => boolean;
   /** Where the characters hold their torches. */
   readonly hands: Hands;
+  /** How much higher a torch is drawn that lies in stone that is only drawn. */
+  readonly rise: Rise;
 }
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
@@ -476,7 +482,7 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands }: LightOptions,
+  { shadows, isOn, hands, rise }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
@@ -491,7 +497,7 @@ export function buildLights(
     const first = tongues;
     // Counted whether they burn or not, so that a flame stays the same when another goes out.
     tongues += look.tongues.length;
-    return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping);
+    return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping, rise);
   });
   const flames = createFlameView(app, tongues);
   const specks = createSpeckView(
