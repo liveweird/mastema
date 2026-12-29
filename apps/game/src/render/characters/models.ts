@@ -16,6 +16,7 @@ import { addEyes, type Glowing } from './glow';
 import type { Fight } from './index';
 import { paintedLook } from './painted-look';
 import { clipsOf, createRig } from './rig';
+import rogue from './rogue-url';
 import {
   createDirt,
   createPaints,
@@ -36,7 +37,9 @@ const FILES: Record<Look['model'], URL> = {
   barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
   'goblin-skirmisher': new URL(skirmisher, import.meta.url),
 };
-const WARRIOR = warrior === null ? null : new URL(warrior, import.meta.url);
+const SCULPTS = new Map<string, URL>();
+if (warrior !== null) SCULPTS.set('warrior', new URL(warrior, import.meta.url));
+if (rogue !== null) SCULPTS.set('rogue', new URL(rogue, import.meta.url));
 
 /** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;
@@ -180,10 +183,11 @@ async function loadModel(
   palette.resource = paints.colour;
   const held = [look.weapon, look.second, look.shield].flatMap((item) => item?.model ?? []);
   const files = new Set([look.model, ...held]);
+  const sculpt = SCULPTS.get(look.id);
   const built = new Map(
     await Promise.all(
       Array.from(files, async (file) => {
-        const url = WARRIOR && look.id === 'warrior' && file === look.model ? WARRIOR : FILES[file];
+        const url = sculpt && file === look.model ? sculpt : FILES[file];
         return [file, await build(app, look, file, await fetched(url), palette)] as const;
       }),
     ),
@@ -394,10 +398,14 @@ function addFigure(
 export async function buildModels(fight: Fight): Promise<Figure[]> {
   const { app, duel, view } = fight;
   // Those of one kind share one look, and so its model.
-  const warriorLook = paintedLook(entry(LOOKS, 'warrior'), WARRIOR !== null);
-  const looks = duel.sim.characters.map(({ stats }) =>
-    stats.id === 'warrior' ? warriorLook : entry(LOOKS, stats.id),
-  );
+  const byKind = new Map<string, Look>();
+  const looks = duel.sim.characters.map(({ stats: { id } }) => {
+    const found = byKind.get(id);
+    if (found) return found;
+    const look = paintedLook(entry(LOOKS, id), SCULPTS.has(id));
+    byKind.set(id, look);
+    return look;
+  });
   if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
   const gaitOf = createGaits(duel, looks, view.live);

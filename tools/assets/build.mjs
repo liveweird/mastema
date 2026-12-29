@@ -106,6 +106,7 @@ const handIns = [
     gear: 'Mastema axe',
     gearLicence: 'MIT (axe)',
   },
+  { id: 'rogue', art: 'User-supplied sculpt and textures' },
 ];
 const privateFiles = new Map();
 for (const { id, art, gear, gearLicence } of handIns) {
@@ -128,10 +129,12 @@ for (const { id, art, gear, gearLicence } of handIns) {
     ? 'Goblin V2 (redistribution confirmed by project owner)'
     : 'Local sculpt (redistribution unverified)';
   const source = {
-    home: `tools/assets/local/${file} + ${gear} + ${adventurers.set.home}`,
+    home: [`tools/assets/local/${file}`, gear, adventurers.set.home].filter(Boolean).join(' + '),
     author: `${art}, Mastema + ${adventurers.set.author}`,
     version: `${hash} + ${adventurers.set.version}`,
-    licence: `${sculpt}, ${gearLicence}, ${adventurers.set.licence} (rig and motions)`,
+    licence: [sculpt, gearLicence, `${adventurers.set.licence} (rig and motions)`]
+      .filter(Boolean)
+      .join(', '),
   };
   privateFiles.set(path, { path, bytes, source });
 }

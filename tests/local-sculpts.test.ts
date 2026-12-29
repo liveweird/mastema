@@ -13,19 +13,21 @@ const privateBuild = { command: 'build', mode: 'sculpt' } as const;
 const production = { command: 'build', mode: 'production' } as const;
 
 const warrior = 'warrior';
+const rogue = 'rogue';
 const skirmisher = 'goblin-skirmisher';
 const published = [
   '| characters/goblin-skirmisher.glb | Public goblin |',
   '| characters/knight.glb | Original knight |',
 ].join('\n');
 const warriorRow = '| characters/warrior.glb | tools/assets/local/warrior.glb | Painted Warrior |';
+const rogueRow = '| characters/rogue.glb | tools/assets/local/rogue.glb | Painted Rogue |';
 const skirmisherRow =
   '| characters/goblin-skirmisher.glb | tools/assets/local/goblin-skirmisher.glb | Sculpted goblin |';
 const sculpted = [skirmisherRow, warriorRow, '| characters/knight.glb | Original knight |'].join(
   '\n',
 );
 
-it('selects supplied sculpts independently and keeps both out of release builds', () => {
+it('selects supplied sculpts independently and keeps them out of release builds', () => {
   const root = mkdtempSync(join(tmpdir(), 'sculpts-'));
   const dir = join(root, 'tools/assets/local');
   const runtime = join(dir, 'runtime/characters');
@@ -82,9 +84,32 @@ it('selects supplied sculpts independently and keeps both out of release builds'
     );
     rmSync(join(dir, `${skirmisher}.glb`));
     expect(localCharacters(root, dev)).toBeUndefined();
+
+    writeFileSync(join(dir, `${rogue}.glb`), 'source');
+    expect(() => localCharacters(root, dev)).toThrow('The local rogue needs a run of make assets');
+    writeFileSync(join(runtime, `${rogue}.glb`), 'runtime');
+    writeFileSync(join(runtime, '../LICENSES.md'), rogueRow);
+    const onlyRogue = localCharacters(root, dev);
+    expect(onlyRogue?.models).toEqual({ rogue: join(runtime, `${rogue}.glb`) });
+    expect(localCharacters(root, privateBuild)).toEqual(onlyRogue);
+    expect(localRegister(published, onlyRogue)).toBe(published + '\n' + rogueRow);
+    expect(localCharacters(root, production)).toBeUndefined();
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it('wears both fitted Rogue daggers at their authored size and keeps the offhand torch sling', () => {
+  const standardRogue = entry(LOOKS, 'rogue');
+  expect(standardRogue.weapon.shapes.length).toBeGreaterThan(0);
+  expect(standardRogue.shield?.shapes.length).toBeGreaterThan(0);
+  expect(standardRogue.torch?.shield?.bone).toBe('chest');
+  expect(paintedLook(standardRogue, false)).toBe(standardRogue);
+  expect(paintedLook(standardRogue, true)).toEqual({
+    ...standardRogue,
+    weapon: { ...standardRogue.weapon, shapes: [], size: 1 },
+    shield: { ...standardRogue.shield, shapes: [], size: 1 },
+  });
 });
 
 it('wears the painted gear without the generated knight parts', () => {
