@@ -33,16 +33,18 @@ const STARTLED = { head: 40, back: 14 };
  * way, such an arm goes out at the elbow, and his body and then his shoulders rise and fall.
  *
  * His eyes have to be seen by a camera that looks down at about 42 (tests/eyes.test.ts). A face that
- * looks much more than `face` down hides them under its brow, so the head is pushed out ahead by
- * `neck`, clear of the chest that would rise in front of it, and not turned further down.
- * Neck, sag and rise are metres of the file's model.
+ * looks much more than `face` down hides them under its brow, so the head is not turned further down
+ * but pushed out ahead, by `neck.bare`, and by no more than leaves it on the body
+ * (tests/neck.test.ts). Where what is worn on the chest stands over the eyes, and no further back
+ * than `behind` the joint of the head, the chest would rise in front of them: such a head goes out by
+ * `neck.covered`. Neck, behind, sag and rise are metres of the file's model.
  */
 const SPENT = {
   back: 22,
   chest: 8,
   face: 12,
   arm: 30,
-  neck: 0.2,
+  neck: { bare: 0.1, covered: 0.2, behind: 0.15 },
   sag: 0.02,
   heave: { back: 3, chest: 4, face: 2, body: 0.035, shoulders: 0.065, elbows: 8 },
 };
@@ -416,9 +418,31 @@ export function createRig(
     node.setPosition(x, y + by, z);
   };
 
+  /**
+   * Whether what is worn on the chest stands over the eyes, as the brute's pelt does. It is read
+   * before any pose, from the model as it is built, where the head hangs on the chest.
+   */
+  const covered = (): boolean => {
+    const { eyes } = look;
+    if (!eyes) return false;
+    const made = look.bones.find(({ bone: name }) => name === 'head');
+    const joint = head.getLocalPosition();
+    const height = joint.y * (made?.length ?? 1) + eyes.up * (made?.scale ?? 1);
+    const back = joint.z - SPENT.neck.behind;
+    return look.attached.some(
+      ({ bone: on, shapes }) =>
+        on === 'chest' &&
+        skinOf(shapes, look.palette).positions.some(
+          (y, i, all) => i % 3 === 1 && y > height && (all[i + 1] ?? back) > back,
+        ),
+    );
+  };
+  /** How far out the head of one who is wholly tired is pushed. */
+  const pushed = covered() ? SPENT.neck.covered : SPENT.neck.bare;
+
   /** Stoops as one who is out of breath, and heaves with each. */
   const pant = ({ spent, breath, guard }: Readonly<Winded>): void => {
-    const { heave, neck } = SPENT;
+    const { heave } = SPENT;
     const fresh = faceDown();
     const nodded = fresh + (SPENT.face - heave.face * breath - fresh) * spent;
     const size = model.getWorldTransform().getScale(scale).y;
@@ -430,7 +454,7 @@ export function createRig(
     }
     hangHead(nodded);
     model.getWorldTransform().getZ(along).normalize();
-    head.setPosition(aim.copy(head.getPosition()).add(along.mulScalar(neck * spent * size)));
+    head.setPosition(aim.copy(head.getPosition()).add(along.mulScalar(pushed * spent * size)));
     if (guard) return;
     lift(spine, (heave.body * breath - SPENT.sag) * spent * size);
     for (let i = 0; i < arms.length; i++) {

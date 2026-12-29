@@ -350,12 +350,20 @@ function addFigure(
   const holdTorch = look.torch ? hands.give(id, body, look.torch) : undefined;
   retune();
   /** The points of what a node of a file is drawn from, as they lie from that node. */
-  const pointsOf = (node: pc.GraphNode): number[] =>
-    meshesOf(node).flatMap(({ mesh }) => {
+  const pointsOf = (node: pc.GraphNode): number[] => {
+    const back = node.getWorldTransform().clone().invert();
+    const at = new pc.Vec3();
+    return meshesOf(node).flatMap(({ mesh, node: part }) => {
       const positions: number[] = [];
       mesh?.getPositions(positions);
+      // A mesh may hang on a child of the node, which places it its own way.
+      const placed = new pc.Mat4().mul2(back, part.getWorldTransform());
+      for (let i = 0; i < positions.length; i += 3) {
+        placed.transformPoint(at.fromArray(positions, i), at).toArray(positions, i);
+      }
       return positions;
     });
+  };
   const rig = createRig(body, look, model.tracks, pointsOf);
   const head = body.findByName('head');
   const eyes =

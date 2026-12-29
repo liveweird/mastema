@@ -1,11 +1,17 @@
-// A figure as the game draws it, in Node: every triangle of it at the pose that it holds, and how
-// much of each eye the camera sees past them.
+// A figure as the game draws it, in Node: every triangle of it at the pose that it holds, how much
+// of each eye the camera sees past them, and whether the head is on the body.
 import type { Held, Look } from '../contracts/src/index.ts';
 import * as pc from 'playcanvas';
 
 import camera from '../content/cameras/standard.json';
+import { CHARACTERS, entry, LOOKS } from '../apps/game/src/content';
+import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
+import type { Gait } from '../apps/game/src/render/characters/gait';
 import { createRig, type Rig } from '../apps/game/src/render/characters/rig';
 import { skinOf } from '../apps/game/src/render/characters/rings';
+import type { Posed } from '../apps/game/src/render/characters/stance';
+import { BREATH, breathOf } from '../apps/game/src/render/characters/tired';
+import { isEnemy } from '../apps/game/src/level-factors';
 import { buildBones, readSkeleton, type Share } from './skeleton';
 
 /** A corner of a triangle: where it lies from each node that it goes with, and by what share. */
@@ -49,6 +55,8 @@ export interface Drawn {
    * `turned` degrees away from the camera.
    */
   readonly eyesSeen: (turned: number) => number[];
+  /** Whether a triangle of the head goes through one of the body, at the pose that it holds. */
+  readonly headTouches: () => boolean;
 }
 
 /** How far down the camera looks, in degrees. */
@@ -66,6 +74,131 @@ const SPOTS = [
 /** A number of a list that is known to be long enough. */
 const read = (of: ArrayLike<number>, i: number): number => of[i] ?? 0;
 
+type Part = 'head' | 'body' | 'held';
+
+/** A triangle, and the box that it lies in. */
+interface Triangle {
+  readonly corners: readonly [pc.Vec3, pc.Vec3, pc.Vec3];
+  readonly low: pc.Vec3;
+  readonly high: pc.Vec3;
+}
+
+function trianglesOf(part: Part, parts: readonly Part[], soup: Float64Array): Triangle[] {
+  const out: Triangle[] = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i] !== part) continue;
+    const corner = (at: number): pc.Vec3 =>
+      new pc.Vec3(read(soup, at * 3), read(soup, at * 3 + 1), read(soup, at * 3 + 2));
+    const corners = [corner(i), corner(i + 1), corner(i + 2)] as const;
+    const [a, b, c] = corners;
+    out.push({
+      corners,
+      low: new pc.Vec3().copy(a).min(b).min(c),
+      high: new pc.Vec3().copy(a).max(b).max(c),
+    });
+  }
+  return out;
+}
+
+/** Whether the line from one point to another goes through a triangle. */
+function pierces(from: pc.Vec3, to: pc.Vec3, { corners: [a, b, c] }: Triangle): boolean {
+  const way = new pc.Vec3().sub2(to, from);
+  const one = new pc.Vec3().sub2(b, a);
+  const two = new pc.Vec3().sub2(c, a);
+  const across = new pc.Vec3().cross(way, two);
+  const det = one.dot(across);
+  if (Math.abs(det) < 1e-12) return false;
+  const off = new pc.Vec3().sub2(from, a);
+  const u = off.dot(across) / det;
+  const turned = new pc.Vec3().cross(off, one);
+  const v = way.dot(turned) / det;
+  const along = two.dot(turned) / det;
+  return u >= 0 && v >= 0 && u + v <= 1 && along >= 0 && along <= 1;
+}
+
+const crosses = (one: Triangle, other: Triangle): boolean =>
+  one.corners.some((from, i) => pierces(from, one.corners[(i + 1) % 3] ?? from, other));
+
+/** Whether any triangle of the one goes through any of the other. */
+function meet(ones: readonly Triangle[], others: readonly Triangle[]): boolean {
+  return ones.some((one) =>
+    others.some(
+      (other) =>
+        one.low.x <= other.high.x &&
+        one.low.y <= other.high.y &&
+        one.low.z <= other.high.z &&
+        other.low.x <= one.high.x &&
+        other.low.y <= one.high.y &&
+        other.low.z <= one.high.z &&
+        (crosses(one, other) || crosses(other, one)),
+    ),
+  );
+}
+
+/** Points all through one breath. */
+export const LUNGS = Array.from({ length: 8 }, (_, i) =>
+  breathOf(Math.round(((i + 0.5) * BREATH) / 8), 0),
+);
+
+const FREE: Posed = {
+  kind: 'free',
+  skill: null,
+  elapsed: 0,
+  left: 0,
+  windup: 0,
+  active: 0,
+  recovery: 0,
+  every: 0,
+  fallen: 0,
+  part: 1,
+  own: false,
+  sneaking: false,
+  parrying: false,
+  invulnerable: false,
+  poisoned: false,
+  alongX: 0,
+  alongZ: 0,
+  tick: 0,
+  jarred: null,
+  torch: false,
+  atDoor: false,
+  drinking: false,
+  wields: null,
+  spent: 0,
+};
+const GUARD: Posed = { ...FREE, kind: 'guard', elapsed: 60 };
+
+/** Every look that shows that it is tired. */
+export const ENEMIES = Object.values(LOOKS).filter(({ id }) => isEnemy(entry(CHARACTERS, id)));
+
+type Stance = readonly [Gait, Posed];
+
+/** What an enemy of this look can be doing while its stoop shows. */
+export function stancesOf({ clips }: Look): [name: string, stances: Stance[]][] {
+  const { walk, run, left, right, sneak } = clips;
+  const moves = [walk, run, left, right, sneak].flatMap((stride) =>
+    [0, 1, 2, 3].map((i): Gait => ({ stride, twist: 0, time: (i / 4) * stride.seconds })),
+  );
+  const still: Gait = { stride: null, time: 0, twist: 0 };
+  return [
+    ['standing', [0, 24, 48].map((tick): Stance => [still, { ...FREE, tick }])],
+    ['walking and running', moves.map((gait): Stance => [gait, FREE])],
+    ['behind its guard', [still, ...moves].map((gait): Stance => [gait, GUARD])],
+  ];
+}
+
+/** Holds a figure in a stance, this far tired and this full of air. */
+export function holdTired(
+  { rig }: Drawn,
+  look: Look,
+  [gait, doing]: Stance,
+  spent: number,
+  breath: number,
+): void {
+  const winded = { spent, breath, guard: doing.kind === 'guard' };
+  rig.pose(shownOf(look, doing, gait, createShown()), gait, false, 0, winded);
+}
+
 export async function readDrawn(look: Look): Promise<Drawn> {
   const { entity, tracks, meshOf } = await buildFigure(look);
   const find = (within: pc.GraphNode, name: string): pc.GraphNode => {
@@ -74,7 +207,15 @@ export async function readDrawn(look: Look): Promise<Drawn> {
     return found;
   };
   const corners: Corner[] = [];
-  const take = (shares: readonly Share[], of: (name: string) => pc.GraphNode): void => {
+  /** What each corner is part of. A thing in a hand is neither head nor body. */
+  const parts: Part[] = [];
+  const take = (
+    shares: readonly Share[],
+    of: (name: string) => pc.GraphNode,
+    held = false,
+  ): void => {
+    const most = shares.reduce((a, b) => (b.share > a.share ? b : a)).bone;
+    parts.push(held ? 'held' : most === 'head' ? 'head' : 'body');
     corners.push(
       shares.map(({ bone, point, share }) => ({
         node: of(bone),
@@ -91,18 +232,22 @@ export async function readDrawn(look: Look): Promise<Drawn> {
   ]);
   const shown = (node: { getName: () => string; getSkin: () => unknown }): boolean =>
     node.getSkin() ? !look.without.includes(node.getName()) : gear.has(node.getName());
-  for (const shares of own.corners(shown)) take(shares, (name) => find(entity, name));
+  for (const shares of own.corners(shown)) {
+    take(shares, (name) => find(entity, name), gear.has(shares[0]?.bone ?? ''));
+  }
   for (const item of inFiles.filter((each) => each.model !== look.model)) {
     const other = await readSkeleton(item.model);
     for (const shares of other.corners((node) => node.getName() === item.node)) {
-      take(shares, (name) => find(entity, name));
+      take(shares, (name) => find(entity, name), true);
     }
   }
   const shapes = [
-    ...look.attached.map(({ bone, shapes: of }) => [bone, of] as const),
-    ...held(look).map((item) => [item.node, item.shapes] as const),
+    ...look.attached.map(
+      ({ bone, shapes: of }) => [bone, of, bone.startsWith('handslot')] as const,
+    ),
+    ...held(look).map((item) => [item.node, item.shapes, true] as const),
   ];
-  for (const [name, of] of shapes) {
+  for (const [name, of, inHand] of shapes) {
     const { positions } = skinOf(of, look.palette);
     for (let i = 0; i < positions.length; i += 3) {
       const point: [number, number, number] = [
@@ -110,16 +255,15 @@ export async function readDrawn(look: Look): Promise<Drawn> {
         read(positions, i + 1),
         read(positions, i + 2),
       ];
-      take([{ bone: name, point, share: 1 }], (bone) => find(entity, bone));
+      take([{ bone: name, point, share: 1 }], (bone) => find(entity, bone), inHand);
     }
   }
   const rig = createRig(entity, look, tracks, meshOf);
   const soup = new Float64Array(corners.length * 3);
   const head = find(entity, 'head');
 
-  const eyesSeen = (turned: number): number[] => {
-    const eyes = look.eyes;
-    if (!eyes) return [];
+  /** Puts every corner where it is at the pose that the figure holds. */
+  const place = (): void => {
     const point = new pc.Vec3();
     for (const [i, corner] of corners.entries()) {
       let [x, y, z] = [0, 0, 0];
@@ -133,6 +277,12 @@ export async function readDrawn(look: Look): Promise<Drawn> {
       soup[i * 3 + 1] = y;
       soup[i * 3 + 2] = z;
     }
+  };
+
+  const eyesSeen = (turned: number): number[] => {
+    const eyes = look.eyes;
+    if (!eyes) return [];
+    place();
     // Towards the camera, and two ways across that.
     const [down, turn] = [DOWN * pc.math.DEG_TO_RAD, turned * pc.math.DEG_TO_RAD];
     const to = new pc.Vec3(
@@ -185,5 +335,9 @@ export async function readDrawn(look: Look): Promise<Drawn> {
       return clear.length / SPOTS.length;
     });
   };
-  return { rig, entity, eyesSeen };
+  const headTouches = (): boolean => {
+    place();
+    return meet(trianglesOf('head', parts, soup), trianglesOf('body', parts, soup));
+  };
+  return { rig, entity, eyesSeen, headTouches };
 }
