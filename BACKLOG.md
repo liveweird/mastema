@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-28. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2026-12-29. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -24,7 +24,10 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 ## Classes (0.1)
 
-- [new] **Axes and maces for the Warrior,** beside his sword.
+- [new] **Maces for the Warrior,** beside his sword and his axe.
+- [new] **Weapons for the Rogue and the Hunter.** They find none ([M7 4f](docs/milestones/m7.md#4f-step-9-the-warriors-axe-l)).
+- [new] **The weapon that is not in the hand, on the body.** Now it is not drawn.
+- [new] **A sound and clips of the axe's own.** It sounds as a find does and moves with borrowed clips.
 
 ## Light and atmosphere (0.1)
 

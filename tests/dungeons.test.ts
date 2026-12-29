@@ -20,6 +20,7 @@ import {
   PERSONALITIES,
   PIECES,
   SENSES_RULES,
+  SKILLS,
   TEMPLATES,
 } from '../apps/game/src/content';
 import { rulesOf } from '../apps/game/src/duel';
@@ -224,7 +225,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('d2bdbca9a1d0534d');
+    ).toBe('862a07802014601c');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -262,6 +263,27 @@ describe('the dungeons of the catacombs', () => {
     }
 
     expect(hash.digest('hex').slice(0, 16)).toBe('8cdbb6f92a174e30');
+  });
+
+  // The third row is one axe (section 4f of docs/milestones/m7.md). That no two finds share a mark is
+  // asked below.
+  it(`have one axe where they have a side room, for ${String(SEEDS)} seeds`, () => {
+    expect(
+      failing(
+        ({ room, plan }) =>
+          ofSlot(lying(room), 'weapon').join() === (count(plan, 'side') > 0 ? 'axe' : ''),
+      ),
+    ).toEqual([]);
+  });
+
+  it(`keep their axes where they lay, for ${String(SEEDS)} seeds`, () => {
+    const hash = createHash('sha256');
+    for (const { room } of dungeons) {
+      const axes = lying(room).filter(({ item }) => item === 'axe');
+      hash.update(JSON.stringify(axes.map(({ item, position }) => [item, position])));
+    }
+
+    expect(hash.digest('hex').slice(0, 16)).toBe('938df15363fecbe5');
   });
 
   it('have one or two elixirs, two of them different, and no two finds on one mark', () => {
@@ -502,7 +524,8 @@ describe('the dungeons of the catacombs', () => {
           characters: [
             {
               character: warrior,
-              skills: [],
+              // A weapon is a find only for one who has the skills that it replaces.
+              skills: warrior.skills.map((id) => entry(SKILLS, id)),
               personality: entry(PERSONALITIES, 'average-player'),
               control: 'player',
               position: find.position,

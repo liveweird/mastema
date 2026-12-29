@@ -39,6 +39,13 @@
         "least": 1,
         "most": 2
       }
+    },
+    {
+      "items": ["axe"],
+      "count": {
+        "least": 1,
+        "most": 1
+      }
     }
   ],
   "drops": [

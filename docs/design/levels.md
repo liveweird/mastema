@@ -37,6 +37,7 @@ Easy was made easier so on 2026-12-28, for the user found its enemies merciless.
 - **Half of every blow and arrow.** The damage goes through what he resists, not through the enemies' skills and ammunition: the goblin archer and the Hunter loose the same `arrow`, so a weaker arrow would have weakened the Hunter too.
 - **What does not go through the resists is as on Normal:** what an [effect](combat.md#effects) takes, such as bleeding, poison or a fire's burn, and what a [fall](combat.md#falls) takes. A blocked blow takes the same energy.
 - **The potions are the player's alone,** and his bot's where it stands in his place. Where the list is empty the setup has no key for it, so a run on Normal or Hard is made as before. `R` gives them again. A run in which somebody carries an item has the rules of items, finds or none.
+- **No level gives or takes a weapon:** the [axe](combat.md#weapons) lies in the dungeons of all three.
 
 ## Choosing one
 

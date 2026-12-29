@@ -241,7 +241,7 @@ An elixir is drunk in 1 s and gives an [effect](#effects) for a time, and no hea
 
 ### Finds
 
-A room's `finds` are items, each with its place, and may be left out. They lie on its floors but for those that somebody [holds](#drops). A dungeon has 1 or 2 healing potions and 1 or 2 elixirs, two of them different, lying in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
+A room's `finds` are items, each with its place, and may be left out. They lie on its floors but for those that somebody [holds](#drops). A dungeon has 1 or 2 healing potions, 1 or 2 elixirs, two of them different, and one [axe](#weapons), lying in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
 
 - **He carries it at once.** Each item has a slot, `potion`, `elixir` or `weapon`, and he carries at most its `most` of that slot: 2 potions and 1 elixir. On [Easy](levels.md#what-the-player-gets) the player begins with 2 potions.
 - **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was. A press that finds nothing else to do is [refused](#refusals) as `full`.
@@ -266,7 +266,7 @@ A find that states `heldBy`, the place of a spawn of its room, is held by that o
 
 ### Weapons
 
-A weapon is an item of the slot `weapon`: he changes to it and back, and it is never spent. His own weapon is no item, so he never loses it. It is [found](#finds) as any item is. The Warrior's axe is the one so far: it lies in the practice room, and in no dungeon yet ([M7 4f](../milestones/m7.md#4f-step-9-the-warriors-axe-l)).
+A weapon is an item of the slot `weapon`: he changes to it and back, and it is never spent. His own weapon is no item, so he never loses it. It is [found](#finds) as any item is. The Warrior's axe is the one so far: it lies in the practice room and in every dungeon that has a side room ([M7 4f](../milestones/m7.md#4f-step-9-the-warriors-axe-l)).
 
 - **It swaps the skill at a place.** Its `wield` states, for each skill that it replaces, the one that it gives. While he holds it that one is at the other's place among his skills, and the others stay. `use` with the weapon's id changes to it, and again back to his own.
 - **A cooldown belongs to the place,** so changing never shortens one. So does what waits in the buffer: a blow pressed in the last 0.2 s of a change is struck with what he then holds.
