@@ -10,19 +10,57 @@ interface Leg {
   toes: pc.GraphNode;
 }
 
-// The underside of the skirmisher's heel, ball and longest claws in the bind
-// pose (tools/assets/skirmisher/foot.mjs). Mirror these points for the right foot.
+// What the skirmisher can stand on, in the bind pose: the points of each sole that come lowest as
+// the foot tilts, from the heel to the claws. The sculpt's two feet are not alike
+// (tools/assets/goblin-v2). tests/skirmisher-feet.test.ts holds them to its mesh.
 const CLEARANCE = 0.001;
-const SOLE = [
-  [0.171, 0.014, -0.059],
-  [0.171, 0.013, 0.081],
-  [0.101, 0.012, 0.137],
-  [0.157, 0.011, 0.139],
-  [0.247, 0.012, 0.121],
-  [0.0864, 0.0126, 0.2367],
-  [0.1458, 0.0126, 0.2368],
-  [0.2535, 0.0125, 0.1988],
-] as const;
+const SOLES = {
+  l: [
+    [0.1403, 0.0287, -0.083],
+    [0.1884, 0.0261, -0.0738],
+    [0.1177, 0.0242, -0.052],
+    [0.21, 0.0204, -0.0466],
+    [0.1285, 0.0141, -0.025],
+    [0.2217, 0.0141, -0.0121],
+    [0.2606, 0.0142, 0.0877],
+    [0.1092, 0.0147, 0.1487],
+    [0.1081, 0.015, 0.1655],
+    [0.2813, 0.0147, 0.1569],
+    [0.1232, 0.0143, 0.206],
+    [0.2187, 0.0168, 0.203],
+    [0.2552, 0.0213, 0.1896],
+    [0.1647, 0.0287, -0.085],
+    [0.1808, 0.0211, 0.2138],
+    [0.2801, 0.0172, 0.1371],
+    [0.1092, 0.0221, 0.189],
+    [0.2602, 0.023, 0.0658],
+    // Under the ball, where the toes bend.
+    [0.1585, 0.0141, 0.1213],
+    [0.21, 0.0141, 0.1213],
+  ],
+  r: [
+    [-0.1473, 0.0277, -0.0704],
+    [-0.1982, 0.0232, -0.0535],
+    [-0.1166, 0.0185, -0.0366],
+    [-0.2065, 0.0142, -0.027],
+    [-0.1313, 0.0141, -0.0216],
+    [-0.2113, 0.0141, -0.0008],
+    [-0.2359, 0.0141, 0.1112],
+    [-0.0919, 0.0158, 0.1624],
+    [-0.094, 0.0148, 0.1806],
+    [-0.2613, 0.0157, 0.1721],
+    [-0.1038, 0.0157, 0.2197],
+    [-0.1165, 0.0145, 0.2172],
+    [-0.1939, 0.0158, 0.2143],
+    [-0.2301, 0.0149, 0.1947],
+    [-0.1239, 0.0289, -0.0575],
+    [-0.1728, 0.0279, -0.0697],
+    [-0.1537, 0.0172, 0.2206],
+    [-0.2323, 0.0142, 0.078],
+    [-0.15, 0.0141, 0.1213],
+    [-0.2, 0.0141, 0.1213],
+  ],
+} as const;
 
 /** Bind before the look changes the length and scale of the bones. */
 export function skirmisherFeet(
@@ -45,8 +83,8 @@ export function skirmisherFeet(
     const ankle = local(foot);
     const ball = local(toes);
     const side = foot.name.endsWith('.l') ? 1 : -1;
-    const points = SOLE.map(([x, y, z]) => {
-      const point = new pc.Vec3(side * x, y, z);
+    const points = SOLES[side > 0 ? 'l' : 'r'].map(([x, y, z]) => {
+      const point = new pc.Vec3(x, y, z);
       return {
         foot: ankle.transformPoint(point),
         toes: ball.transformPoint(point),

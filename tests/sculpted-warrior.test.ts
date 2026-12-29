@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as pc from 'playcanvas';
@@ -12,7 +11,7 @@ import { createSling } from '../apps/game/src/render/characters/sling';
 import { createIO } from '../tools/assets/gltf.mjs';
 import { buildBones, type Vector } from './skeleton';
 
-const assets = join(import.meta.dirname, '../tools/assets/local/runtime');
+const assets = join(import.meta.dirname, '../assets');
 const file = join(assets, 'characters/warrior.glb');
 const look = entry(LOOKS, 'warrior');
 const standing = { stride: null, time: 0, twist: 0 };
@@ -94,7 +93,7 @@ async function loadWarrior() {
   return { bone, nodes, pose, root, surface, tracks };
 }
 
-describe.skipIf(!existsSync(file))('painted Warrior', () => {
+describe('painted Warrior', () => {
   let warrior: Awaited<ReturnType<typeof loadWarrior>>;
   beforeAll(async () => {
     warrior = await loadWarrior();

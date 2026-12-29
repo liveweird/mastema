@@ -40,10 +40,12 @@ const FILES: Record<Look['model'], URL> = {
   barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
   'goblin-skirmisher': new URL(skirmisher, import.meta.url),
 };
-const SCULPTS = new Map<string, URL>();
-if (warrior !== null) SCULPTS.set('warrior', new URL(warrior, import.meta.url));
-if (rogue !== null) SCULPTS.set('rogue', new URL(rogue, import.meta.url));
-if (hunter !== null) SCULPTS.set('hunter', new URL(hunter, import.meta.url));
+/** The bodies of the classes, in place of the model that a look names. */
+const SCULPTS: ReadonlyMap<string, URL> = new Map([
+  ['warrior', new URL(warrior, import.meta.url)],
+  ['rogue', new URL(rogue, import.meta.url)],
+  ['hunter', new URL(hunter, import.meta.url)],
+]);
 
 /** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;

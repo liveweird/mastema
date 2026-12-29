@@ -288,7 +288,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 | `textures/` | 1k WebP: `colour`, `normal` (OpenGL style) and `arm` (occlusion in red, roughness in green, metal in blue). `props/colour.webp` is the grim atlas of the KayKit props. | Poly Haven, KayKit |
 | `pieces/` | Our own pieces, as meshopt GLB. | `tools/assets/pieces/` |
 | `props/` | KayKit props, as meshopt GLB. | KayKit Dungeon Remastered 1.0 |
-| `characters/` | The knight, hooded rogue, barbarian and goblin skirmisher, with the clips their looks use. | KayKit Adventurers 1.0 and `tools/assets/skirmisher/` |
+| `characters/` | The [painted sculpts](#the-painted-sculpts) of the three classes and the goblin skirmisher, and the knight, hooded rogue and barbarian, with the clips their looks use. | `tools/assets/warrior/`, `rogue/`, `hunter/` and `goblin-v2/`, and KayKit Adventurers 1.0 |
 
 ## Pieces
 
@@ -358,6 +358,16 @@ The engine builds a shader and a pipeline when it first draws with them, in that
 - `?fight=line-up` puts the five side by side, and `e2e/models.spec.ts` holds their picture.
 
 - **Textures of its own.** A file whose material says what its surfaces are made of (a metallic-roughness texture) is drawn in the textures that it brings, without the palette and without our dirt (`ownMaterial`). Shapes of our own keep the colours of the look, and so does gear from a KayKit file. Gear that another look borrows from such a file keeps its textures. The `brightness` of a look still makes a weapon or a shield brighter or darker. The flash of a hit does not know cut-out edges yet, so look at it with the first figure that has some. `deliveredCharacter` in `tools/assets/delivered.mjs` makes such a file from one that somebody hands in by [the brief](asset-brief.md), and adds the picture of its glow. The skirmisher uses this path. Its skin, leather, cloth and metal share one set of maps. In rooms with exposure above one, `retune` divides the skirmisher’s body colour by the square root of the exposure. It starts from the original colour at each room change and leaves the knife and buckler at their usual brightness. The controlled stand-in in `e2e/own-textures.spec.ts` tests the same path with an unmistakable colour.
+
+### The painted sculpts
+
+The Warrior, the Rogue, the Hunter and the goblin skirmisher have bodies, gear and textures of their own on the KayKit skeleton, with its clips. The goblin archer and the orcs are still KayKit models with shapes of ours. Each sculpt has its source, its fitting and its credits in a folder of `tools/assets/`, and the [character study](character-study/README.md) shows how they came about.
+
+- **For the classes** the look still names the KayKit model that it was built on, for its bones and clips. `SCULPTS` in `models.ts` puts the sculpt in its place, and `paintedLook` leaves out the shapes, for the sculpt brings its own. So their colours and shapes in `content/looks/` are not drawn.
+- **Feet:** a sculpt's boots reach further than the toe joints, by which the hips are set. The points that may touch the floor are in `rig.ts` and `skirmisher-feet.ts`, measured on each sculpt. After changing one, measure again.
+- **The fall:** a sculpt lies on a deeper back, so its file lifts the whole skeleton in the clip of the death, and in no other.
+- **Eyes** lie before the sockets, or the brow hides them from the camera (`tests/eyes.test.ts`).
+- `tests/sculpted-*.test.ts` hold each file to its look.
 
 **A new character:** write its look, then run `make test`. When it names a clip that no look of its model had, run `make assets` too, for a file holds only the clips that are named. For a new weapon, measure its tip in `tests/characters.test.ts`.
 

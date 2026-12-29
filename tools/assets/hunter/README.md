@@ -6,19 +6,9 @@ The painted Hunter uses the Knight's 41 joints. The full rig retains 76 animatio
 
 ## Play
 
-Fetch the two GLBs with Git LFS. Back up any local Hunter you want to keep before replacing it.
-
-```sh
-git lfs pull --include="tools/assets/hunter/*.glb"
-mkdir -p tools/assets/local
-cp -i tools/assets/hunter/hunter.glb tools/assets/local/
-make assets
-make dev
-```
+`make assets` builds [the runtime GLB](../../../assets/characters/hunter.glb) from the playable source, for development and releases alike. A `hunter.glb` in `tools/assets/local/` takes its place in development alone.
 
 Open [the practice room](http://localhost:5180/?room=practice&class=hunter) to try both bow shots, Crippling Bolt and the knife. The bow turns upright during the draw. The string follows the right hand until release. Drawing the knife hides the sheathed copy on the belt. The bow rides on the back during a knife attack, crossbow shot or reload and when carrying a torch in [the catacomb](http://localhost:5180/?room=catacomb&class=hunter).
-
-To restore the stock Hunter, move `tools/assets/local/hunter.glb` out of the folder and restart the server. Standard releases still use the stock character.
 
 ## Rebuild and verify
 

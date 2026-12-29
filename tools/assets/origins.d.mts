@@ -10,4 +10,7 @@ export interface SourceSet extends Origin {
     Record<string, { readonly url: string; readonly sha256: string; readonly bytes: number }>
   >;
 }
+export const SCULPTS: Readonly<
+  Record<string, { readonly home: string; readonly art: string; readonly ours?: string }>
+>;
 export function sourceOf(path: string, sets: readonly SourceSet[]): Origin;
