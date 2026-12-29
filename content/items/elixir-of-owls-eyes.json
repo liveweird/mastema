@@ -8,5 +8,6 @@
     "seconds": 1,
     "heals": null,
     "gives": "owls-eyes"
-  }
+  },
+  "wield": null
 }

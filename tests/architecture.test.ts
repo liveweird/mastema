@@ -279,6 +279,9 @@ const DOOR_READS = [
   'ofCharacter(sim.characters, id)',
   'ofCharacter(sim.brains, id)',
   'sim.views[id]',
+  // To have every brain learn what one holds, as he changes his weapon.
+  'sim.rules',
+  'sim.views',
   'ofCharacter(sim.combat, id)',
   'lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick)',
   // How many arrows are in its own quiver, for each of its skills.

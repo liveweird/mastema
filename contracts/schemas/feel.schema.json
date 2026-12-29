@@ -413,6 +413,7 @@
         "struck",
         "took",
         "drank",
+        "wielded",
         "called",
         "fled",
         "rallied",
@@ -588,6 +589,14 @@
         },
         "drank": {
           "description": "When a character has drunk an item.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "wielded": {
+          "description": "When a character has changed to a weapon, or from it back to his own.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

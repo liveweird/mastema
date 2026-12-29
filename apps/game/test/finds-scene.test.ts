@@ -317,6 +317,7 @@ describe('what lies in the rooms and dungeons of the game', () => {
     expect(setupOf(room, 1).rules.items).toEqual(ITEMS);
     expect(setupOf(room, 1).finds).toEqual(room.finds);
     expect(setupOf(bare, 1).rules).not.toHaveProperty('items');
+    expect(setupOf(bare, 1).rules).not.toHaveProperty('skills');
     expect(setupOf(bare, 1)).not.toHaveProperty('finds');
   });
 });

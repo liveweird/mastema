@@ -279,7 +279,7 @@ function wantsBandage(sim: Sim): boolean {
 
 /** Whether he has a potion, and so much health is missing that nothing of it would be wasted. */
 function wantsPotion(sim: Sim): boolean {
-  const heals = entry(ITEMS, POTION).drink.heals ?? 0;
+  const heals = entry(ITEMS, POTION).drink?.heals ?? 0;
   const missing = he(sim).stats.health - describeCombat(sim, 0).health;
   return carriedOf(sim, 0, POTION) > 0 && missing >= heals;
 }

@@ -172,6 +172,11 @@
       "trauma": 0,
       "flash": 0
     },
+    "wielded": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
     "called": {
       "pause": 0,
       "trauma": 0,

@@ -1,5 +1,5 @@
 // The elixirs: items that give an effect, one of which is carried (docs/design/combat.md#elixirs).
-import type { Effect, Item, RoomFind } from '@mastema/contracts';
+import type { Drink, Effect, Item, RoomFind } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -68,13 +68,14 @@ const effect = (id: string, multiplies: Partial<Effect['multiplies']>): Effect =
   canDodge: true,
 });
 
-const elixir = (of: string): Item => ({
+const elixir = (of: string): Item & { drink: Drink } => ({
   id: `elixir-of-${of}`,
   name: `Elixir of ${of}`,
   piece: `phial-${of}`,
   slot: 'elixir',
   most: 1,
   drink: { seconds: 1, heals: null, gives: of },
+  wield: null,
 });
 
 const SWIFT = elixir('swiftness');
@@ -87,6 +88,7 @@ const POTION: Item = {
   slot: 'potion',
   most: 2,
   drink: { seconds: 1, heals: 40, gives: null },
+  wield: null,
 };
 
 const EFFECTS = [

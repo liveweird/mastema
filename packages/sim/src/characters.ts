@@ -76,6 +76,8 @@ export interface RunningCharacter extends SimCharacter {
   readonly stats: Character;
   windupFactor: number;
   canDodge: boolean;
+  /** Those of the weapon in its hand: `arms.ts` alone changes them, each at its place. */
+  readonly skills: Skill[];
   readonly position: { x: number; y: number; z: number };
   readonly facing: { x: number; z: number };
   readonly intent: Intent;
@@ -96,7 +98,7 @@ export function createCharacter(spawn: CharacterSpawn, id: number): RunningChara
     stats: copyOf(spawn.character),
     windupFactor: 1,
     canDodge: true,
-    skills: copyOf(spawn.skills),
+    skills: copyOf([...spawn.skills]),
     personality: copyOf(spawn.personality),
     control: spawn.control,
     position: { x, y, z },

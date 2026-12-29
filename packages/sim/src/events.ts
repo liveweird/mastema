@@ -175,6 +175,17 @@ export type SimEvent =
       readonly health: number;
       readonly at: Point;
     }
+  /**
+   * It changed to a weapon, or from it back to its own. `item` is the weapon's id, and `inHand` says
+   * whether it holds that now.
+   */
+  | {
+      readonly kind: 'wielded';
+      readonly character: number;
+      readonly item: string;
+      readonly inHand: boolean;
+      readonly at: Point;
+    }
   /** It left the run by an exit. `at` is where it stood. */
   | { readonly kind: 'left'; readonly character: number; readonly at: Point }
   /** It called its allies. */

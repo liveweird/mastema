@@ -342,6 +342,10 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
   };
 }
 
+/** Whether it fights with the hand of the torch too. */
+const needsHandOf = ({ stats, skills }: SimCharacter): boolean =>
+  stats.shield || skills.some((skill) => skill.needsHand);
+
 function loreOf({ combat, groups, senses }: SimRules): Lore {
   return {
     investigateAfter: secondsToTicks(senses.investigateAfter),
@@ -429,7 +433,7 @@ export function createView(
           stats.supplies.ammunition.find(({ kind }) => kind === ammunition)?.count ?? 0,
       ),
       torch: false,
-      needsHand: stats.shield || self.skills.some((skill) => skill.needsHand),
+      needsHand: needsHandOf(self),
       wounds: 0,
       bears: [],
     },
@@ -460,6 +464,21 @@ export function createView(
     role: 'engage',
     fear: 0,
   };
+}
+
+/**
+ * Writes anew what a view holds of the kind of one whose skills have changed: its own, or of another
+ * what his kind does unhurt.
+ */
+export function learn(view: View, who: SimCharacter, rules: SimRules): void {
+  if (view.own.id === who.id) {
+    Object.assign(view.own, kindOf(who, rules), { needsHand: needsHandOf(who) });
+    return;
+  }
+  const unhurt = { ...who, stats: who.base, windupFactor: 1 };
+  for (const other of view.others) {
+    if (other.id === who.id) Object.assign(other, kindOf(unhurt, rules));
+  }
 }
 
 /** Writes what lies on its own body. */

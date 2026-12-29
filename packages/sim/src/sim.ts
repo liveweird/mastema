@@ -15,6 +15,7 @@ import type {
   Skill,
 } from '@mastema/contracts';
 
+import { type Arms, createArms } from './arms';
 import {
   type Brain,
   createBrains,
@@ -92,7 +93,7 @@ export interface LightPlacement {
 
 /**
  * What is the same for every character, as content/ gives it: the rules of combat, of the senses and
- * of groups, and the effects, ammunition and items by id. Of the groups
+ * of groups, and the effects, ammunition, items and the skills of their weapons by id. Of the groups
  * a rule reads only how long a brain keeps to its enemy and how far an archer keeps from its friends.
  */
 export interface SimRules {
@@ -104,6 +105,8 @@ export interface SimRules {
   readonly groups: GroupRules;
   /** Only a run with finds, or one in which somebody carries an item, has them. */
   readonly items?: Readonly<Record<string, Item>>;
+  /** The skills that the weapons among the items give. */
+  readonly skills?: Readonly<Record<string, Skill>>;
 }
 
 /** What a new simulation is made from. One with characters needs rules. */
@@ -211,6 +214,11 @@ export interface RunningSim extends Sim {
   readonly treasures: Treasures | null;
   /** The finds and what is carried, or `null` in a run without any, which hashes nothing. */
   readonly finds: Finds | null;
+  /**
+   * The weapons and each character's own skills, or `null` in a run without a weapon. It follows from
+   * the setup, so the hash leaves it out.
+   */
+  readonly arms: Arms | null;
 }
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -224,7 +232,8 @@ export function bottomOf(boxes: readonly Box[]): number {
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
  * that there is not, for arrows of a kind that their carrier cannot loose, for an exit without the
- * rules of leaving and for an item without its own.
+ * rules of leaving, for an item without its own and for a weapon whose skills are not in order
+ * (`arms.ts`).
  */
 export function createSim(options: SimOptions): Sim {
   const { seed, world: given, boxes } = options;
@@ -305,6 +314,7 @@ export function createSim(options: SimOptions): Sim {
     exits,
     treasures: createTreasures(options.treasures),
     finds: createFinds(options.characters ?? [], options.finds, rules),
+    arms: createArms(characters, rules),
   };
   for (const character of sim.characters) {
     for (const { gives, ammunition } of character.skills) {

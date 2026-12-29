@@ -1,3 +1,4 @@
+export { fits, wieldedOf } from './arms';
 export { type Decision, describeBrain, type Option } from './brain';
 export type { CharacterSpawn, Intent, SimCharacter } from './characters';
 export {
@@ -23,6 +24,7 @@ export {
   refusalOf,
   type Vitals,
   vitalsOf,
+  wieldOf,
   type Work,
   workOf,
 } from './combat';

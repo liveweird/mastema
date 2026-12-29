@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Item",
-  "description": "Something that is carried and used up, such as a potion or an elixir. It is no skill: it has no key among them. Drinking it heals, gives an effect or both.",
+  "description": "Something that is carried: a potion or an elixir, which is used up, or a weapon, which is changed to and back and never spent. It is no skill: it has no key among them. It is drunk or wielded, never both.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "piece", "slot", "most", "drink"],
+  "required": ["id", "name", "piece", "slot", "most", "drink", "wield"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name. No skill has it.",
@@ -24,7 +24,7 @@
     "slot": {
       "description": "Where it is carried. Each slot has its own key, and all items of one slot share its room.",
       "type": "string",
-      "enum": ["potion", "elixir"]
+      "enum": ["potion", "elixir", "weapon"]
     },
     "most": {
       "description": "How many items of its slot one can carry, of whichever kind, as a count. All items of a slot state the same.",
@@ -33,7 +33,12 @@
       "maximum": 10
     },
     "drink": {
-      "$ref": "#/definitions/drink"
+      "description": "What drinking it takes and does, or null for what is not drunk.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/drink" }]
+    },
+    "wield": {
+      "description": "What changing to it takes and does, or null for what is no weapon.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/wield" }]
     }
   },
   "definitions": {
@@ -57,6 +62,49 @@
         "gives": {
           "description": "The id of the effect that lies on the drinker once it is drunk, or null for one that gives none.",
           "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
+        }
+      }
+    },
+    "wield": {
+      "title": "Wield",
+      "description": "What changing to a weapon takes and does. It fits one who has every skill that it replaces.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds", "skills"],
+      "properties": {
+        "seconds": {
+          "description": "How long the hand takes to change to it, and from it back, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 10
+        },
+        "skills": {
+          "description": "Each skill that it replaces, with the one that it gives at that place.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/definitions/swap"
+          }
+        }
+      }
+    },
+    "swap": {
+      "title": "Swap",
+      "description": "One skill that gives way to another while a weapon is held.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["for", "skill"],
+      "properties": {
+        "for": {
+          "description": "The id of the skill that it replaces.",
+          "type": "string",
+          "minLength": 1
+        },
+        "skill": {
+          "description": "The id of the skill that it gives at that place. It looses no arrow.",
+          "type": "string",
+          "minLength": 1
         }
       }
     }

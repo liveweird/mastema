@@ -9,10 +9,26 @@ it('every effect that a skill gives is in content', () => {
   }
 });
 
-describe.each(Object.values(ITEMS))('the item $id', ({ slot, most, drink }) => {
+describe.each(Object.values(ITEMS))('the item $id', ({ slot, most, drink, wield }) => {
+  it('is drunk or wielded, never both, and wielded where it is a weapon', () => {
+    const weapon = slot === 'weapon';
+    expect([drink !== null, wield !== null]).toEqual([!weapon, weapon]);
+  });
+
   it('does something as it is drunk: it heals, or it gives an effect that there is', () => {
+    if (!drink) return;
     expect(drink.heals !== null || drink.gives !== null).toBe(true);
     if (drink.gives !== null) expect(Object.keys(EFFECTS)).toContain(drink.gives);
+  });
+
+  // By the skills that he holds the rules tell which weapon it is.
+  it('replaces each skill once, by one that no character has', () => {
+    const swaps = wield?.skills ?? [];
+    const own = Object.values(CHARACTERS).flatMap(({ skills }) => skills);
+
+    expect(new Set(swaps.map((swap) => swap.for)).size).toBe(swaps.length);
+    expect(new Set(swaps.map((swap) => swap.skill)).size).toBe(swaps.length);
+    expect(swaps.filter((swap) => own.includes(swap.skill))).toEqual([]);
   });
 
   // The room of a slot is one, whatever lies in it.

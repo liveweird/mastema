@@ -1,9 +1,10 @@
 // The finds of a run and what is carried of them (docs/adr/0013-what-is-found-and-carried.md):
 // whether a find lies somewhere and where, who has taken it, and which items each character carries.
-// Nothing is in the way of a find and nobody senses it. The hand does the taking and the drinking
-// (`combat/hand.ts`).
+// Nothing is in the way of a find and nobody senses it. The hand does the taking, the drinking and
+// the changing (`combat/hand.ts`).
 import type { Item, RoomFind } from '@mastema/contracts';
 
+import { fits } from './arms';
 import { type CharacterSpawn, copyOf, ofCharacter } from './characters';
 import { dropPlace } from './drop-place';
 import type { RunningSim, Sim, SimRules } from './sim';
@@ -117,10 +118,13 @@ export const findOf = (sim: Sim, find: number): number | null =>
 export const itemOfFind = (sim: Sim, find: number): string | null =>
   (sim as RunningSim).finds?.places[find]?.item ?? null;
 
-/** Whether a character has room for one more of the item of a find. */
+/**
+ * Whether a find is one for a character and he has room for one more of its item. A weapon that does
+ * not fit him is none for him.
+ */
 export function canCarry(sim: RunningSim, character: number, { item }: RoomFind): boolean {
   const rules = sim.rules?.items?.[item];
-  if (!rules) return false;
+  if (!rules || !fits(sim, character, item)) return false;
   const list = sim.finds?.carried[character] ?? [];
   return countIn(sim.rules, list, rules.slot) < rules.most;
 }

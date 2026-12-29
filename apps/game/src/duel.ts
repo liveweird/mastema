@@ -1,6 +1,6 @@
 // One fight in a room: the simulation, the commands it is given and who hears what happens.
 // No engine here, so that tests run it in Node.
-import type { Character, Fight, Level, Room } from '@mastema/contracts';
+import type { Character, Fight, Level, Room, Skill } from '@mastema/contracts';
 import {
   type CharacterSpawn,
   type Checkpoint,
@@ -87,10 +87,20 @@ function spawnsOf(room: Room, content: FightContent, level: Level): CharacterSpa
   });
 }
 
+/** The skills that the weapons among the items give, by their ids. */
+function skillsOfWeapons({ items, skills }: FightContent): Table<Skill> {
+  return Object.fromEntries(
+    Object.values(items)
+      .flatMap(({ wield }) => wield?.skills ?? [])
+      .map(({ skill }) => [skill, entry(skills, skill)]),
+  );
+}
+
 /**
  * The rules of a run that are the same for every character, from these tables. Only a run with an
  * exit has those of leaving, and only one with finds, or in which somebody carries an item, those of
- * the items, so that the setup of one without, and what is kept of it, are as before.
+ * the items and of their weapons' skills, so that the setup of one without, and what is kept of it,
+ * are as before.
  */
 export function rulesOf(content: FightContent, exits = false, items = false): SimRules {
   const { exit, ...without } = entry(content.combat, 'rules');
@@ -100,7 +110,7 @@ export function rulesOf(content: FightContent, exits = false, items = false): Si
     effects: content.effects,
     ammunition: content.ammunition,
     groups: entry(content.groups, 'rules'),
-    ...(items && { items: content.items }),
+    ...(items && { items: content.items, skills: skillsOfWeapons(content) }),
   };
 }
 
