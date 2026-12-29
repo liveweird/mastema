@@ -8,5 +8,6 @@
     "seconds": 1,
     "heals": null,
     "gives": "swiftness"
-  }
+  },
+  "wield": null
 }

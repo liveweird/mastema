@@ -3,6 +3,7 @@
 // while it works is in channel.ts. docs/design/combat.md says the same in words.
 import type { Item, Skill } from '@mastema/contracts';
 
+import { fits } from '../arms';
 import { letFall, throwTorch, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give, isTreatable } from '../effects';
@@ -20,6 +21,7 @@ import { spend } from './energy';
 import { createFall, type FallState } from './fall';
 import {
   beginDrink,
+  beginWield,
   beginWork,
   createHand,
   finishWork,
@@ -223,15 +225,17 @@ function hindrance(
 }
 
 /**
- * Why an item of the rules cannot be drunk, or `null`. One that only heals is refused in full
- * health, and one that gives an effect only to a character that has none of it.
+ * Why an item of the rules cannot be drunk or changed to, or `null`. A drink that only heals is
+ * refused in full health, and one that gives an effect only to a character that has none of it. A
+ * weapon is refused to one whom it does not fit.
  */
-function drinkHindrance(
+function itemHindrance(
   sim: RunningSim,
   { id, stats }: SimCharacter,
   { id: what, drink }: Item,
 ): Refusal | null {
   if (carriedOf(sim, id, what) === 0) return 'supplies';
+  if (!drink) return fits(sim, id, what) ? null : 'unknown';
   if (drink.gives !== null) return null;
   return ofCharacter(sim.combat, id).health < stats.health ? null : 'unhurt';
 }
@@ -257,7 +261,7 @@ export function refusalOf(sim: Sim, character: number, skill: string | null): Re
   const place = placeAmongSkills(who, skill);
   // By its id, not its place, for the picture asks on every frame.
   const item = place < 0 ? rules.items?.[skill] : undefined;
-  if (item) return drinkHindrance(running, who, item);
+  if (item) return itemHindrance(running, who, item);
   return hindrance(running, who, rules, place, running.tick + 1);
 }
 
@@ -296,30 +300,37 @@ function commit(sim: RunningSim, character: RunningCharacter, fighter: Fighter):
   });
 }
 
-/** Sets its hand to drinking the item that was asked for, or says why not. */
-function startDrink(
+/**
+ * Sets its hand to drinking the item that was asked for, or to changing to that weapon or from it, or
+ * says why not.
+ */
+function startItem(
   sim: RunningSim,
   character: RunningCharacter,
   rules: SimRules,
   id: string,
-  item: number,
+  place: number,
 ): void {
-  const reason = drinkHindrance(sim, character, itemAt(rules, item));
+  const item = itemAt(rules, place);
+  const reason = itemHindrance(sim, character, item);
   if (reason) {
     refuse(sim, character, id, reason);
     return;
   }
   const fighter = ofCharacter(sim.combat, character.id);
   lowerGuard(fighter.guard, sim.tick, rules);
-  beginDrink(sim, character, rules, fighter, item);
+  if (item.wield) beginWield(sim, character, fighter, place, item.wield);
+  else if (item.drink) beginDrink(sim, character, fighter, place, item.drink);
 }
 
-/** Starts the skill that was asked for, or drinks the item of that id, or says why not. */
+/**
+ * Starts the skill that was asked for, or drinks or changes to the item of that id, or says why not.
+ */
 function use(sim: RunningSim, character: RunningCharacter, rules: SimRules, id: string): void {
   const place = placeAmongSkills(character, id);
   const item = place < 0 ? placeOfItem(rules, id) : -1;
   if (item >= 0) {
-    startDrink(sim, character, rules, id, item);
+    startItem(sim, character, rules, id, item);
     return;
   }
   const reason = hindrance(sim, character, rules, place, sim.tick);

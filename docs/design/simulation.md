@@ -18,7 +18,7 @@ Nobody is added or removed during a run. The dead stay where they fell and are f
 
 Each character gets two copies of its numbers: `base`, which never changes, and `stats`, which its [effects](combat.md#effects) change. `createSim` refuses a character that would start within 1 cm of a box or of another character, a light carried by nobody who is there, and a light cone with no direction.
 
-`rules` are what is the same for every character: the numbers of `content/combat`, `content/senses` and `content/groups`, and the effects and ammunition of `content/` by id. A run with finds, or in which somebody carries an item, has the items of `content/` there too. A simulation with characters needs them, and `createSim` refuses a find or a carried item without its rules, and a skill that gives an effect or looses an ammunition which they do not hold. Of the groups a rule reads only how long a brain keeps to its enemy, and how far from the line of its shot an ally must be.
+`rules` are what is the same for every character: the numbers of `content/combat`, `content/senses` and `content/groups`, and the effects and ammunition of `content/` by id. A run with finds, or in which somebody carries an item, has the items of `content/` there too, and the skills that their [weapons](combat.md#weapons) give. A simulation with characters needs them, and `createSim` refuses a find or a carried item without its rules, and a skill that gives an effect or looses an ammunition which they do not hold. Of the groups a rule reads only how long a brain keeps to its enemy, and how far from the line of its shot an ally must be.
 
 `boxes` are what is solid in `world`. From them `createSim` builds the path grids, one for each radius among the characters, by which brains find their way round walls ([the brain](ai.md#ways-round-walls)). Without boxes they only steer. The grids come from the setup alone, so they are no state of the run.
 
@@ -74,7 +74,7 @@ A command states what one character wants.
 | `move` | A direction on the floor and a pace: sneak, walk or run. A direction of 0, 0 stands. | Until the next `move`. |
 | `aim` | A point on the floor to turn to. | Until the next `aim`. |
 | `guard` | Up or down. | Until the next `guard`. |
-| `use` | A skill, or an [item](combat.md#potions). | Asks once. |
+| `use` | A skill, or an item: a [potion](combat.md#potions) to drink, a [weapon](combat.md#weapons) to change to or from. | Asks once. |
 | `dodge` | | Asks once. |
 | `interact` | To pick up an arrow that it [can carry](combat.md#arrows) or a torch within reach, to put out a light or to light one, to open a door or to shut it. | Asks once. |
 | `throw` | To throw the torch at the point aimed at, or straight ahead. | Asks once. |

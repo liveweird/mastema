@@ -155,6 +155,8 @@ export const SOUND_OF: {
   },
   // As with a treasure, only his own: drinking makes no noise.
   drank: ({ character }, _, listener) => (character === listener ? 'drink' : null),
+  // His own change of weapon sounds as a find that he takes: changing makes no noise either.
+  wielded: ({ character }, _, listener) => (character === listener ? 'find' : null),
   left: () => 'grate',
   called: ({ character }, sim) => callOf(sim, character),
   fled: () => 'shriek',

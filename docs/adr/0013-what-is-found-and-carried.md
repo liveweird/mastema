@@ -1,6 +1,6 @@
 # 13. What is found and carried
 
-Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion, the elixirs, the finds on the floor and the drops are built.
+Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion, the elixirs, the finds on the floor and the drops are built, and of [weapons](#weapons) the rules.
 
 ## Context
 
@@ -23,3 +23,11 @@ Option 2.
 - **A drop is a find that somebody holds** (`heldBy`), not a thing that comes into the run as he dies, which would have a place of its own in the hash for the same sight. Where it lies is worked out from the body of its holder and the world, by the rule of [combat](../design/combat.md#drops): beside what is drawn of the body and not under it, in the simulation, so that the hand and the picture agree.
 - **What one carries at the start** (`carries` of a spawn) is given by the [level](../design/levels.md#what-the-player-gets), and by tests. Only Easy gives anything: on Normal and Hard the game leaves it out.
 - **No brain drinks,** and no file of a brain changes.
+
+## Weapons
+
+A second weapon is carried as a potion is, but it is changed to and back, not used up. Its skills could all be in the setup from the start, or take the places of the character's own while he holds it. All in the setup would have the bot ask for blows that it cannot strike, every foe reckon with them, and every kept hash move. So **a weapon swaps the skill at a place.**
+
+- **It is an item** of the slot `weapon`, with `wield` for its `drink`: how long the change takes, and for each skill that it replaces the one that it gives. A run with items has the skills of its weapons too, as `rules.skills`. It fits one who has every skill that it replaces, and for another it is no find.
+- **No new state.** What he holds is read from his skills, which the hash walks already. His own are kept beside the run, from the setup (`arms.ts`).
+- **A brain knows what one holds** from the tick on which he holds it, and none changes weapon. The rules are in [combat](../design/combat.md#weapons).

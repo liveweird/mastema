@@ -208,6 +208,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
   switch (work) {
     case 'none':
     case 'drink':
+    case 'wield':
       return null;
     case 'arrow':
       return id === undefined ? null : pickUpWords(entry(AMMUNITION, id).name);

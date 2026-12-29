@@ -275,10 +275,11 @@ describe('the setup of a run', () => {
 
       const unchanged = { characters: [], rules: {} };
       expect({ ...other, ...unchanged }, room.id).toStrictEqual({ ...normal, ...unchanged });
-      const { items, ...rules } = other.rules;
-      const { items: before, ...base } = normal.rules;
+      // A run with items has the rules of them and of their weapons' skills.
+      const { items, skills, ...rules } = other.rules;
+      const { items: before, skills: had, ...base } = normal.rules;
       expect(rules, room.id).toStrictEqual(base);
-      if (before) expect(items, room.id).toStrictEqual(before);
+      if (before) expect([items, skills], room.id).toStrictEqual([before, had]);
       for (const [id, spawn] of other.characters.entries()) {
         const was = normal.characters[id];
         if (!was) throw new Error(`${room.id} has no spawn ${String(id)}`);

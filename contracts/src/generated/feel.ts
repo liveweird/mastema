@@ -333,6 +333,10 @@ export interface Feel {
      */
     drank: Answer;
     /**
+     * When a character has changed to a weapon, or from it back to his own.
+     */
+    wielded: Answer;
+    /**
      * When a character calls its allies.
      */
     called: Answer;

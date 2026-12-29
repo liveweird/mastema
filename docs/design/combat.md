@@ -243,7 +243,7 @@ An elixir is drunk in 1 s and gives an [effect](#effects) for a time, and no hea
 
 A room's `finds` are items, each with its place, and may be left out. They lie on its floors but for those that somebody [holds](#drops). A dungeon has 1 or 2 healing potions and 1 or 2 elixirs, two of them different, lying in its side rooms ([ADR 0010](../adr/0010-the-generator.md#finds)). The hand takes one as it does a [treasure](#treasure): 0.6 s, silent, for anyone whom no brain commands, with no facing, from the point 1 cm over its place, and before every light that stays where it is. Among finds, treasures and what else is left the nearest to the aim is taken. It is then gone for everyone, `sim.finds` keeps who took it, and the event is `took` with `find`.
 
-- **He carries it at once.** Each item has a slot, `potion` or `elixir`, and he carries at most its `most` of that slot: 2 potions and 1 elixir. On [Easy](levels.md#what-the-player-gets) the player begins with 2 potions.
+- **He carries it at once.** Each item has a slot, `potion`, `elixir` or `weapon`, and he carries at most its `most` of that slot: 2 potions and 1 elixir. On [Easy](levels.md#what-the-player-gets) the player begins with 2 potions.
 - **One that he has no room for is none for his hand:** nothing is offered, it hides nothing behind it, and it lies where it was. A press that finds nothing else to do is [refused](#refusals) as `full`.
 - A run with finds has them in its setup and its hash, and the rules of the items. A run without any is as before.
 - `liesAt` says whether each lies, and where, `findOf` who took it, and `itemOfFind` what it is.
@@ -263,6 +263,18 @@ A find that states `heldBy`, the place of a spawn of its room, is held by that o
 - **Where it can be seen.** The dead lie on their backs, feet towards their facing. It lies ahead of the feet, half his height and 10 cm off (a goblin's 0.7 m, the brute's 1.15 m), else to his right, else to his left, his radius and 15 cm off, else at the body. A place counts when nothing is in the way to it, its middle is over the body's own ground and nothing under it stands higher: never in a wall, on rubble or on another step, and over an edge by a few centimetres of its rim at the most. At a body that hangs on a rim it hangs too. The place is worked out anew at every asking, so a door by the body that opens or shuts can move it.
 - **The hand looks again as it is done:** what has fallen out of its reach or behind something on the way is not taken.
 - It is no new state of a run: where it lies is read from the body. So a run without held finds hashes as before.
+
+### Weapons
+
+A weapon is an item of the slot `weapon`: he changes to it and back, and it is never spent. His own weapon is no item, so he never loses it. It is [found](#finds) as any item is. No content has one yet ([M7 4f](../milestones/m7.md#4f-step-9-the-warriors-axe-l)).
+
+- **It swaps the skill at a place.** Its `wield` states, for each skill that it replaces, the one that it gives. While he holds it that one is at the other's place among his skills, and the others stay. `use` with the weapon's id changes to it, and again back to his own.
+- **A cooldown belongs to the place,** so changing never shortens one.
+- **Changing is work of [the free hand](#the-free-hand),** by the rules of [drinking](#potions): he stands still, makes no noise and lowers his guard, and a dodge, a stagger or a new wish to walk or to guard ends it with nothing changed. It takes the `seconds` of the weapon, and he is free at once.
+- **It fits one who has every skill of his own that it replaces.** For another it is no find: nothing is offered and nothing is [refused](#refusals) as `full`. One who carries it all the same is refused it as `unknown`.
+- **What he holds is read from his skills** (`wieldedOf`), which the hash walks, so it is no state of its own. The event is `wielded`, and `wieldOf` says what he is changing to or from.
+- **Every brain knows what he holds** from the tick on which he holds it: its reach, its windups and its next blow. A foe that did not see the change knows it too, as it knows his kind. No brain changes weapon.
+- A skill of a weapon looses no arrow.
 
 ## Quenching
 
@@ -315,12 +327,12 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 
 | Reason | Why |
 |---|---|
-| `unknown` | The character does not have the skill. |
+| `unknown` | The character does not have the skill, or carries a [weapon](#weapons) that does not fit him. |
 | `cooldown` | It was committed too recently. |
 | `energy` | There is not enough. It must all be there at the start, though a skill is paid at commitment. |
 | `target` | A target skill, and no noticed enemy near the point aimed at. |
 | `held` | A dodge, while an effect forbids it. |
-| `supplies` | A bandage, a shot or an item, and no bandage, no arrow of its kind or none of the item is left. |
+| `supplies` | A bandage, a shot or an item, and no bandage, no arrow of its kind or none of the item is left, or the weapon is not carried. |
 | `unhurt` | A bandage, and nothing lies on him that it would treat; or a healing potion, and he is in full health. So none is wasted. |
 | `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
 | `full` | A hand's work with nothing to do but a find that he has no room for. |

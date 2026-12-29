@@ -175,6 +175,12 @@ function referenceProblems(files: Content): string[] {
     }
   }
   const items = (files['items'] ?? {}) as Record<string, Item>;
+  for (const [name, value] of Object.entries(files['items'] ?? {})) {
+    for (const swap of (value as Partial<Item>).wield?.skills ?? []) {
+      known('skills', swap.for, `items/${name}.json`);
+      known('skills', swap.skill, `items/${name}.json`);
+    }
+  }
   for (const [name, value] of Object.entries(files['levels'] ?? {})) {
     const file = `levels/${name}.json`;
     const held = new Map<Item['slot'], { count: number; most: number }>();
@@ -329,6 +335,19 @@ describe('the names in content', () => {
     expect(referenceProblems(broken)).toEqual([
       "levels/gentle.json: names 'feather', which items/ does not have",
       'levels/gentle.json: carries 3 of the slot potion, of which he can hold 2',
+    ]);
+  });
+
+  it('would be caught with a weapon that names a skill that there is not', () => {
+    const broken: Content = {
+      items: {
+        club: { id: 'club', wield: { skills: [{ for: 'slap', skill: 'thump' }] } },
+      },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      "items/club.json: names 'slap', which skills/ does not have",
+      "items/club.json: names 'thump', which skills/ does not have",
     ]);
   });
 

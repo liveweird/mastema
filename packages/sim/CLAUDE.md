@@ -37,6 +37,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - A skill that harms nobody, gives nothing and looses nothing is no blow (`isBlow`, `combat/areas.ts`): it hits nobody and no brain lists it. What collects hits or moves asks it.
 - `packages/sim/test/combat/judge.ts` and `tests/combat-invariants.test.ts` write the rules of a blow a second time: a new factor goes into both.
 - A channelled skill is the action `attack` in its windup and recovery and `channel` while it works. What asks whether someone is using a skill must take both (`combat/channel.ts`).
+- A character's `skills` change in a run by `wield` (`arms.ts`) alone, for a weapon. What is worked out from them as the run is built is worked out again there, as the brains do (`relearn`).
 - No arrow is made or removed in a run: `projectiles/` alone changes its state, and `combat/hand.ts` puts it into a quiver. Whatever draws on `sim.chance` goes in the order of places, never of a list.
 
 ## Paths

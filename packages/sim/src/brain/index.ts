@@ -21,7 +21,7 @@ import { dummyCommand } from './dummy';
 import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
 import { chooseFoe } from './others';
 import { isEmpty } from './shots';
-import { createView, lookAtSelf, measure, type View } from './view';
+import { createView, learn, lookAtSelf, measure, type View } from './view';
 
 export type { Option } from './mind';
 export type { View } from './view';
@@ -81,6 +81,16 @@ export function createViews(
       (other) => areas[other.id] === areas[self.id],
     );
   });
+}
+
+/**
+ * Every brain learns what one now holds, his own among them: its reach, its windups and its next
+ * blow. It makes these anew, so it is asked only as one changes his weapon.
+ */
+export function relearn(sim: RunningSim, who: SimCharacter): void {
+  const rules = sim.rules;
+  if (!rules) return;
+  for (const view of sim.views) if (view) learn(view, who, rules);
 }
 
 // Scratch, made once so that a tick allocates nothing but the commands that change something.

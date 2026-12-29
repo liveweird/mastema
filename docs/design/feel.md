@@ -21,6 +21,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
 | took | | `treasure` or `find` for a treasure or a find that the player takes, else none |
 | drank | | `drink` for the player, two swallows and a breath as he finishes, else none |
+| wielded | | `find` for the player, else none |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
 | kindled | | `kindle` |
 | quenched | | `quench` |

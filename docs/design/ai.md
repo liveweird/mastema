@@ -11,7 +11,7 @@ A brain is handed a view (`view.ts`) and never the simulation. The view holds:
 - its own body, as it is now: place, health, energy, the arrows for each of its shots, whether it holds a torch, what it is doing;
 - the nearest arrow at rest that it sees now and could [take](combat.md#arrows), if it has a bow and no arrow for any shot. It does not move, so this is no news of anybody;
 - what its senses showed **one reaction ago** (`recall`, see [senses](senses.md)) of every other character, friend and foe, and nothing newer;
-- the skills and the size of each kind of enemy, which every fighter knows before the fight;
+- the skills and the size of each kind of enemy, which every fighter knows before the fight, and from the tick on which one changes his [weapon](combat.md#weapons) the skills that he then holds;
 - the world query, for walls, and the ways round them. Neither holds characters. Its world has the [doors](#doors) as it believes them.
 
 It acts through the same commands as the player, and pays the same prices.

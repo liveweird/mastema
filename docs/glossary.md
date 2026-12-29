@@ -157,10 +157,12 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Blow** (of a skill) | A skill is one if it harms, gives or looses. One that is none hits nobody, and no brain uses it. See [combat](design/combat.md#hits). |
 | **Poise** | How much of the stagger of a blow a character shows, and the least that it shows at all. |
 | **Supplies** | The ammunition, bandages and [items](design/combat.md#potions) that a character carries. |
-| **Item** | A thing that is carried and used up, as content (`content/items/`). It is no skill and has a key of its own. |
+| **Item** | A thing that is carried, as content (`content/items/`): a potion or an elixir, which is used up, or a weapon. It is no skill and has a key of its own. |
 | **Potion** | The healing potion, an item that is drunk and gives back health. See [combat](design/combat.md#potions). |
 | **Elixir** | An item that is drunk and gives an effect for a while. See [combat](design/combat.md#elixirs). |
-| **Slot** (of an item) | Which of what one carries it takes the place of: `potion` or `elixir`. |
+| **Weapon** | An item that one changes to and back. While he holds it, some of its skills take the places of his own. See [combat](design/combat.md#weapons). |
+| **Wield** | To hold a weapon: `use` with its id changes to it. |
+| **Slot** (of an item) | Which of what one carries it takes the place of: `potion`, `elixir` or `weapon`. |
 | **Find** | An item of a room for the hand to take and carry: it lies in a set place, or somebody holds it until he falls. See [combat](design/combat.md#finds). |
 | **Drop** | A find that a guard holds, and that lies by his body once he has fallen. See [combat](design/combat.md#drops). |
 | **Quiver** | What a character carries of one kind of ammunition: how many, and the most. Each kind has its own. See [combat](design/combat.md#arrows). |

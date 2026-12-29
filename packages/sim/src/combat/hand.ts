@@ -1,6 +1,10 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
-// treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries, and
-// leaves a run by an exit. docs/design/combat.md says the same in words.
+// treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries or
+// changes to a weapon of it, and leaves a run by an exit. docs/design/combat.md says the same in
+// words.
+import type { Drink, Wield } from '@mastema/contracts';
+
+import { fits, wield } from '../arms';
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
@@ -23,7 +27,8 @@ import { inHand, isNearHand } from './reach';
 /**
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
  * the torch in the hand, to light that torch at a fire, to open or shut a door, to leave, or to drink
- * an item, which the hand does not find: a skill's command asks for it.
+ * an item or change to a weapon or from it, which the hand does not find: a skill's command asks for
+ * either.
  */
 export type Work =
   | 'none'
@@ -37,7 +42,8 @@ export type Work =
   | 'open'
   | 'shut'
   | 'leave'
-  | 'drink';
+  | 'drink'
+  | 'wield';
 
 /** What a hand is at. Plain data, for the hash walks it. */
 export interface HandState {
@@ -306,6 +312,7 @@ function costOf(
       // A run with an exit has them: `createSim` sees to it.
       return rules.combat.exit ?? null;
     case 'drink':
+    case 'wield':
     case 'none':
       return null;
   }
@@ -341,14 +348,17 @@ function getsAtFind(
   return isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle);
 }
 
-/** Whether there is a find that its hand could take, had it room for what lies there. */
+/**
+ * Whether there is a find that its hand could take, had it room for what lies there. Of one that does
+ * not fit it there is nothing to tell.
+ */
 function atAFindTooMany(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
   const { finds } = sim;
   const { control, id } = character;
   if (!finds || control === 'brain') return false;
   for (let place = 0; place < finds.places.length; place += 1) {
     const find = finds.places[place];
-    if (!find || canCarry(sim, id, find)) continue;
+    if (!find || !fits(sim, id, find.item) || canCarry(sim, id, find)) continue;
     if (getsAtFind(sim, character, rules, place)) return true;
   }
   return false;
@@ -397,24 +407,42 @@ function begin(
 export function beginDrink(
   sim: RunningSim,
   character: SimCharacter,
-  rules: SimRules,
   fighter: Fighter,
   item: number,
+  { seconds }: Drink,
 ): void {
-  const { seconds } = itemAt(rules, item).drink;
   begin(sim, character, fighter, { work: 'drink', thing: item }, { seconds, noise: NO_NOISE });
+}
+
+/** Sets its hand to changing to the weapon at this place among the items, or from it. */
+export function beginWield(
+  sim: RunningSim,
+  character: SimCharacter,
+  fighter: Fighter,
+  item: number,
+  { seconds }: Wield,
+): void {
+  begin(sim, character, fighter, { work: 'wield', thing: item }, { seconds, noise: NO_NOISE });
 }
 
 const picksUp = (work: Work): boolean =>
   work === 'arrow' || work === 'torch' || work === 'treasure' || work === 'find';
 
-/** The id of the item that a character drinks after the last tick, or `null`. */
-export function drinkOf(sim: Sim, character: number): string | null {
+/** The id of the item that the hand of a character is at with this work, or `null`. */
+function itemInHand(sim: Sim, character: number, work: 'drink' | 'wield'): string | null {
   const running = sim as RunningSim;
   const { action, hand } = ofCharacter(running.combat, character);
-  if (action !== 'interact' || hand.work !== 'drink' || !running.rules) return null;
+  if (action !== 'interact' || hand.work !== work || !running.rules) return null;
   return itemAt(running.rules, hand.thing).id;
 }
+
+/** The id of the item that a character drinks after the last tick, or `null`. */
+export const drinkOf = (sim: Sim, character: number): string | null =>
+  itemInHand(sim, character, 'drink');
+
+/** The id of the weapon that a character changes to or from after the last tick, or `null`. */
+export const wieldOf = (sim: Sim, character: number): string | null =>
+  itemInHand(sim, character, 'wield');
 
 /** The id of the item that a character is picking up after the last tick, or `null`. */
 export function pickingUp(sim: Sim, character: number): string | null {
@@ -423,8 +451,9 @@ export function pickingUp(sim: Sim, character: number): string | null {
 }
 
 /**
- * Whether it leaves a light, a door, a way out or a drink alone after all, for it wants to walk or
- * to guard. To pick something up takes so short a time that nothing but a dodge breaks it off.
+ * Whether it leaves a light, a door, a way out, a drink or a change of weapon alone after all, for it
+ * wants to walk or to guard. To pick something up takes so short a time that nothing but a dodge
+ * breaks it off.
  */
 export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharacter): boolean {
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
@@ -442,7 +471,7 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
 function listOf(
   work: Work,
 ): 'arrows' | 'lights' | 'treasures' | 'finds' | 'doorways' | 'exits' | 'items' {
-  if (work === 'drink') return 'items';
+  if (work === 'drink' || work === 'wield') return 'items';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
   if (work === 'find') return 'finds';
@@ -550,6 +579,7 @@ function drink(sim: RunningSim, character: RunningCharacter, place: number): voi
   const { finds, rules } = sim;
   if (!finds || !rules) return;
   const { id, drink: does } = itemAt(rules, place);
+  if (!does) return;
   const carried = finds.carried[character.id];
   carried?.splice(carried.indexOf(id), 1);
   const fighter = ofCharacter(sim.combat, character.id);
@@ -580,6 +610,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'drink') {
     drink(sim, character, thing);
+    return;
+  }
+  if (work === 'wield') {
+    if (sim.rules) wield(sim, character, itemAt(sim.rules, thing));
     return;
   }
   if (work === 'arrow') {
@@ -682,8 +716,8 @@ export function finishWork(sim: RunningSim): void {
   for (const character of sim.characters) {
     const fighter = ofCharacter(sim.combat, character.id);
     if (character.dead || !isDone(fighter, sim.tick)) continue;
-    // What he drinks is his own: no other hand can be at it.
-    if (fighter.hand.work === 'drink') {
+    // What he drinks or changes to is his own: no other hand can be at it.
+    if (listOf(fighter.hand.work) === 'items') {
       done.push(character);
       continue;
     }
