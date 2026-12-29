@@ -5,6 +5,7 @@ import * as pc from 'playcanvas';
 
 import type { Shown } from './clips';
 import type { Gait } from './gait';
+import { skinOf } from './rings';
 
 /** The bones that a walk moves, on both sides. The root and the hips carry everything. */
 const LEGS = ['upperleg', 'lowerleg', 'foot', 'toes'].flatMap((bone) => [`${bone}.l`, `${bone}.r`]);
@@ -24,6 +25,39 @@ const CROUCH = { knees: 42, back: 26 };
 
 /** How far a whole start throws the head up and straightens the back, in degrees. */
 const STARTLED = { head: 40, back: 14 };
+
+/**
+ * How one who is wholly tired holds himself, in degrees. His back and chest are bowed, an arm that
+ * holds nothing is let down towards the floor, and his head hangs forwards with its face looking
+ * `face` down. With each breath that comes and goes on top: back, chest and face move a little either
+ * way, such an arm goes out at the elbow, and his body and then his shoulders rise and fall.
+ *
+ * His eyes have to be seen by a camera that looks down at about 42 (tests/eyes.test.ts). A face that
+ * looks much more than `face` down hides them under its brow, so the head is not turned further down
+ * but pushed out ahead, by `neck.bare`, and by no more than leaves it on the body
+ * (tests/neck.test.ts). Where what is worn on the chest stands over the eyes, and no further back
+ * than `behind` the joint of the head, the chest would rise in front of them: such a head goes out by
+ * `neck.covered`. Neck, behind, sag and rise are metres of the file's model.
+ */
+const SPENT = {
+  back: 22,
+  chest: 8,
+  face: 12,
+  arm: 30,
+  neck: { bare: 0.1, covered: 0.2, behind: 0.15 },
+  sag: 0.02,
+  heave: { back: 3, chest: 4, face: 2, body: 0.035, shoulders: 0.065, elbows: 8 },
+};
+
+/** How tired a body is to be held. Its owner keeps one and fills it for each frame. */
+export interface Winded {
+  /** From 0 to 1: 0 is as ever. */
+  spent: number;
+  /** How full its lungs are, from -1 to 1. */
+  breath: number;
+  /** Behind a raised guard, which only the head leaves: all else is where the guard has it. */
+  guard: boolean;
+}
 
 type Path = Parameters<pc.AnimBinder['resolve']>[0];
 
@@ -88,14 +122,24 @@ export function clipsOf({ clips: { dodge, ...clips }, strikes }: Look): Set<stri
 const SIDES = ['l', 'r'] as const;
 
 export interface Rig {
-  /** Holds the skeleton as it is shown. It runs every frame and allocates nothing. */
-  readonly pose: (shown: Shown, gait: Gait, sneaking: boolean, start?: number) => void;
+  /**
+   * Holds the skeleton as it is shown. `start` is how far it starts, from 0 to 1, and `winded` how
+   * tired it is. It runs every frame and allocates nothing.
+   */
+  readonly pose: (
+    shown: Shown,
+    gait: Gait,
+    sneaking: boolean,
+    start?: number,
+    winded?: Readonly<Winded>,
+  ) => void;
 }
 
 export function createRig(
   model: pc.Entity,
   look: Look,
   tracks: ReadonlyMap<string, pc.AnimTrack>,
+  meshOf: (node: pc.GraphNode) => ArrayLike<number>,
 ): Rig {
   const bone = (name: string): pc.GraphNode => {
     const found = model.findByName(name);
@@ -241,6 +285,214 @@ export function createRig(
     head.setLocalRotation(turned.copy(jolt).mul(head.getLocalRotation()));
   };
 
+  /**
+   * The points of what one hand holds, as they lie from the bone that holds it: each once. Those of
+   * a thing that is drawn from shapes are theirs, and those of any other are its mesh's.
+   */
+  const heldIn = (side: 'l' | 'r', grip: pc.GraphNode): Float32Array => {
+    const points = new Map<string, pc.Vec3>();
+    const take = (positions: ArrayLike<number>, placed: pc.Mat4): void => {
+      for (let i = 0; i < positions.length; i += 3) {
+        const at = new pc.Vec3(positions[i], positions[i + 1], positions[i + 2]);
+        placed.transformPoint(at, at);
+        points.set(at.toString(), at);
+      }
+    };
+    const item = side === 'r' ? look.weapon : look.shield;
+    const node = item && model.findByName(item.node);
+    if (item && node?.parent === grip) {
+      const size = node.getLocalScale();
+      const placed = new pc.Mat4().setTRS(node.getLocalPosition(), node.getLocalRotation(), size);
+      const drawn = item.shapes.length > 0;
+      take(drawn ? skinOf(item.shapes, look.palette).positions : meshOf(node), placed);
+    }
+    for (const { bone: on, shapes } of look.attached) {
+      if (on === `handslot.${side}`) take(skinOf(shapes, look.palette).positions, new pc.Mat4());
+    }
+    return new Float32Array([...points.values()].flatMap(({ x, y, z }) => [x, y, z]));
+  };
+
+  const arms = SIDES.map((side) => {
+    const grip = bone(`handslot.${side}`);
+    return {
+      upper: bone(`upperarm.${side}`),
+      hand: bone(`hand.${side}`),
+      grip,
+      /** Towards this side of the body. */
+      out: side === 'l' ? 1 : -1,
+      /** What it holds: nothing for a free arm. */
+      points: heldIn(side, grip),
+      /** How the clip had it lie. */
+      lay: new pc.Quat(),
+      /** The lowest that it may come to: as low as without the stoop, or the floor. */
+      clear: 0,
+    };
+  });
+  type Arm = (typeof arms)[number];
+  const along = new pc.Vec3();
+  const aim = new pc.Vec3();
+
+  /** How high the lowest point of what a hand holds is, in the picture. */
+  const lowest = ({ grip, points }: Arm): number => {
+    const m = grip.getWorldTransform().data;
+    const x = m[1] ?? 0;
+    const y = m[5] ?? 0;
+    const z = m[9] ?? 0;
+    let low = Infinity;
+    for (let i = 0; i < points.length; i += 3) {
+      const up = x * (points[i] ?? 0) + y * (points[i + 1] ?? 0) + z * (points[i + 2] ?? 0);
+      low = Math.min(low, up);
+    }
+    return low + (m[13] ?? 0);
+  };
+
+  /** Turns a bone about an axis of the picture, by degrees. */
+  const swing = (node: pc.GraphNode, axis: pc.Vec3, degrees: number): void => {
+    jolt.setFromAxisAngle(axis, degrees);
+    node.setRotation(turned.copy(jolt).mul(node.getRotation()));
+  };
+
+  /**
+   * Turns an arm up about its shoulder until what it holds is no lower than it may be, with what it
+   * holds still pointing as it did. The whole arm goes up, the way it already reaches: its elbow is
+   * not bent, for a hand that is brought nearer by a little bends a straight elbow by much.
+   */
+  const raise = (arm: Arm): void => {
+    const { upper, grip } = arm;
+    // The bones are sized unevenly, so one turn falls a little short of what it was meant for.
+    for (let turns = 0; turns < 2; turns++) {
+      const short = arm.clear - lowest(arm);
+      if (short <= 0) return;
+      reach.sub2(grip.getPosition(), upper.getPosition());
+      const long = reach.length();
+      const height = pc.math.clamp((reach.y + short) / long, -1, 1);
+      const by = (Math.asin(height) - Math.asin(reach.y / long)) * pc.math.RAD_TO_DEG;
+      swing(upper, side.cross(reach, pc.Vec3.UP).normalize(), by);
+      grip.setRotation(arm.lay);
+    }
+  };
+
+  /** Lets an arm that holds nothing down towards the floor, its elbow out with each breath in. */
+  const hang = ({ upper, hand, out }: Arm, spent: number, breath: number) => {
+    reach.sub2(hand.getPosition(), upper.getPosition()).normalize();
+    // The way from where the arm points to straight down. One that hangs straight stays.
+    side.cross(reach, pc.Vec3.DOWN);
+    const off = Math.acos(pc.math.clamp(-reach.y, -1, 1)) * pc.math.RAD_TO_DEG;
+    if (side.lengthSq() > 1e-6) swing(upper, side.normalize(), Math.min(off, SPENT.arm * spent));
+    // Forwards is where the body faces, and about it an arm goes out to its side.
+    model.getWorldTransform().getZ(along).normalize();
+    swing(upper, along, out * SPENT.heave.elbows * breath * spent);
+  };
+
+  const ahead = new pc.Vec3();
+  /** How the clip had the head lie. */
+  const faced = new pc.Quat();
+
+  /** How far down the face looks, in degrees. It leaves the way it looks in `ahead`. */
+  const faceDown = (): number => {
+    head.getRotation().transformVector(pc.Vec3.BACK, ahead);
+    return Math.asin(pc.math.clamp(-ahead.y, -1, 1)) * pc.math.RAD_TO_DEG;
+  };
+
+  /** Raises or lowers the face until it looks this far down, however the back is bowed. */
+  const hangHead = (degrees: number): void => {
+    const by = degrees - faceDown();
+    side.cross(ahead, pc.Vec3.DOWN);
+    if (side.lengthSq() > 1e-6) swing(head, side.normalize(), by);
+  };
+
+  /** Bows the back and the chest of one who is out of breath. */
+  const stoop = (spent: number, breath: number): void => {
+    const { heave } = SPENT;
+    readPelvis();
+    jolt.setFromAxisAngle(pc.Vec3.RIGHT, (SPENT.back - heave.back * breath) * spent);
+    back.copy(jolt).mul(pelvis).mul(spine.getLocalRotation());
+    setBack(back);
+    jolt.setFromAxisAngle(pc.Vec3.RIGHT, (SPENT.chest - heave.chest * breath) * spent);
+    breast.setLocalRotation(turned.copy(jolt).mul(breast.getLocalRotation()));
+  };
+
+  /** Lifts a bone by so many metres of the picture. */
+  const lift = (node: pc.GraphNode, by: number): void => {
+    const { x, y, z } = node.getPosition();
+    node.setPosition(x, y + by, z);
+  };
+
+  /**
+   * Whether what is worn on the chest stands over the eyes, as the brute's pelt does. It is read
+   * before any pose, from the model as it is built, where the head hangs on the chest.
+   */
+  const covered = (): boolean => {
+    const { eyes } = look;
+    if (!eyes) return false;
+    const made = look.bones.find(({ bone: name }) => name === 'head');
+    const joint = head.getLocalPosition();
+    const height = joint.y * (made?.length ?? 1) + eyes.up * (made?.scale ?? 1);
+    const back = joint.z - SPENT.neck.behind;
+    return look.attached.some(
+      ({ bone: on, shapes }) =>
+        on === 'chest' &&
+        skinOf(shapes, look.palette).positions.some(
+          (y, i, all) => i % 3 === 1 && y > height && (all[i + 1] ?? back) > back,
+        ),
+    );
+  };
+  /** How far out the head of one who is wholly tired is pushed. */
+  const pushed = covered() ? SPENT.neck.covered : SPENT.neck.bare;
+
+  /** Stoops as one who is out of breath, and heaves with each. */
+  const pant = ({ spent, breath, guard }: Readonly<Winded>): void => {
+    const { heave } = SPENT;
+    const fresh = faceDown();
+    const nodded = fresh + (SPENT.face - heave.face * breath - fresh) * spent;
+    const size = model.getWorldTransform().getScale(scale).y;
+    if (!guard) {
+      faced.copy(head.getRotation());
+      stoop(spent, breath);
+      // The bow of the back would roll a head that is turned: it lies as the clip has it, and nods.
+      head.setRotation(faced);
+    }
+    hangHead(nodded);
+    model.getWorldTransform().getZ(along).normalize();
+    head.setPosition(aim.copy(head.getPosition()).add(along.mulScalar(pushed * spent * size)));
+    if (guard) return;
+    lift(spine, (heave.body * breath - SPENT.sag) * spent * size);
+    for (let i = 0; i < arms.length; i++) {
+      const arm = arms[i];
+      if (!arm) continue;
+      lift(arm.upper, heave.shoulders * breath * spent * size);
+      if (arm.points.length === 0) hang(arm, spent, breath);
+    }
+  };
+
+  /**
+   * Before the stoop, keeps how what is in the hands lies and how low it may come: as low as it is,
+   * or the floor. The legs are not moved by the stoop.
+   */
+  const mark = (floor: number): void => {
+    const rise = footing() - floor;
+    const origin = model.getPosition().y;
+    for (let i = 0; i < arms.length; i++) {
+      const arm = arms[i];
+      if (!arm) continue;
+      arm.lay.copy(arm.grip.getRotation());
+      arm.clear = Math.min(origin, lowest(arm) - rise);
+    }
+  };
+
+  /**
+   * After the stoop, lets what is in the hands point as the clip has it, and turns an arm up as far
+   * as keeps it out of the floor.
+   */
+  const keep = (): void => {
+    for (let i = 0; i < arms.length; i++) {
+      const arm = arms[i];
+      if (!arm || arm.points.length === 0) continue;
+      arm.grip.setRotation(arm.lay);
+      raise(arm);
+    }
+  };
+
   /** Moves the hips up or down until the lower foot is this high: longer legs lift them. */
   const standAt = (floor: number): void => {
     const { x, y, z } = hips.getLocalPosition();
@@ -279,7 +531,13 @@ export function createRig(
   };
 
   return {
-    pose: ({ clip, time, legsWalk }, { stride, time: strideTime, twist }, sneaking, start = 0) => {
+    pose: (
+      { clip, time, legsWalk },
+      { stride, time: strideTime, twist },
+      sneaking,
+      start = 0,
+      winded,
+    ) => {
       whole.get(clip)?.poseAt(time);
       bend();
       if (stride) {
@@ -292,7 +550,13 @@ export function createRig(
       stretch();
       if (sneaking) crouch();
       if (start > 0) perk(start);
+      // Every clip sets every bone anew, so nothing of this stays once it has its breath back.
+      const tired = winded && winded.spent > 0 ? winded : null;
+      const bows = tired && !tired.guard;
+      if (bows) mark(floor);
+      if (tired) pant(tired);
       standAt(floor);
+      if (bows) keep();
       if (clip === look.clips.death.clip) lieDown(footing());
     },
   };

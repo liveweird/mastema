@@ -82,6 +82,8 @@ export function followFigures(
   figures: readonly Figure[],
   /** Whether a figure starts at having noticed the player. */
   startles: () => boolean = () => true,
+  /** Whether an enemy that is low on energy shows it. */
+  pants: () => boolean = () => true,
 ): CharacterView {
   const read = createPosedReader(duel, view.live);
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
@@ -164,6 +166,8 @@ export function followFigures(
         startle(figure.root, start);
         figure.root.setLocalEulerAngles(0, yawDegrees(pose.facingX, pose.facingZ), 0);
         const doing = read(id, at);
+        // A start is a sign that he has to read, so nothing weighs it down.
+        doing.spent = pants() ? doing.spent * (1 - start) : 0;
         stanceOf(stats, doing, stance);
         figure.hold(doing, stance, at, start);
         figure.arm?.(doing);

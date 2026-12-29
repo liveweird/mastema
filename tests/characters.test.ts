@@ -52,6 +52,7 @@ const FREE: Posed = {
   atDoor: false,
   drinking: false,
   wields: null,
+  spent: 0,
 };
 
 const partsOf = ({ clips, strikes }: Look): Part[] => {
@@ -183,7 +184,7 @@ describe.each(looks)('the look of $id', (look) => {
     );
     const { entity, tracks } = await buildBones(look.model);
     bones = entity;
-    rig = createRig(entity, look, tracks);
+    rig = createRig(entity, look, tracks, () => []);
   });
 
   it('names clips that the model has, and times within them', () => {
@@ -487,7 +488,12 @@ describe('the feet of the Rogue', () => {
         ['rogue', 'warrior'].map(async (id) => {
           const look = entry(LOOKS, id);
           const { entity, tracks } = await buildBones(look.model);
-          return slideOf(createRig(entity, look, tracks), entity, look, pace);
+          return slideOf(
+            createRig(entity, look, tracks, () => []),
+            entity,
+            look,
+            pace,
+          );
         }),
       );
 
