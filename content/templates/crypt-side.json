@@ -114,6 +114,7 @@
     { "mark": "middle", "position": { "x": 3.5, "y": 0, "z": 4 } },
     { "mark": "treasure", "position": { "x": 6, "y": 0, "z": 6 } },
     { "mark": "find", "position": { "x": 6, "y": 0, "z": 2.25 } },
-    { "mark": "find", "position": { "x": 3.5, "y": 0, "z": 6 } }
+    { "mark": "find", "position": { "x": 3.5, "y": 0, "z": 6 } },
+    { "mark": "find", "position": { "x": 3, "y": 0, "z": 2.25 } }
   ]
 }

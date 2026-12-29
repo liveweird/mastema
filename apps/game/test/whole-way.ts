@@ -286,13 +286,15 @@ function wantsPotion(sim: Sim): boolean {
 
 /**
  * What he has to drink before he has room for the find of this errand, or `null`: the elixir that he
- * carries, or one of as many potions as he can carry, which in full health he cannot.
+ * carries, or one of as many potions as he can carry, which in full health he cannot. A weapon is
+ * not drunk, and he keeps his own in hand.
  */
 function drinkForRoom(sim: Sim, { work }: Errand): string | null {
   if (typeof work !== 'object') return null;
   const item = itemOfFind(sim, work.find);
   if (item === null) return null;
   const { slot, most } = entry(ITEMS, item);
+  if (slot === 'weapon') return null;
   if (slot === 'elixir') return carriedIn(sim, 0, 'elixir');
   const hurt = describeCombat(sim, 0).health < he(sim).stats.health;
   return hurt && carriedOf(sim, 0, item) >= most ? item : null;

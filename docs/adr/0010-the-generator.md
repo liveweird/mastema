@@ -53,6 +53,8 @@ Version 7, [step 2 of M7](../milestones/m7.md), and rows since version 8, [step 
 
 Since version 9, [step 6](../milestones/m7.md), a find may be [held](../design/combat.md#drops): it names the place of a spawn (`heldBy`), and its position is where that one starts. The kind states `drops`, rows of a character, a chance and items. They are drawn after the finds that lie, from a stream of their own, `streamSeed(streamSeed(seed, attempt), DROPS)`: each spawn, in their order, takes two numbers, whether it holds one and which, whether its character has a row or not. So a change of one row moves no other guard's drop, and no layout, group or find moved.
 
+Version 11, [step 9](../milestones/m7.md#4f-step-9-the-warriors-axe-l): a third row of one axe, and a third mark `find` in each side template, so that a room with a potion and an elixir has one free. No layout, group, potion, elixir, drop or treasure moved.
+
 ## Rooms over rooms
 
 A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).

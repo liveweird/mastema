@@ -8,7 +8,7 @@ import { entry, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
 import { createFight, setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
-import { withDrop, withoutHeld, withPotions } from './rooms';
+import { withDrop, withFindsOf, withoutHeld, withPotions } from './rooms';
 import {
   byThePotions,
   type Errand,
@@ -43,6 +43,14 @@ describe('what he sets out to do', () => {
     expect(taken.sort()).toEqual(room.finds.map((_, place) => place));
     expect(taken.length).toBeGreaterThan(0);
     expect(errands.filter(({ work }) => typeof work !== 'object')).toEqual(everyRoom(dungeon));
+  });
+
+  it('has the axe among the finds, once', () => {
+    const taken = everyRoomAndFinds(dungeon).flatMap(({ work }) =>
+      typeof work === 'object' ? [room.finds[work.find]?.item] : [],
+    );
+
+    expect(taken.filter((item) => item === 'axe')).toEqual(['axe']);
   });
 
   it('is the healing potions alone for one who goes by them, and then the way out', () => {
@@ -159,6 +167,29 @@ describe('the potions on his way', () => {
     expect(elixirs.length).toBeGreaterThan(1);
     expect(missed).toEqual([]);
     expect(drunk).toEqual(elixirs.slice(0, -1).map(({ what }) => what));
+  });
+
+  // A weapon is not drunk: to use the one that he carries would change to it.
+  it('never have him change his weapon to make room for one', () => {
+    const armed = withFindsOf(alone, ['axe']);
+    const setup = setupOf(armed, 1);
+    const sim = simOf(
+      {
+        ...setup,
+        characters: setup.characters.map((spawn) => ({ ...spawn, carries: ['axe'] })),
+      },
+      new FakeWorld(boxesOf(armed, PIECES)),
+    );
+    hurt(sim, 0, 10);
+    const at = armed.finds[0]?.position ?? { x: 0, y: 0, z: 0 };
+    const told: string[] = [];
+
+    const { missed } = goThrough(sim, [{ what: 'another axe', at, work: { find: 0 } }], () => {
+      for (const { kind } of sim.events) told.push(kind);
+    });
+
+    expect(missed).toEqual(['another axe']);
+    expect(told).not.toContain('wielded');
   });
 
   it('are only carried by one who is not to drink', () => {

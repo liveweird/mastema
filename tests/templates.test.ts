@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CHARACTERS,
+  COMBAT_RULES,
   DUNGEONS,
   entry,
   LIGHT_SOURCES,
@@ -932,10 +933,10 @@ describe.each(templates)('the template $id', (template) => {
     expect(count('start')).toBe(roles.includes('entrance') ? 1 : 0);
     expect(count('exit')).toBe(roles.includes('exit') ? 1 : 0);
     expect(count('treasure') > 0).toBe(roles.includes('side'));
-    expect(count('find')).toBe(roles.includes('side') ? 2 : 0);
+    expect(count('find')).toBe(roles.includes('side') ? 3 : 0);
   });
 
-  // A potion and an elixir can lie in one side room: the hand takes the nearer of the two.
+  // A potion, an elixir and an axe can lie in one side room: the hand takes the nearest to the aim.
   it('has its marks `find` 1 m or more apart', () => {
     const finds = marks.filter(({ mark }) => mark === 'find').map(({ position }) => position);
     const gaps = finds.flatMap((a, i) =>
@@ -943,6 +944,16 @@ describe.each(templates)('the template $id', (template) => {
     );
 
     expect(gaps.filter((gap) => gap < 1 - ROUNDING)).toEqual([]);
+  });
+
+  // Else one who stands at the reliquary takes what lies there, where his cursor rests off it.
+  it('has no mark `find` within reach of one who stands at a treasure', () => {
+    const of = (mark: string) => marks.filter((each) => each.mark === mark);
+    const gaps = of('treasure').flatMap(({ position: a }) =>
+      of('find').map(({ position: b }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)),
+    );
+
+    expect(gaps.filter((gap) => gap <= entry(COMBAT_RULES, 'rules').hand.reach)).toEqual([]);
   });
 });
 
