@@ -165,6 +165,29 @@ Draw calls of a whole frame at the named shots with both savings, counted on 202
 | `?room=catacomb`, tick 120 | 1,845 | 1,039 | 1,039 | 1,024 to 218 | 795 to 795 |
 | `?room=bay`, tick 120 | 364 | 268 | 268 | 144 to 48 | 200 to 200 |
 
+**Pieces that repeat** are one call: the parts of one mesh and material in one area, or square of the floor, are instances while they are drawn whole ([the look](../design/look.md#in-playcanvas)).
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=instanced` | A saving: without it each part is drawn by itself. The picture is the same, byte for byte | The draw calls below, in the depth pass and the scene alike. No shadow draw changes. The camera draws more triangles, for a group is left out of the picture only as a whole. Buffers are written only as a part joins or leaves its group. **The time was not measured** |
+
+With the savings above on, without it and with it, counted on 2026-12-29 as above:
+
+| Shot | The camera's two passes | The whole frame | Triangles of the whole frame |
+|---|---|---|---|
+| `dungeon-start` | 367 to 229 | 495 to 357 | 341,000 to 626,000 |
+| `dungeon-stair` | 713 to 423 | 890 to 600 | 631,000 to 1,243,000 |
+| `dungeon-under-gallery` | 361 to 131 | 541 to 311 | 363,000 to 539,000 |
+| `dungeon-rim` | 1,418 to 618 | 1,679 to 879 | 1,193,000 to 1,852,000 |
+| `dungeon-pit` | 936 to 360 | 1,140 to 564 | 839,000 to 1,228,000 |
+| `dungeon-chapel` | 778 to 404 | 1,004 to 630 | 663,000 to 1,275,000 |
+| `dungeon-door` | 665 to 321 | 819 to 475 | 599,000 to 734,000 |
+| `dungeon-nave` | 838 to 400 | 1,060 to 622 | 687,000 to 1,014,000 |
+| `?room=catacomb`, tick 120 | 795 to 587 | 1,039 to 831 | 564,000 to 586,000 |
+| `?room=bay`, tick 120 | 200 to 112 | 268 to 180 | 127,000 to 134,000 |
+
+Groups cut further, by squares of 8 m within an area, drew less in vain, with 8 to 19 % more triangles in five shots in place of 46 to 97 %. They saved only 22 to 45 % of the camera's draws there, against 38 to 62 %, so they are not used.
+
 **Built before the run** ([slice 21](../milestones/m4-near.md)): every shader and pipeline that the picture can need is made before the first frame ([the look](../design/look.md#built-before-the-run)). It has no switch, for no frame pays for it and the picture is the same. Before it, the fights and walks of `e2e/built.spec.ts` made 20 to 43 pipelines each during play, and none since.
 
 Time from the start of the page to `ready`, in ms: the median of 5 loads, before and after turn about, on SwiftShader at 640x360 on 2026-12-27, in the `dev` container on 5 CPUs of a busy machine.
@@ -196,6 +219,7 @@ The Warrior only walks, so they kill him before the 13 s are over: with seed 1 a
 | Limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 | `off=merged`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 | `off=skipped`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| `off=instanced`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 | `off=shadows`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 | `off=occlusion`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 | `off=soft`, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |

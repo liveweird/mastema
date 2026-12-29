@@ -71,7 +71,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Snapshots of the simulation,** so that a long run continues at once and not after up to 10 s.
 - [new] **Runs in one page,** with no loading between the title and a dungeon.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
-- [new] **Draw pieces that repeat as one call.** 52 to 93 kinds of part make the 147 to 497 draws of a camera pass in a dungeon, floors over half. Each thing fades by itself, so its share has to go with each instance.
 - [new] **One material a piece.** A piece is two or three draws in each of the camera's passes.
 - [new] **No depth pass before the picture.** Occlusion with 4 samples needs it, and it draws every solid thing a second time.
 - [new] **Two loads of a dungeon draw alike.** Things are drawn in the order of the ids of their materials, which go by which file came first. Where two pieces lie in one plane, 3 pixels then differ.

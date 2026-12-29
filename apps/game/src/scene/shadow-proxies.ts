@@ -2,10 +2,11 @@
 // in one mesh. The simulation counts light by the boxes, so the shadows of the picture are those of
 // the simulation.
 import type { RoomArea } from '@mastema/contracts';
-import { type Box, createAreaAt, type Point } from '@mastema/sim';
+import { type Box, type Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { SolidBox } from '../world/pieces';
+import { createPlaceName } from './grouping';
 
 /** The layer of the proxies of the boxes, clear of the engine's own layers. */
 export const PROXIES = 100;
@@ -23,12 +24,6 @@ export const CARRIED_LAYERS = LIT_LAYERS.filter((layer) => layer !== CARRIERS);
  * `filled` means in the schema of a piece.
  */
 export const CORE_DEPTH = 0.15;
-
-/**
- * The side of a square, in metres, by which boxes in no area go into one mesh: two cells of a
- * template.
- */
-const SQUARE = 8;
 
 /** By each mesh of several boxes: the corner at which each of them begins. */
 const STARTS = new WeakMap<pc.Mesh, readonly number[]>();
@@ -162,13 +157,10 @@ function createShadowMesh(
 
 /** The boxes that go into one mesh: those of one area, and of those in no area, of one square. */
 function groupsOf(boxes: readonly SolidBox[], areas: readonly RoomArea[]): SolidBox[][] {
-  const areaAt = createAreaAt(areas);
+  const placeOf = createPlaceName(areas);
   const groups = new Map<string, SolidBox[]>();
   for (const box of boxes) {
-    const { x, z } = box.centre;
-    const area = areaAt(box.centre);
-    const key =
-      area >= 0 ? String(area) : [x, z].map((along) => Math.floor(along / SQUARE)).join(',');
+    const key = placeOf(box.centre);
     const group = groups.get(key);
     if (group) group.push(box);
     else groups.set(key, [box]);

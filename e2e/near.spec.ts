@@ -133,6 +133,36 @@ test('draws the same picture without what is fully cut', async ({ page }) => {
   expect(again.picture.equals(without.picture)).toBe(true);
 });
 
+test('draws the same picture with the pieces that repeat as one call', async ({ page }) => {
+  test.setTimeout(180_000);
+  await countDraws(page);
+  const tick = tickOf('dungeon-under-gallery');
+  const game = await openPanel(page, `shot=dungeon-under-gallery&${QUICK}`, tick);
+  await open(page, 'Picture');
+  const instanced = page.getByRole('checkbox', { name: 'instanced' });
+
+  await expect(instanced).toBeChecked();
+  const together = await lookAt(page, game, tick);
+  await instanced.click();
+  const apart = await lookAt(page, game, tick);
+  await instanced.click();
+  const again = await lookAt(page, game, tick);
+  tableOf({ together: together.frame, apart: apart.frame });
+
+  expect(apart.picture.equals(together.picture), 'the same picture, to the byte').toBe(true);
+  for (const pass of ['depth', 'scene'] as const) {
+    expect(together.frame[pass].draws, pass).toBeGreaterThan(0);
+    expect(together.frame[pass].draws, pass).toBeLessThan(0.75 * apart.frame[pass].draws);
+  }
+  // No model casts a shadow: the boxes do.
+  expect(together.frame.shadows).toEqual(apart.frame.shadows);
+  expect(together.casting.length).toBeGreaterThan(100);
+  expect(apart.casting).toEqual(together.casting);
+  // Switched back on while the game is paused, it takes effect at once.
+  expect(again.frame).toEqual(together.frame);
+  expect(again.picture.equals(together.picture)).toBe(true);
+});
+
 // That the marks are drawn at all, which only a GPU can tell.
 test('draws the threat marks of all enemies in one call, unless switched off', async ({ page }) => {
   test.setTimeout(180_000);

@@ -13,6 +13,7 @@ import { addBoxes } from './boxes';
 import { buildDoors, type DoorView } from './doors';
 import { createRise, type Rise } from './drawn-stone';
 import { createFindView, findStandings, type FindView, withoutDrops } from './finds';
+import { createInstances, type Instances } from './instances';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
@@ -48,6 +49,8 @@ export interface BuiltRoom {
   readonly warmLights: Buildable['lights'];
   /** The switch `merged`: whether the still boxes cast from one mesh for each area. */
   readonly mergeShadows: (merged: boolean) => void;
+  /** The parts of the pieces that are drawn together. Call `follow` as `followLights`. */
+  readonly instances: Instances;
 }
 
 /** Loads and builds the room with its lights. */
@@ -69,6 +72,10 @@ export async function buildRoom(
   const standings = [...room.pieces, ...reliquaries, ...findStandings(room.finds)];
   const pieces = await buildPieces(app, assets, { pieces: standings }, skipping);
   const afterReliquaries = room.pieces.length + reliquaries.length;
+  // Those of the room alone: a reliquary and a flask go when they are taken.
+  const parts = pieces.slice(0, room.pieces.length).flatMap((piece) => piece.parts);
+  const instances = createInstances(app, parts, room.areas);
+  instances.set(options.isOn('instanced'));
   const treasures = createTreasureView(duel, pieces.slice(room.pieces.length, afterReliquaries));
   const found = pieces.slice(afterReliquaries);
   const rise = createRise(room, duel);
@@ -96,5 +103,6 @@ export async function buildRoom(
     finds,
     rise,
     mergeShadows,
+    instances,
   };
 }

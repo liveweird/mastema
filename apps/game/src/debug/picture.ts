@@ -40,6 +40,9 @@ export const SWITCHES = [
   // What is cut and casts no shadow is not drawn at all. Without it, it is drawn with none of its
   // pixels, and the picture is the same.
   'skipped',
+  // The parts of pieces that repeat are one call while they are drawn whole. Without it each is drawn
+  // by itself, and the picture is the same.
+  'instanced',
 ] as const;
 
 export type Switch = (typeof SWITCHES)[number];
