@@ -31,6 +31,7 @@ const FREE: Posed = {
   torch: false,
   atDoor: false,
   drinking: false,
+  wields: null,
 };
 const STANDS: Gait = { stride: null, time: 0, twist: 0 };
 const WALKS: Gait = { stride: warrior.clips.walk, time: 0.3, twist: 10 };

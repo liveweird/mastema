@@ -155,7 +155,7 @@ function played() {
   const rig = createCameraRig(entry(CAMERAS, 'standard'), { x: 7, y: 0, z: 0 });
   const aimAt = createAim(ASPECT, rig.now);
   // It walks and looks, and asks for no skill.
-  const input = createInput({ character: 0, bindings: KEYS, skills: [], aimAt });
+  const input = createInput({ character: 0, bindings: KEYS, skillAt: () => undefined, aimAt });
   const duel = createDuel({ room, seed: 1, world, input });
   followWithRig(rig, duel, 0, input.cursor);
   return { rig, input, duel };

@@ -26,6 +26,7 @@ describe('the rows of the keys', () => {
     expect(rowOf('skill-6')?.name).toBe('Skill 6 (Bandage)');
     expect(rowOf('potion')).toMatchObject({ name: 'Healing potion', keys: '3' });
     expect(rowOf('elixir')).toMatchObject({ name: 'Elixir', keys: '4' });
+    expect(rowOf('weapon')).toMatchObject({ name: 'Change weapon', keys: 'X' });
   });
 
   it('keep the skills together, in the order of their places', () => {

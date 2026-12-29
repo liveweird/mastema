@@ -7,7 +7,8 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { DUNGEONS, entry, FEEL, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
-import { createDuel, type DuelOptions, setupOf } from '../src/duel';
+import { CLASSES } from '../src/classes';
+import { createDuel, type DuelOptions, setupOf, withClass } from '../src/duel';
 import { createHudReader, ELIXIR_SLOT } from '../src/hud/state';
 import { createPlayerView } from '../src/render/view';
 import { catchUp } from '../src/save/catch-up';
@@ -94,7 +95,9 @@ describe('the finds as they are drawn', () => {
   });
 
   it('are a phial where each elixir lies, each of its own colour', () => {
-    const elixirs = entry(ROOMS, 'practice').finds.filter(({ item }) => item !== POTION);
+    const elixirs = entry(ROOMS, 'practice').finds.filter(
+      ({ item }) => entry(ITEMS, item).slot === 'elixir',
+    );
 
     expect(findStandings(elixirs).map(({ piece }) => piece)).toEqual([
       'phial-swiftness',
@@ -132,6 +135,20 @@ describe('the finds as they are drawn', () => {
     expect(hashSim(duel.sim)).toBe(hashSim(played.sim));
     expect(read().effects).toEqual([{ effect: 'swiftness', name: 'Swiftness', seconds: 29 }]);
     expect(read().slots.find(({ skill }) => skill === ELIXIR_SLOT)?.stock).toBe(0);
+  });
+
+  it('are an axe where one lies, drawn for the Warrior and not for one whom it does not fit', () => {
+    const lying = withFindsOf(entry(ROOMS, 'practice'), ['axe', POTION]);
+    expect(findStandings(lying.finds).map(({ piece }) => piece)).toEqual(['axe', 'flask']);
+
+    const enabled = (of: Room, player: number | null = WARRIOR) =>
+      built(of, player).places.map((place) => place.enabled);
+    expect(enabled(lying)).toEqual([true, true]);
+    for (const name of ['rogue', 'hunter'] as const) {
+      expect(enabled(withClass(lying, CLASSES[name]))).toEqual([false, true]);
+    }
+    // With no player there is nobody to leave it out for.
+    expect(enabled(withClass(lying, CLASSES.rogue), null)).toEqual([true, true]);
   });
 
   // It has a model and no box: nothing bumps into it, it casts no shadow and it hides nobody.

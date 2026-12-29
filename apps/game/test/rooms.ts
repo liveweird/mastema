@@ -2,8 +2,8 @@
 import type { Room } from '@mastema/contracts';
 import { effectsOf, type Setup } from '@mastema/sim';
 
-import { ITEMS, POTION } from '../src/content';
-import type { Duel } from '../src/duel';
+import { CONTENT, POTION } from '../src/content';
+import { type Duel, rulesOf } from '../src/duel';
 import type { Rise } from '../src/scene/drawn-stone';
 
 /** For a room with no stone that is only drawn. */
@@ -141,7 +141,8 @@ const withCarried =
   (carries: readonly string[]) =>
   ({ rules, characters, ...setup }: Setup): Setup => ({
     ...setup,
-    rules: { ...rules, items: ITEMS },
+    // The rules of items and of their weapons' skills, as of a run in which somebody carries one.
+    rules: { ...rulesOf(CONTENT, false, true), ...rules },
     characters: characters.map((spawn, id) => (id === 0 ? { ...spawn, carries } : spawn)),
   });
 

@@ -3,17 +3,7 @@ import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
 import { CLASSES } from './classes';
-import {
-  ATMOSPHERES,
-  CAMERAS,
-  CHARACTERS,
-  entry,
-  FEEL,
-  FIGHTS,
-  PIECES,
-  ROOMS,
-  SKILLS,
-} from './content';
+import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from './content';
 import { createDebugHook } from './debug-hook';
 import { attachDebugTools, attachReadoutLine, showReadout } from './debug/attach';
 import { attachBench } from './debug/bench';
@@ -26,9 +16,8 @@ import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
 import { createHud, type HudOptions } from './hud';
-import { elixirOf } from './input/elixir';
+import { carriedFor, skillAt } from './input/carried';
 import { createInput, type Input, listen } from './input/input';
-import { byKey } from './input/keys';
 import { createThingAim, type ThingAimOptions } from './input/things';
 import { createAutoDraw, createStart, createUpdate, type Start, stepTo } from './loop';
 import type { Options } from './options';
@@ -95,8 +84,9 @@ function createPlayer(
   const input = createInput({
     character: id,
     bindings,
-    skills: byKey(entry(CHARACTERS, spawn.character).skills),
-    elixir: () => elixirOf(things.running(), id),
+    skillAt: (place) => skillAt(things.running(), id, place),
+    elixir: () => carriedFor(things.running(), id, 'elixir'),
+    weapon: () => carriedFor(things.running(), id, 'weapon'),
     aimAt,
     aimAtThing,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),

@@ -27,7 +27,7 @@ export interface Figure {
   /** Keeps the torch in its hand, or leaves it at its light. */
   readonly holdTorch?: ((held: boolean) => void) | undefined;
   /** Puts into its hands and onto its body what belongs there for what its character is doing. */
-  readonly arm?: ((doing: Pick<Posed, 'skill' | 'torch'>) => void) | undefined;
+  readonly arm?: ((doing: Pick<Posed, 'skill' | 'torch' | 'wields'>) => void) | undefined;
   /** Follows whether it carries a light, which decides what shadow it casts. */
   readonly carry?: ((carries: boolean) => void) | undefined;
   /** Follows the exposure of the room, when that has changed. */

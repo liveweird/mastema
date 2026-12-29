@@ -472,7 +472,7 @@
       "description": "Something a hand holds. Its model may be another than that of the character.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["model", "node", "size", "brightness", "shapes", "only"],
+      "required": ["model", "node", "size", "brightness", "shapes", "wielded", "only"],
       "properties": {
         "model": {
           "$ref": "#/definitions/model"
@@ -500,6 +500,10 @@
           "items": {
             "$ref": "#/definitions/shape"
           }
+        },
+        "wielded": {
+          "description": "For the thing of a weapon, the id of the item in content/items with which it is in the hand, and it is not drawn without it; null for one's own.",
+          "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
         },
         "only": {
           "description": "For a thing that is in the hand for some skills alone, or null for one that always is.",

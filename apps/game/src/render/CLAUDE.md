@@ -26,6 +26,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - What a wound does to the picture goes by `render/view/lost-sight.ts` and only for the player's own. `frame.update()` allocates: call it when a wound comes or goes, never each frame.
 - What is drawn of a carried torch stands where `Hands` (`render/characters/torch.ts`) says. `boot.ts` draws the characters before the lights, or the flame trails.
 - Who carries what is read from `sim.lights`: the shield then hangs on the back (`torch.shield` of a look), and the light takes `CARRIED_LAYERS`, or `LIT_LAYERS` once it lies. Change them only when that changes.
+- A weapon that one can change to is the `second` of a look with `wielded`, the id of its item: `characters/arms.ts` draws the one that is held, and what is not drawn casts no shadow.
 - A second blade is picture alone: it is the `shield` of the look, put away by `torch.shield`, while the character keeps `shield: false`.
 - What lifts a figure out of its surroundings (`render/characters/lift.ts`) goes by the light level alone and is nothing in the dark.
 - After changing `bones` in a look, write down the strides that `tests/characters.test.ts` measures.

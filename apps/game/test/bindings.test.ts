@@ -84,6 +84,37 @@ describe('a chosen key', () => {
   });
 });
 
+// The key of the weapon came after keys could be chosen: a player may have X elsewhere already.
+describe('a chosen key that is the default of a later act', () => {
+  it('stays with the act that it was chosen for, and the later one takes another', () => {
+    const chosen = keyChoicesOf({ dodge: 'KeyX' });
+
+    expect(chosen).toEqual({ dodge: 'KeyX' });
+    expect(codesOf(bindingsOf(chosen), 'dodge')).toEqual(['KeyX']);
+    expect(codesOf(bindingsOf(chosen), 'weapon')).toEqual(['KeyZ']);
+    expect(codesOf(pageOf('{"keys":{"dodge":"KeyX"}}'), 'dodge')).toEqual(['KeyX']);
+  });
+
+  it('leaves it one that nothing else has', () => {
+    const keys = bindingsOf(keyChoicesOf({ dodge: 'KeyX', sneak: 'KeyZ' }));
+
+    expect(codesOf(keys, 'sneak')).toEqual(['KeyZ']);
+    expect(codesOf(keys, 'weapon')).toEqual(['KeyV']);
+  });
+
+  it('gives way where every key that the later one could take instead is chosen too', () => {
+    const all = { dodge: 'KeyX', sneak: 'KeyZ', run: 'KeyV', drop: 'KeyH', throw: 'KeyY' };
+    const keys = bindingsOf(keyChoicesOf(all));
+
+    for (const id of IDS) expect(codesOf(keys, id).length, id).toBeGreaterThan(0);
+  });
+
+  it('is not given to another act while the later one has it as its own', () => {
+    expect(withKey({}, 'dodge', 'KeyX')).toEqual({ refused: 'taken', by: 'weapon' });
+    expect(codesOf(bindingsOf(), 'weapon')).toEqual(['KeyX']);
+  });
+});
+
 describe('what is stored of the keys', () => {
   it('is kept where it is good', () => {
     const stored = { interact: 'KeyG', drop: 'KeyF', 'skill-1': 'Mouse1' };
@@ -129,7 +160,19 @@ describe('what is stored of the keys', () => {
   // Whatever is stored, a page can be played.
   it('gives each act a key and each key one act, whatever it is', async () => {
     const codes = [
-      ...new Set([...Object.keys(KEYS), 'KeyX', 'ArrowUp', 'Mouse1', 'Mouse4', 'F1', 'Tab']),
+      // The spare keys of the weapon among them.
+      ...new Set([
+        ...Object.keys(KEYS),
+        'KeyZ',
+        'KeyV',
+        'KeyH',
+        'KeyY',
+        'ArrowUp',
+        'Mouse1',
+        'Mouse4',
+        'F1',
+        'Tab',
+      ]),
     ];
     const act = fc.oneof(fc.constantFrom(...IDS), fc.string());
     const code = fc.oneof(fc.constantFrom(...codes), fc.string(), fc.jsonValue());
@@ -156,8 +199,8 @@ describe('what is stored of the keys', () => {
 
 describe('to give an act a key', () => {
   it('stores only what differs from the table', () => {
-    expect(withKey({}, 'dodge', 'KeyX')).toEqual({ keys: { dodge: 'KeyX' } });
-    expect(withKey({ dodge: 'KeyX' }, 'dodge', 'Space')).toEqual({ keys: {} });
+    expect(withKey({}, 'dodge', 'KeyL')).toEqual({ keys: { dodge: 'KeyL' } });
+    expect(withKey({ dodge: 'KeyL' }, 'dodge', 'Space')).toEqual({ keys: {} });
     expect(withKey({ run: 'KeyX' }, 'run', 'ShiftRight')).toEqual({ keys: {} });
     expect(withKey({}, 'pause', 'KeyP')).toEqual({ keys: {} });
     expect(withKey({}, 'dodge', 'ShiftRight')).toEqual({ refused: 'taken', by: 'run' });

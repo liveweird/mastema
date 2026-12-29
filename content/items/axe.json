@@ -1,0 +1,16 @@
+{
+  "id": "axe",
+  "name": "Axe",
+  "piece": "axe",
+  "slot": "weapon",
+  "most": 1,
+  "drink": null,
+  "wield": {
+    "seconds": 0.8,
+    "skills": [
+      { "for": "cleave", "skill": "chop" },
+      { "for": "overhead-smash", "skill": "sunder" },
+      { "for": "whirlwind", "skill": "hamstring" }
+    ]
+  }
+}

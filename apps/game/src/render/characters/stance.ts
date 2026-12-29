@@ -42,10 +42,12 @@ export interface Posed {
   jarred: number | null;
   /** Whether a torch is in its hand, which puts its shield on its back. */
   torch: boolean;
-  /** Whether what its hand is at is a door or a way out, which it works upright. */
+  /** Whether what its hand is at is a door, a way out or its own weapon, which it works upright. */
   atDoor: boolean;
   /** Whether it drinks a potion, which it does upright too. */
   drinking: boolean;
+  /** The id of the weapon that it holds, or `null` for its own. */
+  wields: string | null;
 }
 
 /**
@@ -277,6 +279,9 @@ export const MOTIONS: Readonly<Record<string, Motion>> = {
   'brute-sweep': SWEEP,
   'brute-backhand': THRUST,
   whirlwind: SWEEP,
+  chop: CHOP,
+  sunder: CHOP,
+  hamstring: SWEEP,
 };
 
 /** Reeling: thrown back, the weapon dropped low and wide. */
@@ -526,7 +531,7 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       break;
     case 'interact': {
       // He ducks for what lies low or stands on the floor. A door or a grate he works upright, and
-      // upright he drinks.
+      // upright he drinks and changes his weapon.
       const share = clamp((at + 1) / ONSET) * clamp((doing.left + 1 - doing.part) / ONSET);
       between(character, REST, doing.atDoor || doing.drinking ? REST : DUCKED, share, out);
       break;

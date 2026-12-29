@@ -1,5 +1,5 @@
-// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier, a reliquary, a flask
-// and the phials.
+// What stands on the floor of a catacomb: sarcophagi, the brazier, the bier, a reliquary, a flask,
+// the phials and the axe.
 
 import { limb, skeleton } from './bones.mjs';
 import { Mesh, place, random } from './mesh.mjs';
@@ -394,6 +394,39 @@ function flask(mesh) {
 }
 
 /**
+ * How the axe lies to the camera: its haft to the right, falling to the floor, and its edge towards
+ * the camera. Flat, for a face that stands upright is seen from above as a dark edge.
+ */
+const AXE_LIES = { x: 90, z: -15, y: 37 };
+
+/**
+ * An axe on the floor: a broad head of bright steel lying flat on a low chopping block, and its haft
+ * running from it to the floor, about 0.7 m long. It is grey and long where a flask is red and round
+ * and a reliquary pale and square, so that nobody takes it for treasure or a potion.
+ */
+function axe(mesh) {
+  lathe(mesh, 'wood', [[0, 0], [0.16, 0], [0.14, 0.17], [0, 0.17]], 9);
+  const made = new Mesh();
+  // Built about the eye, where the haft goes through the head: along x up the haft, along y to the
+  // edge. The head is drawn larger than the haft would bear: it has to show from above.
+  const of = (edge, along) => [along * 1.3, edge * 1.3];
+  // Counter-clockwise: the poll behind the eye, and the blade with its beard up the haft.
+  const head = [
+    of(-0.09, 0.05),
+    of(0.05, 0.055),
+    of(0.2, 0.16),
+    of(0.24, 0.01),
+    of(0.2, -0.11),
+    of(0.03, -0.05),
+    of(-0.09, -0.05),
+  ];
+  extrude(made, 'steel', head, -0.028, 0.028);
+  const haft = [-0.08, 0.2, 0.46, 0.64].map((along) => [along, 0, 0]);
+  tube(made, 'wood', haft, [0.03, 0.028, 0.028, 0.038], 7);
+  place(mesh, made, AXE_LIES, [0, 0.21, 0]);
+}
+
+/**
  * An elixir on the floor: a slim phial with straight sides, a narrow neck, a lip and a cork, about
  * 0.42 m high and 0.16 m wide. All elixirs have this one shape, so that none is taken for the
  * round flask, and each a glass of its own.
@@ -430,4 +463,5 @@ export const FURNITURE = [
   { id: 'phial-swiftness', build: phial('phial-green') },
   { id: 'phial-owls-eyes', build: phial('phial-amber') },
   { id: 'phial-stoneskin', build: phial('phial-slate') },
+  { id: 'axe', build: axe },
 ];

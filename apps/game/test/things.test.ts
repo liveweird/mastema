@@ -85,7 +85,7 @@ function scene({
   const input = createInput({
     character: 0,
     bindings: KEYS,
-    skills: byKey(entry(CHARACTERS, 'rogue').skills),
+    skillAt: (place) => byKey(entry(CHARACTERS, 'rogue').skills)[place],
     aimAt: createAim(ASPECT, view),
     aimAtThing: createThingAim({
       running: () => sim,

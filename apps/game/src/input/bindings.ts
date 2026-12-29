@@ -28,6 +28,17 @@ const KEYBOARD = [
 export const KEY_PATTERN = new RegExp(`^(?:${KEYBOARD})$`);
 export const ANY_PATTERN = new RegExp(`^(?:Mouse[0-2]|${KEYBOARD})$`);
 
+/**
+ * What an act that came after keys could be chosen falls back on where an older choice has its key:
+ * the player's choice is kept, and the act takes the first of these that nothing has.
+ */
+const SPARE: Readonly<Record<string, readonly string[]>> = {
+  weapon: ['KeyZ', 'KeyV', 'KeyH', 'KeyY'],
+};
+
+const spareOf = (id: string, claimed: ReadonlySet<string>): string | undefined =>
+  SPARE[id]?.find((code) => !claimed.has(code));
+
 /** The one code that a key goes by. */
 const sameKey = (code: string): string => (code === 'ShiftRight' ? 'ShiftLeft' : code);
 
@@ -96,7 +107,10 @@ export function keyChoicesOf(stored: Readonly<Partial<Record<string, unknown>>>)
   }
   for (;;) {
     const bare = CHANGEABLE.find(
-      ({ id, defaults }) => !chosen.has(id) && defaults.every((one) => claimed.has(sameKey(one))),
+      ({ id, defaults }) =>
+        !chosen.has(id) &&
+        defaults.every((one) => claimed.has(sameKey(one))) &&
+        spareOf(id, claimed) === undefined,
     );
     if (!bare) return Object.fromEntries(chosen);
     for (const [id, code] of chosen) {
@@ -117,7 +131,8 @@ export function bindingsOf(choices: KeyChoices = {}): Bindings {
     const chosen = choices[id];
     if (FIXED.has(code)) bindings[code] = action;
     else if (chosen === undefined) {
-      if (!claimed.has(sameKey(code))) bindings[code] = action;
+      const free = claimed.has(sameKey(code)) ? spareOf(id, claimed) : code;
+      if (free !== undefined) bindings[free] = action;
     } else if (!given.has(id)) {
       given.add(id);
       for (const one of codesOf(chosen)) bindings[one] = action;

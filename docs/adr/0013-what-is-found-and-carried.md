@@ -1,6 +1,6 @@
 # 13. What is found and carried
 
-Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion, the elixirs, the finds on the floor and the drops are built, and of [weapons](#weapons) the rules.
+Date: 2026-12-28. Status: **accepted** with [the plan of M7](../milestones/m7.md). The healing potion, the elixirs, the finds on the floor and the drops are built, and of [weapons](#weapons) the rules and the axe of the practice room.
 
 ## Context
 

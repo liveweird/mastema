@@ -323,6 +323,10 @@ export interface Held {
    */
   shapes: Shape[];
   /**
+   * For the thing of a weapon, the id of the item in content/items with which it is in the hand, and it is not drawn without it; null for one's own.
+   */
+  wielded: null | string;
+  /**
    * For a thing that is in the hand for some skills alone, or null for one that always is.
    */
   only: Only | null;

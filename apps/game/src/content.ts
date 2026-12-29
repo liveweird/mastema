@@ -51,6 +51,7 @@ import groupRules from '@mastema/content/groups/rules.json';
 import elixirOfOwlsEyes from '@mastema/content/items/elixir-of-owls-eyes.json';
 import elixirOfStoneskin from '@mastema/content/items/elixir-of-stoneskin.json';
 import elixirOfSwiftness from '@mastema/content/items/elixir-of-swiftness.json';
+import axe from '@mastema/content/items/axe.json';
 import healingPotion from '@mastema/content/items/healing-potion.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
@@ -74,6 +75,7 @@ import phialGreen from '@mastema/content/materials/phial-green.json';
 import phialSlate from '@mastema/content/materials/phial-slate.json';
 import pier from '@mastema/content/materials/pier.json';
 import props from '@mastema/content/materials/props.json';
+import steel from '@mastema/content/materials/steel.json';
 import wood from '@mastema/content/materials/wood.json';
 import worn from '@mastema/content/materials/worn.json';
 import archerLook from '@mastema/content/looks/goblin-archer.json';
@@ -100,6 +102,7 @@ import cindersA from '@mastema/content/pieces/cinders-a.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
+import axePiece from '@mastema/content/pieces/axe.json';
 import flask from '@mastema/content/pieces/flask.json';
 import floorEdge from '@mastema/content/pieces/floor-edge.json';
 import floorSlabA from '@mastema/content/pieces/floor-slab-a.json';
@@ -175,6 +178,9 @@ import watchRoom from '@mastema/content/rooms/watch.json';
 import sensesRules from '@mastema/content/senses/rules.json';
 import aimedShot from '@mastema/content/skills/aimed-shot.json';
 import backstab from '@mastema/content/skills/backstab.json';
+import chop from '@mastema/content/skills/chop.json';
+import hamstring from '@mastema/content/skills/hamstring.json';
+import sunder from '@mastema/content/skills/sunder.json';
 import bandage from '@mastema/content/skills/bandage.json';
 import bruteBackhand from '@mastema/content/skills/brute-backhand.json';
 import bruteSlam from '@mastema/content/skills/brute-slam.json';
@@ -317,11 +323,15 @@ export const ITEMS = byId([
   elixirOfStoneskin as Item,
   elixirOfSwiftness as Item,
   healingPotion as Item,
+  // Last: a hand keeps an item by its place here.
+  axe as Item,
 ]);
 /** The item that the key of the potion asks for. */
 export const POTION = healingPotion.id;
 /** What the key of the elixir asks for while he carries none, to be told that he has none. */
 export const ELIXIR = elixirOfOwlsEyes.id;
+/** What the key of the weapon asks for while he carries none, to be told that he has none. */
+export const WEAPON = axe.id;
 export const LEVELS = byId([easy as Level, normal as Level, hard as Level]);
 export const LIGHT_SOURCES = byId([
   torch as LightSource,
@@ -345,6 +355,7 @@ export const MATERIALS = byId([
   phialSlate as Material,
   pier as Material,
   props as Material,
+  steel as Material,
   wood as Material,
   worn as Material,
 ]);
@@ -416,6 +427,7 @@ export const PIECES = byId([
   stairDown,
   stairHead,
   flask,
+  axePiece,
   floorEdge,
   stairFlight1,
   stairFlight2,
@@ -495,6 +507,9 @@ export const SKILLS = byId([
   kick as Skill,
   knife as Skill,
   bandage as Skill,
+  chop as Skill,
+  sunder as Skill,
+  hamstring as Skill,
 ]);
 
 /** The compiler cannot tell that a list read from JSON has the entry that its schema asks for. */

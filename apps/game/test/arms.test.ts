@@ -32,7 +32,7 @@ describe('the things in the hands', () => {
   ])('are as they should be while he %s', (_, skill, torch, expected) => {
     const { away, arms } = hands();
 
-    arms({ skill, torch });
+    arms({ skill, torch, wields: null });
 
     expect(away).toEqual(expected);
   });
@@ -40,15 +40,33 @@ describe('the things in the hands', () => {
   it('come back when the skill is over', () => {
     const { away, arms } = hands();
 
-    arms({ skill: 'crippling-bolt', torch: false });
-    arms({ skill: null, torch: false });
+    arms({ skill: 'crippling-bolt', torch: false, wields: null });
+    arms({ skill: null, torch: false, wields: null });
 
     expect(away).toEqual({ knife: true, crossbow: true, bow: false });
   });
 
   it('need no other hand', () => {
     expect(() => {
-      createArms([], undefined)({ skill: null, torch: true });
+      createArms([], undefined)({ skill: null, torch: true, wields: null });
     }).not.toThrow();
+  });
+
+  it('are of the weapon that he holds, and no other of them is drawn', () => {
+    const drawn = { sword: false, axe: false };
+    const show = (name: keyof typeof drawn) => (shown: boolean) => {
+      drawn[name] = shown;
+    };
+    const arms = createArms([], undefined, [
+      { wielded: null, show: show('sword') },
+      { wielded: 'axe', show: show('axe') },
+    ]);
+    // From the first moment on, before anybody has been asked what he does.
+    expect(drawn).toEqual({ sword: true, axe: false });
+
+    arms({ skill: null, torch: false, wields: 'axe' });
+    expect(drawn).toEqual({ sword: false, axe: true });
+    arms({ skill: null, torch: false, wields: null });
+    expect(drawn).toEqual({ sword: true, axe: false });
   });
 });

@@ -215,6 +215,42 @@ test('builds nothing as the Hunter draws on an enemy, sure of him and not', asyn
   expect(late).toEqual([]);
 });
 
+test('builds nothing as the Warrior takes the axe and strikes with it', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `room=practice&${PAUSED}`);
+  const use = (skill: string): Command => ({ kind: 'use', character: WARRIOR, skill });
+
+  // To the axe and back before the dummy, where each of its three skills reaches.
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: move(0, -1) },
+      { at: 36, command: move(0, 0) },
+      { at: 50, command: interact },
+      { at: 90, command: use('axe') },
+      { at: 150, command: move(0, 1) },
+      { at: 184, command: move(-1, 0) },
+      { at: 204, command: move(0, 0) },
+      { at: 206, command: { kind: 'aim', character: WARRIOR, x: -1, z: 0 } },
+      { at: 210, command: use('chop') },
+      { at: 290, command: use('hamstring') },
+      // After the dummy's stab of tick 384, which staggers him.
+      { at: 420, command: use('sunder') },
+    ],
+    until: 500,
+    every: 20,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['took', 'wielded']));
+  // The dummy strikes too, so a hit alone does not say that the axe was drawn striking.
+  const struck = await game.evaluate(
+    (hook, by) => hook.events().flatMap((e) => (e.kind === 'hit' && e.by === by ? [e.skill] : [])),
+    WARRIOR,
+  );
+  expect(struck).toEqual(expect.arrayContaining(['chop', 'hamstring', 'sunder']));
+  expect(late).toEqual([]);
+});
+
 test('builds nothing as the Rogue stabs, throws sand and poisons', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `class=rogue&room=practice&${PAUSED}`);

@@ -39,6 +39,7 @@ const FREE: Posed = {
   torch: false,
   atDoor: false,
   drinking: false,
+  wields: null,
 };
 const GUARD: Posed = { ...FREE, kind: 'guard', elapsed: 60 };
 
