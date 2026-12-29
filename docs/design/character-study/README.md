@@ -98,9 +98,9 @@ Run `make assets` to rebuild [the runtime GLB](../../../assets/characters/goblin
 
 The painted Warrior uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon. The Hunter still uses the original Knight.
 
-The painted Rogue uses the existing Rogue armature and clips. The skinned hood and cape follow the body, and each sculpted dagger sits in its own hand socket. The left dagger hangs on the back while the Rogue carries a torch.
+The [painted Rogue](../../../tools/assets/rogue/README.md) is available in Git LFS. It uses the existing 41 joints and 23 in-game clips, with **9,808 triangles** including both daggers. The skinned hood and cape follow the body, and each sculpted dagger sits in its own hand socket. The left dagger hangs on the back while the Rogue carries a torch.
 
-Copy [the rigged goblin](../../../tools/assets/goblin-v2/goblin-skirmisher.glb), a private `warrior.glb`, or a private `rogue.glb` into `tools/assets/local/`. This folder stays out of Git so each developer can choose which sculpts to use. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
+Copy [the rigged goblin](../../../tools/assets/goblin-v2/goblin-skirmisher.glb), a private `warrior.glb`, or [the rigged Rogue](../../../tools/assets/rogue/rogue.glb) into `tools/assets/local/`. This folder stays out of Git so each developer can choose which sculpts to use. Run `make assets` to prepare textures, clips and credits under `tools/assets/local/runtime/`. Restart `make dev`. To switch a character back, move its source out of that folder and restart the server.
 
 Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=practice&class=rogue` to try both daggers or `?room=catacomb&class=rogue` to see the offhand stowed. Open `?room=duel` to fight the skirmisher.
 
