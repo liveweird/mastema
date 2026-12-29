@@ -108,6 +108,10 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
+- [new] **Spider webs.** Many places are covered in them, in three ways:
+  - **Across a way,** like a door: he cuts through, and it never closes again.
+  - **Over a thing,** such as a chest, a brazier or a torch on the wall: it has to be cut or burnt away first. Burning needs "Setting things on fire", or a rule for webs alone.
+  - **For the gloom alone,** in corners and between pillars.
 - [new] **Doors that can be destroyed.**
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
