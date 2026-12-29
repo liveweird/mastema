@@ -113,6 +113,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
   - **Across a way,** like a door: he cuts through, and it never closes again.
   - **Over a thing,** such as a chest, a brazier or a torch on the wall: it has to be cut or burnt away first. Burning needs "Setting things on fire", or a rule for webs alone.
   - **For the gloom alone,** in corners and between pillars.
+- [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
 - [new] **Doors that can be destroyed.**
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
