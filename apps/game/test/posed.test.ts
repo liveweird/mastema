@@ -1,4 +1,4 @@
-import { type Command, effectsOf, type Sim } from '@mastema/sim';
+import { type Command, effectsOf, type Sim, vitalsOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -266,6 +266,128 @@ describe('what a character is read to be doing', () => {
     const again = createPosedReader(later, always);
     told.ticked?.({ ...duel.sim, events: [blow(left)] }, []);
     expect(again(WARRIOR, 1)).toMatchObject({ kind: 'stagger', elapsed: 0, left: left - 3 });
+  });
+});
+
+describe('an enemy that is out of breath', () => {
+  const used = (skill: string): Command => ({ kind: 'use', character: DUMMY, skill });
+  const dodges: Command = { kind: 'dodge', character: DUMMY };
+
+  /** A goblin that does only what it is told, out of everyone's reach. */
+  function goblin(): Duel {
+    const alone = entry(ROOMS, 'duel');
+    return createDuel({
+      room: withoutBrains(alone),
+      seed: 1,
+      world: new FakeWorld(boxesOf(alone, PIECES)),
+    });
+  }
+
+  const energy = (duel: Duel): number => vitalsOf(duel.sim, DUMMY).energy;
+
+  /** It dodges and stabs, which takes all but 18 of its 70, and stands again. */
+  function spend(duel: Duel): void {
+    run(duel, 40, dodges);
+    run(duel, 1, used('goblin-stab'));
+    while (vitalsOf(duel.sim, DUMMY).left > 0) duel.tick();
+    run(duel, 20);
+    expect(energy(duel)).toBeLessThan(0.4 * 70);
+  }
+
+  it('is tired once it is low, and until it has got well back', () => {
+    const duel = goblin();
+    const read = createPosedReader(duel, always);
+    expect(read(DUMMY, 1).spent).toBe(0);
+
+    spend(duel);
+    expect(read(DUMMY, 1).spent).toBe(1);
+    while (energy(duel) < 0.5 * 70) duel.tick();
+    expect(read(DUMMY, 1).spent).toBe(1);
+    while (energy(duel) < 0.6 * 70) duel.tick();
+    run(duel, 18);
+    expect(read(DUMMY, 1).spent).toBe(0);
+  });
+
+  it('eases between two ticks', () => {
+    const duel = goblin();
+    const read = createPosedReader(duel, always);
+    run(duel, 40, dodges);
+    run(duel, 1, used('goblin-stab'));
+    while (vitalsOf(duel.sim, DUMMY).left > 0) duel.tick();
+    run(duel, 2);
+
+    const whole = read(DUMMY, 1).spent;
+    expect(read(DUMMY, 0.5).spent).toBeCloseTo(whole - 0.5 / 18, 9);
+  });
+
+  it('shows none of it from the first tick of a windup or a dodge', () => {
+    const duel = goblin();
+    const read = createPosedReader(duel, always);
+    spend(duel);
+
+    run(duel, 1, used('goblin-stab'));
+
+    expect(read(DUMMY, 0)).toMatchObject({ kind: 'attack', spent: 0 });
+  });
+
+  it('is never said of the player’s side, who has his bar', () => {
+    const duel = goblin();
+    const read = createPosedReader(duel, always);
+    for (let i = 0; i < 4; i++) {
+      run(duel, 40, dodge);
+      expect(read(WARRIOR, 1).spent).toBe(0);
+    }
+    expect(vitalsOf(duel.sim, WARRIOR).energy).toBeLessThan(0.4 * 100);
+  });
+
+  it('keeps what was read last of one who is not to be seen, and knows it when seen again', () => {
+    const duel = goblin();
+    let seen = true;
+    const read = createPosedReader(duel, (id) => id === WARRIOR || seen);
+    run(duel, 1);
+    seen = false;
+    spend(duel);
+    expect(read(DUMMY, 1).spent).toBe(0);
+    seen = true;
+    run(duel, 1);
+
+    expect(read(DUMMY, 1).spent).toBe(1);
+  });
+
+  it('is rested in a new fight', () => {
+    const duel = goblin();
+    const read = createPosedReader(duel, always);
+    spend(duel);
+
+    duel.restart();
+
+    expect(read(DUMMY, 1).spent).toBe(0);
+    run(duel, 1);
+    expect(read(DUMMY, 1).spent).toBe(0);
+  });
+
+  // It depends on what was before: 50 of 70 is tired or not by where it came from.
+  it('is as tired after a saved run is run again as it was', async () => {
+    const played = goblin();
+    const first = createPosedReader(played, always);
+    spend(played);
+    while (energy(played) < 0.5 * 70) played.tick();
+    const { spent } = first(DUMMY, 1);
+    expect(spent).toBe(1);
+
+    const again = goblin();
+    const read = createPosedReader(again, always);
+    const differs = await catchUp({
+      duel: again,
+      recording: played.recording(),
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+    again.takenUp();
+
+    expect(differs).toBeNull();
+    expect(read(DUMMY, 1).spent).toBe(spent);
   });
 });
 

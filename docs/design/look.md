@@ -120,6 +120,18 @@ What they tell, and for whom, is in [senses](senses.md#that-he-was-noticed). Her
 - **A threat mark** (`render/view/threat-view.ts`) is thin, with a dark rim by which it stands off a lit wall, and lies over the finished picture: no fog, grading or bloom of a room changes it, and it lights nothing. The hook is pale as bone, the blade ember red, and they are told apart by their shapes. It hangs over the place of the enemy's bar and is 3.2 % of the picture's height, 13 pixels at the least, at any distance. It is in the picture itself, so a picture that is smaller than the window is scaled with it. All of them are one draw call, the blades drawn last.
 - **A start** (`render/characters/figures.ts`, and the head and back in `rig.ts`) lifts the figure up to 22 cm off the floor, makes it 13 % taller and a little thinner, and throws its head up. It takes 0.4 s, and 0.3 s at half the strength for the smaller one. No windup, blow or stagger moves a body so: those tip it and move its arms, and a hit flashes.
 
+## Tired enemies
+
+An enemy that is low on [energy](combat.md#energy) shows it, so that the player knows when to press on. It is the picture alone: no rule and no brain knows of it (`render/characters/tired.ts`).
+
+- **When:** below 40 % of its most, until it is back at 60 %. The player has his bar and never shows it.
+- **What:** it stoops, its head and arms sink, the point of its weapon goes down, and chest and shoulders heave once in 0.7 s. A model is bent at its bones (`rig.ts`), a figure of shapes by its stance (`stance.ts`). The legs walk as ever.
+- **Where:** while it stands and walks, and a third as much behind a raised guard. It comes and goes over 0.3 s.
+- **Never in the way:** a windup, a blow, a feint, a dodge, a stagger, a guard as it is raised or met, and a death are drawn as ever from their first tick. A [start](#signs-that-he-was-noticed) takes the stoop away for as far as it goes.
+- **What of it is kept:** whether it is tired goes by what was before, so the figures hear every tick from the first, those of a saved run that is run again too. A new fight begins rested. One that the player does not see stays as he saw it last.
+
+`off=tired` draws none.
+
 ## Arrows
 
 Every arrow of a run exists from the start, so the picture makes one thin shape for each and keeps them (`render/arrow-view.ts`). A bolt is the same shape, shorter and thicker (`buildOfArrow`). A restart with another number of arrows makes them anew. `off=arrows` draws none.

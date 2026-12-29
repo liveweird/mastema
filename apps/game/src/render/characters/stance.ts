@@ -4,6 +4,8 @@
 import type { Character } from '@mastema/contracts';
 import type { Action } from '@mastema/sim';
 
+import { breathOf } from './tired';
+
 /** What a character is doing, as far as its stance goes. Times are in ticks. */
 export interface Posed {
   /** A channel is an attack whose active part works time after time. */
@@ -48,6 +50,8 @@ export interface Posed {
   drinking: boolean;
   /** The id of the weapon that it holds, or `null` for its own. */
   wields: string | null;
+  /** How much of being tired shows, from 0 to 1: an enemy's alone (tired.ts). */
+  spent: number;
 }
 
 /**
@@ -506,6 +510,33 @@ function sling({ radius, height }: Character, out: Stance): void {
   out.shieldYaw = 180;
 }
 
+/**
+ * How the stoop of one who is tired differs from his stance: forward by `lean` degrees and down by
+ * `sink` heights, both more as he breathes out, by `heave` and `drop`. His hands go down by heights
+ * too, and the point of his blade by `pitch` degrees, but not into the floor: it has still to be
+ * seen. A guard stays where it is.
+ */
+const SLUMP = {
+  lean: 22,
+  heave: 7,
+  sink: 0.07,
+  drop: 0.035,
+  hand: 0.12,
+  shield: 0.1,
+  pitch: 12,
+} as const;
+
+function slump({ height }: Character, doing: Posed, out: Stance): void {
+  const share = doing.spent;
+  const breath = breathOf(doing.tick, doing.part);
+  out.lean += (SLUMP.lean - SLUMP.heave * breath) * share;
+  out.sink += (SLUMP.sink - SLUMP.drop * breath) * height * share;
+  if (doing.kind === 'guard') return;
+  out.handY -= SLUMP.hand * height * share;
+  out.shieldY -= SLUMP.shield * height * share;
+  out.pitch += SLUMP.pitch * share;
+}
+
 /** The stance of a character for what it is doing, written into `out`. */
 export function stanceOf(character: Character, doing: Posed, out: Stance): Stance {
   out.gleam = 0;
@@ -558,6 +589,7 @@ export function stanceOf(character: Character, doing: Posed, out: Stance): Stanc
       break;
     }
   }
+  if (doing.spent > 0) slump(character, doing, out);
   if (doing.torch && character.shield) sling(character, out);
   return out;
 }

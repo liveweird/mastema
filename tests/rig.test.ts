@@ -10,6 +10,7 @@ import { createShown, type Shown, shownOf } from '../apps/game/src/render/charac
 import type { Gait } from '../apps/game/src/render/characters/gait';
 import { createRig, type Rig } from '../apps/game/src/render/characters/rig';
 import type { Posed } from '../apps/game/src/render/characters/stance';
+import { isEnemy } from '../apps/game/src/level-factors';
 import { buildBones } from './skeleton';
 
 /** How far from the simulation's place a body may be drawn, in metres. */
@@ -40,6 +41,7 @@ const FREE: Posed = {
   atDoor: false,
   drinking: false,
   wields: null,
+  spent: 0,
 };
 const GUARD: Posed = { ...FREE, kind: 'guard', elapsed: 60 };
 
@@ -181,6 +183,70 @@ describe.each(Object.values(LOOKS))('the skeleton of $id', (look: Look) => {
       hold(GUARD, gait);
       expect(between(chest, bone('chest').getRotation()), JSON.stringify(gait)).toBeLessThan(1);
       expect(between(hand, bone('hand.l').getRotation()), JSON.stringify(gait)).toBeLessThan(1);
+    }
+  });
+
+  /** An enemy alone shows that it is tired: the player has his bar. */
+  const ofAnEnemy = it.runIf(isEnemy(entry(CHARACTERS, look.id)));
+  /** Holds it as one who is this far out of breath, at this point of a breath. */
+  const pant = (spent: number, breath: number, gait = STANDS, doing = FREE): void => {
+    rig.pose(shownOf(look, doing, gait, shown), gait, false, 0, spent, breath);
+  };
+  const height = (name: string): number => bone(name).getPosition().y * look.scale;
+  /** Where every bone is and how it lies. */
+  const whole = (): number[] => {
+    const all: number[] = [];
+    model.forEach((node) => {
+      const { x, y, z } = node.getPosition();
+      const turned = node.getRotation();
+      all.push(x, y, z, turned.x, turned.y, turned.z, turned.w);
+    });
+    return all;
+  };
+
+  ofAnEnemy('stoops when it is out of breath, with head and arms down', () => {
+    for (const breath of [-1, 1]) {
+      hold(FREE);
+      const [head, hand, other] = [height('head'), height('hand.r'), height('hand.l')];
+      const forward = bone('head').getPosition().z * look.scale;
+      pant(1, breath);
+
+      expect(head - height('head'), String(breath)).toBeGreaterThan(0.05);
+      expect(bone('head').getPosition().z * look.scale - forward).toBeGreaterThan(0.06);
+      expect(height('hand.r')).toBeLessThan(hand - 0.04);
+      expect(height('hand.l')).toBeLessThan(other);
+    }
+  });
+
+  ofAnEnemy('heaves with each breath', () => {
+    pant(1, -1);
+    const [head, shoulder] = [height('head'), height('upperarm.r')];
+    pant(1, 1);
+
+    expect(height('head') - head).toBeGreaterThan(0.05);
+    expect(height('upperarm.r') - shoulder).toBeGreaterThan(0.05);
+  });
+
+  ofAnEnemy('keeps its feet on the floor and its place while it pants and walks', () => {
+    for (const gait of gaits) {
+      hold(FREE, gait);
+      const feet = [height('toes.l'), height('toes.r')];
+      pant(1, 1, gait);
+
+      expect(astray(), JSON.stringify(gait)).toBeLessThan(NEAR);
+      expect(height('toes.l')).toBeCloseTo(feet[0] ?? 0, 3);
+      expect(height('toes.r')).toBeCloseTo(feet[1] ?? 0, 3);
+    }
+  });
+
+  ofAnEnemy('holds itself as ever once it has its breath back', () => {
+    for (const doing of [FREE, GUARD]) {
+      hold(doing);
+      const before = whole();
+      pant(1, 1, STANDS, doing);
+      pant(0, 1, STANDS, doing);
+
+      expect(whole()).toEqual(before);
     }
   });
 

@@ -52,6 +52,7 @@ const FREE: Posed = {
   atDoor: false,
   drinking: false,
   wields: null,
+  spent: 0,
 };
 
 const partsOf = ({ clips, strikes }: Look): Part[] => {

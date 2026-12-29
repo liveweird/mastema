@@ -25,6 +25,7 @@ import {
 } from './surfaces';
 import { liftable, liftBy } from './lift';
 import { createSling } from './sling';
+import { breathOf } from './tired';
 
 /** Served by the game itself. */
 const FILES: Record<Look['model'], URL> = {
@@ -386,7 +387,9 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
       ...figure,
       hold: (doing, _stance, part, start) => {
         const gait = gaitOf(id, part);
-        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking, start);
+        const { sneaking, spent, tick } = doing;
+        const breath = breathOf(tick, part);
+        rig.pose(shownOf(look, doing, gait, shown), gait, sneaking, start, spent, breath);
       },
     };
   });

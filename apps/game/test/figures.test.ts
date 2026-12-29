@@ -9,6 +9,7 @@ import { glint } from '../src/render/characters/glow';
 import { setStrength } from '../src/render/flat';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
+import { withoutBrains } from './rooms';
 
 const WARRIOR = 0;
 const GOBLIN = 1;
@@ -128,6 +129,44 @@ describe('the start of a figure', () => {
 
     expect(drawn.every(({ lifted, tall }) => lifted === 0 && tall === 1)).toBe(true);
     expect(posed.every((start) => start === 0)).toBe(true);
+  });
+});
+
+describe('the breath of a figure', () => {
+  /** How far out of breath the goblin is held to be once it has spent itself. */
+  const spent = (pants: () => boolean): number => {
+    const room = withoutBrains(entry(ROOMS, 'practice'));
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+    let held = 0;
+    const figures = duel.sim.characters.map(({ id }): Figure => ({
+      root: new Root(),
+      materials: [new pc.StandardMaterial()],
+      glowing: [],
+      eyes: null,
+      hold: (doing) => {
+        if (id === GOBLIN) held = doing.spent;
+      },
+    }));
+    const characters = followFigures(duel, view, figures, () => true, pants);
+    // Out of his view it would be held as he saw it last, so it dodges towards nothing.
+    for (const command of [
+      { kind: 'dodge', character: GOBLIN },
+      { kind: 'use', character: GOBLIN, skill: 'goblin-stab' },
+    ] as const) {
+      duel.play([command]);
+      for (let tick = 0; tick < 70; tick++) duel.tick();
+    }
+    characters.draw(1);
+    return held;
+  };
+
+  it('is told to its figure', () => {
+    expect(spent(() => true)).toBe(1);
+  });
+
+  it('is none while it is switched off', () => {
+    expect(spent(() => false)).toBe(0);
   });
 });
 
