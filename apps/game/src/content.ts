@@ -62,10 +62,12 @@ import pyre from '@mastema/content/light-sources/pyre.json';
 import rune from '@mastema/content/light-sources/rune.json';
 import shaft from '@mastema/content/light-sources/shaft.json';
 import torch from '@mastema/content/light-sources/torch.json';
+import ash from '@mastema/content/materials/ash.json';
 import blocks from '@mastema/content/materials/blocks.json';
 import bone from '@mastema/content/materials/bone.json';
 import brick from '@mastema/content/materials/brick.json';
 import coal from '@mastema/content/materials/coal.json';
+import darkSteel from '@mastema/content/materials/dark-steel.json';
 import dressed from '@mastema/content/materials/dressed.json';
 import flaskGlass from '@mastema/content/materials/flask-glass.json';
 import flags from '@mastema/content/materials/flags.json';
@@ -342,10 +344,12 @@ export const LIGHT_SOURCES = byId([
   rune as LightSource,
 ]);
 export const MATERIALS = byId([
+  ash as Material,
   blocks as Material,
   bone as Material,
   brick as Material,
   coal as Material,
+  darkSteel as Material,
   dressed as Material,
   flags as Material,
   flaskGlass as Material,

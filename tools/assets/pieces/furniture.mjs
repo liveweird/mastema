@@ -394,36 +394,70 @@ function flask(mesh) {
 }
 
 /**
- * How the axe lies to the camera: its haft to the right, falling to the floor, and its edge towards
- * the camera. Flat, for a face that stands upright is seen from above as a dark edge.
+ * How the axe lies to the camera: its haft falling to the floor at the lower right and its edge to
+ * the left, so that the two make the outline of an axe. Flat, for a face that stands upright is
+ * seen from above as a dark edge.
  */
-const AXE_LIES = { x: 90, z: -15, y: 37 };
+const AXE_LIES = { x: 90, z: -12, y: 5 };
 
 /**
- * An axe on the floor: a broad head of bright steel lying flat on a low chopping block, and its haft
- * running from it to the floor, about 0.7 m long. It is grey and long where a flask is red and round
- * and a reliquary pale and square, so that nobody takes it for treasure or a potion.
+ * An axe on the floor: a bearded head lying flat on a low chopping block and a thick haft of pale ash
+ * running from it to the floor, about 1 m from end to end. The head is dark steel with a pale ground
+ * edge, so that close beside a torch it keeps a form. A curved edge on a long haft is what neither
+ * the flask, a phial nor a reliquary has.
  */
 function axe(mesh) {
-  lathe(mesh, 'wood', [[0, 0], [0.16, 0], [0.14, 0.17], [0, 0.17]], 9);
+  lathe(mesh, 'wood', [[0, 0], [0.14, 0], [0.122, 0.17], [0, 0.17]], 9);
   const made = new Mesh();
   // Built about the eye, where the haft goes through the head: along x up the haft, along y to the
   // edge. The head is drawn larger than the haft would bear: it has to show from above.
-  const of = (edge, along) => [along * 1.3, edge * 1.3];
-  // Counter-clockwise: the poll behind the eye, and the blade with its beard up the haft.
-  const head = [
-    of(-0.09, 0.05),
-    of(0.05, 0.055),
-    of(0.2, 0.16),
-    of(0.24, 0.01),
-    of(0.2, -0.11),
-    of(0.03, -0.05),
-    of(-0.09, -0.05),
+  const big = (outline) => outline.map(([along, edge]) => [along * 1.4, edge * 1.4]);
+  // Where the dark cheek ends and the ground edge begins, from the beard to the toe.
+  const ground = [
+    [0.13, 0.145],
+    [0.075, 0.172],
+    [0, 0.182],
+    [-0.065, 0.168],
+    [-0.105, 0.14],
   ];
-  extrude(made, 'steel', head, -0.028, 0.028);
-  const haft = [-0.08, 0.2, 0.46, 0.64].map((along) => [along, 0, 0]);
-  tube(made, 'wood', haft, [0.03, 0.028, 0.028, 0.038], 7);
-  place(mesh, made, AXE_LIES, [0, 0.21, 0]);
+  // Counter-clockwise: the poll behind the eye, the narrow neck and the flare to the edge.
+  const cheek = [
+    [-0.05, -0.095],
+    [0.05, -0.095],
+    [0.045, 0.04],
+    [0.065, 0.095],
+    ...ground,
+    [-0.055, 0.085],
+    [-0.045, 0.03],
+  ];
+  const edge = [
+    [0.2, 0.185],
+    [0.125, 0.25],
+    [0.015, 0.278],
+    [-0.085, 0.255],
+    [-0.165, 0.185],
+    ...ground.toReversed(),
+  ];
+  const collar = [
+    [-0.058, -0.05],
+    [0.058, -0.05],
+    [0.058, 0.04],
+    [-0.058, 0.04],
+  ];
+  extrude(made, 'dark-steel', big(cheek), -0.028, 0.028);
+  extrude(made, 'steel', big(edge), -0.022, 0.022);
+  extrude(made, 'dark-steel', big(collar), -0.048, 0.048);
+  // It pokes out past the head, bows a little and ends in a knob.
+  const haft = [
+    [-0.13, 0, 0],
+    [0.1, 0, 0],
+    [0.37, -0.024, 0],
+    [0.64, -0.024, 0],
+    [0.76, 0.004, 0],
+    [0.82, 0.02, 0],
+  ];
+  tube(made, 'ash', haft, [0.039, 0.044, 0.038, 0.038, 0.048, 0.055], 8);
+  place(mesh, made, AXE_LIES, [-0.1, 0.22, -0.04]);
 }
 
 /**

@@ -9,7 +9,7 @@ Written by `make assets`. Do not edit it.
 | characters/barbarian.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | 5ad67a85cc4f4d97392768a49f6b6a344762c8c862be82277e59227fbbb81e0a |
 | characters/knight.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | b9527effddec27ccbefecd84454f49d3127a7269b21ef69dd17e4cf4d2e8ab51 |
 | characters/rogue-hooded.glb | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | Kay Lousberg | 672074b73ba276876a19e8816ecdc5241817ab47 | CC0-1.0 | 71185204a5792de36b91828dc42fe322952798ec2d79d0060ae5d66f0ed86315 |
-| pieces/axe.glb | tools/assets/pieces | Mastema | this repository | MIT | 304bc1b5deecdec9663880f2847b9fd87575f18810c8039e7d66364abf3dc98f |
+| pieces/axe.glb | tools/assets/pieces | Mastema | this repository | MIT | b9a39416e4a10b1f2218130771eb5b41967645a0b01d20839d8ca5dc279d337e |
 | pieces/bier.glb | tools/assets/pieces | Mastema | this repository | MIT | 0124371370ca05802ac3ee8c1a8ad71d79e1bee7745dafaef5c84e42f568e371 |
 | pieces/bones.glb | tools/assets/pieces | Mastema | this repository | MIT | c21ce09930d00739a0a2b1ff6017eedb02ae2d39c3e6e58a0f5e0911bcc01870 |
 | pieces/brazier.glb | tools/assets/pieces | Mastema | this repository | MIT | 4f3beb2fff68e74cd82d2bd658176f8d48c5166a0d392dd38885bc7e4c971533 |
