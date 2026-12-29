@@ -1,4 +1,4 @@
-import type { Feel, Room, RoomArea } from '@mastema/contracts';
+import type { Room } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
@@ -48,15 +48,14 @@ import { type CameraRig, createCameraRig, followWithRig } from './render/camera-
 import { buildCharacters } from './render/characters';
 import { Hands } from './render/characters/torch';
 import { createGpu } from './render/device';
-import { createCut, type Thing } from './render/cut';
 import { createFrame, setUpLighting } from './render/frame';
+import { createRoomFade } from './render/hidden';
 import { fadeAsSimulated } from './render/lights';
 import { buildMarkings } from './render/markings';
 import { isPlaced, type Placing } from './render/markings/placing';
 import { createPlayerView, type PlayerView } from './render/view';
 import { buildSight } from './render/view/sight';
 import { followWound } from './render/wound';
-import { attachWallFade, createWallFade, type WallFade } from './render/wall-fade';
 import { createRestart, drawSeed, otherSeed, type Restart, withDungeon, withSeed } from './restart';
 import type { Rise } from './scene/drawn-stone';
 import { buildRoom } from './scene/room';
@@ -141,35 +140,6 @@ function createCameraDraw(
       };
     },
   };
-}
-
-/**
- * Fades what hides the player or whom he sees, and leaves out what is in the way of his room, each
- * while its switch is on. Not when the picture is for measuring: a thing drawn in part is drawn with
- * a twin of its material, which keeps the grain.
- */
-function createRoomFade(
-  { calibration }: Options,
-  { things, areas }: { readonly things: readonly Thing[]; readonly areas: readonly RoomArea[] },
-  numbers: Feel['view'],
-  duel: Duel,
-  view: PlayerView,
-  player: Player | undefined,
-  isOn: (name: Switch) => boolean,
-): Pick<WallFade, 'draw' | 'refresh' | 'warm'> {
-  if (!player || calibration) {
-    const nothing = (): void => undefined;
-    return { draw: nothing, refresh: nothing, warm: () => nothing };
-  }
-  const fade = createWallFade(
-    things,
-    numbers.wallFade,
-    () => isOn('fade'),
-    () => isOn('cut'),
-  );
-  const cut = createCut(things, areas, numbers);
-  attachWallFade(fade, { duel, view, rig: player.rig, player: player.id, cut });
-  return fade;
 }
 
 /** Restarts that write a new seed into the URL, or in a dungeon open the page of another. */
@@ -331,17 +301,8 @@ export async function boot(
     door: entry(FEEL, 'standard').door,
     player: player?.id,
   });
-  const { followLights, warmLights, things, doors, treasures, finds, mergeShadows } = built;
+  const { followLights, warmLights, doors, treasures, finds, mergeShadows } = built;
   ({ lightDrawn, rise } = built);
-  const roomFade = createRoomFade(
-    options,
-    { things, areas: room.areas },
-    entry(FEEL, 'standard').view,
-    duel,
-    limited,
-    player,
-    switches.isOn,
-  );
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
   told('figures');
@@ -351,6 +312,18 @@ export async function boot(
   );
   const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);
   const arrows = buildArrows(app, duel, player?.id, switches.isOn, rise);
+  // After the figures and the arrows, which it takes, and hears a restart after they do.
+  const roomFade = createRoomFade({
+    room: built,
+    loose: [() => characters.loose, () => built.loose, arrows.loose],
+    areas: room.areas,
+    numbers: entry(FEEL, 'standard').view,
+    duel,
+    view: limited,
+    player,
+    isOn: switches.isOn,
+    calibration: options.calibration,
+  });
 
   const camera = new pc.Entity();
   camera.addComponent('camera', {
@@ -413,9 +386,9 @@ export async function boot(
 
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
   const draw = (part: number): void => {
-    characters.draw(part);
-    // Before the lights: what is cut of them has no flame.
+    // Before the figures and the lights: a cut body is not drawn, and what is cut has no flame.
     roomFade.draw(part);
+    characters.draw(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);

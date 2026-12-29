@@ -215,4 +215,38 @@ describe('the shield and the shadow of a figure', () => {
     expect(slung.at(-1)).toBe(false);
     expect(carried.at(-1)).toBe(false);
   });
+
+  // For the cut (render/loose.ts): the living stay, the dead go with the floor under them.
+  it('are loose once they are dead, all but the player, and then drawn as the cut leaves them', () => {
+    const { duel, characters, figures } = rig('practice');
+    for (let i = 0; i < 40; i++) duel.tick();
+    const goblin = duel.sim.characters[GOBLIN];
+    if (!goblin) throw new Error('There is no goblin');
+    const under = { x: 0, y: 0, z: 0 };
+    const [one, ...others] = characters.loose;
+
+    expect(others).toEqual([]);
+    expect(one?.where(duel.sim, under)).toBe('free');
+
+    Object.assign(goblin, { dead: true });
+    expect(one?.where(duel.sim, under)).toBe('lies');
+    expect(under).toEqual(goblin.position);
+
+    // One who dies in the air falls on, and is drawn until he lies.
+    const fighter = (duel.sim as unknown as { combat: { action: string }[] }).combat[GOBLIN];
+    if (!fighter) throw new Error('The goblin does not fight');
+    fighter.action = 'fall';
+    expect(one?.where(duel.sim, under)).toBe('free');
+    fighter.action = 'free';
+
+    one?.setOpacity(0.5);
+    duel.tick();
+    characters.draw(1);
+    expect(characters.drawn(GOBLIN)).toBeCloseTo(0.5, 9);
+
+    one?.setOpacity(0);
+    characters.draw(1);
+    expect(figures[GOBLIN]?.root.enabled).toBe(false);
+    expect(characters.drawn(WARRIOR)).toBe(1);
+  });
 });

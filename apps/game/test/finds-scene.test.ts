@@ -31,11 +31,13 @@ function built(of: Room = room, player: number | null = WARRIOR, adapt?: DuelOpt
     app.root.addChild(place);
     return place;
   });
+  /** What each was told to draw last. */
+  const shares = places.map(() => 1);
   const view = createFindView(
     duel,
     player ?? undefined,
     of.finds,
-    places.map((place) => ({ place })),
+    places.map((place, i) => ({ place, setOpacity: (share: number) => (shares[i] = share) })),
     createRise(of, duel),
   );
   view.follow();
@@ -244,6 +246,25 @@ describe('a find that somebody holds, as it is drawn', () => {
     hurt(duel.sim, WARRIOR, 1000);
 
     expect(tell(1)).toBe(true);
+  });
+
+  // For the cut (render/loose.ts).
+  it('is loose, and nowhere while its holder lives', () => {
+    const { duel, view } = built(held(), WARRIOR, withFrailFoe);
+    const [one, ...others] = view.loose;
+    const under = { x: 0, y: 0, z: 0 };
+    expect(others).toEqual([]);
+    expect(one?.where(duel.sim, under)).toBe('gone');
+
+    duel.play(fellingIt);
+    for (let tick = 0; tick < FELLED; tick++) duel.tick();
+
+    expect(one?.where(duel.sim, under)).toBe('lies');
+    const lies = { x: 0, y: 0, z: 0 };
+    liesAt(duel.sim, 0, lies);
+    expect(under).toEqual(lies);
+    // What nobody holds is a thing of the room.
+    expect(built().view.loose).toEqual([]);
   });
 
   it('is gone once taken, and hidden again after a restart', () => {

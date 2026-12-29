@@ -7,10 +7,24 @@ import { type Arrow, arrowsIn, type Point, seesPlace, type Sim } from '@mastema/
 import type { Duel, Place } from '../duel';
 import type { Rise } from '../scene/drawn-stone';
 import { yawDegrees } from './characters/layout';
+import type { Lying } from './loose';
 
 /** Whether an arrow is out of its quiver and whole. */
 export const isLoose = ({ state }: Readonly<Arrow>): boolean =>
   state === 'flight' || state === 'stuck' || state === 'lying';
+
+/**
+ * How the arrow at this place among them is, for the cut (loose.ts): it lies where it has come to
+ * rest, stuck or lying, by the underside of its head.
+ */
+export function arrowLies(sim: Sim, place: number, under: Place): Lying {
+  const arrow = arrowsIn(sim)[place];
+  if (arrow?.state !== 'stuck' && arrow?.state !== 'lying') return 'free';
+  under.x = arrow.position.x;
+  under.y = arrow.position.y - HEAD;
+  under.z = arrow.position.z;
+  return 'lies';
+}
 
 /** An arrow that is drawn: where its head is, and how it is turned, in degrees. */
 export interface DrawnArrow extends Place {
@@ -169,6 +183,9 @@ function face(to: ArrowGeometry, corners: readonly Corner[], normal: Corner, col
     to.indices.push(first, first + next, first + next + 1);
   }
 }
+
+/** The box about the head of an arrow, which its underside is that of. */
+export const HEAD_SIZE: Point = { x: 2 * HEAD, y: 2 * HEAD, z: 2 * HEAD };
 
 /** How a bolt is built: the shape of an arrow drawn shorter and thicker. */
 const BOLT = { wide: 1.7, long: 0.6 } as const;

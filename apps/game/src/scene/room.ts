@@ -6,6 +6,7 @@ import { PIECES } from '../content';
 import type { Duel } from '../duel';
 import type { Buildable } from '../render/built';
 import { createPlacing, type Thing, withWalls } from '../render/cut';
+import type { Loose } from '../render/loose';
 import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
 import { addBoxes } from './boxes';
@@ -31,6 +32,10 @@ export interface BuiltRoom {
    * and its area, for the cut.
    */
   readonly things: readonly Thing[];
+  /** Says where a thing of these boxes belongs: its floor and its area. */
+  readonly place: ReturnType<typeof createPlacing>;
+  /** What is no thing of the room and can lie on its floors: torches that a hand can carry, drops. */
+  readonly loose: readonly Loose[];
   /** The doors. Call `follow` as `followLights`. */
   readonly doors: DoorView;
   /** The treasure. Call `follow` as `followLights`. */
@@ -84,6 +89,8 @@ export async function buildRoom(
       ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),
       ...doors.walls.map((part) => ({ ...part, ...place(part.boxes), door: true })),
     ]),
+    place,
+    loose: [...lights.loose, ...finds.loose],
     doors,
     treasures,
     finds,

@@ -19,6 +19,7 @@ export {
   guardOf,
   drinkOf,
   handOf,
+  isFromAFall,
   pickingUp,
   type Refusal,
   refusalOf,

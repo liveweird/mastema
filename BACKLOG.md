@@ -54,7 +54,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Loose and breakable things,** and bodies that fall like bodies. The physics engine now answers only whether a line is clear.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 - [new] **A sculpted goblin,** if the one reshaped from the free model is not good enough.
-- [new] **What stands or lies on a cut floor** (an enemy, an arrow, a dropped torch) **is drawn in the air.**
+- [new] **A living enemy on a cut floor stands in the air.** He stays drawn, for the player has to see a danger that his character sees ([ADR 0012](docs/adr/0012-the-cut.md)).
 - [new] **Show from across a room where a door is** in a wall that faded: until he stands within reach nothing of it can be seen.
 - [new] **A reliquary is not solid either,** so one can stand inside it.
 - [new] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.

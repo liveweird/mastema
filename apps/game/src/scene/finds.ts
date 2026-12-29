@@ -2,14 +2,16 @@
 // taken. As a reliquary (`treasures.ts`) it is drawn and no more: it is not among the boxes of its
 // room, so nothing is in its way, it casts no shadow, and it never fades for hiding somebody.
 // One that somebody holds is drawn as a loose arrow is (`render/arrows.ts`), where it has come to
-// lie: that may be in another room than its holder's, so no cut takes it (`withoutDrops`).
+// lie: that may be in another room than its holder's, so it is no thing of the room (`withoutDrops`)
+// but a loose thing, which is cut where it lies (`render/loose.ts`).
 import type { RoomFind, RoomPiece } from '@mastema/contracts';
 import { CLEARANCE, liesAt, seesPlace, type Sim } from '@mastema/sim';
-import type * as pc from 'playcanvas';
 
 import { entry, ITEMS } from '../content';
 import type { Duel } from '../duel';
+import type { Loose } from '../render/loose';
 import type { Rise } from './drawn-stone';
+import type { DrawnPiece } from './pieces';
 
 /** The pieces to be drawn for the finds of a room, in their order. */
 export const findStandings = (finds: readonly RoomFind[]): RoomPiece[] =>
@@ -29,7 +31,12 @@ export interface FindView {
   readonly follow: () => void;
   /** Whether each is drawn, in the order of the finds. */
   readonly shown: () => readonly boolean[];
+  /** Those that somebody holds, as loose things. */
+  readonly loose: readonly Loose[];
 }
+
+/** The box about a flask that lies. */
+const LYING_FIND = { x: 0.3, y: 0.3, z: 0.3 };
 
 /**
  * Draws these finds with these pieces, one for each in the order of `findStandings`. A piece that is
@@ -41,7 +48,7 @@ export function createFindView(
   duel: Pick<Duel, 'sim'>,
   player: number | undefined,
   finds: readonly RoomFind[],
-  pieces: readonly { readonly place: pc.Entity }[],
+  pieces: readonly Pick<DrawnPiece, 'place' | 'setOpacity'>[],
   rise: Rise,
 ): FindView {
   // Scratch, for this runs on every frame: where one lies, and the point that the eyes are asked of.
@@ -68,5 +75,10 @@ export function createFindView(
       }
     },
     shown: () => pieces.map(({ place }) => place.enabled),
+    loose: pieces.flatMap(({ setOpacity }, i): Loose[] => {
+      if ((finds[i]?.heldBy ?? null) === null) return [];
+      const where: Loose['where'] = (sim, under) => (liesAt(sim, i, under) ? 'lies' : 'gone');
+      return [{ size: LYING_FIND, where, setOpacity }];
+    }),
   };
 }

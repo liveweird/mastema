@@ -164,9 +164,25 @@ function isOver({ boxes }: Cut, him: Feet): boolean {
 }
 
 /**
+ * The share of one thing, once it is known whether something of his area lies over him: then all of
+ * his area that stands above him is cut.
+ */
+function shareOf(
+  thing: Cut,
+  areas: readonly RoomArea[],
+  him: Feet,
+  overHim: boolean,
+  slopes: Slopes,
+  numbers: CutNumbers,
+): number {
+  if (thing.area !== him.area) return ofAnother(thing, areas, him, slopes, numbers);
+  return overHim && thing.floor >= him.y + numbers.cut.above ? 0 : 1;
+}
+
+/**
  * The share of each thing that is to be drawn, written into `shares`: 1 for all of it, what the feel
  * leaves of a faded one, or 0 for none. Of his own area, all that stands above him is cut while some
- * of it lies over his place. It allocates nothing.
+ * of it lies over his place, which it returns. It allocates nothing.
  */
 export function cutShares(
   things: readonly Cut[],
@@ -175,43 +191,54 @@ export function cutShares(
   slopes: Slopes,
   numbers: CutNumbers,
   shares: Float64Array,
-): void {
+): boolean {
   const floorAbove = him.y + numbers.cut.above;
   let overHim = false;
+  for (let i = 0; i < things.length && !overHim; i++) {
+    const thing = things[i];
+    if (thing && thing.area === him.area && thing.floor >= floorAbove) overHim = isOver(thing, him);
+  }
   for (let i = 0; i < things.length; i++) {
     const thing = things[i];
-    if (!thing) continue;
-    shares[i] = 1;
-    if (thing.area !== him.area) shares[i] = ofAnother(thing, areas, him, slopes, numbers);
-    else if (!overHim && thing.floor >= floorAbove) overHim = isOver(thing, him);
+    if (thing) shares[i] = shareOf(thing, areas, him, overHim, slopes, numbers);
   }
-  if (!overHim) return;
-  for (let i = 0; i < things.length; i++) {
-    const thing = things[i];
-    if (thing && thing.area === him.area && thing.floor >= floorAbove) shares[i] = 0;
-  }
+  return overHim;
+}
+
+/** The cut of a room as of the place of the player's feet that it was asked with last. */
+export interface RoomCut {
+  /** The share of each thing of the room. It gives the same array every time. */
+  (feet: Point): Float64Array;
+  /**
+   * The share of what is no thing of the room, as of the last call: it goes as a thing in its place
+   * would, but cuts nothing with it (loose.ts).
+   */
+  readonly of: (thing: Cut) => number;
 }
 
 /**
  * The cut of a room: asked with the place of the player's feet, it gives the share of each thing.
  * The numbers are read where they are used: the debug panel changes them while the game runs. It
- * gives the same array every time, and allocates nothing after it is made.
+ * allocates nothing after it is made.
  */
 export function createCut(
   things: readonly Cut[],
   areas: readonly RoomArea[],
   numbers: CutNumbers,
-): (feet: Point) => Float64Array {
+): RoomCut {
   const shares = new Float64Array(things.length).fill(1);
   const areaAt = createAreaAt(areas);
   const slopes: Slopes = { x: 0, z: 0 };
   const him = { x: 0, y: 0, z: 0, area: -1 };
-  return (feet) => {
+  let overHim = false;
+  const of = (thing: Cut): number => shareOf(thing, areas, him, overHim, slopes, numbers);
+  const cut = (feet: Point): Float64Array => {
     him.x = feet.x;
     him.y = feet.y;
     him.z = feet.z;
     him.area = areaAt(feet);
-    cutShares(things, areas, him, hiddenPerMetre(slopes), numbers, shares);
+    overHim = cutShares(things, areas, him, hiddenPerMetre(slopes), numbers, shares);
     return shares;
   };
+  return Object.assign(cut, { of });
 }

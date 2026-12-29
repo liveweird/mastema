@@ -224,6 +224,37 @@ describe('where an arrow is drawn', () => {
     expect([...asked]).toEqual([0.05]);
   });
 
+  // For the cut (render/loose.ts): one at rest goes with the floor that it lies on.
+  it('is loose, lies once it is at rest, and can then be drawn at no share', () => {
+    const duel = newDuel();
+    const app = headlessApp();
+    const view = buildArrows(app, duel, undefined, () => true, NO_RISE);
+    const loose = view.loose();
+    const under = { x: 0, y: 0, z: 0 };
+    const [one] = loose;
+    expect(loose).toHaveLength(arrowsIn(duel.sim).length);
+    expect(one?.where(duel.sim, under)).toBe('free');
+
+    duel.play(shootAt(LIT_WALL));
+    while (arrowsIn(duel.sim)[0]?.state !== 'flight' && duel.sim.tick < 100) duel.tick();
+    expect(one?.where(duel.sim, under)).toBe('free');
+    for (let tick = 0; tick < BETWEEN_SHOTS; tick++) duel.tick();
+
+    expect(one?.where(duel.sim, under)).toBe('lies');
+    const head = arrowsIn(duel.sim)[0]?.position;
+    expect(under.x).toBeCloseTo(head?.x ?? NaN, 9);
+    expect(under.y).toBeCloseTo((head?.y ?? NaN) - 0.05, 9);
+    view.draw(1);
+    one?.setOpacity(0);
+    const [mesh] = app.root.findComponents('render').flatMap((render) => render.meshInstances);
+    expect(mesh?.visible).toBe(false);
+    one?.setOpacity(1);
+    expect(mesh?.visible).toBe(true);
+    // The list is the same one until the number of arrows changes.
+    duel.restart();
+    expect(view.loose()).toBe(loose);
+  });
+
   it('starts from the bow again after a restart', () => {
     const duel = newDuel();
     const read = createArrowReader(duel, undefined, NO_RISE);

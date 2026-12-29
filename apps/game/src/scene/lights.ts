@@ -7,6 +7,7 @@ import type { Switch } from '../debug/picture';
 import { type Duel, playerOf, type Place } from '../duel';
 import { type Thrown, thrownOf } from '../flight';
 import type { Buildable } from '../render/built';
+import type { Loose } from '../render/loose';
 import { cameraPlace } from '../render/camera';
 import { markAsCoal } from '../render/fire-mark';
 import { createFlameView, type FlameView } from '../render/flame-view';
@@ -231,6 +232,8 @@ interface DrawnAt {
    * as much of their light as is drawn of it; its own light burns on.
    */
   readonly thing: Fadeable | null;
+  /** For what a hand can carry, itself as a loose thing: it is cut where it lies (loose.ts). */
+  readonly loose: Loose | null;
   /** Whether anything of it is drawn: not while all of it is cut. */
   readonly drawn: () => boolean;
   /** The specks of a shaft. */
@@ -321,6 +324,24 @@ function boundsOfLook(place: pc.Entity, look: LightLook, { x, y, z }: Place): Bo
   return drawnBounds(place, [new pc.Vec3(x, y, z), ...flames]);
 }
 
+/**
+ * How the carried light at this place among them is, for the cut: it lies where no hand holds it and
+ * it is not in the air, by the underside of its torch.
+ */
+function torchLies(index: number): Loose['where'] {
+  return (sim, under) => {
+    const light = sim.lights[index];
+    if (!light || light.carriedBy !== null || thrownOf(light)) return 'free';
+    under.x = light.position.x;
+    under.y = light.position.y - TORCH_LIES;
+    under.z = light.position.z;
+    return 'lies';
+  };
+}
+
+/** The box about a torch that lies. */
+const LYING_TORCH = { x: TORCH_LIES, y: TORCH_LIES, z: TORCH_LIES };
+
 /** A light and what is drawn at it. `firstTongue` counts the tongues of the lights before it. */
 function addLight(
   app: pc.AppBase,
@@ -355,17 +376,16 @@ function addLight(
   place.setLocalPosition(light.position.x, light.position.y, light.position.z);
   /** The share of it that is drawn. */
   let drawnShare = 1;
+  const setOpacity = (share: number): void => {
+    drawnShare = share;
+    shapes.fade(share);
+  };
   const thing: Fadeable | null =
     look.pivot === null
-      ? {
-          boxes: [boundsOfLook(place, look, light.position)],
-          mayHide: false,
-          setOpacity: (share) => {
-            drawnShare = share;
-            shapes.fade(share);
-          },
-        }
+      ? { boxes: [boundsOfLook(place, look, light.position)], mayHide: false, setOpacity }
       : null;
+  const loose: Loose | null =
+    look.pivot === null ? null : { size: LYING_TORCH, where: torchLies(index), setOpacity };
 
   const space = dustOf(light);
   const dust = space ? Math.round(space.length * DUST_PER_METRE) : 0;
@@ -410,6 +430,7 @@ function addLight(
     look,
     dust,
     thing,
+    loose,
     drawn: () => drawnShare > 0,
     follow: (now, light, hand, moment, shadow, views, forced) => {
       const cast = forced.cast === index;
@@ -470,6 +491,8 @@ export interface BuiltLights {
   readonly follow: (part: number) => void;
   /** What is drawn at each light that stays where it is, as things that can be drawn in part. */
   readonly looks: readonly Fadeable[];
+  /** What a hand can carry, as loose things. */
+  readonly loose: readonly Loose[];
   /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
   readonly drawn: (index: number) => boolean;
   /** What the build before the run has the lights be. */
@@ -565,6 +588,7 @@ export function buildLights(
   return {
     follow,
     looks: all.flatMap(({ thing }) => (thing ? [thing] : [])),
+    loose: all.flatMap(({ loose }) => loose ?? []),
     drawn: (index) => all[index]?.drawn() ?? false,
     warm,
   };

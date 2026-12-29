@@ -1,10 +1,11 @@
 // What figures drawn with models and with shapes have in common: how much of each is drawn, where it
 // stands and what it gives off. The two kinds differ in what they are built of and how they hold
 // themselves.
-import { lightLevelAt, type Point } from '@mastema/sim';
+import { isFromAFall, lightLevelAt, type Point } from '@mastema/sim';
 import type * as pc from 'playcanvas';
 
 import type { Duel, Place, Pose } from '../../duel';
+import type { Loose } from '../loose';
 import type { PlayerView } from '../view';
 import { ditherable, drawShare } from './fade';
 import { type Eyes, eyeGlint, glint, type Glowing, light } from './glow';
@@ -53,6 +54,11 @@ export interface CharacterView {
   readonly drawn: (id: number) => number;
   /** Where a figure is drawn, as the engine has it, or `null` for one of which nothing is. */
   readonly placeOf: (id: number) => Place | null;
+  /**
+   * Everyone but the player, as loose things: the dead are cut where they lie (loose.ts). The living
+   * stay, for he has to see a danger that his character sees.
+   */
+  readonly loose: readonly Loose[];
 }
 
 /**
@@ -100,7 +106,32 @@ export function followFigures(
   /** Where everyone stands for the build, or `null`. */
   let warm: Point | null = null;
 
+  /** What the cut leaves of each, by id: below 1 for the dead alone. */
+  const left = figures.map(() => 1);
+  const loose = figures.flatMap((_, id): Loose[] => {
+    const radius = duel.sim.characters[id]?.stats.radius;
+    if (id === view.player || radius === undefined) return [];
+    return [
+      {
+        size: { x: 2 * radius, y: 2 * radius, z: 2 * radius },
+        where: (sim, under) => {
+          const character = sim.characters[id];
+          // One who dies in the air falls on, and is drawn until he lies.
+          if (!character?.dead || isFromAFall(sim, id)) return 'free';
+          under.x = character.position.x;
+          under.y = character.position.y;
+          under.z = character.position.z;
+          return 'lies';
+        },
+        setOpacity: (share) => {
+          left[id] = share;
+        },
+      },
+    ];
+  });
+
   return {
+    loose,
     warm: (at) => {
       warm = at;
       return () => {
@@ -112,7 +143,7 @@ export function followFigures(
         const figure = figures[id];
         const stats = duel.sim.characters[id]?.stats;
         if (!figure || !stats) continue;
-        const share = view.share(id, part);
+        const share = view.share(id, part) * (left[id] ?? 1);
         figure.root.enabled = share > 0 || warm !== null;
         if (!figure.root.enabled) {
           figure.holdTorch?.(false);
