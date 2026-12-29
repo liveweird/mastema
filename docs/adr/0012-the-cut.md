@@ -37,8 +37,9 @@ The camera looks down towards -x and -z. So a full wall of a neighbour towards +
 
 - A whole thing goes at once, so a long wall fades from end to end.
 - The border between two areas is a line: a step over it changes whose room he is in. The fade smooths it. Nothing keeps a player who stands on it from going to and fro.
-- A torch that a hand can carry is no thing: its place is not known when the room is built.
-- On a cut floor, what is no thing of the room stays drawn: characters, arrows, dropped torches with their flames, and markings.
+- A torch that a hand can carry is no thing: its place is not known when the room is built. Nor is an arrow, what a fallen guard held or somebody who is dead. Each of them is followed where it lies (`render/loose.ts`) and goes with its floor, by the same rules and the same fade as a thing in its place, but cuts nothing with it. What is in a hand or in the air is drawn whole at once. Its light, its shadows and what the hand reaches are the simulation's.
+- The living are not cut, nor are the markings of their attacks: the player has to see a danger that his character sees.
 - What stands at a light has its floor from the boxes, so a flame on a tall brazier may count as higher than the bowl under it.
-- Characters are drawn as the player's view says. So one on a cut floor stands in the air, and an arrow or a dropped torch lies in it.
+- So a living enemy on a cut floor stands in the air.
+- What lies on a high step of a stair goes as a piece of the room there would, though the step stays: a step is a box from the floor below.
 - The aim stays on the plane at his feet.

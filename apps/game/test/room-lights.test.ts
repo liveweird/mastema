@@ -49,7 +49,7 @@ function draw(
   const boxes = boxesOf(room, PIECES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
   const hands = new Hands();
-  const { follow, looks, drawn, warm } = buildLights(app, room, boxes, duel, {
+  const { follow, looks, loose, drawn, warm } = buildLights(app, room, boxes, duel, {
     shadows,
     hands,
     isOn: (name) => !off.includes(name),
@@ -67,6 +67,7 @@ function draw(
     duel,
     follow,
     looks,
+    loose,
     drawn,
     warm,
     strengths,
@@ -183,6 +184,34 @@ describe('the lights of a room', () => {
 
     expect(casting()).toContain(8);
     expect(casting()).toHaveLength(8);
+  });
+
+  // For the cut (render/loose.ts): a torch goes with the floor that it lies on.
+  it('are loose where a hand can carry them, and lie once no hand holds them', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const { duel, loose, drawn } = draw([...row(1), own]);
+    const [one, ...others] = loose;
+    const under = { x: 0, y: 0, z: 0 };
+    const run = (ticks: number, command: Command) => {
+      duel.play([command]);
+      for (let tick = 0; tick < ticks; tick++) duel.tick();
+      return one?.where(duel.sim, under);
+    };
+    // What stays where it is is a thing of the room.
+    expect(others).toEqual([]);
+    expect(one?.where(duel.sim, under)).toBe('free');
+
+    expect(run(1, { kind: 'drop', character: 0 })).toBe('lies');
+    // On the floor of the room, under its light.
+    expect(under.y).toBeCloseTo(0, 9);
+    expect(under.x).toBeCloseTo(duel.sim.lights[1]?.position.x ?? NaN, 9);
+    one?.setOpacity(0);
+    expect([drawn(0), drawn(1)]).toEqual([true, false]);
+    one?.setOpacity(1);
+
+    expect(run(60, { kind: 'interact', character: 0 })).toBe('free');
+    expect(run(2, { kind: 'throw', character: 0 })).toBe('free');
+    expect(run(60, { kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' })).toBe('lies');
   });
 
   // For the aim on a flame: a flame that is cut takes no cursor.

@@ -25,6 +25,11 @@ export interface Fadeable {
    * So long, `door` of the numbers is left of it at the least.
    */
   readonly before?: (player: Someone) => boolean;
+  /**
+   * Set for what is not always where it was, as a torch is not (loose.ts): whether it takes the
+   * share that the cut wants of it on this step at once, with nothing to fade from.
+   */
+  readonly atOnce?: () => boolean;
   /** Draws so much of it, from 0 (nothing) to 1 (all). */
   readonly setOpacity: (share: number) => void;
 }
@@ -171,8 +176,13 @@ function put(way: Way, on: boolean, ticks: number): void {
 }
 
 /** Moves the two ways of the cut on by a tick, towards this share. */
-function goToCut({ faint, gone }: Faded, share: number, ticks: number): void {
+function goToCut({ thing, faint, gone }: Faded, share: number, ticks: number): void {
   const none = share <= 0;
+  if (thing.atOnce?.() === true) {
+    put(gone, none, ticks);
+    put(faint, !none && share < 1, ticks);
+    return;
+  }
   const unseen = gone.now === ticks;
   go(gone, none, ticks);
   // What goes to nothing keeps to its other way: from whole it goes there evenly.
@@ -331,16 +341,22 @@ export interface Watched {
   readonly player: number;
   /** The share that the cut wants of each thing, asked with where the player's feet are. */
   readonly cut?: (feet: Point) => ArrayLike<number>;
+  /** The fades of what is no thing of the room (loose.ts): stepped after the cut is asked. */
+  readonly loose?: { readonly step: (sim: Sim) => void; readonly reset: () => void };
 }
 
 /** Steps the fades with the fight: for the player's character, and for the living that he sees. */
 export function attachWallFade(fade: WallFade, watched: Watched): void {
-  const { duel, view, rig, player, cut } = watched;
+  const { duel, view, rig, player, cut, loose } = watched;
   /** Each of them, filled again on every tick. */
   const people: { x: number; y: number; z: number; radius: number; feet: number }[] = [];
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
+  const reset = (): void => {
+    fade.reset();
+    loose?.reset();
+  };
   // The fight begins: what hides him or is in the way does so from its first tick.
-  fade.reset();
+  reset();
   const step = (sim: Sim): void => {
     let count = 0;
     for (let i = 0; i < sim.characters.length; i++) {
@@ -361,16 +377,15 @@ export function attachWallFade(fade: WallFade, watched: Watched): void {
     // By where he is after the tick, dead or alive: the camera stays on him.
     const him = sim.characters[player];
     fade.step(rig.now.eye, people, count, him && cut?.(him.position));
+    loose?.step(sim);
   };
   duel.listen({
     // A step after a reset puts each thing where it belongs, with nothing to fade from.
     drawsOnly: true,
     ticked: step,
-    restarted: () => {
-      fade.reset();
-    },
+    restarted: reset,
     takenUp: (sim) => {
-      fade.reset();
+      reset();
       step(sim);
     },
   });

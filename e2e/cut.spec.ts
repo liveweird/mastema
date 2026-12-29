@@ -4,7 +4,7 @@
 import { expect, type JSHandle, type Page } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import type { Point } from '../packages/sim/src/index';
+import type { Command, Point } from '../packages/sim/src/index';
 import { brightness, openGame, spotsOf } from './game';
 import { test } from './test';
 
@@ -21,6 +21,17 @@ const frame = (game: JSHandle<DebugHook>, tick: number): Promise<void> =>
 
 const run = (game: JSHandle<DebugHook>, tick: number): Promise<void> =>
   game.evaluate((hook, to) => hook.run(to), tick);
+
+const walk = (x: number, z: number): Command => ({
+  kind: 'move',
+  character: 0,
+  x,
+  z,
+  pace: 'walk',
+});
+
+/** The flame of the torch that he leaves on the gallery, where it lies. */
+const ITS_DROPPED_FLAME = { x: -10.63, y: 3.25, z: -2.78 };
 
 const picture = (page: Page): Promise<Buffer> => page.locator('canvas').screenshot();
 
@@ -102,6 +113,49 @@ test('cuts the gallery of a gallery hall from over him, in a dungeon', async ({ 
   expect(Math.abs(cut.helmet - whole.helmet)).toBeGreaterThan(10);
   expect(Math.abs(cut.before - whole.before)).toBeLessThan(2);
   // Every box of the gallery still casts.
+  expect(cut.casting).toEqual(whole.casting);
+});
+
+// Up the stair on to the gallery, where he lets his torch fall, and down again to under it: each
+// command with the tick after which it is given.
+const LEAVES_HIS_TORCH: readonly (readonly [number, Command])[] = [
+  [0, walk(0.7415, -0.6709)],
+  [64, walk(0.0288, -0.9996)],
+  [73, walk(-1, -0.0026)],
+  [204, walk(-0.5755, 0.8178)],
+  [245, walk(0, 0)],
+  [246, { kind: 'drop', character: 0 }],
+  [277, walk(0.5621, -0.8271)],
+  [317, walk(1, -0.0034)],
+  [449, walk(0.0136, 0.9999)],
+  [458, walk(-0.9871, 0.1598)],
+  [614, walk(0, 0)],
+];
+
+test('cuts a torch that lies on the gallery with the gallery', async ({ page }) => {
+  const lookAt = async (more: string) => {
+    const game = await openGame(page, `room=cut&paused=1&seed=1&${PLAIN}${more}`);
+    for (const [after, command] of LEAVES_HIS_TORCH) {
+      await run(game, after);
+      await game.evaluate((hook, told) => hook.play([told]), command);
+    }
+    await frame(game, 660);
+    const { at, lies } = await game.evaluate((hook) => ({
+      at: hook.state().characters[0]?.position,
+      lies: hook.events().find((event) => event.kind === 'dropped')?.at,
+    }));
+    // His torch lies on the gallery, and he stands under it.
+    expect([at?.y, lies?.y]).toEqual([0, 3]);
+    const [flame = 0] = await brightnessAt(page, game, [ITS_DROPPED_FLAME]);
+    return { flame, casting: await game.evaluate((hook) => hook.casting()) };
+  };
+
+  const cut = await lookAt('');
+  const whole = await lookAt(',cut');
+  console.table({ cut: cut.flame, whole: whole.flame });
+
+  expect(whole.flame).toBeGreaterThan(100);
+  expect(cut.flame).toBeLessThan(30);
   expect(cut.casting).toEqual(whole.casting);
 });
 

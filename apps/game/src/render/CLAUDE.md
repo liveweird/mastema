@@ -33,6 +33,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 ## What is hidden
 
 - What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It goes to a share of 0 through the fade. What casts nothing is then not drawn at all (`fadeParts`, `scene/pieces.ts`, switch `skipped`). A box of stone casts, so it is still drawn: never hide it by `visible`.
+- What moves or is dropped is no thing of the room. What of it can lie on a floor gives itself to `render/loose.ts`, or it is drawn in the air where that floor is cut. The living never do.
 - A door is drawn no more than any wall that it stands in (`withWalls`, `render/cut.ts`), but for what is left of it while the player stands before it (`standsBefore`, `view.wallFade.door`), a little sooner than his hand works it.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.

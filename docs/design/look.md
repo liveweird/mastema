@@ -51,6 +51,7 @@ What hides the room that the player is in is not drawn (`render/cut.ts`, [ADR 00
 - **A neighbour's wall** towards the camera fades to what is left of a faded wall.
 - **A storey above** that is in the way of his area is not drawn at all, and no part of it is left standing.
 - **A gallery over his own head** is not drawn while he stands under it, with the walls and the torches on it.
+- **What lies on a cut floor goes with it,** over the same fade: an arrow at rest, a torch that no hand holds, with its flame and embers, what a fallen guard held, and the dead. What is in a hand or in the air stays drawn. So does a living enemy, with the markings of his attacks, for the player has to see a danger that his character sees.
 - **The shadows stay.** A box of stone casts by what is drawn of it, so at nothing it is still drawn, with none of its pixels, and never hidden. The floor under a cut gallery is as dark as under a whole one.
 - **What casts nothing is not drawn at all** once nothing of it is left: a piece, a leaf of a door, what stands at a light (`fadeParts`, `scene/pieces.ts`). `off=skipped` draws it with none of its pixels again. The picture is the same, byte for byte, and `e2e/near.spec.ts` holds it so.
 - The fog thins upwards from the height of what the camera looks at, so that a gallery is as hazy as the floor below it.
