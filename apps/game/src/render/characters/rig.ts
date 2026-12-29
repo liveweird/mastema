@@ -43,11 +43,11 @@ const STARTLED = { head: 40, back: 14 };
 const SPENT = {
   back: 22,
   chest: 8,
-  face: 12,
+  face: 11,
   arm: 30,
   neck: { bare: 0.1, covered: 0.2, behind: 0.15 },
   sag: 0.02,
-  heave: { back: 3, chest: 4, face: 2, body: 0.035, shoulders: 0.065, elbows: 8 },
+  heave: { back: 3, chest: 4, face: 1, body: 0.035, shoulders: 0.065, elbows: 8 },
 };
 
 /** How tired a body is to be held. Its owner keeps one and fills it for each frame. */
