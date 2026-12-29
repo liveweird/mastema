@@ -308,11 +308,11 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 
 The engine builds a shader and a pipeline when it first draws with them, in that frame. So everything that the picture can need is built before the run (`render/built.ts`), and the first blow costs what the hundredth does.
 
-- **How.** The engine's `precompile` walks the whole scene without drawing, with the camera's culling off, and builds pipelines off the main thread. It is asked once for each state of the picture, then once as the picture is, each time with every entity that is off switched on and every hidden mesh shown.
-- **The states** (`statesOf`): the dithered twin of every thing, with what is at a light as it burns and as it is out, and the blur of a wound; then, at each place to stand, the plain materials with everyone there, once as they are and once lit by a blow.
+- **How.** The engine's `precompile` walks the whole scene without drawing, with the camera's culling off, and builds pipelines off the main thread. It is asked once for each state of the picture without the blur of a head wound and once with it, then as the picture is with the blur and without, each time with every entity that is off switched on and every hidden mesh shown. Where neither occlusion nor fog is drawn, as at low quality, the blur brings the depth pass before the picture, and with it other shaders for all that is drawn.
+- **The states** (`statesOf`): the dithered twin of every thing, with what is at a light as it burns and as it is out; then, at each place to stand, the plain materials with everyone there, once as they are and once lit by a blow. All of these without the blur of a wound, and again with it.
 - **The places** (`placesOf`): below the first fixed light that casts of each shape, a ball or a cone, for the engine draws their shadows with different shaders. The camera looks there, for a light out of its sight casts nothing, and the light casts whether or not the budget gives it a shadow.
 - **A new material** is made when its view is made, never at an event, and hangs on an entity or a mesh that the build can switch on. What swaps a material at an event, or first shows with it, gets a line in `Buildable`. So does a new shape of light, and a new effect of the frame that comes and goes.
-- `e2e/built.spec.ts` plays fights, a door and a walk through a dungeon, and fails on a shader or pipeline made after `ready`.
+- `e2e/built.spec.ts` plays fights, a door and a walk through a dungeon, and a head wound at low quality too, and fails on a shader or pipeline made after `ready`.
 
 ## Characters
 

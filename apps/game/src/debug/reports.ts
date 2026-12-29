@@ -65,6 +65,8 @@ export interface PictureReports {
   readonly treasures: () => readonly boolean[] | null;
   /** Whether each find of the room is drawn, in their order. */
   readonly finds: () => readonly boolean[] | null;
+  /** Whether the frame blurs the picture, as for a head wound. */
+  readonly blurred: () => boolean | null;
   /** All the arrows of the run, in their order. */
   readonly arrows: () => readonly ShownArrow[] | null;
   /** The last finished measurement. */
@@ -78,6 +80,7 @@ export const NOTHING_YET: PictureReports = {
   doors: () => null,
   treasures: () => null,
   finds: () => null,
+  blurred: () => null,
   arrows: () => null,
   bench: () => null,
 };

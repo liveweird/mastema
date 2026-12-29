@@ -4,6 +4,7 @@ import { expect, type JSHandle, type Page } from '@playwright/test';
 
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import { QUALITY } from '../apps/game/src/render/quality';
 import type { Command } from '../packages/sim/src/index';
 import { countBuilds } from './builds';
 import { openGame } from './game';
@@ -12,6 +13,9 @@ import { test } from './test';
 // Hard and small shadows: which pipelines there are does not turn on them, and software is slow.
 const QUERY = 'width=640&height=360&atlas=2048&off=soft&seed=1';
 const PAUSED = `${QUERY}&paused=1`;
+// Low quality leaves out occlusion and fog, and then the depth pass before the picture comes only
+// with the blur of a head wound.
+const LOW = `width=640&height=360&seed=1&paused=1&atlas=${String(QUALITY.low.atlas)}&off=${QUALITY.low.off.join(',')}`;
 
 /** The player, of whatever class. */
 const WARRIOR = 0;
@@ -124,27 +128,37 @@ test('builds nothing as an archer looses', async ({ page }) => {
   expect(late).toEqual([]);
 });
 
-test('builds nothing as a blow wounds his head and blurs the picture', async ({ page }) => {
-  test.setTimeout(600_000);
-  const game = await open(page, `fight=orc-brute&${PAUSED}`);
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as a blow wounds his head and blurs the picture, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(600_000);
+    const game = await open(page, `fight=orc-brute&${query}`);
 
-  // He runs towards the brute, which hears him, and stands to take its Slam.
-  const { late, happened } = await play(game, {
-    script: [
-      { at: 0, command: move(-1, 0, 'run') },
-      { at: 90, command: move(0, 0) },
-    ],
-    until: 300,
-    every: 10,
+    // He runs towards the brute, which hears him, and stands to take its Slam.
+    const { late, happened } = await play(game, {
+      script: [
+        { at: 0, command: move(-1, 0, 'run') },
+        { at: 90, command: move(0, 0) },
+      ],
+      until: 300,
+      every: 10,
+    });
+
+    report(late);
+    expect(happened).toEqual(expect.arrayContaining(['hit', 'afflicted']));
+    expect(
+      await game.evaluate((hook) =>
+        hook.state().characters[0]?.effects.map(({ effect }) => effect),
+      ),
+    ).toContain('head-wound');
+    expect(await game.evaluate((hook) => hook.blurred())).toBe(true);
+    expect(late).toEqual([]);
   });
-
-  report(late);
-  expect(happened).toEqual(expect.arrayContaining(['hit', 'afflicted']));
-  expect(
-    await game.evaluate((hook) => hook.state().characters[0]?.effects.map(({ effect }) => effect)),
-  ).toContain('head-wound');
-  expect(late).toEqual([]);
-});
+}
 
 test('builds nothing as a door opens, a wall fades and a torch is dropped', async ({ page }) => {
   test.setTimeout(600_000);
