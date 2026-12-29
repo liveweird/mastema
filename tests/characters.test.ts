@@ -54,6 +54,7 @@ const FREE: Posed = {
   atDoor: false,
   drinking: false,
   wields: null,
+  spent: 0,
 };
 
 const partsOf = ({ clips, strikes }: Look): Part[] => {
@@ -185,7 +186,7 @@ describe.each(looks)('the look of $id', (look) => {
     );
     const { entity, tracks } = await buildBones(look.model);
     bones = entity;
-    rig = createRig(entity, look, tracks);
+    rig = createRig(entity, look, tracks, () => []);
   });
 
   it('names clips that the model has, and times within them', () => {
@@ -487,7 +488,7 @@ describe.each(looks)('the look of $id', (look) => {
 it('keeps the skirmisher’s knife and shield in its fists as it falls', async () => {
   const look = entry(LOOKS, 'goblin-skirmisher');
   const { entity, tracks } = await buildBones(look.model);
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   const { clip, from, to } = look.clips.death;
   for (const side of ['r', 'l']) {
     const slot = entity.findByName(`handslot.${side}`);
@@ -511,7 +512,12 @@ describe('the feet of the Rogue', () => {
         ['rogue', 'warrior'].map(async (id) => {
           const look = entry(LOOKS, id);
           const { entity, tracks } = await buildBones(look.model);
-          return slideOf(createRig(entity, look, tracks), entity, look, pace);
+          return slideOf(
+            createRig(entity, look, tracks, () => []),
+            entity,
+            look,
+            pace,
+          );
         }),
       );
 

@@ -17,7 +17,7 @@ import { createHunterBow } from './hunter-bow';
 import hunter from './hunter-url';
 import type { Fight } from './index';
 import { paintedLook } from './painted-look';
-import { clipsOf, createRig } from './rig';
+import { clipsOf, createRig, type Winded } from './rig';
 import rogue from './rogue-url';
 import {
   createDirt,
@@ -31,6 +31,7 @@ import { liftable, liftBy } from './lift';
 import { createSling } from './sling';
 import skirmisher from './skirmisher-url';
 import warrior from './warrior-url';
+import { breathOf } from './tired';
 
 /** Served by the game itself. */
 const FILES: Record<Look['model'], URL> = {
@@ -382,7 +383,22 @@ function addFigure(
   const carry = casts ? castShadows(meshesOf(body), carries) : undefined;
   const holdTorch = look.torch ? hands.give(id, body, look.torch) : undefined;
   retune();
-  const rig = createRig(body, look, model.tracks);
+  /** The points of what a node of a file is drawn from, as they lie from that node. */
+  const pointsOf = (node: pc.GraphNode): number[] => {
+    const back = node.getWorldTransform().clone().invert();
+    const at = new pc.Vec3();
+    return meshesOf(node).flatMap(({ mesh, node: part }) => {
+      const positions: number[] = [];
+      mesh?.getPositions(positions);
+      // A mesh may hang on a child of the node, which places it its own way.
+      const placed = new pc.Mat4().mul2(back, part.getWorldTransform());
+      for (let i = 0; i < positions.length; i += 3) {
+        placed.transformPoint(at.fromArray(positions, i), at).toArray(positions, i);
+      }
+      return positions;
+    });
+  };
+  const rig = createRig(body, look, model.tracks, pointsOf);
   const head = body.findByName('head');
   const eyes =
     look.eyes && head
@@ -419,6 +435,7 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
   if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
   const gaitOf = createGaits(duel, looks, view.live);
+  const winded: Winded = { spent: 0, breath: 0, guard: false };
   return duel.sim.characters.map(({ id }) => {
     const look = looks[id];
     const model = look && models.get(look);
@@ -435,7 +452,10 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
         : arm,
       hold: (doing, _stance, part, start) => {
         const gait = gaitOf(id, part);
-        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking, start);
+        winded.spent = doing.spent;
+        winded.breath = breathOf(doing.tick, part);
+        winded.guard = doing.kind === 'guard';
+        rig.pose(shownOf(look, doing, gait, shown), gait, doing.sneaking, start, winded);
       },
     };
   });

@@ -10,6 +10,8 @@ import { CLASSES } from '../src/classes';
 import { entry, FEEL, LOOKS, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf, withClass } from '../src/duel';
 import { buildModels } from '../src/render/characters/models';
+import { createStance, type Posed } from '../src/render/characters/stance';
+import { BREATH } from '../src/render/characters/tired';
 import { Hands } from '../src/render/characters/torch';
 import { createPlayerView } from '../src/render/view';
 import { addShadowProxies } from '../src/scene/shadow-proxies';
@@ -17,13 +19,59 @@ import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 
 const WARRIOR = 0;
+const GOBLIN = 1;
+const STANDING: Posed = {
+  kind: 'free',
+  skill: null,
+  elapsed: 0,
+  left: 0,
+  windup: 0,
+  active: 0,
+  recovery: 0,
+  every: 0,
+  fallen: 0,
+  part: 1,
+  own: false,
+  sneaking: false,
+  parrying: false,
+  invulnerable: false,
+  poisoned: false,
+  alongX: 0,
+  alongZ: 0,
+  tick: 0,
+  jarred: null,
+  torch: false,
+  atDoor: false,
+  drinking: false,
+  wields: null,
+  spent: 0,
+};
+
+/** The height of the lowest point of what is drawn under a node, read from its meshes. */
+function lowestOf(node: pc.GraphNode): number {
+  const meshes =
+    node instanceof pc.Entity
+      ? node.findComponents('render').flatMap((each) => each.meshInstances)
+      : [];
+  const at = new pc.Vec3();
+  let low = Infinity;
+  for (const { mesh, node: part } of meshes) {
+    const positions: number[] = [];
+    mesh?.getPositions(positions);
+    for (let i = 0; i < positions.length; i += 3) {
+      part.getWorldTransform().transformPoint(at.fromArray(positions, i), at);
+      low = Math.min(low, at.y);
+    }
+  }
+  return low;
+}
 
 afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-/** The figure of the player of a room, built as the game builds it. */
-async function playerIn(room: Room) {
+/** The figure of one character of a room, the player unless told, built as the game builds it. */
+async function figureIn(room: Room, id = WARRIOR) {
   vi.stubGlobal('fetch', async (url: URL) => new Response(await readFile(url)));
   const app = headlessApp();
   app.loader.addHandler('container', new pc.ContainerHandler(app));
@@ -47,8 +95,8 @@ async function playerIn(room: Room) {
     isOn: () => true,
   });
 
-  const figure = figures[WARRIOR];
-  if (!figure) throw new Error('The player has no figure');
+  const figure = figures[id];
+  if (!figure) throw new Error(`Character ${String(id)} has no figure`);
   /** What a node of the figure hangs on. */
   const on = (name: string) => (figure.root.findByName(name) as pc.GraphNode).parent?.name;
   const node = (name: string) => figure.root.findByName(name) as pc.GraphNode;
@@ -58,7 +106,7 @@ async function playerIn(room: Room) {
 describe('the figure of a character with a model', () => {
   it('hangs its shield on its back and takes it on its arm again, if its look says where', async () => {
     const { shield, torch } = entry(LOOKS, 'warrior');
-    const { figure, on } = await playerIn(entry(ROOMS, 'catacomb'));
+    const { figure, on } = await figureIn(entry(ROOMS, 'catacomb'));
     const name = shield?.node ?? '';
     const arm = on(name);
 
@@ -71,7 +119,7 @@ describe('the figure of a character with a model', () => {
 
   it('draws the weapon in its hand alone, and casts no shadow of the other', async () => {
     const { weapon, second } = entry(LOOKS, 'warrior');
-    const { figure, node } = await playerIn(entry(ROOMS, 'practice'));
+    const { figure, node } = await figureIn(entry(ROOMS, 'practice'));
     const [sword, axe] = [node(weapon.node), node(second?.node ?? '')];
     // The copies of its parts that cast its shadow (render/characters/casting.ts).
     const shadows = (of: pc.GraphNode) => of.find((each) => each.name === 'shadow of a figure');
@@ -91,7 +139,7 @@ describe('the figure of a character with a model', () => {
 
   it('takes up what a skill needs, and puts away what is in its way', async () => {
     const { weapon, second, shield } = entry(LOOKS, 'hunter');
-    const { figure, on } = await playerIn(withClass(entry(ROOMS, 'practice'), CLASSES.hunter));
+    const { figure, on } = await figureIn(withClass(entry(ROOMS, 'practice'), CLASSES.hunter));
     const hung = () => [weapon, second, shield].map((item) => on(item?.node ?? ''));
     const held = (skill: string | null) => {
       figure.arm?.({ skill, torch: false, wields: null });
@@ -105,5 +153,24 @@ describe('the figure of a character with a model', () => {
     expect(held('knife')).toEqual(['handslot.r', crossbow, back]);
     expect(held('crippling-bolt')).toEqual([knife, 'handslot.r', back]);
     expect(held(null)).toEqual([knife, crossbow, 'handslot.l']);
+  });
+
+  // The game reads the points of such a thing from the mesh of its file. Without them it would take
+  // the arm for a free one, and let it down with the shield into the floor.
+  it('keeps the shield of a tired goblin, which its file draws, off the floor', async () => {
+    const { shield } = entry(LOOKS, 'goblin-skirmisher');
+    expect(shield?.shapes).toEqual([]);
+    const { figure, node } = await figureIn(entry(ROOMS, 'practice'), GOBLIN);
+    const hold = (spent: number, tick: number): number => {
+      figure.hold({ ...STANDING, spent, tick }, createStance(), 1, 0);
+      return lowestOf(node(shield?.node ?? ''));
+    };
+    const floor = figure.root.getPosition().y;
+
+    for (let tick = 0; tick < BREATH; tick += 4) {
+      const fresh = hold(0, tick);
+      expect(fresh).toBeLessThan(Infinity);
+      expect(hold(1, tick), String(tick)).toBeGreaterThan(Math.min(floor, fresh) - 0.02);
+    }
   });
 });

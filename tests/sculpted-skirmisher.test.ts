@@ -37,7 +37,7 @@ async function loadSkirmisher(assets: string) {
     return node;
   };
   entity.setLocalScale(look.scale, look.scale, look.scale);
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   const joints = skin.listJoints().map((joint, i) => ({
     node: bone(joint.getName()),
     inverseBind: new pc.Mat4().set(inverse.getElement(i, [])),

@@ -14,6 +14,7 @@ import {
   glowOf,
   stanceOf,
 } from '../src/render/characters/stance';
+import { BREATH, GUARDED } from '../src/render/characters/tired';
 
 const warrior = entry(CHARACTERS, 'warrior');
 const goblin = entry(CHARACTERS, 'goblin-skirmisher');
@@ -43,6 +44,7 @@ const FREE: Posed = {
   atDoor: false,
   drinking: false,
   wields: null,
+  spent: 0,
 };
 
 const ticks = (id: string) => {
@@ -507,5 +509,53 @@ describe('a hand at a door', () => {
     expect(atDoor).toEqual(standing);
     // And so does a draught.
     expect(stance('warrior', { ...work, drinking: true })).toEqual(standing);
+  });
+});
+
+describe('one who is out of breath, drawn with shapes', () => {
+  const goblinAt = (changes: Partial<Posed>): Stance =>
+    stanceOf(goblin, { ...FREE, own: false, ...changes }, createStance());
+  const rest = goblinAt({});
+  /** The frame at a quarter and at three quarters of a breath: in and out. */
+  const IN = { tick: 1 + BREATH / 4, part: 0 };
+  const OUT = { tick: 1 + (3 * BREATH) / 4, part: 0 };
+
+  it('leans over and sinks, with its hands down and the point of its blade with them', () => {
+    for (const at of [IN, OUT]) {
+      const spent = goblinAt({ ...at, spent: 1 });
+      expect(spent.lean).toBeGreaterThan(rest.lean + 10);
+      expect(spent.sink).toBeGreaterThan(rest.sink);
+      expect(spent.handY).toBeLessThan(rest.handY - 0.1 * goblin.height);
+      expect(spent.shieldY).toBeLessThan(rest.shieldY);
+      // The body tips the blade too.
+      expect(spent.pitch + spent.lean).toBeGreaterThan(rest.pitch + rest.lean + 20);
+    }
+  });
+
+  // Its blade is what a player reads of it, so it droops and is still to be seen.
+  it('keeps the point of its blade off the floor', () => {
+    const spent = goblinAt({ ...OUT, spent: 1 });
+    const { y } = bladeMiddle(goblin, spent, { x: 0, y: 0, z: 0 });
+    const tip = 2 * y - spent.handY;
+    const lean = (spent.lean * Math.PI) / 180;
+    const ahead = 2 * bladeMiddle(goblin, spent, { x: 0, y: 0, z: 0 }).z - spent.handZ;
+
+    expect(tip * Math.cos(lean) - ahead * Math.sin(lean) - spent.sink).toBeGreaterThan(0);
+  });
+
+  it('heaves with each breath', () => {
+    const [full, empty] = [goblinAt({ ...IN, spent: 1 }), goblinAt({ ...OUT, spent: 1 })];
+    expect(empty.lean - full.lean).toBeGreaterThan(8);
+    expect(empty.sink - full.sink).toBeGreaterThan(0.02 * goblin.height);
+  });
+
+  it('keeps its shield and its blade where its guard has them', () => {
+    const guarding = { kind: 'guard', elapsed: 60, ...IN } as const;
+    const [up, spent] = [goblinAt(guarding), goblinAt({ ...guarding, spent: GUARDED })];
+
+    expect(spent.lean).toBeGreaterThan(up.lean);
+    for (const key of ['handY', 'pitch', 'shieldY', 'shieldPitch'] as const) {
+      expect(spent[key], key).toBe(up[key]);
+    }
   });
 });

@@ -120,6 +120,21 @@ What they tell, and for whom, is in [senses](senses.md#that-he-was-noticed). Her
 - **A threat mark** (`render/view/threat-view.ts`) is thin, with a dark rim by which it stands off a lit wall, and lies over the finished picture: no fog, grading or bloom of a room changes it, and it lights nothing. The hook is pale as bone, the blade ember red, and they are told apart by their shapes. It hangs over the place of the enemy's bar and is 3.2 % of the picture's height, 13 pixels at the least, at any distance. It is in the picture itself, so a picture that is smaller than the window is scaled with it. All of them are one draw call, the blades drawn last.
 - **A start** (`render/characters/figures.ts`, and the head and back in `rig.ts`) lifts the figure up to 22 cm off the floor, makes it 13 % taller and a little thinner, and throws its head up. It takes 0.4 s, and 0.3 s at half the strength for the smaller one. No windup, blow or stagger moves a body so: those tip it and move its arms, and a hit flashes.
 
+## Tired enemies
+
+An enemy that is low on [energy](combat.md#energy) shows it, so that the player knows when to press on. It is the picture alone: no rule and no brain knows of it (`render/characters/tired.ts`). It is the second thing that the picture tells and the simulation keeps from the player's character, beside [that he was noticed](senses.md#that-he-was-noticed).
+
+- **When:** below 40 % of its most, until it is back at 60 %. The player has his bar and never shows it.
+- **What:** it bows its back, its head hangs forwards and an arm that holds nothing is let down. That stays. On top, once in 0.7 s, its body and shoulders rise and fall and a free arm goes out at the elbow. A model is bent at its bones (`rig.ts`). A figure of shapes leans and sinks by its stance (`stance.ts`), which lets both its hands down and tips its blade a little, short of the floor. The legs walk as ever.
+- **Its eyes are still seen:** in the dark they tell where an enemy is and which way it faces. The face of a model looks 11 degrees down, 1 more or less with a breath, whatever the clip has, and its head is pushed forwards instead: 0.1 units of the file's model, and 0.2 where what is worn on the chest stands over the eyes, as the orc brute's pelt does. Measured on the models, facing up to 60 degrees off a camera that looks down at about 42: with the face held further down than 14 the orc warrior loses an eye under its brow as it runs, and from 20 the orc brute too. With a push under 0.165 the chest of the brute, bowed with its pelt, covers its eyes, and with one over 0.15 the head of the orc warrior comes off its body (`tests/neck.test.ts`). The head nods from how the clip has it, without the roll that the bow of the back would give it (`tests/eyes.test.ts`).
+- **Nothing goes into the floor:** what a model holds points as the clip has it. Where the bow of the back would take it under the floor, and lower than it is without the stoop, its arm is turned up at the shoulder until it is either clear of the floor or no lower than without. A shoulder leaves its place only with the heave.
+- **Where:** while it stands and walks. It comes and goes over 0.3 s.
+- **Behind a raised guard** the head alone, and a third as much: all else is where the guard has it. It is barely told.
+- **Never in the way:** a windup, a blow, a feint, a dodge, a stagger, a guard as it is raised or for as long as a blow shows in it, and a death are drawn as ever from their first tick. A [start](#signs-that-he-was-noticed) takes the stoop away for as far as it goes.
+- **What of it is kept:** whether it is tired goes by what was before, so the figures hear every tick from the first, those of a saved run that is run again too. A new fight begins rested. One that the player does not see stays as he saw it last.
+
+`off=tired` draws none.
+
 ## Arrows
 
 Every arrow of a run exists from the start, so the picture makes one thin shape for each and keeps them (`render/arrow-view.ts`). A bolt is the same shape, shorter and thicker (`buildOfArrow`). A restart with another number of arrows makes them anew. `off=arrows` draws none.
