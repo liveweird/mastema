@@ -439,7 +439,7 @@ const STANDS = 0.3;
 const TO_CAMERA = (Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) * 180) / Math.PI;
 
 /** A light with nothing at it. */
-const PLAIN: LightLook = {
+export const PLAIN: LightLook = {
   yaw: 0,
   pieces: [],
   tongues: [],
@@ -465,6 +465,30 @@ export const SPARE_FIRE: LightLook = {
     space: { ...BRAZIER_EMBERS.space, to: SPARE_EMBERS_TO },
   },
 };
+
+/** How wide the fire on a thing is against that of a brazier, and how far its embers spread. */
+const ON_A_THING = { wide: 0.85, embers: { count: 14, radius: 0.45, up: 1.3 } } as const;
+
+/**
+ * The flames and embers of a thing that burns, measured from its flame: those of a brazier, standing
+ * on its top, `above` metres below, and no wider than it. Its embers end under what lies over it.
+ */
+export function fireOn(
+  above: number,
+  flame: Point,
+  boxes: readonly RoomBox[],
+): { readonly tongues: readonly Tongue[]; readonly embers: Embers } {
+  const { wide, embers } = ON_A_THING;
+  // How far under its light the feet of the flames of a brazier are.
+  const foot = -Math.min(...BRAZIER_FLAME.map(({ at, height }) => at.y - height / 2));
+  const tongues = taller(BRAZIER_FLAME, above - foot).map(({ at, width, ...tongue }) => ({
+    ...tongue,
+    at: { x: at.x * wide, y: at.y, z: at.z * wide },
+    width: width * wide,
+  }));
+  const space = { radius: embers.radius, from: -above, to: embers.up };
+  return { tongues, embers: underCeiling({ count: embers.count, space }, flame, boxes) };
+}
 
 /**
  * Where a shaft meets the floor, measured from its light. The floor is the lowest stone where it aims

@@ -2,7 +2,7 @@ import type { Room, RoomBox } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
-import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
+import { entry, LIGHT_SOURCES, PIECES, ROOMS, BURNABLES } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { capGeometry } from '../src/scene/cap';
 import { type LightLook, lookOf, LYING, SPARE_FIRE } from '../src/scene/light-looks';
@@ -13,7 +13,7 @@ const lights = Object.values(ROOMS).flatMap((room) =>
     room: room.id,
     light,
     source: entry(LIGHT_SOURCES, light.source),
-    look: lookOf(light, entry(LIGHT_SOURCES, light.source), boxesOf(room, PIECES)),
+    look: lookOf(light, entry(LIGHT_SOURCES, light.source), boxesOf(room, PIECES, BURNABLES)),
   })),
 );
 
@@ -203,7 +203,7 @@ describe('what each light is drawn as', () => {
         mount !== 'wall' && mount !== 'hand' && look.pieces.length > 0,
     ),
   )('stands on something solid: $light.source at $light.position in $room', (one) => {
-    const boxes = boxesOf(entry(ROOMS, one.room), PIECES);
+    const boxes = boxesOf(entry(ROOMS, one.room), PIECES, BURNABLES);
     for (const { x, y, z } of footings(one)) {
       const under = boxes.filter(
         ({ centre, size }) =>
@@ -398,7 +398,7 @@ const rounded = (look: LightLook): unknown =>
 
 /** The looks of a room's lights, in their order. */
 function looksOf(room: Room): unknown[] {
-  const boxes = boxesOf(room, PIECES);
+  const boxes = boxesOf(room, PIECES, BURNABLES);
   return room.lights.map((light) =>
     rounded(lookOf(light, entry(LIGHT_SOURCES, light.source), boxes)),
   );

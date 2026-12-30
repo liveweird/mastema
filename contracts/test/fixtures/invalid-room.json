@@ -172,5 +172,6 @@
   ],
   "finds": [{ "item": "", "position": { "x": 0, "y": -101, "z": 0 }, "heldBy": -1 }],
   "roof": true,
+  "burnables": [],
   "webs": []
 }

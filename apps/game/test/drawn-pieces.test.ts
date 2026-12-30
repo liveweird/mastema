@@ -124,13 +124,12 @@ describe('the pieces of a room as things', () => {
     place.addChild(body);
     return { standing, place, setOpacity: () => undefined };
   };
-  const room = entry(ROOMS, 'torch-room');
 
   it('may fade where content says so, each with its boxes where it stands', () => {
     headlessApp();
     const all = [drawn('pier-a', 3), drawn('sarcophagus-a', 6)];
 
-    const [pier, tomb, ...others] = thingsOfPieces(room, all);
+    const [pier, tomb, ...others] = thingsOfPieces(all);
 
     expect(others).toEqual([]);
     expect([pier?.mayHide, tomb?.mayHide]).toEqual([true, false]);
@@ -142,7 +141,7 @@ describe('the pieces of a room as things', () => {
   it('says of a cobweb, and of nothing else, that it hangs on what it meets', () => {
     headlessApp();
 
-    const things = thingsOfPieces(room, [drawn('cobweb-corner', 3), drawn('bones', 6)]);
+    const things = thingsOfPieces([drawn('cobweb-corner', 3), drawn('bones', 6)]);
 
     expect(things.map(({ hung }) => hung)).toEqual([true, false]);
     expect(things[0]?.mayHide).toBe(true);
@@ -151,7 +150,7 @@ describe('the pieces of a room as things', () => {
   it('has for one without boxes the box about what is drawn of it', () => {
     headlessApp();
 
-    const [bones] = thingsOfPieces(room, [drawn('bones', 6)]);
+    const [bones] = thingsOfPieces([drawn('bones', 6)]);
 
     expect(bones?.boxes).toEqual([
       {

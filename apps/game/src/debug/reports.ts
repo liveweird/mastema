@@ -1,5 +1,5 @@
 // What the browser tests ask of the picture through the debug hook, beyond the simulation.
-import type { Box, Point } from '@mastema/sim';
+import type { Box, FireStage, Point } from '@mastema/sim';
 
 /** How much of a character is really drawn, and the mark it leaves. */
 export interface ShownCharacter {
@@ -58,6 +58,15 @@ export interface ShownWeb {
   readonly torn: number;
 }
 
+/** A thing that burns as the picture has it. */
+export interface ShownBurnable {
+  readonly stage: FireStage;
+  /** How far it has turned black, from 0 (as whole) to 1 (charred). */
+  readonly charred: number;
+  /** How many tongues of flame the last frame drew of it. */
+  readonly flames: number;
+}
+
 /** Each answer is `null` while there is nothing yet to tell. */
 export interface PictureReports {
   /** The characters, by id. */
@@ -72,6 +81,8 @@ export interface PictureReports {
   readonly webs: () => readonly ShownWeb[] | null;
   /** Those over things, in their order. */
   readonly websOver: () => readonly ShownWeb[] | null;
+  /** The things of the room that burn, in their order. */
+  readonly burnables: () => readonly ShownBurnable[] | null;
   /** Whether each treasure of the room is drawn, in their order. */
   readonly treasures: () => readonly boolean[] | null;
   /** Whether each find of the room is drawn, in their order. */
@@ -91,6 +102,7 @@ export const NOTHING_YET: PictureReports = {
   doors: () => null,
   webs: () => null,
   websOver: () => null,
+  burnables: () => null,
   treasures: () => null,
   finds: () => null,
   blurred: () => null,

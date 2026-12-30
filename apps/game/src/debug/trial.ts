@@ -34,7 +34,7 @@ export async function tryDraft(sections: readonly Section[]): Promise<void> {
   for (const { id, room } of all) {
     let world: World | undefined;
     try {
-      world = await createWorld(boxesOf(room, content.pieces));
+      world = await createWorld(boxesOf(room, content.pieces, content.burnables));
       for (const level of LEVEL_NAMES) createFight(room, 1, world, content, level);
     } catch (cause) {
       const why = cause instanceof Error ? cause.message : String(cause);

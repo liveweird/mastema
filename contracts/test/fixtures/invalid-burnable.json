@@ -1,0 +1,9 @@
+{
+  "id": "broken-barrel",
+  "name": "barrel",
+  "piece": "kaykit-barrel",
+  "kindle": { "seconds": 1, "noise": 4 },
+  "lasts": 0,
+  "light": { "source": "barrel-fire" },
+  "radius": 0.9
+}

@@ -120,5 +120,6 @@
     { "item": "axe", "position": { "x": 1.2, "y": 0, "z": -2.5 }, "heldBy": null },
     { "item": "healing-potion", "position": { "x": -1, "y": 0, "z": 0 }, "heldBy": 1 }
   ],
+  "burnables": [],
   "webs": []
 }

@@ -1371,6 +1371,7 @@ describe('the line of the free hand', () => {
     expect(promptFor('strip', undefined)).toBe('Cut through the web');
     expect(promptFor('burn', undefined)).toBe('Burn the web');
     expect(promptFor('burnOff', undefined)).toBe('Burn the web');
+    expect(promptFor('ignite', 'barrel')).toBe('Set the barrel alight');
   });
 
   /** The Warrior before the door of `doors`, which stands as given, and the goblin where told. */

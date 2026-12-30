@@ -104,7 +104,7 @@ describe('the treasure as it is drawn', () => {
     const placing = createPlacing(dungeon.areas, boxesOf(dungeon, PIECES));
     const marks = plan.marks.filter(({ mark }) => mark === 'treasure');
 
-    const things = thingsOfPieces(dungeon, pieces).map((thing) => ({
+    const things = thingsOfPieces(pieces).map((thing) => ({
       mayHide: thing.mayHide,
       ...placing(thing.boxes),
     }));

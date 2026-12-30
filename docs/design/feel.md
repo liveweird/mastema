@@ -34,6 +34,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | shut | | `doorShut` |
 | cut | | `webCut`, the player's own and another's |
 | burned | | `webBurn`, the player's own and another's |
+| ignited | | `catchFire`, as far as it was heard |
 | bared | | `webCut`, or `webBurn` for one that fire took |
 | left | | `grate` |
 
@@ -48,6 +49,8 @@ A treasure drags a little on its stone and comes free with a dull click of old m
 The way out sounds as the run ends: the grate groans, clanks and falls back. The 2 s of work before have no sound here, as the work at a door has none until it is done.
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
+
+A [thing that burns](light.md#things-that-burn) catches with a rush and a spitting (`catchFire`). While it burns and the player sees it, it crackles (`crackle`) every `burnable.crackle` seconds. That is for the ear alone: the simulation knows no noise of a fire.
 
 Some sounds have no event: `swing`, at the first active tick of an attack that does not shoot, a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`, and the reload over the 1.8 s of the recovery of a Crippling Bolt: `crossbowReload` as it begins, the string hauled back tooth by tooth, and `crossbowNock` 1.4 s later, a bolt laid in. Only the one who loads hears them. Some skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing`, Throw Sand of `sand`, a dry hiss, the Kick of `kick` and the Knife of `knifeStroke`.
 

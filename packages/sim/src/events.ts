@@ -178,6 +178,17 @@ export type SimEvent =
       readonly at: Point;
     }
   /**
+   * A thing that burns caught fire from the torch in its hand. `thing` is its place among those of
+   * the run, and `noise` how far the work was heard.
+   */
+  | {
+      readonly kind: 'ignited';
+      readonly character: number;
+      readonly thing: number;
+      readonly noise: number;
+      readonly at: Point;
+    }
+  /**
    * It drank an item. `item` is its id, and `health` what it gave back, 0 for one that heals nothing.
    * What it gives is told as `afflicted`.
    */

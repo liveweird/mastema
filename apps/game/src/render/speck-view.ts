@@ -1,7 +1,9 @@
 // Draws the specks: small soft discs of light that face the eye.
+import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { type Cards, createCards, NUMBERS } from './cards';
+import { type EmberSpace, emberAt, type SpeckShown } from './specks';
 
 const VERTEX = `
 varying spot: vec2f;
@@ -76,4 +78,48 @@ export function createSpeckView(app: pc.AppBase, most: number): SpeckView {
       cards.show(count);
     },
   };
+}
+
+/** How strongly an ember glows. */
+const EMBER_GLOW = 6;
+
+/** Where the embers of a fire are thrown up from, and what becomes of them. */
+export interface EmbersShown {
+  readonly count: number;
+  readonly space: EmberSpace;
+  /** A whole number of this fire's own, so that no two throw up the same. */
+  readonly seed: number;
+  readonly at: Point;
+  /** The colour of the fire, linear. */
+  readonly colour: pc.Color;
+  /** How brightly they glow, as a share of what is plain. */
+  readonly share: number;
+  /** Where what moves leaves them behind: the way it goes, and how far. None stays where it is. */
+  readonly along?: { readonly x: number; readonly z: number };
+  readonly trail?: number;
+}
+
+// Scratch, made once, for every frame goes through here.
+const speck: SpeckShown = { x: 0, y: 0, z: 0, size: 0, strength: 0, age: 0 };
+
+/** Adds the embers of one fire, after so many seconds of the fight. It allocates nothing. */
+export function addEmbers(view: SpeckView, embers: EmbersShown, seconds: number): void {
+  const { count, space, seed, at, colour, share, along, trail = 0 } = embers;
+  for (let i = 0; i < count; i++) {
+    const { strength, size, age } = emberAt(space, seed, i, seconds, speck);
+    if (strength <= 0) continue;
+    const light = strength * share * EMBER_GLOW;
+    // It cools to a deeper colour.
+    const deep = 1.25 + 0.5 * age;
+    const behind = trail * age * 4;
+    view.add(
+      at.x + speck.x - (along?.x ?? 0) * behind,
+      at.y + speck.y,
+      at.z + speck.z - (along?.z ?? 0) * behind,
+      size,
+      colour.r ** deep * light,
+      colour.g ** deep * light,
+      colour.b ** deep * light,
+    );
+  }
 }

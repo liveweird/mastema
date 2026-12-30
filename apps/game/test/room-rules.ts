@@ -6,7 +6,7 @@ import { CLEARANCE, handleOf, type IWorldQuery, type Point, STEP } from '@mastem
 import { FakeWorld } from '@mastema/sim/testing';
 import type { Character, Room, RoomBox, RoomDoorway } from '@mastema/contracts';
 
-import { CHARACTERS, COMBAT_RULES, entry, PIECES } from '../src/content';
+import { CHARACTERS, COMBAT_RULES, entry, PIECES, BURNABLES } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 
 /** A box, however it is drawn. */
@@ -91,7 +91,7 @@ export function loosePairsAcross<B extends Cuboid>(
 }
 
 /** Every solid box of a room, those of its pieces too. */
-export const solid = (room: Room): readonly RoomBox[] => boxesOf(room, PIECES);
+export const solid = (room: Room): readonly RoomBox[] => boxesOf(room, PIECES, BURNABLES);
 
 /** `marks` are the places of a room, beside its spawns and lights, where somebody will be put. */
 export type RoomRule = (room: Room, marks: readonly Point[]) => readonly string[];

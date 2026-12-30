@@ -114,6 +114,7 @@ export function raised(room: Room, by: number): Room {
     ...room,
     boxes: room.boxes.map((box) => ({ ...box, centre: up(box.centre) })),
     pieces: room.pieces.map((piece) => ({ ...piece, position: up(piece.position) })),
+    burnables: room.burnables.map((thing) => ({ ...thing, position: up(thing.position) })),
     spawns: room.spawns.map((spawn) => ({ ...spawn, position: up(spawn.position) })),
     lights: room.lights.map((light) => ({
       ...light,

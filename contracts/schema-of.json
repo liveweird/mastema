@@ -1,6 +1,7 @@
 {
   "ammunition": "ammunition",
   "atmospheres": "atmosphere",
+  "burnables": "burnable",
   "cameras": "camera",
   "characters": "character",
   "combat": "combat-rules",

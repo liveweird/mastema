@@ -6,7 +6,15 @@ import { generate } from '@mastema/dungeon-gen';
 import type { Body } from '@mastema/sim';
 import { expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES, ROOMS, TEMPLATES } from '../apps/game/src/content';
+import {
+  CHARACTERS,
+  DUNGEONS,
+  entry,
+  PIECES,
+  ROOMS,
+  TEMPLATES,
+  BURNABLES,
+} from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { measuringDungeon } from '../apps/game/test/tiles';
@@ -17,7 +25,7 @@ const BODIES: readonly Body[] = Object.values(CHARACTERS);
 const WARRIOR: Body = entry(CHARACTERS, 'warrior');
 
 const held = (room: Room, bodies: readonly Body[]) =>
-  heldGrids(boxesOf(room, PIECES), bodies, firesOf(setupOf(room, 1).lights));
+  heldGrids(boxesOf(room, PIECES, BURNABLES), bodies, firesOf(setupOf(room, 1).lights));
 
 it.each(Object.keys(ROOMS))('in %s the grids are built as the measure builds them', (id) => {
   held(entry(ROOMS, id), BODIES);

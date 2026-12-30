@@ -200,6 +200,18 @@ All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.r
 - **Grain hides bands.** The screen has 256 steps of brightness, and in dark fog each step is wide enough to be seen. `DITHER` in `render/frame.ts` adds a fixed grain of under one step. Black stays black.
 - **Occlusion is in the lighting.** `occludeDirect` lets it darken torchlight too. In `bay` the joints and corners are plainly deeper with it. It also darkens flat stone a little, so compare levels with it on.
 
+## Things that burn
+
+A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`), and nothing is built as it catches or is burnt.
+
+- **Whole** it is its model. The barrel is KayKit's, which `make assets` brings to 0.7 m across and 1 m high.
+- **Burning,** the flames of a brazier stand on it, a little narrower, and embers rise from it. They stand up in 0.4 s and sink in the last 1.5 s. One that has no light shows them too.
+- **Its light** hangs over its top by `light.above` of its kind, 0.6 m, so that it does not shade itself all round.
+- **It turns black** over `burnable.chars` seconds of `content/feel`, to `burnable.charred` of its colours, and black it stays. That is a colour of its meshes, not a new texture.
+- The cut takes it as any thing of the room.
+
+`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning` and `fire-charred`.
+
 ## Rooms of pieces
 
 A room lists its pieces with a place and a turn of 0, 90, 180 or 270 degrees. The turn counts as a facing does: at 90, what pointed along +x points along +z. The engine counts the other way round, so a model is turned by minus that angle.

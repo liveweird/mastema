@@ -54,8 +54,8 @@ for (const piece of PIECES) {
 
 const dungeon = from('kaykit-dungeon');
 let atlas;
-for (const { key, id } of PROPS) {
-  const made = await prop(io, dungeon.files[key]);
+for (const { key, id, size } of PROPS) {
+  const made = await prop(io, dungeon.files[key], size);
   if (atlas && !atlas.equals(made.atlas)) throw new Error('The props carry different atlases');
   atlas = made.atlas;
   output(`props/${id}.glb`, made.glb);

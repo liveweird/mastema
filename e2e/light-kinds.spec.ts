@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, type JSHandle } from '@playwright/test';
 
+import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import type { Camera, Room, RoomLight } from '../contracts/src/index';
@@ -231,6 +232,115 @@ test('looks as bright as the light level says under a spare fire, and dark once 
   expect(gone).toEqual(neverLit);
   const off = out.map((light, i) => Math.abs(light - (never[i] ?? 0)) / usual);
   expect(Math.max(...off)).toBeLessThan(0.02);
+});
+
+/** Where the flame of the barrel is that the shot `fire-burning` sets alight first. */
+const BARREL = { x: 1, y: 1.6, z: 2 };
+/** A tick on which its flames stand, and one long after it is burnt: the other two are not lit. */
+const [ALIGHT, BURNT_OUT] = [330, 1100];
+
+test('looks as bright as the light level says under a burning barrel, and dark once it is burnt', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const { eye } = ((await read('cameras/standard.json')) as Camera).still;
+  // The gain of the picture, read under the brazier of the room of light.
+  const lamps = await readRoom();
+  const brazier = lamps.lights.find(({ source }) => source === 'brazier');
+  if (!brazier) throw new Error('The room has no brazier');
+  const seen = new FakeWorld([
+    ...boxesOf(lamps, {}),
+    ...lamps.lights.map(({ position }) => ({ centre: position, size: { x: 1.9, y: 2.4, z: 1.9 } })),
+  ]);
+  const under = floorAround(brazier).filter((place) =>
+    around(place).every((point) => seen.lineOfSight(eye, point)),
+  );
+  const plain = await openGame(page, `${QUERY}&calibration=1`);
+  await plain.evaluate((hook, tick) => hook.frame(tick), CALM);
+  const brazierLevels = await levelsAt(plain, under);
+  const brazierLit = await brightness(
+    page,
+    await page.locator('canvas').screenshot(),
+    await spotsOf(plain, under),
+    { side: 3, linear: true },
+  );
+  const usual = median(
+    under.flatMap((place, i) => {
+      const [level = 0, ...near] = brazierLevels[i] ?? [];
+      const lit = level > 0.04 && level < 1 && near.every((value) => value > 0);
+      return lit ? [(brazierLit[i] ?? 0) / squareness(brazier, place) / level] : [];
+    }),
+  );
+
+  // Twice the same run, but that in the second his hand is not told to set the barrel alight. What
+  // differs between the two pictures of a tick is the fire of the barrel, and nothing else.
+  const script = SHOTS['fire-burning']?.script ?? [];
+  const catches = script.filter(({ command }) => command.kind === 'interact')[1];
+  if (!catches) throw new Error('The shot sets no barrel alight');
+  // Up to where he stands at it: he goes no further.
+  const stands = script.filter(({ at }) => at <= catches.at);
+  /** The floor before the barrel, towards the camera, clear of the Warrior's shadow from it. */
+  const places: Point[] = [];
+  for (let x = -0.2; x <= 3.41; x += 0.3) {
+    for (let z = 3.2; z <= 4.71; z += 0.3) places.push({ x, y: 0.01, z });
+  }
+  const look = async (commands: typeof script) => {
+    const game = await openGame(
+      page,
+      `room=fire&width=${String(SIZE.width)}&height=${String(SIZE.height)}&paused=1&seed=1&calibration=1`,
+    );
+    for (const { at, command } of commands) {
+      await game.evaluate(
+        async (hook, [tick, told]) => {
+          await hook.run(tick);
+          await hook.play([told]);
+        },
+        [at, command] as const,
+      );
+    }
+    const at = async (tick: number) => {
+      await game.evaluate(async (hook, to) => {
+        await hook.run(to);
+        await hook.frame(to);
+      }, tick);
+      const picture = await page.locator('canvas').screenshot();
+      return {
+        levels: await levelsAt(game, places),
+        light: await brightness(page, picture, await spotsOf(game, places), {
+          side: 3,
+          linear: true,
+        }),
+        stages: await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage)),
+      };
+    };
+    return { alight: await at(ALIGHT), out: await at(BURNT_OUT) };
+  };
+  const lit = await look(stands);
+  const dark = await look(stands.filter((line) => line !== catches));
+
+  expect(lit.alight.stages?.[2]).toBe('burning');
+  expect(lit.out.stages?.[2]).toBe('burnt');
+  expect(dark.alight.stages?.[2]).toBe('whole');
+  const gains = places.flatMap((place, i) => {
+    const [level = 0, ...near] = lit.alight.levels[i] ?? [];
+    const [without = 0, ...darkNear] = dark.alight.levels[i] ?? [];
+    const added = level - without;
+    const clear = near.every((value, n) => value < 1 && value - (darkNear[n] ?? 0) > 0);
+    if (added <= 0.04 || level >= 1 || !clear) return [];
+    const shown = (lit.alight.light[i] ?? 0) - (dark.alight.light[i] ?? 0);
+    return [shown / squareness({ ...brazier, position: BARREL }, place) / added];
+  });
+  console.log(
+    `brazier ${usual.toFixed(4)}, barrel ${median(gains).toFixed(4)} from ${Math.min(...gains).toFixed(4)} to ${Math.max(...gains).toFixed(4)} over ${String(gains.length)} places`,
+  );
+  expect(gains.length).toBeGreaterThanOrEqual(5);
+  expect(apart(median(gains), usual)).toBeLessThan(QUARTER);
+  expect(apart(Math.min(...gains), usual)).toBeLessThan(QUARTER);
+  expect(apart(Math.max(...gains), usual)).toBeLessThan(QUARTER);
+  // Burnt, it adds nothing, to the level and to the picture alike.
+  expect(lit.out.levels).toEqual(dark.out.levels);
+  const left = lit.out.light.map((light, i) => Math.abs(light - (dark.out.light[i] ?? 0)) / usual);
+  expect(Math.max(...left)).toBeLessThan(0.02);
 });
 
 test('shows the shaft in the fog, and nothing beside it', async ({ page }) => {

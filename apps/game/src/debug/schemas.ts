@@ -3,6 +3,7 @@
 import schemaOf from '@mastema/contracts/schema-of.json';
 import ammunition from '@mastema/contracts/schemas/ammunition.schema.json';
 import atmosphere from '@mastema/contracts/schemas/atmosphere.schema.json';
+import burnable from '@mastema/contracts/schemas/burnable.schema.json';
 import camera from '@mastema/contracts/schemas/camera.schema.json';
 import character from '@mastema/contracts/schemas/character.schema.json';
 import combatRules from '@mastema/contracts/schemas/combat-rules.schema.json';
@@ -28,6 +29,7 @@ import type { Schema } from './model';
 const BY_NAME: Readonly<Record<string, Schema>> = {
   ammunition,
   atmosphere,
+  burnable,
   camera,
   character,
   'combat-rules': combatRules,

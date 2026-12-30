@@ -4,6 +4,8 @@
 import type { Feel, SensesRules } from '@mastema/contracts';
 import {
   awareness,
+  burnableOf,
+  type BurnableState,
   secondsToTicks,
   seesPlace,
   type Sim,
@@ -185,6 +187,7 @@ export const SOUND_OF: {
   // Silk tears the same way for every hand and blade, and burns the same way off every torch.
   cut: () => 'webCut',
   burned: () => 'webBurn',
+  ignited: () => 'catchFire',
   bared: ({ burned }) => (burned ? 'webBurn' : 'webCut'),
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
@@ -206,7 +209,7 @@ function reaches() {
 }
 
 export interface FeelOptions {
-  readonly duel: Pick<Duel, 'sim' | 'listen'>;
+  readonly duel: Pick<Duel, 'sim' | 'ending' | 'listen'>;
   /** The id of the character whose ears the player has. Without one nothing is heard. */
   readonly listener: number | undefined;
   readonly feel: Feel;
@@ -237,6 +240,15 @@ export function createFeel(options: FeelOptions): FightFeel {
   /** By id: the first tick on which the character flashes no more. */
   const flashUntil: number[] = [];
   const heard: SoundName[] = [];
+  /** How a thing that burns stands, written into again for each, so that a tick makes nothing. */
+  const burnt: BurnableState = {
+    kind: '',
+    flame: { x: 0, y: 0, z: 0 },
+    stage: 'whole',
+    since: 0,
+    fuel: 0,
+    light: -1,
+  };
   motion.reset(duel.sim);
 
   /** Plays a sound if the player hears it, at `share` of the loudness that its way gives it. */
@@ -268,6 +280,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (tellsNoise(event) || event.kind === 'kindled' || event.kind === 'quenched') {
       return event.noise;
     }
+    if (event.kind === 'ignited') return event.noise;
     if (event.kind === 'left') return rules.exit;
     return sim.characters[event.character]?.noise ?? 0;
   };
@@ -290,6 +303,21 @@ export function createFeel(options: FeelOptions): FightFeel {
       if (!landedOn(light, sim.tick)) continue;
       const own = light.lastCarrier === listener;
       sound(sim, 'torchFall', { from: light.position, reach: rules.landed, own });
+    }
+  };
+
+  /**
+   * What burns crackles while the player sees it, each from when it caught, so that two do not sound
+   * as one. Once he has escaped the fires stand still, and are silent.
+   */
+  const crackles = (sim: Sim): void => {
+    if (listener === undefined || duel.ending?.escaped) return;
+    const every = secondsToTicks(feel.burnable.crackle);
+    for (let thing = 0; burnableOf(sim, thing, burnt); thing++) {
+      const { stage, since, flame } = burnt;
+      if (stage !== 'burning' || sim.tick === since || (sim.tick - since) % every !== 0) continue;
+      if (seesPlace(sim, listener, flame))
+        sound(sim, 'crackle', { from: flame, reach: 0, own: true });
     }
   };
 
@@ -379,6 +407,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     ticked: (sim) => {
       for (const event of sim.events) answer(sim, event);
       landings(sim);
+      crackles(sim);
       motion.read(sim, unannounced);
     },
     takenUp: quiet,

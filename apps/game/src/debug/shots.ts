@@ -674,6 +674,44 @@ const TO_THE_RELIQUARY = way(WEB_START, [['walk', 2.4, -3]], [3.2, -3.8]);
 
 const interact: Command = { kind: 'interact', character: WARRIOR };
 
+/** In the room of fire he lights his torch at the one on the wall before him, and goes. */
+const FIRE_START = [3, -4.3] as const;
+const TORCH_LIT_IN = 120;
+/**
+ * To the two barrels, to the one alone, and back to where all three are in the picture; or straight
+ * there, while all are whole.
+ */
+const TO_THE_SECOND = way(FIRE_START, [['walk', 1, 1]], [1, 2]);
+const TO_THE_FIRST = way([1, 1], [['walk', -1, 1]], [-1, 2]);
+const TO_THE_LONE = way([-1, 1], [['walk', -2.95, -2.45]], [-4, -2.5]);
+const TO_VIEW = way([-2.95, -2.45], [['walk', -1.4, -0.9]], [-1, 2]);
+const FROM_THE_START = way(FIRE_START, [['walk', -1.4, -0.9]], [-1, 2]);
+/** How long his hand works at a barrel, and some more. */
+const SET = 75;
+const leg = (from: number, { script }: { readonly script: Shot['script'] }): Shot['script'] =>
+  script.map(({ at, command }) => ({ at: from + at, command }));
+const SECOND_AT = TORCH_LIT_IN + TO_THE_SECOND.there + 10;
+const FIRST_AT = SECOND_AT + SET + TO_THE_FIRST.there + 10;
+const LONE_AT = FIRST_AT + SET + TO_THE_LONE.there + 10;
+/** All three burn and he stands back from them. */
+const LIT_BY = LONE_AT + SET + TO_VIEW.there + 30;
+/** And long enough for the last of them to be burnt. */
+const BURNT_IN = 720;
+const setThree: Shot['script'] = [
+  { at: 5, command: interact },
+  ...leg(TORCH_LIT_IN, TO_THE_SECOND),
+  { at: SECOND_AT, command: interact },
+  ...leg(SECOND_AT + SET, TO_THE_FIRST),
+  { at: FIRST_AT, command: interact },
+  ...leg(FIRST_AT + SET, TO_THE_LONE),
+  { at: LONE_AT, command: interact },
+  ...leg(LONE_AT + SET, TO_VIEW),
+];
+
+function inFire(tick: number): Shot {
+  return { room: 'fire', seed: 1, script: setThree, tick, places: [] };
+}
+
 /** A tick on which the reliquary's web is alight: burning takes 0.3 s, and the blaze 0.6 s. */
 const burnIt: Shot['script'] = [
   ...TO_THE_RELIQUARY.script,
@@ -850,6 +888,13 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   'web-burning': atTheThings(burnIt, TO_THE_RELIQUARY.there + 30),
   // The brazier's burnt, and then, without the torch, the reliquary's cut: what each leaves.
   'web-bared': atTheThings(burnAndCut, BARED_BY),
+  // The room of the barrels: with his torch lit and all of them whole, three alight, and burnt.
+  'fire-whole': {
+    ...inFire(TORCH_LIT_IN + FROM_THE_START.there + 30),
+    script: [{ at: 5, command: interact }, ...leg(TORCH_LIT_IN, FROM_THE_START)],
+  },
+  'fire-burning': inFire(LIT_BY),
+  'fire-charred': inFire(LIT_BY + BURNT_IN),
   bay: {
     room: 'bay',
     seed: 1,

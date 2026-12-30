@@ -18,6 +18,13 @@ import type {
 
 import { type Arms, createArms } from './arms';
 import {
+  type BurnablePlacement,
+  type Burnables,
+  createBurnables,
+  spareLights,
+  stepBurnables,
+} from './burnables';
+import {
   type Brain,
   createBrains,
   createViews,
@@ -99,8 +106,12 @@ export interface LightPlacement {
  * a rule reads only how long a brain keeps to its enemy and how far an archer keeps from its friends.
  */
 export interface SimRules {
-  /** Only a run with an exit needs the rules of leaving, and only one with a web those of a web. */
-  readonly combat: Omit<CombatRules, 'exit' | 'web'> & Partial<Pick<CombatRules, 'exit' | 'web'>>;
+  /**
+   * Only a run with an exit needs the rules of leaving, only one with a web those of a web, and only
+   * one with things that burn those of fire.
+   */
+  readonly combat: Omit<CombatRules, 'exit' | 'web' | 'fire'> &
+    Partial<Pick<CombatRules, 'exit' | 'web' | 'fire'>>;
   readonly senses: SensesRules;
   readonly effects: Readonly<Record<string, Effect>>;
   readonly ammunition: Readonly<Record<string, Ammunition>>;
@@ -130,6 +141,8 @@ export type SimOptions = {
   readonly treasures?: readonly RoomTreasure[];
   /** The webs over treasures and lights. */
   readonly webs?: readonly RoomWeb[];
+  /** The things that burn. The boxes and the world have them already. */
+  readonly burnables?: readonly BurnablePlacement[];
   /** What it can pick up and carry, for the same one. */
   readonly finds?: readonly RoomFind[];
 } & (
@@ -144,7 +157,7 @@ export interface Sim {
   readonly world: IWorldQuery;
   /** Where a fall ends that finds nothing under it: the lowest top of the boxes, or 0 if higher. */
   readonly bottom: number;
-  /** In the order they were given. */
+  /** In the order they were given, and after them the spare ones of a run with things that burn. */
   readonly lights: readonly SimLight[];
   /** In the order they were given: a character's id is its place here. */
   readonly characters: readonly SimCharacter[];
@@ -154,6 +167,8 @@ export interface Sim {
 
 /** A light as the simulation itself sees it: what `step` may change. */
 export interface RunningLight extends SimLight {
+  /** That of a spare light is the source of what it is lent to (`burnables.ts`). */
+  source: LightSource;
   readonly position: { x: number; y: number; z: number };
   lit: boolean;
   brightness: number;
@@ -218,6 +233,8 @@ export interface RunningSim extends Sim {
   readonly treasures: Treasures | null;
   /** The webs over things, or `null` in a run without any, which hashes nothing of them. */
   readonly webbed: Webbed | null;
+  /** The things that burn, or `null` in a run without any, which hashes nothing of them. */
+  readonly burnables: Burnables | null;
   /** The finds and what is carried, or `null` in a run without any, which hashes nothing. */
   readonly finds: Finds | null;
   /**
@@ -237,7 +254,8 @@ export function bottomOf(boxes: readonly Box[]): number {
  * a number changed afterwards waits for the next run. It throws when a character
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
- * that there is not, for arrows of a kind that their carrier cannot loose, for an exit without the
+ * that there is not, for arrows of a kind that their carrier cannot loose, for things that burn
+ * without their rules or with a light that does not, for an exit without the
  * rules of leaving, for a web without the rules of one or over a thing that cannot have it
  * (`webbed.ts`), for an item without its own and for a weapon whose skills are not in order
  * (`arms.ts`).
@@ -271,7 +289,8 @@ export function createSim(options: SimOptions): Sim {
       doors: createDoorQuery(doors, given, grid, believed),
     };
   };
-  const lights = options.lights.map((placement): RunningLight => {
+  const burnables = createBurnables(options.burnables, rules, options.lights.length);
+  const lights = [...options.lights, ...spareLights(burnables)].map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
     if (carriedBy !== null && source.shape.kind === 'cone') {
       throw new Error(`The cone of '${source.id}' cannot be carried: it does not turn`);
@@ -326,6 +345,7 @@ export function createSim(options: SimOptions): Sim {
     exits,
     treasures: createTreasures(options.treasures),
     webbed,
+    burnables,
     finds: createFinds(options.characters ?? [], options.finds, rules),
     arms: createArms(characters, rules),
   };
@@ -385,6 +405,8 @@ function stepRest(running: RunningSim): void {
   stepMovement(running);
   stepArrows(running);
   resolveHits(running);
+  // Before the fires: what is burnt on this tick scorches no more, and what has caught does.
+  stepBurnables(running);
   stepFires(running);
   stepEffects(running);
   countDead(running);

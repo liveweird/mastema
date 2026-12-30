@@ -8,6 +8,8 @@ import {
   arrowsOf,
   type Attack,
   attackOf,
+  type BurnableState,
+  burnableOf,
   carriedIn,
   carriedOf,
   cooldownOf,
@@ -31,7 +33,7 @@ import {
   worthOf,
 } from '@mastema/sim';
 
-import { AMMUNITION, ELIXIR, entry, ITEMS, POTION, SKILLS, WEAPON } from '../content';
+import { AMMUNITION, BURNABLES, ELIXIR, entry, ITEMS, POTION, SKILLS, WEAPON } from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
@@ -219,12 +221,21 @@ function takeWords(worth: number): string {
   return words;
 }
 
+/** What is written to set a thing that burns alight, by its name. */
+const IGNITE = new Map<string, string>();
+
+function igniteWords(name: string): string {
+  let words = IGNITE.get(name);
+  if (words === undefined) IGNITE.set(name, (words = `Set the ${name} alight`));
+  return words;
+}
+
 const CUT_WEB = 'Cut through the web';
 
 /**
  * What the key of the free hand would do, in words; `null` for nothing. `of` is the source of the
  * light that it would work at, the ammunition of the arrow, the item of the find, the worth of the
- * treasure or `web` for a web. The words are made once, for this runs on every frame.
+ * treasure, the kind of a thing that burns or `web` for a web. The words are made once, for this runs on every frame.
  */
 export function promptFor(work: Work, of: string | number | undefined): string | null {
   const id = typeof of === 'string' ? of : undefined;
@@ -250,6 +261,8 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'burn':
     case 'burnOff':
       return 'Burn the web';
+    case 'ignite':
+      return id === undefined ? null : igniteWords(entry(BURNABLES, id).name);
     case 'shut':
       return 'Shut the door';
     case 'leave':
@@ -560,6 +573,14 @@ export function createHudReader(
 
   /** Room for the simulation to write into. */
   const doorway: DoorState = { shut: false, since: 0, web: false, burned: false };
+  const burnable: BurnableState = {
+    kind: '',
+    flame: { x: 0, y: 0, z: 0 },
+    stage: 'whole',
+    since: 0,
+    fuel: 0,
+    light: -1,
+  };
   /**
    * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place
    * among the arrows, for a find among the finds and for a door among the doorways, of which the
@@ -570,6 +591,7 @@ export function createHudReader(
     if (work === 'treasure') return worthOf(sim, thing) ?? undefined;
     if (work === 'find') return itemOfFind(sim, thing) ?? undefined;
     if (work === 'open') return doorOf(sim, thing, doorway)?.web === true ? 'web' : undefined;
+    if (work === 'ignite') return burnableOf(sim, thing, burnable)?.kind;
     return sim.lights[thing]?.source.id;
   };
 

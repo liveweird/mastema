@@ -1,6 +1,6 @@
 // What of a room is solid: its own boxes, and those of the pieces it is built from. No engine
 // here, and no import of a value: `scripts/physics-probe.mjs` loads it in plain Node.
-import type { Piece, PieceBox, Room, RoomBox, RoomPiece } from '@mastema/contracts';
+import type { Burnable, Piece, PieceBox, Room, RoomBox, RoomPiece } from '@mastema/contracts';
 
 /** What a quarter turn is to a point: from +x to +z, as a character's facing is counted. */
 const TURNED: Readonly<
@@ -31,20 +31,42 @@ function placed({ centre, size, filled }: PieceBox, { position, turn }: RoomPiec
   };
 }
 
+/** The solid boxes of one piece where it stands. It throws for a piece that there is not. */
+export function boxesOfPiece(
+  standing: RoomPiece,
+  pieces: Readonly<Record<string, Piece>>,
+): SolidBox[] {
+  const found = pieces[standing.piece];
+  if (!found) throw new Error(`content/ has no piece '${standing.piece}'`);
+  return found.boxes.map((box) => placed(box, standing));
+}
+
+/** The things that burn in a room as pieces that stand in it, by the pieces of their kinds. */
+export function burnablePiecesOf(
+  { burnables }: Room,
+  kinds: Readonly<Record<string, Burnable>>,
+): RoomPiece[] {
+  return burnables.map(({ kind, position, turn }) => {
+    const found = kinds[kind];
+    if (!found) throw new Error(`content/ has no thing that burns '${kind}'`);
+    return { piece: found.piece, position, turn };
+  });
+}
+
 /**
- * Every solid box of a room: its own, then those of its pieces, in the order of the pieces. The
- * world, the shadows and the tests all ask here, and never read `boxes` of the room alone.
+ * Every solid box of a room: its own, then those of its pieces, in the order of the pieces, and last
+ * those of its things that burn. The world, the shadows and the tests all ask here, and never read
+ * `boxes` of the room alone. `burnables` is asked for only by a room that has such things.
  */
 export function boxesOf(
-  { boxes, pieces: standing }: Room,
+  room: Room,
   pieces: Readonly<Record<string, Piece>>,
+  burnables: Readonly<Record<string, Burnable>> = {},
 ): readonly SolidBox[] {
   return [
-    ...boxes,
-    ...standing.flatMap((piece) => {
-      const found = pieces[piece.piece];
-      if (!found) throw new Error(`content/ has no piece '${piece.piece}'`);
-      return found.boxes.map((box) => placed(box, piece));
-    }),
+    ...room.boxes,
+    ...[...room.pieces, ...burnablePiecesOf(room, burnables)].flatMap((piece) =>
+      boxesOfPiece(piece, pieces),
+    ),
   ];
 }

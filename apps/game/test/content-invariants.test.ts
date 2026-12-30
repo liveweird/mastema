@@ -25,6 +25,7 @@ import {
   ROOMS,
   SKILLS,
   TEMPLATES,
+  BURNABLES,
 } from '../src/content';
 import { addedBy, JUST_ABOVE, overTheFloor, shiningThrough } from './light-rules';
 import { DOORWAY_RULES, distanceTo, loosePairs, ROUNDING, solid, top, bottom } from './room-rules';
@@ -41,6 +42,11 @@ import {
 import { heightsOf, placeKey, walkedFrom } from './standing';
 
 const root = resolve(import.meta.dirname, '../../../content');
+
+/** The kinds of light that a room states. That of a thing that burns is only ever lent to it. */
+const KINDS = Object.keys(LIGHT_SOURCES).filter(
+  (id) => !Object.values(BURNABLES).some(({ light }) => light.source === id),
+);
 
 describe('the tables of content.ts', () => {
   const folders = readdirSync(root, { withFileTypes: true })
@@ -345,6 +351,7 @@ const STOOD: Readonly<Record<string, readonly number[]>> = {
   doors: [0],
   duel: [0],
   fade: [0],
+  fire: [0],
   // The pit of 2 m, the floor, the ledge of 75 cm and the gallery at 3 m, by stairs of 12.5 cm.
   heights: Array.from({ length: 41 }, (_, tread) => -2 + tread * 0.125),
   'light-kinds': [0],
@@ -635,9 +642,7 @@ describe('the room of the light kinds', () => {
   const room = entry(ROOMS, 'light-kinds');
 
   it('has one light of each kind of light source', () => {
-    expect(room.lights.map(({ source }) => source).sort()).toEqual(
-      Object.keys(LIGHT_SOURCES).sort(),
-    );
+    expect(room.lights.map(({ source }) => source).sort()).toEqual(KINDS.toSorted());
   });
 
   it('gives each a bay of its own: no point of the floor is reached by two', () => {
@@ -755,9 +760,7 @@ describe('the catacomb', () => {
     );
 
   it('has lights of all six kinds', () => {
-    expect(new Set(room.lights.map(({ source }) => source))).toEqual(
-      new Set(Object.keys(LIGHT_SOURCES)),
-    );
+    expect(new Set(room.lights.map(({ source }) => source))).toEqual(new Set(KINDS));
   });
 
   // The picture draws the shadows of 8 lights at once (decision 22 of docs/milestones/m2.md).

@@ -1,0 +1,13 @@
+{
+  "id": "barrel-fire",
+  "colour": [1, 0.46, 0.14],
+  "brightness": 0.45,
+  "reach": 6,
+  "flicker": { "amount": 0.3, "perSecond": 2.4 },
+  "castsShadows": true,
+  "shape": { "kind": "point" },
+  "drawnAs": "flame",
+  "putOut": null,
+  "kindle": null,
+  "burns": { "radius": 0.9, "effect": "scorched" }
+}

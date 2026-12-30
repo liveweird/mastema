@@ -14,7 +14,7 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES, DEFAULT_CLASS } from '../src/classes';
-import { CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CAMERAS, CHARACTERS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { scripted, setupOfShot, type Shot, SHOTS } from '../src/debug/shots';
 import { createDuel, playerOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
@@ -38,7 +38,7 @@ const roomOfShot = (shot: Shot) => {
 /** A shot played to its tick, with what the simulation refused and what the game would draw. */
 function play(shot: Shot) {
   const room = roomOfShot(shot);
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
   // What the hook's `shown()` is made of, with a figure of nothing for each character.
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
@@ -131,7 +131,7 @@ describe('the script of a shot', () => {
   it('begins again after a restart, which the panel can ask for while the benchmark runs', () => {
     const shot = SHOTS['dungeon-stair'] ?? expect.fail();
     const { room } = dungeonOf(shot.dungeon ?? expect.fail());
-    const world = new FakeWorld(boxesOf(room, PIECES));
+    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: shot.seed, world, adapt: setupOfShot(shot) });
     const tick = scripted(duel, shot);
     const walked = (): Point => {

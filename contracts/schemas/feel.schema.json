@@ -14,6 +14,7 @@
     "view",
     "door",
     "web",
+    "burnable",
     "sound",
     "events"
   ],
@@ -308,6 +309,33 @@
         }
       }
     },
+    "burnable": {
+      "description": "How a thing that burns is heard and drawn.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crackle", "chars", "charred"],
+      "properties": {
+        "crackle": {
+          "description": "How often one that burns crackles while the player sees it, in seconds.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5
+        },
+        "chars": {
+          "description": "How long it takes to turn black once it has caught, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "charred": {
+          "description": "What the colour of a charred one is multiplied by: red, green and blue.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
     "web": {
       "description": "How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.",
       "type": "object",
@@ -460,6 +488,7 @@
         "cut",
         "burned",
         "bared",
+        "ignited",
         "left"
       ],
       "properties": {
@@ -737,6 +766,14 @@
         },
         "bared": {
           "description": "When a web over a thing is gone, cut or burnt.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "ignited": {
+          "description": "When a thing that burns has caught fire.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

@@ -6,7 +6,7 @@ import type { Assets } from '../assets';
 import { entry, MATERIALS, PIECES } from '../content';
 import { loadSurface, type Surface } from '../render/materials';
 import type { Fadeable } from '../render/wall-fade';
-import { boxesOf } from '../world/pieces';
+import { boxesOfPiece } from '../world/pieces';
 import { drawnBounds } from './bounds';
 import type { Instance, Repeatable } from './instances';
 
@@ -29,11 +29,10 @@ const HANGS = 'cobweb-';
  * is drawn of it where it has none. One that content says so of may fade for hiding somebody.
  */
 export function thingsOfPieces(
-  room: Room,
   pieces: readonly Pick<DrawnPiece, 'standing' | 'place' | 'setOpacity'>[],
 ): Fadeable[] {
   return pieces.map(({ standing, place, setOpacity }) => {
-    const boxes = boxesOf({ ...room, boxes: [], pieces: [standing] }, PIECES);
+    const boxes = boxesOfPiece(standing, PIECES);
     return {
       boxes: boxes.length > 0 ? boxes : [drawnBounds(place)],
       mayHide: entry(PIECES, standing.piece).fades,

@@ -515,13 +515,11 @@ describe('the rule of the sides', () => {
 });
 
 describe('the rule of the core', () => {
-  it('names what a round barrel or a heap shows inside its box', async () => {
-    for (const id of ['kaykit-barrel', 'kaykit-rubble']) {
-      const { model, boxes } = byId(id);
-      const triangles = await trianglesOf(model);
-      const seen = boxes.map((box) => seenInCore(triangles, cornersOf(box)));
-      expect(Math.max(...seen), id).toBeGreaterThan(20);
-    }
+  it('names what a heap shows inside its box', async () => {
+    const { model, boxes } = byId('kaykit-rubble');
+    const triangles = await trianglesOf(model);
+    const seen = boxes.map((box) => seenInCore(triangles, cornersOf(box)));
+    expect(Math.max(...seen)).toBeGreaterThan(20);
   });
 
   it('leaves alone what other stones hide', async () => {

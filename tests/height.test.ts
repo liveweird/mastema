@@ -12,6 +12,7 @@ import {
   LIGHT_SOURCES,
   PIECES,
   ROOMS,
+  BURNABLES,
 } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
@@ -26,7 +27,7 @@ const { hand } = entry(COMBAT_RULES, 'rules');
 /** Everywhere in a room that a body gets to from where someone starts. */
 const stoodIn = (room: Room, body: Body): Point[] =>
   walkedFrom(
-    new FakeWorld(boxesOf(room, PIECES)),
+    new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     body,
     room.spawns.map(({ position }) => position),
   );
@@ -115,7 +116,7 @@ describe('a fire in the rooms', () => {
 describe('the bottom of a room', () => {
   it('is its floor at 0, but in the room of the heights the floor of its pit', () => {
     for (const room of rooms) {
-      const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+      const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
       expect([room.id, sim.bottom]).toEqual([room.id, room.id === 'heights' ? -2 : 0]);
     }
   });

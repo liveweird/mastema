@@ -79,6 +79,7 @@ function scene({
     exits: [],
     treasures: [],
     finds: [],
+    burnables: [],
     webs: [],
   };
   const sim: Sim = createFight(room, 1, new FakeWorld(boxes));

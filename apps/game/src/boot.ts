@@ -2,7 +2,17 @@ import type { Room } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
 import { CLASSES } from './classes';
-import { ATMOSPHERES, CAMERAS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from './content';
+import {
+  ATMOSPHERES,
+  BURNABLES,
+  CAMERAS,
+  entry,
+  FEEL,
+  FIGHTS,
+  PIECES,
+  ROOMS,
+  SKILLS,
+} from './content';
 import { createDebugHook } from './debug-hook';
 import { attachDebugTools, attachReadoutLine, showReadout } from './debug/attach';
 import { attachBench } from './debug/bench';
@@ -158,12 +168,17 @@ export async function boot(
 ): Promise<Game> {
   const chosen = chosenRoom(options);
   const crowded =
-    options.crowd === null ? chosen : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES));
+    options.crowd === null
+      ? chosen
+      : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES, BURNABLES));
   const room = withSpareFires(crowded, options.fires);
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   told('device');
   // Both are needed before the first tick and the first frame.
-  const [gpu, world] = await Promise.all([createGpu(canvas), startWorld(boxesOf(room, PIECES))]);
+  const [gpu, world] = await Promise.all([
+    createGpu(canvas),
+    startWorld(boxesOf(room, PIECES, BURNABLES)),
+  ]);
   // Set once the room is built, and no tick runs before that.
   let lightDrawn: (light: number) => boolean = () => false;
   let rise: Rise = () => 0;
@@ -191,7 +206,8 @@ export async function boot(
     input: player?.input,
     adapt: options.shot ? setupOfShot(options.shot) : undefined,
   });
-  const fires = options.fires > 0 ? createTrialFires(duel, options.fires) : undefined;
+  const fires =
+    options.fires > 0 ? createTrialFires(duel, options.fires, room.lights.length) : undefined;
   /** Why the last restart that was asked for could not be made. */
   let refusal: string | null = null;
   const restart = restartsOf(duel, options, (reason) => {
@@ -254,6 +270,7 @@ export async function boot(
     hands,
     door: entry(FEEL, 'standard').door,
     web: entry(FEEL, 'standard').web,
+    burnable: entry(FEEL, 'standard').burnable,
     player: player?.id,
     spares: options.fires,
   });
@@ -471,6 +488,7 @@ export async function boot(
       doors: doors.shown,
       webs: webs.shown,
       websOver: webs.over,
+      burnables: built.burnables,
       treasures: treasures.shown,
       finds: finds.shown,
       blurred: frame.blurred,

@@ -1,0 +1,49 @@
+// Generated from schemas/burnable.schema.json by `make contracts`. Do not edit.
+
+/**
+ * A kind of thing that burns once, such as a barrel. The hand of one who holds a lit torch sets it alight, it burns for a while, and then it stands there burnt.
+ */
+export interface Burnable {
+  /**
+   * The name that other content and code use for this. The file has the same name.
+   */
+  id: string;
+  /**
+   * The word the player reads for it, as in 'Set the barrel alight'.
+   */
+  name: string;
+  /**
+   * The id of the piece by which it is drawn and by whose boxes it is solid, whole and burnt.
+   */
+  piece: string;
+  /**
+   * Setting it alight with a lit torch in the hand, at any pace. It is all or nothing, at the end.
+   */
+  kindle: {
+    /**
+     * How long it takes, in seconds.
+     */
+    seconds: number;
+    /**
+     * How far it is heard while it lasts, in metres.
+     */
+    noise: number;
+  };
+  /**
+   * How long it burns, in seconds.
+   */
+  lasts: number;
+  /**
+   * The fire of it, while it burns.
+   */
+  light: {
+    /**
+     * The id of its light source. It burns, and nobody can put it out or kindle it: what that burns is what this thing does to whoever stands in it.
+     */
+    source: string;
+    /**
+     * How far over the top of the thing its flame is, in metres. Its light shines from there and it scorches around there.
+     */
+    above: number;
+  };
+}

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   Ammunition,
+  Burnable,
   Character,
   DungeonKind,
   Fight,
@@ -156,6 +157,24 @@ function webProblems(
 }
 
 /**
+ * Where a thing that burns names a piece or a light that there is not, or a light that could not be
+ * its fire.
+ */
+function burnableProblems(
+  { piece, light }: Burnable,
+  sources: Record<string, LightSource>,
+  known: (folder: string, id: string) => void,
+): string[] {
+  known('pieces', piece);
+  known('light-sources', light.source);
+  const source = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
+  if (!source || (source.burns && !source.putOut && !source.kindle && source.castsShadows)) {
+    return [];
+  }
+  return [`its light '${light.source}' has to burn and cast shadows, and be put out by nobody`];
+}
+
+/**
  * Every name that stands for nothing, every file that is not named after its id, and every light
  * that is held or pointed wrongly.
  */
@@ -203,6 +222,13 @@ function referenceProblems(files: Content): string[] {
       problems.push(`light-sources/${name}.json: its inner angle is not under its outer`);
     }
   }
+  for (const [name, value] of Object.entries(files['burnables'] ?? {})) {
+    const file = `burnables/${name}.json`;
+    const found = burnableProblems(value as Burnable, sources, (folder, id) => {
+      known(folder, id, file);
+    });
+    problems.push(...found.map((problem) => `${file}: ${problem}`));
+  }
   for (const [name, value] of Object.entries(files['templates'] ?? {})) {
     const file = `templates/${name}.json`;
     const found = templateProblems(value as Template, sources, (folder, id) => {
@@ -247,7 +273,8 @@ function referenceProblems(files: Content): string[] {
     }
   }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
-    const { atmosphere, pieces, lights, spawns, finds } = value as Room;
+    const { atmosphere, pieces, lights, spawns, finds, burnables } = value as Room;
+    for (const { kind } of burnables) known('burnables', kind, `rooms/${name}.json`);
     for (const problem of webProblems(value as Room, sources)) {
       problems.push(`rooms/${name}.json: ${problem}`);
     }
@@ -313,6 +340,7 @@ describe('the names in content', () => {
           lights: [{ source: 'candle', mount: 'stand', towards: null, carriedBy: null }],
           spawns: [{ character: 'cat', personality: 'constructor' }],
           finds: [],
+          burnables: [],
           webs: [],
         },
       },
@@ -434,6 +462,7 @@ describe('the names in content', () => {
           lights: [],
           spawns: [spawn('player'), spawn('brain')],
           finds: [{ heldBy: null }, { heldBy: 1 }, { heldBy: 0 }, { heldBy: 2 }],
+          burnables: [],
           webs: [],
         },
       },
@@ -504,6 +533,7 @@ describe('the names in content', () => {
           spawns: [{ character: 'cat', personality: 'shy' }],
           treasures: [{}],
           finds: [],
+          burnables: [],
           webs: [
             web('treasure', 0),
             web('light', 0),
@@ -528,6 +558,44 @@ describe('the names in content', () => {
       'rooms/cellar.json: web 5 hangs over a carried light',
       'rooms/cellar.json: web 6 hangs over a light that cannot be kindled',
       'rooms/cellar.json: web 7 hangs over treasure 0, which has one',
+    ]);
+  });
+
+  it('would be caught burning a thing wrongly', () => {
+    const burnable = (piece: string, source: string) => ({ piece, light: { source, above: 0.5 } });
+    const fire = { castsShadows: true, shape: { kind: 'point' }, putOut: null, kindle: null };
+    const broken: Content = {
+      'light-sources': {
+        flames: { id: 'flames', ...fire, burns: { radius: 1, effect: 'sore' } },
+        lamp: { id: 'lamp', ...fire, burns: null },
+      },
+      effects: { sore: { id: 'sore' } },
+      pieces: { keg: { id: 'keg' } },
+      burnables: {
+        keg: { id: 'keg', ...burnable('keg', 'flames') },
+        cold: { id: 'cold', ...burnable('keg', 'lamp') },
+        gone: { id: 'gone', ...burnable('crate', 'embers') },
+      },
+      rooms: {
+        cellar: {
+          id: 'cellar',
+          atmosphere: 'dim',
+          pieces: [],
+          lights: [],
+          spawns: [],
+          finds: [],
+          burnables: [{ kind: 'keg' }, { kind: 'sack' }],
+          webs: [],
+        },
+      },
+      atmospheres: { dim: { id: 'dim' } },
+    };
+
+    expect(referenceProblems(broken).toSorted()).toEqual([
+      "burnables/cold.json: its light 'lamp' has to burn and cast shadows, and be put out by nobody",
+      "burnables/gone.json: names 'crate', which pieces/ does not have",
+      "burnables/gone.json: names 'embers', which light-sources/ does not have",
+      "rooms/cellar.json: names 'sack', which burnables/ does not have",
     ]);
   });
 
@@ -565,6 +633,7 @@ describe('the names in content', () => {
           ],
           spawns: [{ character: 'cat', personality: 'shy' }],
           finds: [],
+          burnables: [],
           webs: [],
         },
       },

@@ -3,6 +3,7 @@
 The boxes of a piece are content: `content/CLAUDE.md`.
 
 - `assets/` is built by `make assets` and kept in Git LFS. Never edit it by hand: change `tools/assets/`, run `make assets` and commit both.
+- A prop of a pack that is not the size that the game needs states a `size` in `PROPS` (`kaykit.mjs`).
 - A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence. The one exception is the fonts of the interface, under the SIL OFL 1.1 (`origins.mjs`).
 - All of `ui/art/` goes into `assets/ui/` (`interface.mjs`), at most 600,000 bytes: put a picture there and run `make assets`.
 - Everything under `assets/` stays below 25 MB. Never raise that without asking.

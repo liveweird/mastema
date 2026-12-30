@@ -10,6 +10,7 @@ import {
   soundDistance,
   step,
 } from '@mastema/sim';
+import type { Room } from '@mastema/contracts';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 import type { SoundName } from '../src/audio/sounds';
 import { CLASSES } from '../src/classes';
 import {
+  BURNABLES,
   CHARACTERS,
   COMBAT_RULES,
   entry,
@@ -30,7 +32,14 @@ import {
   SKILLS,
 } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
-import { createDuel, createFight, type DuelListener, roomOf, withClass } from '../src/duel';
+import {
+  createDuel,
+  createFight,
+  type Duel,
+  type DuelListener,
+  roomOf,
+  withClass,
+} from '../src/duel';
 import type { Placed } from '../src/audio/engine';
 import { createFeel, SOUND_OF } from '../src/feel';
 import { createMotion } from '../src/feel/motion';
@@ -45,16 +54,26 @@ const NOISE = entry(SENSES_RULES, 'rules').noise;
 const WARRIOR = 0;
 const GOBLIN = 1;
 
+const interact = (character: number): Command => ({ kind: 'interact', character });
+
 function rig(name = 'duel', room = entry(ROOMS, name), numbers = NUMBERS, noise = NOISE) {
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const played: (Placed & { name: SoundName })[] = [];
   const holds: number[] = [];
   const cleared = { pause: 0, player: 0 };
   let listener: DuelListener = {};
+  let left: Duel['ending'] = null;
   const feel = createFeel({
     duel: {
       get sim() {
         return duel.sim;
+      },
+      get ending() {
+        return left ?? duel.ending;
       },
       listen: (to) => {
         listener = to;
@@ -89,15 +108,30 @@ function rig(name = 'duel', room = entry(ROOMS, name), numbers = NUMBERS, noise 
     duel.play(commands);
     for (let i = 0; i < ticks; i++) duel.tick();
   };
+  /** Has the player escape, as the feel is told of it. */
+  const escape = (): void => {
+    left = { at: duel.sim.tick, winner: 'adventurers', escaped: true };
+  };
   const offset = (part = 1) => feel.shake(part, { x: 0, z: 0 });
   const names = () => played.map((sound) => sound.name);
-  return { duel, feel, played, holds, cleared, pretend, run, offset, names };
+  return { duel, feel, played, holds, cleared, pretend, run, escape, offset, names };
 }
 
 function at(sim: Sim, id: number) {
   const character = sim.characters[id];
   if (!character) throw new Error(`There is no character ${String(id)}`);
   return { ...character.position };
+}
+
+/** The room of fire with the Warrior before a barrel, his torch lit already. */
+function besideBarrel(): Room {
+  const fire = entry(ROOMS, 'fire');
+  const spawn = fire.spawns[0] ?? expect.fail();
+  return {
+    ...fire,
+    lights: fire.lights.map((light, i) => (i === 0 ? { ...light, lit: true } : light)),
+    spawns: [{ ...spawn, position: { x: -1, y: 0, z: 1 }, facing: 90 }],
+  };
 }
 
 /** An event of each kind that lands on the goblin, by the Warrior. */
@@ -138,6 +172,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     cut: { kind: 'cut', ...who, door: 0, noise: 6 },
     burned: { kind: 'burned', ...who, door: 0, noise: 2 },
     bared: { kind: 'bared', ...who, web: 0, burned: false, noise: 6 },
+    ignited: { kind: 'ignited', ...who, thing: 0, noise: 4 },
     left: { kind: 'left', ...who },
     drank: { kind: 'drank', ...who, item: 'healing-potion', health: 40 },
     wielded: { kind: 'wielded', ...who, item: 'axe', inHand: true },
@@ -367,6 +402,35 @@ describe('the table', () => {
     pretend([{ ...wielded, character: WARRIOR } as SimEvent]);
 
     expect(names()).toEqual(['find']);
+  });
+
+  it('lets a thing that catches be heard, and then crackle while he sees it', () => {
+    const { run, names } = rig('fire', besideBarrel());
+    const heard = (name: string): number => names().filter((one) => one === name).length;
+
+    // His hand is done with it after 1 s.
+    run(secondsToTicks(1.1), [interact(WARRIOR)]);
+    expect([heard('catchFire'), heard('crackle')]).toEqual([1, 0]);
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+    expect(heard('crackle')).toBe(4);
+    run(secondsToTicks(entry(BURNABLES, 'barrel').lasts));
+    const all = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+    // Burnt, it is silent.
+    expect(heard('crackle')).toBe(all);
+  });
+
+  it('lets nothing crackle on behind the end of a run that he has escaped from', () => {
+    const { run, names, escape } = rig('fire', besideBarrel());
+    run(secondsToTicks(1.1), [interact(WARRIOR)]);
+    run(secondsToTicks(NUMBERS.burnable.crackle));
+    const before = names().length;
+    expect(names()).toContain('crackle');
+
+    escape();
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+
+    expect(names()).toHaveLength(before);
   });
 
   it('lets one that takes flight shriek', () => {

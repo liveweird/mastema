@@ -4,6 +4,7 @@ import bolt from '@mastema/content/ammunition/bolt.json';
 import calibration from '@mastema/content/atmospheres/calibration.json';
 import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
+import barrel from '@mastema/content/burnables/barrel.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinArcher from '@mastema/content/characters/goblin-archer.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
@@ -56,6 +57,7 @@ import healingPotion from '@mastema/content/items/healing-potion.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
 import normal from '@mastema/content/levels/normal.json';
+import barrelFire from '@mastema/content/light-sources/barrel-fire.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
 import pyre from '@mastema/content/light-sources/pyre.json';
@@ -179,6 +181,7 @@ import cutRoom from '@mastema/content/rooms/cut.json';
 import doorsRoom from '@mastema/content/rooms/doors.json';
 import duel from '@mastema/content/rooms/duel.json';
 import fade from '@mastema/content/rooms/fade.json';
+import fireRoom from '@mastema/content/rooms/fire.json';
 import heights from '@mastema/content/rooms/heights.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
 import practice from '@mastema/content/rooms/practice.json';
@@ -236,6 +239,7 @@ import vault from '@mastema/content/templates/vault.json';
 import type {
   Ammunition,
   Atmosphere,
+  Burnable,
   Camera,
   Character,
   CombatRules,
@@ -348,6 +352,7 @@ export const LIGHT_SOURCES = byId([
   torch as LightSource,
   brazier as LightSource,
   pyre as LightSource,
+  barrelFire as LightSource,
   shaft as LightSource,
   fungus as LightSource,
   rune as LightSource,
@@ -399,6 +404,8 @@ export const PERSONALITIES = byId([
   lateRogue as Personality,
   trainingDummy as Personality,
 ]);
+/** The kinds of things that burn. */
+export const BURNABLES = byId([barrel satisfies Burnable]);
 export const PIECES = byId([
   bier,
   bones,
@@ -479,12 +486,15 @@ export const PIECES = byId([
  * only that it is a list of nothing, which it does not compare with a list of them. All else of a
  * room it does compare.
  */
-type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds' | 'webs'> & {
+type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds' | 'webs' | 'burnables'> & {
   exits: never[];
+  burnables: never[];
   treasures: never[];
   finds: never[];
   webs: never[];
 };
+/** One with things in it that burn. */
+type RoomWithBurnables = Omit<RoomFile, 'burnables'> & Pick<Room, 'burnables'>;
 /** One with something lying in it. */
 type RoomWithFinds = Omit<RoomFile, 'finds'> & Pick<Room, 'finds'>;
 export const ROOMS: Table<Room> = byId([
@@ -501,6 +511,7 @@ export const ROOMS: Table<Room> = byId([
   cutRoom as RoomFile,
   watchRoom as RoomFile,
   webRoom as RoomFile,
+  fireRoom as RoomWithBurnables,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([
@@ -561,6 +572,7 @@ export const TEMPLATES = byId([
 export const CONTENT = {
   ammunition: AMMUNITION,
   atmospheres: ATMOSPHERES,
+  burnables: BURNABLES,
   cameras: CAMERAS,
   characters: CHARACTERS,
   combat: COMBAT_RULES,
