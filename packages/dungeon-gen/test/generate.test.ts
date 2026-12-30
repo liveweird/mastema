@@ -1279,21 +1279,28 @@ describe('version 14 of the generator', () => {
   // light, mark and spawn of the room, and every field of the plan.
   it('gives the same rooms and plans, to the last number', () => {
     const rich = TEMPLATES.map(detailed);
-    const seeds = [1, 2, 3].map((seed) => generate(seed, FILLED, rich));
-    const later = generate(5, { ...FILLED, loopCells: 1 }, rich);
+    const one = { least: 1, most: 1 };
+    const kind = { ...FILLED, dressing: { ...FILLED.dressing, shafts: one, pyres: one } };
+    const seeds = [1, 2, 3].map((seed) => generate(seed, kind, rich));
+    const later = generate(5, { ...kind, loopCells: 1 }, rich);
     // So many halls that cannot be left that attempts run out of rooms to put down.
-    const dead = generate(1, FILLED, [...rich, ...blindHalls(150)]);
-    const row = generate(1, { ...FILLED, attempts: 1, stairs: { least: 32, most: 32 } }, rich);
+    const dead = generate(1, kind, [...rich, ...blindHalls(150)]);
+    const row = generate(1, { ...kind, attempts: 1, stairs: { least: 32, most: 32 } }, rich);
 
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
+    for (const source of ['fungus', 'shaft', 'pyre']) {
+      expect(seeds.some(({ room }) => room.lights.some((light) => light.source === source))).toBe(
+        true,
+      );
+    }
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      'f22e2e04',
-      'd9546f30',
-      'f0727147',
-      '1e036ede',
-      '233151ff',
-      '076d78ab',
+      '19ec8946',
+      '8fa25a93',
+      '12241e58',
+      'f7622de1',
+      'bf4b9f6f',
+      '18446b02',
     ]);
   });
 });

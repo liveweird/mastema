@@ -8,7 +8,6 @@ import type {
   Template,
   TemplateSocket,
 } from '@mastema/contracts';
-import { burning } from '@mastema/dungeon-gen';
 import { CLEARANCE, createSim, footingAt, lightLevelAt, STEP } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
@@ -31,6 +30,7 @@ import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
 import { REACH } from '../tools/assets/pieces/webs.mjs';
+import { burnsAt, EVERY_TEMPLATE } from './every-template';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -108,11 +108,7 @@ const HEIGHTS = Object.values(CHARACTERS).map(({ height }) => height);
 /** The largest body of the game: what it gets through, every body does. */
 const LARGEST = { radius: Math.max(...RADII), height: Math.max(...HEIGHTS) };
 
-/** Each template as it is, and as it is with its pyre: what holds of one holds of the other. */
-const templates = Object.values(TEMPLATES).flatMap((template) => [
-  template,
-  ...template.dressing.pyres.map((pyre) => burning(template, pyre)),
-]);
+const templates = EVERY_TEMPLATE;
 const stairs = templates.filter(({ kind }) => kind === 'stair');
 
 /** The tallest body of the game. */
@@ -304,7 +300,8 @@ interface Exit {
  * The places that the largest body walks to from one, by decisions 8 to 11 and 14 of
  * docs/milestones/m4.md: it stands on what is under its middle, steps up or down by a step, walks
  * over no edge, and no move puts it into a box. `grid` is how far apart the places are, in metres:
- * on a stair the largest body has only 4 cm to spare on each tread. It stays in the footprint.
+ * on a stair the largest body has only 4 cm to spare on each tread. It stays in the footprint, and
+ * goes round a fire as every brain does: the logs of a pyre are low enough to walk on.
  */
 function walk(
   template: Template,
@@ -325,7 +322,8 @@ function walk(
       near: boxes.filter((box) => distance(box, i * grid, j * grid) < keep),
     });
   const room = (i: number, j: number, y: number): boolean =>
-    !inTheWay(spot(i, j).near, y, LARGEST.height);
+    !inTheWay(spot(i, j).near, y, LARGEST.height) &&
+    !burnsAt(template, { x: i * grid, y, z: j * grid }, LARGEST.height);
   const nearest = ({ x, z }: Place): [number, number] => [
     Math.round(x / grid),
     Math.round(z / grid),
@@ -765,7 +763,7 @@ function floorOf(template: Template, web: RoomPiece): number {
   return ground(column(floorsUnder(template), centre.x, centre.z), centre.y - storey / 2);
 }
 
-describe.each(templates)('the template $id', (template) => {
+describe.each(templates)('the template $name', (template) => {
   const { sockets, marks, rise } = template;
   const length = extent(template);
 
@@ -1468,6 +1466,9 @@ describe('the kind of dungeon', () => {
   it.each(Object.values(DUNGEONS))('$id has no range that ends before it begins', (kind) => {
     for (const key of ['mainRooms', 'sideRooms', 'stairs', 'loops'] as const) {
       expect(kind[key].least, key).toBeLessThanOrEqual(kind[key].most);
+    }
+    for (const key of ['glows', 'shafts', 'pyres'] as const) {
+      expect(kind.dressing[key].least, key).toBeLessThanOrEqual(kind.dressing[key].most);
     }
     expect(kind.stairs.least).toBeLessThan(kind.mainRooms.least);
   });

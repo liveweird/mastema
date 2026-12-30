@@ -474,6 +474,7 @@ describe('the shots of the dungeon', () => {
   it.each([
     ['chapel', 'chapel', 47],
     ['nave', 'nave', 1],
+    ['pyre', 'nave', 25],
     ['under-gallery', 'gallery-hall', 1],
     ['rim', 'charnel-pit', 1],
     ['pit', 'charnel-pit', 1],
@@ -489,6 +490,19 @@ describe('the shots of the dungeon', () => {
     expect(Math.abs(x - area.centre.x)).toBeLessThan(area.size.x / 2);
     expect(Math.abs(z - area.centre.z)).toBeLessThan(area.size.z / 2);
     expect(characters.drawn(warrior.id)).toBe(1);
+  });
+
+  it('show a pyre that burns, near him', () => {
+    const { duel } = play(entry(SHOTS, 'dungeon-pyre'));
+    const [warrior] = duel.sim.characters;
+    const [pyre] = dungeonOf(25).room.lights.filter(({ source }) => source === 'pyre');
+    if (!warrior || !pyre) throw new Error('The dungeon has the Warrior and a pyre');
+    const named = entry(SHOTS, 'dungeon-pyre').places.find(({ name }) => name === 'the pyre');
+
+    expect([named?.x, named?.z]).toEqual([pyre.position.x, pyre.position.z]);
+    expect(
+      Math.hypot(warrior.position.x - pyre.position.x, warrior.position.z - pyre.position.z),
+    ).toBeLessThan(4);
   });
 
   it('show him half way up a stair', () => {

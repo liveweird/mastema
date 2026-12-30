@@ -100,7 +100,7 @@
       }
     },
     "dressing": {
-      "description": "What may stand in it beside the rest: candidates of which a dungeon draws some, after its layout.",
+      "description": "What may stand in it beside the rest, or a pyre in the place of its fire: candidates of which a dungeon draws some, after its layout.",
       "type": "object",
       "additionalProperties": false,
       "required": ["glows", "shafts", "cobwebs", "pyres"],

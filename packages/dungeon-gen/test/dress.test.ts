@@ -342,7 +342,23 @@ describe('the pyres of a dungeon', () => {
       expect(sourced(all, 'fire')).toEqual([]);
       expect(sourced(some, 'pyre').length + sourced(some, 'fire').length).toBe(rooms);
       counts.add(sourced(some, 'pyre').length);
+      expect(
+        roomsWith(all, templates, 'glows')
+          .map((placed) => inRoom(all.room, placed, PYRE.light.position))
+          .map(placeOf),
+      ).toEqual(sourced(all, 'pyre').map(({ position }) => placeOf(position)));
+      expect(
+        roomsWith(all, templates, 'glows')
+          .map((placed) => inRoom(all.room, placed, PYRE.piece.position))
+          .map(placeOf),
+      ).toEqual(
+        all.room.pieces
+          .filter(({ piece: id }) => id === 'logs')
+          .map(({ position }) => placeOf(position)),
+      );
       // Nobody and nothing else has moved, and what has not burned is as it was.
+      expect(some.plan).toEqual(without.plan);
+      expect(all.plan).toEqual(without.plan);
       expect({ ...some.room, lights: [], pieces: [] }).toEqual({
         ...without.room,
         lights: [],
@@ -364,7 +380,7 @@ describe('the pyres of a dungeon', () => {
 
 it('move no template, join, fight, spawn or find, whatever its numbers are', () => {
   const others = [
-    kindOf({ glows: EVERY, shafts: EVERY, cobwebs: 1, pyres: EVERY, clear: 0 }),
+    kindOf({ glows: EVERY, shafts: EVERY, cobwebs: 1, clear: 0 }),
     kindOf({ glows: { least: 0, most: 0 }, cobwebs: 0, clear: 20 }),
   ];
   for (const seed of seeds.slice(0, 50)) {

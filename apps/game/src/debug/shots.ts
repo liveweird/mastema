@@ -556,7 +556,7 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     places: [
       { name: 'the Warrior', x: -22, y: 10, z: -8.4 },
       at('the pyre', -20, 9.5, -10.7),
-      at('floor beside the pyre', -20, 9, -9.4),
+      at('floor beside the pyre', -21.6, 9, -10.7),
     ],
   },
   'dungeon-nave': {

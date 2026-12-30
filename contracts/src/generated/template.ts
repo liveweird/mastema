@@ -56,7 +56,7 @@ export interface Template {
    */
   marks: TemplateMark[];
   /**
-   * What may stand in it beside the rest: candidates of which a dungeon draws some, after its layout.
+   * What may stand in it beside the rest, or a pyre in the place of its fire: candidates of which a dungeon draws some, after its layout.
    */
   dressing: {
     /**

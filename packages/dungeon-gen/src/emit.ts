@@ -157,7 +157,8 @@ export function emit(
     };
   });
   const { spawns, fights, worths } = fill({ board, cornerOf, joins }, kind, seed, attempt);
-  // What is drawn goes after all that the templates have, so that no index moves.
+  // What is drawn goes after all that the templates have, so that no index moves. Only a pyre has
+  // the places of the fire that it burns instead of (`burning`).
   lights.push(...dressing.lights.map(({ of, spot }) => lightIn(of, cornerOf(spot))));
   pieces.push(
     ...dressing.pieces.map(({ of, spot }) => ({
