@@ -80,6 +80,26 @@ describe('the dungeon of a seed', () => {
     expect(held).toBeGreaterThan(0);
   });
 
+  // The torch is the first of the lights, so those of the generator move one place on.
+  it('keeps each web over the thing that the generator hung it over', () => {
+    let [lights, treasures] = [0, 0];
+    for (let seed = 0; seed < 30; seed++) {
+      const made = generate(seed, entry(DUNGEONS, 'catacombs'), Object.values(TEMPLATES)).room;
+      const { room } = dungeonOf(seed);
+      const under = (of: typeof made) =>
+        of.webs.map(({ over, thing }) =>
+          over === 'light' ? of.lights[thing] : of.treasures[thing],
+        );
+
+      expect(under(room), `seed ${String(seed)}`).toEqual(under(made));
+      lights += room.webs.filter(({ over }) => over === 'light').length;
+      treasures += room.webs.filter(({ over }) => over === 'treasure').length;
+      // And the run takes them: it throws for a web over a thing that cannot have one.
+      expect(() => createDuel({ room, seed, world: new FakeWorld([]) })).not.toThrow();
+    }
+    expect(Math.min(lights, treasures)).toBeGreaterThan(10);
+  });
+
   it('lets the Warrior out by the grate before the mark exit, stated by its box', () => {
     const { room, plan } = dungeonOf(1);
     const mark = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();

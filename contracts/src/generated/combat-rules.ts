@@ -124,6 +124,28 @@ export interface CombatRules {
     noise: number;
   };
   /**
+   * What the rules of a web are beyond those of a door. A web across a way is cut as a door is opened, and one over a thing likewise. Only a run with a web has these.
+   */
+  web: {
+    /**
+     * Burning a web with a lit torch in the hand, at any pace. It is all or nothing, at the end.
+     */
+    burn: {
+      /**
+       * How long it takes, in seconds.
+       */
+      seconds: number;
+      /**
+       * How far it is heard while it lasts, in metres.
+       */
+      noise: number;
+    };
+    /**
+     * How far a web over a thing stands round the place of the thing, seen from above, in metres. A blow that reaches that far fells it.
+     */
+    radius: number;
+  };
+  /**
    * Opening or shutting a door with a free hand. It is all or nothing, at the end. The pace of the worker as the work begins settles which way it is done.
    */
   door: {

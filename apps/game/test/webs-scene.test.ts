@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
+import { NEVER } from '../src/scene/blaze';
 import { leafStandings } from '../src/scene/doors';
 import { addShadowProxies, castingBoxes, LIT_LAYERS } from '../src/scene/shadow-proxies';
 import { createWebView, TATTER, webStandings } from '../src/scene/webs';
@@ -14,11 +15,18 @@ import { headlessApp } from './headless';
 import { withoutBrains } from './rooms';
 
 const WEB = withoutBrains(entry(ROOMS, 'web'));
+/** The same, with a torch in his hand that does not burn: he cuts. */
+const UNLIT: Room = {
+  ...WEB,
+  lights: WEB.lights.map((light, i) => (i === 0 ? { ...light, lit: false } : light)),
+};
 /** The doorway of the room that has the web. */
 const [DOORWAY] = WEB.doorways;
 const WARRIOR = 0;
 /** 0.3 s. */
 const FALLS = 18;
+/** 0.6 s. */
+const BURNS = 36;
 /** The corners of the model of a half that the picture goes by: at the jamb and at the middle. */
 const OUTER = -0.525;
 const INNER = 0.525;
@@ -50,15 +58,20 @@ const ticks = (duel: Duel, count: number): void => {
   for (let tick = 0; tick < count; tick++) duel.tick();
 };
 
-/** The Warrior cuts the web with his hand, and the tick on which he did. */
-function cut(duel: Duel): number {
+/** The Warrior works at the web with what is in his hand, and the tick on which it went. */
+function work(duel: Duel): number {
   duel.play([{ kind: 'interact', character: WARRIOR }]);
   for (let tick = 0; tick < 100; tick++) {
     duel.tick();
     if (doorOf(duel.sim, 0)?.shut === false) return duel.sim.tick;
   }
-  throw new Error('The web was not cut');
+  throw new Error('The web is still there');
 }
+
+/** He cuts it: the torch of `UNLIT` does not burn. */
+const cut = work;
+/** He sets the torch of `WEB` to it. */
+const burn = work;
 
 const castsAs = (app: pc.AppBase, { centre, size }: Box): boolean =>
   castingBoxes(app).some((box) =>
@@ -113,7 +126,7 @@ describe('the halves of a web', () => {
   });
 
   it('tear apart from the middle for the seconds of the feel, from the tick of the cut', () => {
-    const { duel, halves, view } = built();
+    const { duel, halves, view } = built(UNLIT);
     const { centre } = doorway();
     const cutOn = cut(duel);
     const inner = () => [LOWER, UPPER].map((i) => at(half(halves, i), INNER, 3).z - centre.z);
@@ -135,8 +148,43 @@ describe('the halves of a web', () => {
     expect(view.shown()[0]?.torn).toBe(1);
   });
 
-  it('stay as tatters that hang at the jambs, clear of the floor', () => {
+  it('burn away to short stubs at the head of the jambs, by the seconds of the feel', () => {
     const { duel, halves, view } = built();
+    const { centre, size } = doorway();
+    const floor = centre.y - size.y / 2 + 0.3;
+    const burnt = burn(duel);
+    const [fire] = view.fires;
+
+    ticks(duel, burnt + BURNS / 2 - duel.sim.tick);
+    view.follow(1);
+    expect(fire?.since).toBe(doorOf(duel.sim, 0)?.since);
+    expect(view.shown()[0]?.torn).toBeCloseTo(0.5, 1);
+
+    ticks(duel, BURNS);
+    view.follow(1);
+    expect(view.shown()).toEqual([{ whole: false, torn: 1 }]);
+    for (const i of [LOWER, UPPER]) {
+      const corner = at(half(halves, i), OUTER, 3);
+      // Narrower and far shorter than a tatter.
+      expect(Math.abs(at(half(halves, i), INNER, 3).z - corner.z)).toBeLessThan(
+        (size.z / 2) * TATTER,
+      );
+      expect(at(half(halves, i), OUTER, 0).y).toBeGreaterThan(floor + 2.4);
+    }
+  });
+
+  it('have nothing that burns where they were cut', () => {
+    const { duel, view } = built(UNLIT);
+    expect(view.fires.map(({ since }) => since)).toEqual([NEVER]);
+
+    cut(duel);
+    view.follow(1);
+
+    expect(view.fires.map(({ since }) => since)).toEqual([NEVER]);
+  });
+
+  it('stay as tatters that hang at the jambs, clear of the floor', () => {
+    const { duel, halves, view } = built(UNLIT);
     const { centre, size } = doorway();
     const floor = centre.y - size.y / 2 + 0.3;
     const cutOn = cut(duel);
@@ -171,7 +219,7 @@ describe('the halves of a web', () => {
   });
 
   it('are in tatters at once in a run that comes to them long after the cut', () => {
-    const made = built();
+    const made = built(UNLIT);
     cut(made.duel);
     ticks(made.duel, 100);
     const halves = webStandings(WEB.doorways).map(() => {
@@ -187,7 +235,7 @@ describe('the halves of a web', () => {
   });
 
   it('are whole at once in a new fight', () => {
-    const { duel, view, halves } = built();
+    const { duel, view, halves } = built(UNLIT);
     cut(duel);
     ticks(duel, FALLS);
     view.follow(1);
@@ -200,7 +248,7 @@ describe('the halves of a web', () => {
   });
 
   it('take a changed number of the feel at once', () => {
-    const { duel, view, numbers } = built();
+    const { duel, view, numbers } = built(UNLIT);
     const cutOn = cut(duel);
     ticks(duel, cutOn + FALLS - duel.sim.tick);
     view.follow(1);
@@ -213,7 +261,7 @@ describe('the halves of a web', () => {
   });
 
   it('are written only when the tear has changed', () => {
-    const { duel, view, halves } = built();
+    const { duel, view, halves } = built(UNLIT);
     const moved = vi.spyOn(half(halves, LOWER), 'setLocalPosition');
 
     ticks(duel, 5);
@@ -253,7 +301,7 @@ describe('the halves of a web', () => {
 
 describe('the shadow of a web', () => {
   it('is that of a shut door while it is whole, and none once it is cut', () => {
-    const { app, duel, view } = built();
+    const { app, duel, view } = built(UNLIT);
     expect(castsAs(app, doorway())).toBe(true);
     expect(castingBoxes(app)).toHaveLength(1);
 

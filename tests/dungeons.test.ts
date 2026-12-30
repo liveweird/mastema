@@ -242,6 +242,8 @@ process.stdout.write(
     `  seeds with each kind over each: ${tally(plans.flatMap((plan) => [...over(plan)]))}`,
     `  cobwebs: ${tally(dungeons.map(({ room }) => cobwebs(room).length))}`,
     `  webs across ways: ${tally(dungeons.map(({ room }) => websOf(room).length))}`,
+    `  webs over things: ${tally(dungeons.map(({ room }) => room.webs.length))}`,
+    `  webs over things in all: ${String(dungeons.reduce((all, { room }) => all + room.webs.length, 0))}, of them over lights: ${String(dungeons.reduce((all, { room }) => all + room.webs.filter(({ over }) => over === 'light').length, 0))}`,
     `  seeds with a web: ${String(dungeons.filter(({ room }) => websOf(room).length > 0).length)}`,
     `  loops with no doorway for a web, by the parts that they join: ${tally(
       dungeons.flatMap(({ room, plan }) =>
@@ -277,7 +279,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('8a8dc1b55001d3b7');
+    ).toBe('84f4cc1f1fcb3eb4');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -583,6 +585,39 @@ describe('the dungeons of the catacombs', () => {
     expect(webbed / SEEDS).toBeGreaterThan(0.7);
   });
 
+  it('have webs over things in side rooms alone, over lights that are dark and can be lit', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const sides = plan.templates.flatMap(({ part }, placed) =>
+          part === 'side' ? [placed] : [],
+        );
+        const treasures = plan.marks.filter(({ mark }) => mark === 'treasure');
+        return room.webs.every(({ over, thing }) => {
+          if (over === 'treasure') return sides.includes(treasures[thing]?.placed ?? -1);
+          const light = room.lights[thing];
+          if (!light || light.lit || light.carriedBy !== null) return false;
+          const { x, y, z } = light.position;
+          return (
+            entry(LIGHT_SOURCES, light.source).kindle !== null &&
+            sides.some((placed) => {
+              const area = room.areas[placed];
+              return (
+                area !== undefined &&
+                Math.abs(x - area.centre.x) <= area.size.x / 2 &&
+                Math.abs(y - area.centre.y) <= area.size.y / 2 &&
+                Math.abs(z - area.centre.z) <= area.size.z / 2
+              );
+            })
+          );
+        });
+      }),
+    ).toEqual([]);
+    expect(dungeons.some(({ room }) => room.webs.some(({ over }) => over === 'light'))).toBe(true);
+    expect(dungeons.some(({ room }) => room.webs.some(({ over }) => over === 'treasure'))).toBe(
+      true,
+    );
+  });
+
   it('hang the same webs for the same seed', () => {
     for (const { room, plan } of dungeons.slice(0, 50)) {
       expect(websOf(generate(plan.seed, KIND, templates).room)).toEqual(websOf(room));
@@ -818,7 +853,8 @@ describe('the halls of the catacombs, with their doors shut', () => {
     );
     /** How far the noise of a fight carries to the keenest ear, in metres. */
     const carries = entry(SENSES_RULES, 'rules').noise.fighting * keenest;
-    const rules = rulesOf(CONTENT);
+    // With those of a web, for webs hang across some of their ways.
+    const rules = rulesOf(CONTENT, false, false, true);
     let pairs = 0;
     let margin = Infinity;
     const heard = failing(({ room, plan }) => {

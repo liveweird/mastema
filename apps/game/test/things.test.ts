@@ -79,6 +79,7 @@ function scene({
     exits: [],
     treasures: [],
     finds: [],
+    webs: [],
   };
   const sim: Sim = createFight(room, 1, new FakeWorld(boxes));
   const view = cameraAround(at);

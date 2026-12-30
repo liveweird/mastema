@@ -17,6 +17,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - A character's position changes only in `movement.ts`, which moves a body by `stride.ts`: through the sweep, or straight down in a fall to the height that `landingAt` (`footing.ts`) gave. A body left inside a box can never leave it.
 - A blow reaches no further up or down than `blowHeight` between the feet (`atBlowHeight`, `combat/areas.ts`); an arrow goes by its flight. A hand's reach has a height too: `isNearHand` and `inHand` take places with a `y`.
+- Under what holds a fire up, `world.ground` is that holder's top. The floor under it is `groundAt` with `FLOOR_WIDTH` (`floor.ts`), which the picture asks too.
 - What is let go comes down by `restOf` (`rest.ts`), never to y = 0. `sim.bottom` is the floor of last resort.
 - A walk stops at an edge; a dodge and a leap go over it. Only characters whose heights overlap stop each other.
 - A fall is the action `fall`, begun and ended by `combat/fall.ts` alone. The dead can be in it: what skips the dead must not skip their fall. What staggers, releases or lets go of a torch asks first whether the character is falling.
@@ -54,7 +55,9 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 ## Doors and sound
 
 - A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
-- A web is a door (`door: 'web'`) that starts shut and is flipped once: `flipDoor` throws on a cut one. A hand's `open` cuts it and is told as `cut`, and it muffles no sound. A blow that harms and looses nothing fells it too: `webs.ts` judges which, and `resolveHits` (`combat/hits.ts`) flips them after all hits are dealt. What asks for a door asks for a web too, unless it says otherwise.
+- A web across a way is a door (`door: 'web'`) that starts shut and is flipped once: `flipDoor` throws on a cut one. A hand's `open` cuts it and is told as `cut`, its `burn` as `burned`, and it muffles no sound.
+- A web over a thing is no door and has no box: `sim.webbed` (`webbed.ts`), `null` without one, changed by `bareThing` alone. Whatever finds a treasure or a light for a hand asks `webOver` first. A blow finds it as `webs.ts` says, and no brain does.
+- A torch that burns a web is made news again by `flareUp` (`senses/lights.ts`). A blow that harms and looses nothing fells it too: `webs.ts` judges which, and `resolveHits` (`combat/hits.ts`) flips them after all hits are dealt. What asks for a door asks for a web too, unless it says otherwise.
 - Only a hand's work asks for a door, before anyone moves; a blow also flips a web, after all have moved. All doors of a hand's tick are judged, then flipped, and only then does anything come loose or fall. A living body or a torch in the way holds it (`blocked`), and one who falls counts all the way down.
 - A door's work takes `combat.door`, or `door.quiet` for one whose pace is sneak as it begins (`costOf`, `combat/hand.ts`). The hand keeps its end and its noise, so a later change of pace changes nothing. No brain sneaks: one that did would need the quiet time in its `Lore`.
 - Where a hand works a door is `handleOf`, for the hand, the HUD, the senses and the brain. The hand of a character that a brain commands finds no work at an open door.

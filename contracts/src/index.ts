@@ -50,6 +50,7 @@ export type {
   RoomExit,
   RoomFind,
   RoomTreasure,
+  RoomWeb,
   RoomLight,
   RoomPiece,
   Spawn,

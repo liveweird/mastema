@@ -77,7 +77,18 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
     },
     {
       ...plan,
-      shows: ['hit', 'blocked', 'parried', 'dropped', 'kindled', 'opened', 'cut', 'loosed'],
+      shows: [
+        'hit',
+        'blocked',
+        'parried',
+        'dropped',
+        'kindled',
+        'opened',
+        'cut',
+        'burned',
+        'bared',
+        'loosed',
+      ],
     },
   );
 
@@ -184,11 +195,11 @@ test('builds nothing as a door opens, a wall fades and a torch is dropped', asyn
   expect(late).toEqual([]);
 });
 
-test('builds nothing as a web is cut and hangs in tatters', async ({ page }) => {
+test('builds nothing as a web is burnt and hangs in tatters', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `room=web&${PAUSED}`);
 
-  // He cuts through the web in his hand and walks through the tatters.
+  // He burns the web in his hand with his torch and walks through the tatters.
   const { late, happened } = await play(game, {
     script: [
       { at: 0, command: interact },
@@ -200,7 +211,26 @@ test('builds nothing as a web is cut and hangs in tatters', async ({ page }) => 
   });
 
   report(late);
-  expect(happened).toContain('cut');
+  expect(happened).toContain('burned');
+  expect(late).toEqual([]);
+});
+
+test('builds nothing as webs over things are burnt and cut', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `room=web&${PAUSED}`);
+
+  // As in the shot: the brazier's web burns, and then he lets his torch fall and cuts the
+  // reliquary's.
+  const shot = SHOTS['web-bared'];
+  if (!shot) throw new Error('There is no shot of the bared things');
+  const { late, happened } = await play(game, {
+    script: shot.script,
+    until: shot.tick,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toEqual(expect.arrayContaining(['bared', 'dropped']));
   expect(late).toEqual([]);
 });
 

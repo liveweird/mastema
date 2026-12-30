@@ -15,6 +15,7 @@ import {
   type Vitals,
   vitalsOf,
   wieldedOf,
+  type Work,
   workOf,
 } from '@mastema/sim';
 
@@ -29,6 +30,17 @@ interface Room {
   attack?: Attack;
   dodge?: Dodge;
 }
+
+/** The works of a hand that one does upright, but for drinking. */
+const UPRIGHT: ReadonlySet<Work> = new Set([
+  'open',
+  'shut',
+  'strip',
+  'burnOff',
+  'burn',
+  'leave',
+  'wield',
+]);
 
 const createPosed = (): Posed => ({
   kind: 'free',
@@ -189,12 +201,6 @@ export function createPosedReader(
     return false;
   };
 
-  /** Whether the work of its hand is one that it does upright, but for drinking. */
-  const isUpright = (id: number): boolean => {
-    const work = workOf(duel.sim, id);
-    return work === 'open' || work === 'shut' || work === 'leave' || work === 'wield';
-  };
-
   const readAt = (id: number): void => {
     const { sim } = duel;
     const posed = all[id];
@@ -222,7 +228,7 @@ export function createPosedReader(
     posed.tick = sim.tick;
     posed.jarred = null;
     posed.torch = carries(id);
-    posed.atDoor = action.kind === 'interact' && isUpright(id);
+    posed.atDoor = action.kind === 'interact' && UPRIGHT.has(workOf(sim, id));
     posed.drinking = action.kind === 'interact' && workOf(sim, id) === 'drink';
     posed.wields = wieldedOf(sim, id);
     const tiring = tirings[id];

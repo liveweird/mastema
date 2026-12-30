@@ -1,15 +1,19 @@
-// Where webs hang across ways: one on each loop that has a doorway for it, and on no other doorway.
-import type { DungeonKind, Template } from '@mastema/contracts';
+// Where webs hang: across ways, one on each loop that has a doorway for it, and on no other
+// doorway; and over things, in side rooms alone.
+import type { DungeonKind, RoomLight, Template } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { type Dungeon, type DungeonPlan, generate } from '../src';
-import { FILLED, STAIR_X, STAIR_Z, template, TEMPLATES } from './fixtures';
+import { BIG, DEN, FILLED, STAIR_X, STAIR_Z, template, TEMPLATES } from './fixtures';
 
-/** The filled kind with the doors of the catacombs, and so many webs on each loop. */
-const kindOf = (perLoop: number): DungeonKind => ({
+/**
+ * The filled kind with the doors of the catacombs, so many webs on each loop, and over so large a
+ * share of the things of the side rooms.
+ */
+const kindOf = (perLoop: number, over = 0): DungeonKind => ({
   ...FILLED,
   doors: { into: ['main', 'side', 'exit'] },
-  webs: { perLoop },
+  webs: { perLoop, over },
 });
 
 /** The same stairs with two doorways more, so that a loop can end on one. */
@@ -168,5 +172,89 @@ describe('the webs of a dungeon', () => {
         ),
       }).toEqual(bare.room);
     }
+  });
+});
+
+const unlit = (source: string, x: number): RoomLight => ({
+  source,
+  position: { x, y: 2, z: 1 },
+  lit: false,
+  mount: 'none',
+  towards: null,
+  carriedBy: null,
+});
+
+/** A side room with a lit light before two unlit ones, and a main room with an unlit one too. */
+const DARK: readonly Template[] = TEMPLATES.map((each) => {
+  if (each === DEN) {
+    const lit = { ...unlit('torch', 1), lit: true };
+    return { ...each, lights: [lit, unlit('torch', 2), unlit('brazier', 3)] };
+  }
+  return each === BIG ? { ...each, lights: [unlit('brazier', 4)] } : each;
+});
+
+const darkOf = (seed: number, over: number): Dungeon => generate(seed, kindOf(1, over), DARK);
+
+/** All that a web can hang over in the side rooms, in the order of the plan. */
+function thingsOfSides({ plan }: Dungeon): Dungeon['room']['webs'] {
+  const things: Dungeon['room']['webs'][number][] = [];
+  let lights = 0;
+  let treasures = 0;
+  plan.templates.forEach(({ template: id, part }, placed) => {
+    const own = DARK.find((each) => each.id === id) ?? expect.fail(id);
+    const marks = plan.marks.filter((mark) => mark.placed === placed && mark.mark === 'treasure');
+    if (part === 'side') {
+      marks.forEach((_, i) => things.push({ over: 'treasure', thing: treasures + i }));
+      own.lights.forEach((light, i) => {
+        if (!light.lit) things.push({ over: 'light', thing: lights + i });
+      });
+    }
+    treasures += marks.length;
+    lights += own.lights.length;
+  });
+  return things;
+}
+
+describe('the webs over things of a dungeon', () => {
+  it('are over every treasure and unlit light of the side rooms where the share is all', () => {
+    let lights = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      const dungeon = darkOf(seed, 1);
+      const things = thingsOfSides(dungeon);
+      lights += things.filter(({ over }) => over === 'light').length;
+
+      expect(dungeon.room.webs, `seed ${String(seed)}`).toEqual(things);
+    }
+    // The case comes up.
+    expect(lights).toBeGreaterThan(100);
+  });
+
+  it('are some of those with a share between, and none where the kind says so', () => {
+    let [hung, all] = [0, 0];
+    for (let seed = 0; seed < 100; seed++) {
+      const some = darkOf(seed, 0.5).room.webs;
+      const things = thingsOfSides(darkOf(seed, 0.5));
+      hung += some.length;
+      all += things.length;
+
+      expect(things, `seed ${String(seed)}`).toEqual(expect.arrayContaining([...some]));
+      expect(darkOf(seed, 0).room.webs).toEqual([]);
+    }
+    expect(hung / all).toBeGreaterThan(0.4);
+    expect(hung / all).toBeLessThan(0.6);
+  });
+
+  it('move nothing else: no layout, group, find, light or doorway', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const bare = darkOf(seed, 0);
+      const webbed = darkOf(seed, 0.5);
+
+      expect(webbed.plan).toEqual(bare.plan);
+      expect({ ...webbed.room, webs: [] }).toEqual(bare.room);
+    }
+  });
+
+  it('are the same for the same seed', () => {
+    expect(darkOf(3, 0.5)).toEqual(darkOf(3, 0.5));
   });
 });

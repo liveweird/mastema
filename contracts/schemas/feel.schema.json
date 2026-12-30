@@ -309,13 +309,19 @@
       }
     },
     "web": {
-      "description": "How a web across a doorway is drawn. The simulation cuts it on one tick.",
+      "description": "How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["falls"],
+      "required": ["falls", "burns"],
       "properties": {
         "falls": {
-          "description": "How long its halves take to tear apart from the middle and shrink to the tatters at its sides, in seconds.",
+          "description": "How long a cut one takes to tear apart and shrink to its tatters, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "burns": {
+          "description": "How long a burnt one blazes and shrivels to its stubs, in seconds.",
           "type": "number",
           "minimum": 0,
           "maximum": 5
@@ -452,6 +458,8 @@
         "opened",
         "shut",
         "cut",
+        "burned",
+        "bared",
         "left"
       ],
       "properties": {
@@ -713,6 +721,22 @@
         },
         "cut": {
           "description": "When a web has been cut.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "burned": {
+          "description": "When a web across a way has been burnt.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "bared": {
+          "description": "When a web over a thing is gone, cut or burnt.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

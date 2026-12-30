@@ -2,11 +2,11 @@
 // it, so it casts no shadow, or the floor would look darker than it counts as. No engine here, so
 // that tests run it in Node.
 import type { LightSource, RoomBox, RoomLight } from '@mastema/contracts';
-import type { Point } from '@mastema/sim';
+import { FLOOR_WIDTH, groundAt, type Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
 import type { EmberSpace } from '../render/specks';
-import { ceilingAt, FLOOR_WIDTH, groundAt, HOLDER, wallBehind } from './wall';
+import { ceilingAt, HOLDER, wallBehind } from './wall';
 
 export type Stuff =
   'iron' | 'wood' | 'rag' | 'charred' | 'coal' | 'ash' | 'stone' | 'slate' | 'stalk' | 'cap';

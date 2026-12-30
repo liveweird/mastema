@@ -9,6 +9,7 @@
 
 ## Rooms and pieces
 
+- A room states its `webs` over things too, `[]` where it has none. What one may hang over is checked in `contracts/test/references.test.ts`.
 - A room states its `areas` and `doorways`, `[]` for both where it has none. A doorway's box overlaps the walls beside it and the floor by 5 cm or more, and every body can work its door from both sides. The rules are in `apps/game/test/room-rules.ts`, which the content test and `tests/dungeons.test.ts` ask.
 - The rules of a room's shape are in `apps/game/test/shape-rules.ts`, asked of content and of generated dungeons.
 - What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.

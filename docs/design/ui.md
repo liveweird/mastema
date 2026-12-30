@@ -342,7 +342,7 @@ A small box centred above the bars, 4.6 cqh over the block: the key and what it 
 
 ![The line of the free hand, and the frame-time line top left](ui/hud-free-hand.png)
 
-With the key: "Open the door", "Shut the door", "Cut through the web", "Pick up the torch", "Light your torch", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Leave the dungeon".
+With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Leave the dungeon".
 
 Without a key, for 1 s: "Nothing here", "No torch in hand", "Something is in the way", "You have no room for it", "A blow stopped you", "You broke off".
 

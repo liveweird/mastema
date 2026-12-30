@@ -1,6 +1,7 @@
-// Cobwebs, and half of the web that closes a doorway. They are drawn and no more: nobody bumps into
-// one, and no model of a room casts a shadow. What the web across a way stops, the box of its doorway
-// stops.
+// Cobwebs, half of the web that closes a doorway, and the webs over things: the tents over a chest
+// and over a brazier, and the web before a torch on a wall. They are drawn and no more: nobody
+// bumps into one, and no model of a room casts a shadow. What the web across a way stops, the box of
+// its doorway stops; one over a thing stops nothing.
 
 import { add, cross, dot, normalise, random, scale, sub } from './mesh.mjs';
 
@@ -18,9 +19,10 @@ const between = (a, b, share) => add(a, scale(sub(b, a), share));
 
 /**
  * A thread through these points: a flat strip that is widest seen from `facing`, drawn from both
- * sides, or with `both` false from that one alone.
+ * sides, or with `both` false from that one alone. With `lit`, the light takes each side as if it
+ * looked that way.
  */
-export function thread(mesh, points, facing, width = WIDE, material = 'bone', both = true) {
+export function thread(mesh, points, facing, width = WIDE, material = 'bone', both = true, lit) {
   let along = 0;
   for (let i = 0; i + 1 < points.length; i++) {
     const [from, to] = [points[i], points[i + 1]];
@@ -41,9 +43,10 @@ export function thread(mesh, points, facing, width = WIDE, material = 'bone', bo
       [width, along + length],
       [0, along + length],
     ];
-    mesh.add(material, corners, Array(4).fill(normal), uvs, order);
+    mesh.add(material, corners, Array(4).fill(lit ?? normal), uvs, order);
     if (both) {
-      mesh.add(material, corners, Array(4).fill(scale(normal, -1)), uvs, [...order].reverse());
+      const back = lit ?? scale(normal, -1);
+      mesh.add(material, corners, Array(4).fill(back), uvs, [...order].reverse());
     }
     along += length;
   }
@@ -55,8 +58,8 @@ export function thread(mesh, points, facing, width = WIDE, material = 'bone', bo
  * the order round the hub. Of the threads that `torn` names, as `[ring, place]`, only the start
  * hangs down.
  */
-export function web(mesh, next, { hub, rim, rings, sag, torn = [], facing, width }) {
-  for (const end of rim) thread(mesh, [hub, end], facing, width);
+export function web(mesh, next, { hub, rim, rings, sag, torn = [], facing, width, material }) {
+  for (const end of rim) thread(mesh, [hub, end], facing, width, material);
   const at = rings.map((share) => rim.map((end) => between(hub, end, share + (next() - 0.5) * 0.09)));
   at.forEach((ring, j) => {
     ring.forEach((from, i) => {
@@ -64,10 +67,11 @@ export function web(mesh, next, { hub, rim, rings, sag, torn = [], facing, width
       const drop = sag * rings[j] * (0.6 + 0.8 * next());
       if (torn.some(([ripped, place]) => ripped === j && place === i)) {
         const kink = add(between(from, to, 0.25), [0, -2.5 * drop - 0.04, 0]);
-        thread(mesh, [from, kink, add(kink, [0.01, -0.07 - 0.08 * next(), 0.01])], facing, width);
+        const end = add(kink, [0.01, -0.07 - 0.08 * next(), 0.01]);
+        thread(mesh, [from, kink, end], facing, width, material);
         return;
       }
-      thread(mesh, [from, add(between(from, to, 0.5), [0, -drop, 0]), to], facing, width);
+      thread(mesh, [from, add(between(from, to, 0.5), [0, -drop, 0]), to], facing, width, material);
     });
   });
 }
@@ -295,7 +299,292 @@ function webHalf(mesh) {
   );
 }
 
+/**
+ * The silk of a web over a thing on a floor is lit as the floor is, from every side of it: a face that
+ * looked away from the light would be black against the floor.
+ */
+const SKY = [0, 1, 0];
+
+/**
+ * How many cells a sheet of a tent has across and down, and the share of them that are holes: few,
+ * and many in its lowest row, which is torn.
+ */
+const LACE = { across: 4, down: 4, holes: 0.08, frayed: 0.55 };
+
+/** A holed sheet of silk over a grid: `at(column, row)` gives its place there. */
+function holed(mesh, next, at) {
+  const points = [];
+  for (let row = 0; row <= LACE.down; row++) {
+    for (let column = 0; column <= LACE.across; column++) points.push(at(column, row));
+  }
+  const place = (column, row) => row * (LACE.across + 1) + column;
+  for (let row = 0; row < LACE.down; row++) {
+    for (let column = 0; column < LACE.across; column++) {
+      const holes = row === LACE.down - 1 ? LACE.frayed : LACE.holes;
+      const [a, b] = [place(column, row), place(column + 1, row)];
+      const [c, d] = [place(column + 1, row + 1), place(column, row + 1)];
+      for (const corners of [
+        [a, b, c],
+        [a, c, d],
+      ]) {
+        if (next() < holes) continue;
+        const face = corners.map((index) => points[index]);
+        const uvs = face.map(() => [0, 0]);
+        const lit = face.map(() => SKY);
+        mesh.add('silk-sheet', face, lit, uvs, [0, 1, 2]);
+        mesh.add('silk-sheet', face, lit, uvs, [0, 2, 1]);
+      }
+    }
+  }
+}
+
+/**
+ * A web over a thing that stands on a floor is a tent. Its silk lies on the highest edges of the
+ * thing, `supports`, and along `over` from one to another, and runs from them to a few places on the
+ * floor: each of `mains` is `[degrees, radius, support]`, in the order round. Between them it sags in
+ * and down, by the share `slack` of the support's height. Cross threads hang from one to the next at
+ * the shares `rungs` of the way out, but for those that `torn` names as `[sector, rung]`: with
+ * `droop` in a curve that hangs about so far, in metres, else with one kink. `lace` hangs holed
+ * sheets near the top, as `[sector, from, to]`. Their lower edge is drawn up between the threads by
+ * the share `drawn`, and no point of them comes nearer to the middle than `clear`, or the thing
+ * would hide it.
+ */
+function tent(mesh, next, shape) {
+  const { supports, over, mains, slack, rungs, torn, lace, droop = 0, drawn = 0.5, clear = 0 } = shape;
+  const starts = mains.map(([, , support]) => supports[support]);
+  const ends = mains.map(([degrees, radius]) => {
+    const angle = (degrees * Math.PI) / 180;
+    return [radius * Math.cos(angle), 0.006, radius * Math.sin(angle)];
+  });
+  /** The point of main thread `i` at the share `out` of the way from its support to the floor. */
+  const on = (i, out) => {
+    const at = between(starts[i], ends[i], out);
+    // It hangs the more, the farther from its support.
+    const sag = slack * starts[i][1] * 4 * out * (1 - out) * (0.45 + 0.55 * out);
+    return [at[0], Math.max(0.006, at[1] - sag), at[2]];
+  };
+  const facing = ([x, , z]) => normalise([x, 1.2 * Math.hypot(x, z) + 0.2, z]);
+  const strand = (points, width) => {
+    thread(mesh, points, facing(points[points.length - 1]), width, 'silk', true, SKY);
+  };
+  /** A point between two, hanging `drop` below the straight way and drawn in towards the middle. */
+  const hung = (a, b, share, drop) => {
+    const at = between(a, b, share);
+    return [at[0] * 0.95, Math.max(0.006, at[1] - drop), at[2] * 0.95];
+  };
+
+  for (const [from, to] of over) {
+    const [a, b] = [supports[from], supports[to]];
+    strand([a, add(between(a, b, 0.5), [0, -0.012, 0]), b], 0.018);
+  }
+  for (let i = 0; i < mains.length; i++) {
+    const points = [0, 0.14, 0.3, 0.48, 0.68, 0.85, 1].map((out) => on(i, out));
+    for (let k = 0; k + 1 < points.length; k++) strand([points[k], points[k + 1]], 0.022);
+  }
+  for (let i = 0; i < mains.length; i++) {
+    const j = (i + 1) % mains.length;
+    rungs.forEach((share, rung) => {
+      const [from, to] = [on(i, share + (next() - 0.5) * 0.13), on(j, share + (next() - 0.5) * 0.13)];
+      if (torn.some(([sector, ripped]) => sector === i && ripped === rung)) {
+        // Only its start still hangs.
+        const kink = hung(from, to, 0.3, 0.09 + 0.05 * next());
+        const end = add(kink, [0.01, -0.09 - 0.07 * next(), 0.01]);
+        strand([from, kink, [end[0], Math.max(0.006, end[1]), end[2]]], 0.013);
+        return;
+      }
+      if (droop === 0) {
+        strand([from, hung(from, to, 0.4 + 0.2 * next(), 0.035 + 0.04 * next()), to], 0.013);
+        return;
+      }
+      const deep = droop * (0.7 + 0.6 * next());
+      const curve = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => {
+        const at = between(from, to, u);
+        return [at[0], Math.max(0.006, at[1] - deep * 4 * u * (1 - u)), at[2]];
+      });
+      for (let k = 0; k + 1 < curve.length; k++) strand([curve[k], curve[k + 1]], 0.013);
+    });
+  }
+  for (const [sector, from, to] of lace) {
+    const [i, j] = [sector, (sector + 1) % mains.length];
+    holed(mesh, next, (column, row) => {
+      const [u, v] = [column / LACE.across, row / LACE.down];
+      const edge = column === 0 || column === LACE.across;
+      // Its lower edge is drawn up between its threads, as silk is that hangs from them.
+      const reach = to - (to - from) * drawn * Math.sin(Math.PI * u);
+      const out = from + (reach - from) * v + (row === 0 ? 0 : (next() - 0.5) * 0.07);
+      const at = between(on(i, out), on(j, out), u + (edge ? 0 : (next() - 0.5) * 0.09));
+      // It bellies down between its threads, and lies just over them at its edges.
+      const belly = Math.sin(Math.PI * u) * (0.01 + 0.03 * v);
+      const wider = Math.max(1, clear / Math.hypot(at[0], at[2]));
+      return [at[0] * wider, Math.max(0.006, at[1] + 0.012 - belly), at[2] * wider];
+    });
+  }
+}
+
+/** A point of the rim of a brazier's bowl, `degrees` round it. */
+const onRim = (degrees) => {
+  const angle = (degrees * Math.PI) / 180;
+  return [0.44 * Math.cos(angle), 1.12, 0.44 * Math.sin(angle)];
+};
+
+/**
+ * The tent over the chest of a treasure (`reliquary`, furniture.mjs): the cross on its roof, the two
+ * ends of its ridge and the four corners of its eaves hold it up.
+ */
+function chestWeb(mesh) {
+  tent(mesh, random(577), {
+    supports: [
+      [0, 0.875, 0],
+      [0.345, 0.695, 0],
+      [-0.345, 0.695, 0],
+      [0.345, 0.505, 0.195],
+      [-0.345, 0.505, 0.195],
+      [-0.345, 0.505, -0.195],
+      [0.345, 0.505, -0.195],
+    ],
+    over: [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [1, 6],
+      [2, 4],
+      [2, 5],
+      [3, 4],
+      [5, 6],
+      [0, 4],
+      [0, 6],
+    ],
+    mains: [
+      [4, 0.66, 1],
+      [44, 0.6, 3],
+      [103, 0.93, 4],
+      [152, 0.66, 4],
+      [193, 0.6, 2],
+      [236, 0.74, 5],
+      [292, 0.58, 6],
+      [328, 0.98, 6],
+    ],
+    slack: 0.2,
+    rungs: [0.24, 0.45, 0.72],
+    torn: [
+      [1, 1],
+      [1, 2],
+      [5, 0],
+      [3, 2],
+    ],
+    lace: [
+      [0, 0.02, 0.6],
+      [1, 0, 0.3],
+      [2, 0.05, 0.6],
+      [4, 0.05, 0.48],
+      [6, 0.08, 0.55],
+      [7, 0.02, 0.45],
+    ],
+  });
+}
+
+/** The sheets across the mouth of the bowl, each from one way round it to another, in degrees. */
+const ON_THE_MOUTH = [
+  [20, 105],
+  [190, 262],
+];
+
+/** The tent over a brazier: it lies on the rim of the bowl and across its mouth. */
+function brazierWeb(mesh) {
+  const at = [12, 58, 101, 158, 199, 251, 309, 340];
+  const next = random(953);
+  for (const [from, to] of ON_THE_MOUTH) {
+    const mouth = (column, row) => {
+      const u = column / LACE.across;
+      // From the rim in towards the middle, the farther in the nearer to its two sides.
+      const inward = 0.3 + 0.55 * (1 - Math.sin(Math.PI * u)) ** 2;
+      const out = 1 - (1 - inward) * (row / LACE.down) + (next() - 0.5) * 0.08;
+      const [x, , z] = onRim(from + (to - from) * u);
+      return [x * out, 1.09 + 0.025 * out, z * out];
+    };
+    holed(mesh, next, mouth);
+  }
+  tent(mesh, next, {
+    supports: at.map(onRim),
+    over: [
+      ...at.map((_, i) => [i, (i + 1) % at.length]),
+      [0, 4],
+      [2, 6],
+      [1, 5],
+      [3, 7],
+    ],
+    mains: [
+      [6, 0.86, 0],
+      [61, 0.76, 1],
+      [97, 1.08, 2],
+      [163, 0.84, 3],
+      [197, 0.78, 4],
+      [255, 0.96, 5],
+      [305, 0.74, 6],
+      [344, 1.08, 7],
+    ],
+    // Under the rim it hangs out past the bowl, which would hide it from above.
+    slack: 0.11,
+    // Below the sheets alone.
+    rungs: [0.58, 0.8],
+    droop: 0.13,
+    // The side towards the camera is open, so that the foot shows: it has no sheet and one thread.
+    torn: [
+      [0, 0],
+      [4, 1],
+    ],
+    lace: [1, 2, 3, 4, 5, 6, 7].map((sector) => [sector, 0.01, 0.48]),
+    drawn: 0.12,
+    clear: 0.48,
+  });
+}
+
+/** The places round the web before a wall torch, `[x, y]` each, in the order round it. */
+const FRAME = [
+  [-0.48, 1.18],
+  [0.02, 1.13],
+  [0.49, 1.2],
+  [0.43, 0.78],
+  [0.5, 0.34],
+  [0.33, 0.02],
+  [-0.06, 0.1],
+  [-0.47, 0],
+  [-0.41, 0.45],
+  [-0.5, 0.82],
+];
+
+/**
+ * The web before a torch on a wall, flat and seen from +z, its foot at y 0. It is open in the
+ * middle, so that one sees the torch behind it, and two rags hang in its corners.
+ */
+function webWall(mesh) {
+  const next = random(881);
+  const facing = [0, 0, 1];
+  const rim = FRAME.map(([x, y]) => [x, y, 0]);
+  thread(mesh, [...rim, rim[0]], facing, 0.018, 'silk');
+  web(mesh, next, {
+    // Over the head of the torch, which is at 0.66.
+    hub: [0.1, 0.86, 0.012],
+    rim,
+    rings: [0.17, 0.33, 0.49, 0.65, 0.81],
+    sag: 0.04,
+    torn: [
+      [3, 2],
+      [2, 6],
+      [4, 8],
+    ],
+    facing,
+    width: 0.014,
+    material: 'silk',
+  });
+  rag(mesh, next, 1, [[-0.48, 0.72], [-0.2, 0.92], [0.04, 1.13], [-0.48, 1.18]], { depth: 0.006 });
+  rag(mesh, next, 1, [[0.1, 0.07], [0.33, 0.02], [0.5, 0.34], [0.46, 0.55]], { depth: 0.006 });
+}
+
 export const WEBS = [
   { id: 'cobweb-corner', build: cornerWeb },
   { id: 'web-half', build: webHalf },
+  { id: 'web-chest', build: chestWeb },
+  { id: 'web-brazier', build: brazierWeb },
+  { id: 'web-wall', build: webWall },
 ];

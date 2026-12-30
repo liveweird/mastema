@@ -2,7 +2,8 @@
 // order that the places of the attackers give, so that the order of the characters decides nothing.
 // What each meets, a guard or a body, is decided as they are found. Also what a hit gives, who has
 // fallen and who is left standing. An arrow that met a body on this tick is a blow like any other. A
-// blow also fells the webs that it reaches, once every hit of the tick is dealt.
+// blow also fells the webs that it reaches, across ways and over things, once every hit of the tick
+// is dealt.
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
@@ -15,7 +16,8 @@ import type { Harm } from '../projectiles/ammunition';
 import { awareness, senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
-import { felling, websReached } from '../webs';
+import { bareThing } from '../webbed';
+import { felling, thingsReached, websReached } from '../webs';
 import type { Point } from '../world-query';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
 import { type Area, areaOf, atBlowHeight, emptyArea, isBlow, middlesSee, overlaps } from './areas';
@@ -57,7 +59,9 @@ interface Blow {
 
 /** A web that a blow of this tick fells, and whose blow it was. */
 interface Cut {
-  readonly door: number;
+  /** Whether it hangs across a way, and `place` is its doorway, or over a thing. */
+  readonly over: 'way' | 'thing';
+  readonly place: number;
   readonly by: RunningCharacter;
   /** How far the swing is heard, in metres. */
   readonly noise: number;
@@ -139,31 +143,42 @@ function noteCuts(
   area: Area,
 ): void {
   if (!felling(skill)) return;
-  websReached(sim, rules, attacker, area, reached);
-  if (reached.length === 0) return;
   const noise = skill.quiet ? 0 : rules.senses.noise.fighting;
-  for (const door of reached) {
-    const at = cuts.findIndex((cut) => cut.door === door);
-    const noted = cuts[at];
-    if (!noted) {
-      cuts.push({ door, by: attacker, noise });
-      continue;
-    }
-    const by = standsBefore(attacker.position, noted.by.position) ? attacker : noted.by;
-    cuts[at] = { door, by, noise: Math.max(noise, noted.noise) };
-  }
+  websReached(sim, rules, attacker, area, reached);
+  for (const door of reached) note('way', door, attacker, noise);
+  thingsReached(sim, rules, attacker, area, reached);
+  for (const web of reached) note('thing', web, attacker, noise);
 }
 
-/** Fells the noted webs, the lower place first, and only then lets down what they held up. */
+function note(over: Cut['over'], place: number, attacker: RunningCharacter, noise: number): void {
+  const at = cuts.findIndex((cut) => cut.over === over && cut.place === place);
+  const noted = cuts[at];
+  if (!noted) {
+    cuts.push({ over, place, by: attacker, noise });
+    return;
+  }
+  const by = standsBefore(attacker.position, noted.by.position) ? attacker : noted.by;
+  cuts[at] = { over, place, by, noise: Math.max(noise, noted.noise) };
+}
+
+/**
+ * Fells the noted webs, those across ways first and the lower place first, and only then lets down
+ * what they held up. One over a thing holds nothing.
+ */
 function cutWebs(sim: RunningSim, rules: SimRules): void {
-  const { doors, tick } = sim;
-  if (!doors) return;
-  cuts.sort((a, b) => a.door - b.door);
+  const { doors, webbed, tick } = sim;
+  cuts.sort((a, b) => (a.over === b.over ? a.place - b.place : a.over === 'way' ? -1 : 1));
   gone.length = 0;
-  for (const { door, by, noise } of cuts) {
-    flipDoor(doors, door, tick);
-    gone.push(door);
-    sim.events.push({ kind: 'cut', character: by.id, door, noise, at: placeOf(by) });
+  for (const { over, place, by, noise } of cuts) {
+    const told = { character: by.id, noise, at: placeOf(by) };
+    if (over === 'way' && doors) {
+      flipDoor(doors, place, tick);
+      gone.push(place);
+      sim.events.push({ kind: 'cut', door: place, ...told });
+    } else if (over === 'thing' && webbed) {
+      bareThing(webbed, place, tick, false);
+      sim.events.push({ kind: 'bared', web: place, burned: false, ...told });
+    }
   }
   cuts.length = 0;
   letDown(sim, rules, gone);

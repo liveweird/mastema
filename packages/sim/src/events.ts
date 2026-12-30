@@ -154,14 +154,26 @@ export type SimEvent =
       readonly at: Point;
     }
   /**
-   * Its hand opened a door, or shut it, or cut a web (`cut`). `door` is the place of its doorway, `at`
-   * where it stood, and `noise` how far the work was heard while it lasted, in metres: less for one
-   * who sneaked to it.
+   * Its hand opened a door, or shut it, or cut a web (`cut`) or burnt it (`burned`). A blow cuts one
+   * too. `door` is the place of its doorway, `at` where it stood, and `noise` how far the work was
+   * heard while it lasted, in metres: less for one who sneaked to it.
    */
   | {
-      readonly kind: 'opened' | 'shut' | 'cut';
+      readonly kind: 'opened' | 'shut' | 'cut' | 'burned';
       readonly character: number;
       readonly door: number;
+      readonly noise: number;
+      readonly at: Point;
+    }
+  /**
+   * A web over a thing is gone, cut by its hand or its blow, or burnt by its torch. `web` is its
+   * place among the webs of the run; the rest is as for a web across a way.
+   */
+  | {
+      readonly kind: 'bared';
+      readonly web: number;
+      readonly burned: boolean;
+      readonly character: number;
       readonly noise: number;
       readonly at: Point;
     }

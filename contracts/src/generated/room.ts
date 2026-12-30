@@ -58,6 +58,12 @@ export interface Room {
    * @maxItems 64
    */
   finds: RoomFind[];
+  /**
+   * The webs over things. Each hangs over a treasure or a light of the room until a hand cuts or burns it, or a blow fells it, and meanwhile the hand gets at the web in place of the thing. A room with none has none.
+   *
+   * @maxItems 64
+   */
+  webs: RoomWeb[];
 }
 /**
  * A solid box.
@@ -416,4 +422,17 @@ export interface RoomFind {
    * The spawn that holds it, as its place in `spawns` from 0, or null where it lies on a floor. A held one lies nowhere while its holder lives, and by his body once he is dead and in no fall.
    */
   heldBy: number | null;
+}
+/**
+ * A web over a thing. A thing has one at the most. A light under one is unlit at the start, is carried by nobody and can be kindled.
+ */
+export interface RoomWeb {
+  /**
+   * What it hangs over: a treasure or a light.
+   */
+  over: 'treasure' | 'light';
+  /**
+   * The place of that thing in `treasures` or in `lights`, from 0.
+   */
+  thing: number;
 }

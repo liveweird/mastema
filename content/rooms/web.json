@@ -116,6 +116,15 @@
         "z": -3
       },
       "turn": 0
+    },
+    {
+      "piece": "brazier",
+      "position": {
+        "x": 5.2,
+        "y": 0,
+        "z": -2.2
+      },
+      "turn": 0
     }
   ],
   "lights": [
@@ -140,6 +149,30 @@
       },
       "lit": true,
       "mount": "none",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "brazier",
+      "position": {
+        "x": 5.2,
+        "y": 1.3,
+        "z": -2.2
+      },
+      "lit": false,
+      "mount": "none",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "torch",
+      "position": {
+        "x": 3.6,
+        "y": 1.7,
+        "z": -5.5
+      },
+      "lit": false,
+      "mount": "wall",
       "towards": null,
       "carriedBy": null
     }
@@ -225,6 +258,20 @@
     }
   ],
   "exits": [],
-  "treasures": [],
-  "finds": []
+  "treasures": [
+    {
+      "position": {
+        "x": 3.2,
+        "y": 0,
+        "z": -3.8
+      },
+      "worth": 100
+    }
+  ],
+  "finds": [],
+  "webs": [
+    { "over": "treasure", "thing": 0 },
+    { "over": "light", "thing": 2 },
+    { "over": "light", "thing": 3 }
+  ]
 }

@@ -26,7 +26,8 @@
     "into": ["main", "side", "exit"]
   },
   "webs": {
-    "perLoop": 1
+    "perLoop": 1,
+    "over": 0.5
   },
   "finds": [
     {

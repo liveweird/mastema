@@ -17,6 +17,7 @@ import {
   drinkOf,
   effectsOf,
   handOf,
+  holdsFlame,
   itemOfFind,
   type Refusal,
   refusalOf,
@@ -209,6 +210,8 @@ function takeWords(worth: number): string {
   return words;
 }
 
+const CUT_WEB = 'Cut through the web';
+
 /**
  * What the key of the free hand would do, in words; `null` for nothing. `of` is the source of the
  * light that it would work at, the ammunition of the arrow, the item of the find, the worth of the
@@ -232,7 +235,12 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'relight':
       return 'Light your torch';
     case 'open':
-      return of === 'web' ? 'Cut through the web' : 'Open the door';
+      return of === 'web' ? CUT_WEB : 'Open the door';
+    case 'strip':
+      return CUT_WEB;
+    case 'burn':
+    case 'burnOff':
+      return 'Burn the web';
     case 'shut':
       return 'Shut the door';
     case 'leave':
@@ -494,15 +502,6 @@ export function createHudReader(
     }
   };
 
-  /** Whether the light in his hand burns. It runs on every frame, so it makes nothing. */
-  const holdsFlame = (sim: Sim): boolean => {
-    for (let i = 0; i < sim.lights.length; i++) {
-      const light = sim.lights[i];
-      if (light?.carriedBy === player) return light.lit;
-    }
-    return false;
-  };
-
   /** Room for the simulation to write into. */
   let attack: Attack | undefined;
   /** What the bar says of the work that his hand is at, where it takes a while. */
@@ -533,7 +532,7 @@ export function createHudReader(
   };
 
   /** Room for the simulation to write into. */
-  const doorway: DoorState = { shut: false, since: 0, web: false };
+  const doorway: DoorState = { shut: false, since: 0, web: false, burned: false };
   /**
    * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place
    * among the arrows, for a find among the finds and for a door among the doorways, of which the
@@ -586,7 +585,7 @@ export function createHudReader(
     readChannel(sim);
     readHand(sim);
     view.sneaking = who.intent.pace === 'sneak' && !who.dead && !duel.ending;
-    view.torchShows = view.sneaking && holdsFlame(sim);
+    view.torchShows = view.sneaking && holdsFlame(sim, player);
     view.effects = chips(sim);
     readFoes(sim, part);
     view.outcome = null;

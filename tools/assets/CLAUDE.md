@@ -9,5 +9,5 @@ The boxes of a piece are content: `content/CLAUDE.md`.
 - A KayKit character of which the game draws nothing goes to `stock/`, not to `assets/` (`drawn`, `kaykit.mjs`): the tests and the fitting tools read it there.
 - A character's file holds only the clips that `content/looks/` names. After naming a new one, run `make assets`.
 - A character that somebody hands in goes through `deliveredCharacter` (`delivered.mjs`), which checks its textures.
-- A piece whose id begins with `cobweb-` hangs on the stone that it meets, and fades and is cut with it (`scene/pieces.ts`). The id `web` stays free: a web across a way is `web-half`.
+- A piece whose id begins with `cobweb-` hangs on the stone that it meets, and fades and is cut with it (`scene/pieces.ts`). The id `web` stays free: a web across a way is `web-half`, and those over things are `web-chest`, `web-brazier` and `web-wall`.
 - After adding a model, restart `make dev`, or the game does not find it.

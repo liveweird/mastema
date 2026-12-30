@@ -41,7 +41,8 @@ function closing(room: Room, mark: RoomExit['centre']): Pick<RoomExit, 'centre' 
 /**
  * The dungeon of a seed, with the player in its room, and its plan. He is the first of its spawns, so
  * that his torch is carried by 0. The places that the plan gives for the others are the generator's,
- * one less than theirs here; those by which the room's finds name their holders are put right.
+ * one less than theirs here; those by which the room's finds name their holders, and its webs their
+ * lights, are put right.
  */
 export function dungeonOf(
   seed: number,
@@ -76,5 +77,9 @@ export function dungeonOf(
   const finds = room.finds.map((find) =>
     find.heldBy === null ? find : { ...find, heldBy: find.heldBy + 1 },
   );
-  return { plan, room: { ...room, spawns, lights: [torch, ...room.lights], exits, finds } };
+  // The torch goes before the other lights.
+  const webs = room.webs.map((web) =>
+    web.over === 'light' ? { ...web, thing: web.thing + 1 } : web,
+  );
+  return { plan, room: { ...room, spawns, lights: [torch, ...room.lights], exits, finds, webs } };
 }

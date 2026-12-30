@@ -667,6 +667,46 @@ const atTheDoor = (script: Shot['script'], tick: number, room = 'doors'): Shot =
   places: [floor('floor beside him', 1.4, -1.8), { name: 'the doorway', x: 0.3, y: 1.5, z: -3.5 }],
 });
 
+/** Where the Warrior starts in the room of the web. */
+const WEB_START = [1.4, -3] as const;
+/** To the reliquary in that room, with the torch in his hand. */
+const TO_THE_RELIQUARY = way(WEB_START, [['walk', 2.4, -3]], [3.2, -3.8]);
+
+const interact: Command = { kind: 'interact', character: WARRIOR };
+
+/** A tick on which the reliquary's web is alight: burning takes 0.3 s, and the blaze 0.6 s. */
+const burnIt: Shot['script'] = [
+  ...TO_THE_RELIQUARY.script,
+  { at: TO_THE_RELIQUARY.there + 5, command: interact },
+];
+
+/** To the brazier, and back to the reliquary from there. */
+const TO_THE_BRAZIER = way(WEB_START, [['walk', 4.2, -2.4]], [5.2, -2.2]);
+const BACK = way([4.2, -2.4], [['walk', 2.4, -3]], [3.2, -3.8]);
+const BARED_BY = TO_THE_BRAZIER.there + 40 + BACK.there + 80;
+const burnAndCut: Shot['script'] = [
+  ...TO_THE_BRAZIER.script,
+  { at: TO_THE_BRAZIER.there + 10, command: interact },
+  ...BACK.script.map(({ at, command }) => ({ at: TO_THE_BRAZIER.there + 40 + at, command })),
+  {
+    at: TO_THE_BRAZIER.there + 40 + BACK.there + 10,
+    command: { kind: 'drop', character: WARRIOR },
+  },
+  { at: TO_THE_BRAZIER.there + 40 + BACK.there + 12, command: interact },
+];
+
+/** A shot of the room of the web at the things that have one over them. */
+const atTheThings = (script: Shot['script'], tick: number): Shot => ({
+  room: 'web',
+  seed: 1,
+  script,
+  tick,
+  places: [
+    floor('floor by the reliquary', 2.6, -2.6),
+    { name: 'the reliquary', x: 3.2, y: 0.5, z: -3.8 },
+  ],
+});
+
 /** One line of the script of a shot of the Hunter: the way he walks, or the skill that he uses. */
 type Told = readonly [at: number, 'move', x: number, z: number] | readonly [number, 'use', string];
 
@@ -791,9 +831,25 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // The room of the doors, with the door shut in the player's hand, and then open and at rest.
   'doors-shut': atTheDoor([], 30),
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),
-  // The room of the web, with the web whole in his hand, and then cut and in tatters.
+  // The room of the web, with the web whole in his hand, and then cut and in tatters. He lets his
+  // torch fall to cut it, or he would burn it, and aims at it, or he would take the torch up again.
   'web-whole': atTheDoor([], 30, 'web'),
-  'web-cut': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60, 'web'),
+  'web-cut': atTheDoor(
+    [
+      { at: 0, command: { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 } },
+      { at: 0, command: { kind: 'drop', character: WARRIOR } },
+      { at: 0, command: { kind: 'interact', character: WARRIOR } },
+    ],
+    60,
+    'web',
+  ),
+  // And those over things, which he sees by his torch: before the reliquary, between the wall torch
+  // and the brazier.
+  'web-over-things': atTheThings(TO_THE_RELIQUARY.script, TO_THE_RELIQUARY.there + 30),
+  // He sets the reliquary's alight, and it blazes.
+  'web-burning': atTheThings(burnIt, TO_THE_RELIQUARY.there + 30),
+  // The brazier's burnt, and then, without the torch, the reliquary's cut: what each leaves.
+  'web-bared': atTheThings(burnAndCut, BARED_BY),
   bay: {
     room: 'bay',
     seed: 1,

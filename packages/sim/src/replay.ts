@@ -1,6 +1,13 @@
 // A fight written down: what it was made from, the commands it was given and what came of them. The
 // same rules run it again, tick for tick. docs/design/simulation.md says the same in words.
-import type { RoomArea, RoomDoorway, RoomExit, RoomFind, RoomTreasure } from '@mastema/contracts';
+import type {
+  RoomArea,
+  RoomDoorway,
+  RoomExit,
+  RoomFind,
+  RoomTreasure,
+  RoomWeb,
+} from '@mastema/contracts';
 
 import { type CharacterSpawn, copyOf } from './characters';
 import type { Command } from './commands';
@@ -33,6 +40,8 @@ export interface Setup {
   readonly treasures?: readonly RoomTreasure[];
   /** And only one with finds, this. */
   readonly finds?: readonly RoomFind[];
+  /** And only one with webs over things, this. */
+  readonly webs?: readonly RoomWeb[];
 }
 
 /** The commands given for one tick, in their order. */

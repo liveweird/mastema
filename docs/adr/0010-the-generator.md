@@ -73,7 +73,12 @@ Version 13. A [web](../design/combat.md#webs) hangs across some ways, stated by 
 - **Only where there is no door.** A door that the plan calls for stays a door. So a loop of one cell between two templates whose parts have doors gets no web.
 - **Not at the entrance or on a stair,** so none hangs right behind the player as he starts.
 - **One number for each loop,** in the order in which they were laid, whether it has a doorway for a web or not. It picks among those that it has.
-- **The row of the fallback** has no loop, and so no web.
+- **The row of the fallback** has no loop, and so no web across a way.
+
+Version 15: a [web over a thing](../design/combat.md#webs-over-things) hangs over some treasures and unlit lights, the share of them that the kind states as `webs.over`. `webs.ts` draws these too after the layout, from a stream of their own (`WEBO`), so nothing moved.
+
+- **In side rooms alone,** where one goes by choice. So a hall has none, whether its brazier burns or its pyre.
+- **One number for each thing of a side room,** in the order of the plan, and in each room its treasures first and then its unlit lights. The thing has a web where its number is below the share. Every unlit light of a template can be kindled, and `tests/templates.test.ts` asks it.
 
 ## Rooms over rooms
 

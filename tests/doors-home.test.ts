@@ -69,6 +69,7 @@ const ROOMS: Room = {
   exits: [],
   treasures: [],
   finds: [],
+  webs: [],
 };
 
 /** One enemy that has given up and goes home, and the ticks that it takes, or `null` after a minute. */

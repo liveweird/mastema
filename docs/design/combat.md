@@ -185,10 +185,10 @@ So a shot that has a mark is sloped down to him also when it is aimed past him, 
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure), a [find](#finds) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure and a find need [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure), a [find](#finds), a [web over a thing](#webs-over-things) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure and a find need [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
-- It is done standing still. A stagger or a dodge ends it. Work at a light, a door or a way out is also dropped by a new wish to walk or to guard, as a channel is.
+- It is done standing still. A stagger or a dodge ends it. Work at a light, a door, a web or a way out is also dropped by a new wish to walk or to guard, as a channel is.
 - Leaving takes 2 s, is heard 6 m all the while, and ends the run when it is done (`exit` in `content/combat/rules.json`). Only one of the exit's side finds it, and none whom a brain commands. What is reached is the face, towards him, of what closes the way, such as the grate of the well: the place of it nearest to him, at the height of his eyes (`exitHandle`). So one who stands anywhere before the grate and looks at it finds it. A blow or an arrow that gets through to his body breaks it off, whether it staggers him or not, so holding his ground does not let him out under blows.
 - Of two whose hands are done with one thing on the same tick, the nearer has it. All exits of a run are one thing here.
 - A torch that another lets go of is not there for a hand until the next tick, so that it does not matter who is listed first.
@@ -207,7 +207,7 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 ### Doors
 
-Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`, with how far the work was heard. A web is cut and told as `cut` ([webs](#webs)).
+Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`, with how far the work was heard. A web is cut or burnt instead ([webs](#webs)).
 
 - **One who sneaks is quiet and slow at it:** 1.2 s, heard 2 m, to open and to shut (`door.quiet`). His [pace](../glossary.md) as the work begins settles both, the pace that he holds whether or not he walks. A change of pace after that changes neither the time nor the noise, so nobody begins quietly and is done as fast as the loud way. A press that waits for a free hand goes by the pace at which the work then begins. It is for everyone, but no brain sneaks.
 - **The handle** is where the hand works it, and what it reaches and sees: on the face of the door towards the worker, 1 cm off, in the middle of its long side, at the height of his eyes and no higher or lower than the door (`handleOf`). So one who stands on a door can open it under his own feet.
@@ -221,15 +221,34 @@ Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while
 
 #### Webs
 
-A [web](../glossary.md) is a door that is whole at the start, is cut once and never closes again. Whole, it stops bodies, arrows, sight and light as a shut door does. It muffles no sound ([senses](senses.md#doors)).
+A [web](../glossary.md) is a door that is whole at the start, is cut or [burnt](#burning) once and never closes again. Whole, it stops bodies, arrows, sight and light as a shut door does. It muffles no sound ([senses](senses.md#doors)).
 
-- **A hand cuts it** as it opens a door, anyone's, with the time and the noise of that. It takes no stamina and no arrow, and a torch in hand does not hinder it.
+- **A hand cuts it** as it opens a door, anyone's, with the time and the noise of that. It takes no stamina and no arrow. With a lit torch in hand it [burns](#burning) it instead.
 - **A blow fells it at once:** that of a skill that does damage and looses nothing, whose area takes in any of the web's face on his side, at a slant too. It reaches no further up or down than a blow does. Nothing solid may stand between him and the face, which is asked at a few places of it: the nearest to him, or to the middle of a circle, and where the middle and the two edges of a cone meet it.
-- **An arrow does not,** nor a dodge, nor a torch. An arrow sticks in it, and lies at its foot once it is cut.
+- **An arrow does not,** nor a dodge, nor a torch that lies or flies there. An arrow sticks in it, and lies at its foot once it is cut.
 - **A skill with a target aim** fells it only in passing: without an enemy to go for it is [refused](#refusals).
 - **It falls when every hit of the tick is dealt,** so nobody behind it is hit on that tick. A swing that is still at work on a later one may hit him.
+- **A blow only cuts:** it burns nothing, whatever the striker holds.
 - **It is as loud as what cut it:** the hand's work as above, a swing as it is anyway, and a [quiet](#noise) one not at all.
 - **In a dungeon** a web hangs only across a [loop](../glossary.md), one on each that has a doorway for it (none that has a door, and none of the entrance or a stair), so it can always be gone round ([ADR 0010](../adr/0010-the-generator.md#webs)).
+
+#### Webs over things
+
+A web also hangs over a [treasure](#treasure), or over a [light](light.md#lighting-and-putting-out) that is unlit and can be lit, where the room says so (`webs`, `webbed.ts`). In a dungeon they hang over half the treasures and unlit lights of the side rooms ([ADR 0010](../adr/0010-the-generator.md#webs)), and `?room=web` has three.
+
+- **It has no box:** it stops no body, arrow, sight, light or sound.
+- **It stands in the thing's place for the hand,** which finds the web where, and by the rules by which, it would find the thing. So the treasure cannot be taken and the light cannot be lit while the web is whole. No brain's hand finds one.
+- **The hand cuts it** with the time and the noise of a door, quiet for one who sneaks, or [burns](#burning) it.
+- **Nothing is begun** by a hand at it on the tick on which the web goes, as at a [door](#doors): not at the thing, and not at another beside it. So who presses twice to cut it does not take or light what is under it, nor the wall torch behind it, with the second press, which is spent without a word.
+- **A blow fells it** as one across a way. The skill's area takes in some of the circle of `web.radius` about the thing, the floor under the thing, on which what holds it stands, is within the height of a blow, and nothing solid stands between the striker and the near side of the web, or between that side and the thing. So what holds a flame up does not hide the web over it.
+- It is told as `bared`, with whether fire took it and how far it was heard.
+
+#### Burning
+
+One with a lit torch in hand does not cut a web with it: he burns it, across a way or over a thing. It takes 0.3 s and is heard 2 m, at any pace (`web.burn` in `content/combat/rules.json`), so it is quicker than any cut, and as quiet as a sneaking one. A torch that is let fall or goes out before it is done leaves the web whole. The torch burns on.
+
+- **The torch flares:** from that tick nobody [reckons with it](senses.md#unexpected-lights), so it is news again to whoever sees its flame. It gives no more light than before.
+- A web across a way that was burnt is told as `burned`.
 
 ## Potions
 

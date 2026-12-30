@@ -72,13 +72,17 @@ export interface DungeonKind {
     into: ('entrance' | 'main' | 'side' | 'exit' | 'passage' | 'stair' | 'loop')[];
   };
   /**
-   * The webs that hang across ways. Only a doorway of a loop that has no door takes one, and none of the entrance or of a stair, so nothing ever lies behind a web alone. Which doorway of its loop is drawn after the layout, from a stream of chance of its own.
+   * The webs of a dungeon. Across ways: only a doorway of a loop that has no door takes one, and none of the entrance or of a stair, so nothing ever lies behind a web alone. Over things: only a treasure or an unlit light of a side room takes one. Both are drawn after the layout, each from a stream of chance of its own.
    */
   webs: {
     /**
      * How many webs hang on each loop that has a doorway for one. No more than 1: a second would shut in what lies between them.
      */
     perLoop: number;
+    /**
+     * The share of the treasures and unlit lights of the side rooms that have a web over them: 0 for none, 1 for each.
+     */
+    over: number;
   };
   /**
    * What lies in the side rooms of a dungeon, to be picked up, in rows. Each row is drawn for itself after the layout, from a stream of chance of its own.

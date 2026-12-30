@@ -31,6 +31,8 @@ export const SWITCHES = [
   // The grain that hides the steps between dark shades.
   'dither',
   'flames',
+  // The flames that go up from a web that is burnt.
+  'blaze',
   // The embers over flames and the dust in shafts.
   'specks',
   // What gives fire its colour back where the grading takes it.
