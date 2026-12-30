@@ -653,6 +653,7 @@ describe('the models', () => {
     'warrior',
     'rogue',
     'hunter',
+    'orc-warrior',
   ])('%s keeps its 41 joints', async (id) => {
     const document = await io.read(join(assets, 'characters', `${id}.glb`));
     const skins = document.getRoot().listSkins();

@@ -129,7 +129,7 @@ function paintedBoots(
   model: pc.Entity,
   hips: pc.GraphNode,
   bone: (name: string) => pc.GraphNode,
-  kind: 'warrior' | 'rogue' | 'hunter' | 'goblin-archer',
+  kind: 'warrior' | 'rogue' | 'hunter' | 'goblin-archer' | 'orc-warrior',
 ) {
   const support = (name: string, x: number, y: number, z: number) => {
     const node = bone(name);
@@ -137,6 +137,15 @@ function paintedBoots(
     return { node, point: local.transformPoint(new pc.Vec3(x, y, z)) };
   };
   function supports() {
+    if (kind === 'orc-warrior')
+      return [
+        support('foot.l', 0.16874, 0.00543, -0.15801),
+        support('foot.r', -0.20221, 0.00572, -0.13336),
+        support('toes.r', -0.106, 0.08562, 0.26193),
+        support('toes.r', -0.06662, 0.07307, 0.22128),
+        support('lowerleg.l', 0.22977, 0.19935, 0.13463),
+        support('lowerleg.r', -0.08292, 0.22529, 0.06692),
+      ];
     if (kind === 'goblin-archer')
       return [
         support('toes.r', -0.11468, 0.03514, 0.26268),
@@ -217,6 +226,9 @@ export interface Rig {
   ) => void;
 }
 
+/** How far the painted orc warrior's ankles come up as he rolls onto his back, in units of his model. */
+export const ROLLED_HEELS = 0.08;
+
 export function createRig(
   model: pc.Entity,
   look: Look,
@@ -263,7 +275,20 @@ export function createRig(
     look.id === 'goblin-archer' && model.findByName('Archer_Hood')
       ? archerDraw(model, look, bone)
       : null;
+  const paintedOrc = look.id === 'orc-warrior' && !!model.findByName('Orc_Warrior');
+  const crouchedArms = paintedOrc
+    ? SIDES.map((side) => ({
+        shoulder: bone('upperarm.' + side),
+        elbow: bone('lowerarm.' + side),
+        hand: bone('handslot.' + side),
+        guard: (side === 'l'
+          ? new pc.Vec3(0.18, 0.16, 1)
+          : new pc.Vec3(-0.38, -0.22, 1)
+        ).normalize(),
+      }))
+    : [];
   const clearBoots =
+    (look.id === 'orc-warrior' && paintedOrc) ||
     (look.id === 'warrior' && model.findByName('Warrior')) ||
     (look.id === 'rogue' && model.findByName('Rogue_Hood')) ||
     (look.id === 'hunter' && model.findByName('Hunter_Capelet')) ||
@@ -281,8 +306,10 @@ export function createRig(
     .filter(({ lean }) => lean !== 0)
     .map(({ node, lean }) => ({ node, lean: nod(lean) }));
 
-  const thigh = nod(-CROUCH.knees);
-  const shin = nod(2 * CROUCH.knees);
+  // The long split leather skirt needs room behind the legs when he squats.
+  const knees = paintedOrc ? 29 : CROUCH.knees;
+  const thigh = nod(-knees);
+  const shin = nod(2 * knees);
   const bow = nod(CROUCH.back);
   const lookUp = nod(-CROUCH.back);
   const jolt = new pc.Quat();
@@ -372,6 +399,15 @@ export function createRig(
     back.copy(bow).mul(pelvis).mul(spine.getLocalRotation());
     setBack(back);
     head.setLocalRotation(turned.copy(lookUp).mul(head.getLocalRotation()));
+    // Carry the long axe and shield clear of the floor on low sideways steps.
+    for (let i = 0; i < crouchedArms.length; i++) {
+      const arm = crouchedArms[i];
+      if (!arm) continue;
+      reach.sub2(arm.hand.getPosition(), arm.elbow.getPosition()).normalize();
+      model.getRotation().transformVector(arm.guard, side);
+      turned.setFromDirections(reach, side);
+      arm.elbow.setRotation(turned.mul(arm.elbow.getRotation()));
+    }
   };
 
   /** Throws the head up and draws the back straight, as one who has caught sight of something. */
@@ -600,13 +636,32 @@ export function createRig(
   };
 
   /** Lays a body that has fallen on its back, with its feet still at this height. */
-  const lieDown = (floor: number): void => {
+  const lieDown = (floor: number, time: number): void => {
     hips.getRotation().transformVector(pc.Vec3.UP, up);
     const lying = pc.math.clamp((LYING.from - up.y) / (LYING.from - LYING.whole), 0, 1);
     if (lying === 0) return;
     const { x, y, z } = hips.getLocalPosition();
     const rests = look.rests / look.scale - root.getLocalPosition().y;
     hips.setLocalPosition(x, pc.math.lerp(y, rests, lying), z);
+    if (paintedOrc) {
+      // The deep chest rolls back between the spread arms as the heels land.
+      const settle = lying * lying * (3 - 2 * lying);
+      model.getRotation().transformVector(pc.Vec3.RIGHT, side);
+      turned.setFromAxisAngle(side, -22 * settle);
+      hips.setRotation(turned.mul(hips.getRotation()));
+      model.getRotation().transformVector(pc.Vec3.BACK, side);
+      const afterImpact = pc.math.smoothstep(0.42, 0.56, time);
+      for (let i = 0; i < crouchedArms.length; i++) {
+        const arm = crouchedArms[i];
+        if (!arm) continue;
+        turned.setFromAxisAngle(
+          side,
+          (i === 0 ? 16 - 9 * afterImpact : -12 + 4 * afterImpact) * settle,
+        );
+        arm.shoulder.setRotation(turned.mul(arm.shoulder.getRotation()));
+      }
+      floor += ROLLED_HEELS * settle;
+    }
     for (let i = 0; i < legsOf.length; i++) {
       const leg = legsOf[i];
       if (!leg) continue;
@@ -655,7 +710,7 @@ export function createRig(
       if (bows) mark(floor);
       if (tired) pant(tired);
       standAt(floor);
-      if (clip === look.clips.death.clip) lieDown(footing());
+      if (clip === look.clips.death.clip) lieDown(footing(), time);
       else if (plant) {
         readPelvis();
         const walking = stride && legsWalk;
