@@ -1,6 +1,6 @@
 # The interface
 
-What the player sees and presses, screen by screen, as it is. It is written for whoever redesigns it. The [last section](#the-art-a-proposal) is a proposal for the new art. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
+What the player sees and presses, screen by screen, as it is. The [last section](#the-look-leadlight) is the look that it is getting, step by step. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
 
 The code is `apps/game/index.html` (all markup and all CSS), `apps/game/src/hud/` (during a run) and `apps/game/src/page/` (all else).
 
@@ -473,83 +473,84 @@ And these behaviours:
 - What the crash screen shows comes with the page, its pictures and fonts too: after an error nothing more is fetched.
 - The HUD is updated every frame, and writes to the page only what has changed.
 
-## The art: a proposal
+## The look: Leadlight
 
-**This section is a proposal to the designer**, not a decision. Names, sizes and the share of the room may change. A design may drop a picture or add one.
+**Chosen by the user on 2026-12-30** out of three samples, as the point to start from. It comes in three steps: the bars in play, then the title and its dialogs, then the pause menu, the end, the loading and the crash screen. What a screen above still shows in the old look waits for its step.
 
-### Formats
+### The idea
 
-- PNG, sRGB, 8 bits a channel, with alpha. A palette PNG with alpha is welcome, for it is far smaller.
-- SVG for flat signs of one or two colours.
-- Fonts under an open licence (OFL or alike) only, as WOFF2, with the licence file beside them. Georgia is not one: a design that wants one look on every machine brings its own fonts.
-- No PSD, no files that only Figma opens.
-- Draw text live, not into pictures, but for the title emblem.
+The interface is a broken church window in the dark.
 
-### How to hand it in
+- **Light behind the glass says yes, dark glass says no.** A skill that can be used is lit, one that cannot is dark. The chosen class has the day behind it, the other two have not. This is the one rule that every state follows, so a new state finds its look in it.
+- **Lead holds everything.** A frame is lead with glass in it, never a drawn line round a box.
+- **Text lies on dark glass or on pale bands,** and never on a coloured pane.
+- **What is broken stays broken.** Lost health is panes that have fallen out of the window, with the lead left standing.
 
-Into `tools/assets/ui/`:
+| State | The glass |
+|---|---|
+| Ready, at rest | Lit from behind |
+| Cannot be used | Dark, and the name on a dark band |
+| Cools down | Dark, and the light comes back from the sill upwards |
+| In use, main | The sun stands right behind it |
+| Refused | The pane cracks, and its band turns to ruby |
+| Under the cursor | Brighter |
+| Keyboard focus | A pale outline, off the lead. It is drawn by CSS and not by a picture |
 
-- the pictures under the names below, and the source or script that made them, if there is one;
-- `preview.png`: the pieces over a screenshot of this game;
-- `README.md`: the author or the tool, the date and the licence of each file.
+No state is told by colour alone: brightness, a crack, a number or a word says it as well.
 
-The repository is public. Commit only what may be passed on: CC0, or our own work under the repository's MIT licence, and fonts under their open licence. What a generator made must be free to share by its terms: name it and link them. The project owner confirms it before it is committed.
+### Colours
 
-### Where it goes, and the room for it
-
-The game ships `assets/`, which `make assets` builds. Never edit it by hand.
-
-`assets/` stays **below 25,000,000 bytes**, and the limit is not raised without the owner. Today it holds 24,130,818 bytes in 88 files (without `LICENSES.md`). **869,181 bytes are free**, for all that comes, not only the interface. We propose at most **600,000 bytes** for it:
-
-| Kind | Bytes in all | At most a file |
+| Glass | Colour | Means |
 |---|---|---|
-| 42 icons | 300,000 | 7,000 |
-| Frames, fills, signs | 120,000 | 5,000 |
-| Emblem, cursors, favicon | 80,000 | |
-| Fonts, cut down to Latin | 100,000 | 50,000 |
+| Ruby, wine | `#c4121a` `#780e22` | Health, blood, a warning, a refusal |
+| Gold, straw | `#f0b034` `#eed480` | Energy, the main button, what is chosen or in use |
+| Cobalt, night | `#1e3e9e` `#16225c` | A blow or a shot. A button at rest |
+| Green, teal | `#1e6842` `#166870` | Guard, dodge and what steadies |
+| Violet | `#5c2a7e` | What heals, and what is drunk |
+| Straw band | text `#1d0f07` | Names |
+| Dark glass | text `#f1e6c4` | Lines, numbers, dialogs |
 
-A background for the title does not fit at 3840x2160. If one is wanted, make it a small tile, or ask the owner.
+### Fonts
 
-`assets/` holds only GLB and WebP today. To ship PNG, SVG or fonts, whoever wires the design in must teach that to `tests/assets.test.ts`, `tools/assets/` (the build and the register of licences) and `.gitattributes` (Git LFS, also for `tools/assets/ui/`).
+Both are under the SIL Open Font License 1.1, whose text is shipped beside them.
 
-### Sizes and names
+- **UnifrakturCook** for "Mastema", the names of the classes and the great words of the end, and for nothing that has to be read quickly. Its name is reserved, so it is packed and otherwise whole.
+- **Texturina** for all else, cut down to Latin, with weights from 500 to 700.
 
-"1080p" is the size on a 1920x1080 window. "2x" is twice that: hand in this one, named as below with `@2x`, and we scale down. A 9-sliced picture stretches between its borders, given in pixels of the 2x file. All names are under `ui/`.
+### Where the art lies
 
-| File | 1080p | 2x | 9-slice borders | Used in |
-|---|---|---|---|---|
-| `panel/dialog.png` | 96x96 | 192x192 | 32 all round | Every dialog and the end screen |
-| `panel/hud.png` | 48x48 | 96x96 | 12 | Chips, the hand line, the sneaking sign |
-| `panel/sneak-torch.png` | 48x48 | 96x96 | 12 | The torch warning |
-| `button/{rest,hover,focus,pressed,disabled}.png` | 64x48 | 128x96 | 24 | All buttons, the rows of keys. "Pressed" is new |
-| `button/main-{rest,hover,focus,pressed,disabled}.png` | 64x64 | 128x128 | 32 | "Enter the dungeon", "Continue" |
-| `choice/{rest,hover,chosen,focus}.png` | 64x64 | 128x128 | 32 | Class and level panels |
-| `field/{rest,focus,invalid}.png` | 64x48 | 128x96 | 16 | The dungeon number, the lists |
-| `field/list-arrow.svg` | 16x16 | | | The lists |
-| `check/{off,on}.png` | 24x24 | 48x48 | | Frame-time line |
-| `slider/track.png` | 64x8 | 128x16 | 8 left and right | Loudness, shake |
-| `slider/thumb.png` | 24x24 | 48x48 | | The same |
-| `loading/track.png` | 360x8 | 720x16 | 8 left and right | Loading |
-| `loading/fill.png` | 16x8 | 32x16 | tiles sideways | Loading |
-| `bar/frame.png` | 64x26 | 128x52 | 8 | Health, energy, channel |
-| `bar/fill-{health,energy,channel}.png` | 16x24 | 32x48 | tiles sideways | The bars |
-| `bar/foe-frame.png` | 86x9 | 172x18 | 4 | The bar over a foe |
-| `bar/foe-{health,blinded,venom,poison,bleeding}.png` | 16x7 | 32x14 | tiles sideways | Its fill |
-| `slot/{rest,unusable,in-use,refused}.png` | 210x88 | 420x176 | 24 | Every slot |
-| `slot/cooldown.png` | 210x88 | 420x176 | | New: a shade over a slot that cools down. It needs code |
-| `sign/mouse-{left,middle,right}.svg` | 24x24 | | | In place of `LMB`, `MMB`, `RMB` |
-| `sign/{sneak,torch,hand,treasure}.svg` | 24x24 | | | Sneaking sign, hand line, end screen |
-| `title/emblem.png` | 640x160 | 1280x320 | | The title, for the word "Mastema" |
-| `title/background.png` | 256x256 | 512x512 | a tile | The title |
-| `cursor/pointer.png` | 32x32 | 64x64 | | Menus. Say where its point is |
-| `cursor/aim.png` | 32x32 | 64x64 | | In a run |
-| `favicon.svg` | 32x32 | | | The browser tab, empty today |
+- **`tools/assets/ui/art/` holds the pictures as PNG,** with alpha, and the flat signs as SVG. These are the source: whoever draws one anew changes the PNG. Beside them, `tools/assets/ui/draw/` holds the scripts that drew them and `README.md` says of each where it comes from.
+- **`make assets` packs them** into `assets/ui/` as WebP and WOFF2. Never edit those.
+- **Text is live,** never part of a picture.
+- **Together at most 600,000 bytes** in `assets/`, fonts and all. The rest of what is free is for the things that burn ([M8](../milestones/m8.md)).
+- The repository is public: only what may be passed on goes in.
 
-The HUD scales with the picture's height, so its pictures must hold from a third of the 1080p size (640x360) to twice it.
+### Pictures
+
+Sizes are of the PNG. It is drawn at 1.5 to 2 pixels for each of a screen 1080 high.
+
+| File | Size | What |
+|---|---|---|
+| `slot/{blue,green,violet}` | 160x256 | The lancet window of a slot, by the kind of its skill |
+| `slot/crack.svg` | | Over a refused slot |
+| `bar/rose-{health,energy}` | 352x352 | The rings of the rose, 20 panes each |
+| `bar/rose-gone` | 352x352 | The same with the glass gone, and the middle |
+| `panel/band`, `band-dark`, `band-red` | 200x88 | The sill with a name: 9-slice |
+| `panel/tag` | 256x80 | A line over the picture, between two ruby ends: 9-slice |
+| `button/{rest,hover,main}` | 256x96 | Buttons: 9-slice |
+| `choice/{rest,chosen}` | 128x128 | A roundel: the levels, and the checkbox |
+| `title/{warrior,rogue,hunter}` | 256x563 | The three windows of the title |
+| `panel/dialog` | 192x192 | The frame of a dialog, lead with a few panes at its corners round dark glass: 9-slice |
+| `field/rest`, `field/list-arrow.svg` | 128x96 | A field and a list |
+| `slider/track`, `slider/thumb` | 128x16, 48x48 | The sliders |
+| `loading/{gone,lit}` | 720x32 | The bar of the loading: a row of panes that light up from the left |
+| `end/{death,escape,victory}` | 640x200 | The head of the end screen |
+| `sign/mouse-{left,middle,right}.svg` | | In place of `LMB`, `MMB`, `RMB` |
+| `sign/{muted,sneak,torch}.svg` | | The sound is off, he sneaks, his torch gives him away |
 
 ### Icons of skills
 
-64x64 at 1080p, 128x128 at 2x, `icon/skill/<id>.png`. There are 19 skills of the player in `content/skills/`, plus the guard and the dodge. An icon should read at 24 px.
+`icon/skill/<id>`. A dash: it has no cooldown.
 
 | File (`<id>`) | Name | Whose | Energy | Cooldown |
 |---|---|---|---|---|
@@ -577,7 +578,7 @@ The HUD scales with the picture's height, so its pictures must hold from a third
 
 ### Icons of items and ammunition
 
-Items: 64x64 and 128x128, `icon/item/<id>.png`. Ammunition: 24x24 and 48x48, `icon/ammunition/<id>.png`.
+`icon/item/<id>` and `icon/ammunition/<id>`.
 
 | File (`<id>`) | Name | Slot |
 |---|---|---|
@@ -593,7 +594,7 @@ Items: 64x64 and 128x128, `icon/item/<id>.png`. Ammunition: 24x24 and 48x48, `ic
 
 ### Icons of effects
 
-24x24 and 48x48, `icon/effect/<id>.png`, on a chip beside its name. All 12 of `content/effects/`.
+`icon/effect/<id>`, on a chip beside its name. All 12 of `content/effects/`.
 
 | File (`<id>`) | Name | Lasts | Comes from |
 |---|---|---|---|
