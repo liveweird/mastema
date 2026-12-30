@@ -43,6 +43,23 @@ export function paintedLook(look: Look, painted: boolean): Look {
       },
     };
   }
+  if (look.id === 'orc-warrior') {
+    const fitted = (item: Held): Held => ({
+      ...item,
+      shapes: [],
+      size: 1,
+      brightness: 1,
+    });
+    return {
+      ...look,
+      attached: [],
+      without: [],
+      // Before the sockets, which the brow hides from a camera that looks down.
+      eyes: look.eyes && { ...look.eyes, apart: 0.26, up: 0.31, ahead: 0.43, size: 0.07 },
+      weapon: fitted(look.weapon),
+      shield: look.shield && fitted(look.shield),
+    };
+  }
   if (look.id !== 'warrior' && look.id !== 'rogue' && look.id !== 'hunter') return look;
   const fitted = (item: Held): Held => ({
     ...item,

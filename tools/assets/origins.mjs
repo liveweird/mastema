@@ -36,6 +36,10 @@ export const SCULPTS = {
   },
   rogue: { home: 'tools/assets/rogue', art: 'User-supplied sculpt and textures' },
   hunter: { home: 'tools/assets/hunter', art: 'User-supplied sculpt and textures' },
+  'orc-warrior': {
+    home: 'tools/assets/orc-warrior',
+    art: 'User-supplied sculpt and painted textures',
+  },
 };
 
 /** The name of the set a file under assets/ is built from, or `undefined` for our own. */
