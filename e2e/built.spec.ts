@@ -422,6 +422,51 @@ test('builds nothing on a walk through a dungeon', async ({ page }) => {
   expect(late).toEqual([]);
 });
 
+// The spare fires of the trial (`fires=`, docs/milestones/m8.md): each is lit where he can see it, and
+// put out, the last lit first. A light that was not there to be seen at the load builds nothing.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as three spare fires start and end, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const game = await open(page, `dungeon=1&fires=3&${query}`);
+    const { x, y, z } = await game.evaluate((hook) => {
+      const at = hook.state().characters[0]?.position;
+      if (!at) throw new Error('There is no player');
+      return at;
+    });
+    // About the start of dungeon 1, over its floor, where he sees each.
+    const places = [
+      { x: x + 1.5, y: y + 1.25, z },
+      { x: x - 0.5, y: y + 1.25, z: z + 1.5 },
+      { x: x + 0.5, y: y + 1.25, z: z - 1.5 },
+    ];
+    const steps: readonly (readonly [spare: number, at: (typeof places)[number] | null])[] = [
+      [0, places[0] ?? null],
+      [1, places[1] ?? null],
+      [2, places[2] ?? null],
+      [2, null],
+      [1, null],
+      [0, null],
+    ];
+
+    const late: string[] = [];
+    let from = 1;
+    for (const [spare, at] of steps) {
+      await game.evaluate((hook, [one, where]) => hook.fire(one, where), [spare, at] as const);
+      const played = await play(game, { script: [], from, until: from + 29, every: 10 });
+      late.push(...played.late);
+      from += 30;
+    }
+
+    report(late);
+    expect(late).toEqual([]);
+  });
+}
+
 test('builds nothing as a potion is taken from the floor and drunk', async ({ page }) => {
   test.setTimeout(900_000);
   const find = SHOTS['dungeon-find'];

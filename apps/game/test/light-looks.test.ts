@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { capGeometry } from '../src/scene/cap';
-import { type LightLook, lookOf, LYING } from '../src/scene/light-looks';
+import { type LightLook, lookOf, LYING, SPARE_FIRE } from '../src/scene/light-looks';
 import { raised } from './rooms';
 
 const lights = Object.values(ROOMS).flatMap((room) =>
@@ -40,6 +40,15 @@ describe('what each light is drawn as', () => {
       expect(Math.abs(at.y)).toBeLessThan(height / 2);
       expect([at.x, at.z]).toEqual([0, 0]);
     }
+  });
+
+  it('draws a spare fire with the flames of a brazier, nothing that holds them, and lower embers', () => {
+    const { look } = lookAt('brazier');
+
+    expect(SPARE_FIRE.tongues).toEqual(look.tongues);
+    expect(SPARE_FIRE.pieces).toEqual([]);
+    expect(SPARE_FIRE.embers?.count).toBe(look.embers?.count);
+    expect(SPARE_FIRE.embers?.space.to).toBeLessThan(look.embers?.space.to ?? 0);
   });
 
   it.each(['brazier', 'pyre'])('holds the flames of a %s up from the floor', (kind) => {

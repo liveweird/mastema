@@ -279,6 +279,78 @@ With `readout=1`, the frame-time line of the settings or `bench=1`, the line top
 - "One far route a tick" would hardly help: of the six dearest ticks of each of these runs, only one asked a second route, and it took 2.1 ms. It is not built.
 - The longest tick in Chrome is not measured yet. The readout shows it.
 
+## Fires that arise in play
+
+The trial of [step 1 of M8](../milestones/m8.md), on 2026-12-30: what three more fires in the picture cost, before any rule of fire exists.
+
+`fires=3` adds three spare lights to the run, last in the list of lights, so no other light's flicker moves. Each is a brazier's light and waits dark. `__mastema.fire(spare, {x, y, z})` lights one at a place and `null` puts it out, as do two buttons of the debug panel. Its flames are a brazier's, its embers end lower. Without the option there is no spare light, and the picture and the kept hashes are as before.
+
+**Draw calls.** Counted by `e2e/draws.ts` on SwiftShader at 640x360, `zoom=130&atlas=2048&off=soft`, with the fires 2 to 4 m about the Warrior and 1.25 m over his floor: without them at the tick of each shot, with them 20 ticks after each was lit. At `dungeon-rim` the picture itself changes in those ticks, by up to 29 calls of the camera's passes; elsewhere it stands. A fourth was counted too.
+
+| Place | Without the option | None lit | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| `dungeon-start` | 300 | 300 | 326 | 363 | 396 | 424 |
+| `dungeon-edges` | 390 | 390 | 418 | 450 | 479 | 513 |
+| `dungeon-stair` | 501 | 501 | 535 | 572 | No free place | |
+| `dungeon-under-gallery` | 325 | 325 | 353 | 382 | 375 | 373 |
+| `dungeon-rim` | 582 | 582 | 658 | 636 | 675 | 694 |
+| `dungeon-pit` | 453 | 453 | 481 | 490 | 518 | 531 |
+| `dungeon-chapel` | 400 | 400 | 434 | 455 | 488 | 500 |
+| `dungeon-pyre` | 578 | 578 | 619 | 670 | 711 | 746 |
+| `dungeon-nave` | 522 | 522 | 543 | 576 | 585 | 596 |
+| `dungeon-exit` | 261 | 261 | 282 | 303 | 324 | 350 |
+| `dungeon-door` | 424 | 424 | 451 | 483 | 509 | 536 |
+| `dungeon-treasure` | 273 | 273 | 300 | 327 | 355 | 386 |
+| `dungeon-find` | 277 | 277 | 307 | 336 | 369 | 400 |
+| `dungeon-drop` | 320 | 320 | 346 | 375 | 403 | 430 |
+| `?room=catacomb`, tick 120 | 993 | 993 | 995 | 1,003 | 1,035 | 1,031 |
+
+- Three fires add at most 133 calls, nearly all of them into shadow maps, and one for each fire after the picture. The number of passes does not change. The dearest frame counted, 1,144 behind the doorway below, stays 856 under the 2,000.
+- A count can fall with one fire more, for the light that loses its shadow had more to draw than the fire.
+- Over the 72 ticks after the doorway of `dungeon-nave`, with the guards awake, a frame took 696 to 1,037 calls with none lit and 805 to 1,144 with three.
+- `e2e/near.spec.ts` holds `dungeon-rim` with three fires under the gate: 713 calls with its places.
+
+**Shadows that change hands.** The 8 stay 8. Three fires near the Warrior take 3 of them, and the standing lights farthest from him lose theirs.
+
+- At the 14 shots of a dungeon, none to two lights that are in sight by [the rule of 7](../design/look.md#shadows) lose their shadow, the nearest of them 22 m from him.
+- A walk of 105 m through dungeon 1, 2,474 ticks, with three fires beside the way at all times: they held 3 places on 2,314 ticks and 2 on the rest. On 1,739 ticks (70 %) a light in sight had a weaker shadow than without them or none. On 621 (25 %) such a lamp stood within what the screen shows at its farthest. The nearest was 15.2 m from him, the median 27 m.
+- **It hardly shows.** Six views, with and without the fires, were compared with the same views where 11 lights may cast, at one size of the shadow fields. Of the twelve pairs only one differs: a far room behind a doorway, where one light now reaches a little through a wall. 0.1 % of the pixels differ by more than 8 of 255, none by more than 24. The pictures stood still; a shadow that goes in 0.3 s may catch the eye more.
+- **Three close together are too much light.** In `dungeon-nave` and `dungeon-chapel`, each with a brazier's light 2 to 4 m from the Warrior, the floor glares and the figures turn nearly white.
+- In a room with fewer than 5 lights that cast, the spare lights make the fields of the shadow texture smaller, so its shadows are less sharp with the option. A dungeon has more.
+
+**The generator**, over seeds 1 to 1,000, standing lit lights that cast, without the torch, seen from the marks, spawns, doorways and lights of each dungeon (99,408 places):
+
+| In sight | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Places | 405 | 5,392 | 14,099 | 21,756 | 24,720 | 19,719 | 10,966 | 2,351 |
+
+- A third of the places have more than 4. So have some places of 947 dungeons: at most 5 in 323, 6 in 450 and 7 in 174.
+- "A thing that burns stands only where at most 4 are in sight", asked at the thing's own place on a grid of 2 m, leaves 2,029 of 8,325 rooms (24 %) no place for one. 722 dungeons have such a room, and 1 has no other.
+- That does not give what the rule is for, since whoever sees the fire may stand where he sees more lamps. Asked of every place that sees it, the rule leaves 7,438 rooms (89 %) no place, and 679 dungeons none at all.
+
+**No shader late.** Three spare fires lit one after another and put out make no shader and no pipeline, at high quality and at low (`e2e/built.spec.ts`). Under one in `light-kinds` the floor looks as bright for the same light level as under the brazier, 1.4 % apart, and dark once it is out (`e2e/light-kinds.spec.ts`).
+
+**Work on the CPU.** The page's script time for a frame (`ScriptDuration`, SwiftShader at 160x90, the median of 5 turns of 20 frames), with none and three lit: 3.2 and 3.3 ms at `dungeon-rim`, 2.8 and 3.2 at `dungeon-nave`, 2.8 and 3.1 at `dungeon-chapel`. So about 0.1 ms a fire, where single turns of one setup ran from 2.4 to 4.7 ms.
+
+**The frame time was not measured.** To measure it, open `?shot=dungeon-nave&bench=1&fires=3&width=2560&height=1440` in Chrome, the console undocked, and paste this while the warm-up runs:
+
+```js
+[[22.64, -2.34], [18.55, -4.92], [20.8, -0.65]].forEach(([x, z], i) =>
+  window.__mastema.fire(i, { x, y: 4.25, z }),
+);
+```
+
+The line low on the left then says the median and the 99th percentile. The same address without the paste is the run with none lit. The Warrior passes the three fires from about the 7th second.
+
+| Run | Median | 99th percentile | Longest | Finished a second |
+|---|---|---|---|---|
+| None lit, at the rate of the screen | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Three lit, at the rate of the screen | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| None lit, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Three lit, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+
+**What follows.** Three spare lights hold as they are. The rule of 4 is not worth its price: the light that loses its shadow is far, and the loss hardly shows. A fourth spare light would take a fourth shadow from the standing lights and is not wanted. Look again if light through a far wall is seen in play. For that, open `?dungeon=1&fires=3&readout=1` and light them by the panel (Backquote, "Trial fires"), away from guards: they take a lit one for a brazier and put it out.
+
 ## The tone curve
 
 `catacomb` draws with ACES. AgX was put beside it with the same exposure. AgX is flatter: fire turns pink and pale, stone grey, and the fog lifts what should be dark. ACES keeps the dark black and the fire yellow, so it stays until the user says otherwise. To try the other, set `toneMapping` in `content/atmospheres/catacomb.json` to `agx`.

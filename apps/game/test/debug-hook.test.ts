@@ -39,6 +39,14 @@ function pretendGame(paused: boolean) {
   return { hook, log, duel };
 }
 
+describe('fire', () => {
+  it('refuses in a game that was opened without spare fires', async () => {
+    const { hook } = pretendGame(true);
+
+    await expect(hook.fire(0, { x: 0, y: 1, z: 0 })).rejects.toThrow('fires=3');
+  });
+});
+
 const walkWest = { kind: 'move', character: 0, x: -1, z: 0, pace: 'walk' } as const;
 
 describe('frame', () => {

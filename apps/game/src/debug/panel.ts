@@ -6,6 +6,7 @@ import GUI from 'lil-gui';
 import type { Restart } from '../restart';
 import type { ContentKind, Field, Section, When } from './model';
 import { type Switches, SWITCHES } from './picture';
+import type { TrialFires } from './trial-fires';
 
 const WHEN: Readonly<Record<When, string>> = {
   now: 'at once',
@@ -34,6 +35,8 @@ export interface PanelOptions {
   readonly close: () => void;
   /** Told when the panel takes the focus: a key held in the game would never be seen to come up. */
   readonly releaseKeys: () => void;
+  /** The spare fires, in a game that has them (`fires=`). */
+  readonly fires?: TrialFires;
 }
 
 export interface Panel {
@@ -95,6 +98,21 @@ function addSection(gui: GUI, { kind, when, files }: Section): void {
   for (const file of files) addFields(folder.addFolder(file.name).close(), file.fields);
 }
 
+/** The buttons for the spare fires, each of which says what it did. */
+function addFires(gui: GUI, fires: TrialFires, say: (text: string) => void): void {
+  const folder = gui.addFolder('Trial fires').close();
+  const buttons = {
+    light: () => {
+      say(fires.light());
+    },
+    putOut: () => {
+      say(fires.putOut());
+    },
+  };
+  folder.add(buttons, 'light').name('Light a fire');
+  folder.add(buttons, 'putOut').name('Put a fire out');
+}
+
 /** What is not content and so is never saved: which effects of the picture are drawn. */
 function addPicture(gui: GUI, switches: Switches): void {
   const folder = gui.addFolder('Picture').close();
@@ -113,6 +131,7 @@ function addPicture(gui: GUI, switches: Switches): void {
 
 export function createPanel(options: PanelOptions): Panel {
   const { sections, switches, restart, save, recording, closes, close, releaseKeys } = options;
+  const { fires } = options;
   const gui = new GUI({ title: 'Mastema tuning', width: 340 });
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -153,6 +172,7 @@ export function createPanel(options: PanelOptions): Panel {
   if (!save) saving.disable().name('Save (needs make dev)');
   gui.$children.append(status);
   addPicture(gui, switches);
+  if (fires) addFires(gui, fires, say);
   for (const section of sections) addSection(gui, section);
 
   // Before the fields, which keep their keys to themselves.

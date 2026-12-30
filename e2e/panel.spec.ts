@@ -246,6 +246,19 @@ test('switches an effect of the picture off and on again while the game runs', a
   await expect(fog).not.toBeChecked();
 });
 
+test('lights and puts out a spare fire by the buttons of the panel', async ({ page }) => {
+  const game = await openPanel(page, `${PRACTICE}&fires=2`, 1);
+  const before = await canvasOf(page, game);
+  await open(page, 'Trial fires');
+
+  await page.getByRole('button', { name: 'Light a fire' }).click();
+  await expect(page.getByRole('status')).toHaveText('Lit fire 1 of 2');
+  expect((await canvasOf(page, game)).equals(before)).toBe(false);
+
+  await page.getByRole('button', { name: 'Put a fire out' }).click();
+  await expect(page.getByRole('status')).toHaveText('Put out fire 1 of 2');
+});
+
 // Not of the whole frame, as fog is: each is drawn or laid over the frame in its own way. Two a test,
 // for every look at the canvas takes seconds in software.
 for (const names of [

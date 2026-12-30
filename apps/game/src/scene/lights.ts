@@ -29,7 +29,15 @@ import type { Blaze } from './blaze';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
 import { type Rise, TORCH_LIES } from './drawn-stone';
-import { type LightLook, type LightPiece, lookOf, LYING, type Stuff } from './light-looks';
+import {
+  type LightLook,
+  type LightPiece,
+  lookOf,
+  LYING,
+  SPARE_FIRE,
+  SPARE_FLAME,
+  type Stuff,
+} from './light-looks';
 import { fadeParts, type Skipping } from './pieces';
 import { CARRIED_LAYERS, LIT_LAYERS } from './shadow-proxies';
 import { createFlamePose, type FlamePose, flamePoseOf, tongueAt, tumbled } from './torch-pose';
@@ -341,6 +349,24 @@ function torchLies(index: number): Loose['where'] {
   };
 }
 
+/** The box about a spare fire that burns, from the floor up, in metres. */
+const SPARE_BOX = { x: 1, y: 2, z: 1 };
+
+/**
+ * How a spare fire is, for the cut: it moves from where the room has it, so it is placed where it
+ * burns, and there is nothing of it while it is out.
+ */
+function spareStands(index: number): Loose['where'] {
+  return (sim, under) => {
+    const light = sim.lights[index];
+    if (!light?.lit) return 'gone';
+    under.x = light.position.x;
+    under.y = light.position.y - SPARE_FLAME;
+    under.z = light.position.z;
+    return 'lies';
+  };
+}
+
 /** The box about a torch that lies. */
 const LYING_TORCH = { x: TORCH_LIES, y: TORCH_LIES, z: TORCH_LIES };
 
@@ -382,12 +408,16 @@ function addLight(
     drawnShare = share;
     shapes.fade(share);
   };
+  const moves = look === SPARE_FIRE;
   const thing: Fadeable | null =
-    look.pivot === null
+    look.pivot === null && !moves
       ? { boxes: [boundsOfLook(place, look, light.position)], mayHide: false, setOpacity }
       : null;
-  const loose: Loose | null =
-    look.pivot === null ? null : { size: LYING_TORCH, where: torchLies(index), setOpacity };
+  let loose: Loose | null = null;
+  if (moves) loose = { size: SPARE_BOX, where: spareStands(index), setOpacity };
+  else if (look.pivot !== null) {
+    loose = { size: LYING_TORCH, where: torchLies(index), setOpacity };
+  }
 
   const space = dustOf(light, look);
   const dust = space ? Math.round(space.length * DUST_PER_METRE) : 0;
@@ -483,6 +513,8 @@ export interface LightOptions {
   readonly rise: Rise;
   /** The flames of what burns and is no light; left out, there are none. */
   readonly blaze?: Blaze;
+  /** How many lights at the end of the list are spare fires (`debug/trial-fires.ts`). */
+  readonly spares?: number;
 }
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
@@ -509,7 +541,7 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands, rise, blaze }: LightOptions,
+  { shadows, isOn, hands, rise, blaze, spares = 0 }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
@@ -520,7 +552,8 @@ export function buildLights(
   const all = room.lights.map((light, index) => {
     const simulated = duel.sim.lights[index];
     if (!simulated) throw new Error(`The simulation has no light ${String(index)}`);
-    const look = lookOf(light, simulated.source, boxes);
+    const spare = index >= room.lights.length - spares;
+    const look = spare ? SPARE_FIRE : lookOf(light, simulated.source, boxes);
     const first = tongues;
     // Counted whether they burn or not, so that a flame stays the same when another goes out.
     tongues += look.tongues.length;

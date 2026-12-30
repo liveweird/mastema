@@ -11,6 +11,7 @@ import type { Switches } from './picture';
 import { saveChanged } from './save';
 import { SCHEMAS } from './schemas';
 import { tryDraft } from './trial';
+import type { TrialFires } from './trial-fires';
 
 export interface DebugToolsOptions {
   readonly duel: Duel;
@@ -28,6 +29,8 @@ export interface DebugToolsOptions {
   readonly closes: (code: string) => boolean;
   /** Whether there is a dev server to save to. */
   readonly canSave: boolean;
+  /** The spare fires, in a game that has them (`fires=`). */
+  readonly fires?: TrialFires;
 }
 
 export interface DebugTools {
@@ -40,6 +43,7 @@ export interface DebugTools {
 /** Opens the panel and the overlay. */
 export function openDebugTools(options: DebugToolsOptions): DebugTools {
   const { duel, view, aspect, restart, retune, switches, releaseKeys, closes, canSave } = options;
+  const { fires } = options;
   const sections = createPanelModel({ content: CONTENT, schemas: SCHEMAS, atOnce: retune });
   const overlay = createOverlay({ duel, view, aspect });
   let shown = true;
@@ -58,6 +62,7 @@ export function openDebugTools(options: DebugToolsOptions): DebugTools {
     closes,
     close: toggle,
     releaseKeys,
+    ...(fires && { fires }),
   });
   overlay.show(shown);
   overlay.draw(1);

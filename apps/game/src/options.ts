@@ -75,6 +75,11 @@ export interface Options {
    * content/cameras allows. The wheel changes it from there (page/zoom.ts).
    */
   readonly zoom: number;
+  /**
+   * How many spare fire lights wait dark (`fires=3`), for a test or the debug panel to light and put
+   * out while the run goes (`debug/trial-fires.ts`); 0 for none. With any, the run is not saved.
+   */
+  readonly fires: number;
   /** Show the line with the frame times (`readout=1`). Never paused, for no picture holds it. */
   readonly readout: boolean;
   /** Take up the saved run of this dungeon and class (`resume=1`). Only a run that is played has one. */
@@ -103,9 +108,13 @@ export const OPTION_KEYS = [
   'bench',
   'crowd',
   'zoom',
+  'fires',
   'readout',
   'resume',
 ] as const;
+
+/** The most spare fire lights that an address gets (`fires=`). */
+export const MOST_SPARE_FIRES = 4;
 
 /** Only the low 32 bits of a seed count, so a larger one would stand for a smaller one. */
 const LARGEST_SEED = 0xffff_ffff;
@@ -159,6 +168,7 @@ export function readOptions(
     held || width !== null || height !== null ? LARGEST : (own.resolution ?? automaticSize(screen));
   const line = params.get('readout');
   const resume = params.get('resume') === '1';
+  const fires = Math.min(count('fires', 0), MOST_SPARE_FIRES);
   // A shot shows its room with those who stand in it.
   const fight = !shot && Object.hasOwn(FIGHTS, named) ? named : null;
   // A fight names its room.
@@ -190,8 +200,9 @@ export function readOptions(
     loudness: own.loudness,
     shake: own.shake,
     zoom: count('zoom', own.zoom),
+    fires,
     readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
-    resume: resume && !held && dungeon !== null,
+    resume: resume && !held && dungeon !== null && fires === 0,
     bindings: bindingsOf(own.keys),
   };
 }

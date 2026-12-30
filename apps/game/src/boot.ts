@@ -10,6 +10,7 @@ import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
 import { scripted, setupOfShot } from './debug/shots';
+import { createTrialFires, withSpareFires } from './debug/trial-fires';
 import { createDuel, type Duel, playerOf, roomOf, withClass } from './duel';
 import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
@@ -156,8 +157,9 @@ export async function boot(
   told: Loading['at'],
 ): Promise<Game> {
   const chosen = chosenRoom(options);
-  const room =
+  const crowded =
     options.crowd === null ? chosen : crowdOf(chosen, options.crowd, boxesOf(chosen, PIECES));
+  const room = withSpareFires(crowded, options.fires);
   const atmosphere = entry(ATMOSPHERES, options.calibration ? 'calibration' : room.atmosphere);
   told('device');
   // Both are needed before the first tick and the first frame.
@@ -189,6 +191,7 @@ export async function boot(
     input: player?.input,
     adapt: options.shot ? setupOfShot(options.shot) : undefined,
   });
+  const fires = options.fires > 0 ? createTrialFires(duel, options.fires) : undefined;
   /** Why the last restart that was asked for could not be made. */
   let refusal: string | null = null;
   const restart = restartsOf(duel, options, (reason) => {
@@ -252,6 +255,7 @@ export async function boot(
     door: entry(FEEL, 'standard').door,
     web: entry(FEEL, 'standard').web,
     player: player?.id,
+    spares: options.fires,
   });
   const { followLights, warmLights, doors, webs, treasures, finds, mergeShadows } = built;
   ({ lightDrawn, rise } = built);
@@ -341,6 +345,7 @@ export async function boot(
     releaseKeys: () => player?.input?.releaseAll(),
     closes: (code) => options.bindings[code]?.act === 'panel',
     canSave: import.meta.env.DEV,
+    ...(fires && { fires }),
   });
 
   /** Brings the picture up to the fight, `part` of the way through its last tick. */
@@ -457,6 +462,7 @@ export async function boot(
     begun,
     framesDrawn: () => framesDrawn,
     sounds: feel.sounds,
+    ...(fires && { fires }),
     camera: { view, aspect: options.width / options.height },
     reports: {
       casting: () => castingBoxes(app),

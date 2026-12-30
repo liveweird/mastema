@@ -448,6 +448,24 @@ const PLAIN: LightLook = {
   lands: null,
 };
 
+/** How far over the floor a spare fire has its flame, as the lowest brazier has, in metres. */
+export const SPARE_FLAME = 1.25;
+/** How far over a spare flame its embers end, in metres: under the floor of the storey above. */
+const SPARE_EMBERS_TO = 1.2;
+
+/**
+ * A spare fire of the trial (`debug/trial-fires.ts`): the flames and embers of a brazier and nothing
+ * that holds them, for it is lit where nothing stands. Unlike any other look it moves with its light.
+ */
+export const SPARE_FIRE: LightLook = {
+  ...PLAIN,
+  tongues: BRAZIER_FLAME,
+  embers: {
+    count: BRAZIER_EMBERS.count,
+    space: { ...BRAZIER_EMBERS.space, to: SPARE_EMBERS_TO },
+  },
+};
+
 /**
  * Where a shaft meets the floor, measured from its light. The floor is the lowest stone where it aims
  * at, for it may aim at a thing that stands there, and nothing lies under the room of a shaft.
