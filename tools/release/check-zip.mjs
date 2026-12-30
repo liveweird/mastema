@@ -17,10 +17,13 @@ import { unzip } from './zip.mjs';
 /** Where the zip is unpacked, below the root of the server. */
 const BELOW = 'games/mastema';
 const TYPES = {
+  '.css': 'text/css; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
 };
 /** SwiftShader builds the shaders of a room slowly, and more slowly on a busy machine. */
 const PATIENCE = 120_000;

@@ -15,6 +15,43 @@ export const OWN = {
   licence: 'MIT',
 };
 
+/** The pictures of the interface, which our own scripts drew. */
+const INTERFACE = {
+  home: 'tools/assets/ui',
+  author: 'Mastema',
+  version: 'this repository',
+  licence: 'MIT',
+};
+
+/** Its fonts, by their names under ui/font/: where each lies at its source, and whose it is. */
+const FONTS = {
+  texturina: {
+    at: 'ofl/texturina/Texturina[opsz,wght].ttf',
+    author: 'The Texturina Project Authors',
+  },
+  'unifraktur-cook': {
+    at: 'ofl/unifrakturcook/UnifrakturCook-Bold.ttf',
+    author: 'j. mach wust and Peter Wiegel',
+  },
+};
+
+/** The commit of https://github.com/google/fonts that the fonts come from. */
+const FONTS_COMMIT = 'd50d12f162efc7bde4ce60f64b03949c56c9f317';
+
+/** A font and the text of its licence come from there; every other file is our own. */
+function originOfInterface(path) {
+  if (!path.startsWith('ui/font/')) return INTERFACE;
+  const name = /^ui\/font\/(?:OFL-)?(.+)\.(?:woff2|txt)$/.exec(path)?.[1];
+  const font = FONTS[name];
+  if (!font) throw new Error(`No origin is known for ${path}`);
+  return {
+    home: `https://github.com/google/fonts ${font.at}`,
+    author: font.author,
+    version: FONTS_COMMIT,
+    licence: 'SIL OFL 1.1',
+  };
+}
+
 /**
  * The sculpts that the project owner supplied and lets be passed on, by the look that each is for:
  * where its rigged file is, whose art it is, and what of it we made.
@@ -57,8 +94,9 @@ function setOf(path) {
   return texture.set;
 }
 
-/** The source of a file, as LICENSES.md names it: a set of sources.json, or `OWN`. */
+/** The source of a file, as LICENSES.md names it: a set of sources.json, or one said here. */
 export function sourceOf(path, sets) {
+  if (path.startsWith('ui/')) return originOfInterface(path);
   const name = setOf(path);
   if (name === undefined) return OWN;
   const set = sets.find((candidate) => candidate.name === name);

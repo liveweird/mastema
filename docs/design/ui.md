@@ -2,7 +2,7 @@
 
 What the player sees and presses, screen by screen, as it is. The [last section](#the-look-leadlight) is the look that it is getting, step by step. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
 
-The code is `apps/game/index.html` (all markup and all CSS), `apps/game/src/hud/` (during a run) and `apps/game/src/page/` (all else).
+The code is `apps/game/index.html` (all markup, and the CSS of all but the HUD), `apps/game/src/hud/` (during a run, its CSS in `hud.css`) and `apps/game/src/page/` (all else).
 
 ## The pictures
 
@@ -10,14 +10,14 @@ The code is `apps/game/index.html` (all markup and all CSS), `apps/game/src/hud/
 
 All are 1280x720, drawn without a graphics card. They differ from what a player sees:
 
-- **Fonts.** The CSS asks for Georgia, and `monospace` for keys. The container has neither: the pictures show Liberation Serif and another monospace. A Mac or Windows draws Georgia, which is wider, so lines there may break elsewhere.
+- **Fonts.** The HUD brings its own. The CSS of the other screens asks for Georgia, and `monospace` for keys. The container has neither: the pictures show Liberation Serif and another monospace. A Mac or Windows draws Georgia, which is wider, so lines there may break elsewhere.
 - The frame times of the [frame-time line](#the-frame-time-line) are far worse than on a graphics card.
 - The runs in "Your runs" are made up. The missing WebGPU, the refused save and the crash are brought about by the script. The dates of the saved runs are those of the day the pictures were taken.
 - The paused pictures lack the line of the [free hand](#the-line-of-the-free-hand).
 
 ## What it is made of
 
-- HTML elements over one canvas. There are no images, no icons, no web fonts and no transitions. One line fades, the [hint](#without-the-interface). The cursor is the system's.
+- HTML elements over one canvas. Only the [HUD](#the-hud) has pictures, icons and a font of its own, from `assets/ui/` ([where the art lies](#where-the-art-lies)). There are no transitions. One line fades, the [hint](#without-the-interface). The cursor is the system's.
 - A mouse and a keyboard. No touch and no gamepad.
 - Nothing on screen says that the sound is muted (`M`).
 
@@ -47,44 +47,29 @@ Two systems of size:
 - **The HUD and the end screen** lie over the picture, which is 16:9 and centred in the window with black bars. Their unit is `cqh`, 1 % of the picture's height, so they scale with it: 3.6 px at 360 lines, 7.2 px at 720, 10.8 px at 1080, 21.6 px at 2160. Sizes below give `cqh`, and pixels at 1920x1080.
 - **The title and the dialogs** have a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. Their sizes are in `em` of that font. Line height is 1.45.
 
-The smallest window that must work is 640x360: the browser tests run at it, and the settings are made to fit it. There the title scrolls (by 183 px), the pause menu draws its buttons closer together, the lists of "Keys", "How to play" and "Credits" scroll inside their dialog, and the text of the HUD is 6 to 8 px high.
+The smallest window that must work is 640x360: the browser tests run at it, and the settings are made to fit it. There the title scrolls (by 183 px), the pause menu draws its buttons closer together, the lists of "Keys", "How to play" and "Credits" scroll inside their dialog, and the HUD is drawn 1.18 times as large, for its words would be too small: they are 6.5 to 9 px high.
 
 ## Colours and fonts
+
+Those of the title, the dialogs and the end screen. The HUD has [those of Leadlight](#colours).
 
 | Colour | Used for |
 |---|---|
 | `#000` | The page behind the canvas, shadows |
 | `#0a0706` | The title's background, the text of the main button |
 | `#080504` | Dialogs. The pause menu is `rgb(8 5 4 / 92%)`, the end screen 88 % |
-| `rgb(10 7 6 / 82%)` | Every box of the HUD |
 | `#120d0a` | Class and level panels, fields, the saved run, every other row of "Your runs", the loading bar's track |
 | `#18110d` | Buttons, the chosen panel |
 | `#5d4a32` | Borders of the title and the dialogs |
-| `#4d402f` | Borders of the HUD |
-| `#c4893a` | The accent: hover, focus, chosen, the main button, sliders and checkbox, the loading bar, links, a slot in use, the torch warning |
+| `#c4893a` | The accent: hover, focus, chosen, the main button, sliders and checkbox, the loading bar, links |
 | `#cbbd9f` | Text. The main button under the cursor |
 | `#d8c9a8` | Bright text: buttons, names, small headings |
-| `#9a8a6a` | Class descriptions, keys, the time on a chip |
-| `#857759` | Hints, footer, tally, seed, the cost on a slot, a disabled button |
+| `#9a8a6a` | Class descriptions, keys |
+| `#857759` | Hints, footer, tally, seed, a disabled button |
 | `#d9705a` | Errors and warnings on the title and the dialogs |
-| `#c4755c` | Why a slot cannot be used |
-| `#645c50` | The name and key of an unusable slot |
-| `#b0301f` | A refused slot |
-| `#6f8a72` | The border of the sneaking sign |
-| `#e0b46c` | The text of the torch warning |
 | `#8a8578` | The frame-time line |
 
-| Bar | Gradient, top to bottom |
-|---|---|
-| Health, the player's and a foe's | `#93261b` `#56110c` |
-| Energy | `#8f7a45` `#524222` |
-| Channel | `#7d8a8f` `#3f484c` |
-| Foe that bleeds | `#d0184a` `#7d0a2c` |
-| Foe with poison | `#6f8f2a` `#3c5214` |
-| Foe with venom | `#2f8f66` `#15503a` |
-| Foe that is blinded | `#c2a86e` `#7a6640` |
-
-Fonts: `Georgia, serif` everywhere, and `monospace` for keys and the frame-time line. Nothing is bold. Italic is used for the time on a chip and the line under a slot's name. Titles are spaced out: 0.06 em, and 0.18 em for "Mastema".
+Fonts: `Georgia, serif` on these screens, and `monospace` for keys and the frame-time line. Nothing is bold. Titles are spaced out: 0.06 em, and 0.18 em for "Mastema".
 
 ## Buttons and dialogs
 
@@ -274,7 +259,7 @@ The line says, in turn: "Loading" (no bar yet), "Fetching the game", "Starting t
 
 ## The HUD
 
-It takes no mouse: a click on it goes to the game. It shows in a game with a player, and in a paused test page only with `hud=1`.
+It takes no mouse: a click on it goes to the game. It shows in a game with a player, and in a paused test page only with `hud=1`. Its look is [Leadlight](#the-look-leadlight): light behind the glass says yes.
 
 ![The Warrior](ui/hud-warrior.png)
 
@@ -285,18 +270,16 @@ It takes no mouse: a click on it goes to the game. It shows in a game with a pla
 ```
                                   (bar over a foe, with its mark above)
 
-                           [ F  Open the door ]                  free hand
-                              [==== Bandage ====]                channel, 34 cqh
-   [ C Sneaking ]   [########## health 100 ##########]           56 cqh
-                    [########## energy 100 ##########]           56 cqh
-                             [Head wound  until treated]         chips
-            [ LMB ][  Q  ][  E  ][  1  ]  [ elixir ]            slots, 80 cqh
- [ weapon ] [  2  ][  B  ][ RMB ][Space]  [ potion ]
+                                  < F  Open the door >                      free hand
+                                  <====== Bandage =====>                    channel, 34 cqh
+                        < Head wound ... >  < Leg wound ... >               chips, two to a row
+   < C Sneaking >                          ( rose )
+   [weapon]   [LMB][ Q ][ E ][ 1 ]     ( health  energy )     [ 2 ][ B ][RMB][Space]   [potion][elixir]
 ```
 
-The middle block is centred, 2.5 cqh over the bottom of the picture, with 0.8 cqh between its parts. The order of the slots is the class's skills, then the guard and the dodge, in two rows of four. The potion and the elixir stand to the right. The weapon stands to the left, and only the Warrior has it.
+The block is centred, 1.4 cqh over the bottom of the picture, 104 cqh wide without what is carried. In the middle stands the rose of health and energy, and on each side four slots: the class's skills, then the guard and the dodge. The potion and the elixir stand to the right of them. The weapon stands to the left, and only the Warrior has it.
 
-| Class | Health | Energy | First row | Second row | Weapon slot |
+| Class | Health | Energy | Left of the rose | Right of the rose | Weapon slot |
 |---|---|---|---|---|---|
 | Warrior | 100 | 100 | Cleave, Shield Bash, Overhead Smash, Whirlwind | Hold Ground, Bandage (3), Guard, Dodge | Yes |
 | Rogue | 75 | 110 | Stab, Backstab, Poisoned Blade, Throw Sand | Snuff, Bandage (2), Guard, Dodge | No |
@@ -306,39 +289,41 @@ A number in brackets is the supply that the slot shows.
 
 ### Health and energy
 
-56 x 2.2 cqh (607x26 px). A dark box with a 1 px border, a fill that empties towards the left, and the number at the right end (1.7 cqh, with a dark glow). The fill jumps: no easing and no trail of the damage. Health is rounded up, energy down. At 0 the box is empty.
+A rose window, 24.4 cqh across. Health is the outer ring and energy the inner one, twenty panes each. The panes go out from the top, down both sides, and leave the empty lead: one on each side for each tenth, rounded up, so that any health at all shows two panes. The glass jumps: no easing and no trail of the damage. The two numbers stand in the middle, health large (6.6 cqh) and energy small (3 cqh). Health is rounded up, energy down. From 35 % of health down the glass glows and the number turns pale red.
 
 ### Chips of effects
 
-A row under the bars, centred, kept 2.8 cqh high so that nothing moves. One chip for each effect on the player: its name (1.8 cqh) and, in italic, "12 s" or "until treated". More chips wrap. The effects are listed [below](#icons-of-effects).
+Over the rose, two to a row, the nearest to it. One chip for each effect on the player: its icon, its name (2 cqh) and "12 s" or "until treated". The effects are listed [below](#icons-of-effects). A chip is a tag: dark glass between two ruby ends.
 
 ### A slot
 
-19.4 cqh wide and about 8 cqh high (210x88 px). The potion's, elixir's and weapon's are 220 px wide. From top to bottom: the key (1.6 cqh, monospace), the name (2.1 cqh), a line in italic (1.7 cqh, kept even when empty). At the top right, a count where the slot spends something (1.9 cqh).
+A lancet window 9.9 cqh wide and 20 cqh high (107x216 px), the potion's, elixir's and weapon's too. From top to bottom: the window with the icon of the skill, over its foot the reason on a piece of dark glass, then the key on a dark disc, and the sill with the name (1.65 cqh). A count is a straw coin beside the key, and a shot shows its arrow or bolt across from it. Where the key is longer than three letters ("Space", "Num 1"), the coin goes up beside the arch. `LMB`, `MMB` and `RMB` are signs of a mouse, and keep their words for who cannot see them.
+
+The glass says what the skill is for, by what content says of it: violet if it treats or is drunk, green for the guard, the dodge, a skill that interrupts and one that harms nobody (Hold Ground, Shield Bash, Kick, Throw Sand, Snuff), blue for every other blow and shot and for the weapon.
 
 | State | Look | When |
 |---|---|---|
-| Ready | Name and key bright | |
-| Unusable | Name and key `#645c50`; the line says why | It would be refused now |
-| With a cost | The line in `#857759`: "25 energy" | The dodge alone, while nothing is against it |
-| Cooling down | Unusable, the line counts down: "3.2 s" | After a skill with a cooldown |
-| In use | Border `#c4893a` and an inner amber glow | The skill, guard, dodge or drink runs. The weapon slot: as long as the weapon is in hand |
-| Refused | Border `#b0301f` and an inner red glow, for 0.5 s | A press got nothing |
-| Dead or out | All unusable, with no reason. The dodge still shows its cost | |
+| Ready | Lit, the name on a straw sill | |
+| Unusable | Dark glass, the name on a dark sill; a line says why | It would be refused now |
+| With a cost | The line in straw: "25 energy" | The dodge alone, while nothing is against it |
+| Cooling down | Unusable, the light comes back from the sill upwards, and the seconds count down large: "3.2 s" | After a skill with a cooldown |
+| In use | A sun behind the glass, and a glow around the window | The skill, guard, dodge or drink runs. The weapon slot: as long as the weapon is in hand |
+| Refused | A crack over the pane and a ruby sill, for 0.5 s | A press got nothing |
+| Dead or out | All dark, with no reason, no cost and no sun | |
 
-The reasons: "no energy", "held", "none left", "no wound" (the potion: "not hurt"), "no target", "no hand free", "nothing here", or a time. Some refusals have no words. A count of 0 shows as "0". The elixir's and weapon's slots are named "Elixir" and "Weapon" while the player carries none, and after that by what he carries. With the axe in hand, three skill slots take its names (Chop, Sunder, Hamstring).
+The reasons: "no energy", "held", "none left", "no wound" (the potion: "not hurt"), "no target", "no hand free", "nothing here", or a time. Some refusals have no words. A count of 0 shows as "0". The elixir's and weapon's slots are named "Elixir" and "Weapon" while the player carries none, and after that by what he carries, with its icon. With the axe in hand, three skill slots take its names (Chop, Sunder, Hamstring) and icons.
 
 ![A fight: a head wound, little health, a refused slot that cools down, a foe's bar and mark](ui/hud-fight.png)
 
 ### The channel bar
 
-34 x 2.2 cqh, 1 cqh above the health bar, grey-blue, with its name in the middle. It fills from the left. "Bandage", "Whirlwind", "Drinking", "Changing weapon" or "Leaving".
+A tag 34 cqh wide over the chips, with its name on the dark glass and under it a pale slip that fills from the left. "Bandage", "Whirlwind", "Drinking", "Changing weapon" or "Leaving".
 
 ![A bandage: the channel bar, the slot in use, a foe out of reach with its "?"](ui/hud-channel.png)
 
 ### The line of the free hand
 
-A small box centred above the bars, 4.6 cqh over the block: the key and what it would do (2.1 cqh). Only while the game runs.
+A tag centred over the place of the channel bar: the key and what it would do (2.3 cqh). Only while the game runs.
 
 ![The line of the free hand, and the frame-time line top left](ui/hud-free-hand.png)
 
@@ -348,13 +333,13 @@ Without a key, for 1 s: "Nothing here", "No torch in hand", "Something is in the
 
 ### The sneaking sign
 
-Left of the health bar, level with its top, so that nothing moves: the key and "Sneaking", with a green-grey border. With a lit torch in hand: "Sneaking, but your torch gives you away", then the key that drops it and "drops it", with an amber border and text.
+A tag left of the rose, over the slots, so that nothing moves: a hood, the key and "Sneaking". With a lit torch in hand: a torch, the key, "Sneaking, but your torch gives you away" on two lines, then the key that drops it and "drops it", on the tag of a warning.
 
 ![The torch warning](ui/hud-sneaking.png)
 
 ### The bar over a foe
 
-8 x 0.8 cqh (86x9 px), 0.35 m above its head. It shows only once the foe is hurt and while it lives and is seen. It fades as the foe leaves sight, and stays where it was last seen. No number. Its colour tells the first of these on the foe: blinded, venom, poison, bleeding.
+8.6 x 1 cqh (93x11 px), a slim slip of glass, 0.35 m above its head. It shows only once the foe is hurt and while it lives and is seen. It fades as the foe leaves sight, and stays where it was last seen. No number. Its colour tells the first of these on the foe: blinded (straw), venom (teal), poison (green), bleeding (crimson); ruby with none.
 
 ### The frame-time line
 
@@ -452,9 +437,9 @@ The code and the browser tests look these up. A change of one is a change of cod
 | Ids | `view`, `title`, `hud`, `foes`, `vitals`, `end`, `end-title`, `halt`, `camera`, `hint`, `give-up`, `runs`, `which-run`, `settings`, `keys`, `how`, `credits`, `crash`, `loading`, `readout`, `dungeon`, `level-easy`, `level-normal`, `level-hard`, `loudness`, `shake`, `resolution`, `quality`, `readout-line` |
 | Names of fields | `class`, `level`, `dungeon`, `loudness`, `shake`, `resolution`, `quality`, `readout` |
 | `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries` |
-| `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-unusable`, `data-in-use`, `data-refused`, `data-cost`. On a chip: `data-effect`. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
+| `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-glass`, `data-icon` (with `--icon`), `data-unusable`, `data-in-use`, `data-refused`, `data-cost`, `data-cooling` (with `--left`). On a key of the HUD: `data-key`, `data-long`, `data-sign` (with `--sign`). On a count: `data-ammo` (with `--ammo`). On a chip: `data-effect`, `data-icon`. On a bar of the player: `--share`, and `data-low` on health. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
 | Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main` |
-| Tags inside | A slot: `kbd`, `b`, `em.stock`, `small`. A bar: `i` (the fill, sized by `width`) and `span`. The hand line: `kbd`, `span`. A restart button: `span`, `kbd`. A chip: `li` with `b`, `small` |
+| Tags inside | A slot: `kbd`, `b`, `em.stock`, `small`, `i` (the crack). A bar: `i` (the fill: sized by `width`, and on the player's two cut by `--share`) and `span`. The hand line: `kbd`, `span`. A restart button: `span`, `kbd`. A chip: `li` with `b`, `small` |
 | Roles and names | Real `<dialog>`s opened as modal, named by their headings. `meter` "health" and "energy", `progressbar` named by the channel, `status`, `alert`, `group` |
 | Texts | The tests find buttons, headings and dialogs by their English words, and read the whole text of a health bar, a chip and the sneaking sign |
 
@@ -465,9 +450,11 @@ And these behaviours:
 - `U` hides everything over the canvas but the crash screen: a new element is named in the rule of `data-bare`.
 - The help of the camera mode leaves the middle of the picture free.
 - Nothing new may lie over the canvas of a paused page without `hud=1`, or it gets into the reference screenshots.
+- In the HUD nothing moves by itself and nothing eases.
+- Under the forced colours of the system each line of the HUD keeps a frame, and the signs of the mouse give way to their words.
+- No part of the HUD lies over another, and no word is cut off in a slot (`e2e/hud.spec.ts`).
 - Every menu works by the keyboard alone, with a focus that is plain to see, in the order of the page.
 - It fits 640x360 as it does [now](#sizes), and the title does not scroll at 1280x720.
-- The sneaking sign lies over no other part of the HUD.
 - The title starts no graphics device and fetches no game code.
 - Addresses of files are relative, for the game runs from any folder of a server.
 - What the crash screen shows comes with the page, its pictures and fonts too: after an error nothing more is fetched.
@@ -537,6 +524,7 @@ Sizes are of the PNG. It is drawn at 1.5 to 2 pixels for each of a screen 1080 h
 | `bar/rose-gone` | 352x352 | The same with the glass gone, and the middle |
 | `panel/band`, `band-dark`, `band-red` | 200x88 | The sill with a name: 9-slice |
 | `panel/tag` | 256x80 | A line over the picture, between two ruby ends: 9-slice |
+| `panel/tag-warn` | 256x80 | The same for a warning |
 | `button/{rest,hover,main}` | 256x96 | Buttons: 9-slice |
 | `choice/{rest,chosen}` | 128x128 | A roundel: the levels, and the checkbox |
 | `title/{warrior,rogue,hunter}` | 256x563 | The three windows of the title |

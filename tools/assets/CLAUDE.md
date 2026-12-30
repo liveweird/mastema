@@ -3,7 +3,8 @@
 The boxes of a piece are content: `content/CLAUDE.md`.
 
 - `assets/` is built by `make assets` and kept in Git LFS. Never edit it by hand: change `tools/assets/`, run `make assets` and commit both.
-- A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence.
+- A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence. The one exception is the fonts of the interface, under the SIL OFL 1.1 (`origins.mjs`).
+- All of `ui/art/` goes into `assets/ui/` (`interface.mjs`), at most 600,000 bytes: put a picture there and run `make assets`.
 - Everything under `assets/` stays below 25 MB. Never raise that without asking.
 - A sculpt that the user supplied is kept in a folder of its own here and named in `SCULPTS` (`origins.mjs`). Commit one only after the user has confirmed that it may be passed on: the repository is public.
 - A KayKit character of which the game draws nothing goes to `stock/`, not to `assets/` (`drawn`, `kaykit.mjs`): the tests and the fitting tools read it there.
