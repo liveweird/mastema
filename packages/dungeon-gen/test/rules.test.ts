@@ -169,12 +169,14 @@ describe('the check', () => {
     joinEast(board, a, b);
     board.join({ placed: 0, socket: 3 }, { placed: a, socket: 2 });
     board.join({ placed: 1, socket: 3 }, { placed: b, socket: 2 });
-    board.loops.push([0, 1]);
+    // Only the ends of a loop are asked here, not the joins of its way.
+    const noted = (ends: [number, number]) => ({ ends, first: 0, after: 0 });
+    board.loops.push(noted([0, 1]));
     const two = { ...kind, loops: { least: 0, most: 2 } };
     expect(holds(board, two)).toBe(true);
 
     board.join({ placed: a, socket: 3 }, { placed: b, socket: 3 });
-    board.loops.push([a, b]);
+    board.loops.push(noted([a, b]));
     expect(holds(board, two)).toBe(false);
   });
 });
@@ -202,7 +204,7 @@ describe('a loop', () => {
       expect(addLoop(board, createRng(seed), libraryOf(TEMPLATES), 6)).toBe(true);
       // The check goes by what is noted here.
       expect(board.loops).toHaveLength(1);
-      expect(board.loops[0]).toContain(4);
+      expect(board.loops[0]?.ends).toContain(4);
     }
   });
 

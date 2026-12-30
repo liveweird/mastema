@@ -419,6 +419,7 @@ const REJECTED: [string, string[]][] = [
       '/attempts: must be <= 128 {"comparison":"<=","limit":128}',
       '/doors/into: must NOT have duplicate items (items ## 2 and 0 are identical) {"i":0,"j":2}',
       '/doors/into/1: must be equal to one of the allowed values {"allowedValues":["entrance","main","side","exit","passage","stair","loop"]}',
+      '/webs/perLoop: must be <= 1 {"comparison":"<=","limit":1}',
       '/fights/halls/0/0: must NOT have additional properties {"additionalProperty":"facing"}',
       '/fights/halls/0/0/character: must NOT have fewer than 1 characters {"limit":1}',
       `/fights/beforeExit/0: must have required property 'personality' {"missingProperty":"personality"}`,

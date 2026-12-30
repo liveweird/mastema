@@ -43,6 +43,7 @@ const TOLD_APART: readonly SoundName[] = [
   'doorOpen',
   'doorShut',
   'doorForced',
+  'webCut',
   'treasure',
   'grate',
   'sand',

@@ -12,6 +12,8 @@ import {
   carriedOf,
   cooldownOf,
   describeCombat,
+  doorOf,
+  type DoorState,
   drinkOf,
   effectsOf,
   handOf,
@@ -209,8 +211,8 @@ function takeWords(worth: number): string {
 
 /**
  * What the key of the free hand would do, in words; `null` for nothing. `of` is the source of the
- * light that it would work at, the ammunition of the arrow, the item of the find or the worth of the
- * treasure. The words are made once, for this runs on every frame.
+ * light that it would work at, the ammunition of the arrow, the item of the find, the worth of the
+ * treasure or `web` for a web. The words are made once, for this runs on every frame.
  */
 export function promptFor(work: Work, of: string | number | undefined): string | null {
   const id = typeof of === 'string' ? of : undefined;
@@ -230,7 +232,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'relight':
       return 'Light your torch';
     case 'open':
-      return 'Open the door';
+      return of === 'web' ? 'Cut through the web' : 'Open the door';
     case 'shut':
       return 'Shut the door';
     case 'leave':
@@ -530,15 +532,18 @@ export function createHudReader(
     channel.share = Math.min(1, Math.max(0, (elapsed - ticks.windup) / ticks.active));
   };
 
+  /** Room for the simulation to write into. */
+  const doorway: DoorState = { shut: false, since: 0, web: false };
   /**
    * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place
    * among the arrows, for a find among the finds and for a door among the doorways, of which the
-   * words ask nothing.
+   * words ask only whether it is a web.
    */
   const subjectOf = (sim: Sim, work: Work, thing: number): string | number | undefined => {
     if (work === 'arrow') return arrowsIn(sim)[thing]?.ammunition;
     if (work === 'treasure') return worthOf(sim, thing) ?? undefined;
     if (work === 'find') return itemOfFind(sim, thing) ?? undefined;
+    if (work === 'open') return doorOf(sim, thing, doorway)?.web === true ? 'web' : undefined;
     return sim.lights[thing]?.source.id;
   };
 

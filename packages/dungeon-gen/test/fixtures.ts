@@ -24,6 +24,8 @@ export const KIND: DungeonKind = {
   loopCells: 6,
   attempts: 64,
   doors: { into: [] },
+  // None, so that a doorway has a door only where the kind names it: FILLED has them.
+  webs: { perLoop: 0 },
   fights: { halls: [], beforeExit: [], side: [] },
   finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
   drops: [],
@@ -44,6 +46,7 @@ export const member = (character: string): DungeonKind['fights']['beforeExit'][n
 /** The test kind with someone in it: no group is larger than the stands of a room that can get it. */
 export const FILLED: DungeonKind = {
   ...KIND,
+  webs: { perLoop: 1 },
   fights: {
     halls: [[member('first')], [member('second')], [member('third'), member('fourth')]],
     beforeExit: [member('last')],

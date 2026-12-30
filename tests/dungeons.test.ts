@@ -165,6 +165,27 @@ function goesRound({ templates: placed, joins, beforeExit }: DungeonPlan): boole
   return seen.has(placed.findIndex(({ part }) => part === 'exit'));
 }
 
+/** The places in the joins of the doorways that have a web. */
+const websOf = ({ doorways }: Room): number[] =>
+  doorways.flatMap(({ door }, i) => (door === 'web' ? [i] : []));
+
+const partsAt = ({ templates: placed, joins }: DungeonPlan, join: number): string[] =>
+  (joins[join]?.ends ?? []).map(({ placed: at }) => placed[at]?.part ?? '');
+
+/**
+ * The places in the joins of the way of each loop. The joins that hold everything once come first; a
+ * loop goes on to newer passages and ends where it comes back to an older template.
+ */
+function loopsOf(plan: DungeonPlan): number[][] {
+  const tree = plan.templates.filter(({ part }) => part !== 'loop').length - 1;
+  const ways: number[][] = [[]];
+  plan.joins.slice(tree).forEach(({ ends: [a, b] }, i) => {
+    ways.at(-1)?.push(tree + i);
+    if (b.placed < a.placed) ways.push([]);
+  });
+  return ways.slice(0, -1);
+}
+
 /** What lies in a room from the start: its finds but those that guards hold. */
 const lying = ({ finds }: Room): Room['finds'] => finds.filter(({ heldBy }) => heldBy === null);
 const held = ({ finds }: Room): Room['finds'] => finds.filter(({ heldBy }) => heldBy !== null);
@@ -217,6 +238,19 @@ process.stdout.write(
     `  seeds with a template over another: ${String(plans.filter((plan) => over(plan).size > 0).length)}`,
     `  seeds with each kind over each: ${tally(plans.flatMap((plan) => [...over(plan)]))}`,
     `  cobwebs: ${tally(dungeons.map(({ room }) => cobwebs(room).length))}`,
+    `  webs across ways: ${tally(dungeons.map(({ room }) => websOf(room).length))}`,
+    `  seeds with a web: ${String(dungeons.filter(({ room }) => websOf(room).length > 0).length)}`,
+    `  loops with no doorway for a web, by the parts that they join: ${tally(
+      dungeons.flatMap(({ room, plan }) =>
+        loopsOf(plan)
+          .filter((way) => !way.some((join) => websOf(room).includes(join)))
+          .map((way) =>
+            [partsAt(plan, way[0] ?? 0)[0], partsAt(plan, way.at(-1) ?? 0)[1], way.length - 1].join(
+              ' ',
+            ),
+          ),
+      ),
+    )}`,
     `  shafts: ${tally(dungeons.map(({ room }) => shafts(room).length))}`,
     `  rooms that begin with someone: ${tally(plans.map(({ fights }) => fights.length))}`,
     `  enemies: ${tally(dungeons.map(({ room }) => room.spawns.length))}`,
@@ -239,7 +273,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('9754eec8382e2786');
+    ).toBe('e3208cf8661773d7');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -464,7 +498,7 @@ describe('the dungeons of the catacombs', () => {
   });
 
   // A hall, the exit and every side room with its treasure are each behind a door.
-  it('have a shut door in every doorway into a hall, a side room or the exit room, and none elsewhere', () => {
+  it('have a shut door in every doorway into a hall, a side room or the exit room, and no door elsewhere', () => {
     const doors: number[] = [];
     expect(
       failing(({ room, plan }) => {
@@ -474,12 +508,73 @@ describe('the dungeons of the catacombs', () => {
           ),
         );
         doors.push(holds.filter(Boolean).length);
-        return room.doorways.every(({ door }, i) => door === (holds[i] ? 'shut' : 'none'));
+        return room.doorways.every(({ door }, i) =>
+          holds[i] ? door === 'shut' : door === 'none' || door === 'web',
+        );
       }),
     ).toEqual([]);
     process.stdout.write(`doors of a dungeon (least / median / most): ${spread(doors)}\n`);
     expect(Math.min(...doors)).toBe(11);
     expect(Math.max(...doors)).toBeLessThanOrEqual(18);
+  });
+
+  it('have every web on a doorway of a loop without a door, and none at the entrance or a stair', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const loopWays = loopsOf(plan).flat();
+        return websOf(room).every((join) => {
+          const parts = partsAt(plan, join);
+          return (
+            loopWays.includes(join) &&
+            parts.every((part) => !['main', 'side', 'exit', 'entrance', 'stair'].includes(part))
+          );
+        });
+      }),
+    ).toEqual([]);
+  });
+
+  it('have one web on each loop that has a doorway for it, and no more', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const webs = websOf(room);
+        return loopsOf(plan).every((way) => {
+          const open = way.filter((join) =>
+            partsAt(plan, join).every((part) => part === 'passage' || part === 'loop'),
+          );
+          return way.filter((join) => webs.includes(join)).length === Math.min(1, open.length);
+        });
+      }),
+    ).toEqual([]);
+  });
+
+  // Who does not want to cut one can go round.
+  it('have every room to be got to from the entrance with every web taken for a wall', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const webs = new Set(websOf(room));
+        const seen = new Set([0]);
+        for (const here of seen) {
+          plan.joins.forEach(({ ends: [a, b] }, i) => {
+            if (webs.has(i)) return;
+            if (a.placed === here) seen.add(b.placed);
+            if (b.placed === here) seen.add(a.placed);
+          });
+        }
+        return seen.size === plan.templates.length;
+      }),
+    ).toEqual([]);
+  });
+
+  it('have a web in 70 of 100 of them or more', () => {
+    const webbed = dungeons.filter(({ room }) => websOf(room).length > 0).length;
+
+    expect(webbed / SEEDS).toBeGreaterThan(0.7);
+  });
+
+  it('hang the same webs for the same seed', () => {
+    for (const { room, plan } of dungeons.slice(0, 50)) {
+      expect(websOf(generate(plan.seed, KIND, templates).room)).toEqual(websOf(room));
+    }
   });
 
   it('have a treasure in every side room, on its mark, and no other', () => {

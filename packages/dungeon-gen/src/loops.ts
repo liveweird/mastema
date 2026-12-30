@@ -118,7 +118,11 @@ function lay(
     open = { placed, socket: socketOn(passage, out) };
   }
   board.join(open, goal.end);
-  board.loops.push([start.end.placed, goal.end.placed]);
+  board.loops.push({
+    ends: [start.end.placed, goal.end.placed],
+    first: mark.joins,
+    after: board.joins.length,
+  });
   return true;
 }
 

@@ -103,8 +103,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
-- [todo] **Spider webs.** Many places are covered in them, in three ways:
-  - **Across a way,** like a door: he cuts through, and it never closes again.
+- [todo] **Spider webs.** Across some ways they hang already. Two more kinds are missing:
   - **Over a thing,** such as a chest, a brazier or a torch on the wall: it has to be cut or burnt away first. Burning needs "Setting things on fire", or a rule for webs alone.
   - **For the gloom alone,** between pillars. Those in corners and against piers hang already.
 - [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.

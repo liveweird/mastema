@@ -229,6 +229,7 @@ A [web](../glossary.md) is a door that is whole at the start, is cut once and ne
 - **A skill with a target aim** fells it only in passing: without an enemy to go for it is [refused](#refusals).
 - **It falls when every hit of the tick is dealt,** so nobody behind it is hit on that tick. A swing that is still at work on a later one may hit him.
 - **It is as loud as what cut it:** the hand's work as above, a swing as it is anyway, and a [quiet](#noise) one not at all.
+- **In a dungeon** a web hangs only across a [loop](../glossary.md), one on each that has a doorway for it (none that has a door, and none of the entrance or a stair), so it can always be gone round ([ADR 0010](../adr/0010-the-generator.md#webs)).
 
 ## Potions
 

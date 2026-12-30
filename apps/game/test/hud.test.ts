@@ -1291,10 +1291,11 @@ describe('the line of the free hand', () => {
     // For a door, what the simulation gives as `thing` is a place among the doorways, not a light.
     expect(promptFor('open', 'torch')).toBe('Open the door');
     expect(promptFor('shut', undefined)).toBe('Shut the door');
+    expect(promptFor('open', 'web')).toBe('Cut through the web');
   });
 
   /** The Warrior before the door of `doors`, which stands as given, and the goblin where told. */
-  function atTheDoor(door: 'open' | 'shut', goblin?: { x: number; y: number; z: number }) {
+  function atTheDoor(door: 'open' | 'shut' | 'web', goblin?: { x: number; y: number; z: number }) {
     const doors = withoutBrains(entry(ROOMS, 'doors'));
     const room = {
       ...doors,
@@ -1308,6 +1309,16 @@ describe('the line of the free hand', () => {
     duel.tick();
     return { duel, hand: () => ({ ...read().hand }) };
   }
+
+  it('offers to cut through a web, and nothing once it is cut', () => {
+    const { duel, hand } = atTheDoor('web');
+    expect(hand()).toEqual({ ask: true, text: 'Cut through the web' });
+
+    run(duel, 1, interact);
+    run(duel, 31);
+
+    expect(hand()).toEqual({ ask: false, text: null });
+  });
 
   it('offers to open a shut door, and then to shut it', () => {
     const { duel, hand } = atTheDoor('shut');
