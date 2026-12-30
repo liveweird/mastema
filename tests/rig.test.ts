@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { CHARACTERS, entry, LOOKS, SKILLS } from '../apps/game/src/content';
 import { createShown, type Shown, shownOf } from '../apps/game/src/render/characters/clips';
 import type { Gait } from '../apps/game/src/render/characters/gait';
-import { createRig, type Rig } from '../apps/game/src/render/characters/rig';
+import { createRig, type Rig, ROLLED_HEELS } from '../apps/game/src/render/characters/rig';
 import { skinOf } from '../apps/game/src/render/characters/rings';
 import type { Posed } from '../apps/game/src/render/characters/stance';
 import { BREATH, breathOf, GUARDED } from '../apps/game/src/render/characters/tired';
@@ -566,7 +566,9 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
 
     const hips = bone('hips').getPosition().y - lifted();
     expect(hips * look.scale).toBeCloseTo(look.rests, 6);
-    const up = lifted() * look.scale;
+    // tests/sculpted-orc-warrior.test.ts holds that his boots lie on the floor all the same.
+    const rolled = look.id === 'orc-warrior' ? ROLLED_HEELS : 0;
+    const up = (lifted() + rolled) * look.scale;
     for (const foot of feet()) expect(Math.abs(foot - up - floor)).toBeLessThan(0.06);
   });
 

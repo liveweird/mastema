@@ -3,7 +3,14 @@ import { join } from 'node:path';
 
 import type { ConfigEnv, Plugin } from 'vite';
 
-const ids = ['goblin-skirmisher', 'goblin-archer', 'warrior', 'rogue', 'hunter'] as const;
+const ids = [
+  'goblin-skirmisher',
+  'goblin-archer',
+  'warrior',
+  'rogue',
+  'hunter',
+  'orc-warrior',
+] as const;
 type Sculpt = (typeof ids)[number];
 
 const rowStart = (id: Sculpt) => `| characters/${id}.glb |`;
@@ -67,6 +74,7 @@ export function sculptModels(root: string, local?: LocalCharacters): Plugin {
     [join(renderer, 'warrior-url.ts'), local?.models.warrior],
     [join(renderer, 'rogue-url.ts'), local?.models.rogue],
     [join(renderer, 'hunter-url.ts'), local?.models.hunter],
+    [join(renderer, 'orc-warrior-url.ts'), local?.models['orc-warrior']],
   ]);
   return {
     name: 'mastema-private-models',

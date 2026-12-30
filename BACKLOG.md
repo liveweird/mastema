@@ -46,11 +46,9 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **A sculpted orc,** if the reshaped Barbarian of M3 reads as a green barbarian.
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
-- [todo] **A guard that turns back to its facing at its post,** after it has been away.
 - [new] **Groups drawn from a pool by depth,** instead of one group for each hall.
-- [todo] **A cornered archer with a friend in the line does nothing:** it neither shoots nor uses its knife until the friend is gone.
+- [todo] **A cornered archer with a friend in the line does nothing:** it neither shoots nor uses its knife until the friend is gone. Tried: once no way is open to either side, it walks round its friend leaning towards the foe. That mends the corner and both alcoves and leaves the other rooms as they are, but it then takes more blows from one who strikes it; limits by distance kept that down in most scenes and never in all.
 - [new] **Brains without a bow look less far behind them than they walk.** Their walk turns off 0.9 to 1.2 m before a wall and they count as cornered at 0.6 m. No fight is known in which it holds one up. To look as far moves the orc brute's rate and a test of the duel.
-- [todo] **A goblin that stands and does nothing in the nave.** It starts at (13.5, 6), the Warrior stands at (7, 9.5), and it stays at (13.29, 6.11) for the whole minute without a swing: 1 fight of 21,717 in a sweep every half metre.
 - [new] **A blow all round heeds only the chosen foe.** Only the line to him is asked: the blow is refused when he is screened, though it would hit two others, and `caughtBy` counts bodies behind things. It touches only one with several foes, today the bot.
 
 ## Look and feel (0.1)

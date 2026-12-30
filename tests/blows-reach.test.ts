@@ -102,6 +102,8 @@ const NAMED: Readonly<Record<string, readonly Asked[]>> = {
     // Without the coming round he is never hit in these two.
     [GOBLIN, [2.5, 0, 6], [13, 0, 5]],
     [GOBLIN, [13.5, 0, 6], [11, 0, 5]],
+    // It sees only his torch at first, whose flame stands over a rim that he does not hang on.
+    [GOBLIN, [13.5, 0, 6], [7, 0, 9.5]],
   ],
 };
 
