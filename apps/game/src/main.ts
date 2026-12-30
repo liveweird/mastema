@@ -4,7 +4,7 @@ import { type Options, readOptions } from './options';
 import { createCrash } from './page/crash';
 import { attachCrashScreen } from './page/crash-screen';
 import type { HaltMenu } from './page/halt-menu';
-import { createLoading } from './page/loading';
+import { createLoading, litOf } from './page/loading';
 import { attachSettings } from './page/settings';
 import { CRASHED, showsTitle, titleAddress } from './page/start';
 import { showTitle } from './page/title';
@@ -23,6 +23,8 @@ const question = document.querySelector<HTMLDialogElement>('#give-up');
 const howTo = document.querySelector<HTMLDialogElement>('#how');
 const camera = document.querySelector<HTMLDialogElement>('#camera');
 const hint = document.querySelector<HTMLElement>('#hint');
+const muted = document.querySelector<HTMLElement>('#muted');
+const said = document.querySelector<HTMLElement>('#said');
 const credits = document.querySelector<HTMLDialogElement>('#credits');
 const keys = document.querySelector<HTMLDialogElement>('#keys');
 const crashed = document.querySelector<HTMLDialogElement>('#crash');
@@ -38,6 +40,8 @@ if (
   !howTo ||
   !camera ||
   !hint ||
+  !muted ||
+  !said ||
   !credits ||
   !keys ||
   !crashed ||
@@ -83,6 +87,10 @@ async function play(
     readonly howTo: HTMLDialogElement;
     readonly camera: HTMLDialogElement;
     readonly hint: HTMLElement;
+    /** The sign that the sound is off. */
+    readonly muted: HTMLElement;
+    /** What is written here is read out by a screen reader. */
+    readonly said: HTMLElement;
   },
   bar: {
     readonly root: HTMLElement;
@@ -98,6 +106,7 @@ async function play(
     if (!told) return;
     bar.line.textContent = line;
     bar.progress.value = share;
+    bar.progress.style.setProperty('--lit', String(litOf(share)));
     bar.progress.hidden = false;
   };
   try {
@@ -139,9 +148,17 @@ async function play(
     const game = await boot(view, options, halt.halted, loaded.at);
     game.apply(options);
     halt.connect(game);
-    // A game that is measured, or drawn as it is told, keeps the camera where it is.
-    if (told)
+    // A game that is measured, or drawn as it is told, keeps the camera where it is, and says
+    // nothing over its picture.
+    if (told) {
       attachZoom(window, options.zoom, { settings, halted: halt.halted, apply: game.apply });
+      game.whenMuted((off) => {
+        // A sign that only comes and goes is not read out. Nor is the sound of the start.
+        if (off || !dialogs.muted.hidden)
+          dialogs.said.textContent = off ? 'Sound is off' : 'Sound is on';
+        dialogs.muted.hidden = !off;
+      });
+    }
     await game.begun;
     // A page that has failed on the way runs nothing again and leaves its screen standing.
     if (resume && taken && !crash.hasFailed()) {
@@ -212,7 +229,7 @@ if (showsTitle(location.search)) {
   });
   await play(
     canvas,
-    { menu, panel, question, howTo, camera, hint },
+    { menu, panel, question, howTo, camera, hint, muted, said },
     { root: loading, line: loadingLine, progress: loadingBar },
     options,
   );

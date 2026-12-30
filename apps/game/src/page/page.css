@@ -1,0 +1,44 @@
+/* The frame of the page: the black behind the picture, the picture, and what hides what. How a screen
+   looks is leadlight.css, screens.css and the HUD's own (hud/). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  object-fit: contain;
+}
+[hidden] {
+  display: none !important;
+}
+/* For a screen reader alone, which reads out what is written into it. */
+#said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* A saved run is run again unseen (main.ts). */
+body[data-taking-up] :is(#view, #hud, #readout, #muted) {
+  visibility: hidden;
+}
+/* Without its interface, for a picture (bare.ts), and under the free camera. */
+body:is([data-bare], [data-camera]) :is(#hud, #readout, #muted, #overlay, #halt, .lil-gui),
+body[data-bare] #camera > * {
+  visibility: hidden;
+}
+body:is([data-bare], [data-camera]) #halt::backdrop {
+  visibility: visible;
+  background: none;
+}
+body[data-bare] #halt::backdrop,
+body[data-bare] #camera {
+  cursor: none;
+}

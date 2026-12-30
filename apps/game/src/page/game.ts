@@ -14,6 +14,8 @@ export interface Game {
   readonly followHalt: () => void;
   /** Takes each setting that `live` names, at once. What it does not name stays as the address has it. */
   readonly apply: (live: Live) => void;
+  /** Tells whether the sound is off (`M`): at once, and at each change. */
+  readonly whenMuted: (told: (off: boolean) => void) => void;
   /** Starts the run anew, whether or not it has ended. */
   readonly again: () => void;
   /** Resolves as the fight begins; paused at once, with the first frame still to come. */

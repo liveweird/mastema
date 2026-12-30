@@ -46,7 +46,7 @@ export function attachBare(
     hint.hidden = !hidden;
   };
   const follow = (): void => {
-    // The styles of index.html go by the two.
+    // page.css goes by the two.
     body.toggleAttribute('data-bare', hidden);
     body.toggleAttribute('data-camera', camera);
     game?.bare(hidden || camera);
