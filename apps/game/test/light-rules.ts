@@ -1,16 +1,25 @@
-// Which lights of a room are within sight of a place: those that can light a floor that the camera
-// shows a player there. Only so many cast shadows at once, and one without a shadow shines through
-// walls (render/shadow-budget.ts). tests/dungeons.test.ts asks the rule of every dungeon.
+// The rules of the lights of a room. tests/dungeons.test.ts asks them of every dungeon.
 //
-// It errs towards more lights: walls are not looked at, nor how high the light hangs over the floor,
-// nor whether there is floor where the picture would show it.
-import type { Room, RoomLight } from '@mastema/contracts';
-import type { Point } from '@mastema/sim';
+// Which lights are within sight of a place: those that can light a floor that the camera shows a
+// player there. Only so many cast shadows at once (render/shadow-budget.ts). That rule errs towards
+// more lights: walls are not looked at, nor how high the light hangs over the floor, nor whether
+// there is floor where the picture would show it.
+//
+// And which lights that cast no shadow a box hides, where the picture would still show them.
+import type { Room, RoomBox, RoomLight } from '@mastema/contracts';
+import {
+  createSim,
+  type IWorldQuery,
+  type LightPlacement,
+  lightLevelAt,
+  type Point,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 
 import { CAMERAS, entry, LIGHT_SOURCES } from '../src/content';
 import { type FloorPoint, floorShown } from '../src/render/camera';
-import { solid } from './room-rules';
+import { distanceTo, ROUNDING, solid, top } from './room-rules';
+import { steps } from './shape-rules';
 
 /** The most lit casters within sight of a place: the player's torch has the eighth shadow. */
 export const MOST_CASTERS = 7;
@@ -99,3 +108,111 @@ export const crowded = (room: Room, seen: readonly Sight[]): string[] =>
     const lit = litOf(room, sight);
     return lit.length > MOST_CASTERS ? [`${sight.name} sees lights ${lit.join(', ')}`] : [];
   });
+
+/** The level that one light of a room adds at a point, at its brightest, in the given world. */
+export function addedBy(room: Room, index: number, world: IWorldQuery): (point: Point) => number {
+  const light = room.lights[index];
+  if (!light) throw new Error('No such light');
+  const source = entry(LIGHT_SOURCES, light.source);
+  const { brightness, flicker } = source;
+  const peak = { ...source, brightness: brightness * (1 + flicker.amount) };
+  const steady: LightPlacement = {
+    source: { ...peak, flicker: { amount: 0, perSecond: 0 } },
+    position: light.position,
+    towards: light.towards,
+  };
+  const sim = createSim({ seed: 1, world, lights: [steady] });
+  return (point) => lightLevelAt(sim, point);
+}
+
+/**
+ * Whether the top of a box is at height 0, as the floor of most rooms is. How it is drawn does not
+ * say so, for under slabs of stone the floor itself is not drawn.
+ */
+const atNought = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
+
+/** The lowest height looked at, in metres: on the floor itself a point would count as inside it. */
+export const JUST_ABOVE = 0.01;
+/** How far apart the points are that are looked at, in metres. */
+const BY = 0.2;
+
+/** Points over the floor of a room, at these heights, within `around` of a point seen from above. */
+export function overTheFloor(
+  room: Room,
+  { x, z }: Point,
+  around: number,
+  heights: readonly number[],
+): Point[] {
+  const floors = solid(room).filter(atNought);
+  return steps(x - around, x + around, BY).flatMap((px) =>
+    steps(z - around, z + around, BY)
+      .filter((pz) => floors.some((floor) => distanceTo(floor, { x: px, y: 0, z: pz }) === 0))
+      .flatMap((pz) => heights.map((py) => ({ x: px, y: py, z: pz }))),
+  );
+}
+
+/** Whether a point is in a box or on a face of it, where a sum may miss it by its last bits. */
+const within = ({ centre, size }: Pick<RoomBox, 'centre' | 'size'>, point: Point): boolean =>
+  (['x', 'y', 'z'] as const).every(
+    (axis) => Math.abs(point[axis] - centre[axis]) <= size[axis] / 2 + ROUNDING,
+  );
+
+/** Whether any point of a box is no further than `far` from a point. */
+function reaches({ centre, size }: RoomBox, point: Point, far: number): boolean {
+  let square = 0;
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const apart = Math.max(0, Math.abs(point[axis] - centre[axis]) - size[axis] / 2);
+    square += apart * apart;
+  }
+  return square <= far * far;
+}
+
+/** The level that a light may add where a box hides it: the picture does not show so little. */
+const UNSEEN = 0.03;
+
+/**
+ * The lights without a shadow that a box hides somewhere where they would add 0.03 or more to the
+ * light level. The picture cannot shade such a light, so there it would look lit and count as dark
+ * (decision 11 of docs/milestones/m2.md). In a room with areas, as every dungeon is, a place counts
+ * in any of them, whatever its height: behind a wall or under a floor lies the next template. What
+ * lies in none, as the empty storey between two rooms, nobody sees or stands in. In a room without
+ * areas a place counts over a floor at 0.
+ */
+export function shiningThrough(room: Room): string[] {
+  const boxes = solid(room);
+  const floors = boxes.filter(atNought);
+  const open = new FakeWorld([]);
+  return room.lights.flatMap((light, index) => {
+    const { castsShadows, reach } = entry(LIGHT_SOURCES, light.source);
+    if (castsShadows) return [];
+    const { position } = light;
+    // Only a box within reach can stand between the light and a point that it would reach.
+    const near = boxes.filter((box) => reaches(box, position, reach));
+    const world = new FakeWorld(near);
+    const unhidden = addedBy(room, index, open);
+    // One height lies just above 0, and so just above every floor a whole storey over it.
+    const lowest = JUST_ABOVE + Math.ceil((position.y - reach - JUST_ABOVE) / BY) * BY;
+    const heights = steps(lowest, position.y + reach, BY);
+    const points = steps(position.x - reach, position.x + reach, BY).flatMap((x) =>
+      steps(position.z - reach, position.z + reach, BY).flatMap((z) => {
+        const floored =
+          room.areas.length === 0 &&
+          floors.some((floor) => distanceTo(floor, { x, y: 0, z }) === 0);
+        return heights
+          .map((y) => ({ x, y, z }))
+          .filter(
+            (point) => (floored && point.y > 0) || room.areas.some((area) => within(area, point)),
+          );
+      }),
+    );
+    // Without a place to look at, the rule would say nothing.
+    if (points.length === 0) throw new Error(`The room ${room.id} has no floor by its light`);
+    const found = points.some(
+      (point) =>
+        unhidden(point) >= UNSEEN &&
+        !world.lineOfSight(position, point) &&
+        !near.some((box) => within(box, point)),
+    );
+    return found ? [`light ${String(index)}, a ${light.source}`] : [];
+  });
+}

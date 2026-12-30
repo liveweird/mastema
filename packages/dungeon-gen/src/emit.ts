@@ -14,6 +14,7 @@ import type {
 } from '@mastema/contracts';
 
 import type { Board } from './board';
+import { dress } from './dress';
 import { fill } from './fill';
 import { layDrops, layFinds } from './finds';
 import { type Door, socketAt, type Spot } from './lattice';
@@ -32,6 +33,13 @@ const DOORWAY: Readonly<Record<Door['side'], { x: number; z: number }>> = {
   '-z': { x: 0.5, z: 0 },
   '+z': { x: 0.5, z: 1 },
 };
+
+/** A light of a template, in the room. */
+const lightIn = (light: RoomLight, corner: Position): RoomLight => ({
+  ...light,
+  position: moved(light.position, corner),
+  towards: light.towards && moved(light.towards, corner),
+});
 
 /**
  * How far under a floor an area begins, and ends under the floor above it, in metres: the depth that
@@ -131,13 +139,7 @@ export function emit(
     for (const piece of [...template.pieces, ...plugs.flatMap(({ pieces }) => pieces)]) {
       pieces.push({ ...piece, position: moved(piece.position, corner) });
     }
-    for (const light of template.lights) {
-      lights.push({
-        ...light,
-        position: moved(light.position, corner),
-        towards: light.towards && moved(light.towards, corner),
-      });
-    }
+    lights.push(...template.lights.map((light) => lightIn(light, corner)));
     for (const { mark, position } of template.marks) {
       marks.push({ mark, placed, position: moved(position, corner) });
     }
@@ -151,6 +153,15 @@ export function emit(
     };
   });
   const { spawns, fights, worths } = fill({ board, cornerOf, joins }, kind, seed, attempt);
+  // What is drawn goes after all that the templates have, so that no index moves.
+  const dressing = dress(board, kind, seed, attempt);
+  lights.push(...dressing.lights.map(({ of, spot }) => lightIn(of, cornerOf(spot))));
+  pieces.push(
+    ...dressing.pieces.map(({ of, spot }) => ({
+      ...of,
+      position: moved(of.position, cornerOf(spot)),
+    })),
+  );
 
   return {
     room: {

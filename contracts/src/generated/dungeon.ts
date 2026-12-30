@@ -100,6 +100,27 @@ export interface DungeonKind {
      */
     side: DungeonSideRow[];
   };
+  /**
+   * How much of the candidates that templates state stands in a dungeon. It is drawn after the layout, from streams of chance of its own.
+   */
+  dressing: {
+    /**
+     * How many rooms get a glow, and no more than there are with a clear candidate.
+     */
+    glows: CountRange;
+    /**
+     * How many rooms get a shaft, and no more than there are with a clear candidate.
+     */
+    shafts: CountRange;
+    /**
+     * The share of the cobwebs that hang: 0 for none, 1 for each.
+     */
+    cobwebs: number;
+    /**
+     * A candidate of a glow or a shaft counts only where no other template has a cell this near it, seen from above, on its storey or the one below, in metres.
+     */
+    clear: number;
+  };
 }
 /**
  * A whole number that a layout chooses, from the least to the most, both counted.

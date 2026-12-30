@@ -395,6 +395,13 @@ const REJECTED: [string, string[]][] = [
       '/boxes/0/size/y: must be >= 0.05 {"comparison":">=","limit":0.05}',
       '/marks/0/mark: must be equal to one of the allowed values {"allowedValues":["start","exit","treasure","find","post","middle"]}',
       '/marks/0/position/x: must be <= 100 {"comparison":"<=","limit":100}',
+      ...['source', 'position', 'lit', 'mount', 'towards', 'carriedBy'].map(
+        (key) =>
+          `/dressing/glows/0: must have required property '${key}' {"missingProperty":"${key}"}`,
+      ),
+      '/dressing/shafts: must be array {"type":"array"}',
+      `/dressing: must have required property 'cobwebs' {"missingProperty":"cobwebs"}`,
+      '/dressing: must NOT have additional properties {"additionalProperty":"moss"}',
     ],
   ],
   [
@@ -429,6 +436,10 @@ const REJECTED: [string, string[]][] = [
       `/drops/1: must have required property 'character' {"missingProperty":"character"}`,
       '/drops/1/chance: must be >= 0 {"comparison":">=","limit":0}',
       '/drops/1/items: must NOT have fewer than 1 items {"limit":1}',
+      '/dressing/glows/least: must be >= 0 {"comparison":">=","limit":0}',
+      `/dressing/shafts: must have required property 'most' {"missingProperty":"most"}`,
+      '/dressing/cobwebs: must be <= 1 {"comparison":"<=","limit":1}',
+      '/dressing/clear: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
   // As a personality, a material is one of several shapes, and each of them complains.

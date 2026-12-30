@@ -58,6 +58,12 @@
     },
     { "character": "orc-brute", "chance": 0.5, "items": ["healing-potion"] }
   ],
+  "dressing": {
+    "glows": { "least": 2, "most": 4 },
+    "shafts": { "least": 0, "most": 0 },
+    "cobwebs": 0.5,
+    "clear": 2.6
+  },
   "fights": {
     "halls": [
       [{ "character": "goblin-skirmisher", "personality": "goblin-skirmisher" }],
