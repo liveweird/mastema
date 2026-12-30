@@ -122,11 +122,13 @@ function hasBlade({ own }: View): boolean {
 
 /**
  * Whether one with a shot and a blade is shut in: a friend is in the line of its shot, and no way is
- * open behind it or to either side. Then it takes its blade, and stands.
+ * open behind it or to either side. Then it takes its blade, and stands. A fire shuts a way as a wall
+ * does, but one who is in it has to get out.
  */
 export function isShutIn(view: View, mind: Mind): boolean {
   if (!view.known.seen || !isLevel(view, view.known.place)) return false;
   if (!shotOf(view) || !hasBlade(view) || !friendInLine(view)) return false;
+  if (view.paths?.burnsAt(view.own.position)) return false;
   if (hasRoomBack(view, mind)) return false;
   // `hasRoomBack` has written the way that it backs from, so these are the two across it.
   const far = backingLook(view);
