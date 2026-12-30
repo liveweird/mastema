@@ -24,7 +24,8 @@
   "tread": 0.8,
   "guard": {
     "arc": 60,
-    "costFactor": 2
+    "costFactor": 2,
+    "parryStagger": 1.2
   },
   "dodge": {
     "energy": 25,

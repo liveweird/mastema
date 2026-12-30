@@ -318,7 +318,7 @@ describe('what it makes of a blow of its own', () => {
   const LATEST = secondsToTicks(GOBLIN.sight.readsLate);
   /** It cannot see which of the two it was, and reckons with the shorter. */
   const LONG = Math.min(
-    secondsToTicks(RULES.combat.parry.stagger),
+    secondsToTicks(GOBLIN.guard.parryStagger),
     secondsToTicks(RULES.combat.guard.breakStagger),
   );
 

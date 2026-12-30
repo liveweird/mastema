@@ -11,7 +11,7 @@
   "sight": { "cone": 120, "lit": 14, "dark": 6, "around": 2, "flame": 24, "readsLate": 0.1 },
   "hearing": 1,
   "tread": 1,
-  "guard": { "arc": 150, "costFactor": 1 },
+  "guard": { "arc": 150, "costFactor": 1, "parryStagger": 1.2 },
   "dodge": { "energy": 25, "distance": 3, "duration": 0.3, "invulnerable": 0.25, "recovery": 0.15 },
   "carry": { "forward": 0.25, "left": 0.25, "height": 1.5 },
   "skills": ["cleave", "shield-bash", "overhead-smash", "whirlwind", "hold-ground", "bandage"],

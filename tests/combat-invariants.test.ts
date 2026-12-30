@@ -111,6 +111,7 @@ function fighterOf({ character, personality, weapon }: Met, level: LevelName) {
     side,
     reaction: secondsToTicks(fought.reaction),
     parries: fought.parryShare > 0,
+    parryStagger: secondsToTicks(put.guard.parryStagger),
     skills: inHand(skills, weapon).flatMap((skill) => attacksOf(entry(SKILLS, skill))),
   };
 }
@@ -266,7 +267,7 @@ describe.each(LEVEL_NAMES)('on %s', (level) => {
 
     it.runIf(fighter.parries)('is paid by a parry: its slowest skill lands in the stagger', () => {
       const longest = Math.max(...skills.map(windup));
-      expect(secondsToTicks(rules.parry.stagger)).toBeGreaterThanOrEqual(reaction + longest);
+      expect(fighter.parryStagger).toBeGreaterThanOrEqual(reaction + longest);
     });
 
     it('is paid by a broken guard: its quickest skill worth the name lands in the stagger', () => {

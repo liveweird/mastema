@@ -3,6 +3,7 @@ import { ofCharacter } from '../characters';
 import type { RunningSim } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
 import type { Fighter } from './actions';
+import { locked } from './guard';
 
 /** Takes energy, never below 0. What costs nothing does not count as spending. */
 export function spend(fighter: Fighter, amount: number, tick: number): void {
@@ -23,23 +24,27 @@ export function inSteps(energy: number): number {
 }
 
 /**
- * Energy returns to the living once they have spent nothing for a while, and more slowly to one with
- * its guard up.
+ * Energy returns to the living once they have spent nothing for a while. To one with its guard up none
+ * returns: once that has been up for its least time, it costs some on every tick. That is no spending,
+ * so what is left begins to return as soon as the guard is down. A guard outlasts the energy, and the
+ * next blow breaks it.
  */
 export function stepEnergy(sim: RunningSim): void {
   const { rules, tick } = sim;
   if (!rules) return;
   const { perSecond, delay } = rules.combat.energy;
-  const { energyShare } = rules.combat.guard;
+  const { drain } = rules.combat.guard;
   const wait = secondsToTicks(delay);
   for (const character of sim.characters) {
     if (character.dead) continue;
     const fighter = ofCharacter(sim.combat, character.id);
-    if (tick - fighter.spentAt > wait) {
-      const share = fighter.guard.up ? energyShare : 1;
+    if (fighter.guard.up) {
+      if (locked(fighter.guard, tick, rules)) continue;
+      fighter.energy = Math.max(0, inSteps(fighter.energy - drain / TICKS_PER_SECOND));
+    } else if (tick - fighter.spentAt > wait) {
       fighter.energy = Math.min(
         character.stats.energy,
-        inSteps(fighter.energy + (perSecond * share) / TICKS_PER_SECOND),
+        inSteps(fighter.energy + perSecond / TICKS_PER_SECOND),
       );
     }
   }

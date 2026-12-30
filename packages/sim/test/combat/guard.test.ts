@@ -113,20 +113,63 @@ describe('a raised guard', () => {
     }
   });
 
-  it('returns 10 in a second with the guard up, and 20 with it down', () => {
+  it('lets no energy return while it is up, and 20 in a second while it is down', () => {
     const spent = spending(40);
     const gained = (up: boolean) => {
       const sim = duel(9, { skills: [spent] });
       run(sim, 1, use(0, spent));
-      // It is free again after 30 ticks, and returns energy from 60 ticks after it paid.
+      // It is free again after 30 ticks, and energy returns from 60 ticks after it paid.
       run(sim, 60, guard(0, up));
       const before = energy(sim);
       run(sim, 60);
       return energy(sim) - before;
     };
 
-    expect(gained(true)).toBe(10);
+    expect(gained(true)).toBe(-5);
     expect(gained(false)).toBe(20);
+  });
+
+  it('costs nothing for its 12 ticks, and 5 a second from then on', () => {
+    const sim = duel(9);
+
+    run(sim, 12, guard(0));
+    expect(energy(sim)).toBe(100);
+
+    run(sim, 60);
+    expect(energy(sim)).toBe(95);
+    run(sim, 60 * 5);
+    expect(energy(sim)).toBe(70);
+  });
+
+  it('is no spending: energy returns as soon as it is down', () => {
+    const sim = duel(9);
+    run(sim, 12 + 120, guard(0));
+    expect(energy(sim)).toBe(90);
+
+    run(sim, 30, guard(0, false));
+
+    expect(energy(sim)).toBe(100);
+  });
+
+  it('costs an enemy as much', () => {
+    const sim = duel(9);
+
+    run(sim, 12 + 60, guard(1));
+
+    expect(energy(sim, 1)).toBe(GOBLIN.energy - 5);
+  });
+
+  it('outlasts the energy, and the next blow breaks it', () => {
+    const sim = duel(1.5);
+    // 100 at 5 a second.
+    run(sim, 12 + 20 * 60 + 30, guard(0));
+    expect(energy(sim)).toBe(0);
+    expect(actionOf(sim, 0).kind).toBe('guard');
+
+    const events = run(sim, 30, use(1, STAB));
+
+    expect(outcome(events)).toEqual(['guardBroken']);
+    expect(health(sim)).toBe(100);
   });
 });
 
@@ -180,7 +223,13 @@ describe('a block', () => {
           const blow = { ...skill, guardCost, aim: { kind: 'cone', reach: 2, arc: 90 } as const };
           const sim = duel(
             1.5,
-            { stats: { ...WARRIOR, energy: Math.max(1, left), guard: { arc: 150, costFactor } } },
+            {
+              stats: {
+                ...WARRIOR,
+                energy: Math.max(1, left),
+                guard: { arc: 150, costFactor, parryStagger: 1.2 },
+              },
+            },
             { skills: [blow] },
           );
           const events = play(sim, 80, { 2: [use(1, blow)], 3: [guard(0)] });
@@ -231,7 +280,11 @@ describe('a broken guard', () => {
 
   it('is emptied exactly by a cost that does not come out even', () => {
     // 3 times 0.7 is a hair less than 2.1 in a computer.
-    const stats: Character = { ...WARRIOR, energy: 2.1, guard: { arc: 150, costFactor: 0.7 } };
+    const stats: Character = {
+      ...WARRIOR,
+      energy: 2.1,
+      guard: { arc: 150, costFactor: 0.7, parryStagger: 1.2 },
+    };
     const sim = duel(1.5, { stats }, { skills: [{ ...STAB, guardCost: 3 }] });
 
     const events = play(sim, HIT, { [ASKED]: [use(1, STAB)], 4: [guard(0)] });
@@ -320,6 +373,19 @@ describe('a parry', () => {
     expect([health(sim), energy(sim)]).toEqual([100, 100]);
     expect(sim.characters.map(({ noise }) => noise)).toEqual([20, 20]);
     expect(actionOf(sim, 0).kind).toBe('guard');
+  });
+
+  it('staggers for as long as the one who parries states, whoever strikes', () => {
+    // The Warrior cleaves, and the goblin raises its guard 6 ticks before.
+    const sim = duel(1.5);
+    const lands = ASKED + Math.round(CLEAVE.windup * 60);
+
+    const events = play(sim, lands + 1, { [ASKED]: [use(0, CLEAVE)], [lands - 6]: [guard(1)] });
+
+    expect(outcome(events)).toEqual(['parried']);
+    expect(ofKind(events, 'staggered')).toEqual([
+      expect.objectContaining({ character: 0, by: 1, ticks: 54 }),
+    ]);
   });
 
   it.each<[string, number, string]>([
@@ -486,7 +552,7 @@ describe('a hit past the guard', () => {
   });
 
   it('is never blocked from the rear, however wide the guard', () => {
-    const stats: Character = { ...WARRIOR, guard: { arc: 360, costFactor: 1 } };
+    const stats: Character = { ...WARRIOR, guard: { arc: 360, costFactor: 1, parryStagger: 1.2 } };
     const { events } = stabbed({ 4: true }, { stats, facing: 180 });
 
     expect(ofKind(events, 'hit')).toEqual([expect.objectContaining({ rear: true, damage: 18 })]);
@@ -497,7 +563,7 @@ describe('a hit past the guard', () => {
     await fc.assert(
       fc.property(between(-180, 180), between(0, 360), (degrees, arc) => {
         const off = Math.abs(degrees);
-        const stats: Character = { ...WARRIOR, guard: { arc, costFactor: 1 } };
+        const stats: Character = { ...WARRIOR, guard: { arc, costFactor: 1, parryStagger: 1.2 } };
         const { sim, events } = stabbed({ 4: true }, { stats, facing: degrees });
         if (Math.abs(off - arc / 2) < 1e-6 || Math.abs(off - 120) < 1e-6) return;
 

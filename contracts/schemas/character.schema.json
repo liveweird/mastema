@@ -159,7 +159,7 @@
       "description": "Its raised guard.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["arc", "costFactor"],
+      "required": ["arc", "costFactor", "parryStagger"],
       "properties": {
         "arc": {
           "description": "The whole angle in front that the guard covers, in degrees.",
@@ -172,6 +172,12 @@
           "type": "number",
           "minimum": 0,
           "maximum": 10
+        },
+        "parryStagger": {
+          "description": "How long a parry of its own staggers the attacker, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
         }
       }
     },

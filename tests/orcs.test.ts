@@ -104,7 +104,7 @@ describe('the brute', () => {
 
     expect(events.map(({ kind }) => kind)).toContain('parried');
     expect(staggersOf(events, ORC)).toEqual([
-      secondsToTicks(entry(COMBAT_RULES, 'rules').parry.stagger),
+      secondsToTicks(entry(CHARACTERS, 'warrior').guard.parryStagger),
     ]);
   });
 
