@@ -104,6 +104,8 @@ const escape: Way = { x: 0, z: 0 };
 const dodged: Way = { x: 0, z: 0 };
 /** How near it comes to whoever called it, from body to body, in metres. */
 const BESIDE = 0.4;
+/** A guard at its post looks the way that it began while it is within this of it. */
+const AS_BEGUN = cosDegrees(1);
 /** Below this pull one that has no need to circle stands still. */
 const SETTLED = 0.2;
 /** How often it turns round as it circles, as a share of its decisions. */
@@ -690,6 +692,14 @@ function runs(view: View, mind: Mind, out: Orders): boolean {
   return true;
 }
 
+/** Turns back to the way that it began, once it looks more than a degree off it. */
+function faceHome({ own, home }: View, out: Orders): void {
+  const { position, facing } = own;
+  if (facing.x * home.x + facing.z * home.z < AS_BEGUN) {
+    aimAt(out, position.x + home.x, position.z + home.z);
+  }
+}
+
 /** One tick of the brain of a character. It writes what it wants into `out`. */
 export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   reset(out);
@@ -703,6 +713,7 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   switch (mind.stage) {
     case 'unaware':
       if (personality.roams) lookFor(view, mind, rng, out);
+      else faceHome(view, out);
       break;
     case 'suspicious':
       aimAt(out, known.place.x, known.place.z);

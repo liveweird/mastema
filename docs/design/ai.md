@@ -22,7 +22,7 @@ Three tests hold this. *Blindfold*: what it neither sees nor hears changes nothi
 
 | Stage | What it does |
 |---|---|
-| Unaware | Stands at its post. One that `roams` walks about and looks for an enemy. |
+| Unaware | Stands at its post, and turns back to the way that it faced as the run began. One that `roams` walks about and looks for an enemy. |
 | Suspicious | Turns to the place it noticed. After 1 s it walks there. If only a sign told it, it then looks about. |
 | Alerted | Fights: it scores its options. |
 | Searching | Goes to the last place it noticed, and there turns to look about. |
@@ -159,7 +159,7 @@ A brain reckons with its floor (`floor.ts`). It sweeps at one height, as on a fl
 
 **Out of reach.** An enemy whose feet are more than the height of a blow above or below its own is out of reach, unless it has a bow and a free line. It does not strike at him. It goes by its route to where he is, and does not stop underneath. Where no way leads there, or only one that ends below or above him, it does not wait at the foot: it circles and draws back as before, and looks for him on its own floor once it has lost him. It takes it for 5 s that there is no way, and then tries again. The same holds for an arrow to fetch and a light to put out, with the reach of a hand. Where one that circles cannot get at him, both ways round are often shut: there it turns to the other way once a second at most.
 
-**One who hangs on a rim** further out than its own body would hang has, to its body, nothing under him but the floor far below. It does not go down to stand there: it asks for the way to the ledge beside him, at his height, and strikes from the edge of it.
+**One who hangs on a rim** further out than its own body would hang has, to its body, nothing under him but the floor far below. It does not go down to stand there: it asks for the way to the ledge beside him, at his height, and strikes from the edge of it. The place of a [sign](senses.md#signs) is that of the sign, such as a flame held up, and never the feet of a foe, so it takes no sign for one who hangs.
 
 ### Ways round walls
 

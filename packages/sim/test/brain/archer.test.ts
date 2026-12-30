@@ -350,11 +350,17 @@ describe('an archer', () => {
 
 describe('one who is shot at', () => {
   /** A Warrior that thinks, at the origin, and an archer whom the test drives, `far` metres off. */
-  const target = (weights: Parameters<typeof personalityOf>[0], far = 8, facing = 180) => {
+  const target = (
+    weights: Parameters<typeof personalityOf>[0],
+    far = 8,
+    facing = 180,
+    looks = 0,
+  ) => {
     const him = placed({
       stats: { ...STURDY, side: 'greenskins' },
       skills: [STAB],
       control: 'brain',
+      facing: looks,
     });
     const bow = placed({
       stats: { ...ARCHER, side: 'adventurers' },
@@ -447,9 +453,8 @@ describe('one who is shot at', () => {
   });
 
   it('answers none that is loosed out of its sight', () => {
-    const sim = target({ weights: { ...none, block: 1 } });
-    const [him] = (sim as RunningSim).characters;
-    if (him) Object.assign(him.facing, { x: -1, z: 0 });
+    // His back is to the archer from the start.
+    const sim = target({ weights: { ...none, block: 1 } }, 8, 180, 180);
     const events = watch(sim, 180, shoots(sim));
 
     expect(ofKind(events, 'blocked')).toEqual([]);
