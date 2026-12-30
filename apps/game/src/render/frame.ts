@@ -5,7 +5,7 @@ import * as pc from 'playcanvas';
 
 import type { Switch } from '../debug/picture';
 import { BEAM_SHOWS } from './beam';
-import { COAL_MARK } from './fire-mark';
+import { COAL_MARK, FIGURE_MARK } from './fire-mark';
 import { setFlameRadius, SOFT_SHADOWS } from './soft-shadows';
 
 const TONE_MAPPINGS: Readonly<Record<Atmosphere['toneMapping'], number>> = {
@@ -172,16 +172,23 @@ fn applyDither(color: vec3f, uv: vec2f) -> vec3f {
 `;
 
 /**
- * Fire keeps its colour where the grading takes most of it from the stone. It is known by its alpha
- * (fire-mark.ts). The hotter it is, the paler it may turn. Coals keep more than flames: their red
- * would turn pink.
+ * How many times its colour a figure has before the grading, which leaves a share of that. More, and
+ * steel turns orange by a torch, as the stone would.
+ */
+const FIGURE_KEEPS = 2.5;
+
+/**
+ * Fire and figures keep colour where the grading takes most of it from the stone. They are known by
+ * their alpha (fire-mark.ts). The hotter a fire is, the paler it may turn. Coals keep more than
+ * flames: their red would turn pink.
  */
 const FIRE_COLOUR = `
 fn applyFireColour(color: vec4f, uv: vec2f) -> vec4f {
 	let fire: f32 = saturate(color.a - 1.0);
 	let coal: f32 = step(${(COAL_MARK / 2).toFixed(1)}, color.a);
 	let light: f32 = dot(color.rgb, vec3f(0.2126, 0.7152, 0.0722));
-	let kept: f32 = 1.0 + fire * mix(2.0, 0.42, smoothstep(0.3, 1.8, light)) + 0.8 * coal;
+	let figure: f32 = saturate((1.0 - color.a) / ${(1 - FIGURE_MARK).toFixed(2)});
+	let kept: f32 = 1.0 + fire * mix(2.0, 0.42, smoothstep(0.3, 1.8, light)) + 0.8 * coal + ${(FIGURE_KEEPS - 1).toFixed(2)} * figure;
 	return vec4f(vec3f(light) + (color.rgb - vec3f(light)) * kept, 1.0);
 }
 `;

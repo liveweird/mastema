@@ -6,6 +6,7 @@ import * as pc from 'playcanvas';
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
+import { markAsFigure } from '../fire-mark';
 import { createArcherBow } from './archer-bow';
 import archer from './archer-url';
 import { createArms, type Swapped, type Taken } from './arms';
@@ -278,8 +279,8 @@ function addFigure(
   const retune = (): void => {
     const { exposure } = app.scene;
     for (const { material, glow, skin } of glows) {
-      // PlayCanvas converts diffuse from sRGB to linear. A square root here
-      // roughly cancels the extra exposure before the skin loses its colour.
+      // The engine takes `diffuse` from sRGB to linear, so a square root here roughly cancels the
+      // exposure, before the painted colours wash out.
       if (skin) material.diffuse.copy(skin).mulScalar(1 / Math.sqrt(Math.max(1, exposure)));
       material.emissiveIntensity = glow / exposure;
       material.update();
@@ -287,6 +288,9 @@ function addFigure(
       if (part) part.glow = glow / exposure;
     }
   };
+  /** The `shield` of a look whose character has none is a weapon too: a second blade or a bow. */
+  const isWeapon = (name: keyof typeof GLOW): boolean =>
+    name === 'weapon' || (name === 'shield' && duel.sim.characters[id]?.stats.shield === false);
   const materials: pc.StandardMaterial[] = [];
   const glowing: Glowing[] = [];
   const lifted: pc.StandardMaterial[] = [];
@@ -303,16 +307,13 @@ function addFigure(
         ? ownMaterial(from, bright)
         : wornMaterial(model.paints, model.dirt, bright);
       const colour = new pc.Color(1, 1, 1);
-      // Keep the original colour for room changes. The weapon and shield
-      // share the atlas but have separate materials and retain their glints.
-      const skin =
-        from && name === 'body' && look.model === 'goblin-skirmisher'
-          ? material.diffuse.clone()
-          : null;
+      // The colour that the file has, kept for a change of the room. A weapon keeps its glint.
+      const skin = from && !isWeapon(name) ? material.diffuse.clone() : null;
       material.emissive = colour.clone();
       if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
       glows.push({ material, glow: own ? GLOW[name] : glow * bright, skin });
       liftable(app.graphicsDevice, material);
+      markAsFigure(app.graphicsDevice, material);
       materials.push(material);
       lifted.push(material);
       for (const mesh of those) mesh.material = material;
