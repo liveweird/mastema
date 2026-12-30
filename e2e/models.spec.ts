@@ -37,7 +37,7 @@ test('draws the characters with models of its own, the same way from run to run'
 
   expect(charactersIn(urls)).toEqual([
     expect.stringMatching(/^goblin-skirmisher/),
-    expect.stringMatching(/^knight/),
+    expect.stringMatching(/^warrior/),
   ]);
   // What the test of the empty room looks for is really there in this one.
   expect(urls.filter((url) => url.includes('meshopt'))).toHaveLength(1);
@@ -58,13 +58,13 @@ test('draws a figure of its own for each kind of character', async ({ page }) =>
   // By now the view shows all whom he sees, and no brain has yet recalled anything to act on.
   await game.evaluate((hook) => hook.frame(12));
 
-  expect(modelsIn(urls)).toHaveLength(4);
+  expect(modelsIn(urls)).toHaveLength(5);
   const clip = { x: 500, y: 210, width: 780, height: 320 };
   await expect(page).toHaveScreenshot('models.png', { clip });
 });
 
 // He starts in the dark, where the floor beside him is black.
-test('shows the knight by his own faint glow in the dark', async ({ page }) => {
+test('shows the Warrior by his own faint glow in the dark', async ({ page }) => {
   const game = await openGame(page, 'room=duel&width=640&height=360&paused=1&seed=1');
   await game.evaluate((hook) => hook.frame(1));
 

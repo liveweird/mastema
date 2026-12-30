@@ -1,7 +1,7 @@
 // Generated from schemas/look.schema.json by `make contracts`. Do not edit.
 
 /**
- * A model, by its file name in assets/characters.
+ * The model that it is built on, by its file name in assets/characters or tools/assets/stock/characters. A sculpt may be drawn in its place.
  */
 export type Model = 'knight' | 'rogue-hooded' | 'barbarian' | 'goblin-skirmisher';
 

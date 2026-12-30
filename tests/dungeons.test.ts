@@ -16,6 +16,7 @@ import {
   CONTENT,
   DUNGEONS,
   entry,
+  LIGHT_SOURCES,
   ITEMS,
   PERSONALITIES,
   PIECES,
@@ -25,7 +26,13 @@ import {
 } from '../apps/game/src/content';
 import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
-import { crowded, litOf, MOST_CASTERS, sights } from '../apps/game/test/light-rules';
+import {
+  crowded,
+  litOf,
+  MOST_CASTERS,
+  shiningThrough,
+  sights,
+} from '../apps/game/test/light-rules';
 import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
@@ -158,6 +165,27 @@ function goesRound({ templates: placed, joins, beforeExit }: DungeonPlan): boole
   return seen.has(placed.findIndex(({ part }) => part === 'exit'));
 }
 
+/** The places in the joins of the doorways that have a web. */
+const websOf = ({ doorways }: Room): number[] =>
+  doorways.flatMap(({ door }, i) => (door === 'web' ? [i] : []));
+
+const partsAt = ({ templates: placed, joins }: DungeonPlan, join: number): string[] =>
+  (joins[join]?.ends ?? []).map(({ placed: at }) => placed[at]?.part ?? '');
+
+/**
+ * The places in the joins of the way of each loop. The joins that hold everything once come first; a
+ * loop goes on to newer passages and ends where it comes back to an older template.
+ */
+function loopsOf(plan: DungeonPlan): number[][] {
+  const tree = plan.templates.filter(({ part }) => part !== 'loop').length - 1;
+  const ways: number[][] = [[]];
+  plan.joins.slice(tree).forEach(({ ends: [a, b] }, i) => {
+    ways.at(-1)?.push(tree + i);
+    if (b.placed < a.placed) ways.push([]);
+  });
+  return ways.slice(0, -1);
+}
+
 /** What lies in a room from the start: its finds but those that guards hold. */
 const lying = ({ finds }: Room): Room['finds'] => finds.filter(({ heldBy }) => heldBy === null);
 const held = ({ finds }: Room): Room['finds'] => finds.filter(({ heldBy }) => heldBy !== null);
@@ -172,6 +200,11 @@ function heldTally(slot: string): string {
   const mean = counts.reduce((sum, each) => sum + each, 0) / counts.length;
   return `${tally(counts)} (mean ${mean.toFixed(2)})`;
 }
+
+const isCobweb = ({ piece }: Room['pieces'][number]): boolean => piece.startsWith('cobweb-');
+const cobwebs = ({ pieces }: Room): Room['pieces'] => pieces.filter(isCobweb);
+const shafts = ({ lights }: Room): Room['lights'] =>
+  lights.filter(({ source }) => source === 'shaft');
 
 const plans = dungeons.map(({ plan }) => plan);
 /** In how many dungeons each template lies. */
@@ -204,6 +237,21 @@ process.stdout.write(
     `  seeds with a way round the room before the exit: ${String(plans.filter(goesRound).length)}`,
     `  seeds with a template over another: ${String(plans.filter((plan) => over(plan).size > 0).length)}`,
     `  seeds with each kind over each: ${tally(plans.flatMap((plan) => [...over(plan)]))}`,
+    `  cobwebs: ${tally(dungeons.map(({ room }) => cobwebs(room).length))}`,
+    `  webs across ways: ${tally(dungeons.map(({ room }) => websOf(room).length))}`,
+    `  seeds with a web: ${String(dungeons.filter(({ room }) => websOf(room).length > 0).length)}`,
+    `  loops with no doorway for a web, by the parts that they join: ${tally(
+      dungeons.flatMap(({ room, plan }) =>
+        loopsOf(plan)
+          .filter((way) => !way.some((join) => websOf(room).includes(join)))
+          .map((way) =>
+            [partsAt(plan, way[0] ?? 0)[0], partsAt(plan, way.at(-1) ?? 0)[1], way.length - 1].join(
+              ' ',
+            ),
+          ),
+      ),
+    )}`,
+    `  shafts: ${tally(dungeons.map(({ room }) => shafts(room).length))}`,
     `  rooms that begin with someone: ${tally(plans.map(({ fights }) => fights.length))}`,
     `  enemies: ${tally(dungeons.map(({ room }) => room.spawns.length))}`,
     '',
@@ -225,7 +273,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('862a07802014601c');
+    ).toBe('e3208cf8661773d7');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -315,6 +363,17 @@ describe('the dungeons of the catacombs', () => {
     expect(failing(({ plan }) => !plan.fallback)).toEqual([]);
   });
 
+  // They are drawn and no more: no way, sight or shadow goes by them.
+  it(`have cobwebs that add no box, for ${String(SEEDS)} seeds`, () => {
+    expect(dungeons.some(({ room }) => cobwebs(room).length > 0)).toBe(true);
+    expect(
+      failing(({ room }) => {
+        const without = { ...room, pieces: room.pieces.filter((piece) => !isCobweb(piece)) };
+        return JSON.stringify(boxesOf(room, PIECES)) === JSON.stringify(boxesOf(without, PIECES));
+      }),
+    ).toEqual([]);
+  });
+
   // The schema also bounds every coordinate to 100 m.
   it('are rooms by the schema', () => {
     expect(failing(({ room }) => isRoom(room))).toEqual([]);
@@ -367,6 +426,19 @@ describe('the dungeons of the catacombs', () => {
     expect(found).toEqual([]);
   });
 
+  // So that wherever he stands, and whatever he sees, there are shadows enough for all that burns.
+  it('have 7 lit casters in a whole dungeon at the most, and one shaft of daylight', () => {
+    for (const { room, plan } of dungeons) {
+      const lit = room.lights.filter(
+        ({ source, lit }) => lit && entry(LIGHT_SOURCES, source).castsShadows,
+      );
+
+      expect(lit.length, `seed ${String(plan.seed)}`).toBeLessThanOrEqual(MOST_CASTERS);
+      expect(shafts(room).length, `seed ${String(plan.seed)}`).toBeLessThanOrEqual(1);
+    }
+    expect(dungeons.some(({ room }) => shafts(room).length === 1)).toBe(true);
+  });
+
   // The torch of the player is the eighth that casts (render/shadow-budget.ts). What he lights
   // himself can pass the 7: that is only printed.
   it('have 7 lit casters within sight of any place at the most', () => {
@@ -393,6 +465,18 @@ describe('the dungeons of the catacombs', () => {
     expect(Math.min(...most.map(({ lit }) => lit))).toBeGreaterThanOrEqual(1);
   });
 
+  // The picture cannot shade such a light: behind a wall it would look lit and count as dark.
+  // Of 200 seeds: it looks at thousands of points around each light, and 1,000 take too long.
+  it('have no light without a shadow that a box hides', () => {
+    const found = dungeons
+      .slice(0, 200)
+      .flatMap(({ room, plan }) =>
+        shiningThrough(room).map((light) => `seed ${String(plan.seed)}: ${light}`),
+      );
+
+    expect(found).toEqual([]);
+  });
+
   // A door goes by the doorway of its join, in the full wall 0.1 m beside the border.
   it('have a doorway for every join and an area for every template', () => {
     expect(
@@ -414,7 +498,7 @@ describe('the dungeons of the catacombs', () => {
   });
 
   // A hall, the exit and every side room with its treasure are each behind a door.
-  it('have a shut door in every doorway into a hall, a side room or the exit room, and none elsewhere', () => {
+  it('have a shut door in every doorway into a hall, a side room or the exit room, and no door elsewhere', () => {
     const doors: number[] = [];
     expect(
       failing(({ room, plan }) => {
@@ -424,12 +508,73 @@ describe('the dungeons of the catacombs', () => {
           ),
         );
         doors.push(holds.filter(Boolean).length);
-        return room.doorways.every(({ door }, i) => door === (holds[i] ? 'shut' : 'none'));
+        return room.doorways.every(({ door }, i) =>
+          holds[i] ? door === 'shut' : door === 'none' || door === 'web',
+        );
       }),
     ).toEqual([]);
     process.stdout.write(`doors of a dungeon (least / median / most): ${spread(doors)}\n`);
     expect(Math.min(...doors)).toBe(11);
     expect(Math.max(...doors)).toBeLessThanOrEqual(18);
+  });
+
+  it('have every web on a doorway of a loop without a door, and none at the entrance or a stair', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const loopWays = loopsOf(plan).flat();
+        return websOf(room).every((join) => {
+          const parts = partsAt(plan, join);
+          return (
+            loopWays.includes(join) &&
+            parts.every((part) => !['main', 'side', 'exit', 'entrance', 'stair'].includes(part))
+          );
+        });
+      }),
+    ).toEqual([]);
+  });
+
+  it('have one web on each loop that has a doorway for it, and no more', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const webs = websOf(room);
+        return loopsOf(plan).every((way) => {
+          const open = way.filter((join) =>
+            partsAt(plan, join).every((part) => part === 'passage' || part === 'loop'),
+          );
+          return way.filter((join) => webs.includes(join)).length === Math.min(1, open.length);
+        });
+      }),
+    ).toEqual([]);
+  });
+
+  // Who does not want to cut one can go round.
+  it('have every room to be got to from the entrance with every web taken for a wall', () => {
+    expect(
+      failing(({ room, plan }) => {
+        const webs = new Set(websOf(room));
+        const seen = new Set([0]);
+        for (const here of seen) {
+          plan.joins.forEach(({ ends: [a, b] }, i) => {
+            if (webs.has(i)) return;
+            if (a.placed === here) seen.add(b.placed);
+            if (b.placed === here) seen.add(a.placed);
+          });
+        }
+        return seen.size === plan.templates.length;
+      }),
+    ).toEqual([]);
+  });
+
+  it('have a web in 70 of 100 of them or more', () => {
+    const webbed = dungeons.filter(({ room }) => websOf(room).length > 0).length;
+
+    expect(webbed / SEEDS).toBeGreaterThan(0.7);
+  });
+
+  it('hang the same webs for the same seed', () => {
+    for (const { room, plan } of dungeons.slice(0, 50)) {
+      expect(websOf(generate(plan.seed, KIND, templates).room)).toEqual(websOf(room));
+    }
   });
 
   it('have a treasure in every side room, on its mark, and no other', () => {

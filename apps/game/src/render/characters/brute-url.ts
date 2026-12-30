@@ -1,3 +1,2 @@
-// Vite supplies a URL when the painted Orc Brute is available for private play.
-const url: string | null = null;
-export default url;
+// Vite can serve a different file for local play. This is the ordinary orc brute.
+export default new URL('../../../../../assets/characters/orc-brute.glb', import.meta.url).href;

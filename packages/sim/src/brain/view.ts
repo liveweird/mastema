@@ -232,6 +232,8 @@ export interface View {
   readonly own: Own;
   /** Where it was put, and goes back to. */
   readonly post: Point;
+  /** The way that it faced there as the run began, as a unit vector. */
+  readonly home: { readonly x: number; readonly z: number };
   /** Everyone else in the run, noticed or not. */
   readonly others: readonly Other[];
   /** The enemy it fights, or `null` when it has none, and what it knew of it one reaction ago. */
@@ -438,6 +440,7 @@ export function createView(
       bears: [],
     },
     post: { x: position.x, y: position.y, z: position.z },
+    home: { x: facing.x, z: facing.z },
     others: others.map((other) => ({
       ...kindOf(other, rules),
       id: other.id,

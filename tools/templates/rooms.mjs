@@ -8,6 +8,16 @@
 // - `things`: a piece, x, z, a turn and a height where it has them.
 // - `braziers`: each with a light at its fire, at a height `y` where it stands on a dais.
 // - `torches`: unlit, on a full wall, by the side and the place of its module along it.
+// - `glows`: lights without a shadow that may stand on a floor, each its source, x, z and the
+//   floor's height where it has one. A dungeon draws which of them stand. A fungus stands 2 m or more from doorways, low walls and
+//   things, a rune 0.6 m from full walls and 2.6 m from all else: further than each adds 0.03.
+// - `shafts`: places where daylight may fall from above, each x and z. A dungeon draws one at the
+//   most, where no other room is over or under. In a room of one storey, 2 m or more from walls.
+// - `cobwebs`: webs that may hang in a corner, each where its two faces meet (x, z), the turn that
+//   opens it from there and the floor's height where it has one. At turn 0 it opens towards +x and
+//   +z. Both faces stand whichever sockets are joined: a wall that no plug takes, the stone of a
+//   pit, or a pier. A pier is to the right of who looks into the corner, for only there the web
+//   ends low enough for a broken one: along +z at turn 0, along +x at 270.
 // - `open`: the squares of the floor that no slab covers, by their middles.
 // - `galleries`: floors of storey 1 that are open below, each from one corner to the other.
 // - `pit`: the hole in the floor of storey 1, which is then solid round it, down to storey 0.
@@ -38,6 +48,10 @@ export const TEMPLATES = [
     ],
     braziers: [{ x: 5, z: 4, lit: false }],
     torches: [{ side: '-x', at: 6 }],
+    cobwebs: [
+      [4, 0.95],
+      [0.95, 4, 270],
+    ],
     marks: [
       // Not in the middle: from there a guard saw his torch over the low walls on the first tick in
       // 12 of 1,000 dungeons. `check:dungeons` asks all of them.
@@ -60,6 +74,12 @@ export const TEMPLATES = [
       ['rubble-a', 9.5, 9.5],
     ],
     braziers: [{ x: 6, z: 4.5, lit: true }],
+    shafts: [[6, 8.5]],
+    glows: [
+      ['fungus', 1.25, 1.25],
+      ['fungus', 3, 1.25],
+    ],
+    cobwebs: [[0.95, 0.95]],
     marks: [
       ['middle', 6, 6],
       ['post', 3, 3],
@@ -83,6 +103,8 @@ export const TEMPLATES = [
     ],
     // Against the full wall, between two sarcophagi of the row.
     braziers: [{ x: 6, z: 1.5, lit: true }],
+    shafts: [[8.6, 4.5]],
+    glows: [['fungus', 1.25, 1.25]],
     marks: [
       ['middle', 6, 4],
       ['post', 3, 3],
@@ -101,6 +123,8 @@ export const TEMPLATES = [
       ['skulls', 1.5, 6.5],
     ],
     torches: [{ side: '-z', at: 6 }],
+    shafts: [[3.5, 4.5]],
+    glows: [['fungus', 1.25, 1.25]],
     marks: [
       ['middle', 3.5, 4],
       ['treasure', 6, 6],
@@ -134,6 +158,14 @@ export const TEMPLATES = [
       [5, 1],
     ],
     braziers: [{ x: 1.5, z: 4.75, lit: true }],
+    shafts: [[7, 7]],
+    // Before the way out, far from all that would shade it.
+    glows: [['rune', 5, 5.5]],
+    cobwebs: [
+      [0.95, 0.95],
+      [9, 0.95],
+      [0.95, 8, 270],
+    ],
     marks: [
       ['middle', 6, 6],
       ['exit', 3.5, 3.75],
@@ -160,6 +192,12 @@ export const TEMPLATES = [
       ['skulls', 1.4, 7],
     ],
     torches: [{ side: '-z', at: 4 }],
+    shafts: [[3.4, 8]],
+    glows: [
+      ['fungus', 1.25, 1.25],
+      ['fungus', 4.75, 1.25],
+    ],
+    cobwebs: [[0.95, 0.95]],
     marks: [
       ['middle', 4, 8],
       ['treasure', 4, 2.5],
@@ -197,6 +235,12 @@ export const TEMPLATES = [
       ['ledger-c', 10, 6, 90],
     ],
     braziers: [{ x: 8, z: 7.4, lit: true }],
+    shafts: [[3, 6]],
+    glows: [
+      ['fungus', 1.25, 1.25],
+      ['fungus', 1.25, 3],
+    ],
+    cobwebs: [[0.95, 0.95]],
     marks: [
       ['middle', 6, 6],
       ['post', 2.5, 6],
@@ -223,6 +267,11 @@ export const TEMPLATES = [
       ['ledger-b', 9, 6, 90],
     ],
     braziers: [{ x: 2.75, y: 0.75, z: 6, lit: true }],
+    glows: [
+      ['fungus', 1.25, 1.25],
+      ['fungus', 7, 1.25],
+    ],
+    cobwebs: [[0.95, 0.95]],
     marks: [
       ['middle', 9, 6],
       ['post', 3, 4.6, 0.75],
@@ -250,6 +299,12 @@ export const TEMPLATES = [
       ['rubble-a', 6.9, 2, 180],
     ],
     braziers: [{ x: 1.45, z: 2.85, lit: true }],
+    shafts: [[7, 4.5]],
+    // The brazier's bowl shades the corner: one by each full wall, beside a doorway.
+    glows: [
+      ['fungus', 1.1, 5.25],
+      ['fungus', 2.5, 1.05],
+    ],
     marks: [
       ['middle', 7.6, 4],
       ['post', 3, 2],
@@ -276,6 +331,8 @@ export const TEMPLATES = [
       ['skulls', 6.2, 1.3, 90],
     ],
     torches: [{ side: '-x', at: 2 }],
+    glows: [['fungus', 1.25, 1.25]],
+    cobwebs: [[0.95, 0.95]],
     marks: [
       ['middle', 6, 2],
       ['treasure', 2, 2],
@@ -318,6 +375,12 @@ export const TEMPLATES = [
     // By the low wall, clear of every rim: a body that a dodge carries off one must not come down on
     // the bowl, nor anybody stand off behind it.
     braziers: [{ x: 14.4, z: 9, lit: true }],
+    glows: [
+      ['fungus', 1.25, 1.25],
+      ['fungus', 7, 1.25],
+    ],
+    // Under the gallery: the only corner where no plug takes a wall.
+    cobwebs: [[0.95, 0.95]],
     marks: [
       ['middle', 8, 9],
       ['post', 2, 2],
@@ -346,6 +409,13 @@ export const TEMPLATES = [
     ],
     // Against the wall that faces the pit: by the rim, a body stands off from one behind the bowl.
     braziers: [{ x: 1.3, y: 3, z: 4.5, lit: true }],
+    // On the floor round the pit, at 3 m.
+    glows: [
+      ['fungus', 1.25, 1.25, 3],
+      ['fungus', 1.25, 8, 3],
+    ],
+    // In the pit, on its stone.
+    cobwebs: [[4, 3]],
     marks: [
       ['middle', 8, 4.5],
       ['post', 10, 2, 3],

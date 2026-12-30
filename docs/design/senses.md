@@ -26,7 +26,7 @@ The distance is the **way of the sound** (`packages/sim/src/sound.ts`).
 - **In a place without doorways** it is the straight one, through walls too: the place is one room to the ear.
 - **Within one [area](../glossary.md)** it is the straight one. A point is in the first area of the list that holds it, at its height too, its border counted. To or from a point that no area holds it is straight.
 - **From one area to another** it goes through the doorways, straight from doorway to doorway: from the point to the middle of a doorway of its area, on to the next doorway that shares an area with it, and from the last to the other point. The shortest such chain counts. It is never less than the straight way, and it is as long one way as the other. Where no chain of doorways leads, nothing is heard.
-- **A shut door** adds 10 m to the way of a sound, for each one that the way passes (`door.muffles`). An open one adds nothing. So a walk is never heard through a shut door, a run from 5.6 m of way or less, a fight from 16 m or less, all for a goblin.
+- **A shut door** adds 10 m to the way of a sound, for each one that the way passes (`door.muffles`). An open one adds nothing, and neither does a [web](../glossary.md), whole or cut. So a walk is never heard through a shut door, a run from 5.6 m of way or less, a fight from 16 m or less, all for a goblin.
 - **Height.** The straight way counts it. A leg to a doorway ends at the height of the point that it starts from, held within the doorway: between floors the legs from doorway to doorway run from middle to middle, so they climb as the doorways do. A [fall](combat.md#falls) is heard by the same way, from where the body comes down.
 
 A call, a fall, a torch that lands and all that the player hears go this way. The ways between the doorways are worked out at the start and again when a door changes, and no light asks for one. Sound does not bend round a corner within an area: a room with a bend that should is written as two areas with a doorway without a door between them.
@@ -40,6 +40,8 @@ Everyone knows the lights that burn in their places from the start. Any other li
 ## Doors
 
 Each character takes every door to be as it stood at the start, until it sees otherwise. What it sees is the [handle](combat.md#doors) on its own side, by the rule of [sight](#sight): within 2 m whichever way it faces, further in its cone, with a clear line and, further than it sees in the dark, with light on the handle. Then it takes the door to be as it is, on that tick. To hear a door work tells nothing of it, and the dead learn nothing. Only `senses/doors.ts` says when. What one takes a door to be is state, and hashed with the doors. The brain goes by it ([AI](ai.md#doors)). It is kept for the player's character too, though the picture draws every door as it is.
+
+A [web](../glossary.md) is a door here as well: a whole one stops sight and light as a shut door does, and each takes it to be whole until he sees it cut. It does not muffle [sound](#hearing). What cuts one is in [combat](combat.md#doors).
 
 ## Signs
 
@@ -103,7 +105,7 @@ All of it is counted in ticks, so the same tick gives the same picture whatever 
 
 ### That he was noticed
 
-One thing is told that his character does not notice: how aware an enemy is of him, its [stage](#stages). This is the one exception to the rule that the picture tells nothing that the simulation keeps from him, taken by the user on 2026-12-28 (`render/view/threat.ts`). It is told of an enemy only while that one is drawn as he is now, and in two ways:
+The picture tells nothing that the simulation keeps from his character, with two exceptions, both taken by the user. Since 2026-12-29 an enemy that is low on energy [looks tired](look.md#tired-enemies), one that is drawn as it is now. And since 2026-12-28 this is told, how aware an enemy is of him, its [stage](#stages) (`render/view/threat.ts`). It is told of an enemy only while that one is drawn as he is now, and in two ways:
 
 | The enemy's stage towards him | Threat mark over its head | Start of its figure |
 |---|---|---|

@@ -78,5 +78,6 @@
     { "piece": "floor-slab-c", "position": { "x": 3, "y": 0, "z": 3 }, "turn": 270 }
   ],
   "lights": [],
-  "marks": []
+  "marks": [],
+  "dressing": { "glows": [], "shafts": [], "cobwebs": [] }
 }

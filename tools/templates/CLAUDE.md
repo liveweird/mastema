@@ -7,6 +7,9 @@ What holds for every room is in `content/CLAUDE.md`.
 - A piece of a dungeon ends at 2.65 m over its floor or lower, but for the flights of a stair, which end at the next floor. The pieces of `?room=catacomb` that are higher never stand in a template.
 - No box of a template reaches below −0.3 m or above `(rise + 1) × storey − 0.35`.
 - A template holds no light without a shadow, at most one lit light and two unlit.
+- A hall and a side room state fungus in `glows`, and the exit a rune. A dungeon draws which stand. A glow adds under 0.03 wherever a box of its template hides it, with the sockets open and plugged: where `tests/templates.test.ts` fails, move the glow, never the number. The entrance, passages and stairs have none.
+- A room of one storey that has space states where a shaft of daylight may fall (`shafts`), 2 m or more from every wall, its light and its aim in one cell. The entrance has none: who stands in a shaft is seen from further off.
+- A cobweb (`cobwebs`) hangs where two faces meet that stand whichever sockets are joined, and in no doorway or its lane.
 - A side template has as many marks `find` as a kind of dungeon has rows of `finds`, or a full room drops a later row. A new one goes after the others, or finds move. Each is 1 m or more from the others, further than the hand's reach from `treasure`, and where no low wall hides it.
 - A face of a template that looks towards +x, +z or up and can be seen is drawn. The rim of a floor over a drop has `floor-edge`.
 - A wall over a wall, with no floor between them, stands 2 cm further into the room (`PROUD`, `tools/templates/walls.mjs`). With both faces in one plane, one who falls along them hangs in the air. `tests/two-storeys.test.ts` asks every rim, and `tests/dais.test.ts` whether both orcs reach whoever stands still.

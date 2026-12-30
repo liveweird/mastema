@@ -6,19 +6,13 @@ The Orc Brute uses the Barbarian’s 41 joints. The full rig retains 76 animatio
 
 ## Play
 
-Fetch the two GLBs with Git LFS. Back up any local replacement you want to keep before copying the rig.
-
-```sh
-git lfs pull --include="tools/assets/orc-brute/*.glb"
-mkdir -p tools/assets/local
-cp -i tools/assets/orc-brute/orc-brute.glb tools/assets/local/
-make assets
-make dev
-```
+The game draws this orc everywhere. `make assets` builds [the runtime file](../../../assets/characters/orc-brute.glb) from the playable source.
 
 Open [the Orc Brute duel](http://localhost:5180/?fight=orc-brute&class=warrior&seed=1). The right hand carries the greataxe. Mastema fits both arms to the fixed grips through the slam, sweep, backhand, roar and fall. It also adjusts the crouch and boot contact. Standalone GLB viewers lack those runtime adjustments.
 
-The [painted Orc Warrior](../orc-warrior/README.md) can be installed independently. To restore the stock Brute, move `tools/assets/local/orc-brute.glb` out of the folder and restart the server. Standard releases use the stock character.
+His eyes glint in the dark as those of every greenskin do.
+
+To try another sculpt, put it into `tools/assets/local/` as `orc-brute.glb`, run `make assets` and restart the server. Move it out of the folder to go back.
 
 ## Rebuild and verify
 

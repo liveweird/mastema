@@ -146,5 +146,36 @@
     { "mark": "post", "position": { "x": 3, "y": 0, "z": 3 } },
     { "mark": "post", "position": { "x": 9, "y": 0, "z": 3 } },
     { "mark": "post", "position": { "x": 3, "y": 0, "z": 9 } }
-  ]
+  ],
+  "dressing": {
+    "glows": [
+      {
+        "source": "fungus",
+        "position": { "x": 1.25, "y": 0.3, "z": 1.25 },
+        "lit": true,
+        "mount": "none",
+        "towards": null,
+        "carriedBy": null
+      },
+      {
+        "source": "fungus",
+        "position": { "x": 3, "y": 0.3, "z": 1.25 },
+        "lit": true,
+        "mount": "none",
+        "towards": null,
+        "carriedBy": null
+      }
+    ],
+    "shafts": [
+      {
+        "source": "shaft",
+        "position": { "x": 6, "y": 5.6, "z": 8.5 },
+        "lit": true,
+        "mount": "none",
+        "towards": { "x": 6.4, "y": 0, "z": 8.5 },
+        "carriedBy": null
+      }
+    ],
+    "cobwebs": [{ "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }]
+  }
 }

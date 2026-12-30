@@ -121,6 +121,12 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 |---|---|---|
 | `off=noticed` | The threat marks: two triangles for each, all in one draw call after the frame's picture, without depth, light or shadow. The start of a figure is the figure drawn elsewhere | 1 draw while any mark shows, none otherwise. **The time was not measured** |
 
+**A tired enemy** ([look](../design/look.md#tired-enemies)) adds one thing.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=tired` | The bones of an enemy that is low on energy are bent after its clip, and it is drawn as before | No draw call. On the CPU, for each such figure in a frame: a few quaternions, and at most three passes over the points of what each hand holds, to keep it out of the floor: 70 to 150 of them for today's looks. **The time was not measured** |
+
 **A door** adds what is below. It is a thing of the room, so it has no switch.
 
 | What | Cost |
@@ -138,6 +144,27 @@ Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on 
 | `off=cut` | A step over every thing of the room. What is faint is drawn with its dithered twin. What is cut to nothing is not drawn at all, but for what casts a shadow (`off=skipped`, below) | A step: 2.2 to 2.6 µs over the 240 things of the dungeon of seed 1. **The frame was not measured** |
 
 The step was timed on 2026-12-26 in Node in the `dev` container, at a load of about 3.5, the fastest of 40 rounds of 500 steps, over 17 places of the dungeon. The wall fade's own step took 5.3 to 5.8 µs without it and 7.0 to 7.8 µs with it.
+
+**The far rooms** ([ADR 0012](0012-the-cut.md), point 9): rooms two doorways or more from his that he does not see into are not drawn.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=far` | A saving that changes the picture: without it the far rooms are drawn. A step over the areas and doorways, with one line of sight for each doorway with a far end | The draw calls below, in the depth pass and the scene alike. No shadow draw changes. A far light scatters nothing, so the fog draws nothing for it. **The time was not measured** |
+
+The camera's two passes and the triangles of the whole frame, with the far rooms drawn and then left out, counted on 2026-12-30 on SwiftShader at 640x360, `off=soft`, at the tick of each shot:
+
+| Shot | The camera's two passes | The whole frame | Triangles of the whole frame |
+|---|---|---|---|
+| `dungeon-start` | 213 to 171 | 333 to 290 | 645,000 to 330,000 |
+| `dungeon-stair` | 407 to 231 | 567 to 390 | 1,260,000 to 741,000 |
+| `dungeon-under-gallery` | 115 to 95 | 287 to 264 | 552,000 to 423,000 |
+| `dungeon-rim` | 572 to 302 | 791 to 517 | 1,912,000 to 879,000 |
+| `dungeon-pit` | 344 to 178 | 540 to 370 | 1,241,000 to 648,000 |
+| `dungeon-chapel` | 370 to 214 | 543 to 384 | 1,334,000 to 542,000 |
+| `dungeon-door` | 313 to 273 | 459 to 416 | 748,000 to 578,000 |
+| `dungeon-nave` | 366 to 240 | 544 to 415 | 1,073,000 to 628,000 |
+
+While a room comes or goes, each of its parts is drawn by itself. Over the 72 ticks after one doorway on the way of `dungeon-nave`, with the guards awake, a frame took 510 to 736 calls (`e2e/near.spec.ts`).
 
 **The shadow meshes** ([slice 21](../milestones/m4-near.md)): the shadow proxies of an area are one mesh, in place of one for each box.
 

@@ -18,6 +18,7 @@ import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
 import { createTreasureView, treasureStandings, type TreasureView } from './treasures';
+import { buildWebs, type WebView } from './webs';
 
 export interface BuiltRoom {
   /**
@@ -28,9 +29,9 @@ export interface BuiltRoom {
   /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
   readonly lightDrawn: (light: number) => boolean;
   /**
-   * All of the room that can be drawn in part: every stone box, piece, reliquary, door and flask, but
-   * no flask that a guard held, and what is at every light that stays where it is. Each with its floor
-   * and its area, for the cut.
+   * All of the room that can be drawn in part: every stone box, piece, reliquary, door, web and
+   * flask, but no flask that a guard held, and what is at every light that stays where it is. Each
+   * with its floor and its area, for the cut.
    */
   readonly things: readonly Thing[];
   /** Says where a thing of these boxes belongs: its floor and its area. */
@@ -39,6 +40,8 @@ export interface BuiltRoom {
   readonly loose: readonly Loose[];
   /** The doors. Call `follow` as `followLights`. */
   readonly doors: DoorView;
+  /** The webs. Call `follow` as `followLights`. */
+  readonly webs: WebView;
   /** The treasure. Call `follow` as `followLights`. */
   readonly treasures: TreasureView;
   /** The finds. Call `follow` as `followLights`. */
@@ -60,6 +63,7 @@ export async function buildRoom(
   duel: Duel,
   options: Omit<LightOptions, 'rise'> & {
     readonly door: Feel['door'];
+    readonly web: Feel['web'];
     readonly player: number | undefined;
   },
 ): Promise<BuiltRoom> {
@@ -82,8 +86,9 @@ export async function buildRoom(
   const finds = createFindView(duel, options.player, room.finds, found, rise);
   const mergeShadows = addShadowProxies(app, boxes, room.areas);
   mergeShadows(options.isOn('merged'));
-  // After the layers of the proxies, one of which a shut door casts from.
+  // After the layers of the proxies, one of which a shut door or a whole web casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
+  const webs = await buildWebs(app, assets, duel, room.doorways, options.web, skipping);
   const lights = buildLights(app, room, boxes, duel, { ...options, rise });
   const place = createPlacing(room.areas, boxes);
   const standing = withoutDrops(pieces, room.finds);
@@ -94,11 +99,17 @@ export async function buildRoom(
     warmLights: lights.warm,
     things: withWalls([
       ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),
-      ...doors.walls.map((part) => ({ ...part, ...place(part.boxes), door: true })),
+      // A web fades, is cut and is left out as a door is.
+      ...[...doors.walls, ...webs.walls].map((part) => ({
+        ...part,
+        ...place(part.boxes),
+        door: true,
+      })),
     ]),
     place,
     loose: [...lights.loose, ...finds.loose],
     doors,
+    webs,
     treasures,
     finds,
     rise,

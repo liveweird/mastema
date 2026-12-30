@@ -18,12 +18,16 @@ export const SWITCHES = [
   'fade',
   // Leaving out what is in the way of the player's room: neighbours' walls and the floors above him.
   'cut',
+  // Leaving out the rooms two doorways or more from his that he does not see into. A part of the cut.
+  'far',
   // The arrows that fly, stick and lie.
   'arrows',
   // The line along an archer's aim while he draws.
   'aim',
   // The signs that an enemy has noticed him: the mark over it and the start of its figure.
   'noticed',
+  // The stoop and the heaving of an enemy that is low on energy.
+  'tired',
   // The grain that hides the steps between dark shades.
   'dither',
   'flames',

@@ -5,6 +5,7 @@
 // its walls that differ. A room of two storeys may state a floor on storey 1 (decks.mjs) and the
 // stairs up to it.
 
+import { REACH } from '../assets/pieces/webs.mjs';
 import { deckBoxes, deckEdges, deckRects, onRects, pitWalls } from './decks.mjs';
 import { dressed } from './edges.mjs';
 import { climbsOf, stairOf } from './stair.mjs';
@@ -42,6 +43,14 @@ const BRAZIER = 1.7;
 const TORCH = 1.9;
 const FROM_WALL = 0.35;
 /**
+ * The height of the light of each glow over the floor, in metres. A rune under 0.3 m lies flat on
+ * its floor (`apps/game/src/scene/light-looks.ts`).
+ */
+const GLOWS = { fungus: 0.3, rune: 0.15 };
+/** How high the light of a shaft of daylight hangs, and how far aside of it the floor it aims at. */
+const SHAFT = 5.6;
+const ASIDE = 0.4;
+/**
  * How far a slab on a box of a room's own lies over the box's top, which is drawn: in one plane
  * with it the two would flicker. A slab's flags dip by 12 mm. And how far the slabs reach past the
  * box towards the camera: past a flush edge the box's lit top would show as a bright line.
@@ -63,8 +72,8 @@ const socketName = ({ side, cell, storey }) => `${side} ${String(cell)}/${String
 const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
-    ...['boxes', 'modules', 'things', 'braziers', 'torches', 'open', 'marks'],
-    ...['galleries', 'pit', 'climbs'],
+    ...['boxes', 'modules', 'things', 'braziers', 'torches', 'glows', 'shafts', 'cobwebs', 'open'],
+    ...['marks', 'galleries', 'pit', 'climbs'],
   ],
   sockets: ['side', 'cell', 'storey'],
   boxes: ['from', 'to', 'top', 'stone', 'faced'],
@@ -299,6 +308,38 @@ const light = (source, position, lit, mount) => ({
   carriedBy: null,
 });
 
+/** A glow that may stand on a floor at the height `floor`. */
+function glowAt([source, x, z, floor = 0]) {
+  if (!Object.hasOwn(GLOWS, source)) throw new Error(`No glow is a ${String(source)}`);
+  return light(source, { x, y: round(floor + GLOWS[source]), z }, true, 'none');
+}
+
+/** A shaft of daylight that may fall at x and z: its light is high up, and aims a little aside. */
+function shaftAt([x, z]) {
+  return {
+    ...light('shaft', { x, y: SHAFT, z }, true, 'none'),
+    towards: { x: round(x + ASIDE), y: 0, z },
+  };
+}
+
+/** From the corner of a cobweb to its middle, by the turn that opens it (`world/pieces.ts`). */
+const TO_MIDDLE = {
+  0: [REACH, REACH],
+  90: [-REACH, REACH],
+  180: [-REACH, -REACH],
+  270: [REACH, -REACH],
+};
+
+/**
+ * A cobweb that may hang: where the two faces meet that hold it, the turn that opens it from there,
+ * and the floor's height where it has one.
+ */
+function cobwebAt([x, z, turn = 0, floor = 0]) {
+  if (!Object.hasOwn(TO_MIDDLE, turn)) throw new Error(`No cobweb is turned by ${String(turn)}`);
+  const [across, along] = TO_MIDDLE[turn];
+  return standing('cobweb-corner', { x: x + across, y: floor, z: z + along }, turn);
+}
+
 /**
  * The template of a description. `kind` is the kind of dungeon, for its cells and storeys, and
  * `pieces` are those of content/pieces/.
@@ -315,6 +356,9 @@ export function templateOf(description, kind, pieces) {
     things = [],
     braziers = [],
     torches = [],
+    glows = [],
+    shafts = [],
+    cobwebs = [],
     open = [],
     marks = [],
     climbs = [],
@@ -390,5 +434,10 @@ export function templateOf(description, kind, pieces) {
       ...torches.map((torch) => light('torch', torchAt(torch, size, plugs), false, 'wall')),
     ],
     marks: marks.map(([mark, x, z, y = 0]) => ({ mark, position: { x, y, z } })),
+    dressing: {
+      glows: glows.map(glowAt),
+      shafts: shafts.map(shaftAt),
+      cobwebs: cobwebs.map(cobwebAt),
+    },
   };
 }

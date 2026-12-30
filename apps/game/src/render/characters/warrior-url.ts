@@ -1,3 +1,2 @@
-// The ordinary build has no private Warrior. Vite supplies a URL in a sculpt build.
-const url: string | null = null;
-export default url;
+// Vite can serve a different file for local play. This is the ordinary Warrior.
+export default new URL('../../../../../assets/characters/warrior.glb', import.meta.url).href;

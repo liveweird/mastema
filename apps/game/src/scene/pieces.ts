@@ -21,6 +21,9 @@ export interface DrawnPiece {
   readonly parts: readonly Repeatable[];
 }
 
+/** How the id of a piece begins that hangs on stone: it goes with what holds it (render/cut.ts). */
+const HANGS = 'cobweb-';
+
 /**
  * Each piece as a thing that can be drawn in part, with the boxes that it stands for, or with what
  * is drawn of it where it has none. One that content says so of may fade for hiding somebody.
@@ -34,6 +37,7 @@ export function thingsOfPieces(
     return {
       boxes: boxes.length > 0 ? boxes : [drawnBounds(place)],
       mayHide: entry(PIECES, standing.piece).fades,
+      hung: standing.piece.startsWith(HANGS),
       setOpacity,
     };
   });

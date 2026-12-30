@@ -34,7 +34,7 @@ The curve is flat near the light and reaches 0 gently at the reach, so there is 
 
 The simulation asks the world whether anything solid stands between the light and the point, through `IWorldQuery.lineOfSight`. A light blocked by a wall or a pillar adds nothing. It asks only for a light that would add something: not for one that is out, out of reach or turned away, and not once the point is fully lit.
 
-The rule is the same for every light. `castsShadows` is read by the picture alone, which cannot shade a light without it, such as fungus or a rune. So nobody carries such a light, and content is held to this: wherever a box hides such a light, the level it would have added there is under 0.03. A test names the light that breaks it (`apps/game/test/content-invariants.test.ts`).
+The rule is the same for every light. `castsShadows` is read by the picture alone, which cannot shade a light without it, such as fungus or a rune. So nobody carries such a light, and content is held to this: wherever a box hides such a light, the level it would have added there is under 0.03. A test names the light that breaks it (`apps/game/test/light-rules.ts`).
 
 ## Cones
 
@@ -116,6 +116,8 @@ What stands at a light stands on a box: the floor, or what a piece holds. A stai
 
 - the brightness of the picture, divided by the light level, is the same for every kind and at every place, within a quarter;
 - where the level is 0, the picture is dark.
+
+A light without a shadow is held to it by content instead: it adds under 0.03 wherever a box hides it, over every floor at 0 and in every area of the rooms of `content/` and of the dungeons of 200 seeds.
 
 A shut door stops light in both: in the level by its box, and in the picture by a proxy of that box ([the look](look.md#doors)). `e2e/doors.spec.ts` holds the floor before a door to the level, shut and open.
 

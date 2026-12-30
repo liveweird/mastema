@@ -1,8 +1,16 @@
 // What of a room is not drawn, or drawn faint, for being in the way of the room that the player is
-// in (ADR 0012). It goes by the player's area and feet alone, and only the picture asks: no shadow,
-// no light and no rule changes. No engine here, so that tests run it in Node.
-import type { Feel, RoomArea } from '@mastema/contracts';
-import { type Box, createAreaAt, createNear, type Point } from '@mastema/sim';
+// in, and what is not drawn for being in a room far from his (ADR 0012). The first goes by his area
+// and feet alone, the second also by whom and what he sees. Only the picture asks: no shadow, no
+// light and no rule changes. No engine here, so that tests run it in Node.
+import type { Feel, RoomArea, RoomDoorway } from '@mastema/contracts';
+import {
+  type Box,
+  createAreaAt,
+  createNear,
+  type IWorldQuery,
+  type Point,
+  secondsToTicks,
+} from '@mastema/sim';
 
 import { hiddenPerMetre, type Slopes } from './camera';
 import type { Fadeable } from './wall-fade';
@@ -31,17 +39,34 @@ function reachesInto({ centre, size }: Box, doorway: Box): boolean {
 }
 
 /**
+ * How far apart two boxes may be that are taken to meet, in metres: what hangs on stone ends at its
+ * face or a little inside it.
+ */
+const MEETS = 0.02;
+
+/** Whether two boxes meet. */
+function meet(a: Box, b: Box): boolean {
+  const along = (axis: 'x' | 'y' | 'z'): boolean =>
+    Math.abs(a.centre[axis] - b.centre[axis]) <= (a.size[axis] + b.size[axis]) / 2 + MEETS;
+  return along('x') && along('y') && along('z');
+}
+
+/**
  * The things, each door with the walls that it stands in: what may hide somebody and reaches into
  * its doorway past the middle of its height. So neither the floor under it, nor a low wall of a
- * template, nor a wall of the storey above.
+ * template, nor a wall of the storey above. And each thing that hangs with all the stone that it
+ * meets, whether or not that hides anybody, for it can be cut.
  */
 export function withWalls(things: readonly Thing[]): Thing[] {
   return things.map((thing) => {
-    const [doorway] = thing.boxes;
-    if (!thing.door || !doorway) return thing;
-    const standsIn = things.flatMap(({ door, mayHide, boxes }, place) =>
-      !door && mayHide !== false && boxes.some((box) => reachesInto(box, doorway)) ? [place] : [],
-    );
+    const [own] = thing.boxes;
+    if (!own || (!thing.door && thing.hung !== true)) return thing;
+    const holds = ({ door, hung, mayHide, boxes }: Thing): boolean => {
+      if (door || hung === true) return false;
+      if (!thing.door) return boxes.some((box) => meet(box, own));
+      return mayHide !== false && boxes.some((box) => reachesInto(box, own));
+    };
+    const standsIn = things.flatMap((other, place) => (holds(other) ? [place] : []));
     return { ...thing, standsIn };
   });
 }
@@ -205,40 +230,170 @@ export function cutShares(
   return overHim;
 }
 
+/** What of a doorway says which rooms are far. */
+export type Doorway = Pick<RoomDoorway, 'centre' | 'between'>;
+
+/** What he sees as of a tick: it keeps a far room drawn. */
+export interface Seen {
+  readonly tick: number;
+  readonly eyes: Point;
+  /** The simulation: only its world knows of the doors. */
+  readonly sim: { readonly world: Pick<IWorldQuery, 'lineOfSight'> };
+  /** Of whom the first `count` stand for somebody whom he sees, himself among them. */
+  readonly people: readonly Point[];
+  readonly count: number;
+}
+
+/** No chain of doorways leads there. */
+const NO_WAY = 255;
+
+/**
+ * By `from × count + to`: the fewest doorways from one area to another, breadth first. A room holds
+ * at most 64 areas, so a byte holds each.
+ */
+function hopsBetween(count: number, doorways: readonly Doorway[]): Uint8Array {
+  const hops = new Uint8Array(count * count).fill(NO_WAY);
+  for (let from = 0; from < count; from++) {
+    hops[from * count + from] = 0;
+    // It grows as it is walked.
+    const reached = [from];
+    for (const area of reached) {
+      const next = (hops[from * count + area] ?? NO_WAY) + 1;
+      for (const { between } of doorways) {
+        const [one, other] = between;
+        const to = one === area ? other : other === area ? one : -1;
+        if (to < 0 || hops[from * count + to] !== NO_WAY) continue;
+        hops[from * count + to] = next;
+        reached.push(to);
+      }
+    }
+  }
+  return hops;
+}
+
+/**
+ * Which areas are far: `numbers.cut.far` doorways or more from his, with nobody in them whom he sees
+ * and no clear line from his eyes to a doorway into them, for `numbers.cut.stays` seconds. Being near
+ * is such a reason too, so that the border between two areas does not flap. Without `seen` it goes by
+ * the doorways alone. It gives the same array every time: 1 by area for far. It allocates nothing
+ * after it is made.
+ */
+function createFar(
+  areas: readonly RoomArea[],
+  doorways: readonly Doorway[],
+  numbers: CutNumbers,
+): (his: number, seen?: Seen) => Uint8Array {
+  const count = areas.length;
+  const areaAt = createAreaAt(areas);
+  const hops = hopsBetween(count, doorways);
+  const far = new Uint8Array(count);
+  /** By area: the last tick on which it is surely drawn. */
+  const until = new Int32Array(count).fill(-1);
+  let asked = 0;
+  /** He whose area this is has no doorways, or is in none of them: nothing is far from him. */
+  const beyond = (his: number, area: number): boolean =>
+    doorways.length > 0 && his >= 0 && (hops[his * count + area] ?? 0) >= numbers.cut.far;
+  const keep = (area: number, tick: number): void => {
+    if (area >= 0) until[area] = tick;
+  };
+  return (his, seen) => {
+    if (!seen) {
+      for (let area = 0; area < count; area++) far[area] = beyond(his, area) ? 1 : 0;
+      return far;
+    }
+    const { tick, eyes, sim, people } = seen;
+    // The run began anew.
+    if (tick < asked) until.fill(-1);
+    asked = tick;
+    const held = tick + secondsToTicks(numbers.cut.stays);
+    for (let area = 0; area < count; area++) if (!beyond(his, area)) keep(area, held);
+    for (let p = 0; p < seen.count; p++) {
+      const person = people[p];
+      if (person) keep(areaAt(person), held);
+    }
+    for (let d = 0; d < doorways.length; d++) {
+      const doorway = doorways[d];
+      if (!doorway) continue;
+      const one = doorway.between[0];
+      const other = doorway.between[1];
+      if (!beyond(his, one) && !beyond(his, other)) continue;
+      if (!sim.world.lineOfSight(eyes, doorway.centre)) continue;
+      keep(one, held);
+      keep(other, held);
+    }
+    for (let area = 0; area < count; area++) far[area] = tick > (until[area] ?? 0) ? 1 : 0;
+    return far;
+  };
+}
+
+/** The place among the doorways of the one that a door is in, or -1 for what is no door. */
+function doorwayOfDoor({ door, boxes }: Cut, doorways: readonly Doorway[]): number {
+  const centre = boxes[0]?.centre;
+  if (!door || !centre) return -1;
+  return doorways.findIndex(
+    (one) => one.centre.x === centre.x && one.centre.y === centre.y && one.centre.z === centre.z,
+  );
+}
+
 /** The cut of a room as of the place of the player's feet that it was asked with last. */
 export interface RoomCut {
-  /** The share of each thing of the room. It gives the same array every time. */
-  (feet: Point): Float64Array;
+  /**
+   * The share of each thing of the room. It gives the same array every time. It also writes `far`,
+   * by what he sees, if that is given.
+   */
+  (feet: Point, seen?: Seen): Float64Array;
+  /** By thing: 1 while it is not drawn for being in a far room. The same array every time. */
+  readonly far: Uint8Array;
   /**
    * The share of what is no thing of the room, as of the last call: it goes as a thing in its place
    * would, but cuts nothing with it (loose.ts).
    */
   readonly of: (thing: Cut) => number;
+  /** Whether what is no thing of the room is in a far room, as of the last call. */
+  readonly farOf: (thing: Placed) => boolean;
 }
 
 /**
- * The cut of a room: asked with the place of the player's feet, it gives the share of each thing.
- * The numbers are read where they are used: the debug panel changes them while the game runs. It
- * allocates nothing after it is made.
+ * The cut of a room: asked with the place of the player's feet, it gives the share of each thing,
+ * and by the doorways which of them are far. The numbers are read where they are used: the debug
+ * panel changes them while the game runs. It allocates nothing after it is made.
  */
 export function createCut(
   things: readonly Cut[],
   areas: readonly RoomArea[],
+  doorways: readonly Doorway[],
   numbers: CutNumbers,
 ): RoomCut {
   const shares = new Float64Array(things.length).fill(1);
   const areaAt = createAreaAt(areas);
+  const farAreas = createFar(areas, doorways, numbers);
+  let farArea: Uint8Array = new Uint8Array(areas.length);
+  const far = new Uint8Array(things.length);
+  /**
+   * A door stands on the border of two areas, so it is far only while both of them are: the walls
+   * that it stands in take it with them (wall-fade.ts).
+   */
+  const doorwayOf = Int32Array.from(things, (thing) => doorwayOfDoor(thing, doorways));
+  const farOf = ({ area }: Placed): boolean => farArea[area] === 1;
   const slopes: Slopes = { x: 0, z: 0 };
   const him = { x: 0, y: 0, z: 0, area: -1 };
   let overHim = false;
   const of = (thing: Cut): number => shareOf(thing, areas, him, overHim, slopes, numbers);
-  const cut = (feet: Point): Float64Array => {
+  const cut = (feet: Point, seen?: Seen): Float64Array => {
     him.x = feet.x;
     him.y = feet.y;
     him.z = feet.z;
     him.area = areaAt(feet);
     overHim = cutShares(things, areas, him, hiddenPerMetre(slopes), numbers, shares);
+    farArea = farAreas(him.area, seen);
+    for (let i = 0; i < things.length; i++) {
+      const thing = things[i];
+      if (!thing) continue;
+      const between = doorways[doorwayOf[i] ?? -1]?.between;
+      const gone = between ? farArea[between[0]] === 1 && farArea[between[1]] === 1 : farOf(thing);
+      far[i] = gone ? 1 : 0;
+    }
     return shares;
   };
-  return Object.assign(cut, { of });
+  return Object.assign(cut, { of, far, farOf });
 }

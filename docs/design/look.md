@@ -72,6 +72,17 @@ A door is drawn as it is, not as the player's character last saw it, as every li
 
 `?room=doors` shows it, and so do the shots `doors-shut` and `doors-open`.
 
+## Webs
+
+A [web](combat.md#webs) across a way is drawn as it is, as a door is (`scene/webs.ts`). It stops light and sight, so it has to look closed, and it must not be taken for a door or for a cobweb in a corner.
+
+- **Two halves** (`web-half`), from the jambs to the middle. A half is a pale sheet that covers it all, torn sheets that hang over that one, and threads in front that are spun about one middle. So the two read as one web, closed and soft. The second half is turned by half a turn and the two faces differ, so that neither side of the doorway sees a mirror image.
+- **Its shadow** is that of a shut door, there exactly while the web is whole. With the light beyond it, it is as dark as a door.
+- **Cut,** the halves tear apart from the middle in `web.falls` seconds of `content/feel`, down to 0.17 of their width. They stay for good as tatters that hang from the head of each jamb into the opening, short of the floor and of unlike lengths, so one sees later that somebody has gone here. In a run that is taken up or replayed they hang so from the start.
+- **It fades, is cut and is left out** as a [door](#doors) is, tatters and all, and before it it stays readable as a door does.
+
+`?room=web` shows it, and so do the shots `web-whole` and `web-cut`.
+
 ## Dark and light
 
 Light decides who sees whom. So the picture must never look black where the light level is not 0, or the player stands in what he takes for darkness and is seen.
@@ -119,6 +130,21 @@ What they tell, and for whom, is in [senses](senses.md#that-he-was-noticed). Her
 
 - **A threat mark** (`render/view/threat-view.ts`) is thin, with a dark rim by which it stands off a lit wall, and lies over the finished picture: no fog, grading or bloom of a room changes it, and it lights nothing. The hook is pale as bone, the blade ember red, and they are told apart by their shapes. It hangs over the place of the enemy's bar and is 3.2 % of the picture's height, 13 pixels at the least, at any distance. It is in the picture itself, so a picture that is smaller than the window is scaled with it. All of them are one draw call, the blades drawn last.
 - **A start** (`render/characters/figures.ts`, and the head and back in `rig.ts`) lifts the figure up to 22 cm off the floor, makes it 13 % taller and a little thinner, and throws its head up. It takes 0.4 s, and 0.3 s at half the strength for the smaller one. No windup, blow or stagger moves a body so: those tip it and move its arms, and a hit flashes.
+
+## Tired enemies
+
+An enemy that is low on [energy](combat.md#energy) shows it, so that the player knows when to press on. It is the picture alone: no rule and no brain knows of it (`render/characters/tired.ts`). It is the second thing that the picture tells and the simulation keeps from the player's character, beside [that he was noticed](senses.md#that-he-was-noticed).
+
+- **When:** below 40 % of its most, until it is back at 60 %. The player has his bar and never shows it.
+- **What:** it bows its back, its head hangs forwards and an arm that holds nothing is let down. That stays. On top, once in 0.7 s, its body and shoulders rise and fall and a free arm goes out at the elbow. A model is bent at its bones (`rig.ts`). A figure of shapes leans and sinks by its stance (`stance.ts`), which lets both its hands down and tips its blade a little, short of the floor. The legs walk as ever.
+- **Its eyes are still seen:** in the dark they tell where an enemy is and which way it faces. The face of a model looks 11 degrees down, 1 more or less with a breath, whatever the clip has, and its head is pushed forwards instead: 0.1 units of the file's model, and 0.2 where what is worn on the chest stands over the eyes, as the orc brute's pelt does. Measured on the models, facing up to 60 degrees off a camera that looks down at about 42: with the face held further down than 14 the orc warrior loses an eye under its brow as it runs, and from 20 the orc brute too. With a push under 0.165 the chest of the brute, bowed with its pelt, covers its eyes, and with one over 0.15 the head of the orc warrior comes off its body (`tests/neck.test.ts`). The head nods from how the clip has it, without the roll that the bow of the back would give it (`tests/eyes.test.ts`).
+- **Nothing goes into the floor:** what a model holds points as the clip has it. Where the bow of the back would take it under the floor, and lower than it is without the stoop, its arm is turned up at the shoulder until it is either clear of the floor or no lower than without. A shoulder leaves its place only with the heave.
+- **Where:** while it stands and walks. It comes and goes over 0.3 s.
+- **Behind a raised guard** the head alone, and a third as much: all else is where the guard has it. It is barely told.
+- **Never in the way:** a windup, a blow, a feint, a dodge, a stagger, a guard as it is raised or for as long as a blow shows in it, and a death are drawn as ever from their first tick. A [start](#signs-that-he-was-noticed) takes the stoop away for as far as it goes.
+- **What of it is kept:** whether it is tired goes by what was before, so the figures hear every tick from the first, those of a saved run that is run again too. A new fight begins rested. One that the player does not see stays as he saw it last.
+
+`off=tired` draws none.
 
 ## Arrows
 
@@ -273,7 +299,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 | `textures/` | 1k WebP: `colour`, `normal` (OpenGL style) and `arm` (occlusion in red, roughness in green, metal in blue). `props/colour.webp` is the grim atlas of the KayKit props. | Poly Haven, KayKit |
 | `pieces/` | Our own pieces, as meshopt GLB. | `tools/assets/pieces/` |
 | `props/` | KayKit props, as meshopt GLB. | KayKit Dungeon Remastered 1.0 |
-| `characters/` | The knight, hooded rogue, barbarian and goblin skirmisher, with the clips their looks use. | KayKit Adventurers 1.0 and `tools/assets/skirmisher/` |
+| `characters/` | The [painted sculpts](#the-painted-sculpts) of the three classes, both goblins and both orcs, and the hooded rogue, whose crossbow the Hunter has, with the clips their looks use. | `tools/assets/warrior/`, `rogue/`, `hunter/`, `goblin-v2/`, `goblin-archer/`, `orc-warrior/` and `orc-brute/`, and KayKit Adventurers 1.0 |
 
 ## Pieces
 
@@ -291,6 +317,8 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - Smooth or worn stone takes a material with a flatter normal map, for a low light makes the full one look like fur: `dressed` for lids and slabs, `pier` for piers, `worn` for the broken tops of ruins and piers and for a fallen pier. A stone's `top` in `shapes.mjs` gives its upper face a material of its own.
 - A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the upper box of `fire-basket`. Its lower box is a slab that reaches into the floor.
 - A square shadow under a fire looks wrong however soft it is. So the basket stands on a wide hearthstone, which its shadow mostly falls on, and `cinders-a` and `cinders-b` lie around the fires. They are only drawn.
+- `cobweb-corner` is only drawn too. It hangs from 1.5 to 2.6 m over a corner, its threads 1 cm wide: thinner ones were lost against lit stone from the camera of the game. It fades and is cut with the stone that holds it.
+- `web-half` is only drawn too: what a [web](#webs) stops, the box of its doorway stops. Its three materials, `silk`, `silk-sheet` and `silk-shade`, are of one colour and need no textures.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.
@@ -327,7 +355,7 @@ The engine builds a shader and a pipeline when it first draws with them, in that
 - **Drinking** shows the clip `drink` of the look over all its time, `Use_Item` for each class, and nobody ducks for it. A greenskin never drinks, and its look names none (`null`). No flask is drawn in the hand: what [lies on a floor](#the-flask) is gone once it is taken.
 - **Feet follow the ground covered** (`gait.ts`). A stride says how many metres one round of its clip goes, before scaling, and which way. What lies between two ways, the legs turn in the hips. The spine and the chest share the turn back, so that the shield stays in front. While he guards or winds up, the legs walk and the rest keeps its pose. Sneaking bends the knees and the back.
 - **Build.** `bones` gives a bone a `scale` (the size of it and of all that hangs on it, places included), a `length` (how far it is from the bone it hangs on) and a `lean`. Both goblins use the hooded rogue’s skeleton with a bent back, long arms and short legs. The archer keeps the rogue’s torso and limbs. The [skirmisher](character-study/README.md) has its own skinned body, knife, buckler and textures. Its low guard comes from a copy of Idle with the elbows dropped and the knees apart. Its hand slots have fixed offsets so the knife and shield stay in the fists through the fall. The Rogue is the same model with its head, hood and cape, built as the Warrior is, with a dagger of our own shapes in each hand. The second one is picture alone: the rules give him no shield. He runs by `Running_A`, under whose feet the floor slides least at 5.8 m/s. The Hunter is the knight without his helmet and his cape, in leather, with a pale capelet and a hood down of our own shapes, so that his shoulders read against a dark floor. He has the archer's bow and quiver at full size, the hooded rogue's crossbow and a knife. A bone of the legs cannot lean, for the legs walk. Give a leg a `length` and no `scale`, or its feet leave the floor when it has fallen: thick legs are shapes. The hips move so that the feet stay on the floor. Once it has fallen, they lie as high as `rests` says and the legs turn to follow, or long legs would hold the body off the floor. A change of build changes the strides: `tests/characters.test.ts` prints the metres to write down. It also holds the height to within 5 cm of the body's in `content/characters/`.
-- **Shapes of our own.** `attached` hangs simple shapes on a bone: the goblin archer’s skull, ears and nose, the Warrior's mantle, the archer's bow and quiver. A bow hangs on `handslot.l`, the node that would hold a shield. A shape is a stack of rings from its foot to its tip, in the colours of a field of the palette, and `mirrored` makes a pair. What a hand holds may be such shapes as well. `without` leaves out a part of the file that they replace.
+- **Shapes of our own.** `attached` hangs simple shapes on a bone: the skull and tusks of the orc brute, its iron and its pelt. A bow hangs on `handslot.l`, the node that would hold a shield. A shape is a stack of rings from its foot to its tip, in the colours of a field of the palette, and `mirrored` makes a pair. What a hand holds may be such shapes as well. `without` leaves out a part of the file that they replace.
 - **Hands** may hold something from another model, because all have the same bones. The Hunter borrows the hooded rogue’s crossbow and gives it his own colours.
 - **Colours.** The texture inside a KayKit file is not used. It is a palette of 8 by 4 fields, and a look gives each used field a colour at its top and its bottom. A field left out would be white, and a test fails. `metal` and `rough` of a field say what it is made of. Dirt and dents lie over all of it (`grime.ts`), painted when the game starts and the same every time. Metal shows little light of its own, for there is nothing to mirror: steel that must be read has a `metal` of 0.35 or less. `make assets` gives the knight's legs a field of their own, or a pale helmet would come with pale boots.
 - **Figure against floor.** Every room is brown and lit by fire, so what the camera sees from above is pale and cold or green: helmet, shoulders and sword, skull and ears, the goblin's blade. Below that a figure is dark. Judge it in grey at 2560x1440 without zooming, in `catacomb`, `duel` and `practice`.
@@ -343,6 +371,19 @@ The engine builds a shader and a pipeline when it first draws with them, in that
 - `?fight=line-up` puts the five side by side, and `e2e/models.spec.ts` holds their picture.
 
 - **Textures of its own.** A file whose material says what its surfaces are made of (a metallic-roughness texture) is drawn in the textures that it brings, without the palette and without our dirt (`ownMaterial`). Shapes of our own keep the colours of the look, and so does gear from a KayKit file. Gear that another look borrows from such a file keeps its textures. The `brightness` of a look still makes a weapon or a shield brighter or darker. The flash of a hit does not know cut-out edges yet, so look at it with the first figure that has some. `deliveredCharacter` in `tools/assets/delivered.mjs` makes such a file from one that somebody hands in by [the brief](asset-brief.md), and adds the picture of its glow. The skirmisher uses this path. Its skin, leather, cloth and metal share one set of maps. In rooms with exposure above one, `retune` divides the skirmisher’s body colour by the square root of the exposure. It starts from the original colour at each room change and leaves the knife and buckler at their usual brightness. The controlled stand-in in `e2e/own-textures.spec.ts` tests the same path with an unmistakable colour.
+
+### The painted sculpts
+
+Every character has a body, gear and textures of its own on the KayKit skeleton, with its clips. Each sculpt has its source, its fitting and its credits in a folder of `tools/assets/`, and the [character study](character-study/README.md) shows how they came about.
+
+- **For the classes, the archer and the orcs** the look still names the KayKit model that it was built on, for its bones and clips. `SCULPTS` in `models.ts` puts the sculpt in its place, and `paintedLook` leaves out the shapes, for the sculpt brings its own. So their colours and shapes in `content/looks/` are not drawn. The KayKit knight and barbarian are not in `assets/`: `make assets` writes them to `tools/assets/stock/`, for the tests and the tools that fit a sculpt.
+- **Feet:** a sculpt's boots reach further than the toe joints, by which the hips are set. The points that may touch the floor are in `rig.ts` and `skirmisher-feet.ts`, measured on each sculpt. After changing one, measure again.
+- **The fall:** a sculpt lies on a deeper back, so its file lifts the whole skeleton in the clip of the death, and in no other.
+- **Eyes** lie before the sockets, or the brow hides them from the camera (`tests/eyes.test.ts`). The archer's lie at the edge of its hood (`paintedLook`).
+- **The orc warrior** squats less deep than the others, for the long skirt of his mail, and holds axe and shield clear of the floor as he does. In his fall he rolls back onto a deep chest (`rig.ts`).
+- **The orc brute** has both fists closed on one shaft, so his arms are fitted to the greataxe after every pose, by the times of each strike (`brute-axe.ts`). He falls as the orc warrior does, and his heels come down once he has landed.
+- **The bows** of the Hunter and the archer turn upright for a shot, and the string follows the hand until the arrow leaves (`recurve.ts`). The archer's is turned towards level where it would reach into the floor, and both its arms are raised to draw along the line of the shot (`archer-bow.ts`).
+- `tests/sculpted-*.test.ts` hold each file to its look.
 
 **A new character:** write its look, then run `make test`. When it names a clip that no look of its model had, run `make assets` too, for a file holds only the clips that are named. For a new weapon, measure its tip in `tests/characters.test.ts`.
 
@@ -368,4 +409,4 @@ A file of the old model that no look names any more leaves with its lines in `ka
 
 A texture also needs an entry in `TEXTURES` in `origins.mjs` and a material in `content/materials/`.
 
-All of `assets/` stays under 20 MB.
+All of `assets/` stays under 25 MB.

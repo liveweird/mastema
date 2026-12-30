@@ -218,8 +218,30 @@ describe('the shots', () => {
         'light-kinds',
         'practice',
         'storey',
+        'web',
       ]),
     );
+  });
+});
+
+describe('a shot of the web', () => {
+  const web = (name: 'whole' | 'cut') => {
+    const { duel } = play(entry(SHOTS, `web-${name}`));
+    return { state: doorOf(duel.sim, 0), hand: handOf(duel.sim, 0) };
+  };
+
+  it('has the web whole and in his hand', () => {
+    const { state, hand } = web('whole');
+
+    expect(state).toMatchObject({ shut: true, web: true });
+    expect(hand.work).toBe('open');
+  });
+
+  it('has the web cut and long since torn', () => {
+    const { state, hand } = web('cut');
+
+    expect(state).toMatchObject({ shut: false, web: true });
+    expect(hand.work).toBe('none');
   });
 });
 

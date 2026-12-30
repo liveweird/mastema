@@ -172,6 +172,8 @@ export const SOUND_OF: {
   // door.
   opened: ({ character }, _, listener) => (character === listener ? 'doorOpen' : 'doorForced'),
   shut: () => 'doorShut',
+  // Silk tears the same way for every hand and blade.
+  cut: () => 'webCut',
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
     const torch = sim.lights[light];
@@ -246,13 +248,15 @@ export function createFeel(options: FeelOptions): FightFeel {
   /**
    * How far an event of a character carries. A work at a light, a door or a way out makes its noise
    * while it lasts, which is gone on the tick that it is done, and a call carries farther than a
-   * fight. A door and a light tell how far they were heard: a flame that a skill put out, not at all.
+   * fight. A door, a web and a light tell how far they were heard: a flame that a skill put out, not
+   * at all.
    */
   const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
     if (event.kind === 'called') return rules.call;
     if (
       event.kind === 'opened' ||
       event.kind === 'shut' ||
+      event.kind === 'cut' ||
       event.kind === 'kindled' ||
       event.kind === 'quenched'
     ) {
@@ -263,11 +267,11 @@ export function createFeel(options: FeelOptions): FightFeel {
   };
 
   /**
-   * The share of its loudness that an event sounds at: a door that was worked quietly is softer, and
-   * so is the bow of a quiet shot.
+   * The share of its loudness that an event sounds at: a door or a web that was worked quietly is
+   * softer, and so is the bow of a quiet shot.
    */
   const loudnessOf = (event: SimEvent): number => {
-    if (event.kind === 'opened' || event.kind === 'shut') {
+    if (event.kind === 'opened' || event.kind === 'shut' || event.kind === 'cut') {
       return event.noise < rules.loudDoor ? feel.sound.quietDoor : 1;
     }
     const bow = event.kind === 'skillStarted' || event.kind === 'loosed';

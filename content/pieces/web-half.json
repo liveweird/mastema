@@ -1,0 +1,6 @@
+{
+  "id": "web-half",
+  "model": "pieces/web-half.glb",
+  "fades": true,
+  "boxes": []
+}

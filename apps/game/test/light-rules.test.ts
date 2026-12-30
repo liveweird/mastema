@@ -1,11 +1,11 @@
-// The rule of the lights within sight, against rooms made for it. tests/dungeons.test.ts asks it of
-// the dungeons.
-import type { Room, RoomLight } from '@mastema/contracts';
+// The rules of the lights of a room, against rooms made for them. tests/dungeons.test.ts asks them
+// of the dungeons.
+import type { Room, RoomBox, RoomLight } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
 import { floorShown, SCREEN_UP } from '../src/render/camera';
-import { crowded, sights } from './light-rules';
+import { crowded, shiningThrough, sights } from './light-rules';
 
 const at = (x: number, y: number, z: number): Point => ({ x, y, z });
 
@@ -100,5 +100,74 @@ describe('a light within sight of a place', () => {
 
     expect(seen(room, [HERE])).toEqual([]);
     expect(seen(room, [HERE, at(100, -3, 100)])).toEqual([0]);
+  });
+});
+
+describe('a light without a shadow that a box hides', () => {
+  /** A box from one corner to the other. */
+  const box = (stone: RoomBox['stone'], from: Point, to: Point): RoomBox => ({
+    stone,
+    centre: at((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2),
+    size: at(to.x - from.x, to.y - from.y, to.z - from.z),
+  });
+  const area = (from: Point, to: Point): Room['areas'][number] => {
+    const { centre, size } = box('none', from, to);
+    return { centre, size };
+  };
+  const roomWith = (
+    boxes: RoomBox[],
+    areas: Room['areas'],
+    position: Point,
+    source = 'fungus',
+  ): Room => ({ ...roomOf([light(position, source)]), boxes, areas });
+
+  const floor = box('floor', at(-4, -0.3, -4), at(4, 0, 4));
+  const own = area(at(-4, -0.3, -4), at(4, 2.7, 4));
+
+  it('is named over a floor with an area under it', () => {
+    const under = area(at(-4, -3.3, -4), at(4, -0.3, 4));
+    const over = at(0, 0.3, 0);
+
+    expect(shiningThrough(roomWith([floor], [own, under], over))).toEqual(['light 0, a fungus']);
+    expect(shiningThrough(roomWith([floor], [own], over))).toEqual([]);
+    expect(shiningThrough(roomWith([floor], [], over))).toEqual([]);
+  });
+
+  // The floor and the wall of a room that ends at x = 0, both 5 cm past it, as a template's are.
+  it('is named 1.1 m from a border with an area behind its wall', () => {
+    const boxes = [
+      box('floor', at(-4, -0.3, -4), at(0.05, 0, 4)),
+      box('wall', at(-0.95, 0, -4), at(0.05, 2.65, 4)),
+    ];
+    const mine = area(at(-4, -0.3, -4), at(0, 2.7, 4));
+    const behind = area(at(0, -0.3, -4), at(4, 2.7, 4));
+    const place = at(-1.1, 0.3, 0);
+
+    expect(shiningThrough(roomWith(boxes, [mine, behind], place))).toEqual(['light 0, a fungus']);
+    expect(shiningThrough(roomWith(boxes, [mine], place))).toEqual([]);
+  });
+
+  // In a dungeon a face lies where sums put it: a point on it may miss the box by its last bits.
+  it('counts a point on the face of a wall as inside it, wherever the room lies', () => {
+    for (const shift of [0, -32, -2]) {
+      const boxes = [
+        box('floor', at(shift - 0.05, -0.3, -4), at(shift + 8.05, 0, 4)),
+        box('wall', at(shift - 0.05, 0, -4), at(shift + 0.95, 2.65, 4)),
+      ];
+
+      expect(shiningThrough(roomWith(boxes, [], at(shift + 1.25, 0.3, 0))), String(shift)).toEqual(
+        [],
+      );
+    }
+  });
+
+  it('is none that casts a shadow', () => {
+    const under = area(at(-4, -3.3, -4), at(4, -0.3, 4));
+
+    expect(shiningThrough(roomWith([floor], [under], at(0, 0.3, 0), 'torch'))).toEqual([]);
+  });
+
+  it('is refused where there is no place to look at', () => {
+    expect(() => shiningThrough(roomWith([], [], at(0, 0.3, 0)))).toThrow('no floor');
   });
 });

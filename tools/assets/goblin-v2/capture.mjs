@@ -24,7 +24,7 @@ const models = await Promise.all(
     { name: actor, path: join(runtime, actor + '.glb') },
     hasLocalWarrior
       ? { name: 'warrior', path: join(runtime, 'warrior.glb') }
-      : { name: 'knight', path: join(root, 'assets/characters/knight.glb') },
+      : { name: 'knight', path: join(root, 'tools/assets/stock/characters/knight.glb') },
   ].map(async ({ name, path }) => {
     const bytes = await readFile(path);
     if (name === actor) {

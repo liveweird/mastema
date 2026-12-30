@@ -52,6 +52,11 @@ export interface LightLook {
    * that never leaves a hand.
    */
   readonly pivot: number | null;
+  /**
+   * Where a shaft meets the floor, measured from its light, or `null` for any other light. It is of
+   * the room that it falls into: its light hangs over that room's ceiling, and so in none.
+   */
+  readonly lands: Point | null;
 }
 
 const NONE: Point = { x: 0, y: 0, z: 0 };
@@ -434,7 +439,35 @@ const STANDS = 0.3;
 const TO_CAMERA = (Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) * 180) / Math.PI;
 
 /** A light with nothing at it. */
-const PLAIN: LightLook = { yaw: 0, pieces: [], tongues: [], embers: null, pivot: null };
+const PLAIN: LightLook = {
+  yaw: 0,
+  pieces: [],
+  tongues: [],
+  embers: null,
+  pivot: null,
+  lands: null,
+};
+
+/**
+ * Where a shaft meets the floor, measured from its light. The floor is the lowest stone where it aims
+ * at, for it may aim at a thing that stands there, and nothing lies under the room of a shaft.
+ */
+function landing({ position, towards }: RoomLight, boxes: readonly RoomBox[]): Point {
+  if (!towards) throw new Error('A shaft needs a place to fall to');
+  const tops = boxes
+    .filter(
+      ({ centre, size }) =>
+        Math.abs(towards.x - centre.x) <= size.x / 2 &&
+        Math.abs(towards.z - centre.z) <= size.z / 2,
+    )
+    .map(({ centre, size }) => centre.y + size.y / 2);
+  if (tops.length === 0) throw new Error('A shaft needs a floor under it');
+  return {
+    x: towards.x - position.x,
+    y: Math.min(...tops) - position.y,
+    z: towards.z - position.z,
+  };
+}
 
 function rune({ mount, position }: RoomLight, boxes: readonly RoomBox[]): LightLook {
   if (mount === 'wall') {
@@ -580,7 +613,7 @@ export function lookOf(
 ): LightLook {
   switch (source.drawnAs) {
     case 'shaft':
-      return { ...PLAIN };
+      return { ...PLAIN, lands: landing(light, boxes) };
     case 'fungus':
       return { ...PLAIN, pieces: onItsGround(fungus, light, boxes) };
     case 'rune':
@@ -591,7 +624,7 @@ export function lookOf(
   // Content says only that they burn, so which fire it is goes by the source.
   if (light.mount !== 'none') {
     return {
-      yaw: 0,
+      ...PLAIN,
       pieces: torch(light, boxes),
       tongues: TORCH_FLAME,
       embers:

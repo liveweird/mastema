@@ -36,10 +36,11 @@ const spotOf = async (game: JSHandle<DebugHook>, point: Point): Promise<Spot> =>
 };
 
 test('shows the Warrior through the pier before him, and leaves its shadow', async ({ page }) => {
-  // His helmet, behind the first pier; floor in that pier's shadow; floor beside it in the light.
+  // His helmet, behind the first pier; floor in that pier's shadow; floor beside it in the light,
+  // where his own shadow does not reach.
   const HELMET = { x: -0.9, y: 1.65, z: -1.2 };
   const IN_ITS_SHADOW = { x: 1.6, y: 0, z: -0.7 };
-  const BESIDE_IT = { x: 1.2, y: 0, z: -2.4 };
+  const BESIDE_IT = { x: 1.2, y: 0, z: -2.6 };
   const lookAt = async (more: string) => {
     const game = await openGame(page, `${FADE}${more}`);
     await frame(game, 30);

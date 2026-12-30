@@ -55,6 +55,25 @@ Since version 9, [step 6](../milestones/m7.md), a find may be [held](../design/c
 
 Version 11, [step 9](../milestones/m7.md#4f-step-9-the-warriors-axe-l): a third row of one axe, and a third mark `find` in each side template, so that a room with a potion and an elixir has one free. No layout, group, potion, elixir, drop or treasure moved.
 
+## Dressing
+
+Version 12. A template states candidates, `dressing`: glows, which are lights without a shadow such as fungus and runes, shafts of daylight and cobwebs. The kind states how many rooms get a glow and a shaft, and what share of the cobwebs hangs. `dress.ts` draws them after the layout, each of the three from a stream of chance of its own, so no layout, group, find or drop moved.
+
+- **Glows and shafts.** The rooms with a candidate that counts, in the order of the plan, are shuffled, and as many of the first as are drawn get one, each by one number. They go after all the lights of the templates, so no light changed its place in the list.
+- **Clear.** A candidate counts only where no other template has a cell within `dressing.clear` metres of it, seen from above, on its storey or the one below. The picture cannot shade a light without a shadow, so there it would shine through the wall or the floor. This is the rule for a glow.
+- **Open above.** A shaft casts a shadow and is daylight, so its rule is another: it stands only where no other template takes its cell, on any storey above or below. The catacombs have one shaft at the most, for a dungeon may have 6 lit braziers, and 7 lit casters within sight is the most.
+- **Cobwebs.** Each candidate takes one number and hangs with the chance that is the share.
+
+## Webs
+
+Version 13. A [web](../design/combat.md#webs) hangs across some ways, stated by the kind as `webs.perLoop`, which is 0 or 1. `webs.ts` draws them after the layout from a stream of chance of its own, `streamSeed(streamSeed(seed, attempt), WEBS)`, so no layout, group, find, drop, light or cobweb moved: only a doorway that was `none` may now be `web`.
+
+- **Only on a loop.** A web hangs on a doorway of the way of a loop, from the socket where it leaves to the socket where it arrives. So it is never on the only way to anywhere: who does not want to cut it goes round. A second web on the same loop would shut in what lies between the two, so there is one at the most.
+- **Only where there is no door.** A door that the plan calls for stays a door. So a loop of one cell between two templates whose parts have doors gets no web.
+- **Not at the entrance or on a stair,** so none hangs right behind the player as he starts.
+- **One number for each loop,** in the order in which they were laid, whether it has a doorway for a web or not. It picks among those that it has.
+- **The row of the fallback** has no loop, and so no web.
+
 ## Rooms over rooms
 
 A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).

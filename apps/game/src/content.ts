@@ -77,6 +77,9 @@ import phialGreen from '@mastema/content/materials/phial-green.json';
 import phialSlate from '@mastema/content/materials/phial-slate.json';
 import pier from '@mastema/content/materials/pier.json';
 import props from '@mastema/content/materials/props.json';
+import silk from '@mastema/content/materials/silk.json';
+import silkShade from '@mastema/content/materials/silk-shade.json';
+import silkSheet from '@mastema/content/materials/silk-sheet.json';
 import steel from '@mastema/content/materials/steel.json';
 import wood from '@mastema/content/materials/wood.json';
 import worn from '@mastema/content/materials/worn.json';
@@ -102,6 +105,7 @@ import bones from '@mastema/content/pieces/bones.json';
 import brazierPiece from '@mastema/content/pieces/brazier.json';
 import cindersA from '@mastema/content/pieces/cinders-a.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
+import cobwebCorner from '@mastema/content/pieces/cobweb-corner.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
 import axePiece from '@mastema/content/pieces/axe.json';
@@ -164,6 +168,7 @@ import wallLowA from '@mastema/content/pieces/wall-low-a.json';
 import wallLowB from '@mastema/content/pieces/wall-low-b.json';
 import wallLowC from '@mastema/content/pieces/wall-low-c.json';
 import wallRuin from '@mastema/content/pieces/wall-ruin.json';
+import webHalf from '@mastema/content/pieces/web-half.json';
 import wellGrate from '@mastema/content/pieces/well-grate.json';
 import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
@@ -177,6 +182,7 @@ import practice from '@mastema/content/rooms/practice.json';
 import storey from '@mastema/content/rooms/storey.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
 import watchRoom from '@mastema/content/rooms/watch.json';
+import webRoom from '@mastema/content/rooms/web.json';
 import sensesRules from '@mastema/content/senses/rules.json';
 import aimedShot from '@mastema/content/skills/aimed-shot.json';
 import backstab from '@mastema/content/skills/backstab.json';
@@ -359,6 +365,9 @@ export const MATERIALS = byId([
   phialSlate as Material,
   pier as Material,
   props as Material,
+  silk as Material,
+  silkShade as Material,
+  silkSheet as Material,
   steel as Material,
   wood as Material,
   worn as Material,
@@ -392,6 +401,7 @@ export const PIECES = byId([
   bones,
   cindersA,
   cindersB,
+  cobwebCorner,
   brazierPiece,
   doorLeaf,
   fireBasket,
@@ -456,6 +466,7 @@ export const PIECES = byId([
   wallLowC,
   wallRuin,
   wellGrate,
+  webHalf,
 ] satisfies Piece[]);
 /**
  * A room as the compiler reads its file. Of an empty list of exits, of treasures or of finds it knows
@@ -482,6 +493,7 @@ export const ROOMS: Table<Room> = byId([
   storey as RoomFile,
   cutRoom as RoomFile,
   watchRoom as RoomFile,
+  webRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

@@ -240,7 +240,9 @@ describe('who stands in a dungeon', () => {
 
     expect(
       failing(
-        (dungeon) => layout(generate(dungeon.plan.seed, KIND, TEMPLATES)) === layout(dungeon),
+        (dungeon) =>
+          layout(generate(dungeon.plan.seed, { ...FILLED, fights: KIND.fights }, TEMPLATES)) ===
+          layout(dungeon),
       ),
     ).toEqual([]);
   });

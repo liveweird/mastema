@@ -24,9 +24,17 @@ export const KIND: DungeonKind = {
   loopCells: 6,
   attempts: 64,
   doors: { into: [] },
+  // None, so that a doorway has a door only where the kind names it: FILLED has them.
+  webs: { perLoop: 0 },
   fights: { halls: [], beforeExit: [], side: [] },
   finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
   drops: [],
+  dressing: {
+    glows: { least: 2, most: 4 },
+    shafts: { least: 0, most: 0 },
+    cobwebs: 0.5,
+    clear: 2.6,
+  },
 };
 
 /** One of a group, named so that a test can tell which group stands where. */
@@ -38,6 +46,7 @@ export const member = (character: string): DungeonKind['fights']['beforeExit'][n
 /** The test kind with someone in it: no group is larger than the stands of a room that can get it. */
 export const FILLED: DungeonKind = {
   ...KIND,
+  webs: { perLoop: 1 },
   fights: {
     halls: [[member('first')], [member('second')], [member('third'), member('fourth')]],
     beforeExit: [member('last')],
@@ -108,6 +117,7 @@ export function template({
     pieces: [],
     lights: [],
     marks: marks.map(([mark, atX, atY, atZ]) => ({ mark, position: { x: atX, y: atY, z: atZ } })),
+    dressing: { glows: [], shafts: [], cobwebs: [] },
   };
 }
 

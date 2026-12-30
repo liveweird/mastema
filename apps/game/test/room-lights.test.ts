@@ -514,6 +514,51 @@ describe('the lights of a room', () => {
     expect(shown('flames')).toBe(flames);
   });
 
+  it('light the fog as much as is drawn of them, and shine as before', () => {
+    const { app, follow, looks, strengths } = draw(row(2));
+    const lights = app.root.findComponents('light');
+    const scatter = (): number[] => lights.map((light) => light.volumetricScattering);
+    const shines = () => ({
+      enabled: lights.map(({ enabled }) => enabled),
+      intensity: lights.map(({ intensity }) => intensity),
+      shadows: strengths(),
+    });
+    const before = shines();
+    expect(scatter()).toEqual([1, 1]);
+
+    // Every frame copies the light anew, so the share does not add up.
+    looks[1]?.setOpacity(0.25);
+    follow(1);
+    follow(1);
+    expect(scatter()).toEqual([1, 0.25]);
+
+    looks[1]?.setOpacity(0);
+    follow(1);
+    expect(scatter()).toEqual([1, 0]);
+    expect(shines()).toEqual(before);
+
+    looks[1]?.setOpacity(1);
+    follow(1);
+    expect(scatter()).toEqual([1, 1]);
+  });
+
+  it('light the fog with a torch in a hand, and not with one that lies cut', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const { app, duel, follow, loose } = draw([own]);
+    const component = app.root.findComponent('light') as pc.LightComponent;
+    const held = component.volumetricScattering;
+    expect(held).toBeGreaterThan(0);
+
+    duel.play([{ kind: 'drop', character: 0 }]);
+    duel.tick();
+    follow(1);
+    expect(component.volumetricScattering).toBeGreaterThan(held);
+
+    loose[0]?.setOpacity(0);
+    follow(1);
+    expect(component.volumetricScattering).toBe(0);
+  });
+
   it.each<[string, Switch[], boolean]>([
     ['is not drawn at all', [], false],
     ['is drawn all the same with the switch off', ['skipped'], true],

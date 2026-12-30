@@ -15,7 +15,9 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 
 - The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
 - A character's file with a metallic-roughness texture is drawn in its own textures, any other in the palette of its look (`models.ts`). `global.preprocess` of the engine runs after its images are asked for, so read what a file says when it is fetched.
+- The classes, the goblin archer and both orcs are drawn with sculpts in place of the model of their look (`SCULPTS`, `models.ts`): their shapes and colours in `content/looks/` are not drawn. The points of a sculpt's feet are numbers in `rig.ts` and `skirmisher-feet.ts`: measure them again after a change of it.
 - A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
+- How a body holds itself beside its clip, as one who is tired does (`characters/tired.ts`), shows nothing of itself from the first tick of what a player has to read. One that goes by what was before is followed on every tick, never `drawsOnly`.
 - Only the player's own figure gleams, glints or pales. Every other has one faint glow (`view.glow`), the same on all its parts and at all times.
 - What shows of an enemy goes by the player's view (`render/view/`): ask it for `share`, `live` and `poseOf`, never `duel.poseBetween`. Create it before every other listener of the duel.
 - An enemy's marking is scaled by the light level where it lies and never shows commitment.
@@ -33,7 +35,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 
 ## What is hidden
 
-- What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone. It goes to a share of 0 through the fade. What casts nothing is then not drawn at all (`fadeParts`, `scene/pieces.ts`, switch `skipped`). A box of stone casts, so it is still drawn: never hide it by `visible`.
+- What is not drawn for being in the way is decided in `render/cut.ts`, by the player's area and feet alone, and what is not drawn for being far there too, by whom and what he sees as well ([ADR 0012](../../../../docs/adr/0012-the-cut.md), switch `far`). Never hide the living or the markings of their attacks so. It goes to a share of 0 through the fade. A light takes that share to its flame, its specks and its haze in the fog (`copyLight`), and to nothing else. What casts nothing is then not drawn at all (`fadeParts`, `scene/pieces.ts`, switch `skipped`). A box of stone casts, so it is still drawn: never hide it by `visible`.
 - What moves or is dropped is no thing of the room. What of it can lie on a floor gives itself to `render/loose.ts`, or it is drawn in the air where that floor is cut. The living never do.
 - A door is drawn no more than any wall that it stands in (`withWalls`, `render/cut.ts`), but for what is left of it while the player stands before it (`standsBefore`, `view.wallFade.door`), a little sooner than his hand works it.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.

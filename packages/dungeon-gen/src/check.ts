@@ -20,7 +20,7 @@ export function holds(board: Board, kind: DungeonKind): boolean {
     // Each way beyond those that join everything once is a loop.
     within(kind.loops, board.joins.length - board.placed.length + 1) &&
     // A loop between two loop passages would lie wholly on the loops that they are of.
-    !board.loops.some(([a, b]) => board.bothLoops(a, b)) &&
+    !board.loops.some(({ ends: [a, b] }) => board.bothLoops(a, b)) &&
     // A flood from the first template, the entrance, comes to all of them.
     board.reach(0).size === board.placed.length &&
     !board.reach(0, board.beforeExit()).has(board.exit())

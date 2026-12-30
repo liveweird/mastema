@@ -145,7 +145,8 @@ describe('the dungeons with a room over another', () => {
       const areaAt = createAreaAt(room.areas);
       const middles = [
         ...boxesOf(room, PIECES).map(({ centre }) => centre),
-        ...room.lights.map(({ position }) => position),
+        // A shaft is of the room that it falls into: its light hangs over the ceiling.
+        ...room.lights.map(({ position, towards }) => towards ?? position),
       ];
       const outside = middles.filter((point) => areaAt(point) < 0);
       return outside.length === 0

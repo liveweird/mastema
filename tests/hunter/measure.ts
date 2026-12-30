@@ -25,7 +25,7 @@ async function load(model: string, assets: string) {
   const skin = root.listSkins()[0];
   const inverse = skin?.getInverseBindMatrices();
   assert(skin && inverse, 'Expected a Hunter skin with inverse bind matrices');
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   entity.setLocalScale(look.scale, look.scale, look.scale);
   const nodeOf = (name: string) => {
     const node = entity.findByName(name);
@@ -52,7 +52,10 @@ function write(name: string, value: unknown) {
 }
 
 async function samplePose() {
-  const { joints, nodeOf, pose } = await load(look.model, resolve(output, '../../assets'));
+  const { joints, nodeOf, pose } = await load(
+    look.model,
+    resolve(output, '../../tools/assets/stock'),
+  );
   const { clip } = look.clips.idle;
   pose(clip, 0);
   const matrices: Record<string, { pose?: number[]; world: number[] }> = {};

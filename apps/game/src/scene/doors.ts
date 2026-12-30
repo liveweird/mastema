@@ -41,7 +41,45 @@ const SUNK = 0.005;
  */
 const CORE = 0.01;
 
-const hasDoor = ({ door }: RoomDoorway): boolean => door !== 'none';
+/** A web is no door to the picture: it has no leaves (webs.ts). */
+const hasDoor = ({ door }: RoomDoorway): boolean => door !== 'none' && door !== 'web';
+
+/** The long axis of the box of a doorway. */
+export const alongOf = ({ size }: Box): 'x' | 'z' => (size.x < size.z ? 'z' : 'x');
+
+/**
+ * How one of the two that fill a doorway from its ends is turned, in degrees, so that the +x end of
+ * its model looks to the middle. `side` is the end that it is at: -1 or 1.
+ */
+export function turnTowardsMiddle(along: 'x' | 'z', side: number): number {
+  // The engine turns the other way round: at -90, what pointed along +x points along +z.
+  return (along === 'x' ? 0 : -90) + (side < 0 ? 0 : 180);
+}
+
+/**
+ * The shadow proxy of what fills the box of a doorway: a core in its middle, or light from behind
+ * would come round what is drawn there.
+ */
+export function doorwayProxy(
+  device: pc.GraphicsDevice,
+  material: pc.Material,
+  box: Box,
+): pc.Entity {
+  const across = alongOf(box) === 'x' ? 'z' : 'x';
+  const inset = { x: CORE, y: CORE, z: CORE, [across]: box.size[across] / 2 - CORE };
+  return createProxy(device, material, { ...box, filled: true }, inset);
+}
+
+/** What fills a doorway as a thing that fades as a wall does, and is read from before it. */
+export function doorwayFadeable(box: Box, pair: readonly Leaf[]): Fadeable {
+  return {
+    boxes: [box],
+    before: (him) => standsBefore(box, him, entry(CONTENT.combat, 'rules').hand.reach),
+    setOpacity: (share) => {
+      for (const leaf of pair) leaf.setOpacity(share);
+    },
+  };
+}
 
 /** The leaves to be drawn: two for each doorway with a door, in the order of the doorways. */
 export const leafStandings = (doorways: readonly RoomDoorway[]): RoomPiece[] =>
@@ -81,9 +119,7 @@ function hang(leaf: Leaf, box: Box, along: 'x' | 'z', side: number): Hung {
   if (!model) throw new Error(`The piece '${LEAF}' has no box`);
   const height = box.size.y / model.size.y;
   const { place } = leaf;
-  // The engine turns the other way round: at -90, what pointed along +x points along +z.
-  const turn = (along === 'x' ? 0 : -90) + (side < 0 ? 0 : 180);
-  place.setLocalEulerAngles(0, turn, 0);
+  place.setLocalEulerAngles(0, turnTowardsMiddle(along, side), 0);
   place.setLocalScale(box.size[along] / 2 / model.size.x, height, 1);
   place.setLocalPosition(box.centre.x, box.centre.y - model.centre.y * height - SUNK, box.centre.z);
   return { leaf, side };
@@ -120,12 +156,9 @@ export function createDoorView(
   const walls: Fadeable[] = [];
   doorways.forEach((box, doorway) => {
     if (!hasDoor(box)) return;
-    const along = box.size.x < box.size.z ? 'z' : 'x';
-    const across = along === 'x' ? 'z' : 'x';
+    const along = alongOf(box);
     const pair = leaves.slice(doors.length * 2, doors.length * 2 + 2);
-    // A core in the middle of the leaves, or light from behind would come round them.
-    const inset = { x: CORE, y: CORE, z: CORE, [across]: box.size[across] / 2 - CORE };
-    const proxy = createProxy(app.graphicsDevice, material, { ...box, filled: true }, inset);
+    const proxy = doorwayProxy(app.graphicsDevice, material, box);
     app.root.addChild(proxy);
     doors.push({
       doorway,
@@ -138,17 +171,11 @@ export function createDoorView(
       share: Number.NaN,
       shut: true,
     });
-    walls.push({
-      boxes: [box],
-      before: (him) => standsBefore(box, him, entry(CONTENT.combat, 'rules').hand.reach),
-      setOpacity: (share) => {
-        for (const leaf of pair) leaf.setOpacity(share);
-      },
-    });
+    walls.push(doorwayFadeable(box, pair));
   });
 
   /** Room for the simulation to write into. */
-  const state: DoorState = { shut: false, since: 0 };
+  const state: DoorState = { shut: false, since: 0, web: false };
   return {
     follow: (part) => {
       const { sim } = duel;

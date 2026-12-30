@@ -97,10 +97,11 @@ function widest({ own, others }: View): number {
  * Whether the one that it fights hangs at the place further out than its own body would: it finds
  * nothing within a step under itself there, but one as wide as the widest does at the height of the
  * place. To the world that is a drop to it, and the floor of that place is far below; he is up here.
+ * The place of a sign is that of the sign, as of a flame held up, and never the feet of a foe.
  */
 function hangsBeyond(view: View, place: Point): boolean {
   const { world, own } = view;
-  if (place !== view.known.place) return false;
+  if (place !== view.known.place || view.known.sense === 'sign') return false;
   if (footingAt(world, own.radius, place, place.y, footed) !== 'drop') return false;
   return withinStep(place.y, world.ground(widest(view) + CLEARANCE, place));
 }

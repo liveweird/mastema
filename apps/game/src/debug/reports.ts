@@ -51,6 +51,13 @@ export interface ShownDoor {
   readonly share: number;
 }
 
+/** A web as the picture has it. */
+export interface ShownWeb {
+  readonly whole: boolean;
+  /** How far it is torn, from 0 (whole) to 1 (tatters at its sides). */
+  readonly torn: number;
+}
+
 /** Each answer is `null` while there is nothing yet to tell. */
 export interface PictureReports {
   /** The characters, by id. */
@@ -61,6 +68,8 @@ export interface PictureReports {
   readonly torches: () => readonly CarriedTorch[] | null;
   /** The doors of the run, in the order of their doorways. */
   readonly doors: () => readonly ShownDoor[] | null;
+  /** The webs of the run, in the order of their doorways. */
+  readonly webs: () => readonly ShownWeb[] | null;
   /** Whether each treasure of the room is drawn, in their order. */
   readonly treasures: () => readonly boolean[] | null;
   /** Whether each find of the room is drawn, in their order. */
@@ -78,6 +87,7 @@ export const NOTHING_YET: PictureReports = {
   casting: () => null,
   torches: () => null,
   doors: () => null,
+  webs: () => null,
   treasures: () => null,
   finds: () => null,
   blurred: () => null,

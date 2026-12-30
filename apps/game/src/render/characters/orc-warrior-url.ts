@@ -1,3 +1,2 @@
-// Vite supplies a URL when the painted Orc Warrior is available for private play.
-const url: string | null = null;
-export default url;
+// Vite can serve a different file for local play. This is the ordinary orc warrior.
+export default new URL('../../../../../assets/characters/orc-warrior.glb', import.meta.url).href;

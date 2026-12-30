@@ -14,7 +14,7 @@ const modelPath =
   process.env.MASTEMA_ARCHER_GLB ??
   (rehearsal
     ? 'assets/characters/rogue-hooded.glb'
-    : 'tools/assets/local/runtime/characters/goblin-archer.glb');
+    : 'assets/characters/goblin-archer.glb');
 const glb = await readFile(modelPath);
 const viewport = { width: 720, height: 600 };
 

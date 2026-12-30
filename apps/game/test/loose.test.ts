@@ -1,6 +1,6 @@
 // What is no thing of a room and lies on a floor that is cut goes with that floor (render/loose.ts,
 // ADR 0012).
-import type { RoomArea } from '@mastema/contracts';
+import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 import type { Box, Point, Sim } from '@mastema/sim';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -70,7 +70,7 @@ const listOf =
 
 /** The fades of these, with the player at `him`, which the test moves. */
 function fades(sources: readonly (() => readonly Loose[])[], him: Point = UNDER) {
-  const cut = createCut([GALLERY], AREAS, NUMBERS);
+  const cut = createCut([GALLERY], AREAS, [], NUMBERS);
   const place = vi.fn(createPlacing(AREAS, SOLID));
   const state = { him, on: true };
   const fade = createLooseFade(sources, {
@@ -99,7 +99,7 @@ describe('the share of what is no thing of the room', () => {
   });
 
   it('is that of a thing in its place', () => {
-    const cut = createCut([GALLERY], AREAS, NUMBERS);
+    const cut = createCut([GALLERY], AREAS, [], NUMBERS);
     const onIt = lying(3, MINE, ON_THE_GALLERY);
     const over = lying(3, PLUS_X, OVER_THERE);
 
@@ -113,7 +113,7 @@ describe('the share of what is no thing of the room', () => {
   });
 
   it('cuts nothing with it, though it lies over him', () => {
-    const cut = createCut([], AREAS, NUMBERS);
+    const cut = createCut([], AREAS, [], NUMBERS);
     const overHim = lying(3, MINE, { x: HALL.x, y: 3.15, z: HALL.z });
 
     cut(HALL);
@@ -256,5 +256,66 @@ describe('a loose thing', () => {
     leave();
     run();
     expect(one.last()).toBe(0);
+  });
+});
+
+describe('a loose thing in a room two or more doorways from his', () => {
+  const room = (x: number): RoomArea => box([x, -0.3, -4], [x + 8, 6, 4]);
+  const rooms = [room(-4), room(4), room(12)];
+  const doorway = (x: number, between: [number, number]): RoomDoorway => ({
+    centre: { x, y: 1.35, z: 0 },
+    size: { x: 1, y: 3.3, z: 1 },
+    between,
+    door: 'none',
+  });
+  const floor = [box([-4, -0.3, -4], [20, 0, 4])];
+  const IN_THE_THIRD = { x: 16, y: 0, z: 0 };
+
+  /** The fades of one thing in the third room, with the player in the first. */
+  function inTheThird() {
+    const cut = createCut([], rooms, [doorway(4, [0, 1]), doorway(12, [1, 2])], NUMBERS);
+    const one = loose(IN_THE_THIRD);
+    const state = { on: true };
+    const fade = createLooseFade([listOf(one)], {
+      place: createPlacing(rooms, floor),
+      cut,
+      numbers: NUMBERS.wallFade,
+      isOn: () => true,
+      isFarOn: () => state.on,
+    });
+    const run = (ticks = 1): void => {
+      for (let tick = 0; tick < ticks; tick++) {
+        cut({ x: 0, y: 0, z: 0 });
+        fade.step(undefined as never);
+        fade.draw(1);
+      }
+    };
+    return { one, state, run };
+  }
+
+  // A body that lies there, as an arrow or a torch.
+  it('goes with its room while it lies, and is whole in a hand or on its feet', () => {
+    const { one, run } = inTheThird();
+    run();
+    expect(one.last()).toBe(0);
+
+    one.is = 'free';
+    run();
+    expect(one.last()).toBe(1);
+
+    // It comes to lie there while he watches the run: it fades from whole.
+    one.is = 'lies';
+    run();
+    expect(one.last()).toBeCloseTo(1 - 1 / 12, 9);
+    run(11);
+    expect(one.last()).toBe(0);
+  });
+
+  it('is drawn while the switch `far` is off', () => {
+    const { one, state, run } = inTheThird();
+    state.on = false;
+    run(12);
+
+    expect(one.last()).toBe(1);
   });
 });

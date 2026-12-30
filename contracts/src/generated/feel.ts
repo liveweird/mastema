@@ -143,7 +143,7 @@ export interface Feel {
       door: number;
     };
     /**
-     * What is not drawn for being in the way of the room that the Warrior is in. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.
+     * What is not drawn for being in the way of the room that the Warrior is in, and which rooms are not drawn for being far from it. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.
      */
     cut: {
       /**
@@ -154,6 +154,14 @@ export interface Feel {
        * How far in from the border of his area something must hide the floor to be in the way, in metres.
        */
       inset: number;
+      /**
+       * How many doorways from the Warrior's area a room is at the least to be far, and then it is not drawn unless he sees into it.
+       */
+      far: number;
+      /**
+       * How long a room is still drawn after it was last near him or seen into, in seconds.
+       */
+      stays: number;
     };
     /**
      * What shows while a wound narrows the Warrior's own sight. No rule reads it.
@@ -189,6 +197,15 @@ export interface Feel {
      * How long its leaves take to slide into the walls beside it, or out of them, in seconds.
      */
     slide: number;
+  };
+  /**
+   * How a web across a doorway is drawn. The simulation cuts it on one tick.
+   */
+  web: {
+    /**
+     * How long its halves take to tear apart from the middle and shrink to the tatters at its sides, in seconds.
+     */
+    falls: number;
   };
   /**
    * How sounds are placed and played. The shape of each sound is code.
@@ -376,6 +393,10 @@ export interface Feel {
      * When a hand has shut a door.
      */
     shut: Answer;
+    /**
+     * When a web has been cut.
+     */
+    cut: Answer;
     /**
      * When a character has left a run by an exit.
      */

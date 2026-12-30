@@ -13,8 +13,8 @@ const fight = 'orc-warrior';
 const id = 1;
 const model = rehearsal ? 'barbarian' : fight;
 const file = rehearsal
-  ? 'assets/characters/barbarian.glb'
-  : 'tools/assets/local/runtime/characters/orc-warrior.glb';
+  ? 'tools/assets/stock/characters/barbarian.glb'
+  : (process.env.MASTEMA_ORC_GLB ?? 'assets/characters/orc-warrior.glb');
 const bytes = await readFile(file);
 const viewport = { width: 800, height: 640 };
 const warriorSpot = { x: -4.25, z: -4.63 };

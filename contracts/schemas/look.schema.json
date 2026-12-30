@@ -659,7 +659,7 @@
       }
     },
     "model": {
-      "description": "A model, by its file name in assets/characters.",
+      "description": "The model that it is built on, by its file name in assets/characters or tools/assets/stock/characters. A sculpt may be drawn in its place.",
       "type": "string",
       "enum": ["knight", "rogue-hooded", "barbarian", "goblin-skirmisher"]
     },

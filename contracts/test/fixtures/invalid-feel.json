@@ -47,7 +47,9 @@
     },
     "cut": {
       "above": 2.3,
-      "inset": 1
+      "inset": 1,
+      "far": 2,
+      "stays": 1
     },
     "lostSight": {
       "blur": 5,
@@ -59,6 +61,9 @@
   },
   "door": {
     "slide": -1
+  },
+  "web": {
+    "falls": 0.3
   },
   "sound": {
     "volume": 0.6,
@@ -231,6 +236,7 @@
       "trauma": 0,
       "flash": 0
     },
+    "cut": { "pause": 0, "trauma": 0, "flash": 0 },
     "left": { "pause": 0, "trauma": 0, "flash": 0 }
   }
 }

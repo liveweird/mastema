@@ -55,6 +55,23 @@ export interface Template {
    * Places in it that have a meaning.
    */
   marks: TemplateMark[];
+  /**
+   * What may stand in it beside the rest: candidates of which a dungeon draws some, after its layout.
+   */
+  dressing: {
+    /**
+     * Lights without a shadow that may stand, of which a room of a dungeon gets one at the most.
+     */
+    glows: RoomLight[];
+    /**
+     * Shafts of daylight that may stand, of which a room of a dungeon gets one at the most.
+     */
+    shafts: RoomLight[];
+    /**
+     * Cobwebs that may hang, each drawn for itself.
+     */
+    cobwebs: RoomPiece[];
+  };
 }
 /**
  * A doorway: the middle 2 m of one cell side on the border of the footprint.

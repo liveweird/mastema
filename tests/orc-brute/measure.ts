@@ -29,7 +29,7 @@ async function load(model: string, assets: string, look: typeof stock) {
   assert(skin && inverse, 'Expected Orc Brute inverse bind matrices');
   // Select the fitted two-handed guard on the bare skeleton before the mesh exists.
   if (process.env.SAMPLE_POSE === '1') entity.addChild(new pc.GraphNode('Orc_Brute'));
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   entity.setLocalScale(look.scale, look.scale, look.scale);
   const nodeOf = (name: string) => {
     const node = entity.findByName(name);
@@ -64,7 +64,7 @@ function write(name: string, value: unknown) {
 async function samplePose() {
   const { joints, nodeOf, pose } = await load(
     stock.model,
-    resolve(output, '../../assets'),
+    resolve(output, '../../tools/assets/stock'),
     paintedLook(stock, true),
   );
   const { clip } = stock.clips.idle;

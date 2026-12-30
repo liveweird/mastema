@@ -25,7 +25,7 @@ async function load(model: string, assets: string, look: typeof stock) {
   const skin = root.listSkins()[0];
   const inverse = skin?.getInverseBindMatrices();
   assert(skin && inverse, 'Expected Orc Warrior inverse bind matrices');
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   entity.setLocalScale(look.scale, look.scale, look.scale);
   const nodeOf = (name: string) => {
     const node = entity.findByName(name);
@@ -52,7 +52,11 @@ function write(name: string, value: unknown) {
 }
 
 async function samplePose() {
-  const { joints, nodeOf, pose } = await load(stock.model, resolve(output, '../../assets'), stock);
+  const { joints, nodeOf, pose } = await load(
+    stock.model,
+    resolve(output, '../../tools/assets/stock'),
+    stock,
+  );
   const { clip } = stock.clips.idle;
   pose(clip, 0);
   const matrices: Record<string, { pose?: number[]; world: number[] }> = {};

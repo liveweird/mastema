@@ -51,7 +51,8 @@ test('draws the Hunter with his own models, and counts his arrows and bolts', as
   await frame(game, 30);
 
   // His own, the file that lends him his crossbow and the dummy: each once.
-  expect(models.filter((path) => path.includes('knight'))).toHaveLength(1);
+  expect(models.filter((path) => /\/hunter[^/]*$/.test(path))).toHaveLength(1);
+  expect(models.filter((path) => path.includes('knight'))).toEqual([]);
   expect(models.filter((path) => path.includes('rogue-hooded'))).toHaveLength(1);
   expect(models.filter((path) => path.includes('goblin-skirmisher'))).toHaveLength(1);
   expect(await game.evaluate((hook) => hook.shown()?.[0]?.share)).toBe(1);

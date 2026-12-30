@@ -1,13 +1,14 @@
 // What of a room fades because it hides somebody from the camera, and how all of it goes to the
-// share that is drawn of it, for that and for the cut (cut.ts). Who is seen is asked of the player's
-// view: a wall that faded for an enemy he does not see would show where that one is. The boxes that
-// stop light are not touched, so no light comes through (docs/design/look.md). No engine here, so
-// that tests run it in Node.
+// share that is drawn of it, for that and for the cut and its far rooms (cut.ts). Who is seen is
+// asked of the player's view: a wall that faded for an enemy he does not see would show where that
+// one is. The boxes that stop light are not touched, so no light comes through
+// (docs/design/look.md). No engine here, so that tests run it in Node.
 import type { Feel } from '@mastema/contracts';
 import { type Box, type Point, secondsToTicks, type Sim } from '@mastema/sim';
 
 import type { Duel, Pose } from '../duel';
 import type { CameraRig } from './camera-rig';
+import type { Seen } from './cut';
 import type { PlayerView } from './view';
 
 /** A thing of a room that can be drawn in part. */
@@ -16,10 +17,12 @@ export interface Fadeable {
   /** `false` for what never fades for hiding somebody, such as a floor. It can still be cut. */
   readonly mayHide?: boolean;
   /**
-   * The walls that it stands in, as their places among the things: of it no more is drawn than of
-   * any of them. A door has them (cut.ts).
+   * The walls that it stands in or hangs on, as their places among the things: of it no more is
+   * drawn than of any of them. A door and a cobweb have them (cut.ts).
    */
   readonly standsIn?: readonly number[];
+  /** Set for what hangs on stone and is only drawn, as a cobweb does (scene/pieces.ts). */
+  readonly hung?: boolean;
   /**
    * Set for what has to be read while the player stands before it, such as a door: whether he does.
    * So long, `door` of the numbers is left of it at the least.
@@ -125,9 +128,16 @@ export interface WallFade {
    * Moves every fade on by one tick. Of `people`, the first `count` stand for somebody, and the
    * first is the player's: what he stands on fades for nobody. `cut` is by
    * thing the share that the cut wants of it: 0 for none, below 1 for what the feel leaves of a
-   * faded one, and 1, or none given, for all.
+   * faded one, and 1, or none given, for all. `far` is by thing 1 for one of a far room, of which
+   * nothing is drawn.
    */
-  step(eye: Point, people: readonly Someone[], count: number, cut?: ArrayLike<number>): void;
+  step(
+    eye: Point,
+    people: readonly Someone[],
+    count: number,
+    cut?: ArrayLike<number>,
+    far?: ArrayLike<number>,
+  ): void;
   /** Everything is whole again, and what the next step asks for is there at once. */
   reset(): void;
   /**
@@ -159,6 +169,8 @@ interface Faded {
   readonly gone: Way;
   /** To read, while the player stands before it. */
   readonly read: Way;
+  /** To nothing, for being in a far room. */
+  readonly away: Way;
   /** What it was last told to draw. */
   drawn: number;
 }
@@ -193,16 +205,23 @@ function goToCut({ thing, faint, gone }: Faded, share: number, ticks: number): v
   else go(faint, share < 1, ticks);
 }
 
+/** Moves the way of a far room on by a tick. */
+function goAway({ thing, away }: Faded, far: boolean, ticks: number): void {
+  if (thing.atOnce?.() === true) put(away, far, ticks);
+  else go(away, far, ticks);
+}
+
 /**
  * `numbers` are read where they are used: the debug panel changes them while the game runs. While
- * `isOn` says no, nothing is faded for hiding somebody, and while `isCutOn` says no, nothing for
- * the cut.
+ * `isOn` says no, nothing is faded for hiding somebody, while `isCutOn` says no, nothing for
+ * the cut, and while `isFarOn` says no, nothing for being far.
  */
 export function createWallFade(
   things: readonly Fadeable[],
   numbers: Feel['view']['wallFade'],
   isOn: () => boolean = () => true,
   isCutOn: () => boolean = () => true,
+  isFarOn: () => boolean = () => true,
 ): WallFade {
   // Whole ticks, so that a fade ends on its tick and not a rounding error later.
   const whole = (): number => Math.max(1, secondsToTicks(numbers.duration));
@@ -217,13 +236,15 @@ export function createWallFade(
     faint: start(),
     gone: start(),
     read: start(),
+    away: start(),
     drawn: 1,
   }));
-  const ways: readonly Way[] = all.flatMap(({ hiding, faint, gone, read }) => [
+  const ways: readonly Way[] = all.flatMap(({ hiding, faint, gone, read, away }) => [
     hiding,
     faint,
     gone,
     read,
+    away,
   ]);
   /** Whether the next step begins a fight: there is nothing yet to fade from. */
   let fresh = false;
@@ -262,35 +283,43 @@ export function createWallFade(
   const along = ({ now, before }: Way, part: number): number =>
     (before + (now - before) * part) / ticks;
 
-  /** What is left of a thing by what it hides and by the cut. */
-  const leftOf = ({ hiding, faint, gone }: Faded, part: number, on: boolean, cut: boolean) => {
+  /** Which switches are on as a frame is drawn: of hiding, of the cut and of the far rooms. */
+  const is = { hiding: true, cut: true, far: true };
+
+  /** What is left of a thing by what it hides, by the cut and by how far off it is. */
+  const leftOf = ({ hiding, faint, gone, away }: Faded, part: number) => {
     const lost = 1 - numbers.opacity;
-    const hidden = on ? 1 - lost * along(hiding, part) : 1;
-    const inTheWay = cut ? (1 - lost * along(faint, part)) * (1 - along(gone, part)) : 1;
-    return Math.min(hidden, inTheWay);
+    const hidden = is.hiding ? 1 - lost * along(hiding, part) : 1;
+    const inTheWay = is.cut ? (1 - lost * along(faint, part)) * (1 - along(gone, part)) : 1;
+    const near = is.far ? 1 - along(away, part) : 1;
+    return Math.min(hidden, inTheWay) * near;
   };
 
-  /** What is to be drawn of a thing then: a door goes with its walls, but is read from before it. */
-  const shareOf = (faded: Faded, part: number, on: boolean, cut: boolean): number => {
+  /**
+   * What is to be drawn of a thing then: a door and a cobweb go with their walls, but a door is read
+   * from before it.
+   */
+  const shareOf = (faded: Faded, part: number): number => {
     const { standsIn } = faded.thing;
-    let share = leftOf(faded, part, on, cut);
+    let share = leftOf(faded, part);
     if (standsIn) {
       for (let k = 0; k < standsIn.length; k++) {
         const wall = all[standsIn[k] ?? -1];
-        if (wall) share = Math.min(share, leftOf(wall, part, on, cut));
+        if (wall) share = Math.min(share, leftOf(wall, part));
       }
     }
     return Math.max(share, numbers.door * along(faded.read, part));
   };
 
   return {
-    step: (eye, people, count, cut) => {
+    step: (eye, people, count, cut, far) => {
       recount();
       for (let i = 0; i < all.length; i++) {
         const faded = all[i];
         if (!faded) continue;
         go(faded.hiding, hidesOne(faded.thing, eye, people, count), ticks);
         goToCut(faded, cut?.[i] ?? 1, ticks);
+        goAway(faded, far?.[i] === 1, ticks);
         const player = count > 0 ? people[0] : undefined;
         go(faded.read, player !== undefined && faded.thing.before?.(player) === true, ticks);
       }
@@ -317,12 +346,13 @@ export function createWallFade(
       };
     },
     draw: (part) => {
-      const on = isOn();
-      const cut = isCutOn();
+      is.hiding = isOn();
+      is.cut = isCutOn();
+      is.far = isFarOn();
       for (let i = 0; i < all.length; i++) {
         const faded = all[i];
         if (!faded) continue;
-        const share = forced ?? shareOf(faded, part, on, cut);
+        const share = forced ?? shareOf(faded, part);
         if (share === faded.drawn) continue;
         faded.drawn = share;
         faded.thing.setOpacity(share);
@@ -339,8 +369,14 @@ export interface Watched {
   readonly rig: Pick<CameraRig, 'now'>;
   /** The id of the player's character. */
   readonly player: number;
-  /** The share that the cut wants of each thing, asked with where the player's feet are. */
-  readonly cut?: (feet: Point) => ArrayLike<number>;
+  /**
+   * The share that the cut wants of each thing, asked with where the player's feet are and what he
+   * sees. `far` is by thing what it then says of far rooms.
+   */
+  readonly cut?: {
+    (feet: Point, seen?: Seen): ArrayLike<number>;
+    readonly far?: ArrayLike<number>;
+  };
   /** The fades of what is no thing of the room (loose.ts): stepped after the cut is asked. */
   readonly loose?: { readonly step: (sim: Sim) => void; readonly reset: () => void };
 }
@@ -351,6 +387,9 @@ export function attachWallFade(fade: WallFade, watched: Watched): void {
   /** Each of them, filled again on every tick. */
   const people: { x: number; y: number; z: number; radius: number; feet: number }[] = [];
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
+  const eyes = { x: 0, y: 0, z: 0 };
+  /** What he sees, filled again on every tick. */
+  let seen: { -readonly [K in keyof Seen]: Seen[K] } | undefined;
   const reset = (): void => {
     fade.reset();
     loose?.reset();
@@ -376,7 +415,18 @@ export function attachWallFade(fade: WallFade, watched: Watched): void {
     }
     // By where he is after the tick, dead or alive: the camera stays on him.
     const him = sim.characters[player];
-    fade.step(rig.now.eye, people, count, him && cut?.(him.position));
+    let shares: ArrayLike<number> | undefined;
+    if (him && cut) {
+      eyes.x = him.position.x;
+      eyes.y = him.position.y + him.stats.eyeHeight;
+      eyes.z = him.position.z;
+      seen ??= { tick: 0, eyes, sim, people, count: 0 };
+      seen.tick = sim.tick;
+      seen.sim = sim;
+      seen.count = count;
+      shares = cut(him.position, seen);
+    }
+    fade.step(rig.now.eye, people, count, shares, cut?.far);
     loose?.step(sim);
   };
   duel.listen({
