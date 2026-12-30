@@ -1,7 +1,7 @@
 // How far a loading page says it is (`src/page/loading.ts`).
 import { describe, expect, it } from 'vitest';
 
-import { createLoading, STEPS, type Step } from '../src/page/loading';
+import { createLoading, litOf, STEPS, type Step } from '../src/page/loading';
 
 const ORDER = Object.keys(STEPS) as Step[];
 
@@ -88,5 +88,23 @@ describe('the bar of a loading', () => {
       'Taking up your run, 100 %',
     ]);
     expect(rises(shares)).toBe(true);
+  });
+});
+
+describe('the panes of the bar', () => {
+  it('are lit whole or not at all, thirty of them', () => {
+    expect(litOf(0)).toBe(0);
+    expect(litOf(1 / 31)).toBe(0);
+    expect(litOf(0.5)).toBe(0.5);
+    expect(litOf(0.533)).toBe(0.5);
+    expect(litOf(29.9 / 30)).toBe(29 / 30);
+    expect(litOf(1)).toBe(1);
+  });
+
+  it('light the one that a share just reaches, however it was reckoned', () => {
+    // 0.1 + 0.2 and the like fall a hair short of a whole pane, or past it.
+    for (let pane = 0; pane <= 30; pane++) {
+      expect(litOf((pane / 300) * 10)).toBe(pane / 30);
+    }
   });
 });

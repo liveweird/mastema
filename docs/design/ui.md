@@ -1,8 +1,8 @@
 # The interface
 
-What the player sees and presses, screen by screen, as it is. The [last section](#the-look-leadlight) is the look that it is getting, step by step. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
+What the player sees and presses, screen by screen, as it is. All of it has one look, [Leadlight](#the-look-leadlight), the last section. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
 
-The code is `apps/game/index.html` (all markup, and the CSS of what is not yet redrawn), `apps/game/src/hud/` (during a run, its CSS in `hud.css`) and `apps/game/src/page/` (all else, and `leadlight.css`, the look of the title and its dialogs).
+The code is `apps/game/index.html` (all markup), `apps/game/src/hud/` (the bars and the end screen, with `hud.css` and `end-screen.css`) and `apps/game/src/page/` (all else: `page.css` for the frame of the page, `leadlight.css` for what every screen is made of, the title and its dialogs, and `screens.css` for the screens of a game).
 
 ## The pictures
 
@@ -10,16 +10,14 @@ The code is `apps/game/index.html` (all markup, and the CSS of what is not yet r
 
 All are 1280x720, drawn without a graphics card. They differ from what a player sees:
 
-- **Fonts.** The title, its dialogs and the HUD bring their own. The CSS of the other screens asks for Georgia, and `monospace` for keys. The container has neither: their pictures show Liberation Serif and another monospace. A Mac or Windows draws Georgia, which is wider, so lines there may break elsewhere.
 - The frame times of the [frame-time line](#the-frame-time-line) are far worse than on a graphics card.
 - The runs in "Your runs" are made up. The missing WebGPU, the refused save and the crash are brought about by the script. The dates of the saved runs are those of the day the pictures were taken.
 - The paused pictures lack the line of the [free hand](#the-line-of-the-free-hand).
 
 ## What it is made of
 
-- HTML elements over one canvas. The [title](#the-title), its dialogs and the [HUD](#the-hud) have pictures and fonts of their own, from `assets/ui/` ([where the art lies](#where-the-art-lies)), and the HUD has icons too. There are no transitions. One line fades, the [hint](#without-the-interface). The cursor is the system's.
+- HTML elements over one canvas, with pictures and fonts of their own from `assets/ui/` ([where the art lies](#where-the-art-lies)), and icons on the [HUD](#the-hud). There are no transitions. One line fades, the [hint](#without-the-interface). The cursor is the system's.
 - A mouse and a keyboard. No touch and no gamepad.
-- Nothing on screen says that the sound is muted (`M`).
 
 ## The screens
 
@@ -32,6 +30,7 @@ All are 1280x720, drawn without a graphics card. They differ from what a player 
 | [Give up](#give-up-your-run) | A new run while another is saved | "Keep it", `Esc` or "Give it up and start" |
 | [Loading](#loading) | From the start of a page of a game until the game begins | By itself |
 | [HUD](#the-hud) | While a game has a player | With the page |
+| [Sign of the sound](#the-sign-of-the-sound) | The sound is muted and the game runs | `M` |
 | [Pause menu](#the-pause-menu) | `Esc` or `P`, and by itself | "Resume", `Esc`, `P`, "To the title" |
 | [Camera mode](#the-camera-mode) | "Camera" in the pause menu | "Back", `Esc` or `P`, to the pause menu |
 | [No interface](#without-the-interface) | `U`, in a game, paused or not | `U` |
@@ -45,36 +44,17 @@ Settings and "How to play" also open over the pause menu, and close back to it.
 Two systems of size:
 
 - **The HUD and the end screen** lie over the picture, which is 16:9 and centred in the window with black bars. Their unit is `cqh`, 1 % of the picture's height, so they scale with it: 3.6 px at 360 lines, 7.2 px at 720, 10.8 px at 1080, 21.6 px at 2160. Sizes below give `cqh`, and pixels at 1920x1080.
-- **The title and the dialogs** have a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. [The title](#the-title) shrinks them further where its two halves need it. Their sizes are in `em` of that font. Line height is 1.4 in [Leadlight](#the-look-leadlight) and 1.45 on the other screens.
+- **All else** has a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. [The title](#the-title) shrinks them further where its two halves need it. Their sizes are in `em` of that font. Line height is 1.4.
 
 The smallest window that must work is 640x360: the browser tests run at it, and the settings are made to fit it. There the title scrolls (by 507 px, and by 607 with a saved run), the pause menu draws its buttons closer together, the lists of "Keys", "How to play" and "Credits" scroll inside their dialog, and the HUD is drawn 1.18 times as large, for its words would be too small: they are 6.5 to 9 px high.
 
 ## Colours and fonts
 
-The title, its dialogs and the HUD are [Leadlight](#the-look-leadlight) and have [its colours](#colours) and [fonts](#fonts). In the dialogs a heading is gold `#f0d68c`, text is `#f1e6c4`, a hint `#a9afbf`, and a warning `#ff9d8c`.
-
-The pause menu, the end screen, the loading, the crash screen, the camera's help, the hint and the frame-time line keep their old colours until their step:
-
-| Colour | Used for |
-|---|---|
-| `#000` | The page behind the canvas, shadows |
-| `#080504` | The crash screen. The pause menu is `rgb(8 5 4 / 92%)`, the end screen 88 % |
-| `#120d0a` | The loading bar's track |
-| `#18110d` | Buttons |
-| `#5d4a32` | Borders |
-| `#c4893a` | The accent: hover, focus, the loading bar |
-| `#cbbd9f` | Text |
-| `#d8c9a8` | Bright text: buttons, the loading, the hint |
-| `#9a8a6a` | Keys |
-| `#857759` | Tally, seed, where a crash happened |
-| `#d9705a` | Errors and warnings |
-| `#8a8578` | The frame-time line |
-
-Their fonts are `Georgia, serif`, and `monospace` for keys and the frame-time line. Their titles are not bold and are spaced out by 0.06 em.
+[Leadlight](#the-look-leadlight) has [the colours](#colours) of its glass and [two fonts](#fonts). On dark glass a heading is gold `#f0d68c`, text is `#f1e6c4`, a hint or a small line `#a9afbf`, and a warning or an error `#ff9d8c`. The great words of the end are `#f3e3b4`. Behind the canvas, in its black bars, the page is black.
 
 ## Buttons and dialogs
 
-These hold on the title and its dialogs. A button is a pane of glass between two points of lead.
+A button is a pane of glass between two points of lead.
 
 | State of a button | Look |
 |---|---|
@@ -84,11 +64,11 @@ These hold on the title and its dialogs. A button is a pane of glass between two
 | Disabled | Dull, dim glass, grey words, plain cursor |
 | Main (one on the title) | Gold glass, dark words, bold. Hover: brighter |
 
-A field and a list are dark glass in a lead frame. A checkbox is a roundel, dark with a grey ring or lit from behind. A slider is a lead bar with a roundel on it. A dialog is centred, a lead frame with a few panes at its corners round dark glass, a gold heading and centred text. It darkens what is behind it by 65 %. What it holds too much of scrolls between two bars of lead. `Tab` stays inside it. On closing, the focus returns to the button that opened it.
+A field and a list are dark glass in a lead frame. A checkbox is a roundel, dark with a grey ring or lit from behind. A slider is a lead bar with a roundel on it. A dialog is centred, a lead frame with a few panes at its corners round dark glass, a gold heading and centred text. It darkens what is behind it by 65 %, the pause menu by 30 % and the camera mode not at all. What it holds too much of scrolls between two bars of lead. `Tab` stays inside it. On closing, the focus returns to the button that opened it.
 
-The pause menu, the camera's help and the crash screen keep their old buttons: fill `#18110d`, border 1 px `#5d4a32`, on hover `#c4893a`, the focus an outline 2 px `#c4893a`, 3 px off. The end screen's buttons differ from these: their hover and focus change the border alone. The old dialogs darken by 60 %, the pause menu by 30 %.
+Words that lie over a picture and are no dialog, the [loading](#loading), the [camera's help](#the-camera-mode) and the [hint](#without-the-interface), lie on a slip of the same glass and lead. The buttons of the [crash screen](#the-crash-screen) keep their glass under the cursor and only brighten.
 
-Under the forced colours of the system each button, field and dialog gets a plain 1 px frame, and the radio buttons, the lists, the sliders and the checkbox are the system's own.
+Under the forced colours of the system each button, field, dialog and slip gets a plain 1 px frame, and the radio buttons, the lists, the sliders, the checkbox and the loading's bar are the system's own.
 
 ## The title
 
@@ -257,9 +237,9 @@ At most 34 em wide. A scrolling body and "Close". "Models, textures and fonts" (
 
 ![Loading](ui/loading.png)
 
-A line and a thin bar (18 em wide, 0.3 em high), 40 % down the window, with a dark glow round the text, for it lies over the first frames. 20 px font at any size. No controls. The canvas is black until the first frames. `Esc` or `P` during it opens the pause menu, and the game begins paused.
+A small window of dark glass, at most 32 em wide, 40 % down the window of the browser: a line, and under it a bar of thirty panes in lead. The panes light up from the left, each whole or not at all (`--lit`). No controls. The canvas is black until the first frames, which the window then lies over. `Esc` or `P` during it opens the pause menu, and the game begins paused.
 
-The line says, in turn: "Loading" (no bar yet), "Fetching the game", "Starting the graphics and the physics", "Building the room", "Bringing in the figures", "Building the shaders", "Drawing the first frames". The bar never runs back. A saved run adds "Taking up your run, 40 %", with the picture and the HUD hidden.
+The line says, in turn: "Loading" (no bar yet), "Fetching the game", "Starting the graphics and the physics", "Building the room", "Bringing in the figures", "Building the shaders", "Drawing the first frames". The bar never runs back. A saved run adds "Taking up your run, 40 %", with the picture and the HUD hidden. To a screen reader the line is a status and the bar a progress bar named "Loading", which tells its exact share.
 
 ## The HUD
 
@@ -329,7 +309,7 @@ A tag 34 cqh wide over the chips, with its name on the dark glass and under it a
 
 A tag centred over the place of the channel bar: the key and what it would do (2.3 cqh). Only while the game runs.
 
-![The line of the free hand, and the frame-time line top left](ui/hud-free-hand.png)
+![The line of the free hand, the frame-time line top left and the sign of the sound top right](ui/hud-free-hand.png)
 
 With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Leave the dungeon".
 
@@ -347,7 +327,13 @@ A tag left of the rose, over the slots, so that nothing moves: a hood, the key a
 
 ### The frame-time line
 
-Top left of the window, not of the picture, 12 px monospace, no box. On only by the setting or `readout=1`, and only while the game runs: "tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 163 draws".
+Top left of the window, not of the picture, 12 px, on a strip of dark glass with a lead edge. On only by the setting or `readout=1`, and only while the game runs: "tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 163 draws".
+
+## The sign of the sound
+
+A roundel of dark glass with a struck-out speaker (`#muted`), top right of the window, apart from the bars, 32 to 56 px across. It shows while the sound is muted (`M`) and the game runs, on the end screen too, and in no page that is paused, shot or measured (`paused=1`, `shot=`, `bench=1`), so that it gets into no picture of the canvas. The pause menu hides it, and so does `U`. A screen reader is told "Sound is off".
+
+It shows top right in the picture of the [free hand](#the-line-of-the-free-hand).
 
 ## The pause menu
 
@@ -365,7 +351,7 @@ The game, its sound and its picture stand still behind it, with the HUD. It open
 | This dungeon again | `button[data-again]` | In a room: "Begin again". Restarts at once, with no question |
 | To the title | `button[data-title]` | Saves the run and leaves |
 
-A red line under them, "This run is not saved.", shows while the browser does not take the save.
+Its buttons stand under each other, at most 20 em wide. A line under them in the colour of a warning, "This run is not saved.", shows while the browser does not take the save.
 
 ## The camera mode
 
@@ -373,7 +359,7 @@ A red line under them, "This run is not saved.", shows while the browser does no
 
 For taking pictures of the paused game. A clear dialog as large as the window: the pause menu, the HUD and the marks in the scene are hidden, and nothing is darkened. The cursor is an open hand, and a closed one while it drags. A drag turns the camera, a right or Shift drag or the walking keys move it, and the wheel brings it closer.
 
-At the bottom, centred, one line of help with a dark glow and no box: "Drag to turn", "Right or Shift drag, or W A S D, to move", "Wheel to come closer", "U hides this line", with the keys as the player has bound them. After it the one button, "Back" (`#camera button[data-close]`, has the focus). `Esc` and `P` do the same. The camera is then where the run had it.
+At the bottom, centred, a slip of glass with one line of help, which wraps where the window is narrow: "Drag to turn", "Right or Shift drag, or W A S D, to move", "Wheel to come closer", "U hides this line", with the keys as the player has bound them. After it the one button, "Back" (`#camera button[data-close]`, has the focus). `Esc` and `P` do the same. The camera is then where the run had it.
 
 ## Without the interface
 
@@ -381,7 +367,7 @@ At the bottom, centred, one line of help with a dark glow and no box: "Drag to t
 
 `U` hides the HUD, the pause menu, the help of the camera mode, the frame-time line, the debug panel and the marks in the scene, and brings them back. It works in a game that runs, in the pause menu and in the camera mode, not in the dialogs that open over the menu. The crash screen is never hidden. A paused game is then not darkened, and the cursor is gone.
 
-One line, `#hint`, 6 % over the bottom of the window, says "U brings the interface back". It fades in 2.5 s and shows again as the game is paused, so that nobody is lost. It has to stay out of the picture by itself: whoever presses `U` wants to take one.
+One line, `#hint`, on a slip of glass 6 % over the bottom of the window, says "U brings the interface back". It fades in 2.5 s and shows again as the game is paused, so that nobody is lost. It has to stay out of the picture by itself: whoever presses `U` wants to take one.
 
 ## The end screen
 
@@ -389,18 +375,18 @@ One line, `#hint`, 6 % over the bottom of the window, says "U brings the interfa
 
 ![An escape from a dungeon](ui/end-escape.png)
 
-A box centred near the top (5 % down), so that the player's figure in the middle stays seen. At 1920x1080 about 713x331 px. The HUD stays below, all slots unusable. It is the only part of the HUD that takes the mouse. It shows at once on an escape, and 0.75 s after a death or a victory. No button has the focus at first.
+A window of glass centred near the top (0.5 % down), so that the player's figure in the middle stays seen. It is 70 cqh wide (756 px at 1920x1080): its head, a picture of 16:5 for each way that a run ends, and under it the same window goes on, dark, between lead. In the head stands the great word in UnifrakturCook, its middle at 60 % of the head's height. A death has a broken window, an escape the day through an open lancet, a victory a glory of rays. The HUD stays below, all slots unusable. It is the only part of the HUD that takes the mouse. It shows at once on an escape, and 0.75 s after a death or a victory. No button has the focus at first. The treasure, the tally and the seed stand in one line, which wraps, and the whole ends above the player's figure, within 45 % of the picture's height. Under 500 px of picture its small words are a little larger, and it is 72 cqh wide.
 
 | Part | Selector | Text |
 |---|---|---|
-| Title (6.5 cqh) | `#end-title` | "You have died", "You are out", "Victory" |
+| The great word (9.6 cqh) | `#end-title`, its head by `#end[data-outcome]` | "You have died", "You are out", "Victory" |
 | Tale (2.2 cqh) | `[data-tale]` | "The dark keeps what it takes.", "The dark lets you go, this once.", "Nothing else moves here." |
 | Treasure | `[data-treasure]` | "Treasure 1 of 3, worth 175". Hidden where there is none |
-| Tally (1.8 cqh) | `[data-tally]` | "Wins 1 · Deaths 0", since the page opened |
-| Seed (1.8 cqh) | `[data-seed]` | "Seed 7" or "Dungeon 7", with "· Easy" or "· Hard" |
-| Refusal, red | `[data-refused]` | Why no new fight could be built. A case of tuning, not of play. Hidden while empty |
+| Tally (1.9 cqh), beside the treasure | `[data-tally]` | "Wins 1 · Deaths 0", since the page opened |
+| Seed (1.9 cqh) | `[data-seed]` | "Seed 7" or "Dungeon 7", with "· Easy" or "· Hard" |
+| Refusal, a warning | `[data-refused]` | Why no new fight could be built. A case of tuning, not of play. Empty otherwise |
 
-| Button (2.3 cqh) | Selector | Key | What it does |
+| Button (2.2 cqh), in a row that wraps | Selector | Key | What it does |
 |---|---|---|---|
 | Fight again / This dungeon again | `button[data-restart="same"]` | `R` | The same from its start |
 | New fight / Another dungeon | `button[data-restart="new"]` | `N` | A new one |
@@ -412,7 +398,9 @@ In a dungeon `R` and `N` work during the run too, and give it up at once.
 
 ![The crash screen](ui/crash.png)
 
-At most 32 em wide, over all else. "The game has failed", "It has stopped. Nothing more is saved from this page: a saved run stays as it was.", the error in red (it scrolls past 30 % of the window's height), and small: "Version development build · Warrior · Dungeon 7 · Normal · tick 412". Buttons: "Reload" (`[data-reload]`, has the focus), "To the title" (`[data-title]`), "Save a report" (`[data-report]`). `Esc` does not close it.
+A dialog at most 32 em wide, over all else. "The game has failed", "It has stopped. Nothing more is saved from this page: a saved run stays as it was.", the error in the colour of a warning (it scrolls past 30 % of the window's height), and small: "Version development build · Warrior · Dungeon 7 · Normal · tick 412". Buttons: "Reload" (`[data-reload]`, has the focus), "To the title" (`[data-title]`), "Save a report" (`[data-report]`). `Esc` does not close it.
+
+It fetches nothing. The build puts its frame and its buttons' glass into the stylesheet, a button under the cursor keeps that glass and brightens, and it writes in Texturina only where that font has come (`#crash[data-own-font]`), else in Georgia. Without picture and font it is still a lead frame round dark glass, with its buttons dark panes.
 
 ## Inside the 3D picture
 
@@ -438,11 +426,11 @@ The code and the browser tests look these up. A change of one is a change of cod
 
 | What | Which |
 |---|---|
-| Ids | `view`, `title`, `hud`, `foes`, `vitals`, `end`, `end-title`, `halt`, `camera`, `hint`, `give-up`, `runs`, `which-run`, `settings`, `keys`, `how`, `credits`, `crash`, `loading`, `readout`, `dungeon`, `level-easy`, `level-normal`, `level-hard`, `loudness`, `shake`, `resolution`, `quality`, `readout-line` |
+| Ids | `view`, `title`, `hud`, `foes`, `vitals`, `end`, `end-title`, `halt`, `camera`, `hint`, `muted`, `give-up`, `runs`, `which-run`, `settings`, `keys`, `how`, `credits`, `crash`, `loading`, `readout`, `dungeon`, `level-easy`, `level-normal`, `level-hard`, `loudness`, `shake`, `resolution`, `quality`, `readout-line` |
 | Names of fields | `class`, `level`, `dungeon`, `loudness`, `shake`, `resolution`, `quality`, `readout` |
 | `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries` |
-| `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-glass`, `data-icon` (with `--icon`), `data-unusable`, `data-in-use`, `data-refused`, `data-cost`, `data-cooling` (with `--left`). On a key of the HUD: `data-key`, `data-long`, `data-sign` (with `--sign`). On a count: `data-ammo` (with `--ammo`). On a chip: `data-effect`, `data-icon`. On a bar of the player: `--share`, and `data-low` on health. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
-| Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main`, `leadlight` (a screen that has its look), `classes` |
+| `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-glass`, `data-icon` (with `--icon`), `data-unusable`, `data-in-use`, `data-refused`, `data-cost`, `data-cooling` (with `--left`). On a key of the HUD: `data-key`, `data-long`, `data-sign` (with `--sign`). On a count: `data-ammo` (with `--ammo`). On a chip: `data-effect`, `data-icon`. On a bar of the player: `--share`, and `data-low` on health. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, on the end screen `data-outcome`, on the crash screen `data-own-font`, on the loading's bar `--lit`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
+| Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main`, `leadlight` (what has the look), `panes` (the loading's bar), `classes` |
 | Tags inside | A slot: `kbd`, `b`, `em.stock`, `small`, `i` (the crack). A bar: `i` (the fill: sized by `width`, and on the player's two cut by `--share`) and `span`. The hand line: `kbd`, `span`. A restart button: `span`, `kbd`. A chip: `li` with `b`, `small` |
 | Roles and names | Real `<dialog>`s opened as modal, named by their headings. `meter` "health" and "energy", `progressbar` named by the channel, `status`, `alert`, `group` |
 | Texts | The tests find buttons, headings and dialogs by their English words, and read the whole text of a health bar, a chip and the sneaking sign |
@@ -457,7 +445,7 @@ And these behaviours:
 - In the HUD nothing moves by itself and nothing eases.
 - Under the forced colours of the system each line of the HUD keeps a frame, and the signs of the mouse give way to their words.
 - No part of the HUD lies over another, and no word is cut off in a slot (`e2e/hud.spec.ts`).
-- On the title and in its dialogs no word is cut off, every control can be reached, and each text stands out from what lies behind it by 4.5 or more (`e2e/title-look.spec.ts`).
+- On every screen but the HUD no word is cut off, every control can be reached, and each text stands out from what lies behind it by 4.5 or more, over the brightest picture too (`e2e/title-look.spec.ts`, `e2e/run-look.spec.ts`).
 - Every menu works by the keyboard alone, with a focus that is plain to see, in the order of the page.
 - It fits 640x360 as it does [now](#sizes), and the title does not scroll at 1280x720.
 - The title starts no graphics device and fetches no game code, and none of the HUD's pictures.
@@ -467,7 +455,7 @@ And these behaviours:
 
 ## The look: Leadlight
 
-**Chosen by the user on 2026-12-30** out of three samples, as the point to start from. It comes in three steps: the bars in play, then the title and its dialogs, then the pause menu, the end, the loading and the crash screen. The first two are done; what a screen above still shows in the old look waits for the third. Settings and "How to play" have the new look over the pause menu too. The page's part is `apps/game/src/page/leadlight.css`: a screen takes it by the class `leadlight`.
+**Chosen by the user on 2026-12-30** out of three samples, as the point to start from. It came in three steps: the bars in play, then the title and its dialogs, then the pause menu, the end, the loading and the crash screen. A screen takes it by the class `leadlight` (`apps/game/src/page/leadlight.css`).
 
 ### The idea
 
@@ -536,7 +524,7 @@ Sizes are of the PNG. It is drawn at 1.5 to 2 pixels for each of a screen 1080 h
 | `panel/dialog` | 192x192 | The frame of a dialog, lead with a few panes at its corners round dark glass: 9-slice |
 | `field/rest`, `field/list-arrow.svg` | 128x96 | A field and a list |
 | `slider/track`, `slider/thumb` | 128x16, 48x48 | The sliders |
-| `loading/{gone,lit}` | 720x32 | The bar of the loading: a row of panes that light up from the left |
+| `loading/{gone,lit}` | 720x32 | The bar of the loading: thirty panes that light up from the left |
 | `end/{death,escape,victory}` | 640x200 | The head of the end screen |
 | `sign/mouse-{left,middle,right}.svg` | | In place of `LMB`, `MMB`, `RMB` |
 | `sign/{muted,sneak,torch}.svg` | | The sound is off, he sneaks, his torch gives him away |

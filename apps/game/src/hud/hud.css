@@ -1,8 +1,8 @@
 /* The HUD in play, in the look "Leadlight": a broken church window. Glass with light behind it can
    be used, dark glass cannot (docs/design/ui.md). Sizes are shares of the picture's height. The end
-   screen lies in #hud too and keeps the older look of index.html. It comes with the game's code and
-   not with the page, so that the title fetches none of its pictures. Its font, Texturina, is declared
-   in page/leadlight.css. */
+   screen lies in #hud too, and is end-screen.css. It comes with the game's code and not with the
+   page, so that the title fetches none of its pictures. Its font, Texturina, is declared in
+   page/leadlight.css. */
 
 /* Lies over the picture, not over the bars beside it. */
 #hud {
@@ -17,8 +17,6 @@
   /* The mouse belongs to the game: only the end screen takes it. */
   pointer-events: none;
   user-select: none;
-  color: #cbbd9f;
-  font-family: Georgia, serif;
 }
 
 #vitals {

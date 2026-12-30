@@ -5,313 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Mastema</title>
+    <link rel="stylesheet" href="./src/page/page.css" />
     <link rel="stylesheet" href="./src/page/leadlight.css" />
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        background: #000;
-        overflow: hidden;
-      }
-      canvas {
-        display: block;
-        width: 100vw;
-        height: 100vh;
-        object-fit: contain;
-      }
-      #readout {
-        position: fixed;
-        top: 0.5rem;
-        left: 0.75rem;
-        margin: 0;
-        pointer-events: none;
-        color: #8a8578;
-        font: 0.75rem/1.4 monospace;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      /* Without its interface, for a picture (page/bare.ts), and under the free camera. */
-      body:is([data-bare], [data-camera]) :is(#hud, #readout, #overlay, #halt, .lil-gui),
-      body[data-bare] #camera > * {
-        visibility: hidden;
-      }
-      body:is([data-bare], [data-camera]) #halt::backdrop {
-        visibility: visible;
-        background: none;
-      }
-      body[data-bare] #halt::backdrop,
-      body[data-bare] #camera {
-        cursor: none;
-      }
-      /* It says how to bring the interface back, and goes by itself. */
-      #hint {
-        position: fixed;
-        inset: auto 0 6vh;
-        margin: 0;
-        pointer-events: none;
-        color: #d8c9a8;
-        font:
-          1.1rem/1.5 Georgia,
-          serif;
-        text-align: center;
-        text-shadow:
-          0 0 0.2em #000,
-          0 0 0.6em #000;
-        animation: hint 2.5s ease-in forwards;
-      }
-      @keyframes hint {
-        60% {
-          opacity: 1;
-        }
-        to {
-          opacity: 0;
-          visibility: hidden;
-        }
-      }
-      /* As large as the page, and clear: it takes the mouse for the free camera. */
-      #camera {
-        box-sizing: border-box;
-        width: 100vw;
-        height: 100vh;
-        max-width: none;
-        max-height: none;
-        padding: 0;
-        border: 0;
-        outline: 0;
-        background: none;
-        overflow: hidden;
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-      }
-      #camera:active {
-        cursor: grabbing;
-      }
-      #camera::backdrop {
-        background: none;
-      }
-      #camera p {
-        position: absolute;
-        inset: auto 0 1.5vh;
-        margin: 0;
-        pointer-events: none;
-        color: #cbbd9f;
-        font:
-          clamp(0.8rem, 0.45rem + 1vmin, 1.2rem) / 1.6 Georgia,
-          serif;
-        text-align: center;
-        text-shadow:
-          0 0 0.2em #000,
-          0 0 0.6em #000;
-      }
-      #camera p > * {
-        margin: 0 0.7em;
-      }
-      #camera kbd {
-        font: 0.9em monospace;
-        color: #d8c9a8;
-      }
-      #camera button {
-        pointer-events: auto;
-      }
-      /* A saved run is run again unseen (main.ts). */
-      body[data-taking-up] :is(#view, #hud, #readout) {
-        visibility: hidden;
-      }
-      /* High up: the camera keeps the player in the middle, where the fallen lie. */
-      #end {
-        position: absolute;
-        top: 5%;
-        left: 50%;
-        translate: -50% 0;
-        width: max-content;
-        padding: 3cqh 6cqh 3.5cqh;
-        background: rgb(8 5 4 / 88%);
-        border: 1px solid #5d4a32;
-        box-shadow: 0 0 6cqh #000;
-        text-align: center;
-        pointer-events: auto;
-      }
-      #end h2 {
-        margin: 0;
-        font-weight: normal;
-        font-size: 6.5cqh;
-        letter-spacing: 0.06em;
-      }
-      #end p {
-        margin: 1cqh 0;
-        font-size: 2.2cqh;
-      }
-      #end [data-tally],
-      #end [data-seed] {
-        color: #857759;
-        font-size: 1.8cqh;
-      }
-      #end [data-refused] {
-        max-width: 60cqh;
-        color: #d9705a;
-      }
-      #end [data-treasure]:empty,
-      #end [data-refused]:empty {
-        display: none;
-      }
-      #end button {
-        margin: 1cqh 0.8cqh 0;
-        padding: 1cqh 2.4cqh;
-        font:
-          2.3cqh Georgia,
-          serif;
-        color: #d8c9a8;
-        background: #18110d;
-        border: 1px solid #5d4a32;
-        cursor: pointer;
-      }
-      #end button:hover,
-      #end button:focus-visible {
-        border-color: #c4893a;
-      }
-      #end kbd {
-        margin-left: 1cqh;
-        font: 1.8cqh monospace;
-        color: #9a8a6a;
-      }
-      /* The halt's menu, over the picture as it stood, and the screen of a crash. The title and the
-         dialogs that it opens are drawn by src/page/leadlight.css. */
-      #halt,
-      #crash {
-        min-width: 14em;
-        padding: 1.4em 2em 1.8em;
-        color: #cbbd9f;
-        background: rgb(8 5 4 / 92%);
-        border: 1px solid #5d4a32;
-        box-shadow: 0 0 6vmin #000;
-        font:
-          clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem) / 1.45 Georgia,
-          serif;
-        text-align: center;
-      }
-      /* Only while open: a `display` of its own would show a closed dialog. */
-      #halt[open],
-      #crash[open] {
-        display: grid;
-        gap: 0.7em;
-      }
-      /* Solid, for the title or a broken picture lies right under its words. */
-      #crash {
-        max-width: 32em;
-        background: #080504;
-      }
-      #crash p {
-        margin: 0;
-        text-wrap: balance;
-      }
-      #crash [data-message] {
-        max-height: 30vh;
-        overflow: auto;
-        overflow-wrap: anywhere;
-        color: #d9705a;
-      }
-      #crash [data-where] {
-        font-size: 0.85em;
-        color: #857759;
-      }
-      #crash .row {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.7em;
-      }
-      #halt p {
-        margin: 0;
-        font-size: 0.9em;
-        color: #d9705a;
-      }
-      /* So that all of it fits 640x360. */
-      @media (max-height: 480px) {
-        #halt {
-          padding-block: 0.8em 1em;
-        }
-        #halt[open] {
-          gap: 0.35em;
-        }
-        #halt h2 {
-          margin: 0;
-        }
-        #halt[open] button {
-          padding-block: 0.25em;
-        }
-      }
-      #crash::backdrop {
-        background: rgb(0 0 0 / 60%);
-      }
-      /* Thin: the game is dark already, and the player wants to see where he stands. */
-      #halt::backdrop {
-        background: rgb(0 0 0 / 30%);
-      }
-      :is(#halt, #crash) h2 {
-        margin: 0 0 0.3em;
-        font-weight: normal;
-        font-size: 2.2em;
-        letter-spacing: 0.06em;
-      }
-      #crash h2 {
-        margin: 0;
-        font-size: 1.7em;
-      }
-      /* A line and a thin bar, in the colours of the title. */
-      #loading {
-        position: fixed;
-        inset: 40% 0 auto;
-        display: grid;
-        justify-items: center;
-        gap: 0.8em;
-        padding: 0 2rem;
-        color: #d8c9a8;
-        font:
-          1.25rem/1.5 Georgia,
-          serif;
-        text-align: center;
-        /* It lies over the first frames, which may be bright. */
-        text-shadow:
-          0 0 0.2em #000,
-          0 0 0.6em #000;
-      }
-      #loading p {
-        margin: 0;
-      }
-      #loading progress {
-        appearance: none;
-        width: min(18em, 100%);
-        height: 0.3em;
-        border: 0;
-        outline: 1px solid #5d4a32;
-        background: #120d0a;
-      }
-      #loading progress::-webkit-progress-bar {
-        background: #120d0a;
-      }
-      #loading progress::-webkit-progress-value {
-        background: #c4893a;
-      }
-      /* The buttons of the halt's menu, of the camera's help and of the crash screen. */
-      :is(#halt, #camera, #crash) button {
-        padding: 0.45em 1em;
-        font: inherit;
-        color: #d8c9a8;
-        background: #18110d;
-        border: 1px solid #5d4a32;
-        cursor: pointer;
-      }
-      :is(#halt, #camera, #crash) button:hover {
-        border-color: #c4893a;
-      }
-      :is(#halt, #camera, #crash) button:focus-visible {
-        outline: 2px solid #c4893a;
-        outline-offset: 3px;
-      }
-    </style>
+    <link rel="stylesheet" href="./src/page/screens.css" />
   </head>
   <body>
     <main id="title" class="leadlight" hidden>
@@ -419,7 +115,7 @@
     <div id="hud" hidden>
       <div id="foes"></div>
       <div id="vitals"></div>
-      <div id="end" role="dialog" aria-labelledby="end-title" hidden>
+      <div id="end" class="leadlight" role="dialog" aria-labelledby="end-title" hidden>
         <h2 id="end-title"></h2>
         <p data-tale></p>
         <p data-treasure></p>
@@ -431,7 +127,7 @@
         <button type="button" data-title>To the title</button>
       </div>
     </div>
-    <dialog id="halt" aria-labelledby="halt-title">
+    <dialog id="halt" class="leadlight" aria-labelledby="halt-title">
       <h2 id="halt-title">Paused</h2>
       <button type="button" data-resume autofocus>Resume</button>
       <button type="button" data-how>How to play</button>
@@ -443,7 +139,7 @@
       <p data-not-saved role="status" hidden>This run is not saved.</p>
     </dialog>
     <dialog id="camera" aria-label="Camera">
-      <p>
+      <p class="leadlight">
         <span>Drag to turn</span>
         <span>Right or Shift drag, or <kbd data-walk></kbd>, to move</span>
         <span>Wheel to come closer</span>
@@ -569,7 +265,7 @@
       </div>
       <button type="button" data-close>Close</button>
     </dialog>
-    <dialog id="crash" aria-labelledby="crash-title">
+    <dialog id="crash" class="leadlight" aria-labelledby="crash-title">
       <h2 id="crash-title">The game has failed</h2>
       <p>It has stopped. Nothing more is saved from this page: a saved run stays as it was.</p>
       <p data-message role="alert"></p>
@@ -580,11 +276,14 @@
         <button type="button" data-report>Save a report</button>
       </div>
     </dialog>
-    <p id="readout" hidden></p>
-    <p id="hint" role="status" hidden></p>
-    <div id="loading">
+    <p id="readout" class="leadlight" hidden></p>
+    <p id="hint" class="leadlight" role="status" hidden></p>
+    <div id="muted" class="leadlight" role="img" aria-label="Sound is off" hidden></div>
+    <div id="loading" class="leadlight">
       <p role="status">Loading</p>
-      <progress max="1" value="0" aria-label="Loading" hidden></progress>
+      <div class="panes">
+        <progress max="1" value="0" aria-label="Loading" hidden></progress>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

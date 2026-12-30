@@ -510,6 +510,7 @@ export async function boot(
       if (live.zoom !== undefined) player?.rig.zoomTo(live.zoom / 100);
       if (live.readout !== undefined) showReadout(live.readout);
     },
+    whenMuted: feel.whenMuted,
     // As the panel does: what R does waits for the end of a fight.
     again: () => {
       restart('same', true);
