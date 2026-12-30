@@ -206,6 +206,9 @@ const cobwebs = ({ pieces }: Room): Room['pieces'] => pieces.filter(isCobweb);
 const shafts = ({ lights }: Room): Room['lights'] =>
   lights.filter(({ source }) => source === 'shaft');
 
+const pyres = ({ lights }: Room): Room['lights'] =>
+  lights.filter(({ source }) => source === 'pyre');
+
 const plans = dungeons.map(({ plan }) => plan);
 /** In how many dungeons each template lies. */
 const uses = (id: string): number =>
@@ -252,6 +255,7 @@ process.stdout.write(
       ),
     )}`,
     `  shafts: ${tally(dungeons.map(({ room }) => shafts(room).length))}`,
+    `  pyres: ${tally(dungeons.map(({ room }) => pyres(room).length))}`,
     `  rooms that begin with someone: ${tally(plans.map(({ fights }) => fights.length))}`,
     `  enemies: ${tally(dungeons.map(({ room }) => room.spawns.length))}`,
     '',
@@ -273,7 +277,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('84ef6356e2dad5f9');
+    ).toBe('8a8dc1b55001d3b7');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -437,6 +441,14 @@ describe('the dungeons of the catacombs', () => {
       expect(shafts(room).length, `seed ${String(plan.seed)}`).toBeLessThanOrEqual(1);
     }
     expect(dungeons.some(({ room }) => shafts(room).length === 1)).toBe(true);
+  });
+
+  // The row of the fallback, and a few others, have no hall that takes one.
+  it('have a pyre or two in place of a brazier, but for a few', () => {
+    const none = failing(({ room }) => pyres(room).length > 0);
+
+    expect(Math.max(...dungeons.map(({ room }) => pyres(room).length))).toBe(2);
+    expect(none.length).toBeLessThan(SEEDS / 50);
   });
 
   // The torch of the player is the eighth that casts (render/shadow-budget.ts). What he lights

@@ -14,7 +14,7 @@ import type {
 } from '@mastema/contracts';
 
 import type { Board } from './board';
-import { dress } from './dress';
+import { burning, dress } from './dress';
 import { fill } from './fill';
 import { layDrops, layFinds } from './finds';
 import { type Door, socketAt, type Spot } from './lattice';
@@ -127,7 +127,10 @@ export function emit(
   const marks: Dungeon['plan']['marks'][number][] = [];
   const areas: RoomArea[] = [];
 
-  board.placed.forEach(({ template, spot }, placed) => {
+  const dressing = dress(board, kind, seed, attempt);
+  board.placed.forEach(({ template: own, spot }, placed) => {
+    const pyre = dressing.pyres.get(placed);
+    const template = pyre ? burning(own, pyre) : own;
     const corner = cornerOf(spot);
     areas.push(areaOf(template, corner, kind));
     const plugs = board.freeDoors([placed]).map(({ end }) => socketAt(template, end.socket).plug);
@@ -154,8 +157,8 @@ export function emit(
     };
   });
   const { spawns, fights, worths } = fill({ board, cornerOf, joins }, kind, seed, attempt);
-  // What is drawn goes after all that the templates have, so that no index moves.
-  const dressing = dress(board, kind, seed, attempt);
+  // What is drawn goes after all that the templates have, so that no index moves. Only a pyre has
+  // the places of the fire that it burns instead of (`burning`).
   lights.push(...dressing.lights.map(({ of, spot }) => lightIn(of, cornerOf(spot))));
   pieces.push(
     ...dressing.pieces.map(({ of, spot }) => ({

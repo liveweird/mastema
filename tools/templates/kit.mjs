@@ -42,6 +42,8 @@ const SLABS = ['floor-slab-a', 'floor-slab-b', 'floor-slab-a', 'floor-slab-c', '
 const BRAZIER = 1.7;
 const TORCH = 1.9;
 const FROM_WALL = 0.35;
+/** How high the light of a pyre is over its floor, as in the room `catacomb`. */
+const PYRE = 1.6;
 /**
  * The height of the light of each glow over the floor, in metres. A rune under 0.3 m lies flat on
  * its floor (`apps/game/src/scene/light-looks.ts`).
@@ -73,7 +75,7 @@ const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
     ...['boxes', 'modules', 'things', 'braziers', 'torches', 'glows', 'shafts', 'cobwebs', 'open'],
-    ...['marks', 'galleries', 'pit', 'climbs'],
+    ...['marks', 'galleries', 'pit', 'climbs', 'pyre'],
   ],
   sockets: ['side', 'cell', 'storey'],
   boxes: ['from', 'to', 'top', 'stone', 'faced'],
@@ -341,6 +343,27 @@ function cobwebAt([x, z, turn = 0, floor = 0]) {
 }
 
 /**
+ * A pyre that may burn in the place of the lit brazier of a room, among these lights and pieces.
+ * There is one fire in a room, so the candidate takes that one's place in both lists.
+ */
+function pyreAt([x, z, turn = 0, floor = 0], lights, pieces) {
+  const lit = lights.findIndex((each) => each.lit);
+  if (lit < 0) throw new Error('A pyre burns only in the place of a lit brazier');
+  const { position } = lights[lit];
+  return {
+    instead: {
+      light: lit,
+      piece: pieces.findIndex(
+        ({ piece, position: at }) =>
+          piece === 'brazier' && at.x === position.x && at.z === position.z,
+      ),
+    },
+    light: light('pyre', { x, y: round(floor + PYRE), z }, true, 'none'),
+    piece: standing('pyre-bed', { x, y: floor, z }, turn),
+  };
+}
+
+/**
  * The template of a description. `kind` is the kind of dungeon, for its cells and storeys, and
  * `pieces` are those of content/pieces/.
  */
@@ -363,6 +386,7 @@ export function templateOf(description, kind, pieces) {
     marks = [],
     climbs = [],
     pit,
+    pyre,
     stair,
   } = description;
   const size = { width: cellsX * kind.cell, depth: cellsZ * kind.cell };
@@ -400,6 +424,32 @@ export function templateOf(description, kind, pieces) {
   /** Where the floor of storey 0 is: in a room round a pit, in the pit alone. */
   const ground = pit ? [pit] : [{ from: [0, 0], to: [size.width, size.depth] }];
 
+  const stands = [
+    ...made.pieces,
+    ...things.map(([piece, x, z, turn = 0, y = 0]) => standing(piece, { x, y, z }, turn)),
+    ...braziers.map(({ x, y, z }) => standing('brazier', { x, y, z })),
+    ...slabsOf(
+      size,
+      // The floor under a box of the room's own is drawn too: the box may end short of the grid,
+      // and a gap would show at its foot.
+      (x, z) => {
+        const y = made.slabAt(x, z);
+        return [
+          y === undefined ? undefined : squareOn(ground, x, z, y),
+          squareOn(decks, x, z, kind.storey - SUNK),
+          slabOn(boxes, x, z),
+        ].filter(Boolean);
+      },
+      open,
+    ),
+  ];
+  const lights = [
+    ...braziers.map(({ x, y = 0, z, lit }) =>
+      light('brazier', { x, y: round(y + BRAZIER), z }, lit, 'none'),
+    ),
+    ...torches.map((torch) => light('torch', torchAt(torch, size, plugs), false, 'wall')),
+  ];
+
   return {
     id,
     kind: description.kind,
@@ -408,36 +458,14 @@ export function templateOf(description, kind, pieces) {
     rise,
     sockets: sockets.map(({ socket }) => socket),
     boxes: [floor, ...made.boxes, ...boxes.map(ownBox)],
-    pieces: [
-      ...made.pieces,
-      ...things.map(([piece, x, z, turn = 0, y = 0]) => standing(piece, { x, y, z }, turn)),
-      ...braziers.map(({ x, y, z }) => standing('brazier', { x, y, z })),
-      ...slabsOf(
-        size,
-        // The floor under a box of the room's own is drawn too: the box may end short of the grid,
-        // and a gap would show at its foot.
-        (x, z) => {
-          const y = made.slabAt(x, z);
-          return [
-            y === undefined ? undefined : squareOn(ground, x, z, y),
-            squareOn(decks, x, z, kind.storey - SUNK),
-            slabOn(boxes, x, z),
-          ].filter(Boolean);
-        },
-        open,
-      ),
-    ],
-    lights: [
-      ...braziers.map(({ x, y = 0, z, lit }) =>
-        light('brazier', { x, y: round(y + BRAZIER), z }, lit, 'none'),
-      ),
-      ...torches.map((torch) => light('torch', torchAt(torch, size, plugs), false, 'wall')),
-    ],
+    pieces: stands,
+    lights,
     marks: marks.map(([mark, x, z, y = 0]) => ({ mark, position: { x, y, z } })),
     dressing: {
       glows: glows.map(glowAt),
       shafts: shafts.map(shaftAt),
       cobwebs: cobwebs.map(cobwebAt),
+      pyres: pyre ? [pyreAt(pyre, lights, stands)] : [],
     },
   };
 }
