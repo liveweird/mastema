@@ -55,6 +55,16 @@ Since version 9, [step 6](../milestones/m7.md), a find may be [held](../design/c
 
 Version 11, [step 9](../milestones/m7.md#4f-step-9-the-warriors-axe-l): a third row of one axe, and a third mark `find` in each side template, so that a room with a potion and an elixir has one free. No layout, group, potion, elixir, drop or treasure moved.
 
+## Dressing
+
+Version 12. A template states candidates, `dressing`: glows, which are lights without a shadow such as fungus and runes, shafts of daylight and cobwebs. The kind states how many rooms get a glow and a shaft, and what share of the cobwebs hangs. `dress.ts` draws them after the layout, each of the three from a stream of chance of its own, so no layout, group, find or drop moved.
+
+- **Glows and shafts.** The rooms with a clear candidate, in the order of the plan, are shuffled, and as many of the first as are drawn get one, each by one number. They go after all the lights of the templates, so no light changed its place in the list.
+- **Clear.** A candidate counts only where no other template has a cell within `dressing.clear` metres of it, seen from above, on its storey or the one below. The picture cannot shade a light without a shadow, so there it would shine through the wall or the floor.
+- **Cobwebs.** Each candidate takes one number and hangs with the chance that is the share.
+
+No template states a shaft or a cobweb yet.
+
 ## Rooms over rooms
 
 A cell of the lattice is a cell of one storey. A template takes the cells of its footprint on each of its storeys, a stair on two, and no two templates share one. So one template may lie over another, and what is higher may lie towards the camera: what hides the player's room is not drawn ([ADR 0012](0012-the-cut.md)).

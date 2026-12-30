@@ -42,6 +42,11 @@ const BRAZIER = 1.7;
 const TORCH = 1.9;
 const FROM_WALL = 0.35;
 /**
+ * The height of the light of each glow over the floor, in metres. A rune under 0.3 m lies flat on
+ * its floor (`apps/game/src/scene/light-looks.ts`).
+ */
+const GLOWS = { fungus: 0.3, rune: 0.15 };
+/**
  * How far a slab on a box of a room's own lies over the box's top, which is drawn: in one plane
  * with it the two would flicker. A slab's flags dip by 12 mm. And how far the slabs reach past the
  * box towards the camera: past a flush edge the box's lit top would show as a bright line.
@@ -63,7 +68,7 @@ const socketName = ({ side, cell, storey }) => `${side} ${String(cell)}/${String
 const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
-    ...['boxes', 'modules', 'things', 'braziers', 'torches', 'open', 'marks'],
+    ...['boxes', 'modules', 'things', 'braziers', 'torches', 'glows', 'open', 'marks'],
     ...['galleries', 'pit', 'climbs'],
   ],
   sockets: ['side', 'cell', 'storey'],
@@ -299,6 +304,12 @@ const light = (source, position, lit, mount) => ({
   carriedBy: null,
 });
 
+/** A glow that may stand on a floor at the height `floor`. */
+function glowAt([source, x, z, floor = 0]) {
+  if (!Object.hasOwn(GLOWS, source)) throw new Error(`No glow is a ${String(source)}`);
+  return light(source, { x, y: round(floor + GLOWS[source]), z }, true, 'none');
+}
+
 /**
  * The template of a description. `kind` is the kind of dungeon, for its cells and storeys, and
  * `pieces` are those of content/pieces/.
@@ -315,6 +326,7 @@ export function templateOf(description, kind, pieces) {
     things = [],
     braziers = [],
     torches = [],
+    glows = [],
     open = [],
     marks = [],
     climbs = [],
@@ -390,5 +402,6 @@ export function templateOf(description, kind, pieces) {
       ...torches.map((torch) => light('torch', torchAt(torch, size, plugs), false, 'wall')),
     ],
     marks: marks.map(([mark, x, z, y = 0]) => ({ mark, position: { x, y, z } })),
+    dressing: { glows: glows.map(glowAt), shafts: [], cobwebs: [] },
   };
 }

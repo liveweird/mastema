@@ -13,7 +13,8 @@
     "boxes",
     "pieces",
     "lights",
-    "marks"
+    "marks",
+    "dressing"
   ],
   "properties": {
     "id": {
@@ -96,6 +97,35 @@
       "type": "array",
       "items": {
         "$ref": "#/definitions/mark"
+      }
+    },
+    "dressing": {
+      "description": "What may stand in it beside the rest: candidates of which a dungeon draws some, after its layout.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["glows", "shafts", "cobwebs"],
+      "properties": {
+        "glows": {
+          "description": "Lights without a shadow that may stand, of which a room of a dungeon gets one at the most.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/light"
+          }
+        },
+        "shafts": {
+          "description": "Shafts of daylight that may stand, of which a room of a dungeon gets one at the most.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/light"
+          }
+        },
+        "cobwebs": {
+          "description": "Cobwebs that may hang, each drawn for itself.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/piece"
+          }
+        }
       }
     }
   },

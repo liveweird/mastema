@@ -145,5 +145,19 @@
     { "mark": "middle", "position": { "x": 6, "y": 0, "z": 6 } },
     { "mark": "exit", "position": { "x": 3.5, "y": 0, "z": 3.75 } },
     { "mark": "post", "position": { "x": 4, "y": 0, "z": 4 } }
-  ]
+  ],
+  "dressing": {
+    "glows": [
+      {
+        "source": "rune",
+        "position": { "x": 5, "y": 0.15, "z": 5.5 },
+        "lit": true,
+        "mount": "none",
+        "towards": null,
+        "carriedBy": null
+      }
+    ],
+    "shafts": [],
+    "cobwebs": []
+  }
 }

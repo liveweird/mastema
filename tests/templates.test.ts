@@ -1,6 +1,13 @@
 // What must hold in content/templates/ and content/dungeons/, beyond what their schemas can say. A
 // dungeon is put together from these by their sockets, so what does not fit here does not fit there.
-import type { RoomBox, RoomPiece, Template, TemplateSocket } from '@mastema/contracts';
+import type {
+  Room,
+  RoomBox,
+  RoomLight,
+  RoomPiece,
+  Template,
+  TemplateSocket,
+} from '@mastema/contracts';
 import { CLEARANCE, createSim, footingAt, lightLevelAt, STEP } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +24,7 @@ import {
 } from '../apps/game/src/content';
 import { FLOOR_WIDTH, groundAt } from '../apps/game/src/scene/wall';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { shiningThrough } from '../apps/game/test/light-rules';
 import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 
@@ -100,27 +108,30 @@ const TALLEST = Object.values(CHARACTERS).reduce((a, b) => (b.height > a.height 
 const top = ({ centre, size }: RoomBox): number => centre.y + size.y / 2;
 const bottom = ({ centre, size }: RoomBox): number => centre.y - size.y / 2;
 
-/** The solid boxes of a template, with the plugs of these sockets in. */
-function solid(
+/** A template as a room of its own, with the plugs of these sockets in and these lights. */
+function roomOf(
   { id, boxes, pieces }: Template,
   plugged: readonly TemplateSocket[] = [],
-): readonly RoomBox[] {
-  return boxesOf(
-    {
-      id,
-      atmosphere: KIND.atmosphere,
-      boxes: [...boxes, ...plugged.flatMap(({ plug }) => plug.boxes)],
-      pieces: [...pieces, ...plugged.flatMap(({ plug }) => plug.pieces)],
-      lights: [],
-      spawns: [],
-      areas: [],
-      doorways: [],
-      exits: [],
-      treasures: [],
-      finds: [],
-    },
-    PIECES,
-  );
+  lights: readonly RoomLight[] = [],
+): Room {
+  return {
+    id,
+    atmosphere: KIND.atmosphere,
+    boxes: [...boxes, ...plugged.flatMap(({ plug }) => plug.boxes)],
+    pieces: [...pieces, ...plugged.flatMap(({ plug }) => plug.pieces)],
+    lights: [...lights],
+    spawns: [],
+    areas: [],
+    doorways: [],
+    exits: [],
+    treasures: [],
+    finds: [],
+  };
+}
+
+/** The solid boxes of a template, with the plugs of these sockets in. */
+function solid(template: Template, plugged: readonly TemplateSocket[] = []): readonly RoomBox[] {
+  return boxesOf(roomOf(template, plugged), PIECES);
 }
 
 const closed = (template: Template): readonly RoomBox[] => solid(template, template.sockets);
@@ -898,6 +909,55 @@ describe.each(templates)('the template $id', (template) => {
     }
     expect(lights.filter(({ lit }) => lit).length).toBeLessThanOrEqual(1);
     expect(lights.filter(({ lit }) => !lit).length).toBeLessThanOrEqual(2);
+  });
+
+  // The generator draws which of them stand, and the picture cannot shade them.
+  it('states glows that cast no shadow and lie 0.4 m or lower, on a free place of the floor', () => {
+    const { glows } = template.dressing;
+    const boxes = closed(template);
+    for (const { source, position, lit, mount, towards, carriedBy } of glows) {
+      const { x, y, z } = position;
+      const { castsShadows } = entry(LIGHT_SOURCES, source);
+
+      expect({ castsShadows, lit, mount, towards, carriedBy }, source).toEqual({
+        castsShadows: false,
+        lit: true,
+        mount: 'none',
+        towards: null,
+        carriedBy: null,
+      });
+      // The floor of a storey that it stands on, and no higher over it than 0.4 m.
+      const floor = ground(column(floorsUnder(template), x, z), y);
+      expect(floor % storey, source).toBe(0);
+      expect(y - floor, source).toBeLessThanOrEqual(0.4);
+      expect(ground(column(boxes, x, z), y), source).toBe(floor);
+      expect(
+        column(boxes, x, z).filter((box) => bottom(box) <= y && top(box) >= y),
+        source,
+      ).toEqual([]);
+    }
+  });
+
+  // Each alone, with every socket open and with every one plugged: a dungeon has any of those.
+  it('states no glow that shines through a box of its own', () => {
+    const found = template.dressing.glows.flatMap((glow) =>
+      [[], template.sockets].flatMap((plugged) =>
+        shiningThrough(roomOf(template, plugged, [glow])).map(() =>
+          [glow.source, glow.position.x, glow.position.z, plugged.length].join(),
+        ),
+      ),
+    );
+
+    expect(found).toEqual([]);
+  });
+
+  // The halls and the side rooms have some. The start stays dark, and a way between two rooms.
+  it('states glows where it is a hall or a side room, and none in an entrance or between rooms', () => {
+    const { kind, roles, dressing } = template;
+    const sources = dressing.glows.map(({ source }) => source);
+
+    if (roles.includes('hall') || roles.includes('side')) expect(sources).toContain('fungus');
+    if (roles.includes('entrance') || kind !== 'room') expect(sources).toEqual([]);
   });
 
   it('has a floor under every place of its footprint', () => {

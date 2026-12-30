@@ -27,6 +27,12 @@ export const KIND: DungeonKind = {
   fights: { halls: [], beforeExit: [], side: [] },
   finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
   drops: [],
+  dressing: {
+    glows: { least: 2, most: 4 },
+    shafts: { least: 0, most: 0 },
+    cobwebs: 0.5,
+    clear: 2.6,
+  },
 };
 
 /** One of a group, named so that a test can tell which group stands where. */
@@ -108,6 +114,7 @@ export function template({
     pieces: [],
     lights: [],
     marks: marks.map(([mark, atX, atY, atZ]) => ({ mark, position: { x: atX, y: atY, z: atZ } })),
+    dressing: { glows: [], shafts: [], cobwebs: [] },
   };
 }
 

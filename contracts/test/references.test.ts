@@ -62,20 +62,26 @@ function lightProblems(
  * plug is built as the rest of it is.
  */
 function templateProblems(
-  { sockets, pieces, lights }: Template,
+  { sockets, pieces, lights, dressing }: Template,
   sources: Record<string, LightSource>,
   known: (folder: string, id: string) => void,
 ): string[] {
-  for (const { piece } of [...pieces, ...sockets.flatMap(({ plug }) => plug.pieces)]) {
-    known('pieces', piece);
-  }
-  return lights.flatMap((light, index) => {
-    known('light-sources', light.source);
-    const found = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
-    return lightProblems(light, 0, found, 'template').map(
-      (problem) => `light ${String(index)} ${problem}`,
-    );
-  });
+  const built = [...pieces, ...sockets.flatMap(({ plug }) => plug.pieces), ...dressing.cobwebs];
+  for (const { piece } of built) known('pieces', piece);
+  const held = [
+    ['light', lights],
+    ['glow', dressing.glows],
+    ['shaft', dressing.shafts],
+  ] as const;
+  return held.flatMap(([name, list]) =>
+    list.flatMap((light, index) => {
+      known('light-sources', light.source);
+      const found = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
+      return lightProblems(light, 0, found, 'template').map(
+        (problem) => `${name} ${String(index)} ${problem}`,
+      );
+    }),
+  );
 }
 
 /** Where the looks and the characters do not go together: each has the other, with all its skills. */
@@ -318,6 +324,11 @@ describe('the names in content', () => {
           sockets: [{ plug: { boxes: [], pieces: [{ piece: 'hatch' }] } }],
           pieces: [{ piece: 'arch' }],
           lights: [held],
+          dressing: {
+            glows: [{ ...held, source: 'moss', mount: 'none', carriedBy: null }],
+            shafts: [{ ...held, source: 'moon' }],
+            cobwebs: [{ piece: 'web' }],
+          },
         },
       },
       dungeons: { mine: { id: 'mine', atmosphere: 'fair', drops: [] } },
@@ -326,8 +337,12 @@ describe('the names in content', () => {
     expect(referenceProblems(broken)).toEqual([
       "templates/nook.json: names 'arch', which pieces/ does not have",
       "templates/nook.json: names 'hatch', which pieces/ does not have",
+      "templates/nook.json: names 'web', which pieces/ does not have",
       "templates/nook.json: names 'candle', which light-sources/ does not have",
+      "templates/nook.json: names 'moss', which light-sources/ does not have",
+      "templates/nook.json: names 'moon', which light-sources/ does not have",
       'templates/nook.json: light 0 is carried by spawn 0, which the template does not have',
+      'templates/nook.json: shaft 0 is carried by spawn 0, which the template does not have',
       "dungeons/mine.json: names 'fair', which atmospheres/ does not have",
     ]);
   });

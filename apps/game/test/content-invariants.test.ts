@@ -6,7 +6,6 @@ import {
   CLEARANCE,
   createSim,
   type IWorldQuery,
-  type LightPlacement,
   lightLevelAt,
   type Point,
   step,
@@ -27,6 +26,7 @@ import {
   SKILLS,
   TEMPLATES,
 } from '../src/content';
+import { addedBy, JUST_ABOVE, overTheFloor, shiningThrough } from './light-rules';
 import { DOORWAY_RULES, distanceTo, loosePairs, ROUNDING, solid, top, bottom } from './room-rules';
 import {
   floating,
@@ -34,7 +34,6 @@ import {
   ownFloating,
   piecesFloating,
   slitsOf,
-  steps,
   stoodIn,
   tooSteep,
   treadsOf,
@@ -74,12 +73,6 @@ it('give every character a skill and every room a box', () => {
   for (const { id, skills } of Object.values(CHARACTERS)) expect(skills, id).not.toEqual([]);
   for (const room of Object.values(ROOMS)) expect(solid(room), room.id).not.toEqual([]);
 });
-
-/**
- * Whether the top of a box is at height 0, as the floor of most rooms is. How it is drawn does not
- * say so, for under slabs of stone the floor itself is not drawn.
- */
-const atNought = (box: RoomBox): boolean => Math.abs(top(box)) < ROUNDING;
 
 function bodyOf({ character }: Spawn): { radius: number; height: number } {
   return entry(CHARACTERS, character);
@@ -591,73 +584,6 @@ it('light none that cannot be put out', () => {
     expect(kindle !== null && putOut === null, id).toBe(false);
   }
 });
-
-/** The level that one light of a room adds at a point, at its brightest, in the given world. */
-function addedBy(room: Room, index: number, world: IWorldQuery): (point: Point) => number {
-  const light = room.lights[index];
-  if (!light) throw new Error('No such light');
-  const source = entry(LIGHT_SOURCES, light.source);
-  const { brightness, flicker } = source;
-  const peak = { ...source, brightness: brightness * (1 + flicker.amount) };
-  const steady: LightPlacement = {
-    source: { ...peak, flicker: { amount: 0, perSecond: 0 } },
-    position: light.position,
-    towards: light.towards,
-  };
-  const sim = createSim({ seed: 1, world, lights: [steady] });
-  return (point) => lightLevelAt(sim, point);
-}
-
-/** Points over the floor of a room, at these heights, within `around` of a point seen from above. */
-function overTheFloor(
-  room: Room,
-  { x, z }: Point,
-  around: number,
-  heights: readonly number[],
-): Point[] {
-  const floors = solid(room).filter(atNought);
-  const by = 0.2;
-  return steps(x - around, x + around, by).flatMap((px) =>
-    steps(z - around, z + around, by)
-      .filter((pz) => floors.some((floor) => distanceTo(floor, { x: px, y: 0, z: pz }) === 0))
-      .flatMap((pz) => heights.map((py) => ({ x: px, y: py, z: pz }))),
-  );
-}
-
-/** The lowest height looked at, in metres: on the floor itself a point would count as inside it. */
-const JUST_ABOVE = 0.01;
-
-const within = ({ centre, size }: RoomBox, point: Point): boolean =>
-  (['x', 'y', 'z'] as const).every(
-    (axis) => Math.abs(point[axis] - centre[axis]) <= size[axis] / 2,
-  );
-
-/**
- * The lights without a shadow that a box hides somewhere where they would add 0.03 or more to the
- * light level. The picture cannot shade such a light, so there it would look lit and count as dark
- * (decision 11 of docs/milestones/m2.md).
- */
-function shiningThrough(room: Room): string[] {
-  const world = new FakeWorld(solid(room));
-  const open = new FakeWorld([]);
-  const boxes = solid(room);
-  return room.lights.flatMap((light, index) => {
-    const { castsShadows, reach } = entry(LIGHT_SOURCES, light.source);
-    if (castsShadows) return [];
-    const unhidden = addedBy(room, index, open);
-    const { position } = light;
-    const points = overTheFloor(room, position, reach, steps(JUST_ABOVE, position.y + reach, 0.2));
-    // Without a place to look at, the test would say nothing.
-    if (points.length === 0) throw new Error(`The room ${room.id} has no floor by its light`);
-    const found = points.some(
-      (point) =>
-        unhidden(point) >= 0.03 &&
-        !world.lineOfSight(position, point) &&
-        !boxes.some((box) => within(box, point)),
-    );
-    return found ? [`light ${String(index)}, a ${light.source}`] : [];
-  });
-}
 
 describe('a light without a shadow', () => {
   it.each(Object.values(ROOMS))('shines through no box in $id', (room) => {
