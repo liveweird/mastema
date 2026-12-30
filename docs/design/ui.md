@@ -2,7 +2,7 @@
 
 What the player sees and presses, screen by screen, as it is. The [last section](#the-look-leadlight) is the look that it is getting, step by step. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
 
-The code is `apps/game/index.html` (all markup, and the CSS of all but the HUD), `apps/game/src/hud/` (during a run, its CSS in `hud.css`) and `apps/game/src/page/` (all else).
+The code is `apps/game/index.html` (all markup, and the CSS of what is not yet redrawn), `apps/game/src/hud/` (during a run, its CSS in `hud.css`) and `apps/game/src/page/` (all else, and `leadlight.css`, the look of the title and its dialogs).
 
 ## The pictures
 
@@ -10,14 +10,14 @@ The code is `apps/game/index.html` (all markup, and the CSS of all but the HUD),
 
 All are 1280x720, drawn without a graphics card. They differ from what a player sees:
 
-- **Fonts.** The HUD brings its own. The CSS of the other screens asks for Georgia, and `monospace` for keys. The container has neither: the pictures show Liberation Serif and another monospace. A Mac or Windows draws Georgia, which is wider, so lines there may break elsewhere.
+- **Fonts.** The title, its dialogs and the HUD bring their own. The CSS of the other screens asks for Georgia, and `monospace` for keys. The container has neither: their pictures show Liberation Serif and another monospace. A Mac or Windows draws Georgia, which is wider, so lines there may break elsewhere.
 - The frame times of the [frame-time line](#the-frame-time-line) are far worse than on a graphics card.
 - The runs in "Your runs" are made up. The missing WebGPU, the refused save and the crash are brought about by the script. The dates of the saved runs are those of the day the pictures were taken.
 - The paused pictures lack the line of the [free hand](#the-line-of-the-free-hand).
 
 ## What it is made of
 
-- HTML elements over one canvas. Only the [HUD](#the-hud) has pictures, icons and a font of its own, from `assets/ui/` ([where the art lies](#where-the-art-lies)). There are no transitions. One line fades, the [hint](#without-the-interface). The cursor is the system's.
+- HTML elements over one canvas. The [title](#the-title), its dialogs and the [HUD](#the-hud) have pictures and fonts of their own, from `assets/ui/` ([where the art lies](#where-the-art-lies)), and the HUD has icons too. There are no transitions. One line fades, the [hint](#without-the-interface). The cursor is the system's.
 - A mouse and a keyboard. No touch and no gamepad.
 - Nothing on screen says that the sound is muted (`M`).
 
@@ -45,87 +45,91 @@ Settings and "How to play" also open over the pause menu, and close back to it.
 Two systems of size:
 
 - **The HUD and the end screen** lie over the picture, which is 16:9 and centred in the window with black bars. Their unit is `cqh`, 1 % of the picture's height, so they scale with it: 3.6 px at 360 lines, 7.2 px at 720, 10.8 px at 1080, 21.6 px at 2160. Sizes below give `cqh`, and pixels at 1920x1080.
-- **The title and the dialogs** have a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. Their sizes are in `em` of that font. Line height is 1.45.
+- **The title and the dialogs** have a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. [The title](#the-title) shrinks them further where its two halves need it. Their sizes are in `em` of that font. Line height is 1.4 in [Leadlight](#the-look-leadlight) and 1.45 on the other screens.
 
-The smallest window that must work is 640x360: the browser tests run at it, and the settings are made to fit it. There the title scrolls (by 183 px), the pause menu draws its buttons closer together, the lists of "Keys", "How to play" and "Credits" scroll inside their dialog, and the HUD is drawn 1.18 times as large, for its words would be too small: they are 6.5 to 9 px high.
+The smallest window that must work is 640x360: the browser tests run at it, and the settings are made to fit it. There the title scrolls (by 507 px, and by 607 with a saved run), the pause menu draws its buttons closer together, the lists of "Keys", "How to play" and "Credits" scroll inside their dialog, and the HUD is drawn 1.18 times as large, for its words would be too small: they are 6.5 to 9 px high.
 
 ## Colours and fonts
 
-Those of the title, the dialogs and the end screen. The HUD has [those of Leadlight](#colours).
+The title, its dialogs and the HUD are [Leadlight](#the-look-leadlight) and have [its colours](#colours) and [fonts](#fonts). In the dialogs a heading is gold `#f0d68c`, text is `#f1e6c4`, a hint `#a9afbf`, and a warning `#ff9d8c`.
+
+The pause menu, the end screen, the loading, the crash screen, the camera's help, the hint and the frame-time line keep their old colours until their step:
 
 | Colour | Used for |
 |---|---|
 | `#000` | The page behind the canvas, shadows |
-| `#0a0706` | The title's background, the text of the main button |
-| `#080504` | Dialogs. The pause menu is `rgb(8 5 4 / 92%)`, the end screen 88 % |
-| `#120d0a` | Class and level panels, fields, the saved run, every other row of "Your runs", the loading bar's track |
-| `#18110d` | Buttons, the chosen panel |
-| `#5d4a32` | Borders of the title and the dialogs |
-| `#c4893a` | The accent: hover, focus, chosen, the main button, sliders and checkbox, the loading bar, links |
-| `#cbbd9f` | Text. The main button under the cursor |
-| `#d8c9a8` | Bright text: buttons, names, small headings |
-| `#9a8a6a` | Class descriptions, keys |
-| `#857759` | Hints, footer, tally, seed, a disabled button |
-| `#d9705a` | Errors and warnings on the title and the dialogs |
+| `#080504` | The crash screen. The pause menu is `rgb(8 5 4 / 92%)`, the end screen 88 % |
+| `#120d0a` | The loading bar's track |
+| `#18110d` | Buttons |
+| `#5d4a32` | Borders |
+| `#c4893a` | The accent: hover, focus, the loading bar |
+| `#cbbd9f` | Text |
+| `#d8c9a8` | Bright text: buttons, the loading, the hint |
+| `#9a8a6a` | Keys |
+| `#857759` | Tally, seed, where a crash happened |
+| `#d9705a` | Errors and warnings |
 | `#8a8578` | The frame-time line |
 
-Fonts: `Georgia, serif` on these screens, and `monospace` for keys and the frame-time line. Nothing is bold. Titles are spaced out: 0.06 em, and 0.18 em for "Mastema".
+Their fonts are `Georgia, serif`, and `monospace` for keys and the frame-time line. Their titles are not bold and are spaced out by 0.06 em.
 
 ## Buttons and dialogs
 
-These hold wherever a screen has a button or a dialog.
+These hold on the title and its dialogs. A button is a pane of glass between two points of lead.
 
 | State of a button | Look |
 |---|---|
-| Rest | Fill `#18110d`, border 1 px `#5d4a32`, text `#d8c9a8`, padding 0.45 em 1 em |
-| Hover | Border `#c4893a` |
-| Keyboard focus | Outline 2 px `#c4893a`, 3 px off |
-| Disabled | No fill, text `#857759`, plain cursor |
-| Main (one on the title) | Fill and border `#c4893a`, text `#0a0706`, 1.35 em. Hover: fill `#cbbd9f` |
+| Rest | Cobalt glass, pale words, semi-bold |
+| Hover | Brighter glass with a blue glow |
+| Keyboard focus | A pale outline `#fff3c9`, 0.14 em, off the lead |
+| Disabled | Dull, dim glass, grey words, plain cursor |
+| Main (one on the title) | Gold glass, dark words, bold. Hover: brighter |
 
-The end screen's buttons differ: their hover and focus change the border alone, with no outline.
+A field and a list are dark glass in a lead frame. A checkbox is a roundel, dark with a grey ring or lit from behind. A slider is a lead bar with a roundel on it. A dialog is centred, a lead frame with a few panes at its corners round dark glass, a gold heading and centred text. It darkens what is behind it by 65 %. What it holds too much of scrolls between two bars of lead. `Tab` stays inside it. On closing, the focus returns to the button that opened it.
 
-A dialog is centred, with a 1 px border `#5d4a32`, a soft black shadow, padding about 1.4 em 2 em and centred text. It darkens what is behind it: by 60 %, the pause menu by 30 %. `Tab` stays inside it. On closing, the focus returns to the button that opened it.
+The pause menu, the camera's help and the crash screen keep their old buttons: fill `#18110d`, border 1 px `#5d4a32`, on hover `#c4893a`, the focus an outline 2 px `#c4893a`, 3 px off. The end screen's buttons differ from these: their hover and focus change the border alone. The old dialogs darken by 60 %, the pause menu by 30 %.
+
+Under the forced colours of the system each button, field and dialog gets a plain 1 px frame, and the radio buttons, the lists, the sliders and the checkbox are the system's own.
 
 ## The title
 
 ![The title](ui/title.png)
 
-One centred column, at most 44 em wide. It scrolls by itself where it does not fit. From top to bottom:
+Two halves, 73 em wide together. Left, the three classes as windows of glass, 30.8 em high. The chosen one has the day behind it, glows and throws its light on the floor; the others are dark. Right, all else. It scrolls by itself where it does not fit.
 
 ```
-                      M a s t e m a                      h1, 4.2 em
-         Light is scarce, and every fight is dangerous.
-      [ the saved run, only if there is one            ]
-                        Your class
-      [ Warrior ]        [ Rogue ]        [ Hunter ]     three equal panels
-             Dungeon                  Difficulty
-        [ A new one      ]     [ Easy ][ Normal ][ Hard ]
-        hint or complaint        line of the chosen level
-               [ Enter the dungeon ]                     18 em, main
-      [Practice] [How to play] [Your runs] [Settings]
-                 <version>   Credits                     footer, 0.8 em
+            Your class                M a s t e m a        h1, 6.1 em
+  .------.   .------.   .------.      Light is scarce, ...
+  |      |   |      |   |      |      Dungeon [ A new one           ]
+  |window|   |window|   |window|      hint or complaint
+  |      |   |      |   |      |      Difficulty ( ) Easy (o) Normal ( ) Hard
+  |Warrior   |Rogue |   |Hunter|      line of the chosen level
+  '------'   '------'   '------'      [      Enter the dungeon      ]   main
+   what it     what it    what it     [  Practice  ] [ How to play  ]
+   is like     is like    is like     [  Your runs ] [   Settings   ]
+   (light on the floor)               <version>   Credits           footer, 0.85 em
 ```
 
-At 1920x1080: a class panel is 281x172 px, the dungeon field 312x47, a level 126x47, "Enter the dungeon" 483x70, the small buttons about 140x49.
+With a window under 1100 px wide or 560 px high it is one column, in the order of the page: the name, the saved run, the windows (21 em high, 16 em under 480 lines), the dungeon, the levels, the buttons. There no light lies on the floor. In a window that shows both halves but is tall for its width, such as 1280x1024, the letters shrink until the halves fit (`100vw / 75`).
+
+At 1920x1080: a window is 278x612 px, the dungeon field 537x59, "Enter the dungeon" 537x75, the small buttons about 259x52.
 
 | Control | Selector | Kind | What it does | Default and states |
 |---|---|---|---|---|
-| Warrior, Rogue, Hunter | `input[name="class"]` | Radio, shown as its panel | Picks the class | Warrior. Chosen: accent border, inner 2 px ring, brighter text. Hover: border `#857759`. Focus: outline round the panel. The radio dot is hidden, but shows in forced colours |
+| Warrior, Rogue, Hunter | `input[name="class"]` | Radio, shown as its window | Picks the class | Warrior. Chosen: lit, glowing, its name on a straw sill, brighter text. Hover: less dark. Focus: outline round window and text. The radio dot is hidden, but shows in forced colours |
 | Dungeon | `input#dungeon` | Text | A number of a dungeon | Empty, with "A new one": a drawn number. `Enter` starts. Typing clears the complaint |
-| Easy, Normal, Hard | `input[name="level"]` | Radio, as panels | Picks the difficulty | Normal. States as for the class |
+| Easy, Normal, Hard | `input[name="level"]` | Radio, as roundels | Picks the difficulty | Normal. Chosen: the roundel lit, the word bold. The radio dot is hidden, but shows in forced colours |
 | Enter the dungeon | `button[type="submit"]` | Button | Starts a run | Main, but not while a saved run shows. Disabled without WebGPU |
 | Practice | `button[data-practice]` | Button | A room with a training dummy, as the chosen class | Disabled without WebGPU |
 | How to play | `button[data-how]` | Button | Opens it for the chosen class | |
 | Your runs | `button[data-runs]` | Button | Opens it | |
 | Settings | `button[data-settings]` | Button | Opens them | |
-| Credits | `footer button[data-credits]` | Button that looks like a link | Opens them | Underlined, no border, no fill |
+| Credits | `footer button[data-credits]` | Button that looks like a link | Opens them | Underlined, no frame, no glass |
 
 Focus order: the saved run's buttons, the classes (one stop, arrows move within), the dungeon, the levels (one stop), then the buttons as they stand. Nothing has the focus at first, but "Continue" where there is one.
 
 Texts that change:
 
-- Under the dungeon, the hint "A number leads to the same dungeon each time." gives way to "A dungeon is a whole number from 0 to 4294967295." in red, and the field gets a red border.
+- Under the dungeon, the hint "A number leads to the same dungeon each time." gives way to "A dungeon is a whole number from 0 to 4294967295." in the colour of a warning, and the field gets a ring of it.
 - Under the levels, one line, that of the chosen one: "Foes hit half as hard, slip more and lose heart sooner. You start with two healing potions.", "Foes as the game was made for." or "Foes answer faster and hold their nerve."
 - The footer says the release's version, or "development build".
 
@@ -133,13 +137,13 @@ Texts that change:
 
 ### Without WebGPU
 
-A red line above the buttons: "Mastema needs WebGPU and a mouse: use a current Chrome or Edge on macOS or Windows." The buttons that draw a run are disabled, also "Again" in "Your runs".
+A line of warning above the buttons: "Mastema needs WebGPU and a mouse: use a current Chrome or Edge on macOS or Windows." The buttons that draw a run are disabled, also "Again" in "Your runs".
 
 ![The title where the game cannot be drawn](ui/title-no-webgpu.png)
 
 ### With a saved run
 
-A panel above the classes, at most 30 em wide. The title's gaps grow tighter, so that it still fits 1280x720.
+A small dialog above the windows, at most 34 em wide. The windows are lower, 24 em, so that the title still fits 1280x720.
 
 ![A run to continue](ui/title-saved-run.png)
 
@@ -159,7 +163,7 @@ A panel above the classes, at most 30 em wide. The title's gaps grow tighter, so
 
 ![No run yet](ui/runs-empty.png)
 
-At most 36 em wide and as high as the window allows. The list scrolls.
+At most 40 em wide and as high as the window allows. The list scrolls.
 
 | Part | Selector | What |
 |---|---|---|
@@ -179,13 +183,13 @@ The status line says "Exported as <name>." (and "The saved run cannot be read, s
 
 ![Which run](ui/which-run.png)
 
-At most 32 em wide, over "Your runs". Two captions with a line each, "Saved here" and "In the file" ("Warrior · Dungeon 2 · 41 s played · begun 30 Dec 2026"), then "A browser holds one run. Take the file’s, and the one here is given up for good." Buttons in a row: "Keep the one here" (`[data-keep-here]`, has the focus), "Take the file’s" (`[data-take-file]`), "Import nothing" (`[data-cancel]`, as `Esc`).
+At most 35 em wide, over "Your runs". Two captions with a line each in gold, "Saved here" and "In the file" ("Warrior · Dungeon 2 · 41 s played · begun 30 Dec 2026"), then "A browser holds one run. Take the file’s, and the one here is given up for good." Buttons in a row, which wraps: "Keep the one here" (`[data-keep-here]`, has the focus), "Take the file’s" (`[data-take-file]`), "Import nothing" (`[data-cancel]`, as `Esc`).
 
 ## Give up your run?
 
 ![Give up](ui/give-up.png)
 
-At most 24 em wide. The saved run's line, then "A new run takes its place, and this one cannot be taken up again." Buttons under each other: "Keep it" (`[data-keep]`, has the focus, as `Esc`) and "Give it up and start" (`[data-give-up]`). It comes after a start on the title, after "Again", and as a page opens by the address of another run. There it lies over a black page.
+At most 27 em wide. The saved run's line in gold, then "A new run takes its place, and this one cannot be taken up again." Buttons under each other: "Keep it" (`[data-keep]`, has the focus, as `Esc`) and "Give it up and start" (`[data-give-up]`). It comes after a start on the title, after "Again", and as a page opens by the address of another run. There it lies over a black page.
 
 ## Settings
 
@@ -193,7 +197,7 @@ At most 24 em wide. The saved run's line, then "A new run takes its place, and t
 
 ![Settings over the pause menu](ui/settings-pause.png)
 
-Three columns: label, control (12 em), value. 541x405 px at 1920x1080. Changes are stored and said at once, with no "Save".
+Three columns: label, control (12 em), value. Changes are stored and said at once, with no "Save".
 
 | Control | Selector | Kind | What it does | Default |
 |---|---|---|---|---|
@@ -205,9 +209,9 @@ Three columns: label, control (12 em), value. 541x405 px at 1920x1080. Changes a
 | Keys | `button[data-keys]` | Button | Opens [Keys](#keys) | On the title only |
 | Close | `button[data-close]` | Button | Closes, as `Esc` does | |
 
-Sliders and checkbox take the accent colour. Sliders, lists and checkbox get the accent outline on keyboard focus. The lists open as the system draws them. The focus starts on the first control.
+The lists open as the system draws them. The focus starts on the first control.
 
-Lines that come and go: "Resolution and quality change when a page next loads. This run keeps its picture." (over a run), and in red "This browser does not store them: they hold only until the page is closed."
+Lines that come and go: "Resolution and quality change when a page next loads. This run keeps its picture." (over a run), and as a warning "This browser does not store them: they hold only until the page is closed."
 
 ## Keys
 
@@ -215,15 +219,15 @@ Lines that come and go: "Resolution and quality change when a page next loads. T
 
 ![A row that waits, and a refused key](ui/keys-waiting.png)
 
-At most 46 em wide. A status line with room for two lines, then a list in two columns (read down, then across) that scrolls, then "Default keys" and "Close". Each of its 25 rows is a button: the name of the act on the left, its key on the right. In the order shown, with the default key:
+At most 48 em wide. A status line with room for two lines, then a list in two columns (read down, then across) that scrolls, then "Default keys" and "Close". Each of its 25 rows is a button drawn as a field: the name of the act on the left, its key in gold on the right. In the order shown, with the default key:
 
 Walk up `W`, Walk left `A`, Walk down `S`, Walk right `D`, Run `Shift`, Sneak `C`, Skill 1 `LMB`, Skill 2 `Q`, Skill 3 `E`, Skill 4 `1`, Skill 5 `2`, Skill 6 `B`, Guard `RMB`, Dodge `Space`, Healing potion `3`, Elixir `4`, Change weapon `X`, Free hand `F`, Drop the torch `G`, Throw the torch `T`, Begin again `R`, New dungeon or fight `N`, Pause, beside Esc `P`, Sound off and on `M`, Hide the interface `U`.
 
 A skill's row names what each class has there, such as "Skill 1 (Cleave, Stab, Quick Shot)".
 
-A pressed row waits: accent border and ring, "Press a key…" in place of its key. The next key or left, middle or right mouse button is stored at once. For the left button the row itself is clicked. `Esc` keeps the old key.
+A pressed row waits: it turns to gold glass, with "Press a key…" in place of its key. The next key or left, middle or right mouse button is stored at once. For the left button the row itself is clicked. `Esc` keeps the old key.
 
-The status line says: "Choose a row, then press the key or the mouse button for it.", "Dodge: press a key or a mouse button. Esc keeps Space.", "Dodge: L.", "Dodge keeps Space.", "The default keys are back.", "For the left button, click the row itself. Esc keeps Space.", and in red a refusal ("C is taken by Sneak.", "Ctrl, Alt and Cmd belong to the browser.", "The function keys belong to the browser.", "That key opens the panel for tuning.", "Esc always pauses the game.", "Of a mouse, only the left, middle and right buttons can be given.", "Pause, sound and hiding the interface take a key, not a mouse button.", "The browser keeps that key for itself.", each followed by "Press another, or Esc to keep Space.") or "This browser does not store it, so a run will not see it."
+The status line says: "Choose a row, then press the key or the mouse button for it.", "Dodge: press a key or a mouse button. Esc keeps Space.", "Dodge: L.", "Dodge keeps Space.", "The default keys are back.", "For the left button, click the row itself. Esc keeps Space.", and in the colour of a warning a refusal ("C is taken by Sneak.", "Ctrl, Alt and Cmd belong to the browser.", "The function keys belong to the browser.", "That key opens the panel for tuning.", "Esc always pauses the game.", "Of a mouse, only the left, middle and right buttons can be given.", "Pause, sound and hiding the interface take a key, not a mouse button.", "The browser keeps that key for itself.", each followed by "Press another, or Esc to keep Space.") or "This browser does not store it, so a run will not see it."
 
 Under the list: "Esc always pauses, and ` opens the panel for tuning: these two stay. Ctrl, Alt, Cmd, Tab and the function keys are the browser’s. The wheel zooms."
 
@@ -235,7 +239,7 @@ The keys' labels on screen are `LMB`, `MMB`, `RMB`, `Shift`, `Space`, `Esc`, arr
 
 ![Scrolled to its end](ui/how-to-play-end.png)
 
-At most 72 em wide. Two columns where there is room for two of 19 em, else one. The body scrolls and has the focus, then "Close" across the whole width.
+At most 72 em wide. Two columns where there is room for two of 19 em, else one. The body scrolls and has the focus, then "Close".
 
 - **Keys and mouse:** a short text, then each key beside what it does, as the player has bound them.
 - **The Warrior’s skills** (or Rogue’s, Hunter’s): key, name, one line each. For the Warrior also the three blows of the axe, at the keys they take over.
@@ -247,7 +251,7 @@ It is for the class chosen on the title, or for the class that is played.
 
 ![Credits](ui/credits.png)
 
-At most 32 em wide. A scrolling body and "Close". "Models, textures and fonts" (a bullet for each author), "Libraries" (names in a line) and "Licences": four links that open in a new tab ("Mastema itself", "Each asset", "The fonts", "The libraries"). The body has the focus.
+At most 34 em wide. A scrolling body and "Close". "Models, textures and fonts" (a bullet for each author), "Libraries" (names in a line) and "Licences": four links that open in a new tab ("Mastema itself", "Each asset", "The fonts", "The libraries"). The body has the focus.
 
 ## Loading
 
@@ -438,7 +442,7 @@ The code and the browser tests look these up. A change of one is a change of cod
 | Names of fields | `class`, `level`, `dungeon`, `loudness`, `shake`, `resolution`, `quality`, `readout` |
 | `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries` |
 | `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-glass`, `data-icon` (with `--icon`), `data-unusable`, `data-in-use`, `data-refused`, `data-cost`, `data-cooling` (with `--left`). On a key of the HUD: `data-key`, `data-long`, `data-sign` (with `--sign`). On a count: `data-ammo` (with `--ammo`). On a chip: `data-effect`, `data-icon`. On a bar of the player: `--share`, and `data-low` on health. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
-| Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main` |
+| Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main`, `leadlight` (a screen that has its look), `classes` |
 | Tags inside | A slot: `kbd`, `b`, `em.stock`, `small`, `i` (the crack). A bar: `i` (the fill: sized by `width`, and on the player's two cut by `--share`) and `span`. The hand line: `kbd`, `span`. A restart button: `span`, `kbd`. A chip: `li` with `b`, `small` |
 | Roles and names | Real `<dialog>`s opened as modal, named by their headings. `meter` "health" and "energy", `progressbar` named by the channel, `status`, `alert`, `group` |
 | Texts | The tests find buttons, headings and dialogs by their English words, and read the whole text of a health bar, a chip and the sneaking sign |
@@ -453,16 +457,17 @@ And these behaviours:
 - In the HUD nothing moves by itself and nothing eases.
 - Under the forced colours of the system each line of the HUD keeps a frame, and the signs of the mouse give way to their words.
 - No part of the HUD lies over another, and no word is cut off in a slot (`e2e/hud.spec.ts`).
+- On the title and in its dialogs no word is cut off, every control can be reached, and each text stands out from what lies behind it by 4.5 or more (`e2e/title-look.spec.ts`).
 - Every menu works by the keyboard alone, with a focus that is plain to see, in the order of the page.
 - It fits 640x360 as it does [now](#sizes), and the title does not scroll at 1280x720.
-- The title starts no graphics device and fetches no game code.
+- The title starts no graphics device and fetches no game code, and none of the HUD's pictures.
 - Addresses of files are relative, for the game runs from any folder of a server.
 - What the crash screen shows comes with the page, its pictures and fonts too: after an error nothing more is fetched.
 - The HUD is updated every frame, and writes to the page only what has changed.
 
 ## The look: Leadlight
 
-**Chosen by the user on 2026-12-30** out of three samples, as the point to start from. It comes in three steps: the bars in play, then the title and its dialogs, then the pause menu, the end, the loading and the crash screen. What a screen above still shows in the old look waits for its step.
+**Chosen by the user on 2026-12-30** out of three samples, as the point to start from. It comes in three steps: the bars in play, then the title and its dialogs, then the pause menu, the end, the loading and the crash screen. The first two are done; what a screen above still shows in the old look waits for the third. Settings and "How to play" have the new look over the pause menu too. The page's part is `apps/game/src/page/leadlight.css`: a screen takes it by the class `leadlight`.
 
 ### The idea
 

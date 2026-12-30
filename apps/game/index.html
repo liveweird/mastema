@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Mastema</title>
-    <link rel="stylesheet" href="./src/hud/hud.css" />
+    <link rel="stylesheet" href="./src/page/leadlight.css" />
     <style>
       html,
       body {
@@ -177,15 +177,10 @@
         font: 1.8cqh monospace;
         color: #9a8a6a;
       }
-      /* The halt's menu, over the picture as it stood, the settings, over it or the title, "Your
-         runs", the questions before a saved run is given up, and the sheets: "How to play",
-         "Credits" and the screen of a crash. */
+      /* The halt's menu, over the picture as it stood, and the screen of a crash. The title and the
+         dialogs that it opens are drawn by src/page/leadlight.css. */
       #halt,
-      #settings,
-      #give-up,
-      #runs,
-      #which-run,
-      .sheet {
+      #crash {
         min-width: 14em;
         padding: 1.4em 2em 1.8em;
         color: #cbbd9f;
@@ -199,219 +194,14 @@
       }
       /* Only while open: a `display` of its own would show a closed dialog. */
       #halt[open],
-      #give-up[open],
-      #which-run[open] {
-        display: grid;
-        gap: 0.7em;
-      }
-      #give-up {
-        max-width: 24em;
-      }
-      #which-run {
-        max-width: 32em;
-      }
-      :is(#give-up, #which-run) p {
-        margin: 0;
-        text-wrap: balance;
-      }
-      #give-up [data-line],
-      #which-run b {
-        font-weight: normal;
-        color: #d8c9a8;
-      }
-      #which-run small {
-        display: block;
-        font-size: 0.85em;
-        color: #857759;
-      }
-      /* As high as it may be, and the list scrolls in it. */
-      #runs {
-        box-sizing: border-box;
-        width: min(36em, 100% - 2em);
-        max-height: calc(100% - 1.5em);
-        padding: 0.8em 1.6em 1em;
-      }
-      #runs[open] {
-        display: flex;
-        flex-direction: column;
-        gap: 0.6em;
-      }
-      #runs p {
-        margin: 0;
-      }
-      #runs ol {
-        min-height: 4em;
-        overflow: auto;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        text-align: left;
-        border-block: 1px solid #5d4a32;
-      }
-      #runs li {
-        display: flex;
-        align-items: center;
-        gap: 1em;
-        padding: 0.35em 0.6em;
-        /* So that a button in focus keeps its ring. */
-        scroll-margin-block: 0.5em;
-      }
-      #runs li:nth-child(odd) {
-        background: #120d0a;
-      }
-      #runs li p {
-        flex: 1;
-      }
-      #runs li b {
-        display: block;
-        font-weight: normal;
-        color: #d8c9a8;
-      }
-      #runs li span {
-        font-size: 0.85em;
-        color: #857759;
-      }
-      #runs li button {
-        padding-block: 0.25em;
-      }
-      #runs [data-said] {
-        color: #d8c9a8;
-        text-wrap: balance;
-      }
-      #runs [data-said]:empty {
-        display: none;
-      }
-      /* As `#runs`: as high as it may be, and what it holds scrolls in it. */
-      :is(#how, #credits, #keys) {
-        box-sizing: border-box;
-        max-height: calc(100% - 1.5em);
-        padding: 0.8em 1.6em 1em;
-      }
-      :is(#how, #credits, #keys)[open] {
-        display: flex;
-        flex-direction: column;
-        gap: 0.6em;
-      }
-      #keys {
-        width: min(46em, 100% - 2em);
-      }
-      #keys p {
-        margin: 0;
-        text-wrap: balance;
-      }
-      /* Down one column and then the next, as Tab goes. */
-      #keys ul {
-        columns: 2 17em;
-        column-gap: 0.8em;
-        padding: 0;
-        list-style: none;
-      }
-      #keys li {
-        break-inside: avoid;
-      }
-      #keys ul button {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 1em;
-        width: 100%;
-        padding-block: 0.2em;
-        text-align: left;
-        /* So that a button in focus keeps its ring. */
-        scroll-margin-block: 0.5em;
-      }
-      #keys kbd {
-        font: 0.9em monospace;
-        color: #9a8a6a;
-        white-space: nowrap;
-      }
-      #keys button[data-waiting] {
-        border-color: #c4893a;
-        box-shadow: inset 0 0 0 2px #c4893a;
-      }
-      #keys button[data-waiting] kbd {
-        color: #d8c9a8;
-      }
-      #keys [data-fixed] {
-        margin-bottom: 0.4em;
-        font-size: 0.85em;
-        color: #857759;
-      }
-      /* Room for two lines, so that nothing moves as it speaks. */
-      #keys [data-said] {
-        min-height: 2.9em;
-        color: #d8c9a8;
-      }
-      #keys [data-said][data-refused] {
-        color: #d9705a;
-      }
-      /* Wide, so that at 1280x720 it has little or nothing to scroll. */
-      #how {
-        width: min(72em, 100% - 2em);
-      }
-      #how [data-scroll] {
-        font-size: 0.92em;
-      }
-      #credits {
-        width: min(32em, 100% - 2em);
-      }
-      .sheet [data-scroll] {
-        min-height: 4em;
-        overflow: auto;
-        padding: 0 0.6em;
-        text-align: left;
-        border-block: 1px solid #5d4a32;
-      }
-      /* Side by side where there is room for two. */
-      #how [data-scroll] {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(19em, 1fr));
-        align-items: start;
-        gap: 0 2em;
-      }
-      .sheet h3 {
-        margin: 0.8em 0 0.4em;
-        font-weight: normal;
-        font-size: 1.2em;
-        color: #d8c9a8;
-      }
-      .sheet [data-scroll] p {
-        margin: 0.4em 0;
-      }
-      .sheet ul {
-        margin: 0.4em 0;
-        padding-left: 1.2em;
-      }
-      .sheet li {
-        margin-bottom: 0.3em;
-      }
-      .sheet b {
-        font-weight: normal;
-        color: #d8c9a8;
-      }
-      #how dl {
-        display: grid;
-        grid-template-columns: max-content 1fr;
-        align-items: baseline;
-        gap: 0.3em 0.9em;
-        margin: 0.4em 0;
-      }
-      #how dd {
-        margin: 0;
-      }
-      #how kbd {
-        font: 0.9em monospace;
-        color: #9a8a6a;
-      }
-      .sheet a {
-        color: #c4893a;
-      }
-      #crash {
-        max-width: 32em;
-      }
       #crash[open] {
         display: grid;
         gap: 0.7em;
+      }
+      /* Solid, for the title or a broken picture lies right under its words. */
+      #crash {
+        max-width: 32em;
+        background: #080504;
       }
       #crash p {
         margin: 0;
@@ -427,14 +217,11 @@
         font-size: 0.85em;
         color: #857759;
       }
-      :is(#runs, #which-run, #crash, #keys) .row {
+      #crash .row {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 0.7em;
-      }
-      #runs .row button {
-        min-width: 7em;
       }
       #halt p {
         margin: 0;
@@ -456,90 +243,20 @@
           padding-block: 0.25em;
         }
       }
-      /* A label, its control and its percent, in a row each, and tight: it fits 640x360. */
-      #settings[open] {
-        display: grid;
-        grid-template-columns: max-content 12em 3.5em;
-        align-items: center;
-        gap: 0.45em 1em;
-        padding: 0.8em 1.6em 1em;
-        text-align: left;
-      }
-      /* Solid, for the menu or the title lies right under their words. */
-      #settings,
-      #give-up,
-      #runs,
-      #which-run,
-      .sheet {
-        background: #080504;
-      }
-      #settings label {
-        grid-column: 1;
-      }
-      #settings :is(select, [type='checkbox']) {
-        grid-column: 2;
-        justify-self: start;
-      }
-      #settings :is(h2, p, button) {
-        grid-column: 1 / -1;
-        text-align: center;
-      }
-      #settings p {
-        /* As wide as the rows, which its words must not widen. */
-        width: 0;
-        min-width: 100%;
-        margin: 0;
-        font-size: 0.85em;
-        line-height: 1.3;
-        color: #857759;
-      }
-      #settings [data-not-kept] {
-        color: #d9705a;
-      }
-      #settings button {
-        justify-self: center;
-        min-width: 12em;
-      }
-      #settings output {
-        text-align: right;
-      }
-      #settings select {
-        padding: 0.25em 0.5em;
-        font: inherit;
-        color: #cbbd9f;
-        background: #120d0a;
-        border: 1px solid #5d4a32;
-        color-scheme: dark;
-        cursor: pointer;
-      }
-      #settings input {
-        margin: 0;
-        accent-color: #c4893a;
-        color-scheme: dark;
-        cursor: pointer;
-      }
-      #settings [type='checkbox'] {
-        width: 1.2em;
-        height: 1.2em;
-      }
-      :is(#give-up, #which-run, #runs, .sheet)::backdrop {
+      #crash::backdrop {
         background: rgb(0 0 0 / 60%);
       }
       /* Thin: the game is dark already, and the player wants to see where he stands. */
       #halt::backdrop {
         background: rgb(0 0 0 / 30%);
       }
-      /* Deeper: what it lies over has had its say. */
-      #settings::backdrop {
-        background: rgb(0 0 0 / 60%);
-      }
-      :is(#halt, #settings, #give-up, #runs, #which-run, .sheet) h2 {
+      :is(#halt, #crash) h2 {
         margin: 0 0 0.3em;
         font-weight: normal;
         font-size: 2.2em;
         letter-spacing: 0.06em;
       }
-      :is(#settings, #give-up, #runs, #which-run, .sheet) h2 {
+      #crash h2 {
         margin: 0;
         font-size: 1.7em;
       }
@@ -578,241 +295,8 @@
       #loading progress::-webkit-progress-value {
         background: #c4893a;
       }
-      /* The title scrolls by itself, for the body does not. */
-      #title {
-        position: fixed;
-        inset: 0;
-        overflow: auto;
-        display: flex;
-        flex-direction: column;
-        background: #0a0706;
-        color: #cbbd9f;
-        font:
-          clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem) / 1.45 Georgia,
-          serif;
-        text-align: center;
-      }
-      #title form {
-        display: grid;
-        justify-items: center;
-        gap: 1.2em;
-        width: min(44em, 100% - 2em);
-        margin: auto;
-        padding: 1.2em 0 0.4em;
-      }
-      #title h1 {
-        margin: 0;
-        font-weight: normal;
-        font-size: 4.2em;
-        line-height: 1.1;
-        letter-spacing: 0.18em;
-        /* The last letter has its space after it too. */
-        padding-left: 0.18em;
-      }
-      #title p {
-        margin: 0;
-      }
-      #title [data-tagline] {
-        margin-top: -0.8em;
-        color: #857759;
-      }
-      #title fieldset {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
-        gap: 0.8em;
-        width: 100%;
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-      }
-      #title legend,
-      #title .dungeon label {
-        margin: 0 auto;
-        padding: 0 0 0.4em;
-        color: #857759;
-      }
-      #title fieldset label {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 0.4em;
-        padding: 0.8em 1em 1em;
-        background: #120d0a;
-        border: 1px solid #5d4a32;
-        cursor: pointer;
-      }
-      /* The panel stands for its radio button, which keeps the keys and its name. */
-      #title [type='radio'] {
-        position: absolute;
-        opacity: 0;
-      }
-      /* Colours of the system's own would hide which panel is chosen: there the button shows. */
-      @media (forced-colors: active) {
-        #title [type='radio'] {
-          position: static;
-          opacity: 1;
-        }
-      }
-      #title fieldset label:hover {
-        border-color: #857759;
-      }
-      #title fieldset label:has(:checked) {
-        background: #18110d;
-        border-color: #c4893a;
-        box-shadow: inset 0 0 0 2px #c4893a;
-      }
-      #title fieldset label:has(:focus-visible),
-      #title input[type='text']:focus-visible,
-      :is(#title, #halt, #camera, #settings, #give-up, #runs, #which-run, .sheet)
-        button:focus-visible,
-      .sheet :is([data-scroll], a):focus-visible,
-      #runs ol:focus-visible,
-      #settings :is(input, select):focus-visible {
-        outline: 2px solid #c4893a;
-        outline-offset: 3px;
-      }
-      #title b {
-        font-weight: normal;
-        font-size: 1.4em;
-      }
-      #title fieldset span {
-        color: #9a8a6a;
-        text-wrap: balance;
-      }
-      #title :checked ~ b {
-        color: #d8c9a8;
-      }
-      #title :checked ~ span {
-        color: #cbbd9f;
-      }
-      /* Which dungeon and how hard, side by side: the title has no height to spare. */
-      #title .run {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: start;
-        gap: 1.2em 2.5em;
-        width: 100%;
-      }
-      #title .run > * {
-        flex: 0 1 20em;
-        min-width: 0;
-      }
-      #title .level {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0 0.5em;
-      }
-      #title .level label {
-        align-items: center;
-        padding: 0.4em 0.5em;
-      }
-      /* The line of the chosen one alone, under the three. */
-      #title .level p {
-        grid-row: 2;
-        grid-column: 1 / -1;
-        margin-top: 0.5em;
-        font-size: 0.9em;
-        color: #857759;
-        text-wrap: balance;
-      }
-      #title .level label:not(:has(:checked)) + p {
-        display: none;
-      }
-      #title .dungeon {
-        display: grid;
-        justify-items: center;
-      }
-      #title .dungeon label {
-        display: block;
-      }
-      #title input[type='text'] {
-        width: 14em;
-        padding: 0.4em 0.8em;
-        font: inherit;
-        text-align: center;
-        color: #cbbd9f;
-        background: #120d0a;
-        border: 1px solid #5d4a32;
-        border-radius: 0;
-      }
-      #title input[aria-invalid='true'] {
-        border-color: #d9705a;
-      }
-      #title ::placeholder {
-        color: #857759;
-      }
-      #title [data-no-dungeon],
-      #title [data-hint] {
-        margin-top: 0.5em;
-        font-size: 0.9em;
-        color: #857759;
-      }
-      #title [data-no-dungeon],
-      #title [data-no-gpu] {
-        color: #d9705a;
-      }
-      #title [data-no-dungeon]:empty,
-      #title [data-no-gpu]:empty,
-      /* The complaint takes the place of the hint, so that nothing moves. */
-      #title [data-no-dungeon]:not(:empty) ~ [data-hint] {
-        display: none;
-      }
-      /* The way in, and in a row below it the rest. */
-      #title .choices {
-        display: grid;
-        justify-items: center;
-        gap: 0.7em;
-        width: 100%;
-      }
-      #title .choices > button {
-        width: min(18em, 100%);
-      }
-      #title .more {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.7em;
-        width: min(30em, 100%);
-      }
-      #title .more button {
-        flex: 1 1 6em;
-        white-space: nowrap;
-      }
-      /* The saved run, above the choices for a new one. */
-      #title [data-saved] {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.7em;
-        width: min(30em, 100%);
-        padding: 0.6em 1em 0.8em;
-        background: #120d0a;
-        border: 1px solid #5d4a32;
-      }
-      /* Closer, so that the title with a run to go on with still fits 1280x720. */
-      #title form:has([data-saved]:not([hidden])) {
-        gap: 0.6em;
-      }
-      #title [data-saved] p {
-        flex-basis: 100%;
-      }
-      #title [data-saved] [data-line] {
-        color: #d8c9a8;
-      }
-      #title [data-saved] [data-reason] {
-        font-size: 0.9em;
-        color: #d9705a;
-        text-wrap: balance;
-      }
-      #title [data-saved] [data-reason]:empty {
-        display: none;
-      }
-      #title [data-saved] [data-continue] {
-        width: min(12em, 100%);
-      }
-      /* The buttons of the title, of the halt's menu and of the dialogs. */
-      :is(#title, #halt, #camera, #settings, #give-up, #runs, #which-run, .sheet) button {
+      /* The buttons of the halt's menu, of the camera's help and of the crash screen. */
+      :is(#halt, #camera, #crash) button {
         padding: 0.45em 1em;
         font: inherit;
         color: #d8c9a8;
@@ -820,50 +304,17 @@
         border: 1px solid #5d4a32;
         cursor: pointer;
       }
-      :is(#title, #halt, #camera, #settings, #give-up, #runs, #which-run, .sheet) button:hover {
+      :is(#halt, #camera, #crash) button:hover {
         border-color: #c4893a;
       }
-      /* The one button that the title is most likely there for. */
-      #title button.main {
-        padding: 0.55em 1em;
-        font-size: 1.35em;
-        color: #0a0706;
-        background: #c4893a;
-        border-color: #c4893a;
-      }
-      #title button.main:hover {
-        background: #cbbd9f;
-        border-color: #cbbd9f;
-      }
-      #title button:disabled,
-      #runs button:disabled {
-        color: #857759;
-        background: transparent;
-        border-color: #5d4a32;
-        cursor: default;
-      }
-      #title footer {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: baseline;
-        gap: 0.4em 1.5em;
-        padding: 0.8em;
-        font-size: 0.8em;
-        color: #857759;
-      }
-      /* A link to the eye, for it is there to be read past. */
-      #title footer button {
-        padding: 0;
-        color: inherit;
-        background: none;
-        border: 0;
-        text-decoration: underline;
+      :is(#halt, #camera, #crash) button:focus-visible {
+        outline: 2px solid #c4893a;
+        outline-offset: 3px;
       }
     </style>
   </head>
   <body>
-    <main id="title" hidden>
+    <main id="title" class="leadlight" hidden>
       <form novalidate>
         <h1>Mastema</h1>
         <p data-tagline>Light is scarce, and every fight is dangerous.</p>
@@ -874,7 +325,7 @@
           <button type="button" class="main" data-again data-draws>Begin its dungeon again</button>
           <button type="button" data-forget>Forget it</button>
         </section>
-        <fieldset>
+        <fieldset class="classes">
           <legend>Your class</legend>
           <label>
             <input type="radio" name="class" value="warrior" checked />
@@ -1000,14 +451,14 @@
         <button type="button" data-close>Back</button>
       </p>
     </dialog>
-    <dialog id="give-up" aria-labelledby="give-up-title">
+    <dialog id="give-up" class="leadlight" aria-labelledby="give-up-title">
       <h2 id="give-up-title">Give up your run?</h2>
       <p data-line></p>
       <p>A new run takes its place, and this one cannot be taken up again.</p>
       <button type="button" data-keep autofocus>Keep it</button>
       <button type="button" data-give-up>Give it up and start</button>
     </dialog>
-    <dialog id="runs" aria-labelledby="runs-title">
+    <dialog id="runs" class="leadlight" aria-labelledby="runs-title">
       <h2 id="runs-title">Your runs</h2>
       <p data-summary></p>
       <ol tabindex="0" aria-label="Runs that have ended"></ol>
@@ -1019,7 +470,7 @@
       </div>
       <input type="file" accept=".json,application/json" aria-label="A file to import" hidden />
     </dialog>
-    <dialog id="which-run" aria-labelledby="which-run-title">
+    <dialog id="which-run" class="leadlight" aria-labelledby="which-run-title">
       <h2 id="which-run-title">Which run do you keep?</h2>
       <p><small>Saved here</small> <b data-here></b></p>
       <p><small>In the file</small> <b data-there></b></p>
@@ -1030,7 +481,7 @@
         <button type="button" data-cancel>Import nothing</button>
       </div>
     </dialog>
-    <dialog id="settings" aria-labelledby="settings-title">
+    <dialog id="settings" class="leadlight" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
       <label for="loudness">Loudness</label>
       <input id="loudness" name="loudness" type="range" min="0" max="100" step="5" />
@@ -1063,7 +514,7 @@
       </p>
       <button type="button" data-close>Close</button>
     </dialog>
-    <dialog id="keys" class="sheet" aria-labelledby="keys-title">
+    <dialog id="keys" class="leadlight" aria-labelledby="keys-title">
       <h2 id="keys-title">Keys</h2>
       <p data-said role="status"></p>
       <div data-scroll>
@@ -1078,7 +529,7 @@
         <button type="button" data-close>Close</button>
       </div>
     </dialog>
-    <dialog id="how" class="sheet" aria-labelledby="how-title">
+    <dialog id="how" class="leadlight" aria-labelledby="how-title">
       <h2 id="how-title">How to play</h2>
       <div data-scroll tabindex="0" role="group" aria-labelledby="how-title">
         <section>
@@ -1099,7 +550,7 @@
       </div>
       <button type="button" data-close>Close</button>
     </dialog>
-    <dialog id="credits" class="sheet" aria-labelledby="credits-title">
+    <dialog id="credits" class="leadlight" aria-labelledby="credits-title">
       <h2 id="credits-title">Credits</h2>
       <div data-scroll tabindex="0" role="group" aria-labelledby="credits-title">
         <h3>Models, textures and fonts</h3>
@@ -1118,7 +569,7 @@
       </div>
       <button type="button" data-close>Close</button>
     </dialog>
-    <dialog id="crash" class="sheet" aria-labelledby="crash-title">
+    <dialog id="crash" aria-labelledby="crash-title">
       <h2 id="crash-title">The game has failed</h2>
       <p>It has stopped. Nothing more is saved from this page: a saved run stays as it was.</p>
       <p data-message role="alert"></p>
