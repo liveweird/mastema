@@ -137,6 +137,14 @@ const handIns = [
       hash: 'ccb8e37420bbb7a009608e155117dfbc81dcb2439247558cb3fc7af673e3a210',
     },
   },
+  {
+    id: 'orc-warrior',
+    art: 'User-supplied sculpt and painted textures',
+    approved: {
+      name: 'Painted Orc Warrior',
+      hash: '4e0b59e0e81177127912c6d423dafd82272f91da310eb233e0f7c816836b3e6d',
+    },
+  },
 ];
 const privateFiles = new Map();
 for (const { id, art, gear, gearLicence, approved } of handIns) {

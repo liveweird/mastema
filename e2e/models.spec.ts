@@ -58,7 +58,7 @@ test('draws a figure of its own for each kind of character', async ({ page }) =>
   // By now the view shows all whom he sees, and no brain has yet recalled anything to act on.
   await game.evaluate((hook) => hook.frame(12));
 
-  expect(modelsIn(urls)).toHaveLength(4);
+  expect(modelsIn(urls)).toHaveLength(5);
   const clip = { x: 500, y: 210, width: 780, height: 320 };
   await expect(page).toHaveScreenshot('models.png', { clip });
 });

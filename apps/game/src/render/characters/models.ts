@@ -18,6 +18,7 @@ import { addEyes, type Glowing } from './glow';
 import { createHunterBow } from './hunter-bow';
 import hunter from './hunter-url';
 import type { Fight } from './index';
+import orcWarrior from './orc-warrior-url';
 import { paintedLook } from './painted-look';
 import { clipsOf, createRig, type Winded } from './rig';
 import rogue from './rogue-url';
@@ -42,12 +43,13 @@ const FILES: Record<Look['model'], URL> = {
   barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
   'goblin-skirmisher': new URL(skirmisher, import.meta.url),
 };
-/** The bodies of the classes and of the archer, in place of the model that a look names. */
+/** The bodies of the classes, the archer and the orc warrior, in place of the model that a look names. */
 const SCULPTS: ReadonlyMap<string, URL> = new Map([
   ['warrior', new URL(warrior, import.meta.url)],
   ['rogue', new URL(rogue, import.meta.url)],
   ['hunter', new URL(hunter, import.meta.url)],
   ['goblin-archer', new URL(archer, import.meta.url)],
+  ['orc-warrior', new URL(orcWarrior, import.meta.url)],
 ]);
 
 /** How much of its colours each part of the player's own figure gives off. */

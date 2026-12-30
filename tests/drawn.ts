@@ -24,7 +24,13 @@ type Corner = readonly {
 }[];
 
 /** Those that are drawn with a sculpt in place of the model of their look (SCULPTS, models.ts). */
-const SCULPTED: ReadonlySet<string> = new Set(['warrior', 'rogue', 'hunter', 'goblin-archer']);
+const SCULPTED: ReadonlySet<string> = new Set([
+  'warrior',
+  'rogue',
+  'hunter',
+  'goblin-archer',
+  'orc-warrior',
+]);
 
 /** A look as the game draws it. Only such a look may be given to `buildFigure` and `readDrawn`. */
 export const asDrawn = (look: Look): Look => paintedLook(look, SCULPTED.has(look.id));
