@@ -48,6 +48,7 @@ import {
   isOutOfReach,
   keepsOff,
   landsOn,
+  shotOf,
   strays,
   wantsArrow,
 } from './shots';
@@ -358,12 +359,17 @@ function backAway(view: View, mind: Mind, out: Orders): void {
   steer(view, mind, -from.x, -from.z, backingLook(view), out.move, false);
 }
 
+/** Whether it holds back until its turn comes. One with a bow does not: it looks for a free line. */
+const waits = (view: View): boolean => view.role === 'hold' && !shotOf(view);
+
 /**
  * Whether it may turn to circle the other way. Where it cannot get at its enemy both ways are often
- * shut, and it would turn again on every tick: there it turns on one tick of each `KEEPS_ROUND`.
+ * shut, and so they are for one that waits in a passage: it would turn again on every tick. These
+ * turn on one tick of each `KEEPS_ROUND`.
  */
-const mayTurnRound = ({ outOfReach, tick, own }: View): boolean =>
-  !outOfReach || (tick + own.id) % secondsToTicks(KEEPS_ROUND) === 0;
+const mayTurnRound = (view: View): boolean =>
+  (!view.outOfReach && !waits(view)) ||
+  (view.tick + view.own.id) % secondsToTicks(KEEPS_ROUND) === 0;
 
 function goRound(view: View, mind: Mind, out: Orders): void {
   const { towards } = view;
@@ -384,6 +390,12 @@ function goRound(view: View, mind: Mind, out: Orders): void {
   // Round the other way, if a wall is in this one.
   if (steer(view, mind, x / length, z / length, ROUND, out.move, false)) return;
   if (view.role === 'flank') shutSide(view, mind);
+  // One that waits stands before what is in its way: the steps that turn it from a wall would take it
+  // to and fro along a passage.
+  if (waits(view)) {
+    out.move.x = 0;
+    out.move.z = 0;
+  }
   // Before an edge it turns round only for a way that is free: a gallery has often neither, and it
   // would tremble on the spot.
   if (isEdged(view, x / length, z / length, ROUND)) {
