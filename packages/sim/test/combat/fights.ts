@@ -22,12 +22,15 @@ export const world = new FakeWorld(ARENA.boxes);
 
 const stand = fc.record({ x: between(-1.4, 1.8), z: between(-1.4, 1.4), facing: between(0, 360) });
 
+/** What a block or two cost whoever stops them. */
+const PRICES = [18, 27, 30, 45, 55, 60];
+
 const fighter = fc.record({
   stand,
   // Often one blow from death, so that two sometimes fall on one tick.
   health: fc.oneof(between(1, 100), between(1, 12)),
   // The costs of blocks among them, so that a guard is often emptied exactly.
-  energy: fc.oneof(between(1, 250), fc.constantFrom(18, 27, 30, 45, 55, 60)),
+  energy: fc.oneof(between(1, 250), fc.constantFrom(...PRICES)),
 });
 
 interface Setup {
@@ -169,16 +172,13 @@ export const FIGHT_RUNS = { ...RUNS, numRuns: 500 };
 const AMBUSHES = [1, 1, 1.5, 2.5];
 
 /**
- * The next two bits of the seed say whether a held guard costs energy, as it does in a quarter of the
- * fights. Without the drain a block now and then takes the very last of it, which else hardly comes
- * about.
+ * Holding a guard costs nothing in a fight in which somebody starts with the price of a block or two:
+ * there a block is to take the very last of it. In all others it costs what the rules say.
  */
-const rulesFor = (seed: number): typeof RULES => {
-  const { drain } = RULES.combat.guard;
-  const guard = { ...RULES.combat.guard, drain: ((seed >>> 10) & 3) === 0 ? drain : 0 };
-  return { ...RULES, combat: { ...RULES.combat, guard } };
-};
-  return { ...RULES, combat: { ...RULES.combat, guard } };
+const rulesFor = (energies: readonly number[]): typeof RULES => {
+  const { guard } = RULES.combat;
+  const drain = energies.some((energy) => PRICES.includes(energy)) ? 0 : guard.drain;
+  return { ...RULES, combat: { ...RULES.combat, guard: { ...guard, drain } } };
 };
 
 export function start({ seed, sides, two }: Fight): Sim {
@@ -194,7 +194,13 @@ export function start({ seed, sides, two }: Fight): Sim {
       index === 0 ? drawn.slice(0, WARRIOR_SKILLS.length) : drawn.slice(WARRIOR_SKILLS.length);
     return placed({ stats: { ...stats, health, energy }, skills, ...each.stand });
   });
-  return createSim({ seed, world, lights: [], rules: rulesFor(seed), characters });
+  return createSim({
+    seed,
+    world,
+    lights: [],
+    rules: rulesFor(sides.map(({ energy }) => energy)),
+    characters,
+  });
 }
 
 /** The commands of each tick, as the orders give them from where everyone stands. */
