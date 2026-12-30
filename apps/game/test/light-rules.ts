@@ -196,7 +196,8 @@ export function shiningThrough(room: Room): string[] {
     const points = steps(position.x - reach, position.x + reach, BY).flatMap((x) =>
       steps(position.z - reach, position.z + reach, BY).flatMap((z) => {
         const floored =
-          room.areas.length === 0 && floors.some((floor) => distanceTo(floor, { x, y: 0, z }) === 0);
+          room.areas.length === 0 &&
+          floors.some((floor) => distanceTo(floor, { x, y: 0, z }) === 0);
         return heights
           .map((y) => ({ x, y, z }))
           .filter(
