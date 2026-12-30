@@ -45,7 +45,7 @@ Settings and "How to play" also open over the pause menu, and close back to it.
 Two systems of size:
 
 - **The HUD and the end screen** lie over the picture, which is 16:9 and centred in the window with black bars. Their unit is `cqh`, 1 % of the picture's height, so they scale with it: 3.6 px at 360 lines, 7.2 px at 720, 10.8 px at 1080, 21.6 px at 2160. Sizes below give `cqh`, and pixels at 1920x1080.
-- **The title and the dialogs** have a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. Their sizes are in `em` of that font. Line height is 1.4 in [Leadlight](#the-look-leadlight) and 1.45 on the other screens.
+- **The title and the dialogs** have a font of `clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem)`: 14 px at 640x360, 15.9 px at 1280x720, 19.9 px at 1920x1080 and never over 24 px. [The title](#the-title) shrinks them further where its two halves need it. Their sizes are in `em` of that font. Line height is 1.4 in [Leadlight](#the-look-leadlight) and 1.45 on the other screens.
 
 The smallest window that must work is 640x360: the browser tests run at it, and the settings are made to fit it. There the title scrolls (by 507 px, and by 607 with a saved run), the pause menu draws its buttons closer together, the lists of "Keys", "How to play" and "Credits" scroll inside their dialog, and the HUD is drawn 1.18 times as large, for its words would be too small: they are 6.5 to 9 px high.
 
@@ -109,7 +109,7 @@ Two halves, 73 em wide together. Left, the three classes as windows of glass, 30
    (light on the floor)               <version>   Credits           footer, 0.85 em
 ```
 
-With a window under 1100 px wide or 560 px high it is one column, in the order of the page: the name, the saved run, the windows (21 em high, 16 em under 480 lines), the dungeon, the levels, the buttons. There no light lies on the floor.
+With a window under 1100 px wide or 560 px high it is one column, in the order of the page: the name, the saved run, the windows (21 em high, 16 em under 480 lines), the dungeon, the levels, the buttons. There no light lies on the floor. In a window that shows both halves but is tall for its width, such as 1280x1024, the letters shrink until the halves fit (`100vw / 75`).
 
 At 1920x1080: a window is 278x612 px, the dungeon field 537x59, "Enter the dungeon" 537x75, the small buttons about 259x52.
 

@@ -27,10 +27,11 @@
   --focus: #fff3c9;
   --night: #070a1c;
   --lead: #3b3e49;
+  --size: clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem);
 
   color: var(--ink);
   font:
-    500 clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem) / 1.4 Texturina,
+    500 var(--size) / 1.4 Texturina,
     serif;
   color-scheme: dark;
 }
@@ -72,7 +73,7 @@
   border-width: 0.2em 1.25em;
   border-image: url('../../../../assets/ui/button/rest.webp') 9 46 fill / 0.24em 1.25em stretch;
 }
-.leadlight button:hover::before {
+.leadlight button:hover:where(:enabled)::before {
   border-image-source: url('../../../../assets/ui/button/hover.webp');
   /* Its brightest flecks would swallow a pale word. */
   filter: brightness(0.82) drop-shadow(0 0 0.6em rgb(110 150 255 / 75%));
@@ -84,10 +85,12 @@
   text-shadow: none;
 }
 .leadlight button.main::before {
+  /* Until the glass has come, for its dark words are lost on black. */
+  background: #b8892c padding-box;
   border-image-source: url('../../../../assets/ui/button/main.webp');
   filter: drop-shadow(0 0 0.5em rgb(255 200 90 / 40%));
 }
-.leadlight button.main:hover::before {
+.leadlight button.main:hover:where(:enabled)::before {
   filter: brightness(1.2) drop-shadow(0 0 0.8em rgb(255 210 110 / 70%));
 }
 /* No light behind it: it cannot be pressed. */
@@ -97,6 +100,7 @@
   cursor: default;
 }
 .leadlight button:disabled::before {
+  background: none;
   border-image-source: url('../../../../assets/ui/button/rest.webp');
   filter: saturate(0.15) brightness(0.55);
 }
@@ -105,7 +109,7 @@
 .leadlight :is(input[type='text'], select) {
   font: inherit;
   color: var(--ink);
-  background: var(--night);
+  background-color: var(--night);
   border: 0.4em solid transparent;
   border-image: url('../../../../assets/ui/field/rest.webp') 16 / 0.4em stretch;
   border-radius: 0;
@@ -178,7 +182,8 @@ dialog.leadlight {
   max-height: calc(100% - 1em);
   padding: 0.2em 0.7em 0.3em;
   text-align: center;
-  background: none;
+  /* Until its frame has come, for what lies behind would show through. */
+  background: var(--night) padding-box;
   border: var(--frame) solid transparent;
   border-image: url('../../../../assets/ui/panel/dialog.webp') 48 fill / var(--frame) stretch;
 }
@@ -214,6 +219,8 @@ dialog.leadlight h2 {
   flex-direction: column;
   overflow: auto;
   background: #050507;
+  /* Never so large that the two halves outgrow a tall window. */
+  font-size: min(var(--size), 100vw / 75);
 }
 #title p {
   margin: 0;
@@ -395,7 +402,6 @@ dialog.leadlight h2 {
   font-size: 0.95em;
   color: var(--ink-faint);
 }
-#title [data-no-dungeon],
 #title .run [data-no-dungeon],
 #title [data-no-gpu] {
   color: var(--warn);
@@ -556,6 +562,9 @@ dialog.leadlight h2 {
 
 /* Too low or too narrow for both halves at once: one thing under the other, and it scrolls. */
 @media (max-height: 560px), (max-width: 1100px) {
+  #title {
+    font-size: var(--size);
+  }
   #title form,
   #title form:has([data-saved]:not([hidden])) {
     --window: 21;
@@ -824,7 +833,7 @@ dialog.leadlight h2 {
   font-weight: 700;
   color: var(--gold);
 }
-:is(#how, #credits, #runs) > button {
+:is(#how, #credits) > button {
   align-self: center;
   width: min(16em, 100%);
 }
@@ -935,7 +944,7 @@ dialog.leadlight h2 {
     opacity: 1;
   }
   #title .level label::before,
-  #title .classes label::after {
+  #title .classes label:has(:checked)::after {
     content: none;
   }
 }

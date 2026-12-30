@@ -14,6 +14,7 @@ const SIZES = [
 const FULL = { width: 1280, height: 720 };
 // Where nothing may be cut off either; the colours behind the words are those of the others.
 const WIDE = [
+  { width: 1280, height: 1024 },
   { width: 1920, height: 1080 },
   { width: 2560, height: 1080 },
 ];
@@ -188,10 +189,30 @@ async function open(page: Page, screen: Screen, size: typeof FULL): Promise<void
   await screen.show(page);
   await expect(page.locator(screen.root)).toBeVisible();
   await page.mouse.move(0, 0);
-  // Its pictures come as they are first shown, and what is judged is what is seen with them.
-  await page.waitForLoadState('networkidle');
-  await page.evaluate(() => document.fonts.ready);
+  await pictured(page);
 }
+
+/** Waits for the fonts and pictures of what is on screen: they come only as they are first shown. */
+const pictured = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    const urls = new Set<string>();
+    for (const element of document.querySelectorAll('.leadlight, .leadlight *')) {
+      if (!element.checkVisibility()) continue;
+      for (const part of [undefined, '::before', '::after', '::-webkit-slider-thumb']) {
+        const { backgroundImage, borderImageSource } = getComputedStyle(element, part);
+        for (const [, url] of `${backgroundImage} ${borderImageSource}`.matchAll(/url\("(.+?)"\)/g))
+          if (url) urls.add(url);
+      }
+    }
+    const decoded = [...urls].map((url) => {
+      const image = new Image();
+      image.src = url;
+      return image.decode();
+    });
+    await Promise.all([document.fonts.ready, ...decoded]);
+    // Two frames: the first may have been begun without them.
+    for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+  });
 
 /** The words that do not lie inside what frames them, and the boxes that hold more than they show. */
 const cutOff = (page: Page, root: string): Promise<string[]> =>
@@ -425,6 +446,7 @@ test('fetches no picture of the bars', async ({ page }) => {
   expect(fetched.filter((path) => path.endsWith('.webp') && !shown.test(path))).toEqual([]);
   // Nor inside the stylesheets, where a small picture would hide.
   const sheets = fetched.filter((path) => path.endsWith('.css'));
+  expect(sheets.length).toBeGreaterThan(0);
   for (const sheet of sheets) {
     expect(await (await page.request.get(sheet)).text(), sheet).not.toContain('#vitals');
   }
@@ -459,12 +481,53 @@ test('frames each control under the forced colours of the system', async ({ page
       await expect(control).not.toHaveCSS('appearance', 'none');
     }
   }
+  // A blurred window under the words is no help to who asked for plain colours.
+  await open(page, TITLE, FULL);
+  const floor = page.locator('#title .classes label:has(:checked)');
+  expect(await floor.evaluate((label) => getComputedStyle(label, '::after').content)).toBe('none');
+});
+
+test('keeps both halves of the title in a window that is taller than wide', async ({ page }) => {
+  // The narrowest that shows both.
+  await open(page, TITLE, { width: 1101, height: 1400 });
+
+  expect(await cutOff(page, '#title')).toEqual([]);
+  expect(await outOfReach(page, '#title')).toEqual([]);
+  const [left, right] = await Promise.all(
+    ['.classes', 'h1'].map((part) => page.locator(`#title ${part}`).boundingBox()),
+  );
+  expect(right?.x).toBeGreaterThan((left?.x ?? 0) + (left?.width ?? 0));
+});
+
+test('leaves a button dim under the cursor that cannot be pressed', async ({ page }) => {
+  await open(page, TITLE, FULL);
+  const enter = page.getByRole('button', { name: 'Enter the dungeon' });
+  const light = () => enter.evaluate((button) => getComputedStyle(button, '::before').filter);
+  const pressable = await light();
+  await enter.evaluate((button: HTMLButtonElement) => {
+    button.disabled = true;
+  });
+  const dim = await light();
+  expect(dim).not.toBe(pressable);
+
+  await enter.hover({ force: true });
+
+  expect(await light()).toBe(dim);
+});
+
+test('marks a list as one that opens', async ({ page }) => {
+  await open(page, TITLE, FULL);
+  await press(page, 'Settings');
+
+  for (const list of await page.locator('#settings select').all())
+    await expect(list).toHaveCSS('background-image', /^url\(/);
 });
 
 test('keeps the words apart from the glass under the cursor too', async ({ page }) => {
   await open(page, TITLE, FULL);
   for (const words of ['Enter the dungeon', 'How to play', 'Credits', 'Rogue']) {
     await page.locator('#title').getByText(words, { exact: true }).hover();
+    await pictured(page);
     const [, ratio = 0] =
       (await contrastsOf(page, '#title')).find(([found]) => found === words) ?? [];
     expect(ratio, words).toBeGreaterThanOrEqual(4.5);
