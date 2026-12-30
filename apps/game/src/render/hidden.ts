@@ -46,10 +46,10 @@ export function createRoomFade({
   player,
   isOn,
   calibration,
-}: Hidden): Pick<WallFade, 'draw' | 'refresh' | 'warm'> {
+}: Hidden): Pick<WallFade, 'draw' | 'refresh' | 'warm' | 'look'> {
   if (!player || calibration) {
     const nothing = (): void => undefined;
-    return { draw: nothing, refresh: nothing, warm: () => nothing };
+    return { draw: nothing, refresh: nothing, look: nothing, warm: () => nothing };
   }
   const inTheWay = (): boolean => isOn('cut');
   const isFarOn = (): boolean => isOn('cut') && isOn('far');
@@ -72,6 +72,7 @@ export function createRoomFade({
       fade.refresh();
       fallen.refresh();
     },
+    look: fade.look,
     warm: (share) => {
       const leaves = [fade.warm(share), fallen.warm(share)];
       return () => {

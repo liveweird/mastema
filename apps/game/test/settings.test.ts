@@ -20,6 +20,7 @@ const TODAY: Settings = {
   resolution: null,
   quality: 'high',
   shake: 100,
+  zoom: 100,
   readout: false,
 };
 
@@ -29,6 +30,7 @@ const OTHER: Settings = {
   resolution: { width: 1280, height: 720 },
   quality: 'low',
   shake: 0,
+  zoom: 60,
   readout: true,
 };
 
@@ -39,10 +41,10 @@ const from = (text: string): Settings =>
 const GOOD: readonly (readonly [string, unknown])[] = [
   ['the defaults', TODAY],
   ['others', OTHER],
-  ['the least of each', { ...OTHER, loudness: 0, resolution: { width: 1, height: 1 } }],
+  ['the least of each', { ...OTHER, loudness: 0, zoom: 10, resolution: { width: 1, height: 1 } }],
   [
     'the most of each',
-    { ...OTHER, loudness: 100, shake: 100, resolution: { width: 8192, height: 8192 } },
+    { ...OTHER, loudness: 100, shake: 100, zoom: 200, resolution: { width: 8192, height: 8192 } },
   ],
   ['medium quality', { ...OTHER, quality: 'medium' }],
   ['a chosen key', { ...OTHER, keys: { dodge: 'KeyX' } }],
@@ -75,6 +77,9 @@ const BROKEN: readonly (readonly [keyof Settings, unknown])[] = [
   ['loudness', 50.5],
   ['loudness', '50'],
   ['loudness', null],
+  ['zoom', 9],
+  ['zoom', 201],
+  ['zoom', 99.5],
   ['shake', -1],
   ['shake', 101],
   ['shake', 0.5],

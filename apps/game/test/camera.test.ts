@@ -7,6 +7,7 @@ import {
   floorShown,
   SCREEN_RIGHT,
   SCREEN_UP,
+  zoomWithin,
 } from '../src/render/camera';
 
 describe('the camera', () => {
@@ -48,6 +49,36 @@ describe('the camera', () => {
     expect(view.target).toEqual({ x: -2, y: 0, z: 3 });
     expect(view.eye.x).toBeCloseTo(8.3, 9);
     expect(view.eye.z).toBeCloseTo(16.6, 9);
+  });
+
+  it('stands nearer on the same line, and shows as much less of the floor', () => {
+    const { eye, target } = cameraAround({ x: 1, y: 2, z: 3 }, undefined, 0.5);
+    expect(target).toEqual({ x: 1, y: 2, z: 3 });
+    expect(eye.x - target.x).toBeCloseTo(5.15, 9);
+    expect(eye.y - target.y).toBeCloseTo(7.7, 9);
+    expect(eye.z - target.z).toBeCloseTo(6.8, 9);
+
+    const far = floorShown(16 / 9, 0);
+    for (const [i, { x, z }] of floorShown(16 / 9, 0, 0.5).entries()) {
+      expect(x).toBeCloseTo((far[i]?.x ?? NaN) / 2, 9);
+      expect(z).toBeCloseTo((far[i]?.z ?? NaN) / 2, 9);
+    }
+  });
+
+  it('goes no nearer and no further off than content allows', () => {
+    expect([0, 0.4, 1, 1.3, 9].map(zoomWithin)).toEqual([0.4, 0.4, 1, 1.3, 1.3]);
+  });
+
+  // `farClip` of the camera (boot.ts) is 60 m along its look: the floor 6 m under him, at the top of
+  // the picture, still lies within it.
+  it('never stands so far off that a deep floor is cut from the picture', () => {
+    const { zoom, lookAhead } = entry(CAMERAS, 'standard');
+    const { eye } = cameraAround({ x: 0, y: 0, z: 0 }, undefined, zoom.farthest);
+    const far = Math.hypot(eye.x, eye.y, eye.z);
+    for (const { x, z } of floorShown(16 / 9, -6, zoom.farthest)) {
+      const along = ((eye.x - x) * eye.x + (eye.y + 6) * eye.y + (eye.z - z) * eye.z) / far;
+      expect(along).toBeLessThan(60 - lookAhead);
+    }
   });
 
   it('says which way on the floor is up the screen, and which is right', () => {

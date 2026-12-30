@@ -24,6 +24,7 @@ const NAMES: Readonly<Record<string, string>> = {
   'restart-new': 'New dungeon or fight',
   pause: 'Pause, beside Esc',
   mute: 'Sound off and on',
+  interface: 'Hide the interface',
 };
 
 /** A place among the skills, with what each class has there, for it serves them all. */
@@ -74,7 +75,7 @@ const WHY: Readonly<Record<Exclude<Refused['refused'], 'taken'>, string>> = {
   panel: 'That key opens the panel for tuning.',
   halt: 'Esc always pauses the game.',
   side: 'Of a mouse, only the left, middle and right buttons can be given.',
-  button: 'Pause and sound take a key, not a mouse button.',
+  button: 'Pause, sound and hiding the interface take a key, not a mouse button.',
   kept: 'The browser keeps that key for itself.',
 };
 

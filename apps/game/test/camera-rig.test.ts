@@ -139,6 +139,50 @@ describe('the camera that follows', () => {
     expect(rig.between(1, out)).toEqual(rig.now);
   });
 
+  it('eases to a zoom as it does to a place, and comes to rest at it', () => {
+    const rig = createCameraRig(NUMBERS, START);
+    rig.zoomTo(0.5);
+    expect(rig.now).toEqual(cameraAround(START));
+
+    for (let tick = 0; tick < 6; tick++) rig.step(START, null);
+    expect(rig.zoom()).toBeCloseTo(0.75, 9);
+    expect(rig.now).toEqual(cameraAround(START, undefined, rig.zoom()));
+
+    for (let tick = 0; tick < 120; tick++) rig.step(START, null);
+    expect(rig.zoom()).toBe(0.5);
+  });
+
+  it('stands between two ticks of a zoom too', () => {
+    const rig = createCameraRig(AT_ONCE, START);
+    rig.zoomTo(0.5);
+    rig.step(START, null);
+
+    expect(rig.between(0, view())).toEqual(cameraAround(START));
+    expect(rig.between(0.5, view())).toEqual(cameraAround(START, undefined, 0.75));
+    expect(rig.between(1, view())).toEqual(rig.now);
+  });
+
+  // So that the picture only grows, and the slopes of what it hides stay as they are.
+  it('looks as much less far ahead as it is nearer', () => {
+    const rig = createCameraRig(AT_ONCE, START, 0.5);
+
+    rig.step(START, RIGHT_EDGE);
+
+    expect(Math.hypot(rig.now.target.x, rig.now.target.z)).toBeCloseTo(1.25, 9);
+  });
+
+  it('keeps the zoom in a new fight, and takes none beyond what content allows', () => {
+    const { zoom } = entry(CAMERAS, 'standard');
+    const rig = createCameraRig(NUMBERS, START, 0);
+    expect(rig.zoom()).toBe(zoom.nearest);
+
+    rig.zoomTo(9);
+    rig.reset(START);
+
+    expect(rig.zoom()).toBe(zoom.farthest);
+    expect(rig.now).toEqual(cameraAround(START, undefined, zoom.farthest));
+  });
+
   it('starts a new fight on the character, with nothing left of the one before', () => {
     const rig = createCameraRig(NUMBERS, START);
     for (let tick = 0; tick < 30; tick++) rig.step(START, RIGHT_EDGE);

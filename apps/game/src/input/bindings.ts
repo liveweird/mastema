@@ -34,6 +34,7 @@ export const ANY_PATTERN = new RegExp(`^(?:Mouse[0-2]|${KEYBOARD})$`);
  */
 const SPARE: Readonly<Record<string, readonly string[]>> = {
   weapon: ['KeyZ', 'KeyV', 'KeyH', 'KeyY'],
+  interface: ['KeyI', 'KeyO', 'KeyJ', 'KeyK'],
 };
 
 const spareOf = (id: string, claimed: ReadonlySet<string>): string | undefined =>
@@ -68,16 +69,18 @@ export interface ChangeableAct {
   readonly id: string;
   /** Its codes in the table, but for the fixed ones. */
   readonly defaults: readonly string[];
-  /** Whether a mouse button may take it: the halt and the sound hear the keyboard alone. */
+  /** Whether a mouse button may take it: what is no act of the run hears the keyboard alone. */
   readonly buttons: boolean;
 }
+
+const KEYS_ONLY: ReadonlySet<Action['act']> = new Set(['halt', 'mute', 'interface']);
 
 function changeable(): readonly ChangeableAct[] {
   const acts = new Map<string, ChangeableAct & { readonly defaults: string[] }>();
   for (const [code, action] of Object.entries(KEYS)) {
     if (FIXED.has(code)) continue;
     const id = actOf(action);
-    const buttons = action.act !== 'halt' && action.act !== 'mute';
+    const buttons = !KEYS_ONLY.has(action.act);
     const act = acts.get(id) ?? { id, defaults: [], buttons };
     act.defaults.push(code);
     acts.set(id, act);

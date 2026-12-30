@@ -21,6 +21,8 @@ const menu = document.querySelector<HTMLDialogElement>('#halt');
 const panel = document.querySelector<HTMLDialogElement>('#settings');
 const question = document.querySelector<HTMLDialogElement>('#give-up');
 const howTo = document.querySelector<HTMLDialogElement>('#how');
+const camera = document.querySelector<HTMLDialogElement>('#camera');
+const hint = document.querySelector<HTMLElement>('#hint');
 const credits = document.querySelector<HTMLDialogElement>('#credits');
 const keys = document.querySelector<HTMLDialogElement>('#keys');
 const crashed = document.querySelector<HTMLDialogElement>('#crash');
@@ -34,6 +36,8 @@ if (
   !panel ||
   !question ||
   !howTo ||
+  !camera ||
+  !hint ||
   !credits ||
   !keys ||
   !crashed ||
@@ -77,6 +81,8 @@ async function play(
     readonly panel: HTMLDialogElement;
     readonly question: HTMLDialogElement;
     readonly howTo: HTMLDialogElement;
+    readonly camera: HTMLDialogElement;
+    readonly hint: HTMLElement;
   },
   bar: {
     readonly root: HTMLElement;
@@ -122,15 +128,20 @@ async function play(
     halt = attachHaltMenu(dialogs.menu, options, {
       panel: dialogs.panel,
       howTo: dialogs.howTo,
+      camera: dialogs.camera,
+      hint: dialogs.hint,
       settings,
       store,
       taken,
     });
     crash.follow(halt);
-    const { boot } = await import('./boot');
+    const [{ boot }, { attachZoom }] = await Promise.all([import('./boot'), import('./page/zoom')]);
     const game = await boot(view, options, halt.halted, loaded.at);
     game.apply(options);
     halt.connect(game);
+    // A game that is measured, or drawn as it is told, keeps the camera where it is.
+    if (told)
+      attachZoom(window, options.zoom, { settings, halted: halt.halted, apply: game.apply });
     await game.begun;
     // A page that has failed on the way runs nothing again and leaves its screen standing.
     if (resume && taken && !crash.hasFailed()) {
@@ -201,7 +212,7 @@ if (showsTitle(location.search)) {
   });
   await play(
     canvas,
-    { menu, panel, question, howTo },
+    { menu, panel, question, howTo, camera, hint },
     { root: loading, line: loadingLine, progress: loadingBar },
     options,
   );

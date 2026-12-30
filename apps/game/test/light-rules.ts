@@ -25,7 +25,8 @@ import { steps } from './shape-rules';
 export const MOST_CASTERS = 7;
 /** A window as that of the browser tests. A wider one shows more to the sides. */
 const ASPECT = 16 / 9;
-const { lookAhead } = entry(CAMERAS, 'standard');
+/** The player can have the camera this many times as far off, and its look ahead goes with it. */
+const { lookAhead, zoom } = entry(CAMERAS, 'standard');
 
 /** How far a place is from what four corners hold, seen from above: 0 inside them. */
 function distanceFrom(corners: readonly FloorPoint[], x: number, z: number): number {
@@ -69,7 +70,7 @@ export function sights(room: Room, marks: readonly Point[]): Sight[] {
 
   const shown = new Map<number, FloorPoint[]>();
   const shownFrom = (over: number): FloorPoint[] => {
-    const known = shown.get(over) ?? floorShown(ASPECT, over);
+    const known = shown.get(over) ?? floorShown(ASPECT, over, zoom.farthest);
     shown.set(over, known);
     return known;
   };
@@ -79,7 +80,7 @@ export function sights(room: Room, marks: readonly Point[]): Sight[] {
     return room.lights.flatMap((light, i) => {
       if (!casts(light)) return [];
       // The camera goes this far ahead of the player, any way.
-      const reach = entry(LIGHT_SOURCES, light.source).reach + lookAhead;
+      const reach = entry(LIGHT_SOURCES, light.source).reach + lookAhead * zoom.farthest;
       const [x, z] = [light.position.x - at.x, light.position.z - at.z];
       return views.some((corners) => distanceFrom(corners, x, z) <= reach) ? [i] : [];
     });

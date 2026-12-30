@@ -3,7 +3,7 @@
 // the player's own markings are.
 import * as pc from 'playcanvas';
 
-import { meshOf, setStrength, unlitMaterial } from '../flat';
+import { meshOf, setStrength, unlitMaterial, type Under } from '../flat';
 import { arcsGeometry } from '../view/floor-marks';
 import { OWN_WINDUP } from './look';
 import type { ShotSight } from './shot-sight';
@@ -22,7 +22,7 @@ export interface ShotRingView {
   draw(sight: ShotSight): void;
 }
 
-export function buildShotRing(app: pc.AppBase): ShotRingView {
+export function buildShotRing(app: Under): ShotRingView {
   /** Both are made at the load, at a radius of 1, and scaled. */
   const add = (name: string, parts: number, arc: number) => {
     const material = unlitMaterial();

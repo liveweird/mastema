@@ -235,6 +235,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Shadow budget** | The rule for which lights cast shadows: the player's torch and the nearest, 8 at most. |
 | **Shadow atlas** | The one texture that holds the shadows of every light. |
 | **Look-ahead** | How far the camera looks past the player's character towards the cursor. See [look](design/look.md#the-camera). |
+| **Zoom** | How far off the player has the camera, as a share of where it stands of itself. The mouse wheel changes it. |
+| **Camera mode** | The free camera over a halted run, for taking pictures. See [look](design/look.md#taking-pictures). |
+| **Marks** | What lies in the scene for the player alone to read: markings of attacks, the edges of the sight cone, rings and the signs over enemies. They are hidden with the interface. |
 | **Fade** (of a wall) | A wall or piece drawn mostly away, dithered, because it hides somebody. It still stops light. |
 | **Look** | How a character is drawn with a model: which model, its size, gear, colours and clips, as content. See [look](design/look.md). |
 | **Clip** | One recorded motion inside a model, such as a swing. The game sets its time from the tick and never plays it. |

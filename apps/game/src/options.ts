@@ -70,6 +70,11 @@ export interface Options {
   readonly loudness: number;
   /** How much the camera shakes, in percent of what content sets. It has no key in the URL. */
   readonly shake: number;
+  /**
+   * How far off the camera stands, in percent of where it stands of itself (`zoom=`). It takes what
+   * content/cameras allows. The wheel changes it from there (page/zoom.ts).
+   */
+  readonly zoom: number;
   /** Show the line with the frame times (`readout=1`). Never paused, for no picture holds it. */
   readonly readout: boolean;
   /** Take up the saved run of this dungeon and class (`resume=1`). Only a run that is played has one. */
@@ -97,6 +102,7 @@ export const OPTION_KEYS = [
   'shot',
   'bench',
   'crowd',
+  'zoom',
   'readout',
   'resume',
 ] as const;
@@ -183,6 +189,7 @@ export function readOptions(
     crowd: bench && !shot ? count('crowd', null) : null,
     loudness: own.loudness,
     shake: own.shake,
+    zoom: count('zoom', own.zoom),
     readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
     resume: resume && !held && dungeon !== null,
     bindings: bindingsOf(own.keys),

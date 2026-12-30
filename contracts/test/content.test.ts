@@ -362,7 +362,7 @@ const REJECTED: [string, string[]][] = [
   [
     'cameras',
     [
-      ': must NOT have additional properties {"additionalProperty":"zoom"}',
+      ': must NOT have additional properties {"additionalProperty":"roll"}',
       `: must have required property 'halfLife' {"missingProperty":"halfLife"}`,
       '/fieldOfView: must be <= 90 {"comparison":"<=","limit":90}',
       '/eye/y: must be >= 1 {"comparison":">=","limit":1}',

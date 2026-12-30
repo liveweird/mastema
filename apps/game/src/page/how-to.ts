@@ -47,6 +47,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   'restart new': 'Another dungeon, giving the run up; a room, once it is over',
   halt: 'Pause, and go on',
   mute: 'Sound off and on',
+  interface: 'Hide the interface and bring it back, paused too: for a picture',
   panel: 'A panel of numbers, for tuning the game',
 };
 

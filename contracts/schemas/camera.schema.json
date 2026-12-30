@@ -4,7 +4,7 @@
   "description": "How the player looks at a room.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "fieldOfView", "eye", "lookAhead", "halfLife", "still"],
+  "required": ["id", "fieldOfView", "eye", "zoom", "lookAhead", "halfLife", "still", "free"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -43,6 +43,26 @@
         }
       }
     },
+    "zoom": {
+      "description": "How far off the player can have the camera, as a share of where it stands of itself. The look ahead goes with it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nearest", "farthest"],
+      "properties": {
+        "nearest": {
+          "description": "The least share.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1
+        },
+        "farthest": {
+          "description": "The largest share.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2
+        }
+      }
+    },
     "lookAhead": {
       "description": "How far it looks ahead of the character, towards the cursor, at the most, in metres. At 0 the character stays in the middle.",
       "type": "number",
@@ -54,6 +74,56 @@
       "type": "number",
       "minimum": 0,
       "maximum": 2
+    },
+    "free": {
+      "description": "How far the free camera goes, which the player moves over a halted run.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nearest", "farthest", "lowest", "highest", "above", "leash", "rise"],
+      "properties": {
+        "nearest": {
+          "description": "The nearest that it comes to what it looks at, in metres.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "farthest": {
+          "description": "The furthest off, in metres.",
+          "type": "number",
+          "minimum": 10,
+          "maximum": 50
+        },
+        "lowest": {
+          "description": "The least angle of its look down, in degrees: at 0 it would look level.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45
+        },
+        "highest": {
+          "description": "The steepest angle of its look down, in degrees.",
+          "type": "number",
+          "minimum": 45,
+          "maximum": 89
+        },
+        "above": {
+          "description": "The least height that it keeps over the floor of the player, in metres.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2
+        },
+        "leash": {
+          "description": "How far what it looks at may lie from where the camera of the run looked, along the floor, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "rise": {
+          "description": "How far over that floor what it looks at may lie, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
     },
     "still": {
       "description": "Where it stands in a room without a player. It does not move there.",

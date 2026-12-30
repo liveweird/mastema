@@ -12,11 +12,15 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   resolution: null,
   quality: 'high',
   shake: 100,
+  zoom: 100,
   readout: false,
 };
 
 /** The most pixels of a side: the widest texture that every WebGPU device makes. */
 const LARGEST_SIDE = 8192;
+
+/** The least and the most percent of a zoom that are kept. The camera takes what content allows. */
+const ZOOMS = [10, 200] as const;
 
 const QUALITIES: readonly Settings['quality'][] = ['high', 'medium', 'low'];
 
@@ -67,6 +71,7 @@ export function readSettings(store: Store): Settings {
     resolution: resolutionOf(fields['resolution']),
     quality: QUALITIES.find((one) => one === fields['quality']) ?? DEFAULT_SETTINGS.quality,
     shake: percentOr(fields['shake'], DEFAULT_SETTINGS.shake),
+    zoom: isWhole(fields['zoom'], ...ZOOMS) ? fields['zoom'] : DEFAULT_SETTINGS.zoom,
     readout: typeof fields['readout'] === 'boolean' ? fields['readout'] : DEFAULT_SETTINGS.readout,
   });
 }

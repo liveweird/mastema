@@ -4,7 +4,7 @@ import * as pc from 'playcanvas';
 
 import type { Switches } from '../../debug/picture';
 import type { Duel, Pose } from '../../duel';
-import { createFlatShape, layAt, setStrength, unlitMaterial } from '../flat';
+import { createFlatShape, layAt, setStrength, unlitMaterial, type Under } from '../flat';
 import { edgesGeometry } from './floor-marks';
 
 const COLOUR = new pc.Color(0.5, 0.45, 0.36);
@@ -18,7 +18,7 @@ const HEIGHT = 0.014;
  * the switch `cone` is on.
  */
 export function buildCone(
-  app: pc.AppBase,
+  app: Under,
   duel: Duel,
   player: number,
   isOn: Switches['isOn'],

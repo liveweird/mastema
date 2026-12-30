@@ -71,7 +71,7 @@ While the player holds the key of an attack that he places, such as the Cleave, 
 
 ## Shake
 
-Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. The camera moves by trauma squared times `shake.maxOffset`, in a direction worked out from the tick. So a fight shakes the same way every time, and a paused picture holds still. The camera moves without turning, and the aim is worked out without the shake.
+Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. The camera moves by trauma squared times `shake.maxOffset`, in a direction worked out from the tick. So a fight shakes the same way every time, and a paused picture holds still. The camera moves without turning, and the aim is worked out without the shake. A closer camera moves by as much less, so that the shake is as strong to the eye.
 
 ## Sparks
 

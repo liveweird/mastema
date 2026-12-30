@@ -98,6 +98,8 @@ export const KEYS: Bindings = {
   KeyP: { act: 'halt' },
   // The sound, off and on. It is not stored.
   KeyM: { act: 'mute' },
+  // The interface, off and on, halted too: for a picture. It is not stored either.
+  KeyU: { act: 'interface' },
   // The debug panel, for tuning: it opens and closes it, in every room. The second is what a Mac
   // with an ISO keyboard sends for the key left of 1.
   Backquote: { act: 'panel' },

@@ -2,11 +2,10 @@
 // from the player's character, on each side from the new edge of his cone to the old one. It lies on
 // the floor as a marking does.
 import type { Feel } from '@mastema/contracts';
-import * as pc from 'playcanvas';
 
 import type { Switches } from '../../debug/picture';
 import type { Duel, Pose } from '../../duel';
-import { createFlatShape, layAt, setStrength, unlitMaterial } from '../flat';
+import { createFlatShape, layAt, setStrength, unlitMaterial, type Under } from '../flat';
 import { blindGeometry } from './geometry';
 
 /** Where it begins, beside his body, in metres. */
@@ -19,7 +18,7 @@ const HEIGHT = 0.012;
  * cone is narrower than it was and the switch `blind` is on. It runs every frame.
  */
 export function buildBlind(
-  app: pc.AppBase,
+  app: Under,
   duel: Duel,
   player: number,
   numbers: Feel['view']['lostSight'],

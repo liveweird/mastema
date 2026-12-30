@@ -46,6 +46,8 @@ export interface AttachOptions {
   readonly placing: () => string | null;
   /** Whether the run is halted. */
   readonly halted: () => boolean;
+  /** How far off the camera stands, as a share: the shake goes with it, and is as strong to the eye. */
+  readonly zoom: () => number;
 }
 
 export function attachFeel({
@@ -56,6 +58,7 @@ export function attachFeel({
   keys,
   placing,
   halted,
+  zoom,
 }: AttachOptions): AttachedFeel {
   const numbers = entry(FEEL, 'standard');
   const pause = createHitPause();
@@ -111,7 +114,10 @@ export function attachFeel({
       for (let id = 0; id < duel.sim.characters.length; id++) {
         flash(id, feel.flashing(id), view.share(id, part));
       }
-      shakeCamera(camera, feel.shake(part, offset));
+      feel.shake(part, offset);
+      offset.x *= zoom();
+      offset.z *= zoom();
+      shakeCamera(camera, offset);
       sparks(part);
     },
   };

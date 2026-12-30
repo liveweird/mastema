@@ -3,7 +3,7 @@ import type { Sim, SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { yawDegrees } from '../characters/layout';
-import { meshOf, setStrength, unlitMaterial } from '../flat';
+import { meshOf, setStrength, unlitMaterial, type Under } from '../flat';
 import { AIM_PIECE, aimLengthOf, aimLineOf, createAimLine, type Drawn } from './aim-line';
 import type { FlatGeometry } from './geometry';
 import { OWN_WINDUP, ENEMY_WINDUP } from './look';
@@ -44,11 +44,7 @@ export interface AimLineView {
  * Builds the line of one character, or returns `null` for one that aims along no line. `farthest`
  * is how far the line may run beyond what its skills state, as the player's does (`shot-sight.ts`).
  */
-export function buildAimLine(
-  app: pc.AppBase,
-  archer: SimCharacter,
-  farthest = 0,
-): AimLineView | null {
+export function buildAimLine(app: Under, archer: SimCharacter, farthest = 0): AimLineView | null {
   const stated = Math.max(0, ...archer.skills.map(({ id }) => aimLengthOf(archer, id)));
   if (stated === 0) return null;
   const longest = Math.max(stated, farthest);

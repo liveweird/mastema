@@ -12,7 +12,7 @@ import type { Switches } from '../../debug/picture';
 import type { Duel } from '../../duel';
 import { weaponsFor } from '../../weapons';
 import { yawDegrees } from '../characters/layout';
-import { meshOf, unlitMaterial } from '../flat';
+import { meshOf, unlitMaterial, type Under } from '../flat';
 import type { PlayerView } from '../view';
 import type { Drawn } from './aim-line';
 import { type AimLineView, buildAimLine } from './aim-line-view';
@@ -59,7 +59,7 @@ function shapeOf({ aim }: Skill): Shape | null {
     : { radius: aim.reach, arc: aim.arc };
 }
 
-function addGroup(app: pc.AppBase, skill: Skill, materials: Paint): Group | null {
+function addGroup(app: Under, skill: Skill, materials: Paint): Group | null {
   const shape = shapeOf(skill);
   if (!shape) return null;
   const root = new pc.Entity(skill.id);
@@ -134,7 +134,7 @@ interface Marked {
   readonly line: AimLineView | null;
 }
 
-function addMarked(app: pc.AppBase, character: SimCharacter, atLeast: number): Marked {
+function addMarked(app: Under, character: SimCharacter, atLeast: number): Marked {
   const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
   return {
     groups: skillsOf(character).flatMap((skill) => addGroup(app, skill, materials) ?? []),
@@ -144,7 +144,7 @@ function addMarked(app: pc.AppBase, character: SimCharacter, atLeast: number): M
 }
 
 /** Makes anew the meshes of each skill whose reach or arc a new fight has changed. */
-function reshape(app: pc.AppBase, character: SimCharacter, { groups, materials }: Marked): void {
+function reshape(app: Under, character: SimCharacter, { groups, materials }: Marked): void {
   for (const skill of skillsOf(character)) {
     const place = groups.findIndex((group) => group.skill === skill.id);
     const group = groups[place];
@@ -166,7 +166,7 @@ const farthest = (): number => Math.max(0, ...Object.values(AMMUNITION).map(({ r
  * can avoid. `placing` is what the player holds a key for: its outline shows before the blow.
  */
 export function buildMarkings(
-  app: pc.AppBase,
+  app: Under,
   duel: Duel,
   view: PlayerView,
   isOn: Switches['isOn'] = () => true,

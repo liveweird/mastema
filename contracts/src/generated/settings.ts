@@ -30,6 +30,10 @@ export interface Settings {
    */
   shake: number;
   /**
+   * How far off the camera stands, in whole percent of where it stands of itself. The game keeps it within what content/cameras allows.
+   */
+  zoom: number;
+  /**
    * Whether the line with the frame times shows.
    */
   readout: boolean;
@@ -38,10 +42,10 @@ export interface Settings {
    */
   keys?: {
     /**
-     * A key: the halt and the sound take no mouse button.
+     * A key: the halt, the sound and the interface take no mouse button.
      *
      * This interface was referenced by `undefined`'s JSON-Schema definition
-     * via the `patternProperty` "^(pause|mute)$".
+     * via the `patternProperty` "^(pause|mute|interface)$".
      */
     [k: string]: string;
   };

@@ -16,6 +16,8 @@ const QUICK = `${SIZE}&atlas=2048&off=soft`;
 
 /** The most draw calls that a frame may take. Only the owner raises it. */
 const CEILING = 2000;
+/** The camera as far off as a player can have it, where a frame shows the most. */
+const FARTHEST = 'zoom=130';
 
 /** Without what spreads the light of one place over another. */
 const APART = `${SIZE}&atlas=2048&off=soft,fog,bloom,occlusion`;
@@ -244,7 +246,7 @@ test('draws no frame over 2,000 calls while rooms come and go behind a doorway',
   const way = SHOTS['dungeon-nave'];
   if (!way) throw new Error('There is no shot dungeon-nave');
   // The way of the shot, but with the guards awake: a shot is at its last tick as it opens.
-  const game = await openGame(page, `dungeon=1&seed=1&paused=1&${QUICK}`);
+  const game = await openGame(page, `dungeon=1&seed=1&paused=1&${FARTHEST}&${QUICK}`);
   let told = 0;
   const run = (to: number): Promise<void> => game.evaluate((hook, tick) => hook.run(tick), to);
   /** Gives what the shot says before this tick. A command acts on the tick after it is given. */
@@ -301,9 +303,9 @@ test('draws the threat marks of all enemies in one call, unless switched off', a
 });
 
 for (const [name, query, tick] of [
-  ['dungeon-rim', `shot=dungeon-rim&${QUICK}`, tickOf('dungeon-rim')],
-  ['dungeon-chapel', `shot=dungeon-chapel&${QUICK}`, tickOf('dungeon-chapel')],
-  ['catacomb', `room=catacomb&paused=1&seed=1&${QUICK}`, 120],
+  ['dungeon-rim', `shot=dungeon-rim&${FARTHEST}&${QUICK}`, tickOf('dungeon-rim')],
+  ['dungeon-chapel', `shot=dungeon-chapel&${FARTHEST}&${QUICK}`, tickOf('dungeon-chapel')],
+  ['catacomb', `room=catacomb&paused=1&seed=1&${FARTHEST}&${QUICK}`, 120],
 ] as const) {
   test(`draws a frame of ${name} with no more than 2,000 calls`, async ({ page }) => {
     await countDraws(page);

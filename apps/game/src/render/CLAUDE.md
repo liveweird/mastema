@@ -39,6 +39,8 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - What moves or is dropped is no thing of the room. What of it can lie on a floor gives itself to `render/loose.ts`, or it is drawn in the air where that floor is cut. The living never do.
 - A door is drawn no more than any wall that it stands in (`withWalls`, `render/cut.ts`), but for what is left of it while the player stands before it (`standsBefore`, `view.wallFade.door`), a little sooner than his hand works it.
 - The slopes of what the camera hides come from one function of `render/camera.ts`.
+- What lies in the scene for the player alone to read, as a marking or a sign, is made with `under` of `boot.ts` in the place of the app, so that it goes with the interface.
+- The free camera (`render/free-camera.ts`) decides nothing of what is drawn but `look` of the wall fade. What is seen, cut or far never goes by `view` of the camera, which it moves.
 - The camera is stepped once a tick (`render/camera-rig.ts`), and the aim goes through `rig.now`. It looks ahead by the cursor's place on the screen, never by a point of the floor.
 - What fades for hiding someone is decided in `render/wall-fade.ts`, only for the player and whom the view says is `live`. A floor fades too, but never the one that the player stands on. `?room=fade` shows it.
 

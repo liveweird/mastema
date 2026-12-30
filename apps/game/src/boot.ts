@@ -1,5 +1,4 @@
 import type { Room } from '@mastema/contracts';
-import type { Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { HANDLERS } from './assets';
 import { CLASSES } from './classes';
@@ -26,13 +25,8 @@ import type { Loading } from './page/loading';
 import { buildArrows } from './render/arrow-view';
 import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
-import {
-  CAMERA_FOV,
-  cameraAround,
-  cameraPlace,
-  type CameraView,
-  placeCamera,
-} from './render/camera';
+import { CAMERA_FOV, type CameraView } from './render/camera';
+import { createCameraDraw } from './render/camera-draw';
 import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
 import { buildCharacters } from './render/characters';
 import { Hands } from './render/characters/torch';
@@ -66,7 +60,7 @@ interface Player {
 function createPlayer(
   canvas: HTMLCanvasElement,
   room: Room,
-  { width, height, shot, bench, bindings }: Options,
+  { width, height, shot, bench, bindings, zoom }: Options,
   restart: (kind: Restart) => void,
   things: Pick<ThingAimOptions, 'running' | 'drawn' | 'rise' | 'shown'>,
   halted: () => boolean,
@@ -74,7 +68,7 @@ function createPlayer(
   const id = playerOf(room);
   const spawn = id === undefined ? undefined : room.spawns[id];
   if (id === undefined || !spawn) return undefined;
-  const rig = createCameraRig(entry(CAMERAS, 'standard'), spawn.position);
+  const rig = createCameraRig(entry(CAMERAS, 'standard'), spawn.position, zoom / 100);
   if (shot || bench) {
     return { id, rig, input: undefined, placing: { skill: () => null, at: () => false } };
   }
@@ -96,40 +90,6 @@ function createPlayer(
   });
   listen(input, { keys: window, canvas, picture: { width, height } });
   return { id, rig, input, placing: { skill: input.placing, at: input.aimFrom } };
-}
-
-/**
- * Puts the camera where it belongs, `part` of the way through the last tick. It runs every frame and
- * allocates nothing but for the build. `view` is where the camera stands now. Without a player it
- * stands still.
- */
-function createCameraDraw(
-  camera: pc.Entity,
-  room: Room,
-  player: Player | undefined,
-): {
-  readonly view: CameraView;
-  readonly follow: (part: number) => void;
-  /** Has it look at a place instead, for the build before the run. */
-  readonly warm: (at: Point) => () => void;
-} {
-  const view = cameraPlace(room);
-  placeCamera(camera, view);
-  let looks: CameraView | null = null;
-  return {
-    view,
-    // Placed anew each frame, for the shake moves the camera off its place.
-    follow: (part) => {
-      player?.rig.between(part, view);
-      placeCamera(camera, looks ?? view);
-    },
-    warm: (at) => {
-      looks = cameraAround(at);
-      return () => {
-        looks = null;
-      };
-    },
-  };
 }
 
 /** Restarts that write a new seed into the URL, or in a dungeon open the page of another. */
@@ -302,7 +262,11 @@ export async function boot(
     { app, duel, view: limited, glow, casts: !options.calibration, hands, isOn: switches.isOn },
     options.figures,
   );
-  const followAttacks = buildMarkings(app, duel, limited, switches.isOn, player?.placing);
+  // All that lies in the room for the player alone to read hangs under one entity.
+  const marks = new pc.Entity('marks');
+  app.root.addChild(marks);
+  const under = { graphicsDevice: gpu.device, root: marks };
+  const followAttacks = buildMarkings(under, duel, limited, switches.isOn, player?.placing);
   const arrows = buildArrows(app, duel, player?.id, switches.isOn, rise);
   // After the figures and the arrows, which it takes, and hears a restart after they do.
   const roomFade = createRoomFade({
@@ -325,7 +289,8 @@ export async function boot(
     nearClip: 1,
     farClip: 60,
   });
-  const { view, follow: followCamera, warm: warmCamera } = createCameraDraw(camera, room, player);
+  const cameraDraw = createCameraDraw(camera, room, player?.rig);
+  const { view } = cameraDraw;
   app.root.addChild(camera);
   if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({
@@ -336,12 +301,13 @@ export async function boot(
     keys: { window, bindings: options.bindings },
     placing: () => player?.placing.skill() ?? null,
     halted,
+    zoom: () => player?.rig.zoom() ?? 1,
   });
 
   const { lostSight } = entry(FEEL, 'standard').view;
   const frame = createFrame(app, camera.camera, atmosphere, off, lostSight);
   const followHead = followWound(duel, player?.id, frame, view, switches.isOn);
-  const sight = buildSight(app, duel, limited, characters, switches, lostSight);
+  const sight = buildSight(under, duel, limited, characters, switches, lostSight);
 
   let framesDrawn = 0;
   // Not 'frameend': the engine fires that on every tick, even when it draws nothing.
@@ -393,8 +359,8 @@ export async function boot(
     followAttacks(part);
     arrows.draw(part);
     sight.draw(part);
-    followCamera(part);
-    frame.fogBase(view.target.y);
+    cameraDraw.follow(part);
+    frame.fogBase(cameraDraw.own.target.y);
     // By where the camera now stands.
     followHead(part);
     feel.draw(part);
@@ -442,7 +408,7 @@ export async function boot(
       figures: characters,
       flash: feel,
       frame,
-      camera: { warm: warmCamera },
+      camera: cameraDraw,
     };
     const states = statesOf(parts, placesOf(duel.sim.lights, stands));
     return buildAll(app, states, draw.bind(null, 1), told.bind(null, 'shaders'));
@@ -533,6 +499,7 @@ export async function boot(
     },
     apply: (live) => {
       feel.apply(live);
+      if (live.zoom !== undefined) player?.rig.zoomTo(live.zoom / 100);
       if (live.readout !== undefined) showReadout(live.readout);
     },
     // As the panel does: what R does waits for the end of a fight.
@@ -540,5 +507,18 @@ export async function boot(
       restart('same', true);
     },
     begun: start ? begun : Promise.resolve(),
+    bare: (on) => {
+      marks.enabled = !on;
+      redraw();
+      autoDraw.follow();
+    },
+    camera: {
+      view,
+      hold: (held) => {
+        cameraDraw.hold(held);
+        roomFade.look(held && held.eye);
+        autoDraw.follow();
+      },
+    },
   };
 }
