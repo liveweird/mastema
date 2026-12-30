@@ -15,7 +15,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 
 - The picture never plays a clip: `render/characters/clips.ts` sets its time from the tick. A new skill needs a clip and its times in `content/looks/`.
 - A character's file with a metallic-roughness texture is drawn in its own textures, any other in the palette of its look (`models.ts`). `global.preprocess` of the engine runs after its images are asked for, so read what a file says when it is fetched.
-- The classes, the goblin archer and the orc warrior are drawn with sculpts in place of the model of their look (`SCULPTS`, `models.ts`): their shapes and colours in `content/looks/` are not drawn. The points of a sculpt's feet are numbers in `rig.ts` and `skirmisher-feet.ts`: measure them again after a change of it.
+- The classes, the goblin archer and both orcs are drawn with sculpts in place of the model of their look (`SCULPTS`, `models.ts`): their shapes and colours in `content/looks/` are not drawn. The points of a sculpt's feet are numbers in `rig.ts` and `skirmisher-feet.ts`: measure them again after a change of it.
 - A clip never moves a body: `rig.ts` keeps `root` and `hips` over the simulation's place.
 - How a body holds itself beside its clip, as one who is tired does (`characters/tired.ts`), shows nothing of itself from the first tick of what a player has to read. One that goes by what was before is followed on every tick, never `drawsOnly`.
 - Only the player's own figure gleams, glints or pales. Every other has one faint glow (`view.glow`), the same on all its parts and at all times.

@@ -10,6 +10,7 @@ import { createArcherBow } from './archer-bow';
 import archer from './archer-url';
 import { createArms, type Swapped, type Taken } from './arms';
 import { shapesEntity } from './attach';
+import brute from './brute-url';
 import { castShadows } from './casting';
 import { createShown, shownOf } from './clips';
 import type { Figure } from './figures';
@@ -36,20 +37,19 @@ import skirmisher from './skirmisher-url';
 import warrior from './warrior-url';
 import { breathOf } from './tired';
 
-/** Served by the game itself. */
-const FILES: Record<Look['model'], URL> = {
-  knight: new URL('../../../../../assets/characters/knight.glb', import.meta.url),
+/** Served by the game itself. Of the models that are not here only sculpts are drawn. */
+const FILES: Partial<Record<Look['model'], URL>> = {
   'rogue-hooded': new URL('../../../../../assets/characters/rogue-hooded.glb', import.meta.url),
-  barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
   'goblin-skirmisher': new URL(skirmisher, import.meta.url),
 };
-/** The bodies of the classes, the archer and the orc warrior, in place of the model that a look names. */
+/** The bodies of the classes, the archer and both orcs, in place of the model that a look names. */
 const SCULPTS: ReadonlyMap<string, URL> = new Map([
   ['warrior', new URL(warrior, import.meta.url)],
   ['rogue', new URL(rogue, import.meta.url)],
   ['hunter', new URL(hunter, import.meta.url)],
   ['goblin-archer', new URL(archer, import.meta.url)],
   ['orc-warrior', new URL(orcWarrior, import.meta.url)],
+  ['orc-brute', new URL(brute, import.meta.url)],
 ]);
 
 /** How much of its colours each part of the player's own figure gives off. */
@@ -199,6 +199,7 @@ async function loadModel(
     await Promise.all(
       Array.from(files, async (file) => {
         const url = sculpt && file === look.model ? sculpt : FILES[file];
+        if (!url) throw new Error(`The look of ${look.id} needs ${file}, which is not in assets/`);
         return [file, await build(app, look, file, await fetched(url), palette)] as const;
       }),
     ),

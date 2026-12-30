@@ -7,7 +7,7 @@ import sharp from 'sharp';
 
 import { createIO } from '../tools/assets/gltf.mjs';
 
-const FILE = join(import.meta.dirname, '../assets/characters/knight.glb');
+const FILE = join(import.meta.dirname, '../tools/assets/stock/characters/knight.glb');
 
 export type Colour = readonly [number, number, number];
 

@@ -10,6 +10,7 @@ const ids = [
   'rogue',
   'hunter',
   'orc-warrior',
+  'orc-brute',
 ] as const;
 type Sculpt = (typeof ids)[number];
 
@@ -75,6 +76,7 @@ export function sculptModels(root: string, local?: LocalCharacters): Plugin {
     [join(renderer, 'rogue-url.ts'), local?.models.rogue],
     [join(renderer, 'hunter-url.ts'), local?.models.hunter],
     [join(renderer, 'orc-warrior-url.ts'), local?.models['orc-warrior']],
+    [join(renderer, 'brute-url.ts'), local?.models['orc-brute']],
   ]);
   return {
     name: 'mastema-private-models',

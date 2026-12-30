@@ -745,7 +745,6 @@ describe('the models', () => {
   });
 
   it.each([
-    'knight',
     'rogue-hooded',
     'goblin-skirmisher',
     'goblin-archer',
@@ -753,6 +752,7 @@ describe('the models', () => {
     'rogue',
     'hunter',
     'orc-warrior',
+    'orc-brute',
   ])('%s keeps its 41 joints', async (id) => {
     const document = await io.read(join(assets, 'characters', `${id}.glb`));
     const skins = document.getRoot().listSkins();

@@ -10,7 +10,7 @@ const rehearsal = process.argv.includes('--rehearsal');
 const smokeOnly = process.argv.includes('--smoke');
 const output = join('reports/hunter', rehearsal ? 'rehearsal' : smokeOnly ? 'smoke' : 'shots');
 const modelPath = rehearsal
-  ? 'assets/characters/knight.glb'
+  ? 'tools/assets/stock/characters/knight.glb'
   : 'tools/assets/local/runtime/characters/hunter.glb';
 const expected = await readFile(modelPath);
 

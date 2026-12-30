@@ -52,7 +52,10 @@ function write(name: string, value: unknown) {
 }
 
 async function samplePose() {
-  const { joints, nodeOf, pose } = await load(look.model, resolve(output, '../../assets'));
+  const { joints, nodeOf, pose } = await load(
+    look.model,
+    resolve(output, '../../tools/assets/stock'),
+  );
   const { clip } = look.clips.idle;
   pose(clip, 0);
   const matrices: Record<string, { pose?: number[]; world: number[] }> = {};

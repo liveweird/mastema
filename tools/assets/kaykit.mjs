@@ -17,10 +17,16 @@ export const PROPS = [
   { key: 'pillar_decorated', id: 'kaykit-pillar' },
 ];
 
+/**
+ * The characters of the adventurers' pack. The game loads those that are `drawn`. Of the others it
+ * draws sculpts alone, so they stay out of assets/: the tests and the tools that fit a sculpt read
+ * them in tools/assets/stock/.
+ */
 export const CHARACTERS = [
-  { key: 'knight', id: 'knight' },
-  { key: 'rogue-hooded', id: 'rogue-hooded' },
-  { key: 'barbarian', id: 'barbarian' },
+  { key: 'knight', id: 'knight', drawn: false },
+  // The Hunter's crossbow is of this one.
+  { key: 'rogue-hooded', id: 'rogue-hooded', drawn: true },
+  { key: 'barbarian', id: 'barbarian', drawn: false },
 ];
 
 /** The atlas inside a prop, and the prop without it: its material is then content, `props`. */

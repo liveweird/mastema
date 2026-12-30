@@ -299,7 +299,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 | `textures/` | 1k WebP: `colour`, `normal` (OpenGL style) and `arm` (occlusion in red, roughness in green, metal in blue). `props/colour.webp` is the grim atlas of the KayKit props. | Poly Haven, KayKit |
 | `pieces/` | Our own pieces, as meshopt GLB. | `tools/assets/pieces/` |
 | `props/` | KayKit props, as meshopt GLB. | KayKit Dungeon Remastered 1.0 |
-| `characters/` | The [painted sculpts](#the-painted-sculpts) of the three classes, both goblins and the orc warrior, and the knight, hooded rogue and barbarian, with the clips their looks use. | `tools/assets/warrior/`, `rogue/`, `hunter/`, `goblin-v2/`, `goblin-archer/` and `orc-warrior/`, and KayKit Adventurers 1.0 |
+| `characters/` | The [painted sculpts](#the-painted-sculpts) of the three classes, both goblins and both orcs, and the hooded rogue, whose crossbow the Hunter has, with the clips their looks use. | `tools/assets/warrior/`, `rogue/`, `hunter/`, `goblin-v2/`, `goblin-archer/`, `orc-warrior/` and `orc-brute/`, and KayKit Adventurers 1.0 |
 
 ## Pieces
 
@@ -374,13 +374,14 @@ The engine builds a shader and a pipeline when it first draws with them, in that
 
 ### The painted sculpts
 
-The Warrior, the Rogue, the Hunter, the goblin skirmisher, the goblin archer and the orc warrior have bodies, gear and textures of their own on the KayKit skeleton, with its clips. The orc brute is still a KayKit model with shapes of ours. Each sculpt has its source, its fitting and its credits in a folder of `tools/assets/`, and the [character study](character-study/README.md) shows how they came about.
+Every character has a body, gear and textures of its own on the KayKit skeleton, with its clips. Each sculpt has its source, its fitting and its credits in a folder of `tools/assets/`, and the [character study](character-study/README.md) shows how they came about.
 
-- **For the classes, the archer and the orc warrior** the look still names the KayKit model that it was built on, for its bones and clips. `SCULPTS` in `models.ts` puts the sculpt in its place, and `paintedLook` leaves out the shapes, for the sculpt brings its own. So their colours and shapes in `content/looks/` are not drawn.
+- **For the classes, the archer and the orcs** the look still names the KayKit model that it was built on, for its bones and clips. `SCULPTS` in `models.ts` puts the sculpt in its place, and `paintedLook` leaves out the shapes, for the sculpt brings its own. So their colours and shapes in `content/looks/` are not drawn. The KayKit knight and barbarian are not in `assets/`: `make assets` writes them to `tools/assets/stock/`, for the tests and the tools that fit a sculpt.
 - **Feet:** a sculpt's boots reach further than the toe joints, by which the hips are set. The points that may touch the floor are in `rig.ts` and `skirmisher-feet.ts`, measured on each sculpt. After changing one, measure again.
 - **The fall:** a sculpt lies on a deeper back, so its file lifts the whole skeleton in the clip of the death, and in no other.
 - **Eyes** lie before the sockets, or the brow hides them from the camera (`tests/eyes.test.ts`). The archer's lie at the edge of its hood (`paintedLook`).
 - **The orc warrior** squats less deep than the others, for the long skirt of his mail, and holds axe and shield clear of the floor as he does. In his fall he rolls back onto a deep chest (`rig.ts`).
+- **The orc brute** has both fists closed on one shaft, so his arms are fitted to the greataxe after every pose, by the times of each strike (`brute-axe.ts`). He falls as the orc warrior does, and his heels come down once he has landed.
 - **The bows** of the Hunter and the archer turn upright for a shot, and the string follows the hand until the arrow leaves (`recurve.ts`). The archer's is turned towards level where it would reach into the floor, and both its arms are raised to draw along the line of the shot (`archer-bow.ts`).
 - `tests/sculpted-*.test.ts` hold each file to its look.
 

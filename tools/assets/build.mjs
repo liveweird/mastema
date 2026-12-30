@@ -75,11 +75,12 @@ for (const file of await readdir(looks)) {
   clips.set(look.model, names.union(clips.get(look.model) ?? new Set()));
   clipsByLook.set(look.id, names);
 }
-for (const { key, id } of CHARACTERS) {
-  output(
-    `characters/${id}.glb`,
-    await character(io, adventurers.files[key], clips.get(id) ?? new Set()),
-  );
+const stock = [];
+for (const { key, id, drawn } of CHARACTERS) {
+  const path = `characters/${id}.glb`;
+  const bytes = await character(io, adventurers.files[key], clips.get(id) ?? new Set());
+  if (drawn) output(path, bytes);
+  else stock.push({ path, bytes });
 }
 
 for (const [id, { home }] of Object.entries(SCULPTS)) {
@@ -145,6 +146,14 @@ const handIns = [
       hash: '4e0b59e0e81177127912c6d423dafd82272f91da310eb233e0f7c816836b3e6d',
     },
   },
+  {
+    id: 'orc-brute',
+    art: 'User-supplied sculpt and painted textures',
+    approved: {
+      name: 'Painted Orc Brute',
+      hash: 'b38308e1de966b8b6cbc4748c00aedcbfe7833bd73f7bfe841967a958ef0cffd',
+    },
+  },
 ];
 const privateFiles = new Map();
 for (const { id, art, gear, gearLicence, approved } of handIns) {
@@ -192,6 +201,13 @@ for (const { path, bytes } of built) {
   await writeFile(join(assets, path), bytes);
 }
 await writeFile(join(assets, 'LICENSES.md'), licences(built, sets));
+
+const unshipped = join(import.meta.dirname, 'stock');
+await rm(unshipped, { recursive: true, force: true });
+for (const { path, bytes } of stock) {
+  await mkdir(dirname(join(unshipped, path)), { recursive: true });
+  await writeFile(join(unshipped, path), bytes);
+}
 
 for (const folder of FOLDERS) {
   const size = built

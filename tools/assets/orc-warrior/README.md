@@ -12,7 +12,7 @@ Open [the Orc Warrior duel](http://localhost:5180/?fight=orc-warrior&class=warri
 
 His eyes glint in the dark as those of every greenskin do.
 
-To try another sculpt, put it into `tools/assets/local/` as `orc-warrior.glb`, run `make assets` and restart the server. Move it out of the folder to go back. The Orc Brute keeps the KayKit Barbarian.
+To try another sculpt, put it into `tools/assets/local/` as `orc-warrior.glb`, run `make assets` and restart the server. Move it out of the folder to go back.
 
 ## Rebuild and verify
 

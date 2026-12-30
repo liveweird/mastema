@@ -127,7 +127,6 @@ const ofItsFile = (id: string) => {
 const FIGURES: { name: string; look: Look }[] = [
   ...Object.values(LOOKS).map((look) => ({ name: look.id, look: asDrawn(look) })),
   ofItsFile('goblin-skirmisher'),
-  ofItsFile('orc-brute'),
 ];
 
 describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
@@ -566,7 +565,7 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
 
     const hips = bone('hips').getPosition().y - lifted();
     expect(hips * look.scale).toBeCloseTo(look.rests, 6);
-    // tests/sculpted-orc-warrior.test.ts holds that his boots lie on the floor all the same.
+    // The orc warrior's stay up. tests/sculpted-orc-*.test.ts hold that the boots of both lie on the floor.
     const rolled = look.id === 'orc-warrior' ? ROLLED_HEELS : 0;
     const up = (lifted() + rolled) * look.scale;
     for (const foot of feet()) expect(Math.abs(foot - up - floor)).toBeLessThan(0.06);

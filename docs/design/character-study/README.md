@@ -100,13 +100,15 @@ The [painted Goblin Archer](../../../tools/assets/goblin-archer/README.md) uses 
 
 The [painted Orc Warrior](../../../tools/assets/orc-warrior/README.md) uses the Barbarian's 41 joints and all 21 Orc Warrior clips. The chainmail follows the armor, and the axe and shield stay in his hands through the fall. The complete model has **9,926 triangles**. Open `?fight=orc-warrior&class=warrior&seed=1` to play the duel.
 
+The [painted Orc Brute](../../../tools/assets/orc-brute/README.md) uses the Barbarian's 41 joints and all 23 Brute clips. Both fists stay on the greataxe through the slam, sweep, backhand and roar. The complete model has **9,984 triangles**. Open `?fight=orc-brute&class=warrior&seed=1` to play the duel.
+
 The [painted Warrior](../../../tools/assets/warrior/README.md) uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon.
 
 The [painted Rogue](../../../tools/assets/rogue/README.md) uses the existing 41 joints and 23 in-game clips, with **9,808 triangles** including both daggers. The skinned hood and cape follow the body, and each sculpted dagger sits in its own hand socket. The left dagger hangs on the back while the Rogue carries a torch.
 
 The [painted Hunter](../../../tools/assets/hunter/README.md) uses the Knight's 41 joints and all 23 Hunter clips. The capelet follows the shoulders and the quiver rides on the chest bone. Both bow shots draw the string to the right hand. Crippling Bolt uses the existing crossbow and reload. The belt knife switches to a bare blade during a stab. The rig totals **9,978 triangles** counting the crossbow and both knife meshes.
 
-To try another sculpt, put a rigged `goblin-skirmisher.glb`, `goblin-archer.glb`, `warrior.glb`, `rogue.glb`, `hunter.glb` or `orc-warrior.glb` into `tools/assets/local/`, which stays out of Git. Run `make assets` to prepare its textures, clips and credits under `tools/assets/local/runtime/`, and restart `make dev`. To go back, move the file out of that folder and restart the server.
+To try another sculpt, put a rigged `goblin-skirmisher.glb`, `goblin-archer.glb`, `warrior.glb`, `rogue.glb`, `hunter.glb`, `orc-warrior.glb` or `orc-brute.glb` into `tools/assets/local/`, which stays out of Git. Run `make assets` to prepare its textures, clips and credits under `tools/assets/local/runtime/`, and restart `make dev`. To go back, move the file out of that folder and restart the server.
 
 Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=practice&class=rogue` to try both daggers or `?room=catacomb&class=rogue` to see the offhand stowed. Open `?room=duel` to fight the skirmisher.
 
@@ -163,6 +165,15 @@ Each sheet shows the front and an elevated view, first in neutral light and then
 <img src="hunter.jpg" width="388" alt="Hunter at about 120 pixels per figure">
 
 **Recognition.** Roll the hood behind the bare head. Let the pale capelet end just beyond the shoulders. The long curve of the bow and the fletching above one shoulder should distinguish the Hunter from the Rogue even in grey. Keep the stowed crossbow low and dark so it never looks drawn.
+
+## Greenskins
+
+These single-pose PNGs have transparent backgrounds. The three enemies share the skirmisher's weathered skin and warm sidelight.
+
+| [Goblin archer](goblin-archer-solo.png) | [Orc warrior](orc-warrior-solo.png) | [Orc brute](orc-brute-solo.png) |
+| --- | --- | --- |
+| ![Hooded goblin with a short bow and red-fletched arrows](goblin-archer-solo.png) | ![Scarred orc with a hooked axe and plank shield](orc-warrior-solo.png) | ![Hunched orc with a bear pelt and a double-bitted greataxe](orc-brute-solo.png) |
+| 1.2 m | 1.9 m | 2.1 m |
 
 ### Sources
 

@@ -40,6 +40,10 @@ export const SCULPTS = {
     home: 'tools/assets/orc-warrior',
     art: 'User-supplied sculpt and painted textures',
   },
+  'orc-brute': {
+    home: 'tools/assets/orc-brute',
+    art: 'User-supplied sculpt and painted textures',
+  },
 };
 
 /** The name of the set a file under assets/ is built from, or `undefined` for our own. */

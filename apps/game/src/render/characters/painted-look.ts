@@ -43,7 +43,12 @@ export function paintedLook(look: Look, painted: boolean): Look {
       },
     };
   }
-  if (look.id === 'orc-warrior') {
+  if (look.id === 'orc-warrior' || look.id === 'orc-brute') {
+    // Before the sockets, which the brow hides from a camera that looks down.
+    const glints =
+      look.id === 'orc-warrior'
+        ? { apart: 0.26, up: 0.31, ahead: 0.43, size: 0.07 }
+        : { apart: 0.2, up: 0.3, ahead: 0.66, size: 0.09 };
     const fitted = (item: Held): Held => ({
       ...item,
       shapes: [],
@@ -54,8 +59,7 @@ export function paintedLook(look: Look, painted: boolean): Look {
       ...look,
       attached: [],
       without: [],
-      // Before the sockets, which the brow hides from a camera that looks down.
-      eyes: look.eyes && { ...look.eyes, apart: 0.26, up: 0.31, ahead: 0.43, size: 0.07 },
+      eyes: look.eyes && { ...look.eyes, ...glints },
       weapon: fitted(look.weapon),
       shield: look.shield && fitted(look.shield),
     };

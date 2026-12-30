@@ -30,6 +30,7 @@ const SCULPTED: ReadonlySet<string> = new Set([
   'hunter',
   'goblin-archer',
   'orc-warrior',
+  'orc-brute',
 ]);
 
 /** A look as the game draws it. Only such a look may be given to `buildFigure` and `readDrawn`. */

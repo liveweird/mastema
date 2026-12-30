@@ -1,6 +1,6 @@
 // Reads the model of a character in Node: where a point of it is at any time of a clip, and which
 // colours of the palette it uses.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { AnimationSampler, Node } from '@gltf-transform/core';
@@ -43,8 +43,13 @@ function valueAt(sampler: AnimationSampler, time: number): number[] {
   return mixed.map((x) => x / length);
 }
 
-async function readRoot(model: string, assets = join(import.meta.dirname, '../assets')) {
-  const file = join(assets, 'characters', `${model}.glb`);
+/** Where the models are that the game loads, and those that only sculpts were fitted to. */
+const FOLDERS = ['../assets', '../tools/assets/stock'].map((at) => join(import.meta.dirname, at));
+
+async function readRoot(model: string, assets?: string) {
+  const files = (assets ? [assets] : FOLDERS).map((at) => join(at, 'characters', `${model}.glb`));
+  const file = files.find((each) => existsSync(each));
+  if (!file) throw new Error(`There is no ${files.join(' or ')}`);
   return (await (await createIO()).readBinary(new Uint8Array(readFileSync(file)))).getRoot();
 }
 
