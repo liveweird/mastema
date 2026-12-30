@@ -211,37 +211,62 @@ it('uses the painted archer’s equipment and eyes with its existing motions', (
   });
 });
 
-it('serves the painted Orc Warrior only for development and private play', () => {
+it('serves both painted orcs independently of their shared Barbarian model', () => {
   const root = mkdtempSync(join(tmpdir(), 'sculpts-'));
   const dir = join(root, 'tools/assets/local');
   const runtime = join(dir, 'runtime/characters');
-  const id = 'orc-warrior';
-  const file = join(runtime, `${id}.glb`);
-  const row = `| characters/${id}.glb | tools/assets/local/${id}.glb | Painted Orc Warrior |`;
+  const brute = 'orc-brute';
+  const warrior = 'orc-warrior';
+  const bruteFile = join(runtime, `${brute}.glb`);
+  const warriorFile = join(runtime, `${warrior}.glb`);
+  const bruteRow = `| characters/${brute}.glb | tools/assets/local/${brute}.glb | Painted Orc Brute |`;
+  const warriorRow = `| characters/${warrior}.glb | tools/assets/local/${warrior}.glb | Painted Orc Warrior |`;
+  const register = join(runtime, '../LICENSES.md');
+  const renderer = join(root, 'apps/game/src/render/characters');
+  const bruteUrl = join(renderer, 'brute-url.ts');
+  const warriorUrl = join(renderer, 'orc-warrior-url.ts');
   try {
     mkdirSync(runtime, { recursive: true });
-    writeFileSync(join(dir, `${id}.glb`), 'source');
-    writeFileSync(file, 'runtime');
+    writeFileSync(join(dir, `${brute}.glb`), 'source');
+    writeFileSync(bruteFile, 'runtime');
+    expect(() => localCharacters(root, dev)).toThrow(
+      'The local orc-brute needs a run of make assets',
+    );
+    writeFileSync(register, bruteRow);
+    const onlyBrute = localCharacters(root, dev);
+    expect(onlyBrute?.models).toEqual({ [brute]: bruteFile });
+    expect(localRegister(published, onlyBrute)).toBe(`${published}\n${bruteRow}`);
+    const onlyBruteHook = sculptModels(root, onlyBrute).load;
+    if (typeof onlyBruteHook !== 'function') throw new Error('Expected the Vite sculpt URL hook');
+    expect(Reflect.apply(onlyBruteHook, undefined, [warriorUrl])).toBeUndefined();
+
+    writeFileSync(join(dir, `${warrior}.glb`), 'source');
+    writeFileSync(warriorFile, 'runtime');
     expect(() => localCharacters(root, dev)).toThrow(
       'The local orc-warrior needs a run of make assets',
     );
-    writeFileSync(join(runtime, '../LICENSES.md'), row);
-
+    writeFileSync(register, `${bruteRow}\n${warriorRow}`);
     const local = localCharacters(root, dev);
-    expect(local?.models).toEqual({ [id]: file });
+    expect(local?.models).toEqual({ [brute]: bruteFile, [warrior]: warriorFile });
     expect(localCharacters(root, privateBuild)).toEqual(local);
     expect(localCharacters(root, production)).toBeUndefined();
-    expect(localRegister(published, local)).toBe(`${published}\n${row}`);
+    const credits = localRegister(published, local).split('\n');
+    expect(credits).toContain(bruteRow);
+    expect(credits).toContain(warriorRow);
 
-    const url = join(root, 'apps/game/src/render/characters/orc-warrior-url.ts');
     const serve = sculptModels(root, local).load;
     const release = sculptModels(root, localCharacters(root, production)).load;
     if (typeof serve !== 'function' || typeof release !== 'function')
       throw new Error('Expected the Vite sculpt URL hook');
-    expect(Reflect.apply(serve, undefined, [url])).toBe(
-      `export { default } from ${JSON.stringify(file + '?url')};`,
-    );
-    expect(Reflect.apply(release, undefined, [url])).toBeUndefined();
+    for (const [url, file] of [
+      [bruteUrl, bruteFile],
+      [warriorUrl, warriorFile],
+    ] as const) {
+      expect(Reflect.apply(serve, undefined, [url])).toBe(
+        `export { default } from ${JSON.stringify(file + '?url')};`,
+      );
+      expect(Reflect.apply(release, undefined, [url])).toBeUndefined();
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -253,7 +278,6 @@ it('keeps the Orc Warrior’s motions and fits its painted equipment', () => {
   const painted = paintedLook(stock, true);
   expect(paintedLook(stock, false)).toBe(stock);
   expect(brute.model).toBe(stock.model);
-  expect(paintedLook(brute, true)).toBe(brute);
   expect(stock.attached.length).toBeGreaterThan(0);
   expect(stock.weapon.shapes.length).toBeGreaterThan(0);
   expect(stock.shield?.shapes.length).toBeGreaterThan(0);
@@ -264,6 +288,25 @@ it('keeps the Orc Warrior’s motions and fits its painted equipment', () => {
     without: [],
     weapon: { ...stock.weapon, shapes: [], size: 1, brightness: 1 },
     shield: { ...stock.shield, shapes: [], size: 1, brightness: 1 },
+  });
+});
+
+it('retains the Orc Brute’s motions and equips the fitted greataxe on its existing node', () => {
+  const stock = entry(LOOKS, 'orc-brute');
+  const painted = paintedLook(stock, true);
+  expect(paintedLook(stock, false)).toBe(stock);
+  expect(stock.attached.length).toBeGreaterThan(0);
+  expect(stock.weapon.shapes.length).toBeGreaterThan(0);
+  expect(painted.clips).toBe(stock.clips);
+  expect(painted.strikes).toBe(stock.strikes);
+  expect(painted).toEqual({
+    ...stock,
+    attached: [],
+    eyes: null,
+    without: [],
+    weapon: { ...stock.weapon, node: '2H_Axe', shapes: [], size: 1, brightness: 1 },
+    second: null,
+    shield: null,
   });
 });
 

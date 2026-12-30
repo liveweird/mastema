@@ -10,6 +10,7 @@ import { createArcherBow } from './archer-bow';
 import archer from './archer-url';
 import { createArms, type Swapped, type Taken } from './arms';
 import { shapesEntity } from './attach';
+import brute from './brute-url';
 import { castShadows } from './casting';
 import { createShown, shownOf } from './clips';
 import type { Figure } from './figures';
@@ -48,6 +49,7 @@ if (rogue !== null) SCULPTS.set('rogue', new URL(rogue, import.meta.url));
 if (hunter !== null) SCULPTS.set('hunter', new URL(hunter, import.meta.url));
 if (archer !== null) SCULPTS.set('goblin-archer', new URL(archer, import.meta.url));
 if (orcWarrior !== null) SCULPTS.set('orc-warrior', new URL(orcWarrior, import.meta.url));
+if (brute !== null) SCULPTS.set('orc-brute', new URL(brute, import.meta.url));
 
 /** How much of its colours each part of the player's own figure gives off. */
 const GLOW = { body: 0.36, weapon: 0.3, shield: 0.3 } as const;

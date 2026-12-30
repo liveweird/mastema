@@ -4,6 +4,7 @@ import type { Look } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
 import { archerDraw } from './archer-bow';
+import { bruteGrip } from './brute-axe';
 import type { Shown } from './clips';
 import type { Gait } from './gait';
 import { skirmisherFeet } from './skirmisher-feet';
@@ -95,7 +96,7 @@ function paintedBoots(
   model: pc.Entity,
   hips: pc.GraphNode,
   bone: (name: string) => pc.GraphNode,
-  kind: 'warrior' | 'rogue' | 'hunter' | 'goblin-archer' | 'orc-warrior',
+  kind: 'warrior' | 'rogue' | 'hunter' | 'goblin-archer' | 'orc-warrior' | 'orc-brute',
 ) {
   const support = (name: string, x: number, y: number, z: number) => {
     const node = bone(name);
@@ -103,6 +104,32 @@ function paintedBoots(
     return { node, point: local.transformPoint(new pc.Vec3(x, y, z)) };
   };
   function supports() {
+    // The Brute is bound in its two-handed guard. These are bone-local offsets.
+    if (kind === 'orc-brute')
+      return [
+        { node: bone('lowerleg.r'), point: new pc.Vec3(-0.11391, -0.04823, -0.15004) },
+        { node: bone('lowerleg.r'), point: new pc.Vec3(-0.059, 0.00836, -0.13828) },
+        { node: bone('toes.r'), point: new pc.Vec3(-0.10177, 0.19008, -0.00419) },
+        { node: bone('toes.r'), point: new pc.Vec3(-0.16056, 0.14501, -0.01217) },
+        { node: bone('foot.l'), point: new pc.Vec3(-0.00564, 0.02505, 0.17152) },
+        { node: bone('foot.r'), point: new pc.Vec3(0.05031, 0.03821, 0.15974) },
+        { node: bone('toes.l'), point: new pc.Vec3(0.02162, 0.20275, -0.0037) },
+        { node: bone('toes.r'), point: new pc.Vec3(-0.0629, 0.17244, -0.01214) },
+        { node: bone('toes.l'), point: new pc.Vec3(-0.00486, 0.20431, -0.00196) },
+        { node: bone('toes.r'), point: new pc.Vec3(-0.05034, 0.19197, -0.00368) },
+        { node: bone('toes.l'), point: new pc.Vec3(0.06076, 0.19054, -0.00433) },
+        { node: bone('toes.l'), point: new pc.Vec3(0.1134, 0.14837, -0.01176) },
+        { node: bone('foot.l'), point: new pc.Vec3(-0.08199, 0.09025, 0.10887) },
+        { node: bone('foot.l'), point: new pc.Vec3(-0.03543, 0.1766, 0.01318) },
+        { node: bone('toes.r'), point: new pc.Vec3(-0.06786, 0.00343, -0.01621) },
+        { node: bone('lowerleg.l'), point: new pc.Vec3(0.05238, 0.12486, -0.16253) },
+        { node: bone('lowerleg.l'), point: new pc.Vec3(0.069, 0.10436, -0.15015) },
+        { node: bone('foot.r'), point: new pc.Vec3(0.0392, 0.14303, 0.05411) },
+        { node: bone('foot.r'), point: new pc.Vec3(-0.09275, 0.11961, 0.07899) },
+        { node: bone('toes.r'), point: new pc.Vec3(0.04022, 0.04004, -0.01462) },
+        { node: bone('foot.l'), point: new pc.Vec3(-0.02919, 0.14788, 0.04805) },
+        { node: bone('foot.l'), point: new pc.Vec3(-0.01632, 0.11062, 0.08771) },
+      ];
     if (kind === 'orc-warrior')
       return [
         support('foot.l', 0.16874, 0.00543, -0.15801),
@@ -159,10 +186,12 @@ function paintedBoots(
     ];
   }
   const soles = supports();
+  // Allow for the blended toe caps reaching past the rigid toe samples at speed.
+  const clearance = kind === 'orc-brute' ? 0.002 : 0;
   const moved = new pc.Vec3();
   return (sneaking: boolean) => {
     // When crouching the greave leans past the heel by a few millimetres.
-    const floor = model.getPosition().y + (sneaking ? 0.006 : 0);
+    const floor = model.getPosition().y + (sneaking ? 0.006 : clearance);
     let low = floor;
     for (let i = 0; i < soles.length; i++) {
       const sample = soles[i];
@@ -228,6 +257,8 @@ export function createRig(
     look.id === 'goblin-archer' && model.findByName('Archer_Hood')
       ? archerDraw(model, look, bone)
       : null;
+  const grip =
+    look.id === 'orc-brute' && model.findByName('Orc_Brute') ? bruteGrip(model, look, bone) : null;
   const paintedOrc = look.id === 'orc-warrior' && !!model.findByName('Orc_Warrior');
   const crouchedArms = paintedOrc
     ? SIDES.map((side) => ({
@@ -241,6 +272,7 @@ export function createRig(
       }))
     : [];
   const clearBoots =
+    (look.id === 'orc-brute' && grip) ||
     (look.id === 'orc-warrior' && paintedOrc) ||
     (look.id === 'warrior' && model.findByName('Warrior')) ||
     (look.id === 'rogue' && model.findByName('Rogue_Hood')) ||
@@ -260,7 +292,7 @@ export function createRig(
     .map(({ node, lean }) => ({ node, lean: nod(lean) }));
 
   // The long split leather skirt needs room behind the legs when he squats.
-  const knees = paintedOrc ? 29 : CROUCH.knees;
+  const knees = grip ? 21 : paintedOrc ? 29 : CROUCH.knees;
   const thigh = nod(-knees);
   const shin = nod(2 * knees);
   const bow = nod(CROUCH.back);
@@ -388,7 +420,7 @@ export function createRig(
     const { x, y, z } = hips.getLocalPosition();
     const rests = look.rests / look.scale - root.getLocalPosition().y;
     hips.setLocalPosition(x, pc.math.lerp(y, rests, lying), z);
-    if (paintedOrc) {
+    if (paintedOrc || grip) {
       // The deep chest rolls back between the spread arms as the heels land.
       const settle = lying * lying * (3 - 2 * lying);
       model.getRotation().transformVector(pc.Vec3.RIGHT, side);
@@ -451,6 +483,7 @@ export function createRig(
         plant(pelvis, sneaking, walking ? stride.clip : clip, walking ? strideTime : time, twist);
       } else clearBoots?.(sneaking);
       draw?.(clip, time);
+      grip?.(clip, time);
     },
   };
 }

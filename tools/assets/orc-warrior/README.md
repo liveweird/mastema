@@ -18,7 +18,7 @@ make dev
 
 Open [the Orc Warrior duel](http://localhost:5180/?fight=orc-warrior&class=warrior&seed=1). The axe follows the right hand and the shield follows the left through the attack, guard and fall. The mail moves with the armor beneath it. Mastema sets the body proportions, plants the boots, adjusts the crouched guard and settles the orc onto his back. A standalone GLB viewer shows the underlying clips without those adjustments.
 
-The Orc Brute keeps the stock Barbarian model. To restore the stock Orc Warrior, move `tools/assets/local/orc-warrior.glb` out of the folder and restart the server. Standard releases use the stock character.
+The [painted Orc Brute](../orc-brute/README.md) can be installed independently. To restore the stock Orc Warrior, move `tools/assets/local/orc-warrior.glb` out of the folder and restart the server. Standard releases use the stock character.
 
 ## Rebuild and verify
 

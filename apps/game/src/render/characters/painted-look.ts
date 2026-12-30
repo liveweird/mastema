@@ -42,7 +42,7 @@ export function paintedLook(look: Look, painted: boolean): Look {
       },
     };
   }
-  if (look.id === 'orc-warrior') {
+  if (look.id === 'orc-warrior' || look.id === 'orc-brute') {
     const fitted = (item: Held): Held => ({
       ...item,
       shapes: [],
