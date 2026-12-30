@@ -227,6 +227,37 @@ describe('the shafts and cobwebs of a dungeon', () => {
     expect(shafts).toBeGreaterThan(0);
   });
 
+  // Daylight comes from above: there is open stone over it, and nothing under it either.
+  it('stand one in every room that has nothing over or under the cell of its shaft', () => {
+    const [shaft = expect.fail()] = SHAFTS;
+    const kind = kindOf({ shafts: EVERY, clear: 0 });
+    let [open, over, under] = [0, 0, 0];
+    for (const seed of seeds) {
+      const dungeon = generate(seed, kind, WITH_ALL);
+      const cells = cellsOf(dungeon, WITH_ALL);
+      const expected = roomsWith(dungeon, WITH_ALL, 'glows').flatMap((placed) => {
+        const own = dungeon.plan.templates[placed] ?? expect.fail();
+        const [x, z] = [
+          own.cell.x + Math.floor(shaft.position.x / CELL),
+          own.cell.z + Math.floor(shaft.position.z / CELL),
+        ];
+        const mine = cells.filter((cell) => cell.x === x && cell.z === z);
+        const others = mine.filter((cell) => cell.placed !== placed);
+        if (others.some((cell) => cell.storey > own.storey)) over += 1;
+        if (others.some((cell) => cell.storey < own.storey)) under += 1;
+        return others.length === 0 ? [placeOf(inRoom(dungeon.room, placed, shaft.position))] : [];
+      });
+
+      expect(sourced(dungeon, 'beam').map(({ position }) => placeOf(position))).toEqual(expected);
+      open += expected.length;
+    }
+
+    // Each case of the rule comes up.
+    expect(open).toBeGreaterThan(0);
+    expect(over).toBeGreaterThan(0);
+    expect(under).toBeGreaterThan(0);
+  });
+
   it('draw the shafts from a stream of their own, after the glows', () => {
     for (const seed of seeds.slice(0, 50)) {
       const without = generate(seed, kindOf(), WITH_ALL).room.lights;

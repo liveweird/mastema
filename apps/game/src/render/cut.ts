@@ -39,17 +39,34 @@ function reachesInto({ centre, size }: Box, doorway: Box): boolean {
 }
 
 /**
+ * How far apart two boxes may be that are taken to meet, in metres: what hangs on stone ends at its
+ * face or a little inside it.
+ */
+const MEETS = 0.02;
+
+/** Whether two boxes meet. */
+function meet(a: Box, b: Box): boolean {
+  const along = (axis: 'x' | 'y' | 'z'): boolean =>
+    Math.abs(a.centre[axis] - b.centre[axis]) <= (a.size[axis] + b.size[axis]) / 2 + MEETS;
+  return along('x') && along('y') && along('z');
+}
+
+/**
  * The things, each door with the walls that it stands in: what may hide somebody and reaches into
  * its doorway past the middle of its height. So neither the floor under it, nor a low wall of a
- * template, nor a wall of the storey above.
+ * template, nor a wall of the storey above. And each thing that hangs with all the stone that it
+ * meets, whether or not that hides anybody, for it can be cut.
  */
 export function withWalls(things: readonly Thing[]): Thing[] {
   return things.map((thing) => {
-    const [doorway] = thing.boxes;
-    if (!thing.door || !doorway) return thing;
-    const standsIn = things.flatMap(({ door, mayHide, boxes }, place) =>
-      !door && mayHide !== false && boxes.some((box) => reachesInto(box, doorway)) ? [place] : [],
-    );
+    const [own] = thing.boxes;
+    if (!own || (!thing.door && thing.hung !== true)) return thing;
+    const holds = ({ door, hung, mayHide, boxes }: Thing): boolean => {
+      if (door || hung === true) return false;
+      if (!thing.door) return boxes.some((box) => meet(box, own));
+      return mayHide !== false && boxes.some((box) => reachesInto(box, own));
+    };
+    const standsIn = things.flatMap((other, place) => (holds(other) ? [place] : []));
     return { ...thing, standsIn };
   });
 }

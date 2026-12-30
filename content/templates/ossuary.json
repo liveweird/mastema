@@ -149,7 +149,16 @@
         "carriedBy": null
       }
     ],
-    "shafts": [],
-    "cobwebs": []
+    "shafts": [
+      {
+        "source": "shaft",
+        "position": { "x": 3.4, "y": 5.6, "z": 8 },
+        "lit": true,
+        "mount": "none",
+        "towards": { "x": 3.8, "y": 0, "z": 8 },
+        "carriedBy": null
+      }
+    ],
+    "cobwebs": [{ "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }]
   }
 }

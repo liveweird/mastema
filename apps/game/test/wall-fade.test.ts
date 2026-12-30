@@ -749,3 +749,61 @@ describe('what the cut is asked with', () => {
     expect(last()).toBe(0);
   });
 });
+
+describe('what hangs on stone', () => {
+  const box = (x: number, y: number, z: number, wide: number, high: number, long: number): Box => ({
+    centre: { x, y: y + high / 2, z },
+    size: { x: wide, y: high, z: long },
+  });
+  const stands = (boxes: Box, more: Partial<Thing> = {}): Thing & { last: () => number } => {
+    const drawn: number[] = [];
+    return {
+      boxes: [boxes],
+      floor: 0,
+      area: 0,
+      door: false,
+      setOpacity: (share) => void drawn.push(share),
+      last: () => drawn.at(-1) ?? 1,
+      ...more,
+    };
+  };
+  /** A web in the corner of two walls, whose faces are at x = 0 and at z = 0. */
+  const web = box(0.44, 1.5, 0.44, 0.92, 1.1, 0.92);
+  const walls = [box(-0.5, -0.3, 1, 1, 2.95, 2), box(1, -0.3, -0.5, 2, 2.95, 1)];
+
+  it('stands in all that its box meets, though that never hides, but a door or another web', () => {
+    const things = withWalls([
+      ...walls.map((wall) => stands(wall)),
+      stands(box(-0.5, -0.3, -0.5, 1.1, 2.95, 1.1), { mayHide: false }),
+      // The floor under it, a wall of the storey above and one well apart.
+      stands(box(1, -0.3, 1, 2, 0.3, 2)),
+      stands(box(-0.5, 2.7, 1, 1, 3, 2)),
+      stands(box(3, -0.3, 1, 1, 2.95, 2)),
+      stands(box(0, -0.3, 0.5, 0.3, 3.3, 2), { door: true }),
+      stands(web, { hung: true }),
+      stands(web, { hung: true }),
+    ]);
+
+    expect(things.slice(-2).map(({ standsIn }) => standsIn)).toEqual([
+      [0, 1, 2],
+      [0, 1, 2],
+    ]);
+  });
+
+  it.each([
+    ['cut', 0],
+    ['faint', NUMBERS.opacity],
+  ])('is drawn no more than either of its walls while that one is %s', (_, share) => {
+    for (const which of [0, 1]) {
+      const all = [...walls.map((wall) => stands(wall)), stands(web, { hung: true })];
+      const fade = createWallFade(withWalls(all), NUMBERS);
+      const cut = [1, 1, 1];
+      cut[which] = share;
+
+      for (let tick = 0; tick < 12; tick++) fade.step(EYE, [], 0, cut);
+      fade.draw(1);
+
+      expect(all.at(-1)?.last(), String(which)).toBeCloseTo(share, 9);
+    }
+  });
+});

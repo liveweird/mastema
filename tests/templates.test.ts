@@ -22,11 +22,14 @@ import {
   SENSES_RULES,
   TEMPLATES,
 } from '../apps/game/src/content';
+import { type Thing, withWalls } from '../apps/game/src/render/cut';
 import { FLOOR_WIDTH, groundAt } from '../apps/game/src/scene/wall';
 import { boxesOf } from '../apps/game/src/world/pieces';
-import { shiningThrough } from '../apps/game/test/light-rules';
+import { addedBy, JUST_ABOVE, shiningThrough } from '../apps/game/test/light-rules';
 import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
+import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
+import { REACH } from '../tools/assets/pieces/webs.mjs';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -44,6 +47,11 @@ const HEADROOM = 0.35;
 
 /** How far the boxes of a template reach past its footprint, in metres. */
 const OVER = 0.05;
+/** How far in from the border of its footprint the face of a wall lies, in metres. */
+const WALL = 0.95;
+/** How far from every wall a shaft stands at the least, and how high its light hangs, in metres. */
+const FROM_WALLS = 2;
+const SHAFT_HEIGHT = 5.6;
 /** The opening of a doorway, in the middle of a cell's side, in metres. */
 const DOORWAY = 1.9;
 /**
@@ -674,6 +682,84 @@ function headOf(template: Template): number {
   return Math.max(...walkedFrom(world, TALLEST, from).map(({ y }) => y)) + TALLEST.height;
 }
 
+/** How far in front of a doorway's wall its lane is kept free, in metres from the border. */
+const INTO = 2.45;
+/** How far a thread may end from the stone that holds it, in metres. */
+const HELD = 0.05;
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** A quarter turn, as a room turns a piece (`world/pieces.ts`). */
+const turned = (turn: RoomPiece['turn'], x: number, z: number): [number, number] =>
+  turn === 90 ? [-z, x] : turn === 180 ? [-x, -z] : turn === 270 ? [z, -x] : [x, z];
+
+/**
+ * The corners of the triangles of a cobweb where it hangs, each with where it is in the model: a
+ * web opens towards +x and +z from its corner, `REACH` before its middle.
+ */
+function vertices({ piece, position, turn }: RoomPiece): { local: Point; at: Point }[] {
+  const built = BUILT.find(({ id }) => id === piece);
+  if (!built) throw new Error(`No model is built of '${piece}'`);
+  return [...buildPiece(built).parts.values()].flatMap(({ positions }) =>
+    positions.map(([x, y, z]) => {
+      const [tx, tz] = turned(turn, x, z);
+      return {
+        local: { x, y, z },
+        at: { x: position.x + tx, y: position.y + y, z: position.z + tz },
+      };
+    }),
+  );
+}
+
+/** The box about these points. */
+function boundsOf(points: readonly Point[]): RoomBox {
+  const along = (axis: 'x' | 'y' | 'z'): [number, number] => {
+    const all = points.map((point) => point[axis]);
+    return [(Math.min(...all) + Math.max(...all)) / 2, Math.max(...all) - Math.min(...all)];
+  };
+  const [[x, width], [y, height], [z, depth]] = [along('x'), along('y'), along('z')];
+  return { stone: 'none', centre: { x, y, z }, size: { x: width, y: height, z: depth } };
+}
+
+/** How far a point is from a box: 0 inside it. */
+function apart({ centre, size }: RoomBox, point: Point): number {
+  return Math.hypot(
+    ...(['x', 'y', 'z'] as const).map((axis) =>
+      Math.max(0, Math.abs(point[axis] - centre[axis]) - size[axis] / 2),
+    ),
+  );
+}
+
+/**
+ * What can hold a cobweb, each with its boxes: the pieces of a template that stand whichever
+ * sockets are joined, and its own boxes, which are the walls of a pit.
+ */
+const holders = (template: Template): { name: string; boxes: readonly RoomBox[] }[] => [
+  ...template.pieces.map((placed) => ({
+    name: placed.piece,
+    boxes: solid({ ...template, boxes: [], pieces: [placed] }),
+  })),
+  ...template.boxes.map((box) => ({ name: 'stone', boxes: [box] })),
+];
+
+/** The two faces that a cobweb hangs from, by the vertices of its model that lie on them. */
+const legs = (web: RoomPiece): Point[][] =>
+  (['x', 'z'] as const).map((axis) =>
+    vertices(web)
+      .filter(({ local }) => local[axis] <= -REACH + 0.005)
+      .map(({ at }) => at),
+  );
+
+/** How high the floor is under the middle of a cobweb. */
+function floorOf(template: Template, web: RoomPiece): number {
+  const { centre } = boundsOf(vertices(web).map(({ at }) => at));
+  return ground(column(floorsUnder(template), centre.x, centre.z), centre.y - storey / 2);
+}
+
 describe.each(templates)('the template $id', (template) => {
   const { sockets, marks, rise } = template;
   const length = extent(template);
@@ -958,6 +1044,157 @@ describe.each(templates)('the template $id', (template) => {
 
     if (roles.includes('hall') || roles.includes('side')) expect(sources).toContain('fungus');
     if (roles.includes('entrance') || kind !== 'room') expect(sources).toEqual([]);
+  });
+
+  // A shaft is daylight from above. A passage and a stair are too narrow for one, and so is a room of
+  // one cell's width. The start stays dark.
+  it('states shafts in a room of one storey that has space for one, but for the entrance', () => {
+    const { kind, roles, rise, cells, dressing } = template;
+    const space = Math.min(cells.x, cells.z) * KIND.cell > 2 * (WALL + FROM_WALLS);
+    const takes = kind === 'room' && rise === 0 && !roles.includes('entrance') && space;
+
+    expect(dressing.shafts.length > 0).toBe(takes);
+  });
+
+  it('states shafts that fall 0.4 m aside from high up, 2 m or more from every wall', () => {
+    const boxes = closed(template);
+    const inside = (size: number, at: number): boolean =>
+      at >= WALL + FROM_WALLS - ROUNDING && at <= size - WALL - FROM_WALLS + ROUNDING;
+    for (const { source, position, towards, lit, mount, carriedBy } of template.dressing.shafts) {
+      expect({ source, lit, mount, carriedBy }).toEqual({
+        source: 'shaft',
+        lit: true,
+        mount: 'none',
+        carriedBy: null,
+      });
+      const aim = towards ?? expect.fail('a shaft aims at the floor');
+      expect(position.y).toBe(SHAFT_HEIGHT);
+      expect(aim.y).toBe(0);
+      expect(Math.hypot(aim.x - position.x, aim.z - position.z)).toBeCloseTo(0.4);
+      for (const { x, z } of [position, aim]) {
+        expect(inside(template.cells.x * KIND.cell, x), `x ${String(x)}`).toBe(true);
+        expect(inside(template.cells.z * KIND.cell, z), `z ${String(z)}`).toBe(true);
+        // Nothing stands on the floor there.
+        expect(column(boxes, x, z).filter((box) => top(box) > HELD)).toEqual([]);
+      }
+      // The generator asks of one cell whether the sky is over it.
+      const cellOf = ({ x, z }: { x: number; z: number }): number[] =>
+        [x, z].map((at) => Math.floor(at / KIND.cell));
+      expect(cellOf(aim)).toEqual(cellOf(position));
+    }
+  });
+
+  it('lights the floor where each shaft falls, whichever sockets are plugged', () => {
+    for (const shaft of template.dressing.shafts) {
+      const aim = shaft.towards ?? expect.fail('a shaft aims at the floor');
+      for (const plugged of [[], template.sockets]) {
+        const world = new FakeWorld(solid(template, plugged));
+        const added = addedBy(roomOf(template, plugged, [shaft]), 0, world);
+
+        expect(added({ ...aim, y: JUST_ABOVE })).toBeGreaterThan(0.4);
+      }
+    }
+  });
+
+  // A dungeon draws which of them hang (`dressing` of its kind). They are drawn and no more.
+  it('states cobwebs in rooms alone, which add no box to it', () => {
+    const { cobwebs } = template.dressing;
+    if (template.kind !== 'room') expect(cobwebs).toEqual([]);
+
+    for (const { piece } of cobwebs) {
+      expect(piece).toMatch(/^cobweb-/);
+      expect(entry(PIECES, piece).boxes).toEqual([]);
+    }
+    expect(
+      boxesOf(roomOf({ ...template, pieces: [...template.pieces, ...cobwebs] }), PIECES),
+    ).toEqual(solid(template));
+  });
+
+  it('hangs each cobweb high over its floor, ending at 2.65 m or lower', () => {
+    for (const web of template.dressing.cobwebs) {
+      const floor = floorOf(template, web);
+      const heights = vertices(web).map(({ at }) => at.y - floor);
+
+      expect(floor % storey, JSON.stringify(web)).toBe(0);
+      expect(Math.min(...heights), JSON.stringify(web)).toBeGreaterThan(1.3);
+      expect(Math.max(...heights), JSON.stringify(web)).toBeLessThanOrEqual(2.65);
+    }
+  });
+
+  // With every plug out: what only a plug holds would hang in the air once its socket is joined.
+  it('hangs each cobweb on two walls, or on a wall and a pier, that always stand', () => {
+    for (const web of template.dressing.cobwebs) {
+      const found = legs(web).map((ends) => {
+        const names = ends.map(
+          (end) =>
+            holders(template).find(({ boxes }) => boxes.some((box) => apart(box, end) <= HELD))
+              ?.name ?? 'air',
+        );
+        expect(ends.length, JSON.stringify(web)).toBeGreaterThan(0);
+        for (const name of names) {
+          expect(name, JSON.stringify(web)).toMatch(/^(storey-|pier-|stone$)/);
+        }
+        return names;
+      });
+
+      expect(
+        found.some((names) => names.every((name) => !name.startsWith('pier-'))),
+        JSON.stringify(web),
+      ).toBe(true);
+    }
+  });
+
+  it('hangs no cobweb in a doorway or the lane before it', () => {
+    const length = extent(template);
+    for (const web of template.dressing.cobwebs) {
+      const bounds = boundsOf(vertices(web).map(({ at }) => at));
+      const floor = floorOf(template, web);
+      for (const { side, cell: place, storey: level } of sockets) {
+        if (level * storey !== floor) continue;
+        const along = acrossX(side) ? 'z' : 'x';
+        const across = acrossX(side) ? 'x' : 'z';
+        const border = side.startsWith('-') ? 0 : length[across];
+        const inWay =
+          Math.abs(bounds.centre[along] - (place + 0.5) * cell) <
+            (bounds.size[along] + DOORWAY) / 2 &&
+          Math.abs(bounds.centre[across] - border) < bounds.size[across] / 2 + INTO;
+
+        expect(inWay, `${JSON.stringify(web)} at ${side} ${String(place)}`).toBe(false);
+      }
+    }
+  });
+
+  // The wall fades where it hides somebody and is cut with its room (`render/cut.ts`): a web that
+  // stayed would hang in the dark.
+  it('draws no more of a cobweb than of what holds either end of it', () => {
+    const held = holders(template);
+    const things = held.map(({ boxes }): Thing => ({
+      boxes,
+      floor: 0,
+      area: 0,
+      door: false,
+      setOpacity: () => undefined,
+    }));
+    for (const web of template.dressing.cobwebs) {
+      const hung: Thing = {
+        boxes: [boundsOf(vertices(web).map(({ at }) => at))],
+        floor: 0,
+        area: 0,
+        door: false,
+        hung: true,
+        setOpacity: () => undefined,
+      };
+      const walls = withWalls([...things, hung]).at(-1)?.standsIn ?? [];
+
+      for (const ends of legs(web)) {
+        for (const end of ends) {
+          expect(
+            walls.some((place) => held[place]?.boxes.some((box) => apart(box, end) <= HELD)),
+            JSON.stringify({ web, end }),
+          ).toBe(true);
+        }
+      }
+    }
   });
 
   it('has a floor under every place of its footprint', () => {

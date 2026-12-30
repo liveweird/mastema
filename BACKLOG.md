@@ -32,7 +32,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 ## Light and atmosphere (0.1)
 
-- [todo] **All light sources in dungeons.** A dungeon has only torches and braziers. Things on fire, small shafts of daylight, glowing fungus and runes stand only in the rooms made by hand. A light without a shadow, as of fungus and runes, shines through a floor, so a room needs a rule for one under and over a floor before it takes such a light.
+- [todo] **All light sources in dungeons.** Things on fire stand only in the rooms made by hand.
 - [new] **Enemies that carry torches.**
 - [new] **Shadows of the still world for lights beyond the 8** that may cast at once. A fire that stands could also keep its shadow until something in its reach moves ([slice 21](docs/milestones/m4-near.md), 21e).
 
@@ -106,7 +106,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [todo] **Spider webs.** Many places are covered in them, in three ways:
   - **Across a way,** like a door: he cuts through, and it never closes again.
   - **Over a thing,** such as a chest, a brazier or a torch on the wall: it has to be cut or burnt away first. Burning needs "Setting things on fire", or a rule for webs alone.
-  - **For the gloom alone,** in corners and between pillars.
+  - **For the gloom alone,** between pillars. Those in corners and against piers hang already.
 - [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
 - [new] **Doors that can be destroyed.**
 - [new] **A bridge:** a passage that leads over another.

@@ -124,5 +124,12 @@
     { "mark": "start", "position": { "x": 1.75, "y": 0, "z": 3 } },
     { "mark": "middle", "position": { "x": 4, "y": 0, "z": 4 } }
   ],
-  "dressing": { "glows": [], "shafts": [], "cobwebs": [] }
+  "dressing": {
+    "glows": [],
+    "shafts": [],
+    "cobwebs": [
+      { "piece": "cobweb-corner", "position": { "x": 4.45, "y": 0, "z": 1.4 }, "turn": 0 },
+      { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 3.55 }, "turn": 270 }
+    ]
+  }
 }

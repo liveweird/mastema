@@ -17,10 +17,12 @@ export interface Fadeable {
   /** `false` for what never fades for hiding somebody, such as a floor. It can still be cut. */
   readonly mayHide?: boolean;
   /**
-   * The walls that it stands in, as their places among the things: of it no more is drawn than of
-   * any of them. A door has them (cut.ts).
+   * The walls that it stands in or hangs on, as their places among the things: of it no more is
+   * drawn than of any of them. A door and a cobweb have them (cut.ts).
    */
   readonly standsIn?: readonly number[];
+  /** Set for what hangs on stone and is only drawn, as a cobweb does (scene/pieces.ts). */
+  readonly hung?: boolean;
   /**
    * Set for what has to be read while the player stands before it, such as a door: whether he does.
    * So long, `door` of the numbers is left of it at the least.
@@ -293,7 +295,10 @@ export function createWallFade(
     return Math.min(hidden, inTheWay) * near;
   };
 
-  /** What is to be drawn of a thing then: a door goes with its walls, but is read from before it. */
+  /**
+   * What is to be drawn of a thing then: a door and a cobweb go with their walls, but a door is read
+   * from before it.
+   */
   const shareOf = (faded: Faded, part: number): number => {
     const { standsIn } = faded.thing;
     let share = leftOf(faded, part);

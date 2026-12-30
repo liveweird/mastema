@@ -16,6 +16,7 @@ import {
   CONTENT,
   DUNGEONS,
   entry,
+  LIGHT_SOURCES,
   ITEMS,
   PERSONALITIES,
   PIECES,
@@ -179,6 +180,11 @@ function heldTally(slot: string): string {
   return `${tally(counts)} (mean ${mean.toFixed(2)})`;
 }
 
+const isCobweb = ({ piece }: Room['pieces'][number]): boolean => piece.startsWith('cobweb-');
+const cobwebs = ({ pieces }: Room): Room['pieces'] => pieces.filter(isCobweb);
+const shafts = ({ lights }: Room): Room['lights'] =>
+  lights.filter(({ source }) => source === 'shaft');
+
 const plans = dungeons.map(({ plan }) => plan);
 /** In how many dungeons each template lies. */
 const uses = (id: string): number =>
@@ -210,6 +216,8 @@ process.stdout.write(
     `  seeds with a way round the room before the exit: ${String(plans.filter(goesRound).length)}`,
     `  seeds with a template over another: ${String(plans.filter((plan) => over(plan).size > 0).length)}`,
     `  seeds with each kind over each: ${tally(plans.flatMap((plan) => [...over(plan)]))}`,
+    `  cobwebs: ${tally(dungeons.map(({ room }) => cobwebs(room).length))}`,
+    `  shafts: ${tally(dungeons.map(({ room }) => shafts(room).length))}`,
     `  rooms that begin with someone: ${tally(plans.map(({ fights }) => fights.length))}`,
     `  enemies: ${tally(dungeons.map(({ room }) => room.spawns.length))}`,
     '',
@@ -231,7 +239,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('49ad143bf8afe805');
+    ).toBe('9754eec8382e2786');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -321,6 +329,17 @@ describe('the dungeons of the catacombs', () => {
     expect(failing(({ plan }) => !plan.fallback)).toEqual([]);
   });
 
+  // They are drawn and no more: no way, sight or shadow goes by them.
+  it(`have cobwebs that add no box, for ${String(SEEDS)} seeds`, () => {
+    expect(dungeons.some(({ room }) => cobwebs(room).length > 0)).toBe(true);
+    expect(
+      failing(({ room }) => {
+        const without = { ...room, pieces: room.pieces.filter((piece) => !isCobweb(piece)) };
+        return JSON.stringify(boxesOf(room, PIECES)) === JSON.stringify(boxesOf(without, PIECES));
+      }),
+    ).toEqual([]);
+  });
+
   // The schema also bounds every coordinate to 100 m.
   it('are rooms by the schema', () => {
     expect(failing(({ room }) => isRoom(room))).toEqual([]);
@@ -371,6 +390,19 @@ describe('the dungeons of the catacombs', () => {
       );
 
     expect(found).toEqual([]);
+  });
+
+  // So that wherever he stands, and whatever he sees, there are shadows enough for all that burns.
+  it('have 7 lit casters in a whole dungeon at the most, and one shaft of daylight', () => {
+    for (const { room, plan } of dungeons) {
+      const lit = room.lights.filter(
+        ({ source, lit }) => lit && entry(LIGHT_SOURCES, source).castsShadows,
+      );
+
+      expect(lit.length, `seed ${String(plan.seed)}`).toBeLessThanOrEqual(MOST_CASTERS);
+      expect(shafts(room).length, `seed ${String(plan.seed)}`).toBeLessThanOrEqual(1);
+    }
+    expect(dungeons.some(({ room }) => shafts(room).length === 1)).toBe(true);
   });
 
   // The torch of the player is the eighth that casts (render/shadow-budget.ts). What he lights
