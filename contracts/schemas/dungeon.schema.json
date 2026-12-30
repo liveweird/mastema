@@ -17,6 +17,7 @@
     "loopCells",
     "attempts",
     "doors",
+    "webs",
     "fights",
     "finds",
     "drops",
@@ -121,6 +122,20 @@
             "type": "string",
             "enum": ["entrance", "main", "side", "exit", "passage", "stair", "loop"]
           }
+        }
+      }
+    },
+    "webs": {
+      "description": "The webs that hang across ways. Only a doorway of a loop that has no door takes one, and none of the entrance or of a stair, so nothing ever lies behind a web alone. Which doorway of its loop is drawn after the layout, from a stream of chance of its own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["perLoop"],
+      "properties": {
+        "perLoop": {
+          "description": "How many webs hang on each loop that has a doorway for one. No more than 1: a second would shut in what lies between them.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

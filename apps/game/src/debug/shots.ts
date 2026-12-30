@@ -342,6 +342,8 @@ const TO_THE_PIT: readonly Leg[] = [
   ['open', 20, -3.9],
   ['walk', 20.4, -2.6],
   ['walk', 23.6, -1.4],
+  // A web.
+  ['open', 24, 0.1],
   ['walk', 23.6, 3.2],
   ['open', 24, 4.1],
   ['walk', 23.6, 5.4],

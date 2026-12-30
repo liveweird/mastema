@@ -19,6 +19,7 @@ import { fill } from './fill';
 import { layDrops, layFinds } from './finds';
 import { type Door, socketAt, type Spot } from './lattice';
 import type { Dungeon, JoinEnd, Position } from './plan';
+import { hangWebs } from './webs';
 
 const moved = ({ x, y, z }: Position, by: Position): Position => ({
   x: by.x + x,
@@ -172,7 +173,13 @@ export function emit(
       lights,
       spawns,
       areas,
-      doorways: board.joins.map((join) => doorwayOf(board, join, cornerOf, kind)),
+      doorways: hangWebs(
+        board,
+        board.joins.map((join) => doorwayOf(board, join, cornerOf, kind)),
+        kind,
+        seed,
+        attempt,
+      ),
       // Whose way out the mark `exit` is, the game says, which puts the player in.
       exits: [],
       treasures: marks

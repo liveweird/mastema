@@ -25,6 +25,9 @@
   "doors": {
     "into": ["main", "side", "exit"]
   },
+  "webs": {
+    "perLoop": 1
+  },
   "finds": [
     {
       "items": ["healing-potion"],

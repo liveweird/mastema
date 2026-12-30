@@ -18,6 +18,14 @@ export interface FreeDoor {
   readonly door: Door;
 }
 
+export interface Loop {
+  /** The two templates that it joins. */
+  readonly ends: readonly [number, number];
+  /** The joins of its way, as places in `joins`: from `first`, up to and without `after`. */
+  readonly first: number;
+  readonly after: number;
+}
+
 /** A point to go back to: how much there was. */
 export interface Mark {
   readonly placed: number;
@@ -49,8 +57,8 @@ function spread(least: readonly number[], most: readonly number[]): number {
 export class Board {
   readonly placed: Placed[] = [];
   readonly joins: [JoinEnd, JoinEnd][] = [];
-  /** The two templates that each loop joins. A loop is noted once it is whole. */
-  readonly loops: [number, number][] = [];
+  /** A loop is noted once it is whole. */
+  readonly loops: Loop[] = [];
   /** Which template holds each cell that is taken, by its place in `placed`. */
   readonly #cells = new Map<number, number>();
   readonly #joined = new Set<string>();
