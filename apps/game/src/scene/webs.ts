@@ -1,7 +1,7 @@
 // The webs across doorways as they are drawn: two halves from the jambs that meet in the middle, and
 // the shadow proxy of the doorway's box while the web is whole. Cut, the halves tear apart and stay
-// as tatters at the jambs for good. As a door, a web is drawn as it is, not as the player's character
-// last saw it (docs/design/look.md).
+// as tatters at the jambs for good; burnt, they blaze and leave short stubs at the head. As a door, a
+// web is drawn as it is, not as the player's character last saw it (docs/design/look.md).
 import type { Feel, RoomDoorway, RoomPiece } from '@mastema/contracts';
 import { type Box, doorOf, type DoorState, secondsToTicks } from '@mastema/sim';
 import * as pc from 'playcanvas';
@@ -10,7 +10,9 @@ import type { Assets } from '../assets';
 import type { ShownWeb } from '../debug/reports';
 import type { Duel } from '../duel';
 import type { Fadeable } from '../render/wall-fade';
+import { type Fire, NEVER } from './blaze';
 import { alongOf, doorwayFadeable, doorwayProxy, type Leaf, turnTowardsMiddle } from './doors';
+import type { Tongue } from './light-looks';
 import { buildPieces, type Skipping } from './pieces';
 import { proxyMaterial } from './shadow-proxies';
 
@@ -19,6 +21,8 @@ export interface WebView {
   readonly follow: (part: number) => void;
   /** Each web, which may fade as a wall does, and is read from before it. */
   readonly walls: readonly Fadeable[];
+  /** What fire can take of them (blaze.ts). */
+  readonly fires: readonly Fire[];
   /** Each web as it was last drawn, in the order of the doorways. */
   readonly shown: () => readonly ShownWeb[];
 }
@@ -40,6 +44,11 @@ const HANGS = [
   { height: 0.7, lean: 4 },
   { height: 0.86, lean: 2.5 },
 ] as const;
+/** What is left of each half of a web that was burnt: a stub at the head of its jamb. */
+const CHARRED = [
+  { width: 0.1, height: 0.1, lean: 8 },
+  { width: 0.08, height: 0.14, lean: 5 },
+] as const;
 /** How much thicker a tatter is than the web was, for the silk is bunched up. It stays in the wall. */
 const BUNCHED = 1.35;
 
@@ -60,6 +69,7 @@ interface Web {
   /** The half at the lower end, and then that at the upper. */
   readonly halves: readonly Leaf[];
   readonly proxy: pc.Entity;
+  readonly fire: Fire;
   /** How far it is torn, from 0 (whole) to 1 (to tatters), as last drawn. */
   torn: number;
   whole: boolean;
@@ -74,17 +84,17 @@ const CORNER = new pc.Vec3();
  * Puts both halves where they belong once the web is `torn` so far. Each keeps its upper outer
  * corner at the head of its jamb, shrinks towards it and hangs from it.
  */
-function tear({ box, along, halves }: Web, torn: number): void {
+function tear({ box, along, halves }: Web, torn: number, burned: boolean): void {
   // It snaps back at once and settles slowly.
   const gone = 1 - (1 - torn) * (1 - torn);
-  const width = 1 - (1 - TATTER) * gone;
   const height = box.size.y / MODEL.height;
   const foot = box.centre.y - MODEL.middle * height;
   for (let i = 0; i < halves.length; i++) {
     const half = halves[i];
-    const hang = HANGS[i];
+    const hang = (burned ? CHARRED : HANGS)[i];
     if (!half || !hang) continue;
     const side = i === 0 ? -1 : 1;
+    const width = 1 - (1 - (burned ? CHARRED[i === 0 ? 0 : 1].width : TATTER)) * gone;
     const sx = (box.size[along] / 2 / MODEL.width) * width;
     const sy = height * (1 - (1 - hang.height) * gone);
     half.place.setLocalScale(sx, sy, 1 + (BUNCHED - 1) * gone);
@@ -100,6 +110,32 @@ function tear({ box, along, halves }: Web, torn: number): void {
       (along === 'z' ? end : box.centre.z) - CORNER.z,
     );
   }
+}
+
+/** The tongues of the blaze of a web across this doorway, from the middle of its box. */
+function tonguesOf({ size }: Box, along: 'x' | 'z'): Tongue[] {
+  const long = size[along];
+  // Just off the web on the side that the camera sees, or the web hides half of each card.
+  const tongue = (across: number, up: number, height: number): Tongue => ({
+    at: {
+      x: along === 'x' ? across * long : 0.14,
+      y: up * size.y,
+      z: along === 'z' ? across * long : 0.14,
+    },
+    width: height * size.y * 0.42,
+    height: height * size.y,
+    glow: 6,
+  });
+  return [
+    tongue(-0.3, -0.22, 0.3),
+    tongue(0.02, -0.28, 0.34),
+    tongue(0.3, -0.2, 0.28),
+    tongue(-0.15, 0, 0.36),
+    tongue(0.2, 0.05, 0.34),
+    tongue(-0.33, 0.18, 0.24),
+    tongue(0.33, 0.2, 0.24),
+    tongue(0, 0.22, 0.34),
+  ];
 }
 
 /**
@@ -123,9 +159,17 @@ export function createWebView(
     const pair = halves.slice(webs.length * 2, webs.length * 2 + 2);
     const proxy = doorwayProxy(app.graphicsDevice, material, box);
     app.root.addChild(proxy);
+    const fire: Fire = { since: NEVER, drawn: 1, at: box.centre, tongues: tonguesOf(box, along) };
     // Nothing is as it is drawn yet.
-    webs.push({ doorway, box, along, halves: pair, proxy, torn: Number.NaN, whole: true });
-    walls.push(doorwayFadeable(box, pair));
+    webs.push({ doorway, box, along, halves: pair, proxy, fire, torn: Number.NaN, whole: true });
+    const fadeable = doorwayFadeable(box, pair);
+    walls.push({
+      ...fadeable,
+      setOpacity: (share) => {
+        fire.drawn = share;
+        fadeable.setOpacity(share);
+      },
+    });
   });
 
   /** Room for the simulation to write into. */
@@ -133,10 +177,11 @@ export function createWebView(
   return {
     follow: (part) => {
       const { sim } = duel;
-      const ticks = Math.max(1, secondsToTicks(numbers.falls));
       for (let i = 0; i < webs.length; i++) {
         const web = webs[i];
         if (!web || !doorOf(sim, web.doorway, state)) continue;
+        const ticks = Math.max(1, secondsToTicks(state.burned ? numbers.burns : numbers.falls));
+        web.fire.since = state.burned && !state.shut ? state.since : NEVER;
         // One that was cut long ago, as in a run that is taken up, is in tatters at once.
         const since = (sim.tick - 1 + part - state.since) / ticks;
         const torn = state.shut ? 0 : Math.min(1, Math.max(0, since));
@@ -147,10 +192,11 @@ export function createWebView(
         }
         if (torn === web.torn) continue;
         web.torn = torn;
-        tear(web, torn);
+        tear(web, torn, state.burned);
       }
     },
     walls,
+    fires: webs.map(({ fire }) => fire),
     shown: () => webs.map(({ whole, torn }) => ({ whole, torn })),
   };
 }

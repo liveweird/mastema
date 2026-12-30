@@ -199,13 +199,17 @@ export interface Feel {
     slide: number;
   };
   /**
-   * How a web across a doorway is drawn. The simulation cuts it on one tick.
+   * How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.
    */
   web: {
     /**
-     * How long its halves take to tear apart from the middle and shrink to the tatters at its sides, in seconds.
+     * How long a cut one takes to tear apart and shrink to its tatters, in seconds.
      */
     falls: number;
+    /**
+     * How long a burnt one blazes and shrivels to its stubs, in seconds.
+     */
+    burns: number;
   };
   /**
    * How sounds are placed and played. The shape of each sound is code.

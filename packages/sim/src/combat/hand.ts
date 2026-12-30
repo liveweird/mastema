@@ -19,7 +19,7 @@ import { flareUp } from '../senses';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { handleOnFloor } from '../treasures';
-import { bareThing, handleOfWeb, webOver } from '../webbed';
+import { bareThing, handleOfWeb, isJustBared, webOver } from '../webbed';
 import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
@@ -232,6 +232,8 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
   for (let place = 0; treasures && place < treasures.places.length; place += 1) {
     const treasure = treasures.places[place];
     if (!treasure || treasures.takenBy[place] !== -1) continue;
+    // As at a door: nothing is begun on the tick on which its web went.
+    if (isJustBared(sim.webbed, 'treasure', place, sim.tick)) continue;
     const web = webOver(sim.webbed, 'treasure', place);
     best =
       web < 0
@@ -279,6 +281,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
+    if (isJustBared(sim.webbed, 'light', place, sim.tick)) continue;
     // A web over a light stands in its place for the hand, torch or no torch.
     const web = webOver(sim.webbed, 'light', place);
     const work = web < 0 ? workAt(sim, character, light) : workAtWeb(sim, character);
@@ -365,6 +368,18 @@ function atAChangedDoor(sim: RunningSim, character: SimCharacter, rules: SimRule
   return false;
 }
 
+/** Whether its hand gets at where a web over a thing hung that went on this very tick. */
+function atAJustBaredThing(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
+  const { webbed, tick } = sim;
+  if (!webbed || character.control === 'brain') return false;
+  return webbed.places.some(
+    (_, web) =>
+      webbed.since[web] === tick &&
+      handleOfWeb(sim, web, handle) !== null &&
+      reaches(sim, character, rules, handle),
+  );
+}
+
 /**
  * Whether its hand gets at a find that lies somewhere now: it is near enough, and open to the eyes.
  */
@@ -397,7 +412,7 @@ function atAFindTooMany(sim: RunningSim, character: SimCharacter, rules: SimRule
 
 /**
  * Sets its hand to what there is to do, or says why it does not. A press that finds only a door which
- * has changed on this tick is `unsaid`: it is spent, and there is nothing true to tell of it. One
+ * has changed on this tick, or a thing whose web has just gone, is `unsaid`: it is spent, and there is nothing true to tell of it. One
  * that finds nothing but a find that he has no room for is told that he is `full`.
  */
 export function beginWork(
@@ -409,7 +424,9 @@ export function beginWork(
   seek(sim, character, rules);
   const cost = costOf(sim, rules, character, found);
   if (!cost) {
-    if (atAChangedDoor(sim, character, rules)) return 'unsaid';
+    if (atAChangedDoor(sim, character, rules) || atAJustBaredThing(sim, character, rules)) {
+      return 'unsaid';
+    }
     return atAFindTooMany(sim, character, rules) ? 'full' : 'nothing';
   }
   if (found.work === 'shut' && inTheWay(sim, found.thing)) return 'blocked';

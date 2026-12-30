@@ -9,3 +9,4 @@ Read `packages/CLAUDE.md` too, and `tools/templates/CLAUDE.md` for the templates
 - One template may lie over another. Their areas never overlap, and touch where one lies straight over the other: an area runs from 0.3 m under its template's lowest floor to 0.3 m under the floor above its highest (`emit.ts`).
 - A doorway of a dungeon is what the join's −x or −z socket states. Which doorways have a door is `doors.into` of the kind: no chance is drawn.
 - A web hangs only on a doorway of a loop that has no door, one on a loop at the most (`webs.ts`): a web on any other way, or a second one, could be the only way to somewhere.
+- A web over a thing names it by its place among the treasures or the lights of the room, and hangs only in a side room (`hangOverThings`). The game puts the player's torch before all lights and shifts those places (`apps/game/src/dungeon.ts`).

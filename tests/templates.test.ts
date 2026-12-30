@@ -8,7 +8,15 @@ import type {
   Template,
   TemplateSocket,
 } from '@mastema/contracts';
-import { CLEARANCE, createSim, footingAt, lightLevelAt, STEP } from '@mastema/sim';
+import {
+  CLEARANCE,
+  createSim,
+  FLOOR_WIDTH,
+  footingAt,
+  groundAt,
+  lightLevelAt,
+  STEP,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +31,6 @@ import {
   TEMPLATES,
 } from '../apps/game/src/content';
 import { type Thing, withWalls } from '../apps/game/src/render/cut';
-import { FLOOR_WIDTH, groundAt } from '../apps/game/src/scene/wall';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { addedBy, JUST_ABOVE, shiningThrough } from '../apps/game/test/light-rules';
 import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
@@ -926,8 +933,21 @@ describe.each(templates)('the template $name', (template) => {
     },
   );
 
-  // What a fire stands on is the box under it that is wide enough (`scene/wall.ts`): over treads or
-  // a narrow box it would be drawn as coals alone.
+  // A web can hang over any of them in a side room, and a blow reaches it by the floor under it.
+  it.runIf(template.lights.some(({ lit }) => !lit))(
+    'can have each of its dark lights kindled, on a floor or on a wall',
+    () => {
+      const boxes = solid(template, template.sockets);
+      for (const { source, position, lit } of template.lights) {
+        if (lit) continue;
+        expect(entry(LIGHT_SOURCES, source).kindle, source).not.toBeNull();
+        expect(groundAt(boxes, position, FLOOR_WIDTH), source).toBeDefined();
+      }
+    },
+  );
+
+  // What a fire stands on is the box under it that is wide enough (`floor.ts`): over treads or a
+  // narrow box it would be drawn as coals alone.
   it.runIf(template.lights.some(({ mount }) => mount === 'none'))(
     'stands each fire on a floor that is wide enough to be taken for one',
     () => {

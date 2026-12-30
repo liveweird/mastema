@@ -295,7 +295,7 @@ export function createSim(options: SimOptions): Sim {
   // Whom each came with goes by where they start.
   const areaAt = createAreaAt(options.areas ?? []);
   const areas = characters.map(({ position }) => areaAt(position));
-  const webbed = createWebbed(options.webs, options.treasures, options.lights, world);
+  const webbed = createWebbed(options.webs, options.treasures, options.lights, world, boxes);
   // Without rules nobody is there to work one.
   if ((webbed || doors?.webs) && rules && !rules.combat.web) {
     throw new Error('A run with a web needs the rules of one');

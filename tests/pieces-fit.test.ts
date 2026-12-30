@@ -51,7 +51,10 @@ const DRAWN_ONLY = [
   'skulls',
   'stair-down',
   'steps',
+  'web-brazier',
+  'web-chest',
   'web-half',
+  'web-wall',
 ];
 
 type Vector = readonly [number, number, number];
@@ -646,6 +649,28 @@ describe('the cobwebs', () => {
   it('are built, and no piece takes the id `web`', () => {
     expect(webs.map(({ id }) => id)).toContain('cobweb-corner');
     expect(BUILT.map(({ id }) => id)).not.toContain('web');
+  });
+});
+
+describe('the webs over things', () => {
+  it.each([
+    // The tents, from the floor to the cross of the chest and to the rim of the bowl.
+    ['web-chest', { min: [-1.05, -0.02, -1.05], max: [1.05, 0.9, 1.05] }],
+    ['web-brazier', { min: [-1.1, -0.02, -1.1], max: [1.1, 1.14, 1.1] }],
+    // The web before a wall torch, flat, from its foot up.
+    ['web-wall', { min: [-0.52, -0.02, -0.03], max: [0.52, 1.22, 0.06] }],
+  ] as const)('%s keeps to what it is hung by, with few triangles', (id, within) => {
+    const piece = BUILT.find((one) => one.id === id);
+    if (!piece) throw new Error(`No ${id} is built`);
+    const mesh = buildPiece(piece);
+    const { min, max } = bounds([...mesh.parts.values()].flatMap(({ positions }) => positions));
+
+    for (const axis of AXES) {
+      expect(min[axis]).toBeGreaterThanOrEqual(within.min[axis]);
+      expect(max[axis]).toBeLessThanOrEqual(within.max[axis]);
+    }
+    expect(mesh.triangles).toBeLessThanOrEqual(TRIANGLES);
+    expect(readFileSync(join(assets, 'pieces', `${id}.glb`)).length).toBeLessThanOrEqual(80_000);
   });
 });
 

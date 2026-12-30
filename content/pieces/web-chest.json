@@ -1,0 +1,6 @@
+{
+  "id": "web-chest",
+  "model": "pieces/web-chest.glb",
+  "fades": false,
+  "boxes": []
+}

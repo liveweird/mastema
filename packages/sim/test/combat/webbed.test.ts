@@ -253,17 +253,43 @@ describe('cutting a web over a thing', () => {
     ]);
     expect(webOf(sim, 0)).toEqual({ whole: false, burned: false, since: CUT + 1 });
     expect(treasureOf(sim, 0)).toBe(-1);
+    run(sim, 1);
     expect(handOf(sim, 0)).toEqual({ work: 'treasure', thing: 0 });
     run(sim, TAKE + 1, interact(0));
     expect(treasureOf(sim, 0)).toBe(0);
   });
 
   it('leaves a light there to be kindled', () => {
-    const sim = sconce([{}, FAR], { torch: 'unlit' });
-    run(sim, CUT + 1, interact(0));
+    const sim = sconce([{}, FAR], { torch: 'lit' });
 
-    expect(handOf(sim, 0).work).toBe('none');
+    run(sim, BURN + 1, interact(0));
     expect(isWhole(sim)).toBe(false);
+    run(sim, 1);
+    expect(handOf(sim, 0)).toEqual({ work: 'kindle', thing: 1 });
+    run(sim, 100, interact(0));
+    expect(sim.lights[1]?.lit).toBe(true);
+  });
+
+  // The press is on the tick on which the web goes, as at a door.
+  it('spends a second press on the tick on which the web goes, and leaves the treasure', () => {
+    const sim = webbed([{}, FAR]);
+    run(sim, CUT, interact(0));
+
+    const events = run(sim, TAKE + 1, interact(0));
+
+    expect(bared(events)).toHaveLength(1);
+    expect(ofKind(events, 'refused')).toEqual([]);
+    expect(treasureOf(sim, 0)).toBe(-1);
+  });
+
+  it('spends such a press at a light as well', () => {
+    const sim = sconce([{}, FAR], { torch: 'lit' });
+    run(sim, BURN, interact(0));
+
+    const events = run(sim, 100, interact(0));
+
+    expect(ofKind(events, 'refused')).toEqual([]);
+    expect(sim.lights[1]?.lit).toBe(false);
   });
 
   it('takes the longer and quieter way of one who sneaks', () => {
@@ -333,12 +359,15 @@ describe('burning a web over a thing', () => {
         return [];
       },
     ],
-  ])('does nothing where the torch is %s before it is done', (_what, lose) => {
+  ])('does nothing where the torch is %s before it is done', (what, lose) => {
     const sim = webbed([{}, FAR], { torch: 'lit' });
     run(sim, 5, interact(0));
     expect(workOf(sim, 0)).toBe('burnOff');
 
-    const events = run(sim, BURN + 5, ...lose(sim));
+    run(sim, 1, ...lose(sim));
+    // A torch that is let go frees the hand at once, not only when the work would have been done.
+    if (what === 'let go') expect(workOf(sim, 0)).toBe('none');
+    const events = run(sim, BURN + 5);
 
     expect(bared(events)).toEqual([]);
     expect(isWhole(sim)).toBe(true);
@@ -434,6 +463,22 @@ describe('a blow at a web over a thing', () => {
     expect(sim.world.lineOfSight(eyes, { x: 1, y: 1.3, z: 0 })).toBe(false);
 
     expect(swing(sim, STAB)).toHaveLength(1);
+  });
+
+  // Its bowl ends 1.1 m up and its flame burns over that: the height of a blow goes by the floor.
+  it.each([
+    ['a little below the floor it stands on', -0.2, 1],
+    ['well above it', 2, 0],
+  ])('over a light on a holder is reached from %s by the floor under it', (_where, y, felled) => {
+    const bowl = { centre: { x: 1, y: 0.915, z: 0 }, size: { x: 0.8, y: 0.37, z: 0.8 } };
+    const under = slab(-10, 0.45, -10, 10, y);
+    const sim = scene([striker([CLEAVE], { y }), FAR], {
+      boxes: [under, slab(0.45, 10, -10, 10, 0), bowl],
+      lights: [{ ...SCONCE, position: { x: 1, y: 1.3, z: 0 } }],
+      webs: [OVER_LIGHT],
+    });
+
+    expect(swing(sim, CLEAVE)).toHaveLength(felled);
   });
 
   it('stays whole for one too far off, or turned away', () => {
@@ -542,6 +587,12 @@ describe('which blows reach a web over a thing', () => {
     );
   }
 
+  /** A light on a holder, as a brazier: its bowl is solid, and it stands on the floor. */
+  const HELD = {
+    light: { ...SCONCE, position: { x: 1, y: 1.3, z: 0 } },
+    bowl: { centre: { x: 1, y: 0.915, z: 0 }, size: { x: 0.8, y: 0.37, z: 0.8 } },
+  };
+
   it.each(['treasure', 'light'] as const)(
     'over a %s are those that the rule says',
     async (over) => {
@@ -563,7 +614,14 @@ describe('which blows reach a web over a thing', () => {
           }),
           ({ x, y, z, degrees, reach, arc, round, screened }) => {
             const boxes = screened ? [FLOOR, screen] : [FLOOR];
-            const sim = over === 'treasure' ? webbed([FAR], { boxes }) : sconce([FAR], { boxes });
+            const sim =
+              over === 'treasure'
+                ? webbed([FAR], { boxes })
+                : scene([FAR], {
+                    boxes: [...boxes, HELD.bowl],
+                    lights: [HELD.light],
+                    webs: [OVER_LIGHT],
+                  });
             const way = (degrees * Math.PI) / 180;
             const position = { x, y, z };
             const skill: Skill = {
@@ -583,7 +641,7 @@ describe('which blows reach a web over a thing', () => {
             const [who = expect.fail()] = running(sim).characters;
             const out: number[] = [];
             thingsReached(running(sim), ARCHERY, { ...who, stats: WARRIOR, position }, area, out);
-            const thing = over === 'treasure' ? { x: 1, y: 0.01, z: 0 } : SCONCE.position;
+            const thing = over === 'treasure' ? { x: 1, y: 0.01, z: 0 } : HELD.light.position;
             const said = judge(sim.world, area, position, thing, 0);
 
             if (said === null) return;

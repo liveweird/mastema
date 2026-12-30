@@ -371,11 +371,14 @@ describe('a lit torch at a web', () => {
         return [];
       },
     ],
-  ])('burns nothing where it is %s before the work is done', (_what, lose) => {
+  ])('burns nothing where it is %s before the work is done', (what, lose) => {
     const sim = scene([HERE], { lights: [torch()] });
     run(sim, 5, interact(0));
 
-    const events = run(sim, BURN + 5, ...lose(sim));
+    run(sim, 1, ...lose(sim));
+    // A torch that is let go frees the hand at once, not only when the work would have been done.
+    if (what === 'let go') expect(workOf(sim, 0)).toBe('none');
+    const events = run(sim, BURN + 5);
 
     expect(ofDoors(events)).toEqual([]);
     expect(isShut(sim)).toBe(true);

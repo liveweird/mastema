@@ -1,14 +1,15 @@
 import type { Feel, Room } from '@mastema/contracts';
-import type * as pc from 'playcanvas';
+import * as pc from 'playcanvas';
 
 import { createAssets } from '../assets';
-import { PIECES } from '../content';
+import { entry, LIGHT_SOURCES, PIECES } from '../content';
 import type { Duel } from '../duel';
 import type { Buildable } from '../render/built';
 import { createPlacing, type Thing, withWalls } from '../render/cut';
 import type { Loose } from '../render/loose';
 import { stoneMaterial } from '../render/stone';
 import { boxesOf } from '../world/pieces';
+import { createBlaze } from './blaze';
 import { addBoxes } from './boxes';
 import { buildDoors, type DoorView } from './doors';
 import { createRise, type Rise } from './drawn-stone';
@@ -17,6 +18,7 @@ import { createInstances, type Instances } from './instances';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
+import { createThingWebView, thingWebStandings } from './thing-webs';
 import { createTreasureView, treasureStandings, type TreasureView } from './treasures';
 import { buildWebs, type WebView } from './webs';
 
@@ -40,7 +42,7 @@ export interface BuiltRoom {
   readonly loose: readonly Loose[];
   /** The doors. Call `follow` as `followLights`. */
   readonly doors: DoorView;
-  /** The webs. Call `follow` as `followLights`. */
+  /** The webs, across ways and over things. Call `follow` as `followLights`. */
   readonly webs: WebView;
   /** The treasure. Call `follow` as `followLights`. */
   readonly treasures: TreasureView;
@@ -61,7 +63,7 @@ export async function buildRoom(
   app: pc.AppBase,
   room: Room,
   duel: Duel,
-  options: Omit<LightOptions, 'rise'> & {
+  options: Omit<LightOptions, 'rise' | 'blaze'> & {
     readonly door: Feel['door'];
     readonly web: Feel['web'];
     readonly player: number | undefined;
@@ -89,7 +91,13 @@ export async function buildRoom(
   // After the layers of the proxies, one of which a shut door or a whole web casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
   const webs = await buildWebs(app, assets, duel, room.doorways, options.web, skipping);
-  const lights = buildLights(app, room, boxes, duel, { ...options, rise });
+  const over = { pieces: thingWebStandings(room, boxes) };
+  const halves = await buildPieces(app, assets, over, skipping);
+  const thingWebs = createThingWebView(duel, room, boxes, halves, options.web);
+  // What burns has the colour of the torch that set it alight.
+  const fire = new pc.Color().linear(new pc.Color(...entry(LIGHT_SOURCES, 'torch').colour));
+  const blaze = createBlaze([...webs.fires, ...thingWebs.fires], () => options.web.burns, fire);
+  const lights = buildLights(app, room, boxes, duel, { ...options, rise, blaze });
   const place = createPlacing(room.areas, boxes);
   const standing = withoutDrops(pieces, room.finds);
   const fixed = [...stone, ...thingsOfPieces(room, standing), ...lights.looks];
@@ -98,7 +106,11 @@ export async function buildRoom(
     lightDrawn: lights.drawn,
     warmLights: lights.warm,
     things: withWalls([
-      ...fixed.map((part) => ({ ...part, ...place(part.boxes), door: false })),
+      ...[...fixed, ...thingWebs.walls].map((part) => ({
+        ...part,
+        ...place(part.boxes),
+        door: false,
+      })),
       // A web fades, is cut and is left out as a door is.
       ...[...doors.walls, ...webs.walls].map((part) => ({
         ...part,
@@ -109,7 +121,13 @@ export async function buildRoom(
     place,
     loose: [...lights.loose, ...finds.loose],
     doors,
-    webs,
+    webs: {
+      ...webs,
+      follow: (part) => {
+        webs.follow(part);
+        thingWebs.follow(part);
+      },
+    },
     treasures,
     finds,
     rise,

@@ -73,6 +73,7 @@ export {
   type SimRules,
   step,
 } from './sim';
+export { FLOOR_WIDTH, groundAt } from './floor';
 export { type Footing, footingAt, landingAt } from './footing';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';

@@ -63,7 +63,8 @@
     "slide": -1
   },
   "web": {
-    "falls": 0.3
+    "falls": 0.3,
+    "burns": 0.6
   },
   "sound": {
     "volume": 0.6,

@@ -88,10 +88,19 @@ A [web](combat.md#webs) across a way is drawn as it is, as a door is (`scene/web
 
 - **Two halves** (`web-half`), from the jambs to the middle. A half is a pale sheet that covers it all, torn sheets that hang over that one, and threads in front that are spun about one middle. So the two read as one web, closed and soft. The second half is turned by half a turn and the two faces differ, so that neither side of the doorway sees a mirror image.
 - **Its shadow** is that of a shut door, there exactly while the web is whole. With the light beyond it, it is as dark as a door.
+- **Burnt,** it blazes for `web.burns` seconds and leaves short stubs at the head of each jamb.
 - **Cut,** the halves tear apart from the middle in `web.falls` seconds of `content/feel`, down to 0.17 of their width. They stay for good as tatters that hang from the head of each jamb into the opening, short of the floor and of unlike lengths, so one sees later that somebody has gone here. In a run that is taken up or replayed they hang so from the start.
 - **It fades, is cut and is left out** as a [door](#doors) is, tatters and all, and before it it stays readable as a door does.
 
-`?room=web` shows it, and so do the shots `web-whole` and `web-cut`.
+**Over a treasure or an unlit light** hangs a [web of its own](combat.md#webs-over-things) (`scene/thing-webs.ts`). It has to show at a glance what is under it, so it is silk that lies on the thing and not a cage about it.
+
+- **Over a reliquary and a brazier** it is a tent (`web-chest`, `web-brazier`): main threads run from the highest edges to a few places on the floor, sag between them, and carry holed sheets near the top. The brazier's is open towards the camera, so that its foot shows.
+- **Over a torch on a wall** it lies flat before it (`web-wall`).
+- **Cut,** a tent falls flat about the thing in `web.falls` seconds, and the web on a wall is left hanging from its head.
+- **Burnt,** either blazes for `web.burns` seconds (`scene/blaze.ts`), as a web across a way does, and leaves next to nothing. The flames are cards that give no light, so the picture keeps to the light level.
+- They cast no shadow and take one as anything does, so behind a brazier some of its threads are dark.
+
+`?room=web` shows them, and so do the shots `web-whole`, `web-cut`, `web-over-things`, `web-burning` and `web-bared`.
 
 ## Dark and light
 
@@ -328,7 +337,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the upper box of `fire-basket`. Its lower box is a slab that reaches into the floor.
 - A square shadow under a fire looks wrong however soft it is. So the basket stands on a wide hearthstone, which its shadow mostly falls on, and `cinders-a` and `cinders-b` lie around the fires. They are only drawn.
 - `cobweb-corner` is only drawn too. It hangs from 1.5 to 2.6 m over a corner, its threads 1 cm wide: thinner ones were lost against lit stone from the camera of the game. It fades and is cut with the stone that holds it.
-- `web-half` is only drawn too: what a [web](#webs) stops, the box of its doorway stops. Its three materials, `silk`, `silk-sheet` and `silk-shade`, are of one colour and need no textures.
+- `web-half` is only drawn too: what a [web](#webs) stops, the box of its doorway stops. Its three materials, `silk`, `silk-sheet` and `silk-shade`, are of one colour and need no textures. `web-chest`, `web-brazier` and `web-wall` are only drawn as well, of the first two materials.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.

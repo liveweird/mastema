@@ -25,6 +25,7 @@ import { createShadowBudget } from '../render/shadow-budget';
 import { createSpeckView, type SpeckView } from '../render/speck-view';
 import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/specks';
 import type { Fadeable } from '../render/wall-fade';
+import type { Blaze } from './blaze';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
 import { type Rise, TORCH_LIES } from './drawn-stone';
@@ -480,6 +481,8 @@ export interface LightOptions {
   readonly hands: Hands;
   /** How much higher a torch is drawn that lies in stone that is only drawn. */
   readonly rise: Rise;
+  /** The flames of what burns and is no light; left out, there are none. */
+  readonly blaze?: Blaze;
 }
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0);
@@ -506,7 +509,7 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands, rise }: LightOptions,
+  { shadows, isOn, hands, rise, blaze }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
@@ -523,7 +526,7 @@ export function buildLights(
     tongues += look.tongues.length;
     return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping, rise);
   });
-  const flames = createFlameView(app, tongues);
+  const flames = createFlameView(app, tongues + (blaze?.most ?? 0));
   const specks = createSpeckView(
     app,
     sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))),
@@ -569,6 +572,7 @@ export function buildLights(
       const hand = light.carriedBy === null ? null : hands.of(light.carriedBy);
       all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views, forced);
     }
+    if (views.flames && isOn('blaze')) blaze?.add(views.flames, tick, part);
     flames.end();
     specks.end();
   };

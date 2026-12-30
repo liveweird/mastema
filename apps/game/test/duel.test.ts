@@ -493,7 +493,7 @@ describe('the setup of a room', () => {
     expect(setupOf(over, 1).rules.combat.web).toEqual(entry(COMBAT_RULES, 'rules').web);
     expect(setupOf(over, 1).webs).toEqual(over.webs);
     // And no key of webs over things without one.
-    expect(Object.keys(setupOf(web, 1))).not.toContain('webs');
+    expect(Object.keys(setupOf({ ...web, webs: [] }, 1))).not.toContain('webs');
   });
 
   it('carries the areas and doorways of one with doorways, and has neither key without', () => {

@@ -19,7 +19,7 @@ import { fill } from './fill';
 import { layDrops, layFinds } from './finds';
 import { type Door, socketAt, type Spot } from './lattice';
 import type { Dungeon, JoinEnd, Position } from './plan';
-import { hangWebs } from './webs';
+import { hangOverThings, hangWebs, type Thing } from './webs';
 
 const moved = ({ x, y, z }: Position, by: Position): Position => ({
   x: by.x + x,
@@ -126,6 +126,9 @@ export function emit(
   const lights: RoomLight[] = [];
   const marks: Dungeon['plan']['marks'][number][] = [];
   const areas: RoomArea[] = [];
+  /** What a web can hang over, in the order of the templates and in each its treasures first. */
+  const things: Thing[] = [];
+  let treasures = 0;
 
   const dressing = dress(board, kind, seed, attempt);
   board.placed.forEach(({ template: own, spot }, placed) => {
@@ -143,9 +146,14 @@ export function emit(
     for (const piece of [...template.pieces, ...plugs.flatMap(({ pieces }) => pieces)]) {
       pieces.push({ ...piece, position: moved(piece.position, corner) });
     }
-    lights.push(...template.lights.map((light) => lightIn(light, corner)));
     for (const { mark, position } of template.marks) {
       marks.push({ mark, placed, position: moved(position, corner) });
+      // Its place among the treasures of the room, which are those marks in their order.
+      if (mark === 'treasure') things.push({ placed, over: 'treasure', thing: treasures++ });
+    }
+    for (const light of template.lights) {
+      if (!light.lit) things.push({ placed, over: 'light', thing: lights.length });
+      lights.push(lightIn(light, corner));
     }
   });
 
@@ -192,8 +200,7 @@ export function emit(
         ...layFinds(board, marks, kind, seed, attempt),
         ...layDrops(spawns, kind, seed, attempt),
       ],
-      // The generator hangs none over things yet.
-      webs: [],
+      webs: hangOverThings(board, things, kind, seed, attempt),
     },
     plan: {
       version,

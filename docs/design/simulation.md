@@ -29,7 +29,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 - **With a doorway,** `sim.world` is the world that was given with the shut doors in it (`doors.ts`), and it tells the [way of a sound](senses.md#hearing) (`sound`). So a shut door stops a walk, a dodge, an arrow, a line of sight and light, and its top is ground. Everything asks `sim.world`, the brains too, so to them a shut door is a wall. The game never asks the world that it made.
 - **Without one,** `sim.world` is the very world that was given, and the run hashes nothing of doors.
 - **The paths** get the world as given: a route goes through every doorway.
-- **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start, and in a run with a web across a way whether fire took it. A web over a thing keeps the same three of its own (`webbed.ts`, `webOf` reads it). One function changes it (`flipDoor`), and it works the ways of sound out again. `doorOf` reads it.
+- **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start, and in a run with a web across a way whether fire took it. One function changes it (`flipDoor`), and it works the ways of sound out again. `doorOf` reads it. A web over a thing keeps the same three of its own, which `bareThing` alone changes and `webOf` reads (`webbed.ts`).
 - **Who changes it.** A door only the work of a hand ([combat](combat.md#doors)). It is done in step 5, so a door opens or shuts before anyone moves, flies, strikes or looks on that tick. A web falls to a blow as well, in step 8 after every hit of the tick is dealt, so it has stopped every blow of that tick.
 
 ## Leaving

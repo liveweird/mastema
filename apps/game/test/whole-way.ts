@@ -253,7 +253,10 @@ export function* comeBy(sim: Sim, to: Point, within: number, pace?: () => Pace):
   yield [stand];
 }
 
-/** Stands, turns to the thing and puts his hand to it, until it is done or he gives it up. */
+/**
+ * Stands, turns to the thing and puts his hand to it, until it is done or he gives it up. A web over
+ * the thing takes the first press, and the next takes what is under it.
+ */
 export function* putHandTo(sim: Sim, thing: Point, done: () => boolean): Doing {
   for (let tries = 0; tries < TRIES && !done(); tries++) {
     yield [stand, aimAt(thing)];

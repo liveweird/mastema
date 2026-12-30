@@ -4,9 +4,10 @@
 import type { RoomTreasure, RoomWeb } from '@mastema/contracts';
 
 import { copyOf } from './characters';
+import { FLOOR_WIDTH, groundAt } from './floor';
 import type { LightPlacement, RunningSim, Sim } from './sim';
 import { handleOnFloor } from './treasures';
-import type { IWorldQuery, Point } from './world-query';
+import type { Box, IWorldQuery, Point } from './world-query';
 
 /** The tick of the last change of a web that has not changed since the start: long before it. */
 const LONG_AGO = -1000;
@@ -24,8 +25,8 @@ export interface Webbed {
   readonly overTreasure: readonly number[];
   readonly overLight: readonly number[];
   /**
-   * By web: the floor under it, by which a blow reaches it: the place of its treasure, or what is
-   * under its light, which stays where it is.
+   * By web: the floor under it, by which a blow reaches it: the place of its treasure, or the floor
+   * on which what holds its light stands.
    */
   readonly floor: readonly number[];
 }
@@ -33,13 +34,15 @@ export interface Webbed {
 /**
  * The webs of a new run, or `null` for one without, which hashes nothing of them. It throws for one
  * that hangs over nothing, over a light that is lit, carried or cannot be kindled, and for two over
- * one thing.
+ * one thing. Without a floor among the boxes, as in a bare test, the floor under a light is what the
+ * world has under it.
  */
 export function createWebbed(
   given: readonly RoomWeb[] | undefined,
   treasures: readonly RoomTreasure[] = [],
   lights: readonly LightPlacement[],
   world: IWorldQuery,
+  boxes: readonly Box[] = [],
 ): Webbed | null {
   if (!given || given.length === 0) return null;
   const places = copyOf(given);
@@ -62,7 +65,7 @@ export function createWebbed(
     if (lit || carriedBy !== null || !source.kindle) {
       return fail(`light ${String(thing)}, which is lit, carried or cannot be kindled`);
     }
-    return world.ground(0, position);
+    return groundAt(boxes, position, FLOOR_WIDTH) ?? world.ground(0, position);
   });
   return {
     places,
@@ -80,6 +83,18 @@ export function webOver(webbed: Webbed | null, over: RoomWeb['over'], thing: num
   if (!webbed) return -1;
   const web = (over === 'treasure' ? webbed.overTreasure : webbed.overLight)[thing] ?? -1;
   return webbed.whole[web] === 1 ? web : -1;
+}
+
+/** Whether the web over this thing went on this very tick. */
+export function isJustBared(
+  webbed: Webbed | null,
+  over: RoomWeb['over'],
+  thing: number,
+  tick: number,
+): boolean {
+  if (!webbed) return false;
+  const web = (over === 'treasure' ? webbed.overTreasure : webbed.overLight)[thing] ?? -1;
+  return webbed.since[web] === tick;
 }
 
 /**

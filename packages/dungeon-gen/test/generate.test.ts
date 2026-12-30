@@ -1268,10 +1268,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 14 of the generator', () => {
+describe('version 15 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(14);
+    expect(GENERATOR_VERSION).toBe(15);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1295,12 +1295,12 @@ describe('version 14 of the generator', () => {
       );
     }
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      'df451705',
-      '9c191568',
-      '4632dc4d',
-      'cc9b1d12',
-      '17c375f2',
-      '978c2cb3',
+      '7e03fb14',
+      '84ba672e',
+      '85a8e63a',
+      '1772c30a',
+      '3e398d0c',
+      '638ee910',
     ]);
   });
 });
