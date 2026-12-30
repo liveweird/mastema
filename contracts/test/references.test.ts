@@ -66,12 +66,18 @@ function templateProblems(
   sources: Record<string, LightSource>,
   known: (folder: string, id: string) => void,
 ): string[] {
-  const built = [...pieces, ...sockets.flatMap(({ plug }) => plug.pieces), ...dressing.cobwebs];
+  const built = [
+    ...pieces,
+    ...sockets.flatMap(({ plug }) => plug.pieces),
+    ...dressing.cobwebs,
+    ...dressing.pyres.map(({ piece }) => piece),
+  ];
   for (const { piece } of built) known('pieces', piece);
   const held = [
     ['light', lights],
     ['glow', dressing.glows],
     ['shaft', dressing.shafts],
+    ['pyre', dressing.pyres.map(({ light }) => light)],
   ] as const;
   return held.flatMap(([name, list]) =>
     list.flatMap((light, index) => {
@@ -119,6 +125,34 @@ function lookProblems(files: Content): string[] {
     if (!Object.hasOwn(characters, name)) problems.push(`looks/${name}.json: is of no character`);
   }
   return problems;
+}
+
+/**
+ * Where a web over a thing hangs over nothing, over a light that could not be found lit under it, or
+ * over a thing that has one already.
+ */
+function webProblems(
+  { webs, lights, treasures }: Room,
+  sources: Record<string, LightSource>,
+): string[] {
+  const taken = new Set<string>();
+  return webs.flatMap(({ over, thing }, index) => {
+    const where = `web ${String(index)}`;
+    const found = over === 'light' ? lights[thing] : treasures[thing];
+    if (!found) return [`${where} hangs over ${over} ${String(thing)}, which there is not`];
+    const problems: string[] = [];
+    const key = `${over} ${String(thing)}`;
+    if (taken.has(key)) problems.push(`${where} hangs over ${key}, which has one`);
+    taken.add(key);
+    const light = over === 'light' ? lights[thing] : undefined;
+    if (!light) return problems;
+    if (light.lit) problems.push(`${where} hangs over a lit light`);
+    if (light.carriedBy !== null) problems.push(`${where} hangs over a carried light`);
+    if (sources[light.source]?.kindle === null) {
+      problems.push(`${where} hangs over a light that cannot be kindled`);
+    }
+    return problems;
+  });
 }
 
 /**
@@ -214,6 +248,9 @@ function referenceProblems(files: Content): string[] {
   }
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
     const { atmosphere, pieces, lights, spawns, finds } = value as Room;
+    for (const problem of webProblems(value as Room, sources)) {
+      problems.push(`rooms/${name}.json: ${problem}`);
+    }
     known('atmospheres', atmosphere, `rooms/${name}.json`);
     for (const { piece } of pieces) known('pieces', piece, `rooms/${name}.json`);
     for (const [index, light] of lights.entries()) {
@@ -276,6 +313,7 @@ describe('the names in content', () => {
           lights: [{ source: 'candle', mount: 'stand', towards: null, carriedBy: null }],
           spawns: [{ character: 'cat', personality: 'constructor' }],
           finds: [],
+          webs: [],
         },
       },
     };
@@ -328,6 +366,7 @@ describe('the names in content', () => {
             glows: [{ ...held, source: 'moss', mount: 'none', carriedBy: null }],
             shafts: [{ ...held, source: 'moon' }],
             cobwebs: [{ piece: 'web' }],
+            pyres: [{ light: { ...held, source: 'heap' }, piece: { piece: 'logs' } }],
           },
         },
       },
@@ -338,11 +377,14 @@ describe('the names in content', () => {
       "templates/nook.json: names 'arch', which pieces/ does not have",
       "templates/nook.json: names 'hatch', which pieces/ does not have",
       "templates/nook.json: names 'web', which pieces/ does not have",
+      "templates/nook.json: names 'logs', which pieces/ does not have",
       "templates/nook.json: names 'candle', which light-sources/ does not have",
       "templates/nook.json: names 'moss', which light-sources/ does not have",
       "templates/nook.json: names 'moon', which light-sources/ does not have",
+      "templates/nook.json: names 'heap', which light-sources/ does not have",
       'templates/nook.json: light 0 is carried by spawn 0, which the template does not have',
       'templates/nook.json: shaft 0 is carried by spawn 0, which the template does not have',
+      'templates/nook.json: pyre 0 is carried by spawn 0, which the template does not have',
       "dungeons/mine.json: names 'fair', which atmospheres/ does not have",
     ]);
   });
@@ -392,6 +434,7 @@ describe('the names in content', () => {
           lights: [],
           spawns: [spawn('player'), spawn('brain')],
           finds: [{ heldBy: null }, { heldBy: 1 }, { heldBy: 0 }, { heldBy: 2 }],
+          webs: [],
         },
       },
     };
@@ -433,6 +476,61 @@ describe('the names in content', () => {
     ]);
   });
 
+  it('would be caught hanging a web over nothing, over a light that is no use, or two over one', () => {
+    const light = (source: string, lit: boolean, carriedBy: number | null) => ({
+      source,
+      lit,
+      mount: carriedBy === null ? 'none' : 'hand',
+      towards: null,
+      carriedBy,
+    });
+    const web = (over: 'treasure' | 'light', thing: number) => ({ over, thing });
+    const broken: Content = {
+      'light-sources': {
+        lamp: { id: 'lamp', castsShadows: true, shape: { kind: 'point' }, kindle: {} },
+        shine: { id: 'shine', castsShadows: true, shape: { kind: 'point' }, kindle: null },
+      },
+      rooms: {
+        cellar: {
+          id: 'cellar',
+          atmosphere: 'dim',
+          pieces: [],
+          lights: [
+            light('lamp', false, null),
+            light('lamp', true, null),
+            light('lamp', false, 0),
+            light('shine', false, null),
+          ],
+          spawns: [{ character: 'cat', personality: 'shy' }],
+          treasures: [{}],
+          finds: [],
+          webs: [
+            web('treasure', 0),
+            web('light', 0),
+            web('treasure', 1),
+            web('light', 4),
+            web('light', 1),
+            web('light', 2),
+            web('light', 3),
+            web('treasure', 0),
+          ],
+        },
+      },
+      characters: { cat: { id: 'cat', skills: [], supplies: { ammunition: [] } } },
+      personalities: { shy: { id: 'shy' } },
+      atmospheres: { dim: { id: 'dim' } },
+    };
+
+    expect(referenceProblems(broken)).toEqual([
+      'rooms/cellar.json: web 2 hangs over treasure 1, which there is not',
+      'rooms/cellar.json: web 3 hangs over light 4, which there is not',
+      'rooms/cellar.json: web 4 hangs over a lit light',
+      'rooms/cellar.json: web 5 hangs over a carried light',
+      'rooms/cellar.json: web 6 hangs over a light that cannot be kindled',
+      'rooms/cellar.json: web 7 hangs over treasure 0, which has one',
+    ]);
+  });
+
   it('would be caught holding or pointing a light wrongly', () => {
     const position = { x: 1, y: 2, z: 3 };
     const light = (source: string, mount: string, towards: unknown, carriedBy: number | null) => ({
@@ -467,6 +565,7 @@ describe('the names in content', () => {
           ],
           spawns: [{ character: 'cat', personality: 'shy' }],
           finds: [],
+          webs: [],
         },
       },
       characters: { cat: { id: 'cat', skills: [], supplies: { ammunition: [] } } },

@@ -1,7 +1,7 @@
 // The doors of a run: which of its doorways are shut, the world that has those doors in it, where a
 // hand works one and what keeps one from shutting. A door is the box of its doorway, there while it
-// is shut and gone while it is open (ADR 0011). A web is a door that starts shut and, once cut, never
-// shuts again.
+// is shut and gone while it is open (ADR 0011). A web is a door that starts shut and, once cut or
+// burnt, never shuts again.
 import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 
 import { leftBy, torchOf } from './carried';
@@ -42,6 +42,8 @@ export interface Doors {
   readonly shut: number[];
   /** By doorway: the tick of its last change. Hashed. */
   readonly since: number[];
+  /** By doorway: 1 for a web that fire took. Hashed where there are webs. */
+  readonly burned: number[];
   /**
    * By doorway: its box while shut, and a gap otherwise. The world with doors reads it. It follows
    * `shut`, so the hash leaves it out.
@@ -87,6 +89,7 @@ export function createDoors(
     webs: doorways.some(({ door }) => door === 'web'),
     shut,
     since: doorways.map(() => LONG_AGO),
+    burned: doorways.map(() => 0),
     live,
     known: Array.from({ length: characters }, () => [...shut]),
     believed: Array.from({ length: characters }, () => [...live]),
@@ -256,6 +259,8 @@ export interface DoorState {
   shut: boolean;
   /** Whether it is a web. */
   web: boolean;
+  /** Of a web that is gone: whether fire took it. */
+  burned: boolean;
   /** The tick of its last change, well before 0 for one that has stood since the start. */
   since: number;
 }
@@ -264,7 +269,7 @@ export interface DoorState {
 export function doorOf(
   sim: Sim,
   door: number,
-  out: DoorState = { shut: false, since: 0, web: false },
+  out: DoorState = { shut: false, since: 0, web: false, burned: false },
 ): DoorState | null {
   const { doors } = sim as RunningSim;
   const doorway = doors?.doorways[door];
@@ -272,6 +277,7 @@ export function doorOf(
   out.shut = doors.shut[door] === 1;
   out.since = doors.since[door] ?? LONG_AGO;
   out.web = doorway.door === 'web';
+  out.burned = doors.burned[door] === 1;
   return out;
 }
 

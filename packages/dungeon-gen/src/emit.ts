@@ -14,12 +14,12 @@ import type {
 } from '@mastema/contracts';
 
 import type { Board } from './board';
-import { dress } from './dress';
+import { burning, dress } from './dress';
 import { fill } from './fill';
 import { layDrops, layFinds } from './finds';
 import { type Door, socketAt, type Spot } from './lattice';
 import type { Dungeon, JoinEnd, Position } from './plan';
-import { hangWebs } from './webs';
+import { hangOverThings, hangWebs, type Thing } from './webs';
 
 const moved = ({ x, y, z }: Position, by: Position): Position => ({
   x: by.x + x,
@@ -126,8 +126,14 @@ export function emit(
   const lights: RoomLight[] = [];
   const marks: Dungeon['plan']['marks'][number][] = [];
   const areas: RoomArea[] = [];
+  /** What a web can hang over, in the order of the templates and in each its treasures first. */
+  const things: Thing[] = [];
+  let treasures = 0;
 
-  board.placed.forEach(({ template, spot }, placed) => {
+  const dressing = dress(board, kind, seed, attempt);
+  board.placed.forEach(({ template: own, spot }, placed) => {
+    const pyre = dressing.pyres.get(placed);
+    const template = pyre ? burning(own, pyre) : own;
     const corner = cornerOf(spot);
     areas.push(areaOf(template, corner, kind));
     const plugs = board.freeDoors([placed]).map(({ end }) => socketAt(template, end.socket).plug);
@@ -140,9 +146,14 @@ export function emit(
     for (const piece of [...template.pieces, ...plugs.flatMap(({ pieces }) => pieces)]) {
       pieces.push({ ...piece, position: moved(piece.position, corner) });
     }
-    lights.push(...template.lights.map((light) => lightIn(light, corner)));
     for (const { mark, position } of template.marks) {
       marks.push({ mark, placed, position: moved(position, corner) });
+      // Its place among the treasures of the room, which are those marks in their order.
+      if (mark === 'treasure') things.push({ placed, over: 'treasure', thing: treasures++ });
+    }
+    for (const light of template.lights) {
+      if (!light.lit) things.push({ placed, over: 'light', thing: lights.length });
+      lights.push(lightIn(light, corner));
     }
   });
 
@@ -154,8 +165,8 @@ export function emit(
     };
   });
   const { spawns, fights, worths } = fill({ board, cornerOf, joins }, kind, seed, attempt);
-  // What is drawn goes after all that the templates have, so that no index moves.
-  const dressing = dress(board, kind, seed, attempt);
+  // What is drawn goes after all that the templates have, so that no index moves. Only a pyre has
+  // the places of the fire that it burns instead of (`burning`).
   lights.push(...dressing.lights.map(({ of, spot }) => lightIn(of, cornerOf(spot))));
   pieces.push(
     ...dressing.pieces.map(({ of, spot }) => ({
@@ -189,6 +200,7 @@ export function emit(
         ...layFinds(board, marks, kind, seed, attempt),
         ...layDrops(spawns, kind, seed, attempt),
       ],
+      webs: hangOverThings(board, things, kind, seed, attempt),
     },
     plan: {
       version,

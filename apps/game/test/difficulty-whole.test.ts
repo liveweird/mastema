@@ -14,6 +14,9 @@ import {
   type WholeRun,
 } from './difficulty/whole';
 
+/** So many seeds are asked, at most, for a way on which he is hurt twice. */
+const MOST_SEEDS = 20;
+
 describe('where each guard began', () => {
   it('numbers the halls from the entrance, and knows a side room', () => {
     const dungeon = dungeonOf(1);
@@ -32,13 +35,19 @@ describe('where each guard began', () => {
 
 describe('a way through on a level', () => {
   it('has him drink where the level has him start with potions', async () => {
-    // A seed in whose dungeon he is hurt between two fights.
-    const easy = await goWhole(7, 'way out', 'easy');
-    const normal = await goWhole(7, 'way out');
+    // Whether he is hurt twice turns on the dungeon and on every rule of a fight, so it is asked of
+    // the first seeds until one is found.
+    let [seed, drunk] = [0, 0];
+    while (drunk < 2 && seed < MOST_SEEDS) {
+      seed += 1;
+      const easy = await goWhole(seed, 'way out', 'easy');
+      expect(easy.potions?.found, `seed ${String(seed)}`).toBe(0);
+      drunk = easy.potions?.drunk ?? 0;
+    }
 
-    expect(normal.potions).toBeUndefined();
     // Both of those that he started with, for he found none.
-    expect(easy.potions).toMatchObject({ found: 0, drunk: 2 });
+    expect(drunk).toBe(2);
+    expect((await goWhole(seed, 'way out')).potions).toBeUndefined();
   });
 });
 

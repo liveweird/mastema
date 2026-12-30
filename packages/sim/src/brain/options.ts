@@ -110,6 +110,30 @@ function hasRoomBack(view: View, mind: Mind): boolean {
 }
 
 const IN_THE_WAY = 'something stands in the way of its blow';
+const STANDS = 'it stands its ground behind its friend';
+
+/** Whether it has a blade to go for one with: a blow that does not fly and is not only to stop his. */
+function hasBlade({ own }: View): boolean {
+  for (const move of own.moves) {
+    if (!flies(move) && !move.channelled && !move.interrupts) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether one with a shot and a blade is shut in: a friend is in the line of its shot, and no way is
+ * open behind it or to either side. Then it takes its blade, and stands. A fire shuts a way as a wall
+ * does, but one who is in it has to get out.
+ */
+export function isShutIn(view: View, mind: Mind): boolean {
+  if (!view.known.seen || !isLevel(view, view.known.place)) return false;
+  if (!shotOf(view) || !hasBlade(view) || !friendInLine(view)) return false;
+  if (view.paths?.burnsAt(view.own.position)) return false;
+  if (hasRoomBack(view, mind)) return false;
+  // `hasRoomBack` has written the way that it backs from, so these are the two across it.
+  const far = backingLook(view);
+  return !isFreeAhead(view, -from.z, from.x, far) && !isFreeAhead(view, from.z, -from.x, far);
+}
 
 /**
  * Whether something stands between its body, with its feet at `from`, and its enemy where it knows
@@ -174,7 +198,8 @@ const isSteady = ({ own }: View): boolean =>
  * Its quickest skill that does not interrupt, the hardest other one that it can use at once or else
  * the hardest of all, and one that interrupts. Among several enemies its hardest is the one that
  * strikes all round. An archer attacks with its bow, as long as it has arrows and its enemy is not
- * upon it. One that cannot go back draws it on whoever its blade does not reach.
+ * upon it. One that cannot go back draws it on whoever its blade does not reach, unless it is shut in
+ * behind a friend.
  */
 export function moveFor(view: View, mind: Mind, option: Option): Move | null {
   const { own } = view;
@@ -190,8 +215,8 @@ export function moveFor(view: View, mind: Mind, option: Option): Move | null {
     const shot = shotOf(view);
     if (shot && (!quickest || !isLevel(view, view.known.place))) return shot;
     if (shot && quickest && view.distance > rangeOf(view, quickest)) {
-      if (view.distance > rangeOf(view, quickest) + STEP_IN || !hasRoomBack(view, mind))
-        return shot;
+      const draws = view.distance > rangeOf(view, quickest) + STEP_IN || !hasRoomBack(view, mind);
+      if (draws && !isShutIn(view, mind)) return shot;
     }
   }
   if (option === 'attack' || option === 'feint') return quickest ?? interrupting;
@@ -343,8 +368,16 @@ function isBeyondIt(view: View, move: Move): boolean {
   return true;
 }
 
+/** Whether one that is shut in has to let its enemy come to its blade. If so, it says so. */
+function waitsForHim(view: View, mind: Mind, move: Move): boolean {
+  if (flies(move) || view.distance <= rangeOf(view, move) || !isShutIn(view, mind)) return false;
+  say(0, STANDS);
+  return true;
+}
+
 function attack(view: View, mind: Mind, move: Move | null): void {
   if (!can(view, move, move?.energy ?? 0) || isBeyondIt(view, move)) return;
+  if (waitsForHim(view, mind, move)) return;
   if (leapsOff(view, move, move.opens)) {
     say(0, 'its leap would carry it over an edge');
     return;
@@ -375,7 +408,7 @@ function attack(view: View, mind: Mind, move: Move | null): void {
 function feint(view: View, mind: Mind, move: Move | null): void {
   const { own, lore, distance, known, tick } = view;
   if (!can(view, move, Math.max(move?.energy ?? 0, lore.feintEnergy))) return;
-  if (isBeyondIt(view, move)) return;
+  if (isBeyondIt(view, move) || waitsForHim(view, mind, move)) return;
   if (threatOf(view, mind)) say(0, 'a blow is coming');
   else if (mind.resting) say(0, 'it is resting');
   else if (waitsTurn(view, mind)) say(0, 'it waits its turn');
@@ -710,15 +743,20 @@ const ANSWERS: readonly Option[] = [
   'buff',
 ];
 
+/** What would take one that is shut in from where it stands. */
+const LEAVES: readonly Option[] = ['approach', 'circle', 'retreat', 'snuff'];
+
 /** Scores every option. A threat that it lets pass by a lapse is answered by nothing. */
 export function scoreOptions(view: View, mind: Mind): void {
   const threat = mind.lapsed ? null : threatOf(view, mind);
   const stays = threat !== null && !canWalkOut(view, threat);
+  const shutIn = isShutIn(view, mind);
   for (const option of OPTIONS) {
     consider(view, mind, option, threat);
     const answers = ANSWERS.includes(option) || (option === 'circle' && canStepAside(view));
     if (threat && !answers) say(value * 0.3, 'a blow is coming');
     else if (stays && option === 'retreat') say(value * 0.3, 'it cannot get away in time');
+    if (shutIn && LEAVES.includes(option)) say(0, STANDS);
     const scored = mind.scores[option];
     scored.score = value * view.personality.weights[option];
     scored.why = why;

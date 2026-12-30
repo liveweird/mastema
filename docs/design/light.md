@@ -66,11 +66,12 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 - To light one takes a lit torch in the hand.
 - A torch that has gone out is lit again at anything that burns: a wall torch, a brazier, the pyre. A rune or a fungus lights nothing.
 - A skill can put one out from afar: [quenching](combat.md#quenching).
+- A light with a [web over it](combat.md#webs-over-things) is neither lit nor anything else until the web is gone. A lit torch [burns](combat.md#burning) a web.
 - `lit` changes in `fires.ts` alone. The light level changes on that very tick.
 
 ## Fire that burns
 
-A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Only the pyre has it. The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire at those heights, and not over or under it ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
+A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Only the pyre has it, which stands in rooms made by hand and in the place of a brazier in one or two halls of most dungeons ([dressing](../adr/0010-the-generator.md#dressing)). The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire at those heights, and not over or under it ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
 
 ## Flicker
 

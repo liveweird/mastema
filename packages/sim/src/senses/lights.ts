@@ -155,6 +155,18 @@ export function seesSnuffable(
 }
 
 /**
+ * A torch that flares, as it burns a web, is news again: nobody reckons with it any more, so each
+ * notes it anew by the rule below, its own side without surprise.
+ */
+export function flareUp(sim: RunningSim, light: RunningLight): void {
+  const place = sim.lights.indexOf(light);
+  for (const { lights } of sim.senses) {
+    const noted = lights[place];
+    if (noted) noted.expected = false;
+  }
+}
+
+/**
  * Notes the lights that a living observer does not expect and now sees. The light of its own side is
  * no surprise. One that has gone out is one, should it burn again.
  */

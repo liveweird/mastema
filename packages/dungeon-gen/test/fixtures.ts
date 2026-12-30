@@ -25,7 +25,7 @@ export const KIND: DungeonKind = {
   attempts: 64,
   doors: { into: [] },
   // None, so that a doorway has a door only where the kind names it: FILLED has them.
-  webs: { perLoop: 0 },
+  webs: { perLoop: 0, over: 0 },
   fights: { halls: [], beforeExit: [], side: [] },
   finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
   drops: [],
@@ -33,6 +33,7 @@ export const KIND: DungeonKind = {
     glows: { least: 2, most: 4 },
     shafts: { least: 0, most: 0 },
     cobwebs: 0.5,
+    pyres: { least: 0, most: 0 },
     clear: 2.6,
   },
 };
@@ -46,7 +47,7 @@ export const member = (character: string): DungeonKind['fights']['beforeExit'][n
 /** The test kind with someone in it: no group is larger than the stands of a room that can get it. */
 export const FILLED: DungeonKind = {
   ...KIND,
-  webs: { perLoop: 1 },
+  webs: { perLoop: 1, over: 0.5 },
   fights: {
     halls: [[member('first')], [member('second')], [member('third'), member('fourth')]],
     beforeExit: [member('last')],
@@ -117,7 +118,7 @@ export function template({
     pieces: [],
     lights: [],
     marks: marks.map(([mark, atX, atY, atZ]) => ({ mark, position: { x: atX, y: atY, z: atZ } })),
-    dressing: { glows: [], shafts: [], cobwebs: [] },
+    dressing: { glows: [], shafts: [], cobwebs: [], pyres: [] },
   };
 }
 
@@ -243,7 +244,7 @@ export const TEMPLATES: readonly Template[] = [
 
 /**
  * The same template with more in it: two of everything that a room is made of, in the template and
- * in each plug. The layout is the same, and whatever is done to a list of the room shows.
+ * in each plug, and in a room one candidate of each kind of dressing. The layout is the same, and whatever is done to a list of the room shows.
  */
 export function detailed(plain: Template): Template {
   const [{ plug: first }] = plain.sockets;
@@ -264,6 +265,17 @@ export function detailed(plain: Template): Template {
     boxes: [...plain.boxes, { ...box, centre: { x: 1, y: 0.5, z: 1 } }],
     pieces: [piece('urn', 1), piece('bier', 2)],
     lights: [light('torch', 1), light('brazier', 2)],
+    dressing:
+      plain.kind === 'room'
+        ? {
+            glows: [light('fungus', 1.5)],
+            shafts: [light('shaft', 2)],
+            cobwebs: [piece('cobweb', 1)],
+            pyres: [
+              { instead: { light: 1, piece: 1 }, light: light('pyre', 3), piece: piece('logs', 3) },
+            ],
+          }
+        : plain.dressing,
     sockets: plain.sockets.map((socket) => ({
       ...socket,
       plug: {

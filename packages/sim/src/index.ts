@@ -34,6 +34,7 @@ export { doorOf, type DoorState, handleOf } from './doors';
 export { type Active, type ActiveEffect, describeEffects, effectsOf } from './effects';
 export type { SimEvent, SimEventKind } from './events';
 export { carriedIn, carriedOf, findOf, itemOfFind, liesAt } from './finds';
+export { holdsFlame } from './fires';
 export { hashSim, RULES_VERSION } from './hash';
 export { type Cone, lightLevelAt, type SimLight } from './light';
 export {
@@ -72,6 +73,7 @@ export {
   type SimRules,
   step,
 } from './sim';
+export { FLOOR_WIDTH, groundAt } from './floor';
 export { type Footing, footingAt, landingAt } from './footing';
 export { createPaths } from './paths';
 export { type Arrow, arrowsIn, arrowsOf } from './projectiles';
@@ -83,6 +85,7 @@ export { createRay } from './ray';
 export { createSweep } from './sweep';
 export { createAreaAt } from './sound';
 export { treasureOf, worthOf } from './treasures';
+export { webOf, type WebState } from './webbed';
 export {
   type Body,
   type Box,

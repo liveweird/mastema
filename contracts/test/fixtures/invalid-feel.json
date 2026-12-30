@@ -63,7 +63,8 @@
     "slide": -1
   },
   "web": {
-    "falls": 0.3
+    "falls": 0.3,
+    "burns": 0.6
   },
   "sound": {
     "volume": 0.6,
@@ -237,6 +238,8 @@
       "flash": 0
     },
     "cut": { "pause": 0, "trauma": 0, "flash": 0 },
+    "burned": { "pause": 0, "trauma": 0, "flash": 0 },
+    "bared": { "pause": 0, "trauma": 0, "flash": 0 },
     "left": { "pause": 0, "trauma": 0, "flash": 0 }
   }
 }

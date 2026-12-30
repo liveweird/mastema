@@ -1,19 +1,27 @@
 /**
- * What stands in a dungeon of the candidates that its templates state (ADR 0010): glows, shafts and
- * cobwebs. It is drawn after the layout, each of the three from a stream of chance of its own, so it
- * moves no layout, group or find.
+ * What stands in a dungeon of the candidates that its templates state (ADR 0010): glows, shafts,
+ * cobwebs and pyres. It is drawn after the layout, each of the four from a stream of chance of its
+ * own, so it moves no layout, group or find.
  */
-import type { CountRange, DungeonKind, RoomLight, RoomPiece, Template } from '@mastema/contracts';
+import type {
+  CountRange,
+  DungeonKind,
+  RoomLight,
+  RoomPiece,
+  Template,
+  TemplatePyre,
+} from '@mastema/contracts';
 
 import type { Board, Placed } from './board';
 import { between, shuffled, streamSeed } from './chance';
 import type { Spot } from './lattice';
 import { createRng, type Rng } from './rng';
 
-/** Which of the streams of an attempt each of the three draws from. */
+/** Which of the streams of an attempt each of the four draws from. */
 const GLOW = 0x474c4f57;
 const SHAF = 0x53484146;
 const COBW = 0x434f4257;
+const PYRE = 0x50595245;
 
 /** A candidate that stands, as its template states it, and where that template is. */
 export interface Drawn<T> {
@@ -25,6 +33,17 @@ export interface Dressing {
   /** The glows, then the shafts, each in the order of the plan. */
   readonly lights: Drawn<RoomLight>[];
   readonly pieces: Drawn<RoomPiece>[];
+  /** The rooms whose fire is a pyre, by their places in the plan. */
+  readonly pyres: ReadonlyMap<number, TemplatePyre>;
+}
+
+/** A template with a pyre for its fire: in the same places of its lists, so that no index moves. */
+export function burning(template: Template, { instead, light, piece }: TemplatePyre): Template {
+  return {
+    ...template,
+    lights: template.lights.with(instead.light, light),
+    pieces: template.pieces.with(instead.piece, piece),
+  };
 }
 
 /**
@@ -90,6 +109,26 @@ const MAY_STAND = { glows: isClear, shafts: isAlone };
  * the first ones as are drawn get one. Each of those then takes one number, which picks among its
  * candidates.
  */
+function drawRooms<T>(
+  { placed }: Board,
+  candidatesOf: (room: Placed, placed: number) => readonly T[],
+  count: CountRange,
+  rng: Rng,
+): (Drawn<T> & { readonly placed: number })[] {
+  const rooms = placed.flatMap((room, at) => {
+    const candidates = candidatesOf(room, at);
+    return candidates.length > 0 ? [{ placed: at, spot: room.spot, candidates }] : [];
+  });
+  const chosen = new Set(shuffled(rng, rooms).slice(0, between(rng, count)));
+  return rooms
+    .filter((room) => chosen.has(room))
+    .map(({ placed, spot, candidates }) => ({
+      of: candidates[Math.floor(rng.next() * candidates.length)] as T,
+      spot,
+      placed,
+    }));
+}
+
 function drawLights(
   board: Board,
   list: 'glows' | 'shafts',
@@ -97,19 +136,15 @@ function drawLights(
   kind: DungeonKind,
   rng: Rng,
 ): Drawn<RoomLight>[] {
-  const rooms = board.placed.flatMap((room, placed) => {
-    const candidates = room.template.dressing[list].filter((light) =>
-      MAY_STAND[list](board, placed, room, light, kind),
-    );
-    return candidates.length > 0 ? [{ spot: room.spot, candidates }] : [];
-  });
-  const chosen = new Set(shuffled(rng, rooms).slice(0, between(rng, count)));
-  return rooms
-    .filter((room) => chosen.has(room))
-    .map(({ spot, candidates }) => ({
-      of: candidates[Math.floor(rng.next() * candidates.length)] as RoomLight,
-      spot,
-    }));
+  return drawRooms(
+    board,
+    (room, placed) =>
+      room.template.dressing[list].filter((light) =>
+        MAY_STAND[list](board, placed, room, light, kind),
+      ),
+    count,
+    rng,
+  );
 }
 
 /** Each candidate takes one number, and hangs with the chance that is the share. */
@@ -124,7 +159,7 @@ function drawCobwebs(
 }
 
 export function dress(board: Board, kind: DungeonKind, seed: number, attempt: number): Dressing {
-  const { glows, shafts, cobwebs } = kind.dressing;
+  const { glows, shafts, cobwebs, pyres } = kind.dressing;
   const stream = (of: number): Rng => createRng(streamSeed(streamSeed(seed, attempt), of));
   return {
     lights: [
@@ -132,5 +167,10 @@ export function dress(board: Board, kind: DungeonKind, seed: number, attempt: nu
       ...drawLights(board, 'shafts', shafts, kind, stream(SHAF)),
     ],
     pieces: drawCobwebs(board.placed, cobwebs, stream(COBW)),
+    pyres: new Map(
+      drawRooms(board, ({ template }) => template.dressing.pyres, pyres, stream(PYRE)).map(
+        ({ placed, of }) => [placed, of],
+      ),
+    ),
   };
 }

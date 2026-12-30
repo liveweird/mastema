@@ -7,6 +7,9 @@
 // - `modules`: of a full wall that are another piece, by the side, the place along it and the piece.
 // - `things`: a piece, x, z, a turn and a height where it has them.
 // - `braziers`: each with a light at its fire, at a height `y` where it stands on a dais.
+// - `pyre`: where a pyre may burn in the place of its brazier, x, z, a turn and the floor's height
+//   where it has one. A dungeon draws which rooms get theirs. It is 1 m by 2.2 m, long along z at turn
+//   0, and burns whoever has his middle within 0.9 m of its own: no mark lies there.
 // - `torches`: unlit, on a full wall, by the side and the place of its module along it.
 // - `glows`: lights without a shadow that may stand on a floor, each its source, x, z and the
 //   floor's height where it has one. A dungeon draws which of them stand. A fungus stands 2 m or more from doorways, low walls and
@@ -74,6 +77,8 @@ export const TEMPLATES = [
       ['rubble-a', 9.5, 9.5],
     ],
     braziers: [{ x: 6, z: 4.5, lit: true }],
+    // Between the piers, clear of the middle.
+    pyre: [6, 3.9],
     shafts: [[6, 8.5]],
     glows: [
       ['fungus', 1.25, 1.25],
@@ -103,6 +108,7 @@ export const TEMPLATES = [
     ],
     // Against the full wall, between two sarcophagi of the row.
     braziers: [{ x: 6, z: 1.5, lit: true }],
+    pyre: [6, 1.5, 90],
     shafts: [[8.6, 4.5]],
     glows: [['fungus', 1.25, 1.25]],
     marks: [
@@ -235,6 +241,7 @@ export const TEMPLATES = [
       ['ledger-c', 10, 6, 90],
     ],
     braziers: [{ x: 8, z: 7.4, lit: true }],
+    pyre: [8, 7.3, 90],
     shafts: [[3, 6]],
     glows: [
       ['fungus', 1.25, 1.25],
@@ -267,6 +274,8 @@ export const TEMPLATES = [
       ['ledger-b', 9, 6, 90],
     ],
     braziers: [{ x: 2.75, y: 0.75, z: 6, lit: true }],
+    // Along the dais from the tomb on, so that nobody fits between them and there is a way round.
+    pyre: [3.25, 6.1, 90, 0.75],
     glows: [
       ['fungus', 1.25, 1.25],
       ['fungus', 7, 1.25],
@@ -409,6 +418,7 @@ export const TEMPLATES = [
     ],
     // Against the wall that faces the pit: by the rim, a body stands off from one behind the bowl.
     braziers: [{ x: 1.3, y: 3, z: 4.5, lit: true }],
+    pyre: [1.5, 4.5, 0, 3],
     // On the floor round the pit, at 3 m.
     glows: [
       ['fungus', 1.25, 1.25, 3],

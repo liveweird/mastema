@@ -13,12 +13,13 @@ import type { Point } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
 import { arena, fight } from './arena';
+import { burnsAt, EVERY_TEMPLATE } from './every-template';
 
-const HALLS = Object.values(TEMPLATES).filter(({ roles }) => roles.includes('hall'));
+const HALLS = EVERY_TEMPLATE.filter(({ roles }) => roles.includes('hall'));
 /** The places that are asked are so far apart, in metres. */
 const APART = 1;
 /** Of those, the sample asks each so many. */
@@ -132,9 +133,13 @@ function sampleOf(template: Template): Asked[] {
     });
 }
 
-describe.each(HALLS)('the hall $id', (template) => {
+describe.each(HALLS)('the hall $name', (template) => {
   it('has no place where a foe strikes at what stops its blow, or never hits', () => {
-    const asked = [...(NAMED[template.id] ?? []), ...sampleOf(template)];
+    // In a fire he loses health whatever the foe does.
+    const { height } = entry(CHARACTERS, 'warrior');
+    const asked = [...(NAMED[template.id] ?? []), ...sampleOf(template)].filter(
+      ([, , stands]) => !burnsAt(template, pointOf(stands), height),
+    );
     const wrong: string[] = [];
     let known = 0;
     for (const [foe, from, stands] of asked) {

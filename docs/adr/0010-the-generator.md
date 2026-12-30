@@ -63,6 +63,7 @@ Version 12. A template states candidates, `dressing`: glows, which are lights wi
 - **Clear.** A candidate counts only where no other template has a cell within `dressing.clear` metres of it, seen from above, on its storey or the one below. The picture cannot shade a light without a shadow, so there it would shine through the wall or the floor. This is the rule for a glow.
 - **Open above.** A shaft casts a shadow and is daylight, so its rule is another: it stands only where no other template takes its cell, on any storey above or below. The catacombs have one shaft at the most, for a dungeon may have 6 lit braziers, and 7 lit casters within sight is the most.
 - **Cobwebs.** Each candidate takes one number and hangs with the chance that is the share.
+- **Pyres** (version 14). Some halls state where a pyre may burn, and the kind states in how many rooms one does. It is drawn as the glows are, from a fourth stream. It does not stand beside the rest but takes the place of the room's lit brazier, in the same places of the lists of lights and pieces. So there are no more fires that cast a shadow than before, and no light changed its place in the list. Those who stand in the room face where the brazier would be, within a metre of the pyre, so no spawn moved either. A candidate names what it replaces (`instead`), and the tests that go through the templates ask each of them with its pyre too (`tests/every-template.ts`), for it is wider than a brazier and burns.
 
 ## Webs
 
@@ -72,7 +73,12 @@ Version 13. A [web](../design/combat.md#webs) hangs across some ways, stated by 
 - **Only where there is no door.** A door that the plan calls for stays a door. So a loop of one cell between two templates whose parts have doors gets no web.
 - **Not at the entrance or on a stair,** so none hangs right behind the player as he starts.
 - **One number for each loop,** in the order in which they were laid, whether it has a doorway for a web or not. It picks among those that it has.
-- **The row of the fallback** has no loop, and so no web.
+- **The row of the fallback** has no loop, and so no web across a way.
+
+Version 15: a [web over a thing](../design/combat.md#webs-over-things) hangs over some treasures and unlit lights, the share of them that the kind states as `webs.over`. `webs.ts` draws these too after the layout, from a stream of their own (`WEBO`), so nothing moved.
+
+- **In side rooms alone,** where one goes by choice. So a hall has none, whether its brazier burns or its pyre.
+- **One number for each thing of a side room,** in the order of the plan, and in each room its treasures first and then its unlit lights. The thing has a web where its number is below the share. Every unlit light of a template can be kindled, and `tests/templates.test.ts` asks it.
 
 ## Rooms over rooms
 

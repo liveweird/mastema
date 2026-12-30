@@ -267,6 +267,20 @@
     "shafts": [],
     "cobwebs": [
       { "piece": "cobweb-corner", "position": { "x": 4.45, "y": 0, "z": 3.45 }, "turn": 0 }
+    ],
+    "pyres": [
+      {
+        "instead": { "light": 0, "piece": 83 },
+        "light": {
+          "source": "pyre",
+          "position": { "x": 1.5, "y": 4.6, "z": 4.5 },
+          "lit": true,
+          "mount": "none",
+          "towards": null,
+          "carriedBy": null
+        },
+        "piece": { "piece": "pyre-bed", "position": { "x": 1.5, "y": 3, "z": 4.5 }, "turn": 0 }
+      }
     ]
   }
 }

@@ -137,6 +137,15 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 
 Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on SwiftShader, one frame at tick 30: 111 with colour and 78 into shadow maps with the door shut, 103 and 73 with it open or with no door there. **The time was not measured.**
 
+**A web over a thing** ([look](../design/look.md#webs)) is a thing of the room as well. Its flames have a switch.
+
+| Switch | What | Cost |
+|---|---|---|
+| None | The web, whole or in tatters: silk and threads, about 1,700 triangles, without a shadow | 2 draws, and 2 more in the depth pass before them. A dungeon has two or three, and one in sight at most as a rule |
+| `off=blaze` | The flames of a web that burns, for 0.6 s: 5 or 6 cards among those of all flames | 10 or 12 triangles and no draw of their own, nor any light |
+
+Draws counted on 2026-12-30 with and without webs over things, `off=soft`, on SwiftShader at 640x360: `web-over-things`, with three in sight, 218 and 206. `dungeon-rim`, `dungeon-chapel` and `dungeon-nave` have none in sight and stay at 570, 356 and 448. **The time was not measured.**
+
 **The cut** ([ADR 0012](0012-the-cut.md)) is what is not drawn for being in the way.
 
 | Switch | What | Cost |

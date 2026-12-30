@@ -11,7 +11,7 @@
   "loopCells": 0,
   "attempts": 129,
   "doors": { "into": ["side", "cellar", "side"] },
-  "webs": { "perLoop": 2 },
+  "webs": { "perLoop": 2, "over": 2 },
   "fights": {
     "halls": [[{ "character": "", "personality": "cellar-rat", "facing": 90 }]],
     "beforeExit": [{ "character": "cellar-rat" }],
@@ -26,6 +26,7 @@
     "glows": { "least": -1, "most": 1 },
     "shafts": { "least": 0 },
     "cobwebs": 2,
+    "pyres": { "least": 1, "most": 99 },
     "clear": -1
   },
   "seed": 1

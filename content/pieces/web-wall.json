@@ -1,0 +1,6 @@
+{
+  "id": "web-wall",
+  "model": "pieces/web-wall.glb",
+  "fades": false,
+  "boxes": []
+}

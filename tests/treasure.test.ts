@@ -1,7 +1,7 @@
 // The treasure of a dungeon, with the real content (docs/milestones/m4-filling.md, "20g"): one who
 // walks to it takes it, and the run keeps that it is gone.
 import type { Room } from '@mastema/contracts';
-import { type Box, handOf, type Point, type Sim, step, treasureOf } from '@mastema/sim';
+import { type Box, handOf, type Point, type Sim, step, treasureOf, webOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -40,6 +40,14 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
       const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES)));
 
       expect(walkTo(sim, position).arrived).toBe(true);
+      // One under a web takes a press for the web first, which takes nothing.
+      const web = fought.webs.findIndex(
+        ({ over, thing }) => over === 'treasure' && thing === place,
+      );
+      if (web >= 0) {
+        expect(take(sim)).toEqual([]);
+        expect(webOf(sim, web)?.whole).toBe(false);
+      }
       expect(take(sim)).toEqual(['treasure']);
       expect(treasureOf(sim, place)).toBe(0);
     }
@@ -75,6 +83,8 @@ function cutOut(room: Room, { x, y, z }: Point): { room: Room; boxes: Box[] } {
       areas: [],
       doorways: [],
       exits: [],
+      // They name things by their places, which the cut changes. The reliquary is bare here.
+      webs: [],
       lights: [...own, ...lights],
       treasures: [{ position: { x: 0, y: 0, z: 0 }, worth: 100 }],
     },

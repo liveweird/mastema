@@ -168,7 +168,10 @@ import wallLowA from '@mastema/content/pieces/wall-low-a.json';
 import wallLowB from '@mastema/content/pieces/wall-low-b.json';
 import wallLowC from '@mastema/content/pieces/wall-low-c.json';
 import wallRuin from '@mastema/content/pieces/wall-ruin.json';
+import webBrazier from '@mastema/content/pieces/web-brazier.json';
+import webChest from '@mastema/content/pieces/web-chest.json';
 import webHalf from '@mastema/content/pieces/web-half.json';
+import webWall from '@mastema/content/pieces/web-wall.json';
 import wellGrate from '@mastema/content/pieces/well-grate.json';
 import bay from '@mastema/content/rooms/bay.json';
 import catacombRoom from '@mastema/content/rooms/catacomb.json';
@@ -467,16 +470,20 @@ export const PIECES = byId([
   wallRuin,
   wellGrate,
   webHalf,
+  webChest,
+  webBrazier,
+  webWall,
 ] satisfies Piece[]);
 /**
  * A room as the compiler reads its file. Of an empty list of exits, of treasures or of finds it knows
  * only that it is a list of nothing, which it does not compare with a list of them. All else of a
  * room it does compare.
  */
-type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds'> & {
+type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds' | 'webs'> & {
   exits: never[];
   treasures: never[];
   finds: never[];
+  webs: never[];
 };
 /** One with something lying in it. */
 type RoomWithFinds = Omit<RoomFile, 'finds'> & Pick<Room, 'finds'>;

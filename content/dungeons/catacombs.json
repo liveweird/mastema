@@ -26,7 +26,8 @@
     "into": ["main", "side", "exit"]
   },
   "webs": {
-    "perLoop": 1
+    "perLoop": 1,
+    "over": 0.5
   },
   "finds": [
     {
@@ -65,6 +66,7 @@
     "glows": { "least": 2, "most": 4 },
     "shafts": { "least": 0, "most": 1 },
     "cobwebs": 0.5,
+    "pyres": { "least": 1, "most": 2 },
     "clear": 2.6
   },
   "fights": {

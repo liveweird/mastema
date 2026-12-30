@@ -1268,10 +1268,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 13 of the generator', () => {
+describe('version 15 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(13);
+    expect(GENERATOR_VERSION).toBe(15);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1279,21 +1279,28 @@ describe('version 13 of the generator', () => {
   // light, mark and spawn of the room, and every field of the plan.
   it('gives the same rooms and plans, to the last number', () => {
     const rich = TEMPLATES.map(detailed);
-    const seeds = [1, 2, 3].map((seed) => generate(seed, FILLED, rich));
-    const later = generate(5, { ...FILLED, loopCells: 1 }, rich);
+    const one = { least: 1, most: 1 };
+    const kind = { ...FILLED, dressing: { ...FILLED.dressing, shafts: one, pyres: one } };
+    const seeds = [1, 2, 3].map((seed) => generate(seed, kind, rich));
+    const later = generate(5, { ...kind, loopCells: 1 }, rich);
     // So many halls that cannot be left that attempts run out of rooms to put down.
-    const dead = generate(1, FILLED, [...rich, ...blindHalls(150)]);
-    const row = generate(1, { ...FILLED, attempts: 1, stairs: { least: 32, most: 32 } }, rich);
+    const dead = generate(1, kind, [...rich, ...blindHalls(150)]);
+    const row = generate(1, { ...kind, attempts: 1, stairs: { least: 32, most: 32 } }, rich);
 
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
+    for (const source of ['fungus', 'shaft', 'pyre']) {
+      expect(seeds.some(({ room }) => room.lights.some((light) => light.source === source))).toBe(
+        true,
+      );
+    }
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '70e712db',
-      'b98b7b57',
-      'd1710f3a',
-      '922f4009',
-      'c6bdd4ae',
-      '3da7c5fe',
+      '7e03fb14',
+      '84ba672e',
+      '85a8e63a',
+      '1772c30a',
+      '3e398d0c',
+      '638ee910',
     ]);
   });
 });

@@ -1,6 +1,7 @@
-// Which webs a blow reaches: it fells each of them at once. Only a blow does, one that harms and
-// looses nothing: not an arrow, a dodge or a torch. `combat/hits.ts` asks as it collects the hits,
-// and fells them when all are dealt. docs/design/combat.md says the same in words.
+// Which webs a blow reaches, across ways and over things: it fells each of them at once. Only a blow
+// does, one that harms and looses nothing: not an arrow, a dodge or a torch. `combat/hits.ts` asks as
+// it collects the hits, and fells them when all are dealt. docs/design/combat.md says the same in
+// words.
 import type { Skill } from '@mastema/contracts';
 
 import { cosDegrees, sinDegrees } from './angles';
@@ -8,6 +9,7 @@ import type { RunningCharacter } from './characters';
 import { type Area, atBlowHeight, overlaps } from './combat/areas';
 import { onFace } from './doors';
 import type { RunningSim, SimRules } from './sim';
+import { handleOfWeb } from './webbed';
 import { type Box, CLEARANCE } from './world-query';
 
 /** Whether a blow of this skill fells a web. */
@@ -104,5 +106,60 @@ export function websReached(
     const doorway = doors.doorways[door];
     if (doorway?.door !== 'web' || doors.shut[door] !== 1) continue;
     if (isReached(sim, rules, striker, area, doorway)) out.push(door);
+  }
+}
+
+// Scratch, as above.
+const thing = { x: 0, y: 0, z: 0 };
+
+/**
+ * Whether the blow of one that lands on `area` reaches a web over a thing: its floor is at a height
+ * that a blow reaches, the circle of its radius about the thing takes in some of the area, and
+ * nothing solid stands between the striker's middle, the side of the web towards him and the thing.
+ * The side, for what holds a light up would hide the thing itself.
+ */
+function isThingReached(
+  sim: RunningSim,
+  { combat }: SimRules,
+  { position, stats }: RunningCharacter,
+  area: Area,
+  web: number,
+  radius: number,
+): boolean {
+  const floor = sim.webbed?.floor[web] ?? Number.NaN;
+  if (!atBlowHeight(area, floor, combat.blowHeight) || !handleOfWeb(sim, web, thing)) return false;
+  if (!overlaps(area, thing.x, thing.z, radius + ROUNDING)) return false;
+  eyes.x = position.x;
+  eyes.y = position.y + stats.height / 2;
+  eyes.z = position.z;
+  const x = position.x - thing.x;
+  const z = position.z - thing.z;
+  const far = Math.sqrt(x * x + z * z);
+  const share = far > radius ? radius / far : 1;
+  face.x = thing.x + x * share;
+  face.y = thing.y;
+  face.z = thing.z + z * share;
+  return sim.world.lineOfSight(eyes, face) && sim.world.lineOfSight(face, thing);
+}
+
+/**
+ * Writes into `out` the places of the webs over things that are whole and reached by a blow of
+ * `striker` on `area`, the lower place first.
+ */
+export function thingsReached(
+  sim: RunningSim,
+  rules: SimRules,
+  striker: RunningCharacter,
+  area: Area,
+  out: number[],
+): void {
+  out.length = 0;
+  const { webbed } = sim;
+  // A run with a web over a thing has its rules: `createSim` sees to it.
+  const radius = rules.combat.web?.radius;
+  if (!webbed || radius === undefined) return;
+  for (let web = 0; web < webbed.places.length; web += 1) {
+    if (webbed.whole[web] !== 1) continue;
+    if (isThingReached(sim, rules, striker, area, web, radius)) out.push(web);
   }
 }

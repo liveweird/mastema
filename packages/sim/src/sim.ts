@@ -11,6 +11,7 @@ import type {
   RoomExit,
   RoomFind,
   RoomTreasure,
+  RoomWeb,
   SensesRules,
   Skill,
 } from '@mastema/contracts';
@@ -67,6 +68,7 @@ import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
 import { createAreaAt } from './sound';
 import { createTreasures, type Treasures } from './treasures';
+import { createWebbed, type Webbed } from './webbed';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
 
 /**
@@ -97,8 +99,8 @@ export interface LightPlacement {
  * a rule reads only how long a brain keeps to its enemy and how far an archer keeps from its friends.
  */
 export interface SimRules {
-  /** Only a run with an exit needs the rules of leaving. */
-  readonly combat: Omit<CombatRules, 'exit'> & Partial<Pick<CombatRules, 'exit'>>;
+  /** Only a run with an exit needs the rules of leaving, and only one with a web those of a web. */
+  readonly combat: Omit<CombatRules, 'exit' | 'web'> & Partial<Pick<CombatRules, 'exit' | 'web'>>;
   readonly senses: SensesRules;
   readonly effects: Readonly<Record<string, Effect>>;
   readonly ammunition: Readonly<Record<string, Ammunition>>;
@@ -126,6 +128,8 @@ export type SimOptions = {
   readonly exits?: readonly RoomExit[];
   /** What the hand of one whom no brain commands can take. */
   readonly treasures?: readonly RoomTreasure[];
+  /** The webs over treasures and lights. */
+  readonly webs?: readonly RoomWeb[];
   /** What it can pick up and carry, for the same one. */
   readonly finds?: readonly RoomFind[];
 } & (
@@ -212,6 +216,8 @@ export interface RunningSim extends Sim {
   readonly exits: Exits | null;
   /** The treasure, or `null` in a run without any, which hashes nothing of it. */
   readonly treasures: Treasures | null;
+  /** The webs over things, or `null` in a run without any, which hashes nothing of them. */
+  readonly webbed: Webbed | null;
   /** The finds and what is carried, or `null` in a run without any, which hashes nothing. */
   readonly finds: Finds | null;
   /**
@@ -232,7 +238,8 @@ export function bottomOf(boxes: readonly Box[]): number {
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
  * that there is not, for arrows of a kind that their carrier cannot loose, for an exit without the
- * rules of leaving, for an item without its own and for a weapon whose skills are not in order
+ * rules of leaving, for a web without the rules of one or over a thing that cannot have it
+ * (`webbed.ts`), for an item without its own and for a weapon whose skills are not in order
  * (`arms.ts`).
  */
 export function createSim(options: SimOptions): Sim {
@@ -288,6 +295,11 @@ export function createSim(options: SimOptions): Sim {
   // Whom each came with goes by where they start.
   const areaAt = createAreaAt(options.areas ?? []);
   const areas = characters.map(({ position }) => areaAt(position));
+  const webbed = createWebbed(options.webs, options.treasures, options.lights, world, boxes);
+  // Without rules nobody is there to work one.
+  if ((webbed || doors?.webs) && rules && !rules.combat.web) {
+    throw new Error('A run with a web needs the rules of one');
+  }
   const sim: RunningSim = {
     tick: 0,
     world,
@@ -313,6 +325,7 @@ export function createSim(options: SimOptions): Sim {
     doors,
     exits,
     treasures: createTreasures(options.treasures),
+    webbed,
     finds: createFinds(options.characters ?? [], options.finds, rules),
     arms: createArms(characters, rules),
   };

@@ -126,14 +126,20 @@
       }
     },
     "webs": {
-      "description": "The webs that hang across ways. Only a doorway of a loop that has no door takes one, and none of the entrance or of a stair, so nothing ever lies behind a web alone. Which doorway of its loop is drawn after the layout, from a stream of chance of its own.",
+      "description": "The webs of a dungeon. Across ways: only a doorway of a loop that has no door takes one, and none of the entrance or of a stair, so nothing ever lies behind a web alone. Over things: only a treasure or an unlit light of a side room takes one. Both are drawn after the layout, each from a stream of chance of its own.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["perLoop"],
+      "required": ["perLoop", "over"],
       "properties": {
         "perLoop": {
           "description": "How many webs hang on each loop that has a doorway for one. No more than 1: a second would shut in what lies between them.",
           "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "over": {
+          "description": "The share of the treasures and unlit lights of the side rooms that have a web over them: 0 for none, 1 for each.",
+          "type": "number",
           "minimum": 0,
           "maximum": 1
         }
@@ -189,7 +195,7 @@
       "description": "How much of the candidates that templates state stands in a dungeon. It is drawn after the layout, from streams of chance of its own.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["glows", "shafts", "cobwebs", "clear"],
+      "required": ["glows", "shafts", "cobwebs", "clear", "pyres"],
       "properties": {
         "glows": {
           "description": "How many rooms get a glow, and no more than there are with a clear candidate.",
@@ -218,6 +224,14 @@
           "type": "number",
           "minimum": 0,
           "maximum": 20
+        },
+        "pyres": {
+          "description": "In how many rooms a pyre burns in the place of the brazier, and no more than there are with a candidate.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
         }
       }
     }

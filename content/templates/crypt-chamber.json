@@ -151,6 +151,20 @@
         "carriedBy": null
       }
     ],
-    "cobwebs": []
+    "cobwebs": [],
+    "pyres": [
+      {
+        "instead": { "light": 0, "piece": 21 },
+        "light": {
+          "source": "pyre",
+          "position": { "x": 6, "y": 1.6, "z": 1.5 },
+          "lit": true,
+          "mount": "none",
+          "towards": null,
+          "carriedBy": null
+        },
+        "piece": { "piece": "pyre-bed", "position": { "x": 6, "y": 0, "z": 1.5 }, "turn": 90 }
+      }
+    ]
   }
 }

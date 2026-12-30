@@ -88,10 +88,19 @@ A [web](combat.md#webs) across a way is drawn as it is, as a door is (`scene/web
 
 - **Two halves** (`web-half`), from the jambs to the middle. A half is a pale sheet that covers it all, torn sheets that hang over that one, and threads in front that are spun about one middle. So the two read as one web, closed and soft. The second half is turned by half a turn and the two faces differ, so that neither side of the doorway sees a mirror image.
 - **Its shadow** is that of a shut door, there exactly while the web is whole. With the light beyond it, it is as dark as a door.
+- **Burnt,** it blazes for `web.burns` seconds and leaves short stubs at the head of each jamb.
 - **Cut,** the halves tear apart from the middle in `web.falls` seconds of `content/feel`, down to 0.17 of their width. They stay for good as tatters that hang from the head of each jamb into the opening, short of the floor and of unlike lengths, so one sees later that somebody has gone here. In a run that is taken up or replayed they hang so from the start.
 - **It fades, is cut and is left out** as a [door](#doors) is, tatters and all, and before it it stays readable as a door does.
 
-`?room=web` shows it, and so do the shots `web-whole` and `web-cut`.
+**Over a treasure or an unlit light** hangs a [web of its own](combat.md#webs-over-things) (`scene/thing-webs.ts`). It has to show at a glance what is under it, so it is silk that lies on the thing and not a cage about it.
+
+- **Over a reliquary and a brazier** it is a tent (`web-chest`, `web-brazier`): main threads run from the highest edges to a few places on the floor, sag between them, and carry holed sheets near the top. The brazier's is open towards the camera, so that its foot shows.
+- **Over a torch on a wall** it lies flat before it (`web-wall`).
+- **Cut,** a tent falls flat about the thing in `web.falls` seconds, and the web on a wall is left hanging from its head.
+- **Burnt,** either blazes for `web.burns` seconds (`scene/blaze.ts`), as a web across a way does, and leaves next to nothing. The flames are cards that give no light, so the picture keeps to the light level.
+- They cast no shadow and take one as anything does, so behind a brazier some of its threads are dark.
+
+`?room=web` shows them, and so do the shots `web-whole`, `web-cut`, `web-over-things`, `web-burning` and `web-bared`.
 
 ## Dark and light
 
@@ -236,7 +245,7 @@ Nobody writes `content/templates/` by hand: `make templates` does, from `tools/t
 - **A gallery** (`galleries`, `gallery-hall`) is open underneath. A stair (`climbs`) goes up to it towards −x. A stair stands 1.5 m or more clear of a rim that runs beside it: under one, a goblin strikes at what stops the blow ([backlog](../../BACKLOG.md)).
 - **A pit** (`pit`, `charnel-pit`) is the hole in a solid floor of the upper storey. Its two faces towards the camera are walls of a storey, and a stair climbs out on its side towards the camera.
 - **A stair** has a landing as wide as its flights, 2.2 m, then its four flights. Its full walls stand on the lowest tread beside each module. Its low walls stand one tread above that, or higher, where they would be stepped onto. Under a raised low wall a second module stands 3 cm behind it.
-- **Fire.** A hall and the exit room have a lit brazier, the entrance an unlit one and an unlit torch, a side room an unlit torch. The flame of a brazier is 1.7 m over what it stands on: its bowl then shades that floor 1.1 m each way, and 2.6 m at 1.3 m. On the dais of the chapel it stands right before the tomb: further from the rim than the bowl shades a floor below it, and with no room behind it, where a tall body would not get at whoever stood there.
+- **Fire.** A hall and the exit room have a lit brazier, the entrance an unlit one and an unlit torch, a side room an unlit torch. In one or two halls of most dungeons a pyre burns instead, where the hall has room for one ([dressing](../adr/0010-the-generator.md#dressing)): in the chapel it lies from the tomb towards the stair, so that nobody fits between the two and a tall body gets round it. The flame of a brazier is 1.7 m over what it stands on: its bowl then shades that floor 1.1 m each way, and 2.6 m at 1.3 m. On the dais of the chapel it stands right before the tomb: further from the rim than the bowl shades a floor below it, and with no room behind it, where a tall body would not get at whoever stood there.
 - **The exit** is the stair well of `?room=catacomb`, against the wall at −z, closed between the walls of its head by the [way out](#the-way-out). The mark `exit` is before it, where the brute, the widest of all, has room to stand.
 
 ## The reliquary
@@ -328,7 +337,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the upper box of `fire-basket`. Its lower box is a slab that reaches into the floor.
 - A square shadow under a fire looks wrong however soft it is. So the basket stands on a wide hearthstone, which its shadow mostly falls on, and `cinders-a` and `cinders-b` lie around the fires. They are only drawn.
 - `cobweb-corner` is only drawn too. It hangs from 1.5 to 2.6 m over a corner, its threads 1 cm wide: thinner ones were lost against lit stone from the camera of the game. It fades and is cut with the stone that holds it.
-- `web-half` is only drawn too: what a [web](#webs) stops, the box of its doorway stops. Its three materials, `silk`, `silk-sheet` and `silk-shade`, are of one colour and need no textures.
+- `web-half` is only drawn too: what a [web](#webs) stops, the box of its doorway stops. Its three materials, `silk`, `silk-sheet` and `silk-shade`, are of one colour and need no textures. `web-chest`, `web-brazier` and `web-wall` are only drawn as well, of the first two materials.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.

@@ -56,7 +56,7 @@ export interface Template {
    */
   marks: TemplateMark[];
   /**
-   * What may stand in it beside the rest: candidates of which a dungeon draws some, after its layout.
+   * What may stand in it beside the rest, or a pyre in the place of its fire: candidates of which a dungeon draws some, after its layout.
    */
   dressing: {
     /**
@@ -71,6 +71,10 @@ export interface Template {
      * Cobwebs that may hang, each drawn for itself.
      */
     cobwebs: RoomPiece[];
+    /**
+     * Pyres that may burn in the place of its lit light, of which a room of a dungeon gets one at the most.
+     */
+    pyres: TemplatePyre[];
   };
 }
 /**
@@ -311,4 +315,24 @@ export interface MarkPosition {
    * Along z, in metres.
    */
   z: number;
+}
+/**
+ * A pyre, which nobody can put out, and what it takes the place of.
+ */
+export interface TemplatePyre {
+  /**
+   * What it takes the place of, as places in the lists of the template.
+   */
+  instead: {
+    /**
+     * The place of the lit light in `lights`.
+     */
+    light: number;
+    /**
+     * The place in `pieces` of what holds that light.
+     */
+    piece: number;
+  };
+  light: RoomLight;
+  piece: RoomPiece;
 }

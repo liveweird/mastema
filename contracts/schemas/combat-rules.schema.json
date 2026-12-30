@@ -21,6 +21,7 @@
     "fall",
     "blowHeight",
     "door",
+    "web",
     "exit"
   ],
   "properties": {
@@ -202,6 +203,40 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100
+        }
+      }
+    },
+    "web": {
+      "description": "What the rules of a web are beyond those of a door. A web across a way is cut as a door is opened, and one over a thing likewise. Only a run with a web has these.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["burn", "radius"],
+      "properties": {
+        "burn": {
+          "description": "Burning a web with a lit torch in the hand, at any pace. It is all or nothing, at the end.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "noise"],
+          "properties": {
+            "seconds": {
+              "description": "How long it takes, in seconds.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "noise": {
+              "description": "How far it is heard while it lasts, in metres.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "radius": {
+          "description": "How far a web over a thing stands round the place of the thing, seen from above, in metres. A blow that reaches that far fells it.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 5
         }
       }
     },

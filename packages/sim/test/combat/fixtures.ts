@@ -137,6 +137,7 @@ export interface Placed {
   readonly stats?: Character;
   readonly skills?: readonly Skill[];
   readonly x?: number;
+  readonly y?: number;
   readonly z?: number;
   readonly facing?: number;
   readonly control?: Spawn['control'];
@@ -147,6 +148,7 @@ export function placed({
   stats = WARRIOR,
   skills = stats.side === 'adventurers' ? WARRIOR_SKILLS : GOBLIN_SKILLS,
   x = 0,
+  y = 0,
   z = 0,
   facing = 0,
   control = 'player',
@@ -157,7 +159,7 @@ export function placed({
     skills,
     personality: { id: 'training-dummy', brain: 'dummy', everySeconds },
     control,
-    position: { x, y: 0, z },
+    position: { x, y, z },
     facing,
   };
 }

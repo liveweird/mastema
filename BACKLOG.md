@@ -32,7 +32,6 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 ## Light and atmosphere (0.1)
 
-- [todo] **All light sources in dungeons.** Things on fire stand only in the rooms made by hand.
 - [new] **Enemies that carry torches.**
 - [new] **Shadows of the still world for lights beyond the 8** that may cast at once. A fire that stands could also keep its shadow until something in its reach moves ([slice 21](docs/milestones/m4-near.md), 21e).
 
@@ -46,7 +45,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
 - [new] **Groups drawn from a pool by depth,** instead of one group for each hall.
-- [todo] **A cornered archer with a friend in the line does nothing:** it neither shoots nor uses its knife until the friend is gone. Tried: once no way is open to either side, it walks round its friend leaning towards the foe. That mends the corner and both alcoves and leaves the other rooms as they are, but it then takes more blows from one who strikes it; limits by distance kept that down in most scenes and never in all.
 - [new] **One that fights, or has a bow, trembles in a narrow passage:** where both ways round are shut it turns to the other on every tick. Those who wait behind a friend with a blade are cured. An archer held to the same rule found its line of fire half as often. To let it stand instead, as before an edge, makes the goblin weaker: it then beats one who only Cleaves in 19 of 40 fights, where `tests/goblin-duel.test.ts` asks for 24.
 - [new] **Brains without a bow look less far behind them than they walk.** Their walk turns off 0.9 to 1.2 m before a wall and they count as cornered at 0.6 m. No fight is known in which it holds one up. To look as far moves the orc brute's rate and a test of the duel.
 - [new] **A blow all round heeds only the chosen foe.** Only the line to him is asked: the blow is refused when he is screened, though it would hit two others, and `caughtBy` counts bodies behind things. It touches only one with several foes, today the bot.
@@ -104,9 +102,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
-- [todo] **Spider webs.** Across some ways they hang already. Two more kinds are missing:
-  - **Over a thing,** such as a chest, a brazier or a torch on the wall: it has to be cut or burnt away first. Burning needs "Setting things on fire", or a rule for webs alone.
-  - **For the gloom alone,** between pillars. Those in corners and against piers hang already.
+- [todo] **Spider webs.** Missing still: webs **for the gloom alone,** between pillars. Those across ways, over things, in corners and against piers hang already.
 - [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
 - [new] **Doors that can be destroyed.**
 - [new] **A bridge:** a passage that leads over another.
