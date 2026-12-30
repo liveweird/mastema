@@ -390,9 +390,9 @@
           }
         },
         "door": {
-          "description": "Whether it has a door, and how that stands at the start. With none it is a gap for good.",
+          "description": "Whether it has a door, and how that stands at the start. With none it is a gap for good. A web is a door that is whole at the start, is cut once and never closes again.",
           "type": "string",
-          "enum": ["none", "open", "shut"]
+          "enum": ["none", "open", "shut", "web"]
         }
       }
     },

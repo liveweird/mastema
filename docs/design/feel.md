@@ -32,6 +32,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | landed | from more than 1 m: a shake for the player's own, a flash of one who lost health | `landing`, or `stepRun` from 1 m or less |
 | opened | | `doorOpen` for the player's own, `doorForced` for another's |
 | shut | | `doorShut` |
+| cut | | none yet: no room has a web |
 | left | | `grate` |
 
 A door is iron, old wood and stone: the latch and the grinding of the leaves as it opens, the grinding and a thud as the leaves meet, `door.slide` after it began. A door that another heaves open is rougher, with a blow on its iron and two jerks: so the ear tells it from the player's own where the side and the loudness cannot.

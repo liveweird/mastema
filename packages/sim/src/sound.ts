@@ -1,6 +1,6 @@
 // How far a sound goes in a place with doorways (docs/design/senses.md, ADR 0011): straight within an
 // area, and from one area to another through the doorways, straight from doorway to doorway. A shut
-// door adds to the way. Only `+`, `<` and `Math.sqrt` decide, so every engine finds the same way.
+// door adds to the way, and a web adds nothing. Only `+`, `<` and `Math.sqrt` decide, so every engine finds the same way.
 import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 
 import { createNear } from './near';
@@ -20,7 +20,10 @@ export interface Sound {
    * long one way as the other, and Infinity where no doorway leads.
    */
   readonly way: (from: Point, to: Point) => number;
-  /** Works the ways between the doorways out again, for these doors: 1 by doorway while shut. */
+  /**
+   * Works the ways between the doorways out again, for these doors: 1 by doorway while shut. A web
+   * muffles nothing, whole or cut.
+   */
   readonly work: (shut: readonly number[]) => void;
 }
 
@@ -98,7 +101,9 @@ export function createSound(
   const chains = new Float64Array(count * count);
 
   const work = (shut: readonly number[]): void => {
-    for (let i = 0; i < count; i += 1) added[i] = shut[i] === 1 ? muffles : 0;
+    for (let i = 0; i < count; i += 1) {
+      added[i] = shut[i] === 1 && doorways[i]?.door !== 'web' ? muffles : 0;
+    }
     for (let i = 0; i < count; i += 1) {
       for (let j = 0; j < count; j += 1) {
         chains[i * count + j] = i === j ? 0 : (steps[i * count + j] ?? 0) + (added[j] ?? 0);

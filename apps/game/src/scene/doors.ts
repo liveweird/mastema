@@ -148,7 +148,7 @@ export function createDoorView(
   });
 
   /** Room for the simulation to write into. */
-  const state: DoorState = { shut: false, since: 0 };
+  const state: DoorState = { shut: false, since: 0, web: false };
   return {
     follow: (part) => {
       const { sim } = duel;

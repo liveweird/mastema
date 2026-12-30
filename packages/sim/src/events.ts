@@ -154,11 +154,12 @@ export type SimEvent =
       readonly at: Point;
     }
   /**
-   * Its hand opened a door, or shut it. `door` is the place of its doorway, `at` where it stood, and
-   * `noise` how far the work was heard while it lasted, in metres: less for one who sneaked to it.
+   * Its hand opened a door, or shut it, or cut a web (`cut`). `door` is the place of its doorway, `at`
+   * where it stood, and `noise` how far the work was heard while it lasted, in metres: less for one
+   * who sneaked to it.
    */
   | {
-      readonly kind: 'opened' | 'shut';
+      readonly kind: 'opened' | 'shut' | 'cut';
       readonly character: number;
       readonly door: number;
       readonly noise: number;

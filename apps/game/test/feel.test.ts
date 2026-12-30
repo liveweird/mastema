@@ -135,6 +135,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     landed: { kind: 'landed', ...who, damage: 30, hard: true },
     opened: { kind: 'opened', ...who, door: 0, noise: 6 },
     shut: { kind: 'shut', ...who, door: 0, noise: 6 },
+    cut: { kind: 'cut', ...who, door: 0, noise: 6 },
     left: { kind: 'left', ...who },
     drank: { kind: 'drank', ...who, item: 'healing-potion', health: 40 },
     wielded: { kind: 'wielded', ...who, item: 'axe', inHand: true },

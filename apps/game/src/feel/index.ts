@@ -172,6 +172,8 @@ export const SOUND_OF: {
   // door.
   opened: ({ character }, _, listener) => (character === listener ? 'doorOpen' : 'doorForced'),
   shut: () => 'doorShut',
+  // A web that is cut has no sound of its own yet.
+  cut: () => null,
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
     const torch = sim.lights[light];

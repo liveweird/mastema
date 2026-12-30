@@ -172,7 +172,7 @@ describe('a hand', () => {
     expect(ofKind(opening, 'opened')).toEqual([
       { kind: 'opened', character: 0, door: 0, noise: 6, at: where(sim, 0), tick: WORK + 1 },
     ]);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: WORK + 1 });
+    expect(doorOf(sim, 0)).toEqual({ shut: false, since: WORK + 1, web: false });
     expect(action(sim)).toBe('free');
 
     step(sim);
@@ -262,7 +262,7 @@ describe('a hand', () => {
       breaksOff(sim);
       expect(told(run(sim, 2 * WORK, stand(0), guard(0, false)))).toEqual([]);
 
-      expect(doorOf(sim, 0)).toEqual({ shut: door === 'shut', since: -1000 });
+      expect(doorOf(sim, 0)).toEqual({ shut: door === 'shut', since: -1000, web: false });
     }
   });
 
