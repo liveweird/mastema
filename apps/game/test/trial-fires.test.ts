@@ -6,10 +6,11 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
-import { createTrialFires, FLAME_OVER_FLOOR, withSpareFires } from '../src/debug/trial-fires';
+import { createTrialFires, withSpareFires } from '../src/debug/trial-fires';
 import { createDuel } from '../src/duel';
 import { MOST_SPARE_FIRES, OPTION_KEYS, readOptions } from '../src/options';
 import { savedDungeon } from '../src/page/save';
+import { SPARE_FLAME } from '../src/scene/light-looks';
 import { boxesOf } from '../src/world/pieces';
 
 const practice = entry(ROOMS, 'practice');
@@ -24,7 +25,7 @@ function run(spares: number, seed = 1) {
 }
 
 /** A place in the practice room, so far over its floor as a spare flame burns. */
-const PLACE: Point = { x: 2, y: FLAME_OVER_FLOOR, z: 2 };
+const PLACE: Point = { x: 2, y: SPARE_FLAME, z: 2 };
 
 describe('a run that asks for no spare fires', () => {
   it('has the room as it is, the same object', () => {
@@ -124,7 +125,7 @@ describe('the spare fires', () => {
     expect(lit()).toEqual([true, true]);
     const player = duel.sim.characters[0]?.position;
     const flame = duel.sim.lights.at(-1)?.position;
-    expect(flame?.y).toBeCloseTo((player?.y ?? 0) + FLAME_OVER_FLOOR);
+    expect(flame?.y).toBeCloseTo((player?.y ?? 0) + SPARE_FLAME);
     expect(
       Math.hypot((flame?.x ?? 99) - (player?.x ?? 0), (flame?.z ?? 99) - (player?.z ?? 0)),
     ).toBeLessThan(3);

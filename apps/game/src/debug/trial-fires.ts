@@ -1,15 +1,15 @@
 // The trial of step 1 of version 0.3 (docs/milestones/m8.md): spare fire lights that wait dark from
 // the load, and that a test or the debug panel lights and puts out while the run goes (`fires=`).
-// The rules of the game know nothing of them. No engine here, so that tests run it in Node.
+// The run takes a lit one for a brazier: guards who see it come and put it out, and `F` works on it.
+// No rule lights one. No engine here, so that tests run it in Node.
 import type { Room } from '@mastema/contracts';
 import type { Point, SimLight } from '@mastema/sim';
 
 import { type Duel, playerOf } from '../duel';
+import { SPARE_FLAME } from '../scene/light-looks';
 
 /** What a spare fire is as a light: that of a brazier, as the plan has it. */
 const SOURCE = 'brazier';
-/** How far over the floor a spare flame burns, as that of the lowest brazier does, in metres. */
-export const FLAME_OVER_FLOOR = 1.25;
 /** How far under the start of the player a spare waits: out of everyone's sight and reach. */
 const PARKED = 100;
 /** How far before the player the panel lights one. */
@@ -78,12 +78,12 @@ export function createTrialFires(duel: Pick<Duel, 'sim'>, spares: number): Trial
   /** Where the panel lights one: before the player if he can see there, and else at him. */
   const byPlayer = (): Point => {
     const player = duel.sim.characters.find(({ control }) => control === 'player');
-    if (!player) return { x: 0, y: FLAME_OVER_FLOOR, z: 0 };
+    if (!player) return { x: 0, y: SPARE_FLAME, z: 0 };
     const { position, facing, stats } = player;
     const eyes = { x: position.x, y: position.y + stats.eyeHeight, z: position.z };
     const ahead = {
       x: position.x + facing.x * AHEAD,
-      y: position.y + FLAME_OVER_FLOOR,
+      y: position.y + SPARE_FLAME,
       z: position.z + facing.z * AHEAD,
     };
     return duel.sim.world.lineOfSight(eyes, ahead)

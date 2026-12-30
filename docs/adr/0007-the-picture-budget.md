@@ -315,6 +315,7 @@ The trial of [step 1 of M8](../milestones/m8.md), on 2026-12-30: what three more
 - At the 14 shots of a dungeon, none to two lights that are in sight by [the rule of 7](../design/look.md#shadows) lose their shadow, the nearest of them 22 m from him.
 - A walk of 105 m through dungeon 1, 2,474 ticks, with three fires beside the way at all times: they held 3 places on 2,314 ticks and 2 on the rest. On 1,739 ticks (70 %) a light in sight had a weaker shadow than without them or none. On 621 (25 %) such a lamp stood within what the screen shows at its farthest. The nearest was 15.2 m from him, the median 27 m.
 - **It hardly shows.** Six views, with and without the fires, were compared with the same views where 11 lights may cast, at one size of the shadow fields. Of the twelve pairs only one differs: a far room behind a doorway, where one light now reaches a little through a wall. 0.1 % of the pixels differ by more than 8 of 255, none by more than 24. The pictures stood still; a shadow that goes in 0.3 s may catch the eye more.
+- **Three close together are too much light.** In `dungeon-nave` and `dungeon-chapel`, each with a brazier's light 2 to 4 m from the Warrior, the floor glares and the figures turn nearly white.
 - In a room with fewer than 5 lights that cast, the spare lights make the fields of the shadow texture smaller, so its shadows are less sharp with the option. A dungeon has more.
 
 **The generator**, over seeds 1 to 1,000, standing lit lights that cast, without the torch, seen from the marks, spawns, doorways and lights of each dungeon (99,408 places):
@@ -348,7 +349,7 @@ The line low on the left then says the median and the 99th percentile. The same 
 | None lit, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 | Three lit, limit off | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 
-**What follows.** Three spare lights hold as they are. The rule of 4 is not worth its price: the light that loses its shadow is far, and the loss hardly shows. A fourth spare light would take a fourth shadow from the standing lights and is not wanted. Look again if light through a far wall is seen in play.
+**What follows.** Three spare lights hold as they are. The rule of 4 is not worth its price: the light that loses its shadow is far, and the loss hardly shows. A fourth spare light would take a fourth shadow from the standing lights and is not wanted. Look again if light through a far wall is seen in play. For that, open `?dungeon=1&fires=3&readout=1` and light them by the panel (Backquote, "Trial fires"), away from guards: they take a lit one for a brazier and put it out.
 
 ## The tone curve
 

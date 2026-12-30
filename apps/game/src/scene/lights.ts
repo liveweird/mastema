@@ -35,6 +35,7 @@ import {
   lookOf,
   LYING,
   SPARE_FIRE,
+  SPARE_FLAME,
   type Stuff,
 } from './light-looks';
 import { fadeParts, type Skipping } from './pieces';
@@ -348,9 +349,8 @@ function torchLies(index: number): Loose['where'] {
   };
 }
 
-/** The box about a spare fire that burns, and how far under its flame that box begins, in metres. */
+/** The box about a spare fire that burns, from the floor up, in metres. */
 const SPARE_BOX = { x: 1, y: 2, z: 1 };
-const SPARE_UNDER = 1.25;
 
 /**
  * How a spare fire is, for the cut: it moves from where the room has it, so it is placed where it
@@ -361,7 +361,7 @@ function spareStands(index: number): Loose['where'] {
     const light = sim.lights[index];
     if (!light?.lit) return 'gone';
     under.x = light.position.x;
-    under.y = light.position.y - SPARE_UNDER;
+    under.y = light.position.y - SPARE_FLAME;
     under.z = light.position.z;
     return 'lies';
   };

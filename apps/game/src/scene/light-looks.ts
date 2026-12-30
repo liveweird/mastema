@@ -448,6 +448,8 @@ const PLAIN: LightLook = {
   lands: null,
 };
 
+/** How far over the floor a spare fire has its flame, as the lowest brazier has, in metres. */
+export const SPARE_FLAME = 1.25;
 /** How far over a spare flame its embers end, in metres: under the floor of the storey above. */
 const SPARE_EMBERS_TO = 1.2;
 
