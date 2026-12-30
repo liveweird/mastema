@@ -436,6 +436,7 @@
         "landed",
         "opened",
         "shut",
+        "cut",
         "left"
       ],
       "properties": {
@@ -689,6 +690,14 @@
         },
         "shut": {
           "description": "When a hand has shut a door.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "cut": {
+          "description": "When a web has been cut.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

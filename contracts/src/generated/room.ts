@@ -314,9 +314,9 @@ export interface RoomDoorway {
    */
   between: [number, number];
   /**
-   * Whether it has a door, and how that stands at the start. With none it is a gap for good.
+   * Whether it has a door, and how that stands at the start. With none it is a gap for good. A web is a door that is whole at the start, is cut once and never closes again.
    */
-  door: 'none' | 'open' | 'shut';
+  door: 'none' | 'open' | 'shut' | 'web';
 }
 /**
  * A way out of a run: a character of its side that no brain commands leaves by it with its hand. It is stated by the box of what closes it, such as the grate of a well. That box is not solid of itself: the pieces of the room are. The hand works on its face towards the one who leaves, at the place of that face nearest to him, at the height of his eyes and no higher or lower than the box. It is thinner along the axis in which one leaves.

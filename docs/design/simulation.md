@@ -24,13 +24,13 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 
 ## Doors
 
-`areas` and `doorways` are those of a room, and may be left out. A door is the box of its doorway, there while it is shut ([ADR 0011](../adr/0011-doors.md)). One that content calls `shut` is shut at tick 0. By the areas in which they start, `createSim` settles [whom each came with](ai.md#more-than-two).
+`areas` and `doorways` are those of a room, and may be left out. A door is the box of its doorway, there while it is shut ([ADR 0011](../adr/0011-doors.md)). One that content calls `shut` is shut at tick 0. A `web` is a door that is whole at tick 0 and, once cut, never closes again. By the areas in which they start, `createSim` settles [whom each came with](ai.md#more-than-two).
 
 - **With a doorway,** `sim.world` is the world that was given with the shut doors in it (`doors.ts`), and it tells the [way of a sound](senses.md#hearing) (`sound`). So a shut door stops a walk, a dodge, an arrow, a line of sight and light, and its top is ground. Everything asks `sim.world`, the brains too, so to them a shut door is a wall. The game never asks the world that it made.
 - **Without one,** `sim.world` is the very world that was given, and the run hashes nothing of doors.
 - **The paths** get the world as given: a route goes through every doorway.
 - **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start. One function changes it (`flipDoor`), and it works the ways of sound out again. `doorOf` reads it.
-- **Who changes it.** Only the work of a hand ([combat](combat.md#doors)). It is done in step 5, so a door opens or shuts before anyone moves, flies, strikes or looks on that tick.
+- **Who changes it.** A door only the work of a hand ([combat](combat.md#doors)). It is done in step 5, so a door opens or shuts before anyone moves, flies, strikes or looks on that tick. A web falls to a blow as well, in step 8 after every hit of the tick is dealt, so it has stopped every blow of that tick.
 
 ## Leaving
 

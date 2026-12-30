@@ -1,6 +1,7 @@
 // The doors of a run: which of its doorways are shut, the world that has those doors in it, where a
 // hand works one and what keeps one from shutting. A door is the box of its doorway, there while it
-// is shut and gone while it is open (ADR 0011).
+// is shut and gone while it is open (ADR 0011). A web is a door that starts shut and, once cut, never
+// shuts again.
 import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 
 import { leftBy, torchOf } from './carried';
@@ -32,7 +33,12 @@ const LONG_AGO = -1000;
 export interface Doors {
   /** As content gives them. A door is known by the place of its doorway in this list. */
   readonly doorways: readonly RoomDoorway[];
-  /** By doorway: 1 while its door is shut, 0 while it is open or there is none. Hashed. */
+  /** Whether one of them has a web: without one no blow looks for any. */
+  readonly webs: boolean;
+  /**
+   * By doorway: 1 while its door is shut or its web whole, 0 while it is open or cut, or there is
+   * none. Hashed.
+   */
   readonly shut: number[];
   /** By doorway: the tick of its last change. Hashed. */
   readonly since: number[];
@@ -56,6 +62,9 @@ export interface Doors {
   readonly sound: Sound;
 }
 
+/** Whether the door of this doorway is there at the start: a shut one, and a web. */
+const startsShut = ({ door }: RoomDoorway): boolean => door === 'shut' || door === 'web';
+
 /**
  * The doors as content gives them, or `null` for a place without a doorway. It copies them, and the
  * areas, which with the muffle of a shut door say how sound goes. Each of the `characters` takes
@@ -69,12 +78,13 @@ export function createDoors(
 ): Doors | null {
   if (given.length === 0) return null;
   const doorways = copyOf(given);
-  const shut = doorways.map(({ door }) => (door === 'shut' ? 1 : 0));
+  const shut = doorways.map((doorway) => (startsShut(doorway) ? 1 : 0));
   const sound = createSound(copyOf(areas), doorways, muffles);
   sound.work(shut);
-  const live = doorways.map((doorway) => (doorway.door === 'shut' ? doorway : undefined));
+  const live = doorways.map((doorway) => (startsShut(doorway) ? doorway : undefined));
   return {
     doorways,
+    webs: doorways.some(({ door }) => door === 'web'),
     shut,
     since: doorways.map(() => LONG_AGO),
     live,
@@ -86,7 +96,7 @@ export function createDoors(
   };
 }
 
-/** Opens a shut door and shuts an open one, on this tick. */
+/** Opens a shut door and shuts an open one, on this tick. A web it cuts, and only once. */
 export function flipDoor(
   { doorways, shut, since, live, sound }: Doors,
   door: number,
@@ -97,6 +107,9 @@ export function flipDoor(
     throw new Error(`There is no door at doorway ${String(door)}`);
   }
   const shuts = shut[door] === 0;
+  if (shuts && doorway.door === 'web') {
+    throw new Error(`The web at doorway ${String(door)} is cut and cannot close again`);
+  }
   shut[door] = shuts ? 1 : 0;
   since[door] = tick;
   live[door] = shuts ? doorway : undefined;
@@ -239,7 +252,10 @@ export function inTheWay(sim: RunningSim, door: number): boolean {
 
 /** A door as the picture reads it. */
 export interface DoorState {
+  /** Of a web: whether it is whole. */
   shut: boolean;
+  /** Whether it is a web. */
+  web: boolean;
   /** The tick of its last change, well before 0 for one that has stood since the start. */
   since: number;
 }
@@ -248,13 +264,14 @@ export interface DoorState {
 export function doorOf(
   sim: Sim,
   door: number,
-  out: DoorState = { shut: false, since: 0 },
+  out: DoorState = { shut: false, since: 0, web: false },
 ): DoorState | null {
   const { doors } = sim as RunningSim;
   const doorway = doors?.doorways[door];
   if (!doors || !doorway || doorway.door === 'none') return null;
   out.shut = doors.shut[door] === 1;
   out.since = doors.since[door] ?? LONG_AGO;
+  out.web = doorway.door === 'web';
   return out;
 }
 

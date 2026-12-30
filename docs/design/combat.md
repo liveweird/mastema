@@ -207,7 +207,7 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 ### Doors
 
-Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`, with how far the work was heard.
+Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while, and all or nothing at the end (`door` in `content/combat/rules.json`). The door then stands open or shut on that tick, before anyone moves, and the event is `opened` or `shut`, with how far the work was heard. A web is cut and told as `cut` ([webs](#webs)).
 
 - **One who sneaks is quiet and slow at it:** 1.2 s, heard 2 m, to open and to shut (`door.quiet`). His [pace](../glossary.md) as the work begins settles both, the pace that he holds whether or not he walks. A change of pace after that changes neither the time nor the noise, so nobody begins quietly and is done as fast as the loud way. A press that waits for a free hand goes by the pace at which the work then begins. It is for everyone, but no brain sneaks.
 - **The handle** is where the hand works it, and what it reaches and sees: on the face of the door towards the worker, 1 cm off, in the middle of its long side, at the height of his eyes and no higher or lower than the door (`handleOf`). So one who stands on a door can open it under his own feet.
@@ -218,6 +218,17 @@ Anyone alive, of any side, opens or shuts a door: 0.5 s, heard 6 m all the while
 - **What a door held up comes down as it opens.** An arrow stuck in it, or lying on its top, lies at its foot, and no chance is drawn. Who stood on it falls, the dead too, and who was falling onto it falls on from the same height. A torch that lies on top of it comes down on what is under it, as one that is let go does, and is [heard to land](light.md#carried-lights) as a thrown one is.
 - **What is on the way meets the new door.** An arrow in the air inside a door that shuts sticks there. A thrown torch keeps the way that the throw gave it. If that ends on the top of a door which is open by then, the torch comes down from there on that tick.
 - Every hand that is done on a tick meets the doors, and what lies in them, as they stood: the doors are judged first and changed last. Of two who are done with one door the nearer to its middle has done it.
+
+#### Webs
+
+A [web](../glossary.md) is a door that is whole at the start, is cut once and never closes again. Whole, it stops bodies, arrows, sight and light as a shut door does. It muffles no sound ([senses](senses.md#doors)).
+
+- **A hand cuts it** as it opens a door, anyone's, with the time and the noise of that. It takes no stamina and no arrow, and a torch in hand does not hinder it.
+- **A blow fells it at once:** that of a skill that does damage and looses nothing, whose area takes in any of the web's face on his side, at a slant too. It reaches no further up or down than a blow does. Nothing solid may stand between him and the face, which is asked at a few places of it: the nearest to him, or to the middle of a circle, and where the middle and the two edges of a cone meet it.
+- **An arrow does not,** nor a dodge, nor a torch. An arrow sticks in it, and lies at its foot once it is cut.
+- **A skill with a target aim** fells it only in passing: without an enemy to go for it is [refused](#refusals).
+- **It falls when every hit of the tick is dealt,** so nobody behind it is hit on that tick. A swing that is still at work on a later one may hit him.
+- **It is as loud as what cut it:** the hand's work as above, a swing as it is anyway, and a [quiet](#noise) one not at all.
 
 ## Potions
 

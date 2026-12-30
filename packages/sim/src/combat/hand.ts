@@ -1,6 +1,7 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
 // treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries or
-// changes to a weapon of it, and leaves a run by an exit. docs/design/combat.md says the same in
+// changes to a weapon of it, and leaves a run by an exit. A web it cuts as it opens a door.
+// docs/design/combat.md says the same in
 // words.
 import type { Drink, Wield } from '@mastema/contracts';
 
@@ -106,9 +107,10 @@ function workAtDoor({ doors, tick }: RunningSim, { control }: SimCharacter, door
   if (!doors || !doorway || doorway.door === 'none') return 'none';
   // Nothing is begun at one that has just changed: who pressed to open it does not shut it instead.
   if (doors.since[door] === tick) return 'none';
+  // To cut a whole web is to open it.
   if (doors.shut[door] === 1) return 'open';
-  // No brain shuts a door, or two could open and shut one for ever.
-  return control === 'brain' ? 'none' : 'shut';
+  // No brain shuts a door, or two could open and shut one for ever. Nobody closes a cut web.
+  return control === 'brain' || doorway.door === 'web' ? 'none' : 'shut';
 }
 
 interface Found {
@@ -679,30 +681,43 @@ interface Flip {
 // Scratch, made once so that a tick in which no hand is done allocates nothing.
 const done: RunningCharacter[] = [];
 const flips: Flip[] = [];
+/** The places of the doorways whose doors went away on this tick. */
+const gone: number[] = [];
+
+/**
+ * Lets down what the doors of these doorways held up, for they have just gone, opened or cut: arrows
+ * and torches that were stuck in one or lay on it, and who stood on it.
+ */
+export function letDown(sim: RunningSim, rules: SimRules, places: readonly number[]): void {
+  if (places.length === 0) return;
+  for (const place of places) {
+    const doorway = sim.doors?.doorways[place];
+    if (doorway) shakeLoose(sim, doorway);
+  }
+  fallThrough(sim, rules);
+  letDownTorches(sim, rules);
+}
 
 /**
  * Opens and shuts the doors that hands were at, all of them first, and only then lets down what those
- * that opened held up: arrows and torches that were stuck in one or lay on it, and who stood on it.
- * One who falls lets go of what its hand was at, so nothing is read from a hand any more.
+ * that opened held up. One who falls lets go of what its hand was at, so nothing is read from a hand
+ * any more.
  */
 function changeDoors(sim: RunningSim): void {
   const { doors, rules, tick } = sim;
   if (!doors || !rules) return;
+  gone.length = 0;
   for (const { character, work, door, noise } of flips) {
+    const isWeb = doors.doorways[door]?.door === 'web';
+    // Two at the very same spot are both done at it. The first has cut it.
+    if (isWeb && doors.shut[door] === 0) continue;
     flipDoor(doors, door, tick);
-    const kind = work === 'open' ? 'opened' : 'shut';
+    if (work === 'open') gone.push(door);
+    const opening = isWeb ? 'cut' : 'opened';
+    const kind = work === 'open' ? opening : 'shut';
     sim.events.push({ kind, character: character.id, door, noise, at: placeOf(character) });
   }
-  let opened = false;
-  for (const { work, door } of flips) {
-    const doorway = doors.doorways[door];
-    if (work !== 'open' || !doorway) continue;
-    shakeLoose(sim, doorway);
-    opened = true;
-  }
-  if (!opened) return;
-  fallThrough(sim, rules);
-  letDownTorches(sim, rules);
+  letDown(sim, rules, gone);
 }
 
 /**

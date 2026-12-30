@@ -1,25 +1,30 @@
 // The hits of a tick: all are found first and then dealt together. Those on one target are dealt in an
 // order that the places of the attackers give, so that the order of the characters decides nothing.
 // What each meets, a guard or a body, is decided as they are found. Also what a hit gives, who has
-// fallen and who is left standing. An arrow that met a body on this tick is a blow like any other.
+// fallen and who is left standing. An arrow that met a body on this tick is a blow like any other. A
+// blow also fells the webs that it reaches, once every hit of the tick is dealt.
 import type { Character, Skill } from '@mastema/contracts';
 
 import { cosDegrees, unitOf } from '../angles';
 import { letFall } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
+import { flipDoor } from '../doors';
 import { endEffects, give } from '../effects';
 import { isDecided } from '../exits';
 import type { Harm } from '../projectiles/ammunition';
 import { awareness, senseHit } from '../senses';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
+import { felling, websReached } from '../webs';
+import type { Point } from '../world-query';
 import { type Fighter, phaseOf, release, skillAt, stagger } from './actions';
-import { areaOf, atBlowHeight, emptyArea, isBlow, middlesSee, overlaps } from './areas';
+import { type Area, areaOf, atBlowHeight, emptyArea, isBlow, middlesSee, overlaps } from './areas';
 import { works } from './channel';
 import { damage } from './damage';
 import { invulnerable } from './dodge';
 import { inSteps, spend } from './energy';
 import { lowerGuard, parrying } from './guard';
+import { letDown } from './hand';
 
 /** A hit found and not yet dealt. */
 interface Blow {
@@ -50,11 +55,22 @@ interface Blow {
   met: 'body' | 'blocked' | 'parried' | 'broken';
 }
 
+/** A web that a blow of this tick fells, and whose blow it was. */
+interface Cut {
+  readonly door: number;
+  readonly by: RunningCharacter;
+  /** How far the swing is heard, in metres. */
+  readonly noise: number;
+}
+
 /** A hit at exactly the edge of an arc is inside it, whatever the rounding. */
 const ROUNDING = 1e-9;
 
 // Scratch, made once so that a tick in which nothing is hit allocates nothing.
 const blows: Blow[] = [];
+const cuts: Cut[] = [];
+const reached: number[] = [];
+const gone: number[] = [];
 const scratch = emptyArea();
 const towards = { x: 0, z: 0 };
 
@@ -104,6 +120,56 @@ function canHit(fighter: Fighter, skill: Skill, tick: number): boolean {
 }
 
 /**
+ * Whether `a` comes from a place before that of `b`: by x, then z, then the height, for one can stand
+ * above another. Two are at one place to the last bit only if a fall let them overlap and both then
+ * walked to the very same spot: between those the list decides.
+ */
+const standsBefore = (a: Point, b: Point): boolean =>
+  a.x < b.x || (a.x === b.x && (a.z < b.z || (a.z === b.z && a.y < b.y)));
+
+/**
+ * Notes the webs that a blow of this skill fells. Of several who fell one on a tick it is told of the
+ * one who stands first, and as loud as the loudest, so that the list decides nothing.
+ */
+function noteCuts(
+  sim: RunningSim,
+  rules: SimRules,
+  attacker: RunningCharacter,
+  skill: Skill,
+  area: Area,
+): void {
+  if (!felling(skill)) return;
+  websReached(sim, rules, attacker, area, reached);
+  if (reached.length === 0) return;
+  const noise = skill.quiet ? 0 : rules.senses.noise.fighting;
+  for (const door of reached) {
+    const at = cuts.findIndex((cut) => cut.door === door);
+    const noted = cuts[at];
+    if (!noted) {
+      cuts.push({ door, by: attacker, noise });
+      continue;
+    }
+    const by = standsBefore(attacker.position, noted.by.position) ? attacker : noted.by;
+    cuts[at] = { door, by, noise: Math.max(noise, noted.noise) };
+  }
+}
+
+/** Fells the noted webs, the lower place first, and only then lets down what they held up. */
+function cutWebs(sim: RunningSim, rules: SimRules): void {
+  const { doors, tick } = sim;
+  if (!doors) return;
+  cuts.sort((a, b) => a.door - b.door);
+  gone.length = 0;
+  for (const { door, by, noise } of cuts) {
+    flipDoor(doors, door, tick);
+    gone.push(door);
+    sim.events.push({ kind: 'cut', character: by.id, door, noise, at: placeOf(by) });
+  }
+  cuts.length = 0;
+  letDown(sim, rules, gone);
+}
+
+/**
  * Adds to `blows` what this character hits on this tick: each enemy once for each use, or each time
  * that a channel works, and with a reckless skill each ally too.
  */
@@ -113,6 +179,7 @@ function collect(sim: RunningSim, rules: SimRules, attacker: RunningCharacter): 
   const skill = skillAt(attacker, fighter.skill);
   if (!isBlow(skill) || !canHit(fighter, skill, sim.tick)) return;
   const area = fighter.area ?? areaOf(attacker, skill, scratch);
+  noteCuts(sim, rules, attacker, skill, area);
   for (const target of sim.characters) {
     if (
       target.dead ||
@@ -301,14 +368,6 @@ function afflict(sim: RunningSim, rules: SimRules, blow: Blow): void {
 }
 
 /**
- * Whether `a` comes from a place before that of `b`: by x, then z, then the height, for one can stand
- * above another. Two are at one place to the last bit only if a fall let them overlap and both then
- * walked to the very same spot: between those the list decides.
- */
-const standsBefore = (a: Blow, b: Blow): boolean =>
-  a.x < b.x || (a.x === b.x && (a.z < b.z || (a.z === b.z && a.y < b.y)));
-
-/**
  * Puts the blows on one target in the order of the places that they come from, so that which of them
  * took the last health or broke the guard does not depend on who is listed first. Blows on different
  * targets keep their order, for it decides nothing.
@@ -331,9 +390,16 @@ export function resolveHits(sim: RunningSim): void {
   if (!rules) return;
   // Empty already, unless the world threw while an earlier tick was collected.
   blows.length = 0;
+  cuts.length = 0;
   for (const attacker of sim.characters) collect(sim, rules, attacker);
   collectArrows(sim, rules);
-  if (blows.length === 0) return;
+  if (blows.length > 0) deal(sim, rules);
+  // Last, so that a web that falls on this tick has stopped every blow of it.
+  if (cuts.length > 0) cutWebs(sim, rules);
+}
+
+/** Deals the hits of the tick, all of them collected. */
+function deal(sim: RunningSim, rules: SimRules): void {
   settle(blows);
   for (const blow of blows) land(sim, rules, blow);
   for (const blow of blows) stun(sim, rules, blow);

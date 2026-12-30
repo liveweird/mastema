@@ -499,7 +499,7 @@ describe('the setup of a room', () => {
     const behind = { x: -0.6, y: 0, z: -3 };
     const beside = { x: 1.4, y: 0, z: -1.5 };
 
-    expect(doorOf(sim, 0)).toEqual({ shut: true, since: -1000 });
+    expect(doorOf(sim, 0)).toEqual({ shut: true, since: -1000, web: false });
     expect(doorOf(sim, 1)).toBeNull();
     expect(lightLevelAt(sim, beside)).toBeGreaterThan(0.3);
     const torch = sim.lights[0]?.position;
