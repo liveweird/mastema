@@ -6,6 +6,8 @@ import { readSavedRun } from '../save/stored';
 import type { TakenRun } from '../save/saved';
 import type { PageSettings } from '../store/settings';
 import type { Store } from '../store/store';
+import { attachBare } from './bare';
+import { attachCameraMode } from './camera-mode';
 import type { CrashedGame } from './crash';
 import { fetchedOnce } from './fetched';
 import { find } from './find';
@@ -38,6 +40,8 @@ export function attachHaltMenu(
   {
     panel,
     howTo,
+    camera,
+    hint,
     settings,
     store,
     taken,
@@ -45,6 +49,10 @@ export function attachHaltMenu(
     readonly panel: HTMLDialogElement;
     /** The dialog of "How to play". */
     readonly howTo: HTMLDialogElement;
+    /** The dialog of the camera mode. */
+    readonly camera: HTMLDialogElement;
+    /** Says how the interface comes back. */
+    readonly hint: HTMLElement;
     readonly settings: PageSettings;
     readonly store: Store;
     /** The saved run that this page takes up. */
@@ -77,19 +85,27 @@ export function attachHaltMenu(
       if (halted) {
         save();
         dialog.showModal();
+        bare.halted();
       } else dialog.close();
       game?.followHalt();
     },
   });
-  listenForHalt(
-    window,
-    options.bindings,
-    halt.press,
-    () => over.shown() || (teaching?.shown() ?? false),
-  );
+  const covered = (): boolean => over.shown() || (teaching?.shown() ?? false);
+  const resume = button('[data-resume]');
+  const bare = attachBare(window, options.bindings, {
+    body: document.body,
+    hint,
+    elsewhere: covered,
+    // What is hidden loses the focus.
+    back: () => {
+      if (dialog.open && !free.shown()) resume.focus();
+    },
+  });
+  const free = attachCameraMode(camera, button('[data-camera]'), options.bindings, bare.camera);
+  listenForHalt(window, options.bindings, halt.press, () => covered() || free.shown());
   listenForLeaving(window, document, halt.leave);
 
-  button('[data-resume]').addEventListener('click', halt.resume);
+  resume.addEventListener('click', halt.resume);
   const teaches = button('[data-how]');
   const fetched = fetchedOnce(async () => {
     const { attachHowTo } = await import('./how-to-panel');
@@ -141,6 +157,11 @@ export function attachHaltMenu(
       saving = attachSaving(game.duel, options, needs);
       game.apply(chosen);
       if (halt.halted()) game.followHalt();
+      // What draws anew has to wait until all is built.
+      void made.begun.then(() => {
+        bare.connect(made);
+        free.connect(made.camera);
+      });
     },
     takenUp: () => {
       pending = undefined;
@@ -152,6 +173,7 @@ export function attachHaltMenu(
       saving?.stop();
       over.close();
       teaching?.close();
+      free.close();
       dialog.close();
       game?.followHalt();
     },

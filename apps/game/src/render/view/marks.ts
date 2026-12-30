@@ -4,7 +4,7 @@ import { lightLevelAt } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { Duel } from '../../duel';
-import { meshOf, setStrength, unlitMaterial } from '../flat';
+import { meshOf, setStrength, unlitMaterial, type Under } from '../flat';
 import { arcsGeometry, type MarkLook, rememberedLook, ringLook } from './floor-marks';
 import type { PlayerView } from './index';
 import type { FloorMark } from './limited-view';
@@ -32,7 +32,7 @@ export interface MarksView {
   readonly drawn: (id: number) => 'heard' | 'remembered' | null;
 }
 
-export function buildMarks(app: pc.AppBase, duel: Duel, view: PlayerView): MarksView {
+export function buildMarks(app: Under, duel: Duel, view: PlayerView): MarksView {
   // Both are drawn at a radius of 1 and scaled.
   const ring = meshOf(app.graphicsDevice, arcsGeometry(1, 0.14, 1, 360));
   const broken = meshOf(app.graphicsDevice, arcsGeometry(1, 0.28, 4, 58));

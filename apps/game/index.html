@@ -31,6 +31,90 @@
       [hidden] {
         display: none !important;
       }
+      /* Without its interface, for a picture (page/bare.ts), and under the free camera. */
+      body:is([data-bare], [data-camera]) :is(#hud, #readout, #overlay, #halt, .lil-gui),
+      body[data-bare] #camera > * {
+        visibility: hidden;
+      }
+      body:is([data-bare], [data-camera]) #halt::backdrop {
+        visibility: visible;
+        background: none;
+      }
+      body[data-bare] #halt::backdrop,
+      body[data-bare] #camera {
+        cursor: none;
+      }
+      /* It says how to bring the interface back, and goes by itself. */
+      #hint {
+        position: fixed;
+        inset: auto 0 6vh;
+        margin: 0;
+        pointer-events: none;
+        color: #d8c9a8;
+        font:
+          1.1rem/1.5 Georgia,
+          serif;
+        text-align: center;
+        text-shadow:
+          0 0 0.2em #000,
+          0 0 0.6em #000;
+        animation: hint 2.5s ease-in forwards;
+      }
+      @keyframes hint {
+        60% {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      /* As large as the page, and clear: it takes the mouse for the free camera. */
+      #camera {
+        box-sizing: border-box;
+        width: 100vw;
+        height: 100vh;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+      #camera:active {
+        cursor: grabbing;
+      }
+      #camera::backdrop {
+        background: none;
+      }
+      #camera p {
+        position: absolute;
+        inset: auto 0 1.5vh;
+        margin: 0;
+        pointer-events: none;
+        color: #cbbd9f;
+        font:
+          clamp(0.8rem, 0.45rem + 1vmin, 1.2rem) / 1.6 Georgia,
+          serif;
+        text-align: center;
+        text-shadow:
+          0 0 0.2em #000,
+          0 0 0.6em #000;
+      }
+      #camera p > * {
+        margin: 0 0.7em;
+      }
+      #camera kbd {
+        font: 0.9em monospace;
+        color: #d8c9a8;
+      }
+      #camera button {
+        pointer-events: auto;
+      }
       /* A saved run is run again unseen (main.ts). */
       body[data-taking-up] :is(#view, #hud, #readout) {
         visibility: hidden;
@@ -599,6 +683,21 @@
         font-size: 0.9em;
         color: #d9705a;
       }
+      /* So that all of it fits 640x360. */
+      @media (max-height: 480px) {
+        #halt {
+          padding-block: 0.8em 1em;
+        }
+        #halt[open] {
+          gap: 0.35em;
+        }
+        #halt h2 {
+          margin: 0;
+        }
+        #halt[open] button {
+          padding-block: 0.25em;
+        }
+      }
       /* A label, its control and its percent, in a row each, and tight: it fits 640x360. */
       #settings[open] {
         display: grid;
@@ -807,7 +906,8 @@
       }
       #title fieldset label:has(:focus-visible),
       #title input[type='text']:focus-visible,
-      :is(#title, #halt, #settings, #give-up, #runs, #which-run, .sheet) button:focus-visible,
+      :is(#title, #halt, #camera, #settings, #give-up, #runs, #which-run, .sheet)
+        button:focus-visible,
       .sheet :is([data-scroll], a):focus-visible,
       #runs ol:focus-visible,
       #settings :is(input, select):focus-visible {
@@ -954,7 +1054,7 @@
         width: min(12em, 100%);
       }
       /* The buttons of the title, of the halt's menu and of the dialogs. */
-      :is(#title, #halt, #settings, #give-up, #runs, #which-run, .sheet) button {
+      :is(#title, #halt, #camera, #settings, #give-up, #runs, #which-run, .sheet) button {
         padding: 0.45em 1em;
         font: inherit;
         color: #d8c9a8;
@@ -962,7 +1062,7 @@
         border: 1px solid #5d4a32;
         cursor: pointer;
       }
-      :is(#title, #halt, #settings, #give-up, #runs, #which-run, .sheet) button:hover {
+      :is(#title, #halt, #camera, #settings, #give-up, #runs, #which-run, .sheet) button:hover {
         border-color: #c4893a;
       }
       /* The one button that the title is most likely there for. */
@@ -1127,10 +1227,20 @@
       <button type="button" data-resume autofocus>Resume</button>
       <button type="button" data-how>How to play</button>
       <button type="button" data-settings>Settings</button>
+      <button type="button" data-camera>Camera</button>
       <button type="button" data-full-screen>Full screen</button>
       <button type="button" data-again>Begin again</button>
       <button type="button" data-title>To the title</button>
       <p data-not-saved role="status" hidden>This run is not saved.</p>
+    </dialog>
+    <dialog id="camera" aria-label="Camera">
+      <p>
+        <span>Drag to turn</span>
+        <span>Right or Shift drag, or <kbd data-walk></kbd>, to move</span>
+        <span>Wheel to come closer</span>
+        <span><kbd data-hide></kbd> hides this line</span>
+        <button type="button" data-close>Back</button>
+      </p>
     </dialog>
     <dialog id="give-up" aria-labelledby="give-up-title">
       <h2 id="give-up-title">Give up your run?</h2>
@@ -1202,7 +1312,7 @@
         <ul></ul>
         <p data-fixed>
           Esc always pauses, and ` opens the panel for tuning: these two stay. Ctrl, Alt, Cmd, Tab,
-          the function keys and the wheel are the browser’s.
+          the function keys are the browser’s. The wheel zooms.
         </p>
       </div>
       <div class="row">
@@ -1217,7 +1327,8 @@
           <h3>Keys and mouse</h3>
           <p>
             You turn to the point under the cursor. LMB, MMB and RMB are the mouse buttons. A skill
-            that marks the floor is aimed while its key is held, and strikes as you let go.
+            that marks the floor is aimed while its key is held, and strikes as you let go. The
+            wheel brings the camera closer.
           </p>
           <dl data-keys></dl>
         </section>
@@ -1260,6 +1371,7 @@
       </div>
     </dialog>
     <p id="readout" hidden></p>
+    <p id="hint" role="status" hidden></p>
     <div id="loading">
       <p role="status">Loading</p>
       <progress max="1" value="0" aria-label="Loading" hidden></progress>

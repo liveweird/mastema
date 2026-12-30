@@ -152,6 +152,13 @@ export interface WallFade {
    * gives is called: for the build before the run (built.ts).
    */
   readonly warm: (share: number) => () => void;
+  /**
+   * Has the next `draw` leave out what hides the same people from this eye, and nothing else for
+   * hiding: for the free camera over a halted run. It is left out whole, for the dots of a faded wall
+   * would lie over a picture. `null` goes back to the last tick. The cut stays as it is: it goes by
+   * the player's place.
+   */
+  readonly look: (eye: Point | null) => void;
 }
 
 /** How many ticks of a way are gone, after the last tick and after the one before it. */
@@ -171,6 +178,8 @@ interface Faded {
   readonly read: Way;
   /** To nothing, for being in a far room. */
   readonly away: Way;
+  /** Whether it hides somebody from the free camera. */
+  hidesNow: boolean;
   /** What it was last told to draw. */
   drawn: number;
 }
@@ -229,6 +238,9 @@ export function createWallFade(
   let ticks = whole();
   /** What is drawn of every thing, or `null` for what hides and cuts it. */
   let forced: number | null = null;
+  /** Whether the free camera looks, and whom the last step was told of. */
+  let isFree = false;
+  const known: { people: readonly Someone[]; count: number } = { people: [], count: 0 };
   const start = (): Way => ({ now: 0, before: 0 });
   const all: Faded[] = things.map((thing) => ({
     thing,
@@ -237,6 +249,7 @@ export function createWallFade(
     gone: start(),
     read: start(),
     away: start(),
+    hidesNow: false,
     drawn: 1,
   }));
   const ways: readonly Way[] = all.flatMap(({ hiding, faint, gone, read, away }) => [
@@ -287,9 +300,10 @@ export function createWallFade(
   const is = { hiding: true, cut: true, far: true };
 
   /** What is left of a thing by what it hides, by the cut and by how far off it is. */
-  const leftOf = ({ hiding, faint, gone, away }: Faded, part: number) => {
+  const leftOf = ({ hiding, faint, gone, away, hidesNow }: Faded, part: number) => {
     const lost = 1 - numbers.opacity;
-    const hidden = is.hiding ? 1 - lost * along(hiding, part) : 1;
+    const seen = isFree ? 1 - Number(hidesNow) : 1 - lost * along(hiding, part);
+    const hidden = is.hiding ? seen : 1;
     const inTheWay = is.cut ? (1 - lost * along(faint, part)) * (1 - along(gone, part)) : 1;
     const near = is.far ? 1 - along(away, part) : 1;
     return Math.min(hidden, inTheWay) * near;
@@ -314,6 +328,8 @@ export function createWallFade(
   return {
     step: (eye, people, count, cut, far) => {
       recount();
+      known.people = people;
+      known.count = count;
       for (let i = 0; i < all.length; i++) {
         const faded = all[i];
         if (!faded) continue;
@@ -344,6 +360,13 @@ export function createWallFade(
       return () => {
         forced = null;
       };
+    },
+    look: (eye) => {
+      isFree = eye !== null;
+      if (!eye) return;
+      for (const faded of all) {
+        faded.hidesNow = hidesOne(faded.thing, eye, known.people, known.count);
+      }
     },
     draw: (part) => {
       is.hiding = isOn();

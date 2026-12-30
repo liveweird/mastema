@@ -52,7 +52,7 @@ describe('the acts that a key can be chosen for', () => {
 
     expect(keys.propertyNames.enum).toEqual(IDS);
     expect(keys.additionalProperties.pattern).toBe(ANY_PATTERN.source);
-    expect(keys.patternProperties['^(pause|mute)$'].pattern).toBe(KEY_PATTERN.source);
+    expect(keys.patternProperties['^(pause|mute|interface)$'].pattern).toBe(KEY_PATTERN.source);
   });
 });
 
@@ -100,6 +100,13 @@ describe('a chosen key that is the default of a later act', () => {
 
     expect(codesOf(keys, 'sneak')).toEqual(['KeyZ']);
     expect(codesOf(keys, 'weapon')).toEqual(['KeyV']);
+  });
+
+  it('goes as well for the key that hides the interface', () => {
+    const keys = bindingsOf(keyChoicesOf({ dodge: 'KeyU', sneak: 'KeyI' }));
+
+    expect(codesOf(keys, 'dodge')).toEqual(['KeyU']);
+    expect(codesOf(keys, 'interface')).toEqual(['KeyO']);
   });
 
   it('gives way where every key that the later one could take instead is chosen too', () => {
@@ -234,7 +241,7 @@ describe('to give an act a key', () => {
     expect(withKey({}, 'dodge', code)).toEqual({ refused: why });
   });
 
-  it.each(['pause', 'mute'])('refuses a mouse button for %s', (id) => {
+  it.each(['pause', 'mute', 'interface'])('refuses a mouse button for %s', (id) => {
     expect(withKey({}, id, 'Mouse1')).toEqual({ refused: 'button' });
   });
 });

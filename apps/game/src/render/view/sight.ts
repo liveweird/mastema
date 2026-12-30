@@ -2,12 +2,12 @@
 // those he does, the edges of his sight cone, the fan where a wound has made him blind, and what of
 // everyone really shows.
 import type { Feel } from '@mastema/contracts';
-import type * as pc from 'playcanvas';
 
 import type { Switches } from '../../debug/picture';
 import type { ShownCharacter } from '../../debug/reports';
 import type { Duel } from '../../duel';
 import type { CharacterView } from '../characters';
+import type { Under } from '../flat';
 import { buildBlind } from '../markings/blind';
 import { buildCone } from './cone';
 import type { PlayerView } from './index';
@@ -22,7 +22,7 @@ export interface SightView {
 }
 
 export function buildSight(
-  app: pc.AppBase,
+  app: Under,
   duel: Duel,
   view: PlayerView,
   characters: CharacterView,

@@ -52,7 +52,9 @@ export type Action =
   /** Halt the run, or let it go on. No command either: `listenForHalt` answers it. */
   | { readonly act: 'halt' }
   /** Mute the sound, or unmute it, at each press. No command either: `listenForMute` answers it. */
-  | { readonly act: 'mute' };
+  | { readonly act: 'mute' }
+  /** Hide the interface, or show it. No command either: `listenForInterface` answers it. */
+  | { readonly act: 'interface' };
 
 /** The actions by the code of the key. */
 export type Bindings = Readonly<Record<string, Action>>;
@@ -497,4 +499,17 @@ export function listenForHalt(
 /** Calls `toggle` at each press of the key that mutes. */
 export function listenForMute(keys: Listening, bindings: Bindings, toggle: () => void): void {
   listenForAct(keys, bindings, 'mute', toggle);
+}
+
+/**
+ * Calls `toggle` at each press of the key that hides the interface. `elsewhere` says whether a dialog
+ * lies over all that it would hide.
+ */
+export function listenForInterface(
+  keys: Listening,
+  bindings: Bindings,
+  toggle: () => void,
+  elsewhere?: () => boolean,
+): void {
+  listenForAct(keys, bindings, 'interface', toggle, elsewhere);
 }

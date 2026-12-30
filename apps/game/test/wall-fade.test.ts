@@ -122,6 +122,47 @@ function thing(...boxes: Box[]) {
   return { fadeable, drawn, last: () => drawn.at(-1) ?? 1 };
 }
 
+describe('the free camera over a halted run', () => {
+  /** What is left of each pier for a camera at `eye` that looks at `target`, after a tick. */
+  const before = at(1.5, 0);
+  const behind = at(-1.5, 0);
+  function looking() {
+    const piers = [thing(before), thing(behind), thing(pier(20, 0))];
+    const fade = createWallFade(
+      piers.map(({ fadeable }) => fadeable),
+      NUMBERS,
+    );
+    for (let tick = 0; tick < 60; tick++) fade.step(EYE, [HIM], 1);
+    const shares = (): number[] => {
+      fade.draw(1);
+      return piers.map(({ last }) => Math.round(last() * 1000) / 1000);
+    };
+    return { fade, shares };
+  }
+  const FAINT = Math.round(NUMBERS.opacity * 1000) / 1000;
+  const across = { x: -EYE.x, y: EYE.y, z: -EYE.z };
+
+  it('has nothing left of what is before him from where it stands, and all of the rest', () => {
+    const { fade, shares } = looking();
+    expect(shares()).toEqual([FAINT, 1, 1]);
+
+    fade.look(across);
+    expect(shares()).toEqual([1, 0, 1]);
+
+    fade.look(null);
+    expect(shares()).toEqual([FAINT, 1, 1]);
+  });
+
+  // Or one could look through a wall into a room that he has not been in.
+  it('looks through nothing that hides only a place', () => {
+    const { fade, shares } = looking();
+
+    fade.look({ x: 27, y: 9, z: 0 });
+
+    expect(shares()).toEqual([1, 1, 1]);
+  });
+});
+
 describe('the floor under the player', () => {
   /** A slab of a rim, and a goblin in the pit beside it whom it hides. */
   const slab: Box = { centre: { x: 0, y: -0.05, z: 1 }, size: { x: 2, y: 0.1, z: 2 } };

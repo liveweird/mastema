@@ -47,9 +47,12 @@ export function meshOf(
   return mesh;
 }
 
+/** What a mark needs of the app: where it is made, and the entity that it hangs under. */
+export type Under = Pick<pc.AppBase, 'graphicsDevice' | 'root'>;
+
 /** A flat shape of the floor whose mesh is made anew when what it shows has changed. */
 export function createFlatShape(
-  app: pc.AppBase,
+  app: Under,
   name: string,
   material: pc.StandardMaterial,
 ): { readonly entity: pc.Entity; readonly reshape: (geometry: FlatGeometry) => void } {

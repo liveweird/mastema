@@ -92,6 +92,7 @@ describe('the bindings', () => {
       'KeyR',
       'KeyS',
       'KeyT',
+      'KeyU',
       'KeyW',
       'KeyX',
       'Mouse0',

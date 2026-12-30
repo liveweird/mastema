@@ -4,6 +4,7 @@ import type { Room, RoomBox, RoomLight } from '@mastema/contracts';
 import type { Point } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
+import { CAMERAS, entry } from '../src/content';
 import { floorShown, SCREEN_UP } from '../src/render/camera';
 import { crowded, shiningThrough, sights } from './light-rules';
 
@@ -71,10 +72,11 @@ describe('the lit lights that cast within sight of a place', () => {
 
 describe('a light within sight of a place', () => {
   /** How far up the screen the picture shows a floor at the height of the player. */
-  const [, , top] = floorShown(16 / 9, 0);
+  const { zoom, lookAhead } = entry(CAMERAS, 'standard');
+  const [, , top] = floorShown(16 / 9, 0, zoom.farthest);
   const shown = (top?.x ?? 0) * SCREEN_UP.x + (top?.z ?? 0) * SCREEN_UP.z;
-  /** A torch reaches 10 m and the camera looks 2.5 m ahead at the most. */
-  const furthest = shown + 10 + 2.5;
+  /** A torch reaches 10 m, and the camera looks ahead at the most from as far off as it goes. */
+  const furthest = shown + 10 + lookAhead * zoom.farthest;
   const upTheScreen = (far: number): RoomLight =>
     light(at(far * SCREEN_UP.x, 1.7, far * SCREEN_UP.z));
   const seen = (room: Room, marks: readonly Point[]): readonly number[] | undefined =>

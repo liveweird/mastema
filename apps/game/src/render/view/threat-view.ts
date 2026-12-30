@@ -5,6 +5,7 @@
 import * as pc from 'playcanvas';
 
 import type { Duel, Pose } from '../../duel';
+import type { Under } from '../flat';
 import { ABOVE_THE_HEAD, type PlayerView } from './index';
 import type { ThreatMark } from './threat';
 
@@ -89,7 +90,7 @@ fn fragmentMain(input: FragmentInput) -> FragmentOutput {
 }
 `;
 
-function material(app: pc.AppBase): pc.ShaderMaterial {
+function material(app: Under): pc.ShaderMaterial {
   const made = new pc.ShaderMaterial({
     uniqueName: 'threat-marks',
     attributes: {
@@ -111,7 +112,7 @@ function material(app: pc.AppBase): pc.ShaderMaterial {
 }
 
 /** The marks of so many at the most, as one mesh drawn once for each that shows. */
-function createBatch(app: pc.AppBase, most: number) {
+function createBatch(app: Under, most: number) {
   const device = app.graphicsDevice;
   const mesh = new pc.Mesh(device);
   mesh.setPositions([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
@@ -155,7 +156,7 @@ const ORDER = ['doubt', 'hunt'] as const;
 
 /** Returns what brings the marks up to the fight, `part` of the way through its last tick. */
 export function buildThreatMarks(
-  app: pc.AppBase,
+  app: Under,
   duel: Duel,
   view: PlayerView,
   isOn: () => boolean,

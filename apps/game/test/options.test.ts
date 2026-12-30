@@ -30,6 +30,7 @@ describe('readOptions', () => {
       level: 'normal',
       loudness: 100,
       shake: 100,
+      zoom: 100,
       readout: false,
       resume: false,
       bindings: KEYS,
@@ -57,6 +58,7 @@ describe('readOptions', () => {
       level: 'normal',
       loudness: 100,
       shake: 100,
+      zoom: 100,
       readout: false,
       resume: false,
       bindings: KEYS,
@@ -324,6 +326,7 @@ describe('readOptions with stored settings', () => {
     resolution: { width: 640, height: 360 },
     quality: 'low' as const,
     shake: 0,
+    zoom: 60,
     readout: true,
     keys: { dodge: 'KeyX' },
   };
@@ -384,6 +387,15 @@ describe('readOptions with stored settings', () => {
 
   it('takes the stored loudness, shake and frame-time line', () => {
     expect(read('?dungeon=1', other)).toMatchObject({ loudness: 40, shake: 0, readout: true });
+  });
+
+  it('takes the stored zoom, unless the URL names one', () => {
+    expect(read('?dungeon=1', other).zoom).toBe(60);
+    expect(read('?dungeon=1&zoom=120', other).zoom).toBe(120);
+    expect(read('?dungeon=1&zoom=near', other).zoom).toBe(60);
+    // No picture hangs on what somebody has stored, but one may be asked for.
+    expect(read('?dungeon=1&paused=1', other).zoom).toBe(100);
+    expect(read('?dungeon=1&paused=1&zoom=40', other).zoom).toBe(40);
   });
 
   it('takes the stored keys in the place of the table’s', () => {
