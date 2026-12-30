@@ -1,11 +1,11 @@
 // What is not drawn for being in the way of the room that the player is in (ADR 0012).
-import type { RoomArea, RoomBox } from '@mastema/contracts';
-import type { Box, Point } from '@mastema/sim';
-import { describe, expect, it } from 'vitest';
+import type { RoomArea, RoomBox, RoomDoorway } from '@mastema/contracts';
+import { type Box, type Point, secondsToTicks } from '@mastema/sim';
+import { describe, expect, it, vi } from 'vitest';
 
 import { entry, FEEL } from '../src/content';
 import { cameraAround, hiddenPerMetre } from '../src/render/camera';
-import { createCut, createPlacing, cutShares, type Thing } from '../src/render/cut';
+import { createCut, createPlacing, cutShares, type Seen, type Thing } from '../src/render/cut';
 import { createWallFade } from '../src/render/wall-fade';
 
 const NUMBERS = entry(FEEL, 'standard').view;
@@ -61,7 +61,7 @@ function shares(
   him: Point = HIM,
   areas: readonly RoomArea[] = AREAS,
 ): number[] {
-  const out = createCut(things, areas, NUMBERS)(him);
+  const out = createCut(things, areas, [], NUMBERS)(him);
   return Array.from(out);
 }
 
@@ -223,7 +223,7 @@ describe('a step of the cut', () => {
     cutShares(things, AREAS, { ...HIM, area: MINE }, hiddenPerMetre(), NUMBERS, out);
     expect(Array.from(out)).toEqual([0, 1]);
 
-    const cut = createCut(things, AREAS, NUMBERS);
+    const cut = createCut(things, AREAS, [], NUMBERS);
     expect(cut(HIM)).toBe(cut({ x: 1, y: 0, z: 1 }));
     const slopes = { x: 0, z: 0 };
     expect(hiddenPerMetre(slopes)).toBe(slopes);
@@ -232,7 +232,7 @@ describe('a step of the cut', () => {
   it('takes changed numbers of the feel at once', () => {
     const numbers = { ...NUMBERS, cut: { ...NUMBERS.cut } };
     const near = thing(PLUS_X, 3, [box([4, 2.6, -1], [5, 3, 1])]);
-    const cut = createCut([near], AREAS, numbers);
+    const cut = createCut([near], AREAS, [], numbers);
     expect(cut(HIM)[0]).toBe(0);
 
     numbers.cut.above = 3.5;
@@ -335,5 +335,162 @@ describe('a thing that is cut', () => {
     fade.draw(1);
 
     expect(drawn).toEqual([]);
+  });
+});
+
+/** Four areas in a row towards +x, A to D, and the doorways between each and the next. */
+const CHAIN = [area(-4, -4), area(4, -4), area(12, -4), area(20, -4)];
+const [A, B, C, D] = [0, 1, 2, 3];
+const doorwayAt = (x: number, between: [number, number]): RoomDoorway => ({
+  centre: { x, y: 1.35, z: 0 },
+  size: { x: 1, y: 3.3, z: 1 },
+  between,
+  door: 'none',
+});
+const DOORWAYS = [doorwayAt(4, [A, B]), doorwayAt(12, [B, C]), doorwayAt(20, [C, D])];
+const IN = [HIM, { x: 8, y: 0.9, z: 0 }, { x: 16, y: 0.9, z: 0 }, { x: 24, y: 0.9, z: 0 }];
+
+/** A low thing in the middle of each of the four, and one that is in no area. */
+const inEach = (): Thing[] =>
+  [A, B, C, D, -1].map((of) => {
+    const { x } = IN[of] ?? { x: 40 };
+    return thing(of, 0, [box([x - 0.5, -0.3, -0.5], [x + 0.5, 0.5, 0.5])]);
+  });
+
+/** What he sees: nothing but himself, on tick 1, unless told otherwise. */
+function seen(more: Partial<Seen> = {}): Seen {
+  return {
+    tick: 1,
+    eyes: { x: 0, y: 1.6, z: 0 },
+    sim: { world: { lineOfSight: () => false } },
+    people: [{ x: 0, y: 0.9, z: 0 }],
+    count: 1,
+    ...more,
+  };
+}
+
+/** A clear line to the doorways at these places along x, and to nothing else. */
+const lineTo = (...doorways: readonly number[]): Seen['sim'] => ({
+  world: { lineOfSight: (_, { x }) => doorways.includes(x) },
+});
+
+describe('a room two or more doorways from his', () => {
+  const chain = (numbers = NUMBERS) => createCut(inEach(), CHAIN, DOORWAYS, numbers);
+  const farFrom = (cut: ReturnType<typeof chain>, him: Point, sees?: Seen): number[] => {
+    cut(him, sees);
+    return Array.from(cut.far);
+  };
+
+  it('is far: from A the things of C and D, not those of A and B, and never one in no area', () => {
+    expect(farFrom(chain(), HIM, seen())).toEqual([0, 0, 1, 1, 0]);
+    expect(farFrom(chain(), HIM)).toEqual([0, 0, 1, 1, 0]);
+  });
+
+  it('is so whichever way round the list and the areas of a doorway are', () => {
+    const turned = DOORWAYS.map((one) => ({
+      ...one,
+      between: [one.between[1], one.between[0]] as [number, number],
+    })).reverse();
+    // One for each place, so that nothing is held from the other.
+    const from = (him: Point): number[] =>
+      farFrom(createCut(inEach(), CHAIN, turned, NUMBERS), him, seen({ count: 0 }));
+
+    expect(from(HIM)).toEqual([0, 0, 1, 1, 0]);
+    expect(from(IN[D] ?? HIM)).toEqual([1, 1, 0, 0, 0]);
+  });
+
+  it('is none in a room without doorways, nor for one who is in no area', () => {
+    const open = createCut(inEach(), CHAIN, [], NUMBERS);
+
+    expect(farFrom(open, HIM, seen())).toEqual([0, 0, 0, 0, 0]);
+    expect(farFrom(chain(), { x: 60, y: 0, z: 0 }, seen())).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('is as many doorways off as the feel says', () => {
+    const numbers = { ...NUMBERS, cut: { ...NUMBERS.cut } };
+    const cut = chain(numbers);
+    expect(farFrom(cut, HIM)).toEqual([0, 0, 1, 1, 0]);
+
+    numbers.cut.far = 3;
+    expect(farFrom(cut, HIM)).toEqual([0, 0, 0, 1, 0]);
+  });
+
+  it('is kept while somebody he sees stands in it, and for so long after', () => {
+    const cut = chain();
+    const him = { x: 0, y: 0.9, z: 0 };
+    const stays = secondsToTicks(NUMBERS.cut.stays);
+    const at = (tick: number, count: number): number[] =>
+      farFrom(cut, HIM, seen({ tick, count, people: [him, IN[C] ?? HIM] }));
+
+    expect(at(10, 2)).toEqual([0, 0, 0, 1, 0]);
+    // He is gone from C, whatever the list still holds past its count.
+    expect(at(11, 1)).toEqual([0, 0, 0, 1, 0]);
+    expect(at(10 + stays, 1)).toEqual([0, 0, 0, 1, 0]);
+    expect(at(11 + stays, 1)).toEqual([0, 0, 1, 1, 0]);
+  });
+
+  it('is kept while his eyes have a clear line to a doorway into it', () => {
+    expect(farFrom(chain(), HIM, seen({ sim: lineTo(12) }))).toEqual([0, 0, 0, 1, 0]);
+    // That between C and D leads into both.
+    expect(farFrom(chain(), HIM, seen({ sim: lineTo(20) }))).toEqual([0, 0, 0, 0, 0]);
+    expect(farFrom(chain(), HIM, seen({ sim: lineTo(4) }))).toEqual([0, 0, 1, 1, 0]);
+  });
+
+  it('asks for a line from his eyes, and only to doorways with a far end', () => {
+    const lineOfSight = vi.fn<Seen['sim']['world']['lineOfSight']>(() => false);
+    const sees = seen({ sim: { world: { lineOfSight } } });
+
+    chain()(HIM, sees);
+
+    expect(lineOfSight.mock.calls).toEqual([
+      [sees.eyes, DOORWAYS[1]?.centre],
+      [sees.eyes, DOORWAYS[2]?.centre],
+    ]);
+  });
+
+  it('is kept for so long after he was near it', () => {
+    const cut = chain();
+    const stays = secondsToTicks(NUMBERS.cut.stays);
+    const at = (tick: number, him: Point): number[] => farFrom(cut, him, seen({ tick, count: 0 }));
+
+    expect(at(5, IN[B] ?? HIM)).toEqual([0, 0, 0, 1, 0]);
+    expect(at(6, HIM)).toEqual([0, 0, 0, 1, 0]);
+    expect(at(5 + stays, HIM)).toEqual([0, 0, 0, 1, 0]);
+    expect(at(6 + stays, HIM)).toEqual([0, 0, 1, 1, 0]);
+  });
+
+  it('keeps nothing from before a restart, which the tick tells', () => {
+    const cut = chain();
+    farFrom(cut, IN[B] ?? HIM, seen({ tick: 500, count: 0 }));
+
+    expect(farFrom(cut, HIM, seen({ tick: 1, count: 0 }))).toEqual([0, 0, 1, 1, 0]);
+  });
+
+  // It stands on the border of two areas, and the one that holds its middle may be the far one.
+  it('has no door while the other side of its doorway is near', () => {
+    const [first, second] = [DOORWAYS[1], DOORWAYS[2]] as [RoomDoorway, RoomDoorway];
+    const doors = [thing(C, 0, [first], { door: true }), thing(C, 0, [second], { door: true })];
+    const cut = createCut(doors, CHAIN, DOORWAYS, NUMBERS);
+
+    cut(HIM, seen());
+
+    expect(Array.from(cut.far)).toEqual([0, 1]);
+  });
+
+  it('says it of what is no thing of the room as of a thing there', () => {
+    const cut = chain();
+    cut(HIM, seen());
+    const lying = (of: number): boolean => cut.farOf(thing(of, 0, [box([0, 0, 0], [1, 1, 1])]));
+
+    expect([A, B, C, D, -1].map(lying)).toEqual([false, false, true, true, false]);
+  });
+
+  it('is drawn no more faintly by the cut than a near one: the shares are as without doorways', () => {
+    const things = [storey(PLUS_X), storey(MINUS_X)];
+    const between = [{ ...doorwayAt(4, [MINE, PLUS_X]) }];
+
+    expect(Array.from(createCut(things, AREAS, between, NUMBERS)(HIM, seen()))).toEqual(
+      shares(things),
+    );
   });
 });

@@ -1,6 +1,7 @@
 // What is no thing of a room, for it was not where it is when the room was built: an arrow at rest,
 // a torch that no hand holds, what a fallen guard held, and the dead. What of it lies on a floor
-// that is cut goes with that floor (ADR 0012), by the rule and the fade of the things of the room.
+// that is cut, or in a far room, goes with it (ADR 0012), by the rule and the fade of the things of
+// the room.
 // The picture alone: nothing of the simulation changes. No engine here, so that tests run it in
 // Node.
 import type { Feel } from '@mastema/contracts';
@@ -35,11 +36,13 @@ export interface LooseFade extends Pick<WallFade, 'draw' | 'refresh' | 'warm'> {
 export interface LooseOptions {
   /** Says where a thing of these boxes belongs (`createPlacing` of cut.ts). */
   readonly place: (boxes: readonly Box[]) => Placed;
-  readonly cut: Pick<RoomCut, 'of'>;
+  readonly cut: Pick<RoomCut, 'of' | 'farOf'>;
   /** Read where they are used: the debug panel changes them while the game runs. */
   readonly numbers: Feel['view']['wallFade'];
-  /** While it says no, all is drawn whole. */
+  /** While it says no, nothing is cut. */
   readonly isOn: () => boolean;
+  /** While it says no, nothing is left out for being far. */
+  readonly isFarOn?: () => boolean;
 }
 
 /** None of them hides anybody, so no eye is asked and nobody looked for. */
@@ -93,19 +96,24 @@ function followed(one: Loose, place: LooseOptions['place']): Followed {
   return thing;
 }
 
-function createGroup(all: readonly Loose[], { place, cut, numbers, isOn }: LooseOptions): Group {
+function createGroup(all: readonly Loose[], options: LooseOptions): Group {
+  const { place, cut, numbers, isOn, isFarOn } = options;
   const things = all.map((one) => followed(one, place));
   const shares = new Float64Array(things.length).fill(1);
-  const fade = createWallFade(things, numbers, () => false, isOn);
+  const far = new Uint8Array(things.length);
+  const fade = createWallFade(things, numbers, () => false, isOn, isFarOn);
   return {
     all,
     fade,
     step: (sim) => {
       for (let i = 0; i < things.length; i++) {
         const thing = things[i];
-        if (thing) shares[i] = thing.follow(sim) === 'lies' ? cut.of(thing) : 1;
+        if (!thing) continue;
+        const lies = thing.follow(sim) === 'lies';
+        shares[i] = lies ? cut.of(thing) : 1;
+        far[i] = lies && cut.farOf(thing) ? 1 : 0;
       }
-      fade.step(NOWHERE, NOBODY, 0, shares);
+      fade.step(NOWHERE, NOBODY, 0, shares, far);
     },
   };
 }

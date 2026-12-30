@@ -229,7 +229,8 @@ interface DrawnAt {
   /**
    * All of it as a thing that can be drawn in part, or `null` for what a hand can carry: that goes
    * with its character, and its place is not known when the room is built. Its flame and specks give
-   * as much of their light as is drawn of it; its own light burns on.
+   * as much of their light as is drawn of it, and its light scatters as much into the fog; its own
+   * light burns on.
    */
   readonly thing: Fadeable | null;
   /** For what a hand can carry, itself as a loose thing: it is cut where it lies (loose.ts). */
@@ -434,7 +435,7 @@ function addLight(
     drawn: () => drawnShare > 0,
     follow: (now, light, hand, moment, shadow, views, forced) => {
       const cast = forced.cast === index;
-      copyLight(now, light, drawn, cast ? 1 : shadow);
+      copyLight(now, light, drawn, cast ? 1 : shadow, drawnShare);
       carried = now.carriedBy !== null;
       // One that is made to cast shines on all, or the shadow of who carries it would be left out.
       const layers = carried && !cast ? CARRIED_LAYERS : LIT_LAYERS;

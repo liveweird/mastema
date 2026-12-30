@@ -8,6 +8,7 @@ const NEVER_LEFT_OUT: readonly Switch[] = [
   'shadows',
   'cone',
   'cut',
+  'far',
   'fade',
   'blind',
   'arrows',

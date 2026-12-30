@@ -484,6 +484,14 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
       at('floor by his torch', 36.75, 0, -7.6),
     ],
   },
+  // A chapel up a storey is cut, and the edges of the rooms beyond it would hang in the dark.
+  'dungeon-edges': {
+    dungeon: 57,
+    seed: 1,
+    script: [],
+    tick: 30,
+    places: [{ name: 'the Warrior', x: -28.25, y: 4, z: -7 }],
+  },
   'dungeon-stair': {
     dungeon: 1,
     seed: 1,

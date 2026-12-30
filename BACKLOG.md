@@ -47,7 +47,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A sculpted orc,** if the reshaped Barbarian of M3 reads as a green barbarian.
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
 - [new] **Groups drawn from a pool by depth,** instead of one group for each hall.
-- [todo] **A cornered archer with a friend in the line does nothing:** it neither shoots nor uses its knife until the friend is gone.
+- [todo] **A cornered archer with a friend in the line does nothing:** it neither shoots nor uses its knife until the friend is gone. Tried: once no way is open to either side, it walks round its friend leaning towards the foe. That mends the corner and both alcoves and leaves the other rooms as they are, but it then takes more blows from one who strikes it; limits by distance kept that down in most scenes and never in all.
 - [new] **Brains without a bow look less far behind them than they walk.** Their walk turns off 0.9 to 1.2 m before a wall and they count as cornered at 0.6 m. No fight is known in which it holds one up. To look as far moves the orc brute's rate and a test of the duel.
 - [new] **A blow all round heeds only the chosen foe.** Only the line to him is asked: the blow is refused when he is screened, though it would hit two others, and `caughtBy` counts bodies behind things. It touches only one with several foes, today the bot.
 
@@ -58,8 +58,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A living enemy on a cut floor stands in the air.** He stays drawn, for the player has to see a danger that his character sees ([ADR 0012](docs/adr/0012-the-cut.md)).
 - [new] **Show from across a room where a door is** in a wall that faded: until he stands within reach nothing of it can be seen.
 - [new] **A reliquary is not solid either,** so one can stand inside it.
-- [todo] **Lit edges hang in the dark beside a cut upper room.** From under an upper hall that is cut, the room beyond it stays, for it hides nothing (`?dungeon=40`, at the start). Perhaps cut what a cut area opens into as well.
-- [todo] **Rooms two doorways away are not drawn.** It saves 20 to 31 % of what the camera draws in the halls of a dungeon, and such a room is then black until he steps through a doorway ([slice 21](docs/milestones/m4-near.md), decision 1). It could go with the lit edges above.
 - [new] **Rock beyond the outer walls of a dungeon,** so that past a rim there is no black.
 
 ## Engineering
@@ -68,7 +66,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Mutation testing in the nightly job.** It changes the rules a little and sees whether a test notices. Stryker 10.2.0 would work with our Vitest.
 - [new] **The difficulty measure on pull requests** that change `content/` or `packages/sim`. Now it runs at night and by hand.
 - [new] **KayKit 2.0** with its separate animation pack: more clips to choose from, perhaps a parry.
-- [todo] **One far route a tick.** A route across a dungeon costs 4 to 6 ms, and two can fall on one tick.
 - [new] **Snapshots of the simulation,** so that a long run continues at once and not after up to 10 s.
 - [new] **Runs in one page,** with no loading between the title and a dungeon.
 - [new] **KTX2 textures,** which take less memory on the graphics card.
