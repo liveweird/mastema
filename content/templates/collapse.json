@@ -133,5 +133,27 @@
     { "mark": "post", "position": { "x": 3, "y": 0, "z": 2 } },
     { "mark": "post", "position": { "x": 5.6, "y": 0, "z": 6 } },
     { "mark": "post", "position": { "x": 10.2, "y": 0, "z": 3 } }
-  ]
+  ],
+  "dressing": {
+    "glows": [
+      {
+        "source": "fungus",
+        "position": { "x": 1.1, "y": 0.3, "z": 5.25 },
+        "lit": true,
+        "mount": "none",
+        "towards": null,
+        "carriedBy": null
+      },
+      {
+        "source": "fungus",
+        "position": { "x": 2.5, "y": 0.3, "z": 1.05 },
+        "lit": true,
+        "mount": "none",
+        "towards": null,
+        "carriedBy": null
+      }
+    ],
+    "shafts": [],
+    "cobwebs": []
+  }
 }

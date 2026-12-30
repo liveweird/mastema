@@ -19,7 +19,8 @@
     "doors",
     "fights",
     "finds",
-    "drops"
+    "drops",
+    "dressing"
   ],
   "properties": {
     "id": {
@@ -166,6 +167,42 @@
           "items": {
             "$ref": "#/definitions/sideRow"
           }
+        }
+      }
+    },
+    "dressing": {
+      "description": "How much of the candidates that templates state stands in a dungeon. It is drawn after the layout, from streams of chance of its own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["glows", "shafts", "cobwebs", "clear"],
+      "properties": {
+        "glows": {
+          "description": "How many rooms get a glow, and no more than there are with a clear candidate.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
+        },
+        "shafts": {
+          "description": "How many rooms get a shaft, and no more than there are with a clear candidate.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
+        },
+        "cobwebs": {
+          "description": "The share of the cobwebs that hang: 0 for none, 1 for each.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "clear": {
+          "description": "A candidate of a glow or a shaft counts only where no other template has a cell this near it, seen from above, on its storey or the one below, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
         }
       }
     }

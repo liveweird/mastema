@@ -1,0 +1,113 @@
+/**
+ * What stands in a dungeon of the candidates that its templates state (ADR 0010): glows, shafts and
+ * cobwebs. It is drawn after the layout, each of the three from a stream of chance of its own, so it
+ * moves no layout, group or find.
+ */
+import type { CountRange, DungeonKind, RoomLight, RoomPiece, Template } from '@mastema/contracts';
+
+import type { Board, Placed } from './board';
+import { between, shuffled, streamSeed } from './chance';
+import type { Spot } from './lattice';
+import { createRng, type Rng } from './rng';
+
+/** Which of the streams of an attempt each of the three draws from. */
+const GLOW = 0x474c4f57;
+const SHAF = 0x53484146;
+const COBW = 0x434f4257;
+
+/** A candidate that stands, as its template states it, and where that template is. */
+export interface Drawn<T> {
+  readonly of: T;
+  readonly spot: Spot;
+}
+
+export interface Dressing {
+  /** The glows, then the shafts, each in the order of the plan. */
+  readonly lights: Drawn<RoomLight>[];
+  readonly pieces: Drawn<RoomPiece>[];
+}
+
+/**
+ * Whether no other template has a cell within `clear` metres of a candidate, seen from above, on the
+ * storey of the candidate or the one below. A light without a shadow would shine through the wall or
+ * the floor between them.
+ */
+function isClear(
+  board: Board,
+  placed: number,
+  { spot }: Placed,
+  { position }: RoomLight,
+  { cell, storey, dressing: { clear } }: DungeonKind,
+): boolean {
+  const x = spot.x * cell + position.x;
+  const z = spot.z * cell + position.z;
+  const level = spot.storey + Math.floor(position.y / storey);
+  /** The cells along an axis that reach to within `clear` of a coordinate, and how far each is. */
+  const around = (at: number): { index: number; apart: number }[] => {
+    const first = Math.floor((at - clear) / cell);
+    const count = Math.floor((at + clear) / cell) - first + 1;
+    return Array.from({ length: count }, (_, i) => {
+      const index = first + i;
+      return { index, apart: Math.max(0, index * cell - at, at - (index + 1) * cell) };
+    });
+  };
+  return around(x).every((alongX) =>
+    around(z).every(
+      (alongZ) =>
+        alongX.apart * alongX.apart + alongZ.apart * alongZ.apart > clear * clear ||
+        [level, level - 1].every((at) => {
+          const holder = board.holder(alongX.index, alongZ.index, at);
+          return holder === undefined || holder === placed;
+        }),
+    ),
+  );
+}
+
+/**
+ * The rooms with a clear candidate, in the order of the plan, are shuffled, and so many of the first
+ * ones as are drawn get one. Each of those then takes one number, which picks among its candidates.
+ */
+function drawLights(
+  board: Board,
+  list: 'glows' | 'shafts',
+  count: CountRange,
+  kind: DungeonKind,
+  rng: Rng,
+): Drawn<RoomLight>[] {
+  const rooms = board.placed.flatMap((room, placed) => {
+    const candidates = room.template.dressing[list].filter((light) =>
+      isClear(board, placed, room, light, kind),
+    );
+    return candidates.length > 0 ? [{ spot: room.spot, candidates }] : [];
+  });
+  const chosen = new Set(shuffled(rng, rooms).slice(0, between(rng, count)));
+  return rooms
+    .filter((room) => chosen.has(room))
+    .map(({ spot, candidates }) => ({
+      of: candidates[Math.floor(rng.next() * candidates.length)] as RoomLight,
+      spot,
+    }));
+}
+
+/** Each candidate takes one number, and hangs with the chance that is the share. */
+function drawCobwebs(
+  placed: readonly { template: Template; spot: Spot }[],
+  share: number,
+  rng: Rng,
+): Drawn<RoomPiece>[] {
+  return placed.flatMap(({ template, spot }) =>
+    template.dressing.cobwebs.filter(() => rng.next() < share).map((of) => ({ of, spot })),
+  );
+}
+
+export function dress(board: Board, kind: DungeonKind, seed: number, attempt: number): Dressing {
+  const { glows, shafts, cobwebs } = kind.dressing;
+  const stream = (of: number): Rng => createRng(streamSeed(streamSeed(seed, attempt), of));
+  return {
+    lights: [
+      ...drawLights(board, 'glows', glows, kind, stream(GLOW)),
+      ...drawLights(board, 'shafts', shafts, kind, stream(SHAF)),
+    ],
+    pieces: drawCobwebs(board.placed, cobwebs, stream(COBW)),
+  };
+}

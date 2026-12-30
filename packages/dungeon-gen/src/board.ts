@@ -51,7 +51,8 @@ export class Board {
   readonly joins: [JoinEnd, JoinEnd][] = [];
   /** The two templates that each loop joins. A loop is noted once it is whole. */
   readonly loops: [number, number][] = [];
-  readonly #cells = new Set<number>();
+  /** Which template holds each cell that is taken, by its place in `placed`. */
+  readonly #cells = new Map<number, number>();
   readonly #joined = new Set<string>();
   /**
    * How many cells the layout may span along x or z. A cell is kept free on each side, for what a
@@ -69,6 +70,11 @@ export class Board {
     const placed = this.placed[index];
     if (!placed) throw new Error(`nothing is placed at ${String(index)}`);
     return placed;
+  }
+
+  /** The template that takes a cell on a storey, as its place in `placed`, if any does. */
+  holder(x: number, z: number, storey: number): number | undefined {
+    return this.#cells.get(keyOf(x, z, storey));
   }
 
   /**
@@ -96,8 +102,9 @@ export class Board {
 
   /** Puts a template down, which has to fit, and gives its place in `placed`. */
   add(template: Template, spot: Spot, part: Part): number {
-    for (const key of cellsOf(template, spot)) this.#cells.add(key);
-    return this.placed.push({ template, part, spot }) - 1;
+    const index = this.placed.push({ template, part, spot }) - 1;
+    for (const key of cellsOf(template, spot)) this.#cells.set(key, index);
+    return index;
   }
 
   join(a: JoinEnd, b: JoinEnd): void {

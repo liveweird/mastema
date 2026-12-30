@@ -25,7 +25,13 @@ import {
 } from '../apps/game/src/content';
 import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
-import { crowded, litOf, MOST_CASTERS, sights } from '../apps/game/test/light-rules';
+import {
+  crowded,
+  litOf,
+  MOST_CASTERS,
+  shiningThrough,
+  sights,
+} from '../apps/game/test/light-rules';
 import { DOORWAY_RULES, loosePairs } from '../apps/game/test/room-rules';
 
 const KIND = entry(DUNGEONS, 'catacombs');
@@ -225,7 +231,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('862a07802014601c');
+    ).toBe('49ad143bf8afe805');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -391,6 +397,18 @@ describe('the dungeons of the catacombs', () => {
 
     expect(most.filter((dungeon) => dungeon.crowded.length > 0)).toEqual([]);
     expect(Math.min(...most.map(({ lit }) => lit))).toBeGreaterThanOrEqual(1);
+  });
+
+  // The picture cannot shade such a light: behind a wall it would look lit and count as dark.
+  // Of 200 seeds: it looks at thousands of points around each light, and 1,000 take too long.
+  it('have no light without a shadow that a box hides', () => {
+    const found = dungeons
+      .slice(0, 200)
+      .flatMap(({ room, plan }) =>
+        shiningThrough(room).map((light) => `seed ${String(plan.seed)}: ${light}`),
+      );
+
+    expect(found).toEqual([]);
   });
 
   // A door goes by the doorway of its join, in the full wall 0.1 m beside the border.
