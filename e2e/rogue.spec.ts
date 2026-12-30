@@ -48,7 +48,8 @@ test('draws the Rogue with his own model and names his skills', async ({ page })
   const game = await openGame(page, QUERY);
   await play(game, [], 30);
 
-  expect(models.filter((path) => path.includes('rogue-hooded'))).toHaveLength(1);
+  expect(models.filter((path) => /\/rogue-(?!hooded)[^/]*$/.test(path))).toHaveLength(1);
+  expect(models.filter((path) => path.includes('rogue-hooded'))).toEqual([]);
   expect(await game.evaluate((hook) => hook.shown()?.[0]?.share)).toBe(1);
   const skills = await page
     .locator('#vitals [data-skill]')

@@ -201,7 +201,7 @@ it('uses the painted archer’s equipment and eyes with its existing motions', (
   expect(archer.clips).toBe(stock.clips);
   expect(archer.strikes).toBe(stock.strikes);
   expect(archer.attached).toEqual([]);
-  expect(archer.eyes).toBeNull();
+  expect(archer.eyes?.colour).toEqual(stock.eyes?.colour);
   expect(archer.gear).toEqual(['Archer_StringTop', 'Archer_StringBottom']);
   expect(archer.shield).toMatchObject({ node: 'Archer_Bow', shapes: [], model: stock.model });
   expect(archer.weapon).toMatchObject({
@@ -260,7 +260,8 @@ it('keeps the Orc Warrior’s motions and fits its painted equipment', () => {
   expect(painted).toEqual({
     ...stock,
     attached: [],
-    eyes: null,
+    // They lie on another head, and glint as they did.
+    eyes: { ...stock.eyes, apart: 0.26, up: 0.31, ahead: 0.43, size: 0.07 },
     without: [],
     weapon: { ...stock.weapon, shapes: [], size: 1, brightness: 1 },
     shield: { ...stock.shield, shapes: [], size: 1, brightness: 1 },

@@ -24,6 +24,8 @@ export const SWITCHES = [
   'aim',
   // The signs that an enemy has noticed him: the mark over it and the start of its figure.
   'noticed',
+  // The stoop and the heaving of an enemy that is low on energy.
+  'tired',
   // The grain that hides the steps between dark shades.
   'dither',
   'flames',

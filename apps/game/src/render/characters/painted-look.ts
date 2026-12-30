@@ -14,7 +14,8 @@ export function paintedLook(look: Look, painted: boolean): Look {
       // Match the combat height while retaining the fitted fall offset in model units.
       rests: look.rests * (scale / look.scale),
       attached: [],
-      eyes: null,
+      // Before the hood, which hides the painted ones from a camera that looks down.
+      eyes: look.eyes && { ...look.eyes, apart: 0.158, up: 0.165, ahead: 0.45, size: 0.066 },
       gear: [...ARCHER_CORDS],
       weapon: {
         ...look.weapon,
@@ -53,7 +54,8 @@ export function paintedLook(look: Look, painted: boolean): Look {
       ...look,
       attached: [],
       without: [],
-      eyes: null,
+      // Before the sockets, which the brow hides from a camera that looks down.
+      eyes: look.eyes && { ...look.eyes, apart: 0.26, up: 0.31, ahead: 0.43, size: 0.07 },
       weapon: fitted(look.weapon),
       shield: look.shield && fitted(look.shield),
     };

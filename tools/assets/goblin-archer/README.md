@@ -6,19 +6,13 @@ The archer uses the 41-joint hooded Rogue skeleton. The source retains 76 animat
 
 ## Play
 
-Fetch the two GLBs with Git LFS and copy the rigged one to the local asset folder. Back up any local replacement you want to keep.
-
-```sh
-git lfs pull --include="tools/assets/goblin-archer/*.glb"
-mkdir -p tools/assets/local
-cp -i tools/assets/goblin-archer/goblin-archer.glb tools/assets/local/
-make assets
-make dev
-```
+The game draws this archer everywhere. `make assets` builds [the runtime file](../../../assets/characters/goblin-archer.glb) from the playable source.
 
 Open [Skirmisher and Archer](http://localhost:5180/?fight=skirmisher-and-archer&class=warrior&seed=1). The archer draws the string to the right hand, fires at range and takes the knife from its hip to stab at close quarters. The game sets the body proportions, adjusts the arm positions during the shot and keeps the bow and feet clear of the floor. A standalone GLB viewer shows the underlying clips without those adjustments.
 
-To restore the stock archer, move `tools/assets/local/goblin-archer.glb` out of the folder and restart the server. Standard releases use the stock character.
+Its eyes glint in the dark as those of every goblin do. The glints lie at the edge of the hood, which hides the painted eyes from the game's camera.
+
+To try another sculpt, put it into `tools/assets/local/` as `goblin-archer.glb`, run `make assets` and restart the server. Move it out of the folder to go back.
 
 ## Rebuild and verify
 
@@ -46,7 +40,7 @@ REFIT=1 node "$A/assemble.mjs"
 node "$A/verify.mjs"
 ```
 
-With the painted archer active, run `node tools/assets/goblin-archer/capture.mjs` inside the running development container to check the served model, bow draw, arrow release, sprint and knife hit. The script saves the game view and close-ups under `reports/goblin-archer/shots/`. Set `MASTEMA_URL` if the server is at a different address from `http://127.0.0.1:5180/`.
+Run `node tools/assets/goblin-archer/capture.mjs` inside the running development container to check the served model (one from `local/` with `MASTEMA_ARCHER_GLB`), bow draw, arrow release, sprint and knife hit. The script saves the game view and close-ups under `reports/goblin-archer/shots/`. Set `MASTEMA_URL` if the server is at a different address from `http://127.0.0.1:5180/`.
 
 ## Credits
 

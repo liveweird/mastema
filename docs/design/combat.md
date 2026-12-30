@@ -328,6 +328,8 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 
 Energy returns at 20 a second once 60 ticks have passed without spending any, and at 10 with the guard up. A block spends, as an attack, a feint and a dodge do. It never goes above the character's most.
 
+An enemy has no bar of it. One that is low [looks tired](look.md#tired-enemies).
+
 ## Refusals
 
 A skill, a dodge or a hand's work is refused, and said to be, for one of these reasons.

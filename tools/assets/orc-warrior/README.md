@@ -6,19 +6,13 @@ The Orc Warrior uses the Barbarian's 41-joint skeleton. The source retains 76 an
 
 ## Play
 
-Fetch the two GLBs with Git LFS. Back up any local replacement you want to keep before copying the rig.
-
-```sh
-git lfs pull --include="tools/assets/orc-warrior/*.glb"
-mkdir -p tools/assets/local
-cp -i tools/assets/orc-warrior/orc-warrior.glb tools/assets/local/
-make assets
-make dev
-```
+The game draws this orc everywhere. `make assets` builds [the runtime file](../../../assets/characters/orc-warrior.glb) from the playable source.
 
 Open [the Orc Warrior duel](http://localhost:5180/?fight=orc-warrior&class=warrior&seed=1). The axe follows the right hand and the shield follows the left through the attack, guard and fall. The mail moves with the armor beneath it. Mastema sets the body proportions, plants the boots, adjusts the crouched guard and settles the orc onto his back. A standalone GLB viewer shows the underlying clips without those adjustments.
 
-The Orc Brute keeps the stock Barbarian model. To restore the stock Orc Warrior, move `tools/assets/local/orc-warrior.glb` out of the folder and restart the server. Standard releases use the stock character.
+His eyes glint in the dark as those of every greenskin do.
+
+To try another sculpt, put it into `tools/assets/local/` as `orc-warrior.glb`, run `make assets` and restart the server. Move it out of the folder to go back. The Orc Brute keeps the KayKit Barbarian.
 
 ## Rebuild and verify
 
@@ -46,7 +40,7 @@ REFIT=1 node "$A/assemble.mjs"
 node "$A/verify.mjs"
 ```
 
-With the painted Orc Warrior active, run `node tools/assets/orc-warrior/capture.mjs` inside the running development container to check the served model, sprint, axe hit, shield punch and roar. The script saves the game view and close-ups under `reports/orc-warrior/shots/`. Set `MASTEMA_URL` if the server is at a different address from `http://127.0.0.1:5180/`.
+Run `node tools/assets/orc-warrior/capture.mjs` inside the running development container to check the served model (one from `local/` with `MASTEMA_ORC_GLB`), sprint, axe hit, shield punch and roar. The script saves the game view and close-ups under `reports/orc-warrior/shots/`. Set `MASTEMA_URL` if the server is at a different address from `http://127.0.0.1:5180/`.
 
 ## Credits
 

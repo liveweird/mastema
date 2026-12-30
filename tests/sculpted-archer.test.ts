@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as pc from 'playcanvas';
@@ -14,7 +13,7 @@ import { createSling } from '../apps/game/src/render/characters/sling';
 import { createIO } from '../tools/assets/gltf.mjs';
 import { buildBones, type Vector } from './skeleton';
 
-const assets = join(import.meta.dirname, '../tools/assets/local/runtime');
+const assets = join(import.meta.dirname, '../assets');
 const file = join(assets, 'characters/goblin-archer.glb');
 const stock = entry(LOOKS, 'goblin-archer');
 const look = paintedLook(stock, true);
@@ -32,7 +31,7 @@ async function loadArcher() {
     return node;
   };
   entity.setLocalScale(look.scale, look.scale, look.scale);
-  const rig = createRig(entity, look, tracks);
+  const rig = createRig(entity, look, tracks, () => []);
   const skins = new Map(
     root.listSkins().map((skin) => {
       const inverse = skin.getInverseBindMatrices();
@@ -107,20 +106,21 @@ async function loadArcher() {
 
 const skinned = ['Archer', 'Archer_Hood', 'Archer_Quiver'];
 
-it('keeps the stock archer available when the local sculpt is absent', () => {
+it('takes the place of the shapes, and keeps the clips', () => {
   expect(paintedLook(stock, false)).toBe(stock);
   expect(stock.attached.length).toBeGreaterThan(0);
   expect(stock.weapon.shapes.length).toBeGreaterThan(0);
   expect(look.model).toBe(stock.model);
   expect(look.attached).toEqual([]);
-  expect(look.eyes).toBeNull();
+  // They tell in the dark where it is, as those of the skirmisher do.
+  expect(look.eyes).toMatchObject({ colour: stock.eyes?.colour });
   expect(look.weapon).toMatchObject({ node: 'Knife', size: 1, shapes: [] });
   expect(look.shield).toMatchObject({ node: 'Archer_Bow', size: 1, shapes: [] });
   expect(look.gear).toEqual(['Archer_StringTop', 'Archer_StringBottom']);
   expect(clipsOf(look)).toEqual(clipsOf(stock));
 });
 
-describe.skipIf(!existsSync(file))('painted goblin archer', () => {
+describe('painted goblin archer', () => {
   let archer: Awaited<ReturnType<typeof loadArcher>>;
   beforeEach(async () => {
     archer = await loadArcher();
