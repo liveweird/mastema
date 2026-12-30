@@ -8,6 +8,7 @@ import {
   type Box,
   type Command,
   createSim,
+  type LightPlacement,
   type Sim,
   type SimCharacter,
   type SimRules,
@@ -18,10 +19,11 @@ import { clearance, dodgeWay, steer } from '../../src/brain/steer';
 import { carriesOff } from '../../src/brain/throw';
 import { createView, type View } from '../../src/brain/view';
 import { createCharacter } from '../../src/characters';
-import { createAwareness, senseHit } from '../../src/senses';
+import { createAwareness, describeSenses, senseHit } from '../../src/senses';
 import { bottomOf, type RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, GOBLIN_SKILLS, LUNGE, placed, RULES, STAB, WARRIOR } from '../combat/fixtures';
+import { source } from '../fixtures';
 import { slab, stair } from '../walks';
 import { type Member, thinker } from './casts';
 import { decisionOf, GOBLINS, LIT, mindOf, only, personalityOf, viewOf } from './scenes';
@@ -82,12 +84,13 @@ function scene(
   cast: readonly Standing[],
   seed = 1,
   rules: SimRules = RULES,
+  lights: readonly LightPlacement[] = LIT,
 ) {
   return createSim({
     seed,
     world: new FakeWorld(boxes),
     boxes,
-    lights: LIT,
+    lights,
     rules,
     characters: cast.map(({ y = 0, personality, ...member }) => {
       const spawn = placed(member);
@@ -604,6 +607,31 @@ describe('one whose foe stands higher or lower than a blow reaches', () => {
     expect(seen.hits).toBeGreaterThan(0);
     expect(seen.falls).toBe(0);
     expect((sim as RunningSim).characters[1]?.position.y).toBe(3);
+  });
+
+  it('takes no flame for one who hangs: it goes to look where it saw a torch beside a block', () => {
+    // He stands hidden behind the block and holds the flame 0.37 m from it: further out than its own
+    // body would hang from the top, and no further than his.
+    const boxes: Box[] = [
+      slab(-12, 12, -8, 8, 0),
+      { centre: { x: 4.5, y: 0.6, z: 0 }, size: { x: 1, y: 1.2, z: 3 } },
+    ];
+    const torch = { source: source(), position: { x: 3.63, y: 1.5, z: 0 }, carriedBy: 0 };
+    const sim = scene(
+      boxes,
+      [{ stats: TARGET, x: 3.38, z: 0.25, facing: 0 }, thinker(GOBLINS, { x: 10, facing: 180 })],
+      1,
+      RULES,
+      [...LIT, torch],
+    );
+    step(sim);
+    // It is the flame that it sees, not him.
+    expect(describeSenses(sim, 1).others[0]).toMatchObject({ seen: false, sense: 'sign' });
+
+    for (let tick = 0; tick < 360; tick += 1) step(sim);
+
+    const { x, z } = sim.characters[1]?.position ?? { x: NaN, z: NaN };
+    expect(Math.hypot(x - 10, z)).toBeGreaterThan(2);
   });
 
   it('keeps the side that it has turned to for a while, where there is no way to him', () => {
