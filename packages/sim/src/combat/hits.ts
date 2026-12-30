@@ -129,7 +129,7 @@ const standsBefore = (a: Point, b: Point): boolean =>
 
 /**
  * Notes the webs that a blow of this skill fells. Of several who fell one on a tick it is told of the
- * one who stands first, so that the list decides nothing.
+ * one who stands first, and as loud as the loudest, so that the list decides nothing.
  */
 function noteCuts(
   sim: RunningSim,
@@ -145,10 +145,12 @@ function noteCuts(
   for (const door of reached) {
     const at = cuts.findIndex((cut) => cut.door === door);
     const noted = cuts[at];
-    if (!noted) cuts.push({ door, by: attacker, noise });
-    else if (standsBefore(attacker.position, noted.by.position)) {
-      cuts[at] = { door, by: attacker, noise };
+    if (!noted) {
+      cuts.push({ door, by: attacker, noise });
+      continue;
     }
+    const by = standsBefore(attacker.position, noted.by.position) ? attacker : noted.by;
+    cuts[at] = { door, by, noise: Math.max(noise, noted.noise) };
   }
 }
 

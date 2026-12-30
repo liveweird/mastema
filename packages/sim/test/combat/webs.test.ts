@@ -236,6 +236,21 @@ describe('a hand at a web', () => {
     expect(describeCombat(sim, 0).action).toBe('free');
   });
 
+  // Only a fall lets two overlap. Neither comes before the other then, so both are done at it.
+  it('cuts it once for two at the very same spot', () => {
+    const sim = scene([
+      { ...HERE, z: -0.5 },
+      { ...HERE, z: 0.5 },
+    ]);
+    run(sim, WORK, interact(0), interact(1));
+    const [one, other] = running(sim).characters;
+    if (!one || !other) expect.fail();
+    Object.assign(other.position, one.position);
+
+    expect(ofDoors(run(sim, 2))).toEqual([expect.objectContaining({ kind: 'cut', door: 0 })]);
+    expect(doorOf(sim, 0)?.shut).toBe(false);
+  });
+
   it('is at it for all of that time', () => {
     const sim = scene([HERE]);
 

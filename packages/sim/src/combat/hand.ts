@@ -708,9 +708,12 @@ function changeDoors(sim: RunningSim): void {
   if (!doors || !rules) return;
   gone.length = 0;
   for (const { character, work, door, noise } of flips) {
+    const isWeb = doors.doorways[door]?.door === 'web';
+    // Two at the very same spot are both done at it. The first has cut it.
+    if (isWeb && doors.shut[door] === 0) continue;
     flipDoor(doors, door, tick);
     if (work === 'open') gone.push(door);
-    const opening = doors.doorways[door]?.door === 'web' ? 'cut' : 'opened';
+    const opening = isWeb ? 'cut' : 'opened';
     const kind = work === 'open' ? opening : 'shut';
     sim.events.push({ kind, character: character.id, door, noise, at: placeOf(character) });
   }
