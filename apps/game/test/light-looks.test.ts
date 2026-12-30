@@ -62,14 +62,24 @@ describe('what each light is drawn as', () => {
     expect(height('pyre') * LEAP).toBeLessThan(2.5);
   });
 
-  it('is light alone for a shaft', () => {
-    expect(lookAt('shaft').look).toEqual({
+  it('is light alone for a shaft, which lands on the floor that it aims at', () => {
+    expect(rounded(lookAt('shaft').look)).toEqual({
       yaw: 0,
       pieces: [],
       tongues: [],
       embers: null,
       pivot: null,
+      lands: { x: 0.2, y: -6.5, z: 0.2 },
     });
+  });
+
+  // One of the catacomb aims at a thing, and its beam goes on to the floor all the same.
+  it('lands on a floor of its room wherever a shaft falls, and nothing else lands', () => {
+    for (const { light, look } of lights) {
+      if (light.source === 'shaft')
+        expect(light.position.y + (look.lands?.y ?? 0)).toBeCloseTo(0, 9);
+      else expect(look.lands).toBeNull();
+    }
   });
 
   it.each(['fungus', 'rune'])('glows by itself and stands on the floor: %s', (kind) => {
