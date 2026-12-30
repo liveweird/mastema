@@ -174,6 +174,11 @@ export function createPanel(options: PanelOptions): Panel {
   addPicture(gui, switches);
   if (fires) addFires(gui, fires, say);
   for (const section of sections) addSection(gui, section);
+  // lil-gui opens a folder over two frames and 300 ms. Where a frame takes longer than that, or the
+  // panel is hidden meanwhile, the folder keeps the height that it had on the way.
+  for (const folder of [gui, ...gui.foldersRecursive()]) {
+    folder.openAnimated = (open) => folder.open(open);
+  }
 
   // Before the fields, which keep their keys to themselves.
   gui.domElement.addEventListener(

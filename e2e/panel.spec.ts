@@ -75,6 +75,26 @@ test('tunes a number in the panel, which a restart takes, and keeps its keys fro
   await expect(title).toBeVisible();
 });
 
+test('opens a folder whole on the very click, however slow the frames are', async ({ page }) => {
+  await openPanel(page, PRACTICE, 1);
+
+  const opened = await page
+    .getByRole('button', { name: 'feel (at once)' })
+    .evaluate((title: HTMLElement) => {
+      title.click();
+      const folder = title.parentElement;
+      const inside = folder?.querySelector<HTMLElement>(':scope > .lil-children');
+      return {
+        classes: folder?.className,
+        height: inside?.style.height,
+        shown: inside?.clientHeight,
+      };
+    });
+
+  expect(opened).toMatchObject({ classes: 'lil-gui', height: '' });
+  expect(opened.shown).toBeGreaterThan(0);
+});
+
 test('gives the keys back to the game after a click on a folder', async ({ page }) => {
   const game = await openPanel(page, PRACTICE, 1);
   await open(page, 'skills (next restart)');

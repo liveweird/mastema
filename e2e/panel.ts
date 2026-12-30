@@ -22,8 +22,6 @@ export async function open(page: Page, ...folders: (string | RegExp)[]): Promise
   // Not exact: a title carries its arrow in its name. Only the folders that are open show theirs.
   for (const name of folders) {
     await page.getByRole('button', { name }).click();
-    // Hidden while a folder is still opening, the panel would never finish and take no click again.
-    await expect(page.locator('.lil-gui.lil-transition')).toHaveCount(0);
   }
 }
 

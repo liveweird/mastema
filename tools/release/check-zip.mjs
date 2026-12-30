@@ -97,7 +97,12 @@ export async function checkZip(zip, version, picture) {
     page.on('console', (message) => {
       if (message.type() === 'error') faults.push(message.text());
     });
-    page.on('requestfailed', (request) => faults.push(`failed: ${request.url()}`));
+    page.on('requestfailed', (request) => {
+      // The browser drops what a page is still loading as the player goes on from it, such as the
+      // glass of the button that he has just pointed at. A file that is not there answers 404.
+      if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
+      faults.push(`failed: ${request.url()}`);
+    });
     page.on('response', (response) => {
       if (response.status() >= 400) faults.push(`${response.status()}: ${response.url()}`);
     });
