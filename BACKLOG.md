@@ -32,7 +32,6 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 ## Light and atmosphere (0.1)
 
-- [todo] **All light sources in dungeons.** Things on fire stand only in the rooms made by hand.
 - [new] **Enemies that carry torches.**
 - [new] **Shadows of the still world for lights beyond the 8** that may cast at once. A fire that stands could also keep its shadow until something in its reach moves ([slice 21](docs/milestones/m4-near.md), 21e).
 

@@ -66,4 +66,10 @@ export type {
   SelfAim,
   Skill,
 } from './generated/skill';
-export type { Plug, Template, TemplateMark, TemplateSocket } from './generated/template';
+export type {
+  Plug,
+  Template,
+  TemplateMark,
+  TemplatePyre,
+  TemplateSocket,
+} from './generated/template';

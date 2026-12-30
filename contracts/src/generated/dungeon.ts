@@ -129,6 +129,10 @@ export interface DungeonKind {
      * A candidate of a glow or a shaft counts only where no other template has a cell this near it, seen from above, on its storey or the one below, in metres.
      */
     clear: number;
+    /**
+     * In how many rooms a pyre burns in the place of the brazier, and no more than there are with a candidate.
+     */
+    pyres: CountRange;
   };
 }
 /**

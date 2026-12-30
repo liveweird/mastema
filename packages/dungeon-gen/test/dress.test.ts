@@ -1,9 +1,9 @@
 // What a dungeon draws of the candidates that its templates state: which glows and shafts stand, and
-// which cobwebs hang.
+// which cobwebs hang, and where a pyre burns.
 import type { DungeonKind, Room, RoomLight, RoomPiece, Template } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Dungeon, generate, type Position } from '../src';
+import { burning, type Dungeon, generate, type Position } from '../src';
 import { CELL, FILLED, STOREY, TEMPLATES } from './fixtures';
 
 const at = (x: number, y: number, z: number): Position => ({ x, y, z });
@@ -30,8 +30,8 @@ const WEBS: RoomPiece[] = [
 const dressed = (dressing: Template['dressing']): readonly Template[] =>
   TEMPLATES.map((template) => (template.kind === 'room' ? { ...template, dressing } : template));
 
-const WITH_GLOWS = dressed({ glows: GLOWS, shafts: [], cobwebs: [] });
-const WITH_ALL = dressed({ glows: GLOWS, shafts: SHAFTS, cobwebs: WEBS });
+const WITH_GLOWS = dressed({ glows: GLOWS, shafts: [], cobwebs: [], pyres: [] });
+const WITH_ALL = dressed({ glows: GLOWS, shafts: SHAFTS, cobwebs: WEBS, pyres: [] });
 
 /** The filled kind with these numbers of dressing in place of its own. */
 const kindOf = (dressing: Partial<DungeonKind['dressing']> = {}): DungeonKind => ({
@@ -290,6 +290,91 @@ describe('the shafts and cobwebs of a dungeon', () => {
 
     expect(hung / asked).toBeGreaterThan(0.4);
     expect(hung / asked).toBeLessThan(0.6);
+  });
+});
+
+describe('the pyres of a dungeon', () => {
+  const lit = (source: string, x: number): RoomLight => glow(at(x, 1, 2), source);
+  const piece = (id: string, x: number): RoomPiece => ({
+    piece: id,
+    position: at(x, 0, 2),
+    turn: 0,
+  });
+  const PYRE = {
+    instead: { light: 1, piece: 2 },
+    light: lit('pyre', 3),
+    piece: piece('logs', 3),
+  };
+  /** Each room with a dark torch, a fire in a bowl, and a stone before the bowl and after it. */
+  const templates = TEMPLATES.map((template) =>
+    template.kind === 'room'
+      ? {
+          ...template,
+          lights: [{ ...lit('torch', 1), lit: false }, lit('fire', 2)],
+          pieces: [piece('stone', 1), piece('stone', 1.5), piece('bowl', 2), piece('stone', 2.5)],
+          dressing: { glows: GLOWS, shafts: [], cobwebs: WEBS, pyres: [PYRE] },
+        }
+      : template,
+  );
+  const withPyres = (least: number, most = least): DungeonKind =>
+    kindOf({ pyres: { least, most } });
+
+  it('take the place of a fire and of its bowl, in the same places of both lists', () => {
+    const room = templates.find(({ kind }) => kind === 'room') ?? expect.fail();
+    const { lights, pieces } = burning(room, PYRE);
+
+    expect(lights.map(({ source }) => source)).toEqual(['torch', 'pyre']);
+    expect(pieces.map(({ piece: id }) => id)).toEqual(['stone', 'stone', 'logs', 'stone']);
+    // The template is content: it stays as it is.
+    expect(room.lights.map(({ source }) => source)).toEqual(['torch', 'fire']);
+  });
+
+  it('burn in as many rooms as are drawn, each with one fire, and change nothing else', () => {
+    const counts = new Set<number>();
+    for (const seed of seeds.slice(0, 50)) {
+      const without = generate(seed, withPyres(0), templates);
+      const some = generate(seed, withPyres(1, 2), templates);
+      const all = generate(seed, withPyres(32), templates);
+      const rooms = roomsWith(all, templates, 'glows').length;
+
+      expect(sourced(without, 'pyre')).toEqual([]);
+      expect(sourced(all, 'pyre')).toHaveLength(rooms);
+      expect(sourced(all, 'fire')).toEqual([]);
+      expect(sourced(some, 'pyre').length + sourced(some, 'fire').length).toBe(rooms);
+      counts.add(sourced(some, 'pyre').length);
+      expect(
+        roomsWith(all, templates, 'glows')
+          .map((placed) => inRoom(all.room, placed, PYRE.light.position))
+          .map(placeOf),
+      ).toEqual(sourced(all, 'pyre').map(({ position }) => placeOf(position)));
+      expect(
+        roomsWith(all, templates, 'glows')
+          .map((placed) => inRoom(all.room, placed, PYRE.piece.position))
+          .map(placeOf),
+      ).toEqual(
+        all.room.pieces
+          .filter(({ piece: id }) => id === 'logs')
+          .map(({ position }) => placeOf(position)),
+      );
+      // Nobody and nothing else has moved, and what has not burned is as it was.
+      expect(some.plan).toEqual(without.plan);
+      expect(all.plan).toEqual(without.plan);
+      expect({ ...some.room, lights: [], pieces: [] }).toEqual({
+        ...without.room,
+        lights: [],
+        pieces: [],
+      });
+      some.room.lights.forEach((light, index) => {
+        if (light.source !== 'pyre') expect(light).toEqual(without.room.lights[index]);
+        else expect(without.room.lights[index]?.source).toBe('fire');
+      });
+      some.room.pieces.forEach((stands, index) => {
+        if (stands.piece !== 'logs') expect(stands).toEqual(without.room.pieces[index]);
+        else expect(without.room.pieces[index]?.piece).toBe('bowl');
+      });
+    }
+
+    expect(counts).toEqual(new Set([1, 2]));
   });
 });
 
