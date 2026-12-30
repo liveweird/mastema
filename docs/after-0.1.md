@@ -30,6 +30,8 @@ Sizes are of the whole direction, against a milestone such as M5.
 
 ## Proposed: A, then B, then C
 
+**The user chose C as version 0.3** on 2026-12-30, before B: [its plan](milestones/m8.md).
+
 A comes first because it answers what 0.1 lacks most, with the least new art. It also makes B worth more: a second place needs something in it to find. C is the most striking, and it gains from both: burning arrows are an item, and mines hold things that burn. D runs beside all three, a slice whenever the playtest names a flaw.
 
 ### 0.2, "What you find", in rough slices
