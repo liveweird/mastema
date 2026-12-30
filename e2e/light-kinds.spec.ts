@@ -156,6 +156,83 @@ test('looks as bright as the light level says, for every kind of light', async (
   }
 });
 
+/** Where the spare fire is lit, in the bay of the rune, clear of the sign and its stone. */
+const SPARE = { x: 3.6, y: 1.25, z: 1.4 };
+
+test('looks as bright as the light level says under a spare fire, and dark once it is out', async ({
+  page,
+}) => {
+  const room = await readRoom();
+  const brazier = room.lights.find(({ source }) => source === 'brazier');
+  if (!brazier) throw new Error('The room has no brazier');
+  const { eye } = ((await read('cameras/standard.json')) as Camera).still;
+  const spare: RoomLight = { ...brazier, position: SPARE };
+  const fungus = room.lights.find(({ source }) => source === 'fungus');
+  if (!fungus) throw new Error('The room has no fungus');
+  const drawn = [...room.lights.map(({ position }) => position), SPARE].map((centre) => ({
+    centre,
+    size: { x: 1.9, y: 2.4, z: 1.9 },
+  }));
+  const seen = new FakeWorld([...boxesOf(room, {}), ...drawn]);
+  const visible = (places: readonly Point[]): Point[] =>
+    places.filter((place) => around(place).every((point) => seen.lineOfSight(eye, point)));
+  const braziers = visible(floorAround(brazier));
+  // Its own bay, and the one beside it, behind a wall.
+  const own = visible(floorAround(spare));
+  const beside = visible(floorAround(fungus));
+  const places = [...braziers, ...own, ...beside];
+  const look = async (game: JSHandle<DebugHook>, tick: number) => {
+    await game.evaluate((hook, to) => hook.frame(to), tick);
+    const picture = await page.locator('canvas').screenshot();
+    return brightness(page, picture, await spotsOf(game, places), { side: 3, linear: true });
+  };
+
+  // The room without a spare fire, at the tick at which it will be out again: flames flicker.
+  const plain = await openGame(page, `${QUERY}&calibration=1`);
+  const never = await look(plain, CALM + 1);
+  const neverLit = await levelsAt(plain, places);
+
+  const game = await openGame(page, `${QUERY}&calibration=1&fires=1`);
+  const before = await levelsAt(game, places);
+  await game.evaluate((hook, at) => hook.fire(0, at), SPARE);
+  const under = await look(game, CALM);
+  const after = await levelsAt(game, places);
+  await game.evaluate((hook) => hook.fire(0, null));
+  const out = await look(game, CALM + 1);
+  const gone = await levelsAt(game, places);
+
+  /** What the picture makes of a level of 1, at each place from `first` on that only `light` lights. */
+  const gains = (light: RoomLight, some: readonly Point[], first: number, alone: boolean) =>
+    some.flatMap((place, i) => {
+      const [level = 0, ...near] = after[first + i] ?? [];
+      const [was = 0] = before[first + i] ?? [];
+      const lit = level > 0.04 && level < 1 && near.every((value) => value > 0);
+      if (!lit || (alone && was > 0)) return [];
+      return [(under[first + i] ?? 0) / squareness(light, place) / level];
+    });
+  const usual = median(gains(brazier, braziers, 0, false));
+  const spared = gains(spare, own, braziers.length, true);
+  console.log(
+    `brazier ${usual.toFixed(4)}, spare ${median(spared).toFixed(4)} from ${Math.min(...spared).toFixed(4)} to ${Math.max(...spared).toFixed(4)} over ${String(spared.length)} places`,
+  );
+  expect(spared.length).toBeGreaterThanOrEqual(5);
+  expect(apart(median(spared), usual)).toBeLessThan(QUARTER);
+  expect(apart(Math.min(...spared), usual)).toBeLessThan(QUARTER);
+  expect(apart(Math.max(...spared), usual)).toBeLessThan(QUARTER);
+  // Behind the wall it adds nothing, to the level and to the picture alike.
+  const hidden = beside.flatMap((_, i) => {
+    const at = braziers.length + own.length + i;
+    const dark = (after[at] ?? []).every((value) => value < 0.01);
+    return dark ? [under[at] ?? 0] : [];
+  });
+  expect(hidden.length).toBeGreaterThanOrEqual(3);
+  expect(Math.max(...hidden) / usual).toBeLessThan(0.01);
+  // Out again, the level and the picture are as in the room that never had it.
+  expect(gone).toEqual(neverLit);
+  const off = out.map((light, i) => Math.abs(light - (never[i] ?? 0)) / usual);
+  expect(Math.max(...off)).toBeLessThan(0.02);
+});
+
 test('shows the shaft in the fog, and nothing beside it', async ({ page }) => {
   const room = await readRoom();
   const shaft = room.lights.find(({ source }) => source === 'shaft');

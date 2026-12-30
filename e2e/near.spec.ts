@@ -342,3 +342,35 @@ for (const [name, query, tick] of [
     expect(frame.all.draws).toBeLessThanOrEqual(CEILING);
   });
 }
+
+/**
+ * About the Warrior of `dungeon-rim`, over the gallery floor on which he stands, three places for the
+ * spare fires of the trial (`fires=`, docs/milestones/m8.md) that he sees.
+ */
+const ABOUT_HIM = [
+  { x: 24.38, y: 4.25, z: 6.35 },
+  { x: 19.49, y: 4.25, z: 5.51 },
+  { x: 26.48, y: 4.25, z: 5.78 },
+] as const;
+
+test('draws three spare fires with no more than 2,000 calls, and none lit as without them', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await countDraws(page);
+  const tick = tickOf('dungeon-rim');
+  const query = `shot=dungeon-rim&${FARTHEST}&${QUICK}`;
+  const plain = await countFrame(page, await openGame(page, query), tick);
+  const game = await openGame(page, `${query}&fires=3`);
+  const dark = await countFrame(page, game, tick);
+  for (const [spare, at] of ABOUT_HIM.entries()) {
+    await game.evaluate((hook, [one, where]) => hook.fire(one, where), [spare, at] as const);
+  }
+  const lit = await countFrame(page, game, tick + 1);
+  tableOf({ plain, dark, lit });
+
+  // Waiting, they cost nothing.
+  expect(dark).toEqual(plain);
+  expect(lit.shadows.draws).toBeGreaterThan(plain.shadows.draws);
+  expect(lit.all.draws).toBeLessThanOrEqual(CEILING);
+});

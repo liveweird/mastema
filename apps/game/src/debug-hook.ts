@@ -8,12 +8,14 @@ import {
   hashSim,
   type Intent,
   lightLevelAt,
+  type Point,
   type Recording,
   type Sim,
   type SimEvent,
 } from '@mastema/sim';
 
 import { NOTHING_YET, type PictureReports } from './debug/reports';
+import type { TrialFires } from './debug/trial-fires';
 import type { Duel } from './duel';
 import { spotOf } from './input/aim';
 import { stepTo } from './loop';
@@ -65,6 +67,12 @@ export interface DebugHook extends PictureReports {
   /** As `frame`, without drawing: for a test that only needs what the run does. */
   readonly run: (tick: number) => Promise<void>;
   /**
+   * Lights the spare fire of this number, from 0, with its flame at `at`, or puts it out with `null`
+   * (`fires=`, debug/trial-fires.ts). It flickers and casts its shadow from the next tick on. It
+   * rejects without that option.
+   */
+  readonly fire: (spare: number, at: Point | null) => Promise<void>;
+  /**
    * Gives these commands to the simulation on the next tick it runs, after those of the keys and the
    * mouse, so they have the last word. The keys say theirs again only when they change.
    */
@@ -113,6 +121,8 @@ export interface DebugParts {
   readonly framesDrawn: () => number;
   /** Left out, the fight is silent. */
   readonly sounds?: () => readonly string[];
+  /** The spare fires, in a game that has them. */
+  readonly fires?: TrialFires;
   /** Where the camera stands now, and the shape of the picture: its width by its height. */
   readonly camera?: { readonly view: CameraView; readonly aspect: number };
   /** What the picture can already tell of itself. */
@@ -183,6 +193,11 @@ export function createDebugHook(parts: DebugParts): DebugHook {
     play: (commands) =>
       inTurn(() => {
         duel.play(commands);
+      }),
+    fire: (spare, at) =>
+      inTurn(() => {
+        if (!parts.fires) throw new Error('Open the game with fires=3 to do this');
+        parts.fires.set(spare, at);
       }),
     framesDrawn: parts.framesDrawn,
     get tick() {
