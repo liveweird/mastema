@@ -168,6 +168,19 @@ export const FIGHT_RUNS = { ...RUNS, numRuns: 500 };
  */
 const AMBUSHES = [1, 1, 1.5, 2.5];
 
+/**
+ * The next two bits of the seed say whether a held guard costs energy, as it does in a quarter of the
+ * fights. Without the drain a block now and then takes the very last of it, which else hardly comes
+ * about.
+ */
+const rulesFor = (seed: number): typeof RULES => {
+  const { drain } = RULES.combat.guard;
+  const guard = { ...RULES.combat.guard, drain: ((seed >>> 10) & 3) === 0 ? drain : 0 };
+  return { ...RULES, combat: { ...RULES.combat, guard } };
+};
+  return { ...RULES, combat: { ...RULES.combat, guard } };
+};
+
 export function start({ seed, sides, two }: Fight): Sim {
   const drawn = [...WARRIOR_SKILLS, ...GOBLIN_SKILLS].map((skill, place) => ({
     ...skill,
@@ -181,7 +194,7 @@ export function start({ seed, sides, two }: Fight): Sim {
       index === 0 ? drawn.slice(0, WARRIOR_SKILLS.length) : drawn.slice(WARRIOR_SKILLS.length);
     return placed({ stats: { ...stats, health, energy }, skills, ...each.stand });
   });
-  return createSim({ seed, world, lights: [], rules: RULES, characters });
+  return createSim({ seed, world, lights: [], rules: rulesFor(seed), characters });
 }
 
 /** The commands of each tick, as the orders give them from where everyone stands. */

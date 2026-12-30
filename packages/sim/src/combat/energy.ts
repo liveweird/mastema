@@ -40,7 +40,9 @@ export function stepEnergy(sim: RunningSim): void {
     const fighter = ofCharacter(sim.combat, character.id);
     if (fighter.guard.up) {
       if (locked(fighter.guard, tick, rules)) continue;
-      fighter.energy = Math.max(0, inSteps(fighter.energy - drain / TICKS_PER_SECOND));
+      // Never more than it was: a most that is no whole number of steps would be rounded up.
+      const left = inSteps(fighter.energy - drain / TICKS_PER_SECOND);
+      fighter.energy = Math.max(0, Math.min(fighter.energy, left));
     } else if (tick - fighter.spentAt > wait) {
       fighter.energy = Math.min(
         character.stats.energy,

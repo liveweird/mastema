@@ -42,6 +42,11 @@ const spending = (energy: number): Skill => ({
 const ASKED = 2;
 const HIT = ASKED + 24;
 
+/** What so many ticks past its first 12 cost a guard. */
+const held = (ticks: number): number => (5 / 60) * ticks;
+/** And what one raised on tick 4 has cost before that hit. The tick of the hit itself comes on top. */
+const WAITED = held(HIT - 4 - 12);
+
 /** What became of the blow: the kind of each event of a contact. */
 const outcome = (events: readonly SimEvent[]) =>
   events
@@ -190,7 +195,8 @@ describe('a block', () => {
     ]);
     expect(outcome(events)).toEqual(['blocked']);
     expect(ofKind(events, 'staggered')).toEqual([]);
-    expect([health(sim), energy(sim)]).toEqual([100, 82]);
+    expect(health(sim)).toBe(100);
+    expect(energy(sim)).toBeCloseTo(82 - WAITED - held(1), 9);
     expect(sim.characters.map(({ noise }) => noise)).toEqual([20, 20]);
     expect(fighter(sim, 1).action).toBe('attack');
   });
@@ -200,7 +206,8 @@ describe('a block', () => {
 
     play(sim, 29, { 2: [use(0, CLEAVE)], 3: [guard(1)] });
 
-    expect([health(sim, 1), energy(sim, 1)]).toEqual([60, 70 - 20 * 1.5]);
+    expect(health(sim, 1)).toBe(60);
+    expect(energy(sim, 1)).toBeCloseTo(70 - 20 * 1.5 - held(15), 9);
   });
 
   it('hits the one who blocks no more, for the use has had its blow', () => {
@@ -259,7 +266,7 @@ describe('a broken guard', () => {
   const left = (amount: number) => stabbed({ 4: true }, { stats: { ...WARRIOR, energy: amount } });
 
   it('is what a block that empties the energy exactly gives: a stagger of 60', () => {
-    const { sim, events } = left(18);
+    const { sim, events } = left(18 + WAITED);
 
     expect(outcome(events)).toEqual(['guardBroken']);
     expect(ofKind(events, 'guardBroken')).toEqual([
@@ -282,7 +289,7 @@ describe('a broken guard', () => {
     // 3 times 0.7 is a hair less than 2.1 in a computer.
     const stats: Character = {
       ...WARRIOR,
-      energy: 2.1,
+      energy: 2.1 + WAITED,
       guard: { arc: 150, costFactor: 0.7, parryStagger: 1.2 },
     };
     const sim = duel(1.5, { stats }, { skills: [{ ...STAB, guardCost: 3 }] });
@@ -294,10 +301,11 @@ describe('a broken guard', () => {
   });
 
   it('is not given by one that leaves a little', () => {
-    const { sim, events } = left(19);
+    const { sim, events } = left(19 + WAITED);
 
     expect(outcome(events)).toEqual(['blocked']);
-    expect([energy(sim), actionOf(sim, 0).kind]).toEqual([1, 'guard']);
+    expect(energy(sim)).toBeCloseTo(1 - held(1), 9);
+    expect(actionOf(sim, 0).kind).toBe('guard');
   });
 
   it('is given by any block that costs something to one with nothing left', () => {
@@ -331,7 +339,11 @@ describe('a broken guard', () => {
         fc.integer({ min: 1, max: 100 }),
         (amount, guardCost, ticks) => {
           const blow = { ...STAB, guardCost };
-          const sim = duel(1.5, { stats: { ...WARRIOR, energy: amount } }, { skills: [blow] });
+          const sim = duel(
+            1.5,
+            { stats: { ...WARRIOR, energy: amount + WAITED } },
+            { skills: [blow] },
+          );
           const rules = (sim as unknown as { rules: { combat: { guard: object } } }).rules;
           Object.assign(rules.combat.guard, { breakStagger: ticks / 60 });
 
@@ -343,7 +355,7 @@ describe('a broken guard', () => {
           expect(ofKind(events, 'staggered').map((each) => each.ticks)).toEqual(
             empties ? [ticks] : [],
           );
-          expect(energy(sim)).toBe(Math.max(0, amount - guardCost));
+          expect(energy(sim)).toBeCloseTo(Math.max(0, amount - guardCost - held(1)), 9);
         },
       ),
       { ...RUNS, numRuns: 300 },
@@ -416,7 +428,7 @@ describe('a parry', () => {
     const events = play(sim, 17, { 2: [use(0, BASH)], 17: [guard(1)] });
 
     expect(outcome(events)).toEqual(['parried']);
-    expect(fighter(sim, 0)).toMatchObject({ action: 'stagger', until: 90 });
+    expect(fighter(sim, 0)).toMatchObject({ action: 'stagger', until: 18 + 54 });
     expect([health(sim, 1), energy(sim, 1)]).toEqual([60, 70]);
   });
 
@@ -572,7 +584,7 @@ describe('a hit past the guard', () => {
         if (!covered) past += 1;
         expect(outcome(events)).toEqual([covered ? 'blocked' : 'hit']);
         expect(health(sim)).toBe(covered ? 100 : 100 - 12 * (rear ? 1.5 : 1));
-        expect(energy(sim)).toBe(covered ? 82 : 100);
+        expect(energy(sim)).toBeCloseTo(covered ? 82 - WAITED - held(1) : 100 - WAITED, 9);
       }),
       { ...RUNS, numRuns: 300 },
     );

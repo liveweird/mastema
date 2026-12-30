@@ -100,7 +100,7 @@ describe('a shot', () => {
   it('that is parried costs nothing, and does not stagger one who stands far away', () => {
     const sim = range([{ stats: STURDY }, archer(6)]);
     // It is 16 ticks on its way.
-    const events = play(sim, 100, { 2: [aim(1, 0, 0), use(1, SHOT)], 65: [guard(0)] });
+    const events = play(sim, 76, { 2: [aim(1, 0, 0), use(1, SHOT)], 65: [guard(0)] });
 
     expect(ofKind(events, 'parried')).toHaveLength(1);
     expect(ofKind(events, 'staggered')).toEqual([]);

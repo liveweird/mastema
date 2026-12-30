@@ -38,7 +38,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Resources:** 100 health, which does not regenerate, and 100 energy, which refills at 20 per second after a 1 s pause.
 - **Every attack** has a windup, an active phase and a recovery. You are committed once the windup is 60% done.
 - **Dodge:** 25 energy, 0.25 s of invulnerability. **Block:** costs energy per hit; at zero your guard breaks.
-- **Parry:** 0.2 s window; success staggers the attacker for 1.2 s. **Feint:** cancel an early windup for 10 energy. Enemies feint too.
+- **Parry:** 0.2 s window; success staggers the attacker for 1.2 s, and for 0.9 s when an enemy parries. **Feint:** cancel an early windup for 10 energy. Enemies feint too.
 - **Skill aiming:** current target, cone, circle, line or self. **Skill timing:** instant, channelled (breaks on movement or interrupt), charged or delayed.
 - **Damage:** direct, critical and over time; slash, pierce or blunt. Hits from behind deal more. Buffs and debuffs share one effect system.
 - **Wounds** come from heavy hits and last until treated. Leg: slower, shorter dodge. Arm: slower attacks. Head: narrower sight cone, blurred vision. Also bleeding and poison.

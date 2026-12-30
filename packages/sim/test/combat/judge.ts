@@ -15,6 +15,7 @@ import {
   type Sim,
   type SimEvent,
 } from '../../src';
+import type { RunningSim } from '../../src/sim';
 import { ARENA, distanceTo, inTheWay } from '../walks';
 import { world } from './fights';
 import { ofKind } from './fixtures';
@@ -454,7 +455,8 @@ function judgeEnergy(sim: Sim, before: readonly Before[], judge: Judge, blocks: 
     const returns = !dead && !up && sim.tick - fighter.spentAt > 60;
     // Its first 12 ticks are free.
     const drains = !dead && up && sim.tick - since >= 12;
-    const left = Math.max(0, fighter.energy - paid - (drains ? 5 / 60 : 0));
+    const { drain = 0 } = (sim as RunningSim).rules?.combat.guard ?? {};
+    const left = Math.max(0, fighter.energy - paid - (drains ? drain / 60 : 0));
     const due = returns && paid === 0 ? Math.min(stats.energy, left + 20 / 60) : left;
     near(now.energy, due);
     atMost(-now.energy, 0);

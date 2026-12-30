@@ -13,7 +13,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   CHARACTERS,
-  COMBAT_RULES,
   CONTENT,
   entry,
   FIGHTS,
