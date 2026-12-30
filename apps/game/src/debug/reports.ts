@@ -70,6 +70,8 @@ export interface PictureReports {
   readonly doors: () => readonly ShownDoor[] | null;
   /** The webs of the run, in the order of their doorways. */
   readonly webs: () => readonly ShownWeb[] | null;
+  /** Those over things, in their order. */
+  readonly websOver: () => readonly ShownWeb[] | null;
   /** Whether each treasure of the room is drawn, in their order. */
   readonly treasures: () => readonly boolean[] | null;
   /** Whether each find of the room is drawn, in their order. */
@@ -88,6 +90,7 @@ export const NOTHING_YET: PictureReports = {
   torches: () => null,
   doors: () => null,
   webs: () => null,
+  websOver: () => null,
   treasures: () => null,
   finds: () => null,
   blurred: () => null,

@@ -19,7 +19,7 @@ import { flareUp } from '../senses';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { handleOnFloor } from '../treasures';
-import { bareThing, handleOfWeb, isJustBared, webOver } from '../webbed';
+import { bareThing, handleOfWeb, webOver } from '../webbed';
 import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
@@ -232,8 +232,6 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
   for (let place = 0; treasures && place < treasures.places.length; place += 1) {
     const treasure = treasures.places[place];
     if (!treasure || treasures.takenBy[place] !== -1) continue;
-    // As at a door: nothing is begun on the tick on which its web went.
-    if (isJustBared(sim.webbed, 'treasure', place, sim.tick)) continue;
     const web = webOver(sim.webbed, 'treasure', place);
     best =
       web < 0
@@ -261,6 +259,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   towards.z = intent.aiming ? intent.aim.z : position.z;
   found.work = 'none';
   found.thing = -1;
+  if (atAJustBaredThing(sim, character, rules)) return;
   let best = seekLying(sim, character, rules);
   const lying = best !== null;
   for (let place = 0; place < sim.arrows.length; place += 1) {
@@ -281,7 +280,6 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
-    if (isJustBared(sim.webbed, 'light', place, sim.tick)) continue;
     // A web over a light stands in its place for the hand, torch or no torch.
     const web = webOver(sim.webbed, 'light', place);
     const work = web < 0 ? workAt(sim, character, light) : workAtWeb(sim, character);
@@ -368,16 +366,24 @@ function atAChangedDoor(sim: RunningSim, character: SimCharacter, rules: SimRule
   return false;
 }
 
-/** Whether its hand gets at where a web over a thing hung that went on this very tick. */
+/**
+ * Whether its hand gets at where a web over a thing hung that went on this very tick. Nothing is begun
+ * then, as at a door: not at the thing, and not at another beside it, for the press was for the web.
+ */
 function atAJustBaredThing(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
   const { webbed, tick } = sim;
   if (!webbed || character.control === 'brain') return false;
-  return webbed.places.some(
-    (_, web) =>
-      webbed.since[web] === tick &&
-      handleOfWeb(sim, web, handle) !== null &&
-      reaches(sim, character, rules, handle),
-  );
+  const { position, stats } = character;
+  for (let web = 0; web < webbed.places.length; web += 1) {
+    if (webbed.since[web] !== tick || !handleOfWeb(sim, web, handle)) continue;
+    // As the hand finds them: he need not face a treasure, but a light.
+    const near =
+      webbed.places[web]?.over === 'treasure'
+        ? isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)
+        : reaches(sim, character, rules, handle);
+    if (near) return true;
+  }
+  return false;
 }
 
 /**

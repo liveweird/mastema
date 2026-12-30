@@ -292,6 +292,43 @@ describe('cutting a web over a thing', () => {
     expect(sim.lights[1]?.lit).toBe(false);
   });
 
+  // As in a vault and an ossuary: a wall torch hangs close behind the reliquary.
+  it.each([
+    ['a wall torch', { lights: [{ ...SCONCE, position: { x: 1.3, y: 2, z: 0 } }] }, []],
+    [
+      'a wall torch under a web of its own',
+      { lights: [{ ...SCONCE, position: { x: 1.3, y: 2, z: 0 } }] },
+      [{ over: 'light', thing: 1 }],
+    ],
+    ['a brazier close by', { lights: [{ ...SCONCE, position: { x: 0.9, y: 1.2, z: 0.4 } }] }, []],
+  ] satisfies [string, Options, RoomWeb[]][])(
+    'begins nothing with that press at what is beside the treasure: %s',
+    (_what, beside, webs) => {
+      const sim = webbed([{}, FAR], { torch: 'lit', ...beside, webs: [OVER_TREASURE, ...webs] });
+      run(sim, BURN, interact(0));
+
+      const events = run(sim, 1, interact(0));
+
+      expect(bared(events)).toHaveLength(1);
+      expect(handOf(sim, 0)).toEqual({ work: 'none', thing: -1 });
+      expect(ofKind(run(sim, 100), 'refused')).toEqual([]);
+      expect(workOf(sim, 0)).toBe('none');
+      expect(sim.lights[1]?.lit).toBe(false);
+      expect(isWhole(sim, 1)).toBe(webs.length > 0 ? true : undefined);
+    },
+  );
+
+  it('spends it too for one who has turned his back on the treasure', () => {
+    const sim = webbed([{ facing: 180 }, FAR]);
+    run(sim, CUT, interact(0));
+
+    const events = run(sim, TAKE + 1, interact(0));
+
+    expect(bared(events)).toHaveLength(1);
+    expect(ofKind(events, 'refused')).toEqual([]);
+    expect(treasureOf(sim, 0)).toBe(-1);
+  });
+
   it('takes the longer and quieter way of one who sneaks', () => {
     const sim = webbed([{}, FAR]);
     const { seconds, noise } = RULES.combat.door.quiet;

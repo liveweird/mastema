@@ -11,7 +11,7 @@ import { createDuel, type Duel, withClass } from '../src/duel';
 import { stepTo } from '../src/loop';
 import type { FlameView } from '../src/render/flame-view';
 import { blazeAt, createBlaze, type Fire, NEVER } from '../src/scene/blaze';
-import { createThingWebView, LEFT, thingWebStandings } from '../src/scene/thing-webs';
+import { createThingWebView, hungOf, LEFT, thingWebStandings } from '../src/scene/thing-webs';
 import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 
@@ -159,6 +159,51 @@ const AT_THE_WALL: Room = {
     i === WARRIOR ? { ...spawn, position: { x: 3.6, y: 0, z: -4.8 }, facing: 270 } : spawn,
   ),
 };
+
+describe('the web before a torch on a wall that runs along z, as in a vault', () => {
+  it.each([
+    ['the west', -7.5, 1],
+    ['the east', 7.5, -1],
+  ])('faces into the room from the wall in %s', (_where, x, out) => {
+    // The low wall in the east, as high as the one in the west.
+    const low = boxes.find(({ centre }) => centre.x === 7.9) ?? expect.fail();
+    const east = { centre: { x: 7.9, y: 1.35, z: 0 }, size: { x: 0.3, y: 3.3, z: 12 } };
+    const walls = [...boxes, { ...low, ...east }];
+    const torch = { ...(ROOM.lights[3] ?? expect.fail()), position: { x, y: 1.7, z: 2 } };
+    const room: Room = {
+      ...ROOM,
+      treasures: [],
+      lights: [torch],
+      webs: [{ over: 'light', thing: 0 }],
+    };
+    const hung = hungOf(room, walls, { over: 'light', thing: 0 });
+    const place = new pc.Entity('web', headlessApp());
+    const duel = { sim: duelIn({ ...AT_THE_WALL, webs: [{ over: 'light', thing: 3 }] }).sim };
+    const view = createThingWebView(
+      duel,
+      room,
+      walls,
+      [{ place, setOpacity: vi.fn() }],
+      entry(FEEL, 'standard').web,
+    );
+    view.follow(1);
+
+    expect(hung.foot.z).toBe(2);
+    // Before the torch, as seen from the room.
+    expect((hung.foot.x - x) * out).toBeGreaterThan(0);
+    expect((hung.foot.x - x) * out).toBeLessThan(0.3);
+    // The model looks along +z, and out of the wall once it hangs.
+    const looks = place.getWorldTransform().transformVector(new pc.Vec3(0, 0, 1));
+    expect(looks.x).toBeCloseTo(out, 6);
+    expect(looks.z).toBeCloseTo(0, 6);
+    // The tongues lie across the wall, and a little out of it.
+    for (const { at } of view.fires[0]?.tongues ?? expect.fail()) {
+      expect(Math.abs(at.x)).toBeLessThan(0.1);
+      expect(at.x * out).toBeGreaterThan(0);
+    }
+    expect(new Set(view.fires[0]?.tongues.map(({ at }) => at.z)).size).toBeGreaterThan(2);
+  });
+});
 
 describe('the web before a torch on a wall, cut', () => {
   it('hangs on from its head, and lower than it was', () => {

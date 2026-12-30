@@ -350,10 +350,11 @@ export async function boot(
     // By what the fade has just told its parts.
     built.instances.follow();
     characters.draw(part);
+    // Before the lights, which draw the flames of a web that burns.
+    webs.follow(part);
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);
-    webs.follow(part);
     treasures.follow();
     finds.follow();
     followAttacks(part);
@@ -463,6 +464,7 @@ export async function boot(
       arrows: arrows.shown,
       doors: doors.shown,
       webs: webs.shown,
+      websOver: webs.over,
       treasures: treasures.shown,
       finds: finds.shown,
       blurred: frame.blurred,

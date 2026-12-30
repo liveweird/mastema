@@ -256,7 +256,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Web** | Spider's silk across a way or over a thing: whole at the start, it goes once and stays gone. Any hand cuts it, or burns it with a lit torch, and any blow that harms fells it at once, but no arrow. Across a way it is a door: whole, it stops bodies, arrows, sight and light as a shut door does, but no sound. Over a thing it stops only the hand. |
 | **Burn** | What a hand with a lit torch does to a web instead of cutting it: quicker and quieter, and the torch flares, which whoever sees it notes anew. |
 | **Leaf** | One of the two halves of a door as it is drawn. It has no box of the simulation. |
-| **Tatters** | What is drawn of a web across a way that has been cut or burnt: its two halves, shrunk to the jambs, for good. |
+| **Tatters** | What is drawn of a web that has been cut or burnt, for good: of one across a way its two halves, shrunk to the jambs, and of one over a thing what lies about the thing or hangs from the wall. |
 | **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
 | **Way of a sound** | Its length in metres from where it is made to an ear: straight within an area, through the doorways between two, never less than the straight way. |
 | **Muffle** | The metres that a shut door adds to the way of a sound that passes it. |

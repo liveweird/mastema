@@ -22,7 +22,8 @@ const WALL = 'web-wall';
 const MODEL = {
   /** How high the rim of the brazier's bowl stands. */
   brazier: 1.12,
-  wall: { width: 1, height: 1.2 },
+  /** How high the web on a wall is. */
+  wall: 1.2,
 } as const;
 
 /** How one web over a thing is hung. */
@@ -63,7 +64,7 @@ export function hungOf(room: Room, boxes: readonly RoomBox[], { over, thing }: R
       y: y - 0.75,
       z: alongX ? behind.z + wall.z * out : z,
     };
-    return { piece: WALL, foot, width: 1, height: 1.25, wall };
+    return { piece: WALL, foot, width: 1, height: MODEL.wall, wall };
   }
   const floor = groundAt(boxes, light.position, FLOOR_WIDTH) ?? groundAt(boxes, light.position);
   if (floor === undefined) throw new Error('What stands at a light needs a floor under it');
@@ -109,7 +110,7 @@ function shrink({ foot, wall }: Hung, { place }: Leaf, gone: number, burned: boo
   // The model looks along +z. The engine turns the other way round.
   place.setLocalEulerAngles(0, (Math.atan2(wall.x, wall.z) * 180) / Math.PI, 0);
   // It hangs from its head.
-  place.setLocalPosition(foot.x, foot.y + MODEL.wall.height * (1 - high), foot.z);
+  place.setLocalPosition(foot.x, foot.y + MODEL.wall * (1 - high), foot.z);
 }
 
 /** The tongues of the blaze of a web over a thing, from the middle of its foot. */
@@ -129,7 +130,9 @@ function tonguesOf({ width, height, wall }: Hung): Tongue[] {
       [-0.12, 0.85, 0.5],
       [0.16, 0.28, 0.45],
     ].map(([across = 0, up = 0, size = 0]) =>
-      wall.z === 0 ? tongue(0.08, up, across, size) : tongue(across, up, 0.08, size),
+      wall.z === 0
+        ? tongue(0.08 * wall.x, up, across, size)
+        : tongue(across, up, 0.08 * wall.z, size),
     );
   }
   return [

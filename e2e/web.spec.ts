@@ -1,7 +1,10 @@
 import { expect, type JSHandle } from '@playwright/test';
 
+import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import { countDraws, countFrame } from './draws';
 import { openGame } from './game';
+import { open, openPanel } from './panel';
 import { test } from './test';
 
 // A web across a way in the picture (docs/design/look.md, "Webs"): `?room=web`, where the Warrior
@@ -83,4 +86,33 @@ test('a blow fells the web', async ({ page }) => {
 
   expect(await game.evaluate((hook) => hook.events().map(({ kind }) => kind))).toContain('cut');
   expect(await game.evaluate((hook) => hook.webs())).toEqual([{ whole: false, torn: 1 }]);
+});
+
+// The reliquary's web, in the shot that has it alight. What no test in Node can tell is that the
+// room draws what the views say.
+test('a web over a thing burns away, with flames that a switch takes', async ({ page }) => {
+  test.setTimeout(120_000);
+  await countDraws(page);
+  const tick = SHOTS['web-burning']?.tick ?? 0;
+  const game = await openPanel(page, 'shot=web-burning&width=640&height=360&off=soft', tick);
+  const over = () => game.evaluate((hook) => hook.websOver() ?? []);
+  const [reliquary, ...others] = await over();
+  expect(reliquary?.whole).toBe(false);
+  expect(reliquary?.torn).toBeGreaterThan(0);
+  expect(reliquary?.torn).toBeLessThan(1);
+  expect(others).toEqual([
+    { whole: true, torn: 0 },
+    { whole: true, torn: 0 },
+  ]);
+
+  const alight = await countFrame(page, game, tick);
+  await open(page, 'Picture');
+  await page.getByRole('checkbox', { name: 'blaze' }).click();
+  const without = await countFrame(page, game, tick);
+  // Six cards of two triangles, in the one call that draws all flames.
+  expect(alight.all.triangles - without.all.triangles).toBe(12);
+  expect(alight.all.draws).toBe(without.all.draws);
+
+  await frame(game, tick + TORN_BY);
+  expect((await over())[0]).toEqual({ whole: false, torn: 1 });
 });

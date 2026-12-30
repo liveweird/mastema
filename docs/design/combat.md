@@ -239,7 +239,7 @@ A web also hangs over a [treasure](#treasure), or over a [light](light.md#lighti
 - **It has no box:** it stops no body, arrow, sight, light or sound.
 - **It stands in the thing's place for the hand,** which finds the web where, and by the rules by which, it would find the thing. So the treasure cannot be taken and the light cannot be lit while the web is whole. No brain's hand finds one.
 - **The hand cuts it** with the time and the noise of a door, quiet for one who sneaks, or [burns](#burning) it.
-- **Nothing is begun** at the thing on the tick on which its web went, as at a [door](#doors): who pressed to cut it does not take or light what is under it with the same press, which is spent without a word.
+- **Nothing is begun** by a hand at it on the tick on which the web goes, as at a [door](#doors): not at the thing, and not at another beside it. So who presses twice to cut it does not take or light what is under it, nor the wall torch behind it, with the second press, which is spent without a word.
 - **A blow fells it** as one across a way. The skill's area takes in some of the circle of `web.radius` about the thing, the floor under the thing, on which what holds it stands, is within the height of a blow, and nothing solid stands between the striker and the near side of the web, or between that side and the thing. So what holds a flame up does not hide the web over it.
 - It is told as `bared`, with whether fire took it and how far it was heard.
 

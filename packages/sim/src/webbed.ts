@@ -85,18 +85,6 @@ export function webOver(webbed: Webbed | null, over: RoomWeb['over'], thing: num
   return webbed.whole[web] === 1 ? web : -1;
 }
 
-/** Whether the web over this thing went on this very tick. */
-export function isJustBared(
-  webbed: Webbed | null,
-  over: RoomWeb['over'],
-  thing: number,
-  tick: number,
-): boolean {
-  if (!webbed) return false;
-  const web = (over === 'treasure' ? webbed.overTreasure : webbed.overLight)[thing] ?? -1;
-  return webbed.since[web] === tick;
-}
-
 /**
  * Writes into `out` where a hand and a blow get at a web: where they would at the thing under it.
  * `null` where there is no such web.

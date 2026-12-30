@@ -18,7 +18,7 @@ import { createInstances, type Instances } from './instances';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
 import { addShadowProxies } from './shadow-proxies';
-import { createThingWebView, thingWebStandings } from './thing-webs';
+import { createThingWebView, type ThingWebView, thingWebStandings } from './thing-webs';
 import { createTreasureView, treasureStandings, type TreasureView } from './treasures';
 import { buildWebs, type WebView } from './webs';
 
@@ -42,8 +42,11 @@ export interface BuiltRoom {
   readonly loose: readonly Loose[];
   /** The doors. Call `follow` as `followLights`. */
   readonly doors: DoorView;
-  /** The webs, across ways and over things. Call `follow` as `followLights`. */
-  readonly webs: WebView;
+  /**
+   * The webs, across ways and, told by `over`, over things. Call `follow` as `followLights` and
+   * before it, for the lights draw the flames of one that burns.
+   */
+  readonly webs: WebView & { readonly over: ThingWebView['shown'] };
   /** The treasure. Call `follow` as `followLights`. */
   readonly treasures: TreasureView;
   /** The finds. Call `follow` as `followLights`. */
@@ -123,6 +126,7 @@ export async function buildRoom(
     doors,
     webs: {
       ...webs,
+      over: thingWebs.shown,
       follow: (part) => {
         webs.follow(part);
         thingWebs.follow(part);
