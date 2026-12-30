@@ -360,10 +360,11 @@ function backAway(view: View, mind: Mind, out: Orders): void {
 
 /**
  * Whether it may turn to circle the other way. Where it cannot get at its enemy both ways are often
- * shut, and it would turn again on every tick: there it turns on one tick of each `KEEPS_ROUND`.
+ * shut, and so they are for one that holds back in a passage: it would turn again on every tick.
+ * These turn on one tick of each `KEEPS_ROUND`.
  */
-const mayTurnRound = ({ outOfReach, tick, own }: View): boolean =>
-  !outOfReach || (tick + own.id) % secondsToTicks(KEEPS_ROUND) === 0;
+const mayTurnRound = ({ outOfReach, role, tick, own }: View): boolean =>
+  (!outOfReach && role !== 'hold') || (tick + own.id) % secondsToTicks(KEEPS_ROUND) === 0;
 
 function goRound(view: View, mind: Mind, out: Orders): void {
   const { towards } = view;
@@ -384,6 +385,12 @@ function goRound(view: View, mind: Mind, out: Orders): void {
   // Round the other way, if a wall is in this one.
   if (steer(view, mind, x / length, z / length, ROUND, out.move, false)) return;
   if (view.role === 'flank') shutSide(view, mind);
+  // One that holds back stands before what is in its way: the steps that turn it from a wall would
+  // take it to and fro along a passage.
+  if (view.role === 'hold') {
+    out.move.x = 0;
+    out.move.z = 0;
+  }
   // Before an edge it turns round only for a way that is free: a gallery has often neither, and it
   // would tremble on the spot.
   if (isEdged(view, x / length, z / length, ROUND)) {

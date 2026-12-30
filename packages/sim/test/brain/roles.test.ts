@@ -783,3 +783,57 @@ it.each([0.8, 2])('one asks once to put out a light that takes %d s', (seconds) 
   expect(asked).toBe(1);
   expect(events).toEqual(['quenched']);
 });
+
+describe.each(ORDERS)('listed %i, %i, %i: one that waits behind a friend', (...listed) => {
+  /** A passage of 2 m along x, too narrow for a goblin to circle in. */
+  const PASSAGE = new FakeWorld(
+    [-1.5, 1.5].map((z) => ({ centre: { x: 2, y: 1.5, z }, size: { x: 16, y: 3, z: 1 } })),
+  );
+  const calm = personalityOf({ ...BOLD, weights: { circle: 1, attack: 0, heavyAttack: 0 } });
+
+  /** What it does in 10 s, once it has taken its part behind a friend who is at the foe. */
+  function waiting(world: FakeWorld) {
+    const cast: Member[] = [
+      thinker(calm, { stats: ROOTED, x: 1.5, facing: 180 }),
+      thinker(calm, { x: 4.4, facing: 180 }),
+      { stats: TARGET, facing: 0 },
+    ];
+    const { sim, idOf } = gather(cast, listed, world);
+    runFor(sim, 180);
+    const body = (sim as RunningSim).characters[idOf(1)];
+    if (!body) throw new Error('There is nobody waiting');
+    let side = mindOf(sim, idOf(1)).side;
+    let turns = 0;
+    const places = [{ ...body.position }];
+    runFor(sim, 600, undefined, () => {
+      expect(roleOf(sim, idOf(1))).toEqual(['hold', 'one is nearer']);
+      expect(decisionOf(sim, idOf(1)).option).toBe('circle');
+      const now = mindOf(sim, idOf(1)).side;
+      turns += now === side ? 0 : 1;
+      side = now;
+      places.push({ ...body.position });
+    });
+    // The longest way that it walks in any 2 s.
+    const steps = places.slice(1).map((place, i) => {
+      const before = places[i] ?? place;
+      return Math.hypot(place.x - before.x, place.z - before.z);
+    });
+    const walked = Math.max(
+      ...steps.slice(119).map((_, i) => steps.slice(i, i + 120).reduce((a, b) => a + b, 0)),
+    );
+    return { turns, walked };
+  }
+
+  it('does not turn on every tick, nor go to and fro, where neither way round is open', () => {
+    const { turns, walked } = waiting(PASSAGE);
+
+    // Before a wall once a second at most, and by chance when it chooses anew: twice a second in all,
+    // where it turned on every tick. In no 2 s does it walk more than half a metre.
+    expect(turns).toBeLessThanOrEqual(20);
+    expect(walked).toBeLessThan(0.5);
+  });
+
+  it('still circles where there is room', () => {
+    expect(waiting(new FakeWorld([])).walked).toBeGreaterThan(1);
+  });
+});
