@@ -2,6 +2,8 @@
 
 What makes the picture is content. The code that reads it holds only what is true in every room.
 
+The screens, menus and HUD over the picture are described in [the interface](ui.md).
+
 | Folder of `content/` | What | Read by |
 |---|---|---|
 | `atmospheres/` | Ambient light, exposure, tone, bloom, occlusion, fog, vignette, colours, shadows. A room names one. | `render/frame.ts` |
@@ -130,7 +132,7 @@ What an effect does to the picture. All of it is read from the fight. Two things
   - `blur`: what is nearer or farther than he is blurs, and the edge of the picture darkens. He stays sharp (`render/wound.ts`).
   - `blind`: the faint lines of his sight cone draw in, and a faint dark patch lies on the floor between the new edge and the old one (`render/markings/blind.ts`).
 
-The numbers are `view.lostSight` in `content/feel`. No rule gives poison yet, so only tests see the pale figure and the poisoned bar.
+The numbers are `view.lostSight` in `content/feel`.
 
 ## Signs that he was noticed
 

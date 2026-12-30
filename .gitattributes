@@ -1,5 +1,6 @@
 assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
 assets/**/*.webp filter=lfs diff=lfs merge=lfs -text
+docs/design/ui/*.png filter=lfs diff=lfs merge=lfs -text
 tools/assets/stock/characters/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/goblin-v2/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/assets/goblin-archer/*.glb filter=lfs diff=lfs merge=lfs -text

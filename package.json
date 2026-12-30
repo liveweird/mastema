@@ -27,6 +27,7 @@
     "check:dungeons": "vitest run --config vitest.dungeons.config.ts",
     "check:e2e": "npm run build && playwright test",
     "gallery": "npm run build && playwright test --config playwright.gallery.config.ts",
+    "ui-pictures": "npm run build && playwright test --config playwright.ui.config.ts",
     "dev": "npm run dev --workspace @mastema/game",
     "build": "npm run build --workspace @mastema/game",
     "release": "node tools/release/release.mjs",
