@@ -1,7 +1,7 @@
 // What keeps its colour marks itself in the alpha of the picture, so that the grading of a pale
 // atmosphere can leave it that (render/frame.ts). Only what burns is drawn with an alpha above 1: the
 // cards of flames and embers add up to 1 each (`shownAsFire` in cards.ts), and a coal writes
-// `COAL_MARK`. Only a figure writes one below 1, `FIGURE_MARK`.
+// `COAL_MARK`. Only a figure and a thing that can burn write one below 1, `FIGURE_MARK`.
 import * as pc from 'playcanvas';
 
 /** The alpha of a coal: far above what the cards before it add up to. */
@@ -37,7 +37,7 @@ export const markAsCoal = (device: pc.GraphicsDevice, material: pc.Material): vo
   markAs(device, material, COAL_MARK);
 };
 
-/** Marks a material as that of a figure. */
+/** Marks a material as that of a figure, or of a thing that keeps its colour as one does. */
 export const markAsFigure = (device: pc.GraphicsDevice, material: pc.Material): void => {
   markAs(device, material, FIGURE_MARK);
 };

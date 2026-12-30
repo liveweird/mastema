@@ -1,7 +1,7 @@
 // What sets a thing alight besides a hand (docs/design/light.md#things-that-burn): the heat of a fire
 // near it, and a torch that comes down beside it. No chance is drawn, and neither turns on the order
 // in which things, lights or characters are listed.
-import { apartSquared, byPlace, ignite, type Burnables, type Warmer } from './burnables';
+import { apartSquared, byPlace, ignite, inLine, type Burnables, type Warmer } from './burnables';
 import { leftBy } from './carried';
 import type { RunningLight, RunningSim } from './sim';
 import { TOUCH } from './sweep';
@@ -61,14 +61,18 @@ function cameDown(sim: RunningSim, light: RunningLight, place: number): boolean 
   return light.landedAt === sim.tick || leftBy(sim, place) !== undefined;
 }
 
+/** Scratch: the place over a torch at the height of a flame. */
+const over = { x: 0, y: 0, z: 0 };
+
 /**
  * The whole thing that a torch which has come down sets alight: the nearest, within `near` of its
  * middle seen from above, that it can touch, lying no lower than its foot and no higher than on it.
- * -1 for none.
+ * As with heat, nothing solid may stand between, at the height at which its flame would be: lower
+ * down the thing itself is in the way. A shut door is solid. -1 for none.
  */
 function touched(
   sim: RunningSim,
-  { places, tops, order, stage }: Burnables,
+  { places, tops, flames, order, stage }: Burnables,
   { position }: RunningLight,
   near: number,
 ): number {
@@ -79,10 +83,15 @@ function touched(
     const thing = order[at] ?? 0;
     const place = places[thing];
     const top = tops[thing];
-    if (!place || !top || stage[thing] !== 'whole') continue;
+    const flame = flames[thing];
+    if (!place || !top || !flame || stage[thing] !== 'whole') continue;
     if (position.y < place.position.y || position.y > top.y + lies + TOUCH) continue;
     const apart = apartSquared(position, place.position);
     if (apart > nearest || (found >= 0 && apart === nearest)) continue;
+    over.x = position.x;
+    over.y = flame.y;
+    over.z = position.z;
+    if (!inLine(sim.world, over, flame)) continue;
     found = thing;
     nearest = apart;
   }

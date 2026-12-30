@@ -231,7 +231,7 @@ describe('a thing that burns', () => {
     expect(sim.lights[2]?.brightness).toBeGreaterThan(0);
     expect(beside()).toBeGreaterThan(lightLevelAt(dark, { x: 1, y: 1, z: 3 }) + 0.3);
     run(sim, 1, aim(1, 1, 0));
-    expect(handOf(sim, 1)).toEqual({ work: 'relight', thing: 2 });
+    expect(handOf(sim, 1)).toEqual({ work: 'relightAt', thing: 0 });
     // Nobody puts it out.
     expect(handOf(sim, 0).work).toBe('none');
   });

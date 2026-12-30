@@ -1361,6 +1361,7 @@ describe('the line of the free hand', () => {
     }
     expect(promptFor('torch', 'torch')).toBe('Pick up the torch');
     expect(promptFor('relight', 'brazier')).toBe('Light your torch');
+    expect(promptFor('relightAt', undefined)).toBe('Light your torch');
     expect(promptFor('quench', 'something-new')).toBe('Put out the fire');
     expect(promptFor('none', undefined)).toBeNull();
     // For a door, what the simulation gives as `thing` is a place among the doorways, not a light.

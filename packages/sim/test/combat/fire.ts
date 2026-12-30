@@ -1,6 +1,6 @@
 // What the tests of things that burn share: a barrel and a crate, the rules of their fire and the
 // runs that are made of them.
-import type { Burnable } from '@mastema/contracts';
+import type { Burnable, RoomDoorway } from '@mastema/contracts';
 
 import {
   type BurnablePlacement,
@@ -72,9 +72,9 @@ export const barrel = (
 });
 
 /** The solid thing that stands where a placement is. */
-export const boxOf = ({ position: { x, y, z } }: BurnablePlacement): Box => ({
-  centre: { x, y: y + HEIGHT / 2, z },
-  size: { x: 0.7, y: HEIGHT, z: 0.7 },
+export const boxOf = ({ position: { x, y, z }, height }: BurnablePlacement): Box => ({
+  centre: { x, y: y + height / 2, z },
+  size: { x: 0.7, y: height, z: 0.7 },
 });
 
 export const FLOOR = slab(-20, 20, -20, 20, 0);
@@ -90,6 +90,7 @@ export interface Options {
   readonly burnables?: readonly BurnablePlacement[];
   readonly boxes?: readonly Box[];
   readonly rules?: SimRules;
+  readonly doorways?: readonly RoomDoorway[];
 }
 
 export function setup(
@@ -100,6 +101,7 @@ export function setup(
     burnables = [AHEAD],
     boxes = [FLOOR],
     rules = SCORCHING,
+    doorways = [],
   }: Options = {},
 ): Setup {
   const held = torches.flatMap((torch, carriedBy): LightPlacement[] =>
@@ -114,6 +116,7 @@ export function setup(
     rules,
     characters: characters.map((each): CharacterSpawn => placed(each)),
     ...(burnables.length > 0 && { burnables }),
+    ...(doorways.length > 0 && { doorways }),
   };
 }
 

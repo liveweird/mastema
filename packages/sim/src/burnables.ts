@@ -80,6 +80,10 @@ export function apartSquared(a: Point, b: Point): number {
   return x * x + z * z;
 }
 
+/** Whether there is a clear line between two places: nothing solid, nor a shut door of that world. */
+export const inLine = (world: IWorldQuery, a: Point, b: Point): boolean =>
+  world.ray(a, b) === Infinity;
+
 /**
  * What can warm each thing: each other thing, and each light that burns and that nobody carries, whose
  * flame is within `rise` of its own in height and in a clear line from it, no farther than `heat` seen
@@ -103,7 +107,7 @@ function warmersOf(
           !(of === 'thing' && place === thing) &&
           apartSquared(at, flame) <= heat * heat &&
           Math.abs(at.y - flame.y) <= rise &&
-          world.ray(at, flame) === Infinity,
+          inLine(world, at, flame),
       )
       .sort((a, b) => apartSquared(a.at, flame) - apartSquared(b.at, flame) || byPlace(a.at, b.at))
       .map(({ of, place }) => ({ of, place })),
@@ -166,16 +170,18 @@ export function createBurnables(
   };
 }
 
-/** The spare lights of a new run, dark, to follow its own. */
+/**
+ * The spare lights of a new run, dark, to follow its own. They wait at the foot of a thing and not by
+ * its flame, so that one which has been lent is never again as it was at the start.
+ */
 export function spareLights(burnables: Burnables | null): LightPlacement[] {
   if (!burnables) return [];
   // By the thing that comes first by where it stands, so that the order of the list moves none.
   const [at = 0] = burnables.order;
   const first = burnables.places[at];
-  const flame = burnables.flames[at];
-  return burnables.spares.flatMap((): LightPlacement[] => {
-    return first && flame ? [{ source: first.source, position: flame, lit: false }] : [];
-  });
+  return burnables.spares.flatMap((): LightPlacement[] =>
+    first ? [{ source: first.source, position: first.position, lit: false }] : [],
+  );
 }
 
 /** Sets a whole thing alight on this tick. Its light is lent to it at the end of the tick. */

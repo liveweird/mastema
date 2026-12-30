@@ -253,6 +253,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'find':
       return id === undefined ? null : pickUpWords(entry(ITEMS, id).name);
     case 'relight':
+    case 'relightAt':
       return 'Light your torch';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';

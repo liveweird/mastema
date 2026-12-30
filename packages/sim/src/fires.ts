@@ -61,7 +61,7 @@ export function takeFlame(light: RunningLight, by: number): void {
   light.litBy = by < 0 ? null : by;
 }
 
-/** Puts out a light that things which are burnt give back. Who lit it stays, so it stays news. */
+/** Puts out a light that things which are burnt give back. It stays where it was. */
 export function goOut(light: RunningLight): void {
   light.lit = false;
   light.brightness = 0;

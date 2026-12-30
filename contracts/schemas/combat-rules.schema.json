@@ -272,10 +272,10 @@
           "maximum": 60
         },
         "glides": {
-          "description": "How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second.",
+          "description": "How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second. The picture draws nothing faster on its way.",
           "type": "number",
           "minimum": 0.1,
-          "maximum": 60
+          "maximum": 15
         }
       }
     },

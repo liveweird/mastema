@@ -160,7 +160,7 @@ export interface CombatRules {
      */
     swells: number;
     /**
-     * How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second.
+     * How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second. The picture draws nothing faster on its way.
      */
     glides: number;
   };

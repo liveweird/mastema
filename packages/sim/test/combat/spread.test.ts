@@ -1,6 +1,7 @@
 // Fire that spreads (docs/design/light.md#things-that-burn): the heat of a fire warms what stands
 // near it until it catches, a torch that comes down beside a thing sets it alight, and things that
 // stand together share one light.
+import type { RoomDoorway } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -9,6 +10,9 @@ import {
   type Command,
   createRecorder,
   createSim,
+  describeSenses,
+  doorOf,
+  handOf,
   hashSim,
   type LightPlacement,
   replay,
@@ -37,7 +41,7 @@ import {
   stageOf,
   WARMS,
 } from './fire';
-import { aim, GOBLIN, move, type Placed, run } from './fixtures';
+import { aim, GOBLIN, health, move, type Placed, run } from './fixtures';
 
 /** Fire for good: a light that burns and that nobody carries, as a pyre is. */
 const PYRE = source({
@@ -308,6 +312,78 @@ describe('a torch that comes down', () => {
     }
   });
 
+  /** A wall across the way at this x, from the floor up. */
+  const wall = (x: number, top = 3): Box => ({
+    centre: { x, y: top / 2, z: 0 },
+    size: { x: 0.2, y: top, z: 8 },
+  });
+  /** A shut door in its place. */
+  const door = (x: number, top = 3): RoomDoorway => ({
+    centre: { x, y: top / 2, z: 0 },
+    size: { x: 0.2, y: top, z: 8 },
+    between: [0, 1],
+    door: 'shut',
+  });
+
+  it('sets nothing alight through a wall or a shut door, thrown or let fall', () => {
+    // The barrel stands close behind it, and the torch comes down close before it.
+    for (const options of [{ boxes: [FLOOR, wall(5)] }, { doorways: [door(5)] }]) {
+      const sim = scene([{}, FAR], { burnables: [barrel(5.55)], ...options });
+      run(sim, 1, aim(0, 5.5, 0), toss);
+      to(sim, 120);
+
+      expect(sim.lights[0]?.position.x).toBeGreaterThan(4.55);
+      expect(sim.lights[0]?.position.x).toBeLessThan(4.9);
+      expect(stageOf(sim)).toBe('whole');
+    }
+    for (const options of [{ boxes: [FLOOR, wall(0.55)] }, { doorways: [door(0.55)] }]) {
+      const sim = scene([{}, FAR], { burnables: [barrel(1.05)], ...options });
+      run(sim, 1, drop);
+
+      expect(sim.lights[0]).toMatchObject({ carriedBy: null, lit: true });
+      expect(sim.lights[0]?.position.x).toBeGreaterThan(0.1);
+      expect(stageOf(sim)).toBe('whole');
+    }
+  });
+
+  it('sets alight over what is lower than its flame would be', () => {
+    const sim = scene([{}, FAR], { burnables: [barrel(1.05)], boxes: [FLOOR, wall(0.55, 1)] });
+    run(sim, 1, drop);
+
+    expect(stageOf(sim)).toBe('burning');
+  });
+
+  it('sets alight when a door that it lay on goes, for him who had it last', () => {
+    // One opens the door with a torch of his own. The other's lies on it.
+    const sim = scene([{ x: -1 }, { x: -4 }, FAR], {
+      torches: ['lit', 'lit'],
+      doorways: [door(0, 1.2)],
+      burnables: [barrel(0.8)],
+    });
+    run(sim, 1, { kind: 'drop', character: 1 });
+    Object.assign((sim as RunningSim).lights[1]?.position ?? {}, { x: 0, y: 1.25, z: 0 });
+    run(sim, 1, interact(0));
+    while (doorOf(sim, 0)?.shut === true && sim.tick < 100) {
+      expect(stageOf(sim)).toBe('whole');
+      step(sim);
+    }
+
+    expect(sim.lights[1]?.position.y).toBeLessThan(0.5);
+    expect(state(sim, 0)).toMatchObject({ stage: 'burning', since: sim.tick });
+    expect((sim as RunningSim).burnables?.by[0]).toBe(1);
+  });
+
+  it('sets alight when he who dies lets it fall', () => {
+    // With a last bit of health, in a pyre too far from the barrel to warm it.
+    const sim = scene([{}, FAR], { lights: [pyre(-0.6)] });
+    ((sim as RunningSim).combat[0] ?? expect.fail()).health = 1;
+    while (sim.characters[0]?.dead === false && sim.tick < 60) step(sim);
+
+    expect(sim.characters[0]?.dead).toBe(true);
+    expect(state(sim, 0)).toMatchObject({ stage: 'burning', warmth: 0 });
+    expect((sim as RunningSim).burnables?.by[0]).toBe(0);
+  });
+
   it('gives a thing to the nearer of two that come down beside it, whoever is listed first', () => {
     const near: Placed = { x: 0.1 };
     const far: Placed = { x: 2.3, facing: 180 };
@@ -444,6 +520,71 @@ describe('the light of things that stand together', () => {
     }
   });
 
+  /**
+   * Three in a row 2 m apart, the middle one of which burns out first and the first of which lasts:
+   * the light goes on to that, and the third is 4 m from it.
+   */
+  function left(count = 3, more: readonly number[] = []): Sim {
+    const lasts = [6, 1, 4];
+    const at = [-2, 0, 2].slice(0, count).concat(more);
+    const sim = scene([...at.map((z): Placed => ({ z })), FAR], {
+      torches: at.map(() => 'lit' as const),
+      burnables: at.map((z, place) => barrel(1.4, z, 0, { lasts: lasts[place] ?? 6 })),
+    });
+    // The middle one first, so that the light is by it.
+    run(sim, 2, interact(1));
+    run(sim, 1, ...at.flatMap((_, id) => (id === 1 ? [] : [interact(id)])));
+    to(sim, CAUGHT + 30);
+    return sim;
+  }
+
+  it('lets go of one from which it goes too far on, which gets a free one of its own', () => {
+    const sim = left();
+    expect(lights(sim, 3)).toEqual([3, 3, 3]);
+
+    to(sim, CAUGHT + 60);
+
+    expect(lights(sim, 3)).toEqual([3, -1, 4]);
+    expect(sim.lights[4]).toMatchObject({
+      lit: true,
+      litBy: 2,
+      position: { x: 1.4, y: 1.6, z: 2 },
+    });
+    to(sim, CAUGHT + 180);
+    // Each alone at its own.
+    expect(sim.lights[3]?.position.z).toBe(-2);
+    expect(sim.lights[3]?.source.brightness).toBeCloseTo(0.8);
+  });
+
+  it('leaves that one without where none is free', () => {
+    const sim = left(3, [8, 12]);
+    expect(lights(sim, 5)).toEqual([5, 5, 5, 6, 7]);
+
+    to(sim, CAUGHT + 60);
+
+    expect(lights(sim, 5)).toEqual([5, -1, -1, 6, 7]);
+    to(sim, CAUGHT + 180);
+    expect(stageOf(sim, 2)).toBe('burning');
+    expect(state(sim, 2).light).toBe(-1);
+  });
+
+  it('is news once to one who sees it go on, and not again for each metre', () => {
+    const sim = scene([{}, { z: 2 }, { x: 8, stats: GOBLIN, facing: 180 }], {
+      torches: ['lit', 'lit'],
+      burnables: [barrel(1.4, 0, 0, { lasts: 1 }), barrel(1.4, 2, 0, { lasts: 4 })],
+    });
+    run(sim, CAUGHT, interact(0), interact(1));
+    const noted = () => describeSenses(sim, 2).lights[2] ?? expect.fail();
+    step(sim);
+    const { tick } = noted();
+    expect(tick).toBeGreaterThan(0);
+
+    to(sim, CAUGHT + 60 + 50);
+
+    expect(sim.lights[2]?.position.z).toBe(2);
+    expect(noted()).toMatchObject({ tick, z: 2, seenAt: sim.tick });
+  });
+
   it('is given back when the last of them is burnt, and lent again', () => {
     const sim = pair();
     to(sim, CAUGHT + 4 * 60);
@@ -492,6 +633,63 @@ const SPOTS = Array.from({ length: 35 }, (_, place) => ({
   x: 1 + (place % 5),
   z: Math.floor(place / 5) - 3,
 }));
+
+describe('a torch that is lit at what burns', () => {
+  const RELIT = 30;
+  /** One who has set the first of two alight, 2 m apart, and one with a dark torch by the second. */
+  function shared(lasts: readonly [number, number] = [4, 4]): Sim {
+    const sim = scene([{}, { z: 2 }, { x: 2.4, z: 2, facing: 180 }, FAR], {
+      torches: ['lit', 'lit', 'unlit'],
+      burnables: [barrel(1.4, 0, 0, { lasts: lasts[0] }), barrel(1.4, 2, 0, { lasts: lasts[1] })],
+    });
+    run(sim, CAUGHT, interact(0), interact(1));
+    step(sim);
+    return sim;
+  }
+
+  it('is lit at each that shares a light, and not only where that stands', () => {
+    const sim = shared();
+    expect(sim.lights[3]?.position.z).toBe(0);
+    expect(handOf(sim, 2)).toEqual({ work: 'relightAt', thing: 1 });
+
+    const events = run(sim, RELIT + 60, interact(2));
+
+    expect(sim.lights[2]).toMatchObject({ lit: true, carriedBy: 2 });
+    expect(events.map(({ kind }) => kind)).toContain('kindled');
+    expect(handOf(sim, 2).work).toBe('none');
+  });
+
+  it('is lit at one that has no light', () => {
+    const at = [0, 3, 6, 9];
+    const sim = scene([...at.map((z): Placed => ({ z })), { x: 2.4, z: 9, facing: 180 }, FAR], {
+      torches: [...at.map(() => 'lit' as const), 'unlit'],
+      burnables: at.map((z) => barrel(1.4, z)),
+    });
+    run(sim, CAUGHT, ...at.map((_, id) => interact(id)));
+    step(sim);
+
+    expect(state(sim, 3).light).toBe(-1);
+    expect(handOf(sim, 4)).toEqual({ work: 'relightAt', thing: 3 });
+  });
+
+  it('is not lit where a light goes by, nor at one that burns out meanwhile', () => {
+    // The light is on its way from the first to the second, and he stands by the first.
+    const gone = scene([{}, { z: 2 }, { x: 2.4, z: 0, facing: 180 }, FAR], {
+      torches: ['lit', 'lit', 'unlit'],
+      burnables: [barrel(1.4, 0, 0, { lasts: 1 }), barrel(1.4, 2, 0, { lasts: 4 })],
+    });
+    run(gone, CAUGHT, interact(0), interact(1));
+    to(gone, CAUGHT + 61);
+    expect(gone.lights[3]?.position.z).toBeLessThan(0.2);
+    expect(handOf(gone, 2).work).toBe('none');
+
+    const sim = shared([1, 1]);
+    to(sim, CAUGHT + 55);
+    run(sim, 1, interact(2));
+    to(sim, CAUGHT + 200);
+    expect(sim.lights[2]?.lit).toBe(false);
+  });
+});
 
 describe('any fire', () => {
   const things = fc
@@ -562,7 +760,13 @@ describe('any fire', () => {
           return {
             things: flipped ? all.toReversed() : all,
             lights: sim.lights.map(({ position, brightness }) => [{ ...position }, brightness]),
-            health: sim.characters.map(({ position }) => ({ ...position })),
+            by: flipped
+              ? (sim as RunningSim).burnables?.by.toReversed()
+              : (sim as RunningSim).burnables?.by,
+            characters: sim.characters.map(({ id, position }) => [
+              { ...position },
+              health(sim, id),
+            ]),
           };
         };
         for (const [given, ticks] of [...commands, [interact(0), 400] as const]) {

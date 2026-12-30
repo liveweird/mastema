@@ -1,7 +1,7 @@
 // Whose light is whose among the things that burn (docs/design/light.md#things-that-burn): there are
 // few spare lights, so things that stand together share one, which grows with their number. It stands
 // by the flame of one of them, and goes on to another when that one is burnt.
-import { apartSquared, type Burnables, byPlace } from './burnables';
+import { apartSquared, type Burnables, byPlace, inLine } from './burnables';
 import { glideTo, standAt } from './carried';
 import { goOut, takeFlame } from './fires';
 import { flickeredBrightness } from './light';
@@ -9,9 +9,10 @@ import type { RunningLight, RunningSim } from './sim';
 import { TICKS_PER_SECOND } from './time';
 import type { Point } from './world-query';
 
-type Fire = NonNullable<NonNullable<RunningSim['rules']>['combat']['fire']>;
+/** The light of a thing that its own has left behind, within a tick: `lend` settles it. */
+const LEFT = -2;
 
-const inLine = ({ world }: RunningSim, a: Point, b: Point): boolean => world.ray(a, b) === Infinity;
+type Fire = NonNullable<NonNullable<RunningSim['rules']>['combat']['fire']>;
 
 /** The source that a spare light has by the flame of a thing: its own copy of that of the kind. */
 function shineAs(
@@ -35,7 +36,7 @@ function heir(sim: RunningSim, burnables: Burnables, place: number, light: Runni
     const thing = order[at] ?? 0;
     const flame = flames[thing];
     if (!flame || stage[thing] !== 'burning' || burnables.light[thing] !== place) continue;
-    if (!inLine(sim, light.position, flame)) continue;
+    if (!inLine(sim.world, light.position, flame)) continue;
     const best = flames[found];
     const left = (fuel[thing] ?? 0) - (fuel[found] ?? 0);
     if (best && left < 0) continue;
@@ -47,12 +48,24 @@ function heir(sim: RunningSim, burnables: Burnables, place: number, light: Runni
   return found;
 }
 
+/** Whether a light by one flame is near enough to another for its thing to share it. */
+const isInShare = (
+  { world }: RunningSim,
+  flame: Point,
+  other: Point,
+  { share, rise }: Fire,
+): boolean =>
+  apartSquared(flame, other) <= share * share &&
+  Math.abs(flame.y - other.y) <= rise &&
+  inLine(world, flame, other);
+
 /**
- * Takes each light whose thing is burnt on to another that shares it, or puts it out. Those that it
- * leaves behind burn on without one.
+ * Takes each light whose thing is burnt on to another that shares it, or puts it out. It lets go of
+ * those from which it has gone too far on: they are lent one as if they had just caught, or burn on
+ * without.
  */
-function handOn(sim: RunningSim, burnables: Burnables): void {
-  const { stage, light, by, spares, host, swell } = burnables;
+function handOn(sim: RunningSim, burnables: Burnables, fire: Fire): void {
+  const { stage, flames, light, by, spares, host, swell } = burnables;
   for (let spare = 0; spare < spares.length; spare += 1) {
     const held = host[spare] ?? -1;
     if (held < 0 || stage[held] === 'burning') continue;
@@ -61,6 +74,12 @@ function handOn(sim: RunningSim, burnables: Burnables): void {
     if (!lent) continue;
     const next = heir(sim, burnables, place, lent);
     host[spare] = next;
+    const onto = flames[next];
+    for (let thing = 0; thing < light.length; thing += 1) {
+      const flame = flames[thing];
+      if (light[thing] !== place || thing === next || !flame) continue;
+      if (!onto || !isInShare(sim, flame, onto, fire)) light[thing] = LEFT;
+    }
     if (next >= 0) {
       shineAs(burnables, spare, lent, next);
       takeFlame(lent, by[next] ?? -1);
@@ -68,9 +87,6 @@ function handOn(sim: RunningSim, burnables: Burnables): void {
     }
     goOut(lent);
     swell[spare] = 1;
-    for (let thing = 0; thing < light.length; thing += 1) {
-      if (light[thing] === place) light[thing] = -1;
-    }
   }
 }
 
@@ -78,25 +94,20 @@ function handOn(sim: RunningSim, burnables: Burnables): void {
  * The spare whose light a thing shares: that of the nearest thing by whose flame one stands, within
  * `share` seen from above, within `rise` in height and in a clear line. -1 for none.
  */
-function shared(
-  sim: RunningSim,
-  { flames, host }: Burnables,
-  thing: number,
-  { share, rise }: Fire,
-): number {
+function shared(sim: RunningSim, { flames, host }: Burnables, thing: number, fire: Fire): number {
   const flame = flames[thing];
   let found = -1;
-  let nearest = share * share;
+  let nearest = Infinity;
   for (let spare = 0; flame && spare < host.length; spare += 1) {
     const held = host[spare] ?? -1;
     const other = flames[held];
     if (!other) continue;
     const apart = apartSquared(flame, other);
-    if (apart > nearest || Math.abs(flame.y - other.y) > rise) continue;
+    if (apart > nearest) continue;
     const best = flames[host[found] ?? -1];
     // Of two as near, the one by where it stands first.
     if (best && apart === nearest && byPlace(other, best) >= 0) continue;
-    if (!inLine(sim, flame, other)) continue;
+    if (!isInShare(sim, flame, other, fire)) continue;
     found = spare;
     nearest = apart;
   }
@@ -119,14 +130,15 @@ function take(sim: RunningSim, burnables: Burnables, thing: number): number {
 }
 
 /**
- * Gives each thing that has caught on this tick a light: one that stands near enough, or a free one.
- * Without either it burns and gives none, and never gets one.
+ * Gives each thing that has caught on this tick, or that its light has left behind, a light: one that
+ * stands near enough, or a free one. Without either it burns on and gives none, and never gets one.
  */
 function lend(sim: RunningSim, burnables: Burnables, fire: Fire): void {
   const { order, stage, since, light, spares } = burnables;
   for (let at = 0; at < order.length; at += 1) {
     const thing = order[at] ?? 0;
-    if (stage[thing] !== 'burning' || since[thing] !== sim.tick) continue;
+    if (stage[thing] !== 'burning') continue;
+    if (since[thing] !== sim.tick && light[thing] !== LEFT) continue;
     let spare = shared(sim, burnables, thing, fire);
     if (spare < 0) spare = take(sim, burnables, thing);
     light[thing] = spares[spare] ?? -1;
@@ -173,7 +185,7 @@ export function stepFireLights(sim: RunningSim): void {
   const { burnables, rules } = sim;
   const fire = rules?.combat.fire;
   if (!burnables || !fire) return;
-  handOn(sim, burnables);
+  handOn(sim, burnables, fire);
   lend(sim, burnables, fire);
   for (let spare = 0; spare < burnables.spares.length; spare += 1) {
     shine(sim, burnables, spare, fire);

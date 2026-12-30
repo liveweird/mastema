@@ -2,7 +2,7 @@ import { expect, type JSHandle } from '@playwright/test';
 
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import { openGame } from './game';
+import { coloursOf, openGame, spotsOf } from './game';
 import { test } from './test';
 
 // Things that burn in the picture (docs/design/look.md, "Things that burn"): `?room=fire`, in the
@@ -65,6 +65,15 @@ test('the fire takes the row from one end, and the next crate smoulders', async 
   ]);
   expect(row[3]?.glow).toBeGreaterThan(0);
   expect(row[4]).toEqual(whole);
+
+  // The room is pale and the wood is not, neither whole nor hot: a glow without its colour is pink.
+  const top = (z: number) => ({ x: -6.2, y: 0.72, z });
+  const floor = { x: -4.5, y: 0, z: 2.5 };
+  const spots = await spotsOf(game, [top(2.5), top(3.75), floor]);
+  const colours = await coloursOf(page, await page.locator('#view').screenshot(), spots);
+  const [hot = 0, wood = 0, stone = 0] = colours.map(([red, green, blue]) => red / (green + blue));
+  expect(hot).toBeGreaterThan(1.4 * stone);
+  expect(wood).toBeGreaterThan(1.4 * stone);
 });
 
 test('a torch that is thrown into the pile sets it alight', async ({ page }) => {

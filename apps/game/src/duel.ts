@@ -293,8 +293,9 @@ export interface Duel {
    */
   poseBetween(id: number, part: number, out: Pose): Pose;
   /**
-   * The same for a light: a carried one moves as its carrier does, any other stays. `index` is its
-   * place among the lights of the simulation. Writes into `out` and returns it.
+   * The same for a light: a carried one moves as its carrier does, one in flight or lent to things
+   * that burn goes its way, any other stays. `index` is its place among the lights of the simulation.
+   * Writes into `out` and returns it.
    */
   lightBetween(index: number, part: number, out: Place): Place;
 }
@@ -338,7 +339,10 @@ function keepPlaces(sim: Sim, { poses, lights }: Before): void {
   }
 }
 
-/** The most that a light which nobody has carried moves in a tick and is drawn on its way, in metres. */
+/**
+ * The most that a light which nobody has carried moves in a tick and is drawn on its way, in metres.
+ * The schema of the rules lets none glide faster.
+ */
 const GLIDES_AT_MOST = 0.25;
 
 const isNear = (a: Point, b: Point): boolean =>

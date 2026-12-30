@@ -10,13 +10,15 @@ import * as pc from 'playcanvas';
 import { BURNABLES, entry, LIGHT_SOURCES, PIECES } from '../content';
 import type { ShownBurnable } from '../debug/reports';
 import type { Duel } from '../duel';
+import type { Assets } from '../assets';
+import { markAsFigure } from '../render/fire-mark';
 import type { FlameView } from '../render/flame-view';
 import { flameStretch, shareOfPlain } from '../render/lights';
 import { addEmbers, type EmbersShown, type SpeckView } from '../render/speck-view';
 import type { Fadeable } from '../render/wall-fade';
 import { boxesOfPiece, burnablePiecesOf } from '../world/pieces';
 import { fireOn, type Tongue } from './light-looks';
-import type { DrawnPiece } from './pieces';
+import { buildPieces, type DrawnPiece, type Skipping } from './pieces';
 
 /** How long its flames take to stand up, and how long before its end they sink, in seconds. */
 const RISES = 0.4;
@@ -99,6 +101,26 @@ function paint(
   glow[1] = fire.g * fire.g * hot * shine;
   glow[2] = fire.b * fire.b * hot * shine;
   mesh.setParameter('material_emissive', glow);
+}
+
+/**
+ * Loads and draws the pieces of the things that burn, one for each in their order. Their materials are
+ * their own, and marked as a figure's are: in a pale room what glows there would turn pink.
+ */
+export async function buildBurnablePieces(
+  app: pc.AppBase,
+  assets: Assets,
+  room: Pick<Room, 'burnables'>,
+  skipping: Skipping,
+): Promise<DrawnPiece[]> {
+  const standings = burnablePiecesOf(room, BURNABLES);
+  const pieces = await buildPieces(app, assets, { pieces: standings }, skipping);
+  const surfaces = new Set(pieces.flatMap(({ parts }) => parts.map(({ surface }) => surface)));
+  for (const { whole, dithered } of surfaces) {
+    markAsFigure(app.graphicsDevice, whole);
+    markAsFigure(app.graphicsDevice, dithered);
+  }
+  return pieces;
 }
 
 /**
