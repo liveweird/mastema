@@ -210,10 +210,9 @@ const DUST_GLOW = 0.28;
 const DUST_PER_METRE = 24;
 
 /** The space of the dust in a light, or `null` for a light that is no shaft. */
-function dustOf({ source, cone, position }: SimLight): DustSpace | null {
-  if (source.drawnAs !== 'shaft' || !cone) return null;
-  // The floor of every room is at height 0.
-  const toFloor = cone.axis.y < 0 ? -position.y / cone.axis.y : source.reach;
+function dustOf({ source, cone, position }: SimLight, { lands }: LightLook): DustSpace | null {
+  if (!lands || !cone) return null;
+  const toFloor = cone.axis.y < 0 ? lands.y / cone.axis.y : source.reach;
   const { cosOuter } = cone;
   return {
     from: position,
@@ -316,13 +315,14 @@ interface Views {
 
 /**
  * The box about what is drawn at a light that stays where it is: its pieces, its flame, and the
- * light itself, from which a shaft has its dust.
+ * light itself. Of a shaft it is the place on the floor that it falls on.
  */
 function boundsOfLook(place: pc.Entity, look: LightLook, { x, y, z }: Place): Box {
   const flames = look.tongues.map(
     ({ at, height }) => new pc.Vec3(x + at.x, y + at.y + height / 2, z + at.z),
   );
-  return drawnBounds(place, [new pc.Vec3(x, y, z), ...flames]);
+  const { x: across, y: up, z: along } = look.lands ?? { x: 0, y: 0, z: 0 };
+  return drawnBounds(place, [new pc.Vec3(x + across, y + up, z + along), ...flames]);
 }
 
 /**
@@ -388,7 +388,7 @@ function addLight(
   const loose: Loose | null =
     look.pivot === null ? null : { size: LYING_TORCH, where: torchLies(index), setOpacity };
 
-  const space = dustOf(light);
+  const space = dustOf(light, look);
   const dust = space ? Math.round(space.length * DUST_PER_METRE) : 0;
   const speck: SpeckShown = { x: 0, y: 0, z: 0, size: 0, strength: 0, age: 0 };
 

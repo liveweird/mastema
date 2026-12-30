@@ -9,8 +9,18 @@ import { Mesh } from './mesh.mjs';
 import { PIERS } from './piers.mjs';
 import { STOREY } from './storey.mjs';
 import { WALLS } from './walls.mjs';
+import { WEBS } from './webs.mjs';
 
-export const PIECES = [...WALLS, ...PIERS, ...GROUND, ...FURNITURE, ...DOORS, ...STOREY, ...EXIT];
+export const PIECES = [
+  ...WALLS,
+  ...PIERS,
+  ...GROUND,
+  ...FURNITURE,
+  ...DOORS,
+  ...STOREY,
+  ...EXIT,
+  ...WEBS,
+];
 
 /** A piece's triangles, by material. */
 export function buildPiece({ build }) {

@@ -139,6 +139,15 @@ describe('the pieces of a room as things', () => {
     expect(pier?.boxes[0]?.centre.x).toBe(3);
   });
 
+  it('says of a cobweb, and of nothing else, that it hangs on what it meets', () => {
+    headlessApp();
+
+    const things = thingsOfPieces(room, [drawn('cobweb-corner', 3), drawn('bones', 6)]);
+
+    expect(things.map(({ hung }) => hung)).toEqual([true, false]);
+    expect(things[0]?.mayHide).toBe(true);
+  });
+
   it('has for one without boxes the box about what is drawn of it', () => {
     headlessApp();
 

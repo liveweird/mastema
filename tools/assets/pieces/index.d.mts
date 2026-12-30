@@ -1,5 +1,10 @@
 export interface Mesh {
   readonly triangles: number;
+  /** The vertices of each material, by its id. */
+  readonly parts: ReadonlyMap<
+    string,
+    { readonly positions: readonly (readonly [number, number, number])[] }
+  >;
 }
 export interface Piece {
   readonly id: string;

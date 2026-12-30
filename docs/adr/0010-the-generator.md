@@ -59,11 +59,10 @@ Version 11, [step 9](../milestones/m7.md#4f-step-9-the-warriors-axe-l): a third 
 
 Version 12. A template states candidates, `dressing`: glows, which are lights without a shadow such as fungus and runes, shafts of daylight and cobwebs. The kind states how many rooms get a glow and a shaft, and what share of the cobwebs hangs. `dress.ts` draws them after the layout, each of the three from a stream of chance of its own, so no layout, group, find or drop moved.
 
-- **Glows and shafts.** The rooms with a clear candidate, in the order of the plan, are shuffled, and as many of the first as are drawn get one, each by one number. They go after all the lights of the templates, so no light changed its place in the list.
-- **Clear.** A candidate counts only where no other template has a cell within `dressing.clear` metres of it, seen from above, on its storey or the one below. The picture cannot shade a light without a shadow, so there it would shine through the wall or the floor.
+- **Glows and shafts.** The rooms with a candidate that counts, in the order of the plan, are shuffled, and as many of the first as are drawn get one, each by one number. They go after all the lights of the templates, so no light changed its place in the list.
+- **Clear.** A candidate counts only where no other template has a cell within `dressing.clear` metres of it, seen from above, on its storey or the one below. The picture cannot shade a light without a shadow, so there it would shine through the wall or the floor. This is the rule for a glow.
+- **Open above.** A shaft casts a shadow and is daylight, so its rule is another: it stands only where no other template takes its cell, on any storey above or below. The catacombs have one shaft at the most, for a dungeon may have 6 lit braziers, and 7 lit casters within sight is the most.
 - **Cobwebs.** Each candidate takes one number and hangs with the chance that is the share.
-
-No template states a shaft or a cobweb yet.
 
 ## Rooms over rooms
 

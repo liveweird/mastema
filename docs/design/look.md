@@ -306,6 +306,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - Smooth or worn stone takes a material with a flatter normal map, for a low light makes the full one look like fur: `dressed` for lids and slabs, `pier` for piers, `worn` for the broken tops of ruins and piers and for a fallen pier. A stone's `top` in `shapes.mjs` gives its upper face a material of its own.
 - A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the upper box of `fire-basket`. Its lower box is a slab that reaches into the floor.
 - A square shadow under a fire looks wrong however soft it is. So the basket stands on a wide hearthstone, which its shadow mostly falls on, and `cinders-a` and `cinders-b` lie around the fires. They are only drawn.
+- `cobweb-corner` is only drawn too. It hangs from 1.5 to 2.6 m over a corner, its threads 1 cm wide: thinner ones were lost against lit stone from the camera of the game. It fades and is cut with the stone that holds it.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.

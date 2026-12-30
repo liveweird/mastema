@@ -60,7 +60,7 @@
   ],
   "dressing": {
     "glows": { "least": 2, "most": 4 },
-    "shafts": { "least": 0, "most": 0 },
+    "shafts": { "least": 0, "most": 1 },
     "cobwebs": 0.5,
     "clear": 2.6
   },

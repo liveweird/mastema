@@ -265,6 +265,8 @@
       }
     ],
     "shafts": [],
-    "cobwebs": []
+    "cobwebs": [
+      { "piece": "cobweb-corner", "position": { "x": 4.45, "y": 0, "z": 3.45 }, "turn": 0 }
+    ]
   }
 }

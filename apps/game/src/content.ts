@@ -102,6 +102,7 @@ import bones from '@mastema/content/pieces/bones.json';
 import brazierPiece from '@mastema/content/pieces/brazier.json';
 import cindersA from '@mastema/content/pieces/cinders-a.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
+import cobwebCorner from '@mastema/content/pieces/cobweb-corner.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
 import axePiece from '@mastema/content/pieces/axe.json';
@@ -392,6 +393,7 @@ export const PIECES = byId([
   bones,
   cindersA,
   cindersB,
+  cobwebCorner,
   brazierPiece,
   doorLeaf,
   fireBasket,

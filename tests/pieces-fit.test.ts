@@ -32,6 +32,7 @@ const DRAWN_ONLY = [
   'bones',
   'cinders-a',
   'cinders-b',
+  'cobweb-corner',
   'flask',
   'floor-edge',
   'floor-slab-a',
@@ -602,6 +603,24 @@ describe('our own pieces', () => {
         ]);
       }
     }
+  });
+});
+
+// Threads cost little: a dungeon hangs a dozen of them.
+describe('the cobwebs', () => {
+  const webs = BUILT.filter(({ id }) => id.startsWith('cobweb-'));
+
+  it.each(webs.map((piece) => [piece.id, piece] as const))(
+    '%s has 400 triangles and 40 kB at the most',
+    (id, piece) => {
+      expect(buildPiece(piece).triangles).toBeLessThanOrEqual(400);
+      expect(readFileSync(join(assets, 'pieces', `${id}.glb`)).length).toBeLessThanOrEqual(40_000);
+    },
+  );
+
+  it('are built, and none takes the id that a web across a way will', () => {
+    expect(webs.map(({ id }) => id)).toContain('cobweb-corner');
+    expect(BUILT.map(({ id }) => id)).not.toContain('web');
   });
 });
 

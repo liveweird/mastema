@@ -64,8 +64,31 @@ function isClear(
 }
 
 /**
- * The rooms with a clear candidate, in the order of the plan, are shuffled, and so many of the first
- * ones as are drawn get one. Each of those then takes one number, which picks among its candidates.
+ * Whether no other template takes the cell of a candidate, on any storey: daylight falls through
+ * open stone, and reaches nobody under a floor.
+ */
+function isAlone(
+  board: Board,
+  placed: number,
+  { spot }: Placed,
+  { position }: RoomLight,
+  { cell }: DungeonKind,
+): boolean {
+  const x = spot.x + Math.floor(position.x / cell);
+  const z = spot.z + Math.floor(position.z / cell);
+  return board.placed.every(
+    ({ template: { cells }, spot: at }, other) =>
+      other === placed || x < at.x || x >= at.x + cells.x || z < at.z || z >= at.z + cells.z,
+  );
+}
+
+/** Where a candidate of each list may stand. */
+const MAY_STAND = { glows: isClear, shafts: isAlone };
+
+/**
+ * The rooms with a candidate that may stand, in the order of the plan, are shuffled, and so many of
+ * the first ones as are drawn get one. Each of those then takes one number, which picks among its
+ * candidates.
  */
 function drawLights(
   board: Board,
@@ -76,7 +99,7 @@ function drawLights(
 ): Drawn<RoomLight>[] {
   const rooms = board.placed.flatMap((room, placed) => {
     const candidates = room.template.dressing[list].filter((light) =>
-      isClear(board, placed, room, light, kind),
+      MAY_STAND[list](board, placed, room, light, kind),
     );
     return candidates.length > 0 ? [{ spot: room.spot, candidates }] : [];
   });
