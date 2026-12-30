@@ -115,4 +115,20 @@ describe.each([false, true])('with the goblin listed first: %s', (goblinFirst) =
     runFor(sim, 120, undefined, () => given.push(...ordersOf(sim)));
     expect(given).toEqual([]);
   });
+
+  it('faces the way that it began once it is back at its post', () => {
+    // It began facing +z, and comes home along +x.
+    const { sim, goblin, warrior } = meeting({ ...BEHIND, goblinFirst, goblin: { facing: 90 } });
+    runFor(sim, 6, steps(warrior));
+    const gone = sim.characters[warrior]?.position as { x: number };
+    gone.x = 300;
+
+    until(sim, 'searching', goblin, warrior);
+    until(sim, 'unaware', goblin, warrior);
+    runFor(sim, 120);
+
+    const { x, z } = sim.characters[goblin]?.facing ?? { x: NaN, z: NaN };
+    expect((Math.atan2(z, x) * 180) / Math.PI).toBeGreaterThan(89);
+    expect((Math.atan2(z, x) * 180) / Math.PI).toBeLessThan(91);
+  });
 });
