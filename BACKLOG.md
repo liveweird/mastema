@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-30. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2026-12-31. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;

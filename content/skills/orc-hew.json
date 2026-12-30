@@ -7,11 +7,11 @@
     "arc": 80
   },
   "timing": "instant",
-  "windup": 0.6,
+  "windup": 0.48,
   "active": 0.1,
   "recovery": 0.53,
   "energy": 22,
-  "damage": 28,
+  "damage": 31,
   "ambush": 1,
   "quiet": false,
   "quenches": false,

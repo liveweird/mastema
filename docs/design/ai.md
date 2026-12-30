@@ -318,6 +318,7 @@ The groups and the orcs were tuned after it, with numbers that the bot's duel do
 - **Whirlwind reaches 2.6 m,** as far as one that waits its turn comes in. At 2.1 m the bot found use for it in fewer than one fight in ten against two.
 - **The brute's Sweep reaches 2.5 m and not 2.8, and it has 185 health and not 160.** So one who steps back from a blow and then strikes once wins more often (73 % in a trial at 180 health, 51 % before), while the bot stays in its band.
 - **The Hew reaches as far as the Cleave** (2.2 m), and the orc warrior recovers from it sooner.
+- **The Hew winds up for 0.48 s and does 31 harm,** not 0.6 s and 28. Since a parry of an enemy staggers him for 0.9 s and not 1.2, the slower Hew came too late after one, and the bot won 85 % and not 60 %. More health or a quicker eye for the orc cost the Rogue far more than the Warrior. So its armour tells them apart: it takes 0.7 of a cut, which the Warrior's blows are, and 1.1 of a thrust, which the Rogue's are.
 
 `apps/game/test/difficulty-smoke.test.ts` holds the first of these for one who only Cleaves.
 
