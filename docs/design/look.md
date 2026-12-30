@@ -72,6 +72,17 @@ A door is drawn as it is, not as the player's character last saw it, as every li
 
 `?room=doors` shows it, and so do the shots `doors-shut` and `doors-open`.
 
+## Webs
+
+A [web](combat.md#webs) across a way is drawn as it is, as a door is (`scene/webs.ts`). It stops light and sight, so it has to look closed, and it must not be taken for a door or for a cobweb in a corner.
+
+- **Two halves** (`web-half`), from the jambs to the middle. A half is a pale sheet that covers it all, torn sheets that hang over that one, and threads in front that are spun about one middle. So the two read as one web, closed and soft. The second half is turned by half a turn and the two faces differ, so that neither side of the doorway sees a mirror image.
+- **Its shadow** is that of a shut door, there exactly while the web is whole. With the light beyond it, it is as dark as a door.
+- **Cut,** the halves tear apart from the middle in `web.falls` seconds of `content/feel`, down to 0.17 of their width. They stay for good as tatters that hang from the head of each jamb into the opening, short of the floor and of unlike lengths, so one sees later that somebody has gone here. In a run that is taken up or replayed they hang so from the start.
+- **It fades, is cut and is left out** as a [door](#doors) is, tatters and all, and before it it stays readable as a door does.
+
+`?room=web` shows it, and so do the shots `web-whole` and `web-cut`.
+
 ## Dark and light
 
 Light decides who sees whom. So the picture must never look black where the light level is not 0, or the player stands in what he takes for darkness and is seen.
@@ -307,6 +318,7 @@ Someone who makes models or textures for the game elsewhere reads [the brief](as
 - A box that is not filled casts shadow by its underside. What stands in the open on a floor needs that underside above the floor, or the floor under it is drawn lit: see the upper box of `fire-basket`. Its lower box is a slab that reaches into the floor.
 - A square shadow under a fire looks wrong however soft it is. So the basket stands on a wide hearthstone, which its shadow mostly falls on, and `cinders-a` and `cinders-b` lie around the fires. They are only drawn.
 - `cobweb-corner` is only drawn too. It hangs from 1.5 to 2.6 m over a corner, its threads 1 cm wide: thinner ones were lost against lit stone from the camera of the game. It fades and is cut with the stone that holds it.
+- `web-half` is only drawn too: what a [web](#webs) stops, the box of its doorway stops. Its three materials, `silk`, `silk-sheet` and `silk-shade`, are of one colour and need no textures.
 - A body walks over a box whose top is under 0.3 m, the simulation's `STEP`. `rubble-a` stays under it; `rubble-b` does not.
 - A light inside a box lights nothing: keep flames above the boxes of what holds them.
 - A piece has fewer than 5,000 triangles.

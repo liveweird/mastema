@@ -1,0 +1,82 @@
+import { expect, type JSHandle } from '@playwright/test';
+
+import type { DebugHook } from '../apps/game/src/debug-hook';
+import { openGame } from './game';
+import { test } from './test';
+
+// A web across a way in the picture (docs/design/look.md, "Webs"): `?room=web`, where the Warrior
+// starts with the web in his hand. Nothing here is compared with a kept picture.
+
+// Without the soft shadows, which are slow on SwiftShader and say nothing of the web.
+const QUERY = 'width=640&height=360&paused=1&seed=1&off=soft';
+const WARRIOR = 0;
+/** The box of the doorway that has the web, in content/rooms/web.json. */
+const DOORWAY = { centre: { x: 0.1, y: 1.35, z: -3 }, size: { x: 0.3, y: 3.3, z: 2.1 } };
+/** Long after his hand has cut it and it has fallen to tatters. */
+const TORN_BY = 60;
+
+const frame = (game: JSHandle<DebugHook>, tick: number): Promise<void> =>
+  game.evaluate((hook, to) => hook.frame(to), tick);
+
+/** Whether the shadow of the web is among all that casts one. */
+const webCasts = (game: JSHandle<DebugHook>): Promise<boolean> =>
+  game.evaluate(
+    (hook, door) =>
+      (hook.casting() ?? []).some(
+        ({ centre, size }) =>
+          Math.hypot(centre.x - door.centre.x, centre.z - door.centre.z) < 0.01 &&
+          Math.abs(size.x - door.size.x) < 0.01 &&
+          Math.abs(size.y - door.size.y) < 0.01 &&
+          Math.abs(size.z - door.size.z) < 0.01,
+      ),
+    DOORWAY,
+  );
+
+test('a whole web casts and a cut one does not', async ({ page }) => {
+  const game = await openGame(page, `room=web&${QUERY}`);
+  await frame(game, 1);
+  const whole = await webCasts(game);
+
+  await game.evaluate((hook, id) => hook.play([{ kind: 'interact', character: id }]), WARRIOR);
+  await frame(game, TORN_BY);
+
+  expect(whole).toBe(true);
+  expect(await webCasts(game)).toBe(false);
+  expect(await game.evaluate((hook) => hook.webs())).toEqual([{ whole: false, torn: 1 }]);
+  expect(await game.evaluate((hook) => hook.sounds())).toContain('webCut');
+});
+
+// Not paused: a paused game leaves the line of F empty, for text would end up in kept pictures.
+test('F is offered at the web, his hand cuts it and he walks through', async ({ page }) => {
+  const game = await openGame(page, 'room=web&width=640&height=360&seed=1&off=soft&hud=1');
+  const words = page.locator('#vitals .hand span');
+  await expect(words).toHaveText('Cut through the web');
+
+  await page.keyboard.press('f');
+  await expect
+    .poll(() => game.evaluate((hook) => hook.webs()))
+    .toEqual([{ whole: false, torn: 1 }]);
+  await expect(words).not.toHaveText('Cut through the web');
+
+  // Up and left on the screen is along -x, through the doorway.
+  await page.keyboard.down('w');
+  await page.keyboard.down('a');
+  await expect
+    .poll(() => game.evaluate((hook) => hook.state().characters[0]?.position.x))
+    .toBeLessThan(-0.6);
+  await page.keyboard.up('a');
+  await page.keyboard.up('w');
+});
+
+test('a blow fells the web', async ({ page }) => {
+  const game = await openGame(page, `room=web&${QUERY}`);
+
+  await game.evaluate(
+    (hook, id) => hook.play([{ kind: 'use', character: id, skill: 'cleave' }]),
+    WARRIOR,
+  );
+  await frame(game, TORN_BY);
+
+  expect(await game.evaluate((hook) => hook.events().map(({ kind }) => kind))).toContain('cut');
+  expect(await game.evaluate((hook) => hook.webs())).toEqual([{ whole: false, torn: 1 }]);
+});

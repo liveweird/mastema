@@ -13,6 +13,7 @@
     "aim",
     "view",
     "door",
+    "web",
     "sound",
     "events"
   ],
@@ -301,6 +302,20 @@
       "properties": {
         "slide": {
           "description": "How long its leaves take to slide into the walls beside it, or out of them, in seconds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "web": {
+      "description": "How a web across a doorway is drawn. The simulation cuts it on one tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["falls"],
+      "properties": {
+        "falls": {
+          "description": "How long its halves take to tear apart from the middle and shrink to the tatters at its sides, in seconds.",
           "type": "number",
           "minimum": 0,
           "maximum": 5

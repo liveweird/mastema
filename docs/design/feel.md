@@ -32,12 +32,14 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | landed | from more than 1 m: a shake for the player's own, a flash of one who lost health | `landing`, or `stepRun` from 1 m or less |
 | opened | | `doorOpen` for the player's own, `doorForced` for another's |
 | shut | | `doorShut` |
-| cut | | none yet: no room has a web |
+| cut | | `webCut`, the player's own and another's |
 | left | | `grate` |
 
 A door is iron, old wood and stone: the latch and the grinding of the leaves as it opens, the grinding and a thud as the leaves meet, `door.slide` after it began. A door that another heaves open is rougher, with a blow on its iron and two jerks: so the ear tells it from the player's own where the side and the loudness cannot.
 
 A door worked [quietly](combat.md#doors) sounds the same, at the share `sound.quietDoor` of its loudness, and is heard only as far as that work was.
+
+A [web](combat.md#webs) that gives way is a dry tear of 0.35 s that falls in pitch, over a soft puff. It carries what its event tells, and a quiet cut sounds as softly as a quiet door. So one that a [quiet](combat.md#noise) blow felled is heard only by the one who struck.
 
 A treasure drags a little on its stone and comes free with a dull click of old metal: no chime. It is silent to the [simulation](combat.md#treasure), so only the one who takes it hears it, and an arrow or a torch picked up makes no sound at all. A [find](combat.md#finds) is silent in the same way and sounds of glass: a small clink as the flask comes free, and one slop of what is in it. The [axe](combat.md#weapons) has no sound of its own yet: taking it, and changing to it or back, sound as a find does.
 
@@ -81,7 +83,7 @@ Each event adds trauma, up to 1, and full trauma fades in `shake.fade` seconds. 
 - **A bow and its arrows** make no noise in the simulation, so a goblin does not hear them. The player does hear some: the draw and the loosing of an archer that the Warrior sees, and an arrow in stone at a place that he sees. Else the noise rule holds. In a body or on a shield an arrow is as loud as any blow.
 - **Reach.** A sound of an event carries as far as the noise of the one it happened to on that tick. A footfall carries the noise of its pace, by the walker's [tread](combat.md#noise). A swing carries the noise of fighting.
 - **What no character's noise tells of** has its reach by the rules, as the fight began. Leaving carries the noise of that work, which is over on the tick of the sound. A light that is lit or put out carries what its event tells: the noise of the work of the hand, or that of the skill that [quenched](combat.md#quenching) it, which may be none. A thrown torch lands with the noise of a throw. A call carries its own reach.
-- **A door** carries the noise of the work at it, which its event tells, from where the worker stood, and goes by the way of the sound as the door then stands: an opening passes its own doorway, a shutting is muffled for one on the other side, and any other shut door on the way muffles both. So the ear is told nothing of a door that the noise rule keeps from him, though the picture draws every door as it is.
+- **A door or a web** carries the noise of the work at it, which its event tells, from where the worker stood, and goes by the way of the sound as the door then stands: an opening passes its own doorway, a shutting is muffled for one on the other side, and any other shut door on the way muffles both. So the ear is told nothing of a door that the noise rule keeps from him, though the picture draws every door as it is.
 - **Loudness and side.** Full up to `sound.fullWithin`, then in inverse proportion to the way of the sound. It leans to the side of the screen it comes from.
 - **Voices.** At most `sound.voices` at once. Footfalls give way first, the calls and the blows last.
 - **Audio** starts on the first key or click. `M` mutes. Without audio the game goes on in silence.

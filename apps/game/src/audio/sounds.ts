@@ -416,6 +416,15 @@ export const SOUNDS = {
       dull(3600, flutter(noise(0.47, 0.004, 0.15, 1, band(2300, 2100, 4)), 29, 1)),
     ],
   },
+  // A web gives way to a blade: a dry tear that falls in pitch, over a soft puff as the silk drops.
+  webCut: {
+    priority: 1,
+    layers: [
+      dull(7000, flutter(noise(0, 0.02, 0.35, 0.75, band(5000, 2000, 1.4)), 57, 0.9)),
+      tone('sine', [125, 110], 0, 0.02, 0.2, 0.2),
+      dull(400, noise(0, 0.025, 0.24, 2.4, band(120, 120, 1.2))),
+    ],
+  },
   // A small old thing lifted from stone: it drags a little, comes free with a dull click of
   // tarnished metal and is gone. No chime: nothing here is a prize to be glad of.
   treasure: {

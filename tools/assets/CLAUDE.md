@@ -8,5 +8,5 @@ The boxes of a piece are content: `content/CLAUDE.md`.
 - A sculpt that the user supplied is kept in a folder of its own here and named in `SCULPTS` (`origins.mjs`). Commit one only after the user has confirmed that it may be passed on: the repository is public.
 - A character's file holds only the clips that `content/looks/` names. After naming a new one, run `make assets`.
 - A character that somebody hands in goes through `deliveredCharacter` (`delivered.mjs`), which checks its textures.
-- A piece whose id begins with `cobweb-` hangs on the stone that it meets, and fades and is cut with it (`scene/pieces.ts`). The id `web` stays free.
+- A piece whose id begins with `cobweb-` hangs on the stone that it meets, and fades and is cut with it (`scene/pieces.ts`). The id `web` stays free: a web across a way is `web-half`.
 - After adding a model, restart `make dev`, or the game does not find it.

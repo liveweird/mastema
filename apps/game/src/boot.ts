@@ -290,9 +290,10 @@ export async function boot(
     isOn: switches.isOn,
     hands,
     door: entry(FEEL, 'standard').door,
+    web: entry(FEEL, 'standard').web,
     player: player?.id,
   });
-  const { followLights, warmLights, doors, treasures, finds, mergeShadows } = built;
+  const { followLights, warmLights, doors, webs, treasures, finds, mergeShadows } = built;
   ({ lightDrawn, rise } = built);
   if (options.calibration) plainSurfaces(app.root);
   const { glow } = entry(FEEL, 'standard').view;
@@ -386,6 +387,7 @@ export async function boot(
     // After the hands that hold a torch, or its flame would trail behind.
     followLights(part);
     doors.follow(part);
+    webs.follow(part);
     treasures.follow();
     finds.follow();
     followAttacks(part);
@@ -494,6 +496,7 @@ export async function boot(
       shown: sight.shown,
       arrows: arrows.shown,
       doors: doors.shown,
+      webs: webs.shown,
       treasures: treasures.shown,
       finds: finds.shown,
       blurred: frame.blurred,

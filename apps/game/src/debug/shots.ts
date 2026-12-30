@@ -625,9 +625,12 @@ const CUT: Readonly<Record<string, Shot>> = {
   },
 };
 
-/** A shot of the room of the doors, where the Warrior starts with the door in his hand. */
-const atTheDoor = (script: Shot['script'], tick: number): Shot => ({
-  room: 'doors',
+/**
+ * A shot of the room of the doors, where the Warrior starts with the door in his hand, or of the room
+ * of the web, which is the same with a web in the door's place.
+ */
+const atTheDoor = (script: Shot['script'], tick: number, room = 'doors'): Shot => ({
+  room,
   seed: 1,
   script,
   tick,
@@ -760,6 +763,9 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // The room of the doors, with the door shut in the player's hand, and then open and at rest.
   'doors-shut': atTheDoor([], 30),
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),
+  // The room of the web, with the web whole in his hand, and then cut and in tatters.
+  'web-whole': atTheDoor([], 30, 'web'),
+  'web-cut': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60, 'web'),
   bay: {
     room: 'bay',
     seed: 1,

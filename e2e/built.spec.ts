@@ -75,7 +75,10 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
       }
       return { late, happened: [...new Set(hook.events().map(({ kind }) => kind))] };
     },
-    { ...plan, shows: ['hit', 'blocked', 'parried', 'dropped', 'kindled', 'opened', 'loosed'] },
+    {
+      ...plan,
+      shows: ['hit', 'blocked', 'parried', 'dropped', 'kindled', 'opened', 'cut', 'loosed'],
+    },
   );
 
 const open = async (page: Page, query: string): Promise<JSHandle<DebugHook>> => {
@@ -178,6 +181,26 @@ test('builds nothing as a door opens, a wall fades and a torch is dropped', asyn
 
   report(late);
   expect(happened).toEqual(expect.arrayContaining(['opened', 'dropped']));
+  expect(late).toEqual([]);
+});
+
+test('builds nothing as a web is cut and hangs in tatters', async ({ page }) => {
+  test.setTimeout(600_000);
+  const game = await open(page, `room=web&${PAUSED}`);
+
+  // He cuts through the web in his hand and walks through the tatters.
+  const { late, happened } = await play(game, {
+    script: [
+      { at: 0, command: interact },
+      { at: 60, command: move(-1, 0) },
+      { at: 130, command: move(0, 0) },
+    ],
+    until: 160,
+    every: 10,
+  });
+
+  report(late);
+  expect(happened).toContain('cut');
   expect(late).toEqual([]);
 });
 

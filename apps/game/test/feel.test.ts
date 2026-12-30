@@ -1313,6 +1313,49 @@ describe('what is heard of a call', () => {
   });
 });
 
+describe('what is heard of a web', () => {
+  const RULES = entry(COMBAT_RULES, 'rules').door;
+  const { fullWithin, quietDoor } = NUMBERS.sound;
+
+  /** A cut by `character`, heard `noise` metres, standing `dz` behind the Warrior. */
+  const cut = (sim: Sim, character: number, dz: number, noise: number): SimEvent => {
+    const warrior = at(sim, WARRIOR);
+    const where = { x: warrior.x, y: 0, z: warrior.z + dz };
+    return { kind: 'cut', character, door: 0, noise, at: where };
+  };
+
+  it.each([
+    ['his own', WARRIOR],
+    ['another’s', GOBLIN],
+  ])('is a tear, %s as well', (_, character) => {
+    const { duel, pretend, names } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+
+    pretend([cut(duel.sim, character, 2, RULES.noise)], [0, 0]);
+
+    expect(names()).toEqual(['webCut']);
+  });
+
+  it.each([
+    ['loud', RULES.noise, 1],
+    ['quiet', RULES.quiet.noise, quietDoor],
+  ] as const)(
+    'carries as far as its work, and a %s one sounds as loud as a door’s',
+    (_, noise, share) => {
+      const { duel, played, pretend } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+      const heard = (dz: number) => {
+        played.length = 0;
+        pretend([cut(duel.sim, GOBLIN, dz, noise)], [0, 0]);
+        return played.map(({ gain }) => gain);
+      };
+
+      expect(heard(noise - 0.1)).toEqual([
+        expect.closeTo(share * Math.min(1, fullWithin / (noise - 0.1)), 9),
+      ]);
+      expect(heard(noise + 0.1)).toEqual([]);
+    },
+  );
+});
+
 describe('what is heard of a door', () => {
   const RULES = entry(COMBAT_RULES, 'rules').door;
   const { fullWithin } = NUMBERS.sound;

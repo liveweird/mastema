@@ -51,6 +51,9 @@
   "door": {
     "slide": 0.25
   },
+  "web": {
+    "falls": 0.3
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,

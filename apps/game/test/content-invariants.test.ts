@@ -353,6 +353,7 @@ const STOOD: Readonly<Record<string, readonly number[]>> = {
   storey: Array.from({ length: 25 }, (_, tread) => tread * 0.125),
   'torch-room': [0],
   watch: [0],
+  web: [0],
 };
 
 describe('a room of pieces', () => {

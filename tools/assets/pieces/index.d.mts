@@ -3,7 +3,11 @@ export interface Mesh {
   /** The vertices of each material, by its id. */
   readonly parts: ReadonlyMap<
     string,
-    { readonly positions: readonly (readonly [number, number, number])[] }
+    {
+      readonly positions: readonly (readonly [number, number, number])[];
+      /** Three places among the positions for each triangle. */
+      readonly indices: readonly number[];
+    }
   >;
 }
 export interface Piece {
