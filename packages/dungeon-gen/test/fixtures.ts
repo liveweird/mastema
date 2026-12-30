@@ -33,6 +33,7 @@ export const KIND: DungeonKind = {
     glows: { least: 2, most: 4 },
     shafts: { least: 0, most: 0 },
     cobwebs: 0.5,
+    pyres: { least: 0, most: 0 },
     clear: 2.6,
   },
 };
@@ -117,7 +118,7 @@ export function template({
     pieces: [],
     lights: [],
     marks: marks.map(([mark, atX, atY, atZ]) => ({ mark, position: { x: atX, y: atY, z: atZ } })),
-    dressing: { glows: [], shafts: [], cobwebs: [] },
+    dressing: { glows: [], shafts: [], cobwebs: [], pyres: [] },
   };
 }
 

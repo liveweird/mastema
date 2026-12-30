@@ -87,5 +87,5 @@
   ],
   "lights": [],
   "marks": [],
-  "dressing": { "glows": [], "shafts": [], "cobwebs": [] }
+  "dressing": { "glows": [], "shafts": [], "cobwebs": [], "pyres": [] }
 }

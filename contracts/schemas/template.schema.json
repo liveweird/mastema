@@ -103,7 +103,7 @@
       "description": "What may stand in it beside the rest: candidates of which a dungeon draws some, after its layout.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["glows", "shafts", "cobwebs"],
+      "required": ["glows", "shafts", "cobwebs", "pyres"],
       "properties": {
         "glows": {
           "description": "Lights without a shadow that may stand, of which a room of a dungeon gets one at the most.",
@@ -124,6 +124,13 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/piece"
+          }
+        },
+        "pyres": {
+          "description": "Pyres that may burn in the place of its lit light, of which a room of a dungeon gets one at the most.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/pyre"
           }
         }
       }
@@ -521,6 +528,41 @@
           "maximum": 100
         }
       }
+    },
+    "pyre": {
+      "title": "TemplatePyre",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instead", "light", "piece"],
+      "properties": {
+        "instead": {
+          "description": "What it takes the place of, as places in the lists of the template.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["light", "piece"],
+          "properties": {
+            "light": {
+              "description": "The place of the lit light in `lights`.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "piece": {
+              "description": "The place in `pieces` of what holds that light.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          }
+        },
+        "light": {
+          "$ref": "#/definitions/light"
+        },
+        "piece": {
+          "$ref": "#/definitions/piece"
+        }
+      },
+      "description": "A pyre, which nobody can put out, and what it takes the place of."
     }
   }
 }

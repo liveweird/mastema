@@ -419,6 +419,21 @@ const DUNGEON_CHAPEL = way(
   ],
   [10.75, 4],
 );
+/** The mark `start` of the dungeon of seed 25, whose first hall is a nave with a pyre. */
+const BEFORE_THE_PYRE = [-26.25, 5] as const;
+/** Along the corridor and through the door of the nave, to where the piers let him see it burn. */
+const DUNGEON_PYRE = way(
+  BEFORE_THE_PYRE,
+  [
+    ['walk', -23.4, 4.6],
+    ['walk', -22.4, 3.4],
+    ['walk', -22.4, -5],
+    ['open', -22, -5.9],
+    ['walk', -22.4, -7.4],
+    ['walk', -22, -8.4],
+  ],
+  [-20, -10.7],
+);
 /** The mark `start` of the dungeon of seed 12, whose entrance has an ossuary beside it. */
 const BY_THE_OSSUARY = [-24.25, 17] as const;
 /** From there to its door, on the entrance's side towards −x, where the camera sees it. */
@@ -531,6 +546,17 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
       { name: 'the Warrior', x: 14, y: 4, z: 8 },
       at('the floor of the dais', 11, 3.75, 5),
       at('the side of the dais', 11, 3.4, 5.97),
+    ],
+  },
+  'dungeon-pyre': {
+    dungeon: 25,
+    seed: 1,
+    script: DUNGEON_PYRE.script,
+    tick: DUNGEON_PYRE.there + 30,
+    places: [
+      { name: 'the Warrior', x: -22, y: 10, z: -8.4 },
+      at('the pyre', -20, 9.5, -10.7),
+      at('floor beside the pyre', -20, 9, -9.4),
     ],
   },
   'dungeon-nave': {

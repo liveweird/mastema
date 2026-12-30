@@ -222,6 +222,22 @@
         "carriedBy": null
       }
     ],
-    "cobwebs": [{ "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }]
+    "cobwebs": [
+      { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }
+    ],
+    "pyres": [
+      {
+        "instead": { "light": 0, "piece": 32 },
+        "light": {
+          "source": "pyre",
+          "position": { "x": 8, "y": 1.6, "z": 7.3 },
+          "lit": true,
+          "mount": "none",
+          "towards": null,
+          "carriedBy": null
+        },
+        "piece": { "piece": "pyre-bed", "position": { "x": 8, "y": 0, "z": 7.3 }, "turn": 90 }
+      }
+    ]
   }
 }

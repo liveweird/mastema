@@ -63,6 +63,7 @@ Version 12. A template states candidates, `dressing`: glows, which are lights wi
 - **Clear.** A candidate counts only where no other template has a cell within `dressing.clear` metres of it, seen from above, on its storey or the one below. The picture cannot shade a light without a shadow, so there it would shine through the wall or the floor. This is the rule for a glow.
 - **Open above.** A shaft casts a shadow and is daylight, so its rule is another: it stands only where no other template takes its cell, on any storey above or below. The catacombs have one shaft at the most, for a dungeon may have 6 lit braziers, and 7 lit casters within sight is the most.
 - **Cobwebs.** Each candidate takes one number and hangs with the chance that is the share.
+- **Pyres** (version 14). Some halls state where a pyre may burn, and the kind states in how many rooms one does. It is drawn as the glows are, from a fourth stream. It does not stand beside the rest but takes the place of the room's lit brazier, in the same places of the lists of lights and pieces. So there are no more fires that cast a shadow than before, no light changed its place, and those who stand in the room look at the pyre as they looked at the brazier. A candidate names what it replaces (`instead`), and the tests of the templates ask every rule of the room with its pyre too, for it is wider than a brazier and burns.
 
 ## Webs
 

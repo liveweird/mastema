@@ -8,6 +8,7 @@ import type {
   Template,
   TemplateSocket,
 } from '@mastema/contracts';
+import { burning } from '@mastema/dungeon-gen';
 import { CLEARANCE, createSim, footingAt, lightLevelAt, STEP } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
@@ -107,7 +108,11 @@ const HEIGHTS = Object.values(CHARACTERS).map(({ height }) => height);
 /** The largest body of the game: what it gets through, every body does. */
 const LARGEST = { radius: Math.max(...RADII), height: Math.max(...HEIGHTS) };
 
-const templates = Object.values(TEMPLATES);
+/** Each template as it is, and as it is with its pyre: what holds of one holds of the other. */
+const templates = Object.values(TEMPLATES).flatMap((template) => [
+  template,
+  ...template.dressing.pyres.map((pyre) => burning(template, pyre)),
+]);
 const stairs = templates.filter(({ kind }) => kind === 'stair');
 
 /** The tallest body of the game. */
@@ -925,14 +930,14 @@ describe.each(templates)('the template $id', (template) => {
   // What a fire stands on is the box under it that is wide enough (`scene/wall.ts`): over treads or
   // a narrow box it would be drawn as coals alone.
   it.runIf(template.lights.some(({ mount }) => mount === 'none'))(
-    'stands each brazier on a floor that is wide enough to be taken for one',
+    'stands each fire on a floor that is wide enough to be taken for one',
     () => {
       const boxes = solid(template, template.sockets);
       for (const { position, mount } of template.lights) {
         if (mount !== 'none') continue;
         const bowl = template.pieces.find(
           ({ piece, position: at }) =>
-            piece === 'brazier' && at.x === position.x && at.z === position.z,
+            ['brazier', 'pyre-bed'].includes(piece) && at.x === position.x && at.z === position.z,
         );
 
         expect(groundAt(boxes, position, FLOOR_WIDTH)).toBe(bowl?.position.y);
@@ -995,6 +1000,28 @@ describe.each(templates)('the template $id', (template) => {
     }
     expect(lights.filter(({ lit }) => lit).length).toBeLessThanOrEqual(1);
     expect(lights.filter(({ lit }) => !lit).length).toBeLessThanOrEqual(2);
+  });
+
+  // One who stands at his post, starts there or lies there is not burned, nor one whose body is as
+  // wide as the widest and who stands beside him.
+  it('states pyres in halls, in the place of a lit brazier, and far from every mark', () => {
+    const { roles, lights, pieces, marks, dressing } = template;
+    const burns = entry(LIGHT_SOURCES, 'pyre').burns ?? expect.fail();
+    for (const { instead, light, piece } of dressing.pyres) {
+      const { x, y, z } = light.position;
+
+      expect(roles).toEqual(['hall']);
+      expect(lights[instead.light]?.lit).toBe(true);
+      expect(['brazier', 'pyre-bed']).toContain(pieces[instead.piece]?.piece);
+      expect([light.source, light.lit, piece.piece]).toEqual(['pyre', true, 'pyre-bed']);
+      expect([piece.position.x, piece.position.z]).toEqual([x, z]);
+      const near = marks.filter(
+        ({ position: at }) =>
+          Math.abs(at.y - y) < storey &&
+          Math.hypot(at.x - x, at.z - z) < burns.radius + LARGEST.radius,
+      );
+      expect(near).toEqual([]);
+    }
   });
 
   // The generator draws which of them stand, and the picture cannot shade them.
