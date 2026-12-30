@@ -377,6 +377,10 @@ export interface Feel {
      */
     shut: Answer;
     /**
+     * When a web has been cut.
+     */
+    cut: Answer;
+    /**
      * When a character has left a run by an exit.
      */
     left: Answer;

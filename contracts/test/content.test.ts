@@ -307,7 +307,7 @@ const REJECTED: [string, string[]][] = [
       '/lights/1/carriedBy: must match exactly one schema in oneOf {"passingSchemas":null}',
       '/areas/0/size/x: must be >= 0.05 {"comparison":">=","limit":0.05}',
       '/doorways/0/between/1: must be <= 63 {"comparison":"<=","limit":63}',
-      '/doorways/0/door: must be equal to one of the allowed values {"allowedValues":["none","open","shut"]}',
+      '/doorways/0/door: must be equal to one of the allowed values {"allowedValues":["none","open","shut","web"]}',
       `/treasures/0: must have required property 'worth' {"missingProperty":"worth"}`,
       '/treasures/0/position/z: must be <= 100 {"comparison":"<=","limit":100}',
       '/treasures/1/worth: must be <= 10000 {"comparison":"<=","limit":10000}',
