@@ -4,12 +4,14 @@
 import type { RoomDoorway, Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Box, createSim, type Sim, step } from '../../src';
+import { type Box, createSim, type LightPlacement, type Sim, step } from '../../src';
 import { moveFor } from '../../src/brain/options';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, placed, STAB, WARRIOR } from '../combat/fixtures';
 import { ARCHER, ARCHERY, SHOT } from '../projectiles/fixtures';
+import { effect } from '../effects/fixtures';
+import { source } from '../fixtures';
 import { block, slab } from '../walks';
 import { decisionOf, LIT, mindOf, personalityOf } from './scenes';
 
@@ -33,6 +35,11 @@ const BOWMAN = personalityOf({
   courage: 0.3,
   keepDistance: 9,
 });
+/** With what a fire does. */
+const BURNING = {
+  ...ARCHERY,
+  effects: { ...ARCHERY.effects, scorched: effect('scorched', { lasts: 1 }) },
+};
 const STURDY = { ...WARRIOR, health: 10_000 };
 /** Within so many ticks of the start an arrow has to fly. */
 const SOON = 360;
@@ -239,11 +246,20 @@ interface Cast {
   readonly friend: number;
 }
 
+interface Given {
+  readonly skills?: readonly Skill[];
+  readonly lights?: readonly LightPlacement[];
+}
+
 /** As `scene`, with a friend of the archer in its line. With `foeFirst` the archer is listed last. */
-function cornered({ boxes, doorways = [], foe }: Back, foeFirst: boolean): Cast {
+function cornered(
+  { boxes, doorways = [], foe }: Back,
+  foeFirst: boolean,
+  { skills = [SHOT, STAB], lights = LIT }: Given = {},
+): Cast {
   const share = FRIEND / Math.hypot(foe.x, foe.z);
   const facing = (Math.atan2(foe.z, foe.x) * 180) / Math.PI;
-  const it = { ...placed({ stats: ARCHER, skills: [SHOT, STAB], control: 'brain', facing }) };
+  const it = { ...placed({ stats: ARCHER, skills, control: 'brain', facing }) };
   const characters = [
     { ...it, personality: BOWMAN },
     placed({ stats: STURDY, ...foe, facing: facing + 180 }),
@@ -254,8 +270,8 @@ function cornered({ boxes, doorways = [], foe }: Back, foeFirst: boolean): Cast 
     seed: 1,
     world: new FakeWorld(boxes),
     boxes,
-    lights: LIT,
-    rules: ARCHERY,
+    lights,
+    rules: BURNING,
     doorways,
     characters,
   });
@@ -351,12 +367,59 @@ describe.each([
   });
 });
 
-describe('an archer with a friend in its line and a way to one side', () => {
-  it('is not shut in', () => {
-    const cast = cornered(beforeWall(0.6, 4), false);
-    for (let count = 0; count < 240; count += 1) {
-      step(cast.sim);
-      if (cast.sim.tick > 30) expect(decisionOf(cast.sim, cast.archer).why).not.toBe(WAITS);
-    }
+/** Why it does what it does, on each of so many ticks after it has noticed them. */
+function reasons({ sim, archer }: Cast, ticks: number): Set<string> {
+  const said = new Set<string>();
+  while (sim.tick < 30) step(sim);
+  for (let count = 0; count < ticks; count += 1) {
+    step(sim);
+    said.add(decisionOf(sim, archer).why);
+  }
+  return said;
+}
+
+/** With a wall behind it and one along its side towards `side` of z, and nothing on the other. */
+const inNook =
+  (side: 1 | -1) =>
+  (far: number, distance: number): Back => ({
+    boxes: [
+      FLOOR,
+      wall(far),
+      side === 1 ? block(-far - 0.5, 8, far, far + 0.5) : block(-far - 0.5, 8, -far - 0.5, -far),
+    ],
+    foe: at(distance),
+  });
+
+describe('an archer with a friend in its line', () => {
+  it.each([
+    ['both sides', (far: number, distance: number) => beforeWall(far, distance)],
+    ['its side towards −z', inNook(1)],
+    ['its side towards +z', inNook(-1)],
+  ])('is not shut in with a way open to %s', (_, back) => {
+    expect(reasons(cornered(back(0.6, 4), false), 240)).not.toContain(WAITS);
+  });
+
+  it.each(SHUT_IN)('does not wait with a bow alone, for it has no blade: %s', (_, back) => {
+    expect(reasons(cornered(back(0.6, 4), false, { skills: [SHOT] }), 240)).not.toContain(WAITS);
+  });
+
+  it('is shut in by a fire behind it as by a wall, and walks out of one that burns it', () => {
+    const fireAt = (x: number): readonly LightPlacement[] => [
+      ...LIT,
+      {
+        source: source({ burns: { radius: 0.9, effect: 'scorched' } }),
+        position: { x, y: 1, z: 0 },
+      },
+    ];
+    const sides: Back = { boxes: [FLOOR, ...jambs(-3, 0.6)], foe: at(4) };
+    const behind = cornered(sides, false, { lights: fireAt(-1.3) });
+    // Its back is to the middle of it: from the middle itself every way leads out.
+    const under = cornered(sides, false, { lights: fireAt(-0.5) });
+
+    expect(reasons(behind, 60)).toContain(WAITS);
+
+    expect(reasons(under, 240)).not.toContain(WAITS);
+    const { x, z } = under.sim.characters[under.archer]?.position ?? expect.fail();
+    expect(Math.hypot(x + 0.5, z)).toBeGreaterThan(0.9);
   });
 });
