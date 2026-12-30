@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { deliveredCharacter } from './delivered.mjs';
 import { fetchSource, sha256 } from './fetch.mjs';
 import { createIO, pieceGlb } from './gltf.mjs';
+import { interfaceFiles } from './interface.mjs';
 import { character, CHARACTERS, prop, PROPS } from './kaykit.mjs';
 import { licences } from './licences.mjs';
 import { SCULPTS, sourceOf, TEXTURES } from './origins.mjs';
@@ -17,7 +18,7 @@ const root = join(import.meta.dirname, '../..');
 const assets = join(root, 'assets');
 const cache = join(import.meta.dirname, '.cache');
 /** The folders that this script owns: whatever it no longer makes leaves them. */
-const FOLDERS = ['characters', 'pieces', 'props', 'textures'];
+const FOLDERS = ['characters', 'pieces', 'props', 'textures', 'ui'];
 
 const { sets } = JSON.parse(await readFile(join(import.meta.dirname, 'sources.json'), 'utf8'));
 
@@ -86,6 +87,10 @@ for (const { key, id, drawn } of CHARACTERS) {
 for (const [id, { home }] of Object.entries(SCULPTS)) {
   const rigged = await readFile(join(root, home, `${id}.glb`));
   output(`characters/${id}.glb`, await deliveredCharacter(io, rigged, clipsByLook.get(id)));
+}
+
+for (const { path, bytes } of await interfaceFiles(join(import.meta.dirname, 'ui/art'))) {
+  output(path, bytes);
 }
 
 built.sort((a, b) => (a.path < b.path ? -1 : 1));

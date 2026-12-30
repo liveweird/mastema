@@ -1,5 +1,6 @@
-// The licences that go out with the game: ours, those of the assets and those of the libraries
-// that it ships, which are its dependencies that are not our own packages.
+// The licences that go out with the game: ours, those of the assets, the full texts of its fonts'
+// and those of the libraries that it ships, which are its dependencies that are not our own
+// packages.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,11 +41,22 @@ export function thirdPartyLicences(root) {
   ].join('\n');
 }
 
+/** The licence of each font, which goes wherever the font goes (SIL OFL 1.1). */
+function fontLicences(root) {
+  const folder = join(root, 'assets/ui/font');
+  const texts = readdirSync(folder)
+    .filter((file) => file.endsWith('.txt'))
+    .sort()
+    .map((file) => `${read(join(folder, file)).trim()}\n`);
+  return ['The fonts that Mastema ships, each with its licence.\n', ...texts].join('\n');
+}
+
 /** The files of licences, as `{ name, text }`, for the folder of the repository. */
 export function licenceFiles(root) {
   return [
     { name: 'LICENSE.txt', text: read(join(root, 'LICENSE')) },
     { name: 'ASSET-LICENSES.md', text: read(join(root, 'assets/LICENSES.md')) },
+    { name: 'FONT-LICENSES.txt', text: fontLicences(root) },
     { name: 'THIRD-PARTY-LICENSES.txt', text: thirdPartyLicences(root) },
   ];
 }

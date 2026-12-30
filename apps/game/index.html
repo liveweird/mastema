@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Mastema</title>
+    <link rel="stylesheet" href="./src/hud/hud.css" />
     <style>
       html,
       body {
@@ -118,249 +119,6 @@
       /* A saved run is run again unseen (main.ts). */
       body[data-taking-up] :is(#view, #hud, #readout) {
         visibility: hidden;
-      }
-      /* Lies over the picture, not over the bars beside it. Sizes are shares of its height. */
-      #hud {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        translate: -50% -50%;
-        width: min(100vw, calc(100vh * var(--aspect, 1.7778)));
-        height: min(100vh, calc(100vw / var(--aspect, 1.7778)));
-        container-type: size;
-        overflow: hidden;
-        /* The mouse belongs to the game: only the end screen takes it. */
-        pointer-events: none;
-        user-select: none;
-        color: #cbbd9f;
-        font-family: Georgia, serif;
-      }
-      #vitals {
-        position: absolute;
-        bottom: 2.5cqh;
-        left: 50%;
-        translate: -50% 0;
-        display: grid;
-        justify-items: center;
-        gap: 0.8cqh;
-        /* Five slots wide; the bars stay narrower. */
-        width: 80cqh;
-      }
-      #vitals > .bar {
-        width: 56cqh;
-      }
-      .bar {
-        position: relative;
-        height: 2.2cqh;
-        background: rgb(10 7 6 / 82%);
-        border: 1px solid #4d402f;
-      }
-      .bar i {
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 100%;
-      }
-      .bar span {
-        position: absolute;
-        top: 50%;
-        right: 0.9cqh;
-        translate: 0 -50%;
-        font-size: 1.7cqh;
-        text-shadow: 0 0 0.4cqh #000;
-      }
-      .health i {
-        background: linear-gradient(#93261b, #56110c);
-      }
-      .energy i {
-        background: linear-gradient(#8f7a45, #524222);
-      }
-      /* What lies on an enemy, as the player last saw it: bleeding, a poison, or sand in its eyes. */
-      .foe[data-harm='bleeding'] i {
-        background: linear-gradient(#d0184a, #7d0a2c);
-      }
-      .foe[data-harm='poison'] i {
-        background: linear-gradient(#6f8f2a, #3c5214);
-      }
-      .foe[data-harm='venom'] i {
-        background: linear-gradient(#2f8f66, #15503a);
-      }
-      .foe[data-harm='blinded'] i {
-        background: linear-gradient(#c2a86e, #7a6640);
-      }
-      /* One row is kept for them, so that the bars stay where they are. */
-      .effects {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.8cqh;
-        min-height: 2.8cqh;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        white-space: nowrap;
-      }
-      .effects li {
-        display: flex;
-        gap: 0.8cqh;
-        align-items: baseline;
-        padding: 0 1cqh;
-        font-size: 1.8cqh;
-        line-height: 2.6cqh;
-        background: rgb(10 7 6 / 82%);
-        border: 1px solid #4d402f;
-      }
-      .effects b {
-        font-weight: normal;
-      }
-      .effects small {
-        font:
-          italic 1.6cqh Georgia,
-          serif;
-        color: #9a8a6a;
-      }
-      /* Over the bars, so that nothing moves when it comes. */
-      #vitals > .channel {
-        position: absolute;
-        bottom: calc(100% + 1cqh);
-        width: 34cqh;
-      }
-      .channel i {
-        background: linear-gradient(#7d8a8f, #3f484c);
-      }
-      /* Over the place of that bar, so that the two never meet. */
-      #vitals > .hand {
-        position: absolute;
-        bottom: calc(100% + 4.6cqh);
-        display: flex;
-        gap: 1cqh;
-        align-items: baseline;
-        padding: 0.3cqh 1.4cqh;
-        font-size: 2.1cqh;
-        line-height: 2.8cqh;
-        white-space: nowrap;
-        background: rgb(10 7 6 / 82%);
-        border: 1px solid #4d402f;
-      }
-      .hand kbd {
-        font: 1.8cqh monospace;
-        color: #9a8a6a;
-      }
-      /* Beside the health, so that nothing moves when it comes. */
-      #vitals > .sneaking {
-        position: absolute;
-        top: 0;
-        right: calc(50% + 29.5cqh);
-        display: flex;
-        gap: 0.8cqh;
-        align-items: baseline;
-        padding: 0 1cqh;
-        font-size: 1.8cqh;
-        line-height: 2.6cqh;
-        white-space: nowrap;
-        background: rgb(10 7 6 / 82%);
-        border: 1px solid #6f8a72;
-      }
-      /* The warning that the torch in his hand gives him away. */
-      #vitals > .sneaking[data-torch] {
-        border-color: #c4893a;
-        color: #e0b46c;
-      }
-      .sneaking kbd {
-        font: 1.6cqh monospace;
-        color: #9a8a6a;
-      }
-      .channel span {
-        right: auto;
-        left: 50%;
-        translate: -50% -50%;
-      }
-      .foe {
-        position: absolute;
-        translate: -50% -100%;
-        width: 8cqh;
-        height: 0.8cqh;
-      }
-      .skills {
-        position: relative;
-        display: grid;
-        justify-self: stretch;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.8cqh;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-      .skill {
-        position: relative;
-        display: grid;
-        justify-items: center;
-        padding: 0.6cqh 0.4cqh 0.7cqh;
-        background: rgb(10 7 6 / 82%);
-        border: 1px solid #4d402f;
-        white-space: nowrap;
-      }
-      /*
-       * What is carried stands beside the rows, the potion by the last and the elixir above it, and the
-       * weapon on the other side, by the blows that it changes. Each is as wide as one of the four: a
-       * row of its own would move every other slot.
-       */
-      .skill[data-skill='healing-potion'],
-      .skill[data-skill='elixir'],
-      .skill[data-skill='weapon'] {
-        position: absolute;
-        left: calc(100% + 0.8cqh);
-        width: calc((100% - 2.4cqh) / 4);
-      }
-      .skill[data-skill='healing-potion'],
-      .skill[data-skill='weapon'] {
-        bottom: 0;
-      }
-      .skill[data-skill='weapon'] {
-        right: calc(100% + 0.8cqh);
-        left: auto;
-      }
-      .skill[data-skill='elixir'] {
-        top: 0;
-      }
-      .skill kbd {
-        font: 1.6cqh/1.3 monospace;
-        color: #9a8a6a;
-      }
-      .skill b {
-        font-weight: normal;
-        font-size: 2.1cqh;
-      }
-      .skill .stock {
-        position: absolute;
-        top: 0.4cqh;
-        right: 0.8cqh;
-        font:
-          1.9cqh Georgia,
-          serif;
-        color: #cbbd9f;
-      }
-      .skill small {
-        min-height: 2.2cqh;
-        font:
-          italic 1.7cqh/1.3 Georgia,
-          serif;
-        color: #c4755c;
-      }
-      /* A cost is no complaint. */
-      .skill[data-cost] small {
-        color: #857759;
-      }
-      .skill[data-unusable] b,
-      .skill[data-unusable] kbd {
-        color: #645c50;
-      }
-      .skill[data-in-use] {
-        border-color: #c4893a;
-        box-shadow: inset 0 0 1.6cqh rgb(196 137 58 / 40%);
-      }
-      .skill[data-refused] {
-        border-color: #b0301f;
-        box-shadow: inset 0 0 2.2cqh rgb(176 48 31 / 65%);
       }
       /* High up: the camera keeps the player in the middle, where the fallen lie. */
       #end {
@@ -1344,7 +1102,7 @@
     <dialog id="credits" class="sheet" aria-labelledby="credits-title">
       <h2 id="credits-title">Credits</h2>
       <div data-scroll tabindex="0" role="group" aria-labelledby="credits-title">
-        <h3>Models and textures</h3>
+        <h3>Models, textures and fonts</h3>
         <ul data-authors></ul>
         <h3>Libraries</h3>
         <p data-libraries></p>
@@ -1352,6 +1110,7 @@
         <ul>
           <li><a href="./LICENSE.txt" target="_blank" rel="noopener">Mastema itself</a></li>
           <li><a href="./ASSET-LICENSES.md" target="_blank" rel="noopener">Each asset</a></li>
+          <li><a href="./FONT-LICENSES.txt" target="_blank" rel="noopener">The fonts</a></li>
           <li>
             <a href="./THIRD-PARTY-LICENSES.txt" target="_blank" rel="noopener">The libraries</a>
           </li>

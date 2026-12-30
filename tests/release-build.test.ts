@@ -76,6 +76,24 @@ describe('the build', () => {
     ).toEqual([]);
   });
 
+  it('names none of its files from the root in its stylesheets', () => {
+    const sheets = files.filter((file) => file.endsWith('.css'));
+
+    expect(sheets).not.toEqual([]);
+    expect(sheets.filter((file) => /url\(["']?(\/|[a-z]+:\/\/)/.test(read(file)))).toEqual([]);
+  });
+
+  it('carries the text of the licence of each font that it ships', () => {
+    const fonts = join(root, 'tools/assets/ui/art/font');
+    const texts = readdirSync(fonts).filter((file) => file.endsWith('.txt'));
+
+    expect(files.filter((file) => file.endsWith('.woff2'))).not.toEqual([]);
+    expect(texts).not.toEqual([]);
+    for (const text of texts) {
+      expect(read('FONT-LICENSES.txt')).toContain(readFileSync(join(fonts, text), 'utf8').trim());
+    }
+  });
+
   it('holds the licences', () => {
     for (const { name, text } of licenceFiles(root)) expect(read(name)).toBe(text);
   });

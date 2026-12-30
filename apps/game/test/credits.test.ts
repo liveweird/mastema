@@ -32,6 +32,12 @@ describe('the authors of the assets', () => {
       made: ['characters', 'props', 'textures'],
       licences: ['CC0-1.0'],
     });
+    expect(authors).toContainEqual({
+      name: 'The Texturina Project Authors',
+      made: ['fonts'],
+      licences: ['SIL OFL 1.1'],
+    });
+    expect(authors.find(({ name }) => name === 'Mastema')?.made).toEqual(['interface', 'pieces']);
     for (const { made, licences: under } of authors) {
       expect(made).not.toEqual([]);
       expect(under).not.toEqual([]);

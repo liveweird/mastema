@@ -19,6 +19,8 @@ const { sets } = JSON.parse(readFileSync(join(root, 'tools/assets/sources.json')
 
 /** Everything under assets/ together, the register aside. */
 const BUDGET = 25_000_000;
+/** And of that, the pictures and fonts of the interface (docs/design/ui.md). */
+const UI_BUDGET = 600_000;
 
 /** What a file of each kind begins with. */
 const STARTS: Record<string, readonly [number, string][]> = {
@@ -27,6 +29,10 @@ const STARTS: Record<string, readonly [number, string][]> = {
     [0, 'RIFF'],
     [8, 'WEBP'],
   ],
+  '.svg': [[0, '<svg']],
+  '.woff2': [[0, 'wOF2']],
+  // The licence of a font, which begins with whose it is.
+  '.txt': [[0, 'Copyright']],
 };
 
 const POINTER = 'version https://git-lfs.github.com/spec/';
@@ -77,15 +83,19 @@ function problemsOf(files: ReadonlyMap<string, Buffer>, register: string): strin
   return problems;
 }
 
+/** The files under a folder, by their paths from it. */
+function filesUnder(folder: string): string[] {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+}
+
 function assetFiles(): Map<string, Buffer> {
-  const entries = readdirSync(assets, { recursive: true, withFileTypes: true });
   return new Map(
-    entries
-      .filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
-      .map((entry) => join(entry.parentPath, entry.name))
-      .map((path) => [relative(assets, path).split(sep).join('/'), path] as const)
-      .filter(([name]) => name !== 'LICENSES.md')
-      .map(([name, path]) => [name, readFileSync(path)]),
+    filesUnder(assets)
+      .filter((name) => name !== 'LICENSES.md')
+      .map((name) => [name, readFileSync(join(assets, name))]),
   );
 }
 
@@ -104,9 +114,33 @@ describe('assets/', () => {
     expect(readFileSync(join(assets, 'LICENSES.md'), 'utf8')).toBe(licences(files, sets));
   });
 
-  it('keeps GLB and WebP files in Git LFS', () => {
+  it('holds in ui/ what tools/assets/ui/art holds, its PNGs as WebP and the rest as it is', () => {
+    const from = join(root, 'tools/assets/ui/art');
+    const art = filesUnder(from);
+    const made = art.map((name) => name.replace(/\.png$/, '.webp')).sort();
+    const copied = art.filter((name) => !name.endsWith('.png'));
+
+    expect(filesUnder(join(assets, 'ui'))).toEqual(made);
+    expect(
+      copied.filter(
+        (name) => !readFileSync(join(assets, 'ui', name)).equals(readFileSync(join(from, name))),
+      ),
+      'run make assets',
+    ).toEqual([]);
+  });
+
+  it('holds no more than 600,000 bytes of the interface', () => {
+    const size = filesUnder(join(assets, 'ui')).reduce(
+      (sum, name) => sum + readFileSync(join(assets, 'ui', name)).length,
+      0,
+    );
+
+    expect(size).toBeLessThanOrEqual(UI_BUDGET);
+  });
+
+  it('keeps GLB, WebP and WOFF2 files in Git LFS', () => {
     const attributes = readFileSync(join(root, '.gitattributes'), 'utf8');
-    for (const kind of ['glb', 'webp']) {
+    for (const kind of ['glb', 'webp', 'woff2']) {
       expect(attributes).toContain(`assets/**/*.${kind} filter=lfs diff=lfs merge=lfs -text`);
     }
   });
@@ -158,6 +192,13 @@ describe('the rules for assets', () => {
     expect(check('pieces/a.glb', pointer)).toEqual([
       'pieces/a.glb is a Git LFS pointer: run `git lfs pull`',
     ]);
+  });
+
+  it('know a sign, a font and its licence by how they begin', () => {
+    expect(check('ui/sign/a.svg', Buffer.from('<svg/>'))).toEqual([]);
+    expect(check('ui/font/a.woff2', Buffer.from('wOF2 and the rest'))).toEqual([]);
+    expect(check('ui/font/OFL-a.txt', Buffer.from('Copyright someone'))).toEqual([]);
+    expect(check('ui/font/a.woff2', model)).toEqual(['ui/font/a.woff2 is not a .woff2 file']);
   });
 
   it('refuse a file of the wrong kind', () => {

@@ -93,11 +93,17 @@ describe('the licences of the libraries', () => {
   it('come with our own licence and that of the assets', () => {
     const files = Object.fromEntries(licenceFiles(root).map((file) => [file.name, file.text]));
 
-    expect(files).toEqual({
+    const { 'FONT-LICENSES.txt': fonts, ...others } = files;
+    expect(others).toEqual({
       'LICENSE.txt': readFileSync(join(root, 'LICENSE'), 'utf8'),
       'ASSET-LICENSES.md': readFileSync(join(root, 'assets/LICENSES.md'), 'utf8'),
       'THIRD-PARTY-LICENSES.txt': thirdPartyLicences(root),
     });
+    // The full text of each: the SIL OFL goes wherever its font goes.
+    for (const font of ['texturina', 'unifraktur-cook'])
+      expect(fonts).toContain(
+        readFileSync(join(root, `assets/ui/font/OFL-${font}.txt`), 'utf8').trim(),
+      );
   });
 });
 

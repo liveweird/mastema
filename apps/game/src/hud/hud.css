@@ -1,0 +1,545 @@
+/* The HUD in play, in the look "Leadlight": a broken church window. Glass with light behind it can
+   be used, dark glass cannot (docs/design/ui.md). Sizes are shares of the picture's height. The end
+   screen lies in #hud too and keeps the older look of index.html. */
+@font-face {
+  font-family: Texturina;
+  src: url('../../../../assets/ui/font/texturina.woff2') format('woff2');
+  font-weight: 500 700;
+  /* Nothing is written in another font and then again in this one. */
+  font-display: block;
+}
+
+/* Lies over the picture, not over the bars beside it. */
+#hud {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(100vw, calc(100vh * var(--aspect, 1.7778)));
+  height: min(100vh, calc(100vw / var(--aspect, 1.7778)));
+  container-type: size;
+  overflow: hidden;
+  /* The mouse belongs to the game: only the end screen takes it. */
+  pointer-events: none;
+  user-select: none;
+  color: #cbbd9f;
+  font-family: Georgia, serif;
+}
+
+#vitals {
+  --chip-rows: 1;
+  /* Where what stands over the chips begins. */
+  --over-chips: calc(25.4cqh + var(--chip-rows) * 4.3cqh);
+
+  position: absolute;
+  bottom: 1.4cqh;
+  left: 50%;
+  translate: -50% 0;
+  width: 104cqh;
+  height: 20cqh;
+  color: #f1e6c4;
+  font-family: Texturina, serif;
+  font-weight: 600;
+  /* Small words are drawn from their outlines, not bent to the pixels. */
+  text-rendering: geometricPrecision;
+}
+
+/* Health and energy: the two rings of a rose. Their panes go out from the top, down both sides, and
+   leave the empty lead. */
+#vitals > :is(.health, .energy) {
+  position: absolute;
+  bottom: -0.2cqh;
+  left: 50%;
+  translate: -50% 0;
+  width: 24.4cqh;
+  height: 24.4cqh;
+}
+#vitals > .health {
+  background: url('../../../../assets/ui/bar/rose-gone.webp') center / 100% 100%;
+  filter: drop-shadow(0 0 0.8cqh rgb(0 0 0 / 90%));
+}
+#vitals > :is(.health, .energy) i {
+  /* Whole panes only, one on each side: a pane is there or it is not. */
+  --half: calc(var(--share) * 180deg);
+
+  position: absolute;
+  inset: 0;
+  mask: conic-gradient(
+    from 180deg,
+    #000 var(--half),
+    transparent 0 calc(360deg - var(--half)),
+    #000 0
+  );
+}
+#vitals > .health i {
+  background: url('../../../../assets/ui/bar/rose-health.webp') center / 100% 100%;
+}
+#vitals > .energy i {
+  background: url('../../../../assets/ui/bar/rose-energy.webp') center / 100% 100%;
+}
+#vitals > .health[data-low] i {
+  filter: brightness(1.18) drop-shadow(0 0 1cqh rgb(255 30 30 / 90%));
+}
+#vitals > :is(.health, .energy) span {
+  position: absolute;
+  inset: 7.8cqh 0 auto;
+  font-size: 5.3cqh;
+  font-weight: 700;
+  line-height: 6cqh;
+  text-align: center;
+  text-shadow: 0 0 0.6cqh #000;
+}
+#vitals > .health[data-low] span {
+  color: #ff9d8c;
+}
+#vitals > .energy span {
+  top: 13.6cqh;
+  font-size: 3cqh;
+  line-height: 3cqh;
+  color: #ffdf8e;
+}
+
+/* The slots: four lancets on either side of the rose. */
+#vitals > .skills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 22.6cqh repeat(4, 1fr);
+  gap: 0 0.25cqh;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#vitals .skill {
+  --glass: url('../../../../assets/ui/slot/blue.webp');
+
+  position: relative;
+  /* From the back: the dark window, the light that comes back (`::after`), the crack, the words. */
+  isolation: isolate;
+  min-width: 0;
+  height: 20cqh;
+  text-align: center;
+  white-space: nowrap;
+}
+#vitals .skill[data-glass='green'] {
+  --glass: url('../../../../assets/ui/slot/green.webp');
+}
+#vitals .skill[data-glass='violet'] {
+  --glass: url('../../../../assets/ui/slot/violet.webp');
+}
+#vitals .skill:nth-child(5) {
+  grid-column: 6;
+}
+/* The window, and on it the picture of the skill where one is drawn. */
+#vitals .skill::before,
+#vitals .skill[data-cooling]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 16.2cqh;
+  background:
+    var(--icon, none) center 3.1cqh / 7.6cqh 7.6cqh no-repeat,
+    var(--glass) center / 100% 100% no-repeat;
+}
+#vitals .skill::before {
+  filter: drop-shadow(0 0 0.5cqh rgb(0 0 0 / 85%));
+}
+#vitals .skill kbd {
+  position: absolute;
+  z-index: 2;
+  top: 12.1cqh;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  min-width: 3cqh;
+  height: 3cqh;
+  padding: 0 0.6cqh;
+  font:
+    700 2.1cqh/2.9cqh Texturina,
+    serif;
+  color: #fff6dc;
+  background: rgb(8 6 10 / 85%);
+  border-radius: 1.5cqh;
+}
+#vitals .skill kbd[data-long] {
+  padding: 0 0.3cqh;
+  font-size: 1.75cqh;
+}
+/* The sill with the name. */
+#vitals .skill b {
+  position: absolute;
+  z-index: 2;
+  inset: 15.3cqh 0 0;
+  display: grid;
+  /* A name that did not fit would hang out below, where a test sees it. */
+  place-content: safe center;
+  padding: 0 0.2cqh;
+  font:
+    700 1.65cqh/2.1cqh Texturina,
+    serif;
+  letter-spacing: -0.02em;
+  white-space: normal;
+  color: #1d0f07;
+  border: 0 solid transparent;
+  border-image: url('../../../../assets/ui/panel/band.webp') 12 fill / 0.62cqh stretch;
+}
+/* Why not, or what it takes, on a piece of dark glass. */
+#vitals .skill small {
+  position: absolute;
+  z-index: 2;
+  top: 9.8cqh;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  font:
+    600 1.6cqh/2.3cqh Texturina,
+    serif;
+  color: #ffc2b0;
+  background: rgb(8 6 10 / 85%);
+  border-radius: 0.6cqh;
+}
+#vitals .skill small:empty {
+  display: none;
+}
+#vitals .skill small:not(:empty) {
+  padding: 0 0.25cqh;
+}
+#vitals .skill[data-cost] small {
+  color: #fff0bd;
+}
+#vitals .stock {
+  position: absolute;
+  z-index: 2;
+  top: 12cqh;
+  right: 0.5cqh;
+  width: 2.8cqh;
+  font:
+    700 1.9cqh/2.8cqh Texturina,
+    serif;
+  color: #1d0f07;
+  background: #f0d68c;
+  border: 0.25cqh solid #15131a;
+  border-radius: 50%;
+}
+/* A long key takes the foot of the window, so the count goes up beside the arch. */
+#vitals .skill:has(> kbd[data-long]) .stock {
+  top: 0.4cqh;
+}
+/* What a shot spends, across the window from its count. */
+#vitals .stock[data-ammo]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5.8cqh;
+  width: 2.8cqh;
+  height: 2.8cqh;
+  background: var(--ammo) center / contain no-repeat;
+}
+
+/* No light behind it: it cannot be used. What it is can still be told. */
+#vitals .skill[data-unusable]::before {
+  filter: saturate(0.4) brightness(0.55) drop-shadow(0 0 0.5cqh rgb(0 0 0 / 85%));
+}
+#vitals .skill[data-unusable] b {
+  color: #bdb294;
+  border-image-source: url('../../../../assets/ui/panel/band-dark.webp');
+}
+#vitals .skill[data-unusable] kbd {
+  color: #bdb294;
+}
+#vitals .skill[data-unusable] .stock {
+  color: #cfc4a4;
+  background: #2b2628;
+}
+/* Cooling down: the light comes back from the sill. */
+#vitals .skill[data-cooling]::after {
+  clip-path: inset(calc(var(--left) * 100%) 0 0);
+}
+#vitals .skill[data-cooling] small {
+  top: 3.6cqh;
+  font:
+    700 3.1cqh/4.8cqh Texturina,
+    serif;
+  letter-spacing: -0.02em;
+  color: #fff6dc;
+}
+/* In use: the sun stands right behind it. */
+#vitals .skill[data-in-use] {
+  z-index: 1;
+}
+#vitals .skill[data-in-use]::before {
+  background:
+    var(--icon, none) center 3.1cqh / 7.6cqh 7.6cqh no-repeat,
+    radial-gradient(
+      circle at 50% 43%,
+      rgb(255 246 200 / 95%),
+      rgb(255 206 92 / 75%) 34%,
+      transparent 66%
+    ),
+    var(--glass) center / 100% 100% no-repeat;
+  filter: brightness(1.15) drop-shadow(0 0 1.5cqh rgb(255 214 110 / 90%));
+}
+#vitals .skill[data-in-use]::after {
+  display: none;
+}
+/* Refused: the pane cracks. */
+#vitals .skill > i {
+  display: none;
+}
+#vitals .skill[data-refused] > i {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 16.2cqh;
+  background: url('../../../../assets/ui/slot/crack.svg') center / 100% 100% no-repeat;
+  clip-path: polygon(50% 1%, 80% 14%, 97% 34%, 97% 98%, 3% 98%, 3% 34%, 20% 14%);
+  filter: drop-shadow(0 0 0.5cqh rgb(255 60 40));
+}
+#vitals .skill[data-refused] b {
+  color: #fff;
+  /* The ruby has bright flecks: a dark edge keeps the word off them. */
+  text-shadow: 0 0 0.3cqh #2a0008;
+  border-image-source: url('../../../../assets/ui/panel/band-red.webp');
+}
+/* What is carried stands outside the row. */
+#vitals .skill:is([data-skill='healing-potion'], [data-skill='elixir'], [data-skill='weapon']) {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 1.4cqh);
+  width: 9.9cqh;
+}
+#vitals .skill[data-skill='elixir'] {
+  left: calc(100% + 11.5cqh);
+}
+#vitals .skill[data-skill='weapon'] {
+  right: calc(100% + 1.4cqh);
+  left: auto;
+}
+
+/* Lines over the picture: dark glass between two ruby ends. From the rose up: the chips, the bar of
+   a channel, the line of the free hand. The sign that he sneaks stands left, over the slots. */
+#vitals .effects li,
+#vitals > :is(.hand, .sneaking, .channel) {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0.4cqh 2.1cqh;
+  border-image: url('../../../../assets/ui/panel/tag.webp') 8 50 fill / 0.45cqh 2.4cqh stretch;
+  filter: drop-shadow(0 0 0.5cqh rgb(0 0 0 / 90%));
+}
+#vitals > :is(.effects, .hand, .channel) {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  margin: 0;
+  white-space: nowrap;
+}
+#vitals > .effects {
+  bottom: 25.4cqh;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  gap: 0.4cqh 0.8cqh;
+  padding: 0;
+  list-style: none;
+}
+/* An odd one out has its row to itself. */
+#vitals .effects li:nth-child(odd):is(:last-child, :has(+ [hidden])) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+#vitals .effects li {
+  display: flex;
+  gap: 0.9cqh;
+  align-items: baseline;
+  padding: 0.35cqh 0.8cqh;
+  font-size: 2cqh;
+  line-height: 2.4cqh;
+}
+#vitals .effects small {
+  font-size: 1.8cqh;
+  font-weight: 500;
+  color: #e2cf9a;
+}
+#vitals .effects li[data-icon]::before {
+  content: '';
+  align-self: center;
+  width: 2.4cqh;
+  height: 2.4cqh;
+  margin-left: 0.2cqh;
+  background: var(--icon) center / contain no-repeat;
+}
+
+/* The name on the dark glass, and under it a slip that fills from the left. */
+#vitals > .channel {
+  bottom: var(--over-chips);
+  box-sizing: border-box;
+  width: 34cqh;
+  height: 4.2cqh;
+  font-size: 1.9cqh;
+  line-height: 2.3cqh;
+  text-align: center;
+}
+#vitals > .channel span {
+  display: block;
+}
+#vitals > .channel::before,
+#vitals > .channel i {
+  content: '';
+  position: absolute;
+  bottom: 0.3cqh;
+  left: 0;
+  height: 0.7cqh;
+}
+#vitals > .channel::before {
+  right: 0;
+  background: #3a3844;
+}
+#vitals > .channel i {
+  z-index: 1;
+  background: linear-gradient(#f4f0dc, #8fb0c4);
+}
+
+#vitals > .hand {
+  bottom: calc(var(--over-chips) + 4.8cqh);
+  display: flex;
+  gap: 0.9cqh;
+  align-items: baseline;
+  padding: 0.35cqh 0.8cqh;
+  font-size: 2.3cqh;
+  line-height: 2.7cqh;
+}
+
+#vitals > .sneaking {
+  position: absolute;
+  right: calc(50% + 33cqh);
+  bottom: 21.4cqh;
+  display: flex;
+  gap: 0.9cqh;
+  align-items: center;
+  width: max-content;
+  padding: 0.35cqh 0.8cqh;
+  font-size: 2cqh;
+  line-height: 2.4cqh;
+  white-space: nowrap;
+}
+/* The long warning takes two lines. */
+#vitals > .sneaking[data-torch] span:first-of-type {
+  width: 20cqh;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+#vitals > .sneaking[data-torch] {
+  color: #ffd98a;
+  border-image-source: url('../../../../assets/ui/panel/tag-warn.webp');
+}
+/* What it says, as a sign: that he sneaks, or that his torch gives him away. */
+#vitals > .sneaking::before {
+  content: '';
+  flex: none;
+  width: 2.6cqh;
+  height: 2.6cqh;
+  background: url('../../../../assets/ui/sign/sneak.svg') center / contain no-repeat;
+}
+#vitals > .sneaking[data-torch]::before {
+  background-image: url('../../../../assets/ui/sign/torch.svg');
+}
+#vitals > :is(.hand, .sneaking) kbd {
+  font:
+    700 1em/1 Texturina,
+    serif;
+  color: #ffd873;
+}
+
+/* A foe: a slim slip of glass, coloured by what harms it. */
+#foes .foe {
+  position: absolute;
+  translate: -50% -100%;
+  width: 8.6cqh;
+  height: 1cqh;
+  background: #0b090d;
+  border: 0.2cqh solid #0b090d;
+  outline: 0.12cqh solid #8b8d98;
+}
+#foes .foe i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#ff7a6a, #d9161f 45%, #780e22);
+}
+#foes .foe[data-harm='bleeding'] i {
+  background: linear-gradient(#ff8fc0, #e0125a 45%, #7d0a2c);
+}
+#foes .foe[data-harm='poison'] i {
+  background: linear-gradient(#d6f07a, #7fa326 45%, #3c5214);
+}
+#foes .foe[data-harm='venom'] i {
+  background: linear-gradient(#8cf0c8, #26a577 45%, #15503a);
+}
+#foes .foe[data-harm='blinded'] i {
+  background: linear-gradient(#fff2c4, #d8b86a 45%, #7a6640);
+}
+
+/* A button of the mouse shows as its sign. Its word stays for who cannot see it. */
+#vitals kbd[data-sign] {
+  font-size: 0;
+}
+#vitals kbd[data-sign]::before {
+  content: '';
+  display: inline-block;
+  width: 2.4cqh;
+  height: 2.8cqh;
+  vertical-align: middle;
+  background: var(--sign) center / contain no-repeat;
+}
+#vitals .skill kbd[data-sign]::before {
+  display: block;
+  margin: 0.1cqh auto 0;
+}
+
+/* A small picture: everything a little larger, for the words cannot shrink with it. */
+@container (height < 500px) {
+  #vitals {
+    zoom: 1.18;
+  }
+  #vitals .skill b {
+    inset: 15.1cqh 0 0;
+    padding: 0;
+    font-size: 1.9cqh;
+    line-height: 2.35cqh;
+    letter-spacing: -0.035em;
+  }
+  #vitals .skill:not([data-cooling]) small {
+    top: 7.5cqh;
+    font-size: 1.75cqh;
+    line-height: 2.3cqh;
+    white-space: normal;
+  }
+}
+
+/* The system's colours: each line keeps a frame, and the keys of the mouse their words. */
+@media (forced-colors: active) {
+  /* The numbers of the rose lie on the dark of its picture, which stays: a plate of the system behind
+     them would blank the ring of energy. */
+  #vitals > :is(.health, .energy) > span {
+    forced-color-adjust: none;
+  }
+  #vitals .effects li,
+  #vitals > :is(.hand, .sneaking, .channel),
+  #vitals > .sneaking[data-torch],
+  #vitals .skill b,
+  #vitals .skill[data-unusable] b,
+  #vitals .skill[data-refused] b {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    border-image: none;
+  }
+  #vitals kbd[data-sign] {
+    font-size: 1.9cqh;
+  }
+  #vitals kbd[data-sign]::before {
+    content: none;
+  }
+}

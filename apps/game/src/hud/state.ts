@@ -40,6 +40,7 @@ import type { PlayerView } from '../render/view';
 import { endShows } from '../restart';
 import { weaponsFor } from '../weapons';
 import { type ChipView, createChips, type Harm, harmOf } from './effects';
+import { type Glass, glassOf } from './glass';
 import { createTally, type Tally } from './tally';
 import { createTreasureLine } from './treasure';
 
@@ -70,12 +71,20 @@ export interface SlotView {
   skill: string;
   /** What it is called now, for a slot whose name changes; else `null`. */
   name: string | null;
-  /** The energy it takes, where the row shows it; `null` elsewhere. */
+  /** The colour of its window, by what it asks for. */
+  glass: Glass;
+  /** The picture on it (`pictures.ts`). */
+  picture: string;
+  /** The energy it takes, where the row shows it now; `null` elsewhere. */
   cost: number | null;
   /** Why it would be refused if asked for now, or `null`. */
   refusal: Refusal | null;
   /** Ticks of cooldown left. */
   cooldown: number;
+  /** How much of its cooldown is left, from 0 to 1, while that is what refuses it. */
+  left: number;
+  /** What a shot spends, or `null`. */
+  ammunition: string | null;
   /** How many are left of what it spends, or `null` for a slot that spends nothing. */
   stock: number | null;
   /** Whether it is the skill of the running attack. */
@@ -280,30 +289,36 @@ export function keyOf(bindings: Bindings, wanted: number | string): string {
   return labelOf(found[0]);
 }
 
+/** The pictures of the slots by what they hold (`pictures.ts`). */
+const skillPicture = (id: string): string => `icon/skill/${id}`;
+const itemPicture = (id: string): string => `icon/item/${id}`;
+
 function slotsOf(sim: Sim, player: number): SlotView[] {
   const who = sim.characters[player];
-  const slot = (skill: string, cost: number | null = null): SlotView => ({
+  const slot = (skill: string, glass: Glass, picture: string): SlotView => ({
     skill,
     name: null,
-    cost,
+    glass,
+    picture,
+    cost: null,
     refusal: null,
     cooldown: 0,
+    left: 0,
+    ammunition: null,
     stock: null,
     inUse: false,
     refused: false,
     unusable: false,
   });
   if (!who) return [];
-  const [guard, dodge] = DEFENCES;
   // No slot for one whom no weapon fits: it would say 0 for ever.
   const armed = weaponsFor(who.skills.map(({ id }) => id)).length > 0;
   return [
-    ...who.skills.map(({ id }) => slot(id)),
-    slot(guard),
-    slot(dodge, who.stats.dodge.energy),
-    slot(POTION),
-    slot(ELIXIR_SLOT),
-    ...(armed ? [slot(WEAPON_SLOT)] : []),
+    ...who.skills.map((skill) => slot(skill.id, glassOf(skill), skillPicture(skill.id))),
+    ...DEFENCES.map((defence) => slot(defence, 'green', skillPicture(defence))),
+    slot(POTION, 'violet', itemPicture(POTION)),
+    slot(ELIXIR_SLOT, 'violet', itemPicture('elixir-none')),
+    ...(armed ? [slot(WEAPON_SLOT, 'blue', itemPicture('weapon-none'))] : []),
   ];
 }
 
@@ -346,10 +361,12 @@ export function createHudReader(
     const skills = sim.characters[player]?.skills ?? [];
     for (let i = 0; i < skills.length; i++) {
       const slot = view.slots[i];
-      const id = skills[i]?.id;
-      if (!slot || id === undefined || slot.skill === id) continue;
-      slot.skill = id;
-      slot.name = entry(SKILLS, id).name;
+      const skill = skills[i];
+      if (!slot || !skill || slot.skill === skill.id) continue;
+      slot.skill = skill.id;
+      slot.name = entry(SKILLS, skill.id).name;
+      slot.glass = glassOf(skill);
+      slot.picture = skillPicture(skill.id);
     }
   };
   /**
@@ -366,6 +383,7 @@ export function createHudReader(
       const skill = who.skills[i];
       const slot = view.slots[i];
       if (!skill || !slot) continue;
+      slot.ammunition = skill.ammunition;
       if (skill.treats) slot.stock = bandages;
       else if (skill.ammunition !== null) slot.stock = arrowsOf(sim, player, skill.ammunition);
       else slot.stock = null;
@@ -376,11 +394,13 @@ export function createHudReader(
         const elixir = carriedIn(sim, player, 'elixir');
         slot.stock = elixir === null ? 0 : 1;
         slot.name = elixir === null ? NO_ELIXIR : entry(ITEMS, elixir).name;
+        slot.picture = itemPicture(elixir ?? 'elixir-none');
       }
       if (slot.skill === WEAPON_SLOT) {
         const weapon = carriedIn(sim, player, 'weapon');
         slot.stock = weapon === null ? 0 : 1;
         slot.name = weapon === null ? NO_WEAPON : entry(ITEMS, weapon).name;
+        slot.picture = itemPicture(weapon ?? 'weapon-none');
       }
     }
   };
@@ -442,9 +462,6 @@ export function createHudReader(
     restarted: (sim) => {
       forget();
       leaving = false;
-      // The new fight may have been made with another cost.
-      const cost = sim.characters[player]?.stats.dodge.energy ?? null;
-      for (const slot of view.slots) if (slot.skill === 'dodge') slot.cost = cost;
       for (const foe of view.foes) readFoe(sim, foe);
       readHeld(sim);
     },
@@ -487,6 +504,12 @@ export function createHudReader(
     return (action.kind === 'attack' || action.kind === 'channel') && action.skill === id;
   };
 
+  /** How much of the cooldown of the skill at this place is left. */
+  const coolingShare = (sim: Sim, place: number, ticks: number): number => {
+    const seconds = sim.characters[player]?.skills[place]?.cooldown;
+    return seconds ? Math.min(1, ticks / (seconds * TICKS_PER_SECOND)) : 0;
+  };
+
   const readSlots = (sim: Sim): void => {
     for (let i = 0; i < view.slots.length; i++) {
       const slot = view.slots[i];
@@ -496,7 +519,11 @@ export function createHudReader(
       slot.refusal = done ? null : refusalFor(sim, slot.skill);
       slot.unusable = done || slot.refusal !== null;
       slot.cooldown = cooldownOf(sim, player, slot.skill);
-      slot.inUse = inUse(sim, slot.skill);
+      slot.left = slot.refusal === 'cooldown' ? coolingShare(sim, i, slot.cooldown) : 0;
+      // The dodge alone says what it takes, while nothing is against it.
+      const costs = slot.skill === 'dodge' && !done && slot.refusal === null;
+      slot.cost = costs ? (sim.characters[player]?.stats.dodge.energy ?? null) : null;
+      slot.inUse = !done && inUse(sim, slot.skill);
       const at = refusedAt.get(slot.skill);
       slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
     }
