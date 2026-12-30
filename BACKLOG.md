@@ -1,6 +1,6 @@
 # Mastema backlog
 
-Updated 2026-12-30. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
+Updated 2026-12-31. This file holds every idea for the game that is not built yet. Finished items are removed; git history keeps them.
 
 **Status tags.** Every top-level item under a `##` section opens with one tag:
 - `[next]`: what comes next;
@@ -10,6 +10,17 @@ Updated 2026-12-30. This file holds every idea for the game that is not built ye
 - `[blocked]`: waiting on someone or something else.
 
 Sections marked "0.1" hold what the first playable version left open. "Later" sections come after it. [A draft](docs/after-0.1.md) proposes an order.
+
+## The next session
+
+In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
+
+- [new] **Finish the shorter stagger and the guard that costs energy.** Built on the branch `feat/parry-and-guard`, and the user approved both. An enemy's parry staggers for 0.9 s, and a held guard costs 5 energy a second. The orc warrior is tuned to it. Open: the Rogue caught by one goblin now wins 84.5 %, and his band is 70 to 80 %. What was tried lowers his 5 to 15 % against three goblins too much. The user decides: another band, or more tuning. Then record the kept fights again with `DUEL=changed`, which the user allowed, review, measure and merge.
+- [new] **Finish fire step 4: creatures burn.** Built on the branch `feat/creatures-burn`, and checked only in part. Left: look at its pictures, put it on master with the next `RULES_VERSION`, record the kept fights again, run every check (the whole of the unit tests, the cost and `e2e/built.spec.ts` have not run), review it, measure the difficulty, merge.
+- [new] **Fire step 5: fire in dungeons.** Templates say where a barrel or a crate may stand, the generator draws which, and "How to play" names setting alight.
+- [new] **Release `v0.3.0-alpha.1`** after step 5. Its notes also name the shorter stagger after an enemy's parry and the guard that costs energy.
+- [new] **Fire steps 6 to 12,** from goblins that fear fire to the release candidate.
+- [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
 ## Combat (0.1)
 
@@ -21,8 +32,6 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 - [new] **A blow from behind that counts, for every class.** Only the Rogue's Backstab and the Hunter's Quick Shot and Aimed Shot can land unheard. Any other attack is heard from its windup, and the foe has turned before the blow lands.
 - [new] **A fight that neither side ends.** With 1 health left, the bot's Hunter and an archer on a stair kept each other going for five minutes, the archer after an arrow and the Hunter in and out of its sight (`?class=hunter&dungeon=142`).
 - [new] **A blow that gives an arm wound.** The wound is in `content/effects/` and no skill gives it.
-- [new] **A shorter opening for the player who is parried.** Whoever is parried is staggered for 1.2 s, whatever he struck with (`parry.stagger`, `content/combat/rules.json`), and the user finds that very long. The number cannot fall for both sides: a parry of the Warrior's has to leave room for his slowest blow, 0.28 s to react and 0.9 s of an Overhead Smash (`tests/combat-invariants.test.ts`). The slowest answer of an enemy that parries takes 0.9 s, so the player's stagger could be that. It moves the bands.
-- [new] **A raised guard that costs energy.** Held up, it costs nothing by itself: energy comes back at half the speed, and only a blow that it stops takes some. So one can stand behind it for ever while nobody strikes. The user asks for a slow drain. It moves the bands.
 - [new] **An enemy that has to catch its breath.** Now a tired one still strikes into every opening, and is without the energy for a blow only 2 to 11 % of a fight. A real pause would move the bands.
 
 ## Classes (0.1)
