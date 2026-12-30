@@ -1,0 +1,941 @@
+/* Leadlight, the look of the page (docs/design/ui.md, "The look: Leadlight"): lead holds glass, and
+   light behind the glass says yes. A screen takes it by the class `leadlight`: the title and every
+   dialog that it opens. The fonts are the page's, for the bars in play write with them too
+   (hud/hud.css). First what any screen is made of, then the title, then each dialog. */
+
+@font-face {
+  font-family: Texturina;
+  src: url('../../../../assets/ui/font/texturina.woff2') format('woff2');
+  font-weight: 500 700;
+  font-display: block;
+}
+/* For "Mastema" and the names of the classes, and for nothing that has to be read quickly. */
+@font-face {
+  font-family: UnifrakturCook;
+  src: url('../../../../assets/ui/font/unifraktur-cook.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
+.leadlight {
+  --ink: #f1e6c4;
+  --ink-cool: #c3cbdc;
+  --ink-faint: #a9afbf;
+  --ink-on-gold: #1c1005;
+  --gold: #f0d68c;
+  --warn: #ff9d8c;
+  --focus: #fff3c9;
+  --night: #070a1c;
+  --lead: #3b3e49;
+
+  color: var(--ink);
+  font:
+    500 clamp(0.875rem, 0.5rem + 1.1vmin, 1.5rem) / 1.4 Texturina,
+    serif;
+  color-scheme: dark;
+}
+.leadlight * {
+  box-sizing: border-box;
+}
+.leadlight a {
+  color: var(--gold);
+}
+.leadlight :is(button, select, input, a, ol, [data-scroll]):focus-visible {
+  outline: 0.14em solid var(--focus);
+  outline-offset: 0.2em;
+}
+
+/* A button: a pane between two points. The glass is a layer behind the words, so that what dims or
+   lights it leaves them alone. */
+.leadlight button {
+  position: relative;
+  isolation: isolate;
+  min-height: 2.5em;
+  padding: 0.3em 1.7em;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f3f5fb;
+  text-shadow:
+    0 0 0.2em #05071a,
+    0 0 0.4em #05071a;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.leadlight button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: solid transparent;
+  border-width: 0.2em 1.25em;
+  border-image: url('../../../../assets/ui/button/rest.webp') 9 46 fill / 0.24em 1.25em stretch;
+}
+.leadlight button:hover::before {
+  border-image-source: url('../../../../assets/ui/button/hover.webp');
+  /* Its brightest flecks would swallow a pale word. */
+  filter: brightness(0.82) drop-shadow(0 0 0.6em rgb(110 150 255 / 75%));
+}
+/* The one that is most likely wanted. */
+.leadlight button.main {
+  font-weight: 700;
+  color: var(--ink-on-gold);
+  text-shadow: none;
+}
+.leadlight button.main::before {
+  border-image-source: url('../../../../assets/ui/button/main.webp');
+  filter: drop-shadow(0 0 0.5em rgb(255 200 90 / 40%));
+}
+.leadlight button.main:hover::before {
+  filter: brightness(1.2) drop-shadow(0 0 0.8em rgb(255 210 110 / 70%));
+}
+/* No light behind it: it cannot be pressed. */
+.leadlight button:disabled {
+  color: #b4b8c2;
+  text-shadow: none;
+  cursor: default;
+}
+.leadlight button:disabled::before {
+  border-image-source: url('../../../../assets/ui/button/rest.webp');
+  filter: saturate(0.15) brightness(0.55);
+}
+
+/* A field and a list: dark glass in lead. */
+.leadlight :is(input[type='text'], select) {
+  font: inherit;
+  color: var(--ink);
+  background: var(--night);
+  border: 0.4em solid transparent;
+  border-image: url('../../../../assets/ui/field/rest.webp') 16 / 0.4em stretch;
+  border-radius: 0;
+}
+.leadlight select {
+  appearance: none;
+  padding: 0.1em 2em 0.1em 0.4em;
+  background: url('../../../../assets/ui/field/list-arrow.svg') right 0.5em center / 0.7em auto
+    no-repeat var(--night);
+  cursor: pointer;
+}
+.leadlight option {
+  background: var(--night);
+}
+.leadlight input[aria-invalid='true'] {
+  box-shadow: 0 0 0 0.14em var(--warn);
+}
+
+/* A roundel: dark, or lit from behind. The checkbox is one. */
+.leadlight input[type='checkbox'] {
+  appearance: none;
+  width: 1.9em;
+  height: 1.9em;
+  margin: 0;
+  background: url('../../../../assets/ui/choice/rest.webp') center / contain no-repeat;
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* Alone on its line, a dark roundel is all but lost on the dialog's dark glass. */
+.leadlight input[type='checkbox']:not(:checked) {
+  box-shadow: 0 0 0 0.1em #7d849b;
+}
+.leadlight input[type='checkbox']:hover {
+  filter: brightness(2);
+}
+.leadlight input[type='checkbox']:checked {
+  background-image: url('../../../../assets/ui/choice/chosen.webp');
+  filter: drop-shadow(0 0 0.4em rgb(255 206 110 / 65%));
+}
+
+.leadlight input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 1.5em;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.leadlight input[type='range']::-webkit-slider-runnable-track {
+  height: 0.6em;
+  border: solid transparent;
+  border-width: 0 0.5em;
+  border-image: url('../../../../assets/ui/slider/track.webp') 0 8 fill / 0 0.5em stretch;
+}
+.leadlight input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5em;
+  height: 1.5em;
+  margin-top: -0.45em;
+  background: url('../../../../assets/ui/slider/thumb.webp') center / contain no-repeat;
+}
+
+/* A dialog: lead with a few panes at its corners round dark glass. */
+dialog.leadlight {
+  --frame: 1.5em;
+
+  box-sizing: border-box;
+  min-width: 14em;
+  max-width: calc(100% - 1em);
+  max-height: calc(100% - 1em);
+  padding: 0.2em 0.7em 0.3em;
+  text-align: center;
+  background: none;
+  border: var(--frame) solid transparent;
+  border-image: url('../../../../assets/ui/panel/dialog.webp') 48 fill / var(--frame) stretch;
+}
+dialog.leadlight::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+dialog.leadlight h2 {
+  margin: 0;
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--gold);
+}
+.leadlight .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em 1em;
+}
+/* What a dialog holds scrolls within it, between two bars of lead. */
+.leadlight :is([data-scroll], ol) {
+  overflow: auto;
+  min-height: 4em;
+  border-block: 0.18em solid var(--lead);
+  scrollbar-color: #5a6490 transparent;
+}
+
+/* The title. It scrolls by itself, for the body does not. */
+#title {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: #050507;
+}
+#title p {
+  margin: 0;
+}
+#title fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#title legend {
+  padding: 0;
+  color: var(--ink-cool);
+}
+/* Two halves: the three windows, and all else beside them. */
+#title form {
+  /* The height of a window, in the size of the title's letters. */
+  --window: 30.8;
+
+  position: relative;
+  z-index: 0;
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 42em 27em;
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: 0 4em;
+  width: 73em;
+  margin: 0 auto;
+  /* The last lines are the footer's. */
+  padding: max(0.6em, 50vh - 23.4em) 0 2.4em;
+  /* The light on the floor ends where the page does. */
+  overflow-y: clip;
+}
+
+/* The classes: three lights of a broken window. Day stands behind the chosen one. */
+#title .classes {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 14em);
+  justify-content: center;
+  align-content: start;
+  gap: 0 0.3em;
+}
+#title .classes legend {
+  margin: 0 auto 0.4em;
+}
+#title .classes label {
+  position: relative;
+  cursor: pointer;
+}
+#title label:has([value='warrior']) {
+  --glass: url('../../../../assets/ui/title/warrior.webp');
+}
+#title label:has([value='rogue']) {
+  --glass: url('../../../../assets/ui/title/rogue.webp');
+}
+#title label:has([value='hunter']) {
+  --glass: url('../../../../assets/ui/title/hunter.webp');
+}
+#title .classes label::before {
+  content: '';
+  display: block;
+  height: calc(var(--window) * 1em);
+  background: var(--glass) center / auto 100% no-repeat;
+  filter: saturate(0.5) brightness(0.34) contrast(1.05);
+}
+#title .classes label:hover::before {
+  filter: saturate(0.8) brightness(0.62);
+}
+#title .classes label:has(:checked)::before {
+  filter: brightness(1.16) drop-shadow(0 0 1.2em rgb(150 185 255 / 60%))
+    drop-shadow(0 0 3.5em rgb(120 160 255 / 35%));
+}
+/* The day that comes through the lit window lies on the floor before it. */
+#title .classes label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--window) * 1em - 0.4em);
+  left: -4em;
+  right: -4em;
+  height: 17em;
+  background: var(--glass) center / 100% 100% no-repeat;
+  transform: perspective(34em) rotateX(44deg) scaleY(-1);
+  filter: blur(0.3em) brightness(1.15) saturate(1.2);
+  opacity: 0.4;
+  mask: linear-gradient(transparent 8%, #000 45%, #000 62%, transparent 96%);
+  pointer-events: none;
+}
+/* The panel stands for its radio button, which keeps the keys and its name. */
+#title [type='radio'] {
+  position: absolute;
+  opacity: 0;
+}
+#title label:has(:focus-visible) {
+  outline: 0.15em solid var(--focus);
+  outline-offset: 0.2em;
+}
+/* The name, on the sill at the foot of the window. */
+#title .classes b {
+  position: absolute;
+  inset: calc((var(--window) * 0.947 - 1.31) / 1.75 * 1em) 0 auto;
+  font:
+    700 1.75em/1.5 UnifrakturCook,
+    serif;
+  text-align: center;
+  color: #ece6d2;
+  text-shadow:
+    0 0 0.2em #000,
+    0 0 0.2em #000;
+}
+/* The sill is mottled: the letters stand in a halo of its own light. */
+#title .classes label:has(:checked) b {
+  color: #150a04;
+  text-shadow:
+    0 0 0.15em #f0d68c,
+    0 0 0.25em #f0d68c,
+    0 0 0.35em #f0d68c;
+}
+#title .classes span {
+  display: block;
+  padding: 0.6em 0.4em 0;
+  font-size: 0.98em;
+  text-align: center;
+  text-wrap: balance;
+  color: #9d998a;
+  text-shadow:
+    0 0 0.3em #050507,
+    0 0 0.3em #050507,
+    0 0 0.8em #050507;
+}
+#title .classes label:has(:checked) span {
+  color: #f3ecd4;
+}
+
+#title h1 {
+  grid-column: 2;
+  margin: 0.3em 0 0;
+  font:
+    700 6.1em/1 UnifrakturCook,
+    serif;
+  color: #f3e3b4;
+  text-shadow:
+    0 0 0.35em rgb(255 214 120 / 40%),
+    0 0.03em 0 #000;
+}
+#title [data-tagline] {
+  grid-column: 2;
+  margin: 0.5em 0 1.4em;
+  font-size: 1.12em;
+  color: var(--ink-cool);
+}
+
+/* The number of the dungeon, and the levels. */
+#title .run {
+  grid-column: 2;
+  display: grid;
+  gap: 1.3em;
+}
+#title .dungeon label,
+#title .level legend {
+  display: block;
+  margin-bottom: 0.3em;
+  color: var(--ink-cool);
+}
+#title #dungeon {
+  width: 100%;
+  height: 2.7em;
+  padding: 0 0.6em;
+  font-size: 1.1em;
+}
+#title ::placeholder {
+  color: #aeb4c2;
+  opacity: 1;
+}
+#title .run p {
+  margin-top: 0.4em;
+  font-size: 0.95em;
+  color: var(--ink-faint);
+}
+#title [data-no-dungeon],
+#title .run [data-no-dungeon],
+#title [data-no-gpu] {
+  color: var(--warn);
+}
+#title [data-no-dungeon]:empty,
+#title [data-no-gpu]:empty,
+/* The complaint takes the place of the hint, so that nothing moves. */
+#title [data-no-dungeon]:not(:empty) ~ [data-hint] {
+  display: none;
+}
+#title .level {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#title .level label {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 1.1em;
+  color: #b4b0a0;
+  cursor: pointer;
+}
+#title .level label::before {
+  content: '';
+  width: 2.7em;
+  height: 2.7em;
+  background: url('../../../../assets/ui/choice/rest.webp') center / contain no-repeat;
+}
+#title .level label:hover::before {
+  filter: brightness(2.2);
+}
+#title .level label:has(:checked) {
+  font-weight: 700;
+  color: #ffeebb;
+}
+#title .level label:has(:checked)::before {
+  background-image: url('../../../../assets/ui/choice/chosen.webp');
+  filter: drop-shadow(0 0 0.6em rgb(255 206 110 / 60%));
+}
+/* The line of the chosen one alone, under the three. */
+#title .level p {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  text-wrap: balance;
+}
+#title .level label:not(:has(:checked)) + p {
+  display: none;
+}
+
+#title [data-no-gpu] {
+  grid-column: 2;
+  margin-top: 1em;
+  text-wrap: balance;
+}
+
+/* The way in, and below it the rest. */
+#title .choices {
+  grid-column: 2;
+  display: grid;
+  align-content: start;
+  gap: 1.2em;
+  margin-top: 1.6em;
+}
+#title .choices > button {
+  width: 100%;
+  min-height: 2.7em;
+}
+#title .choices > button.main {
+  min-height: 2.6em;
+  font-size: 1.45em;
+}
+#title .more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7em 0.9em;
+}
+#title .more button {
+  min-height: 2.6em;
+  padding-inline: 1.3em;
+}
+
+/* The saved run, a small dialog above the windows. */
+#title [data-saved] {
+  --frame: 0.9em;
+
+  grid-column: 1;
+  grid-row: 1 / 3;
+  justify-self: center;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75em 0.9em;
+  width: min(34em, 100%);
+  margin-bottom: 0.7em;
+  padding: 0.25em 0.6em 0.35em;
+  text-align: center;
+  border: var(--frame) solid transparent;
+  border-image: url('../../../../assets/ui/panel/dialog.webp') 48 fill / var(--frame) stretch;
+}
+#title [data-saved] p {
+  flex-basis: 100%;
+}
+#title [data-saved] [data-reason] {
+  font-size: 0.95em;
+  color: var(--warn);
+  text-wrap: balance;
+}
+#title [data-saved] [data-reason]:empty {
+  display: none;
+}
+#title [data-saved] [data-continue] {
+  width: min(16em, 100%);
+  font-size: 1.2em;
+}
+/* With a run above them the windows are lower, so that the title still fits 1280x720. */
+#title form:has([data-saved]:not([hidden])) {
+  --window: 24;
+}
+#title form:has([data-saved]:not([hidden])) .classes {
+  grid-row: 3 / -1;
+}
+#title form:has([data-saved]:not([hidden])) .choices {
+  margin-top: 1.2em;
+  gap: 0.9em;
+}
+
+#title footer {
+  display: flex;
+  align-items: baseline;
+  gap: 1.6em;
+  position: relative;
+  width: 73em;
+  height: 2.4em;
+  margin: -2.4em auto 0;
+  padding: 0 0 0 46em;
+  color: var(--ink-faint);
+}
+#title footer > * {
+  font-size: 0.85em;
+}
+/* A link to the eye, for it is there to be read past. */
+#title footer button {
+  min-height: 0;
+  padding: 0;
+  font-weight: 500;
+  color: inherit;
+  text-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#title footer button::before {
+  content: none;
+}
+#title footer button:hover {
+  color: #fff;
+}
+
+/* Too low or too narrow for both halves at once: one thing under the other, and it scrolls. */
+@media (max-height: 560px), (max-width: 1100px) {
+  #title form,
+  #title form:has([data-saved]:not([hidden])) {
+    --window: 21;
+
+    display: block;
+    width: min(43em, 100% - 2em);
+    padding: 0.6em 0 1.5em;
+  }
+  #title h1 {
+    margin: 0;
+    text-align: center;
+  }
+  #title [data-tagline] {
+    margin: 0.3em 0 1em;
+    text-align: center;
+  }
+  #title [data-saved] {
+    margin: 0 auto 1em;
+  }
+  #title .classes {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 1.2em;
+  }
+  #title .classes label:has(:checked)::after {
+    content: none;
+  }
+  #title [data-no-gpu] {
+    text-align: center;
+  }
+  #title footer {
+    justify-content: center;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 1em 1em;
+  }
+}
+/* So that a whole window is seen at 640x360 before one scrolls. */
+@media (max-height: 480px) {
+  #title form,
+  #title form:has([data-saved]:not([hidden])) {
+    --window: 16;
+  }
+  #title h1 {
+    font-size: 4.4em;
+  }
+}
+
+/* The questions before a saved run is given up, and before one takes the place of another. */
+#give-up {
+  width: min(27em, 100% - 1em);
+}
+#which-run {
+  max-width: 35em;
+}
+/* Only while open: a `display` of its own would show a closed dialog. */
+:is(#give-up, #which-run)[open] {
+  display: grid;
+  gap: 0.6em;
+}
+:is(#give-up, #which-run) p {
+  margin: 0;
+  text-wrap: balance;
+}
+#give-up button {
+  justify-self: center;
+  width: min(17em, 100%);
+}
+#give-up [data-line],
+#which-run b {
+  font-weight: 600;
+  color: var(--gold);
+}
+#which-run small {
+  display: block;
+  font-size: 0.85em;
+  color: var(--ink-faint);
+}
+
+/* "Your runs" and the sheets are as high as they may be, and what they hold scrolls in them. */
+:is(#runs, #keys, #how, #credits)[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+:is(#runs, #keys, #how, #credits) > * {
+  flex: 0 0 auto;
+}
+:is(#runs, #keys, #how, #credits) > :is(ol, [data-scroll]) {
+  flex: 0 1 auto;
+}
+
+#runs {
+  width: min(40em, 100% - 1em);
+}
+#runs p {
+  margin: 0;
+}
+#runs ol {
+  margin: 0;
+  padding: 0 0.4em 0 0;
+  list-style: none;
+  text-align: left;
+}
+#runs li {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.35em 0.6em;
+  /* So that a button in focus keeps its ring. */
+  scroll-margin-block: 0.5em;
+}
+#runs li:nth-child(odd) {
+  background: rgb(52 70 150 / 22%);
+}
+#runs li p {
+  flex: 1;
+}
+#runs li b {
+  display: block;
+  font-weight: 600;
+}
+#runs li span {
+  font-size: 0.85em;
+  color: var(--ink-faint);
+}
+#runs li button {
+  min-height: 2.2em;
+}
+#runs [data-said] {
+  color: var(--gold);
+  text-wrap: balance;
+}
+#runs [data-said]:empty {
+  display: none;
+}
+#runs .row button {
+  min-width: 9em;
+}
+
+#keys {
+  width: min(48em, 100% - 1em);
+}
+#keys p {
+  margin: 0;
+  text-wrap: balance;
+}
+/* Down one column and then the next, as Tab goes. */
+#keys ul {
+  columns: 2 17em;
+  column-gap: 1em;
+  margin: 0.4em 0;
+  padding: 0 0.3em;
+  list-style: none;
+  text-align: left;
+}
+#keys li {
+  break-inside: avoid;
+  padding-block: 0.18em;
+}
+/* A row is a field that holds a key, not a button's pane. */
+#keys ul button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  width: 100%;
+  min-height: 2.1em;
+  padding: 0.15em 0.8em;
+  font-weight: 500;
+  text-align: left;
+  text-shadow: none;
+  /* So that a button in focus keeps its ring. */
+  scroll-margin-block: 0.5em;
+}
+#keys ul button::before {
+  border-width: 0.3em;
+  border-image: url('../../../../assets/ui/field/rest.webp') 16 fill / 0.3em stretch;
+}
+#keys ul button:hover::before {
+  filter: brightness(2.1);
+}
+#keys kbd {
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--gold);
+}
+/* The row that waits is chosen: gold, and it says so. */
+#keys ul button[data-waiting] {
+  color: var(--ink-on-gold);
+}
+#keys ul button[data-waiting]::before {
+  border-width: 0.2em 0.55em;
+  border-image: url('../../../../assets/ui/button/main.webp') 9 46 fill / 0.2em 0.55em stretch;
+  filter: drop-shadow(0 0 0.5em rgb(255 200 90 / 50%));
+}
+#keys ul button[data-waiting] kbd {
+  color: var(--ink-on-gold);
+}
+#keys [data-fixed] {
+  margin-bottom: 0.4em;
+  font-size: 0.85em;
+  color: var(--ink-faint);
+}
+/* Room for two lines, so that nothing moves as it speaks. */
+#keys [data-said] {
+  min-height: 2.8em;
+}
+#keys [data-said][data-refused] {
+  color: var(--warn);
+}
+
+/* Wide, so that at 1280x720 it has little or nothing to scroll. */
+#how {
+  width: min(72em, 100% - 1em);
+}
+#how [data-scroll] {
+  font-size: 0.95em;
+}
+#credits {
+  width: min(34em, 100% - 1em);
+}
+:is(#how, #credits) [data-scroll] {
+  padding: 0 0.6em;
+  text-align: left;
+}
+/* Side by side where there is room for two. */
+#how [data-scroll] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19em, 1fr));
+  align-items: start;
+  gap: 0 2em;
+}
+:is(#how, #credits) h3 {
+  margin: 0.8em 0 0.4em;
+  font-size: 1.2em;
+  font-weight: 700;
+  color: var(--gold);
+}
+:is(#how, #credits) [data-scroll] p {
+  margin: 0.4em 0;
+}
+:is(#how, #credits) ul {
+  margin: 0.4em 0;
+  padding-left: 1.2em;
+}
+:is(#how, #credits) li {
+  margin-bottom: 0.3em;
+}
+:is(#how, #credits) b {
+  font-weight: 700;
+}
+#how dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: baseline;
+  gap: 0.3em 0.9em;
+  margin: 0.4em 0;
+}
+#how dd {
+  margin: 0;
+}
+#how kbd {
+  font: inherit;
+  font-weight: 700;
+  color: var(--gold);
+}
+:is(#how, #credits, #runs) > button {
+  align-self: center;
+  width: min(16em, 100%);
+}
+
+/* A label, its control and its percent, in a row each, and tight: it fits 640x360. */
+#settings[open] {
+  display: grid;
+  grid-template-columns: max-content 12em 3.5em;
+  align-items: center;
+  gap: 0.35em 1em;
+  text-align: left;
+}
+#settings label {
+  grid-column: 1;
+}
+#settings select {
+  grid-column: 2;
+}
+#settings [type='checkbox'] {
+  grid-column: 2;
+  justify-self: start;
+}
+#settings :is(h2, p, button) {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+#settings p {
+  /* As wide as the rows, which its words must not widen. */
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  font-size: 0.85em;
+  line-height: 1.25;
+  color: var(--ink-faint);
+}
+#settings [data-not-kept] {
+  color: var(--warn);
+}
+#settings button {
+  justify-self: center;
+  min-width: 14em;
+  min-height: 2.2em;
+}
+#settings output {
+  text-align: right;
+}
+
+/* So that all of it fits 640x360. */
+@media (max-height: 480px) {
+  dialog.leadlight {
+    --frame: 0.75em;
+
+    padding-block: 0;
+  }
+  dialog.leadlight h2 {
+    font-size: 1.35em;
+  }
+  .leadlight button {
+    min-height: 2em;
+    padding-block: 0.15em;
+  }
+  #settings[open] {
+    gap: 0.2em 1em;
+  }
+  #settings button {
+    min-height: 1.9em;
+  }
+  #settings select {
+    border-width: 0.3em;
+  }
+  #settings input[type='checkbox'] {
+    width: 1.6em;
+    height: 1.6em;
+  }
+  :is(#give-up, #which-run)[open] {
+    gap: 0.4em;
+  }
+}
+
+/* The system's own colours would hide which light is lit and drop the glass of a frame: everything
+   gets a plain frame, and the radio buttons and the checkbox show. */
+@media (forced-colors: active) {
+  .leadlight button,
+  .leadlight :is(input[type='text'], select),
+  dialog.leadlight,
+  #title [data-saved] {
+    border: 1px solid CanvasText;
+    border-image: none;
+  }
+  .leadlight button::before {
+    content: none;
+  }
+  #title footer button {
+    border: 0;
+  }
+  .leadlight select,
+  .leadlight input[type='checkbox'],
+  .leadlight input[type='range'],
+  #title [type='radio'] {
+    appearance: auto;
+  }
+  .leadlight input[type='checkbox'] {
+    background: none;
+    filter: none;
+  }
+  #title [type='radio'] {
+    position: static;
+    opacity: 1;
+  }
+  #title .level label::before,
+  #title .classes label::after {
+    content: none;
+  }
+}
