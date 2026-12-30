@@ -9,7 +9,7 @@ import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { cameraAround, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 import { createCameraRig } from '../src/render/camera-rig';
-import { createPlacing, type Thing, withWalls } from '../src/render/cut';
+import { createPlacing, type Seen, type Thing, withWalls } from '../src/render/cut';
 import { createPlayerView } from '../src/render/view';
 import {
   attachWallFade,
@@ -622,5 +622,130 @@ describe('who the walls fade for', () => {
     expect(afterOneTick()).toBeCloseTo(NUMBERS.opacity, 9);
     duel.restart();
     expect(afterOneTick()).toBeCloseTo(NUMBERS.opacity, 9);
+  });
+});
+
+describe('a thing of a far room', () => {
+  const far = [1];
+  const run = (fade: ReturnType<typeof createWallFade>, ticks: number, isFar: boolean): void => {
+    for (let tick = 0; tick < ticks; tick++) fade.step(EYE, [], 0, undefined, isFar ? far : [0]);
+    fade.draw(1);
+  };
+
+  it('goes to nothing over the time of the content, by ticks, and comes back as fast', () => {
+    const { fadeable, last } = thing(at(-3, 0));
+    const fade = createWallFade([fadeable], NUMBERS);
+
+    run(fade, 1, true);
+    expect(last()).toBeCloseTo(1 - 1 / 12, 9);
+    run(fade, 11, true);
+    expect(last()).toBe(0);
+    run(fade, 6, false);
+    expect(last()).toBeCloseTo(0.5, 9);
+    run(fade, 6, false);
+    expect(last()).toBe(1);
+  });
+
+  it('is gone with the first step after a reset', () => {
+    const { fadeable, last } = thing(at(-3, 0));
+    const fade = createWallFade([fadeable], NUMBERS);
+
+    fade.reset();
+    run(fade, 1, true);
+
+    expect(last()).toBe(0);
+  });
+
+  it('takes its door with it', () => {
+    const wall = thing(at(-3, 0));
+    const door = thing(at(-3, 2));
+    const fade = createWallFade([wall.fadeable, { ...door.fadeable, standsIn: [0] }], NUMBERS);
+
+    for (let tick = 0; tick < 12; tick++) fade.step(EYE, [], 0, undefined, [1, 0]);
+    fade.draw(1);
+
+    expect([wall.last(), door.last()]).toEqual([0, 0]);
+  });
+
+  it('is drawn to the bit as ever while the switch `far` is off', () => {
+    const drawnOf = (isFarOn: () => boolean, away: number): number[] => {
+      const hidden = thing(at(1.5, 0));
+      const cut = thing(at(-3, 0));
+      const fade = createWallFade(
+        [hidden.fadeable, cut.fadeable],
+        NUMBERS,
+        undefined,
+        undefined,
+        isFarOn,
+      );
+      for (let tick = 0; tick < 17; tick++) {
+        fade.step(EYE, [HIM], tick < 9 ? 1 : 0, [1, NUMBERS.opacity], [away, away]);
+        fade.draw(0.3);
+      }
+      return [...hidden.drawn, ...cut.drawn];
+    };
+
+    expect(drawnOf(() => false, 1)).toEqual(drawnOf(() => true, 0));
+    expect(drawnOf(() => true, 1)).not.toEqual(drawnOf(() => true, 0));
+  });
+});
+
+describe('what the cut is asked with', () => {
+  it('is his eyes, the simulation, who is seen and the tick, and its far things are taken', () => {
+    const lineOfSight = (): boolean => false;
+    const stats = { height: 1.8, radius: 0.4, eyeHeight: 1.6 };
+    const sim = {
+      tick: 7,
+      world: { lineOfSight },
+      characters: [
+        { id: 0, position: { x: 1, y: 3, z: 2 }, dead: false, stats },
+        { id: 1, position: { x: 5, y: 0, z: 6 }, dead: false, stats },
+        { id: 2, position: { x: 9, y: 0, z: 9 }, dead: true, stats },
+      ],
+    };
+    let ticked = (): void => undefined;
+    const { fadeable, last } = thing(at(-3, 0));
+    const fade = createWallFade([fadeable], NUMBERS);
+    const asked: unknown[] = [];
+    const cut = Object.assign(
+      (feet: Point, seen?: Seen) => {
+        asked.push({ feet, ...seen, people: seen?.people.slice(0, seen.count) });
+        return [1];
+      },
+      { far: [1] },
+    );
+    attachWallFade(fade, {
+      duel: {
+        listen: (listener) => {
+          ticked = () => listener.ticked?.(sim as never, []);
+        },
+      },
+      view: {
+        live: () => true,
+        poseOf: (id, _part, out) =>
+          Object.assign(out, sim.characters[id]?.position, { facingX: 1, facingZ: 0 }),
+      },
+      rig: { now: cameraAround({ x: 0, y: 0, z: 0 }) },
+      player: WARRIOR,
+      cut,
+    });
+
+    ticked();
+    fade.draw(1);
+
+    expect(asked).toEqual([
+      {
+        feet: { x: 1, y: 3, z: 2 },
+        tick: 7,
+        eyes: { x: 1, y: 4.6, z: 2 },
+        sim,
+        count: 2,
+        people: [
+          expect.objectContaining({ x: 1, y: 3.9, z: 2 }) as unknown,
+          expect.objectContaining({ x: 5, y: 0.9, z: 6 }) as unknown,
+        ],
+      },
+    ]);
+    expect(last()).toBe(0);
   });
 });

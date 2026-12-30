@@ -150,13 +150,15 @@ const turn = new pc.Quat();
 
 /**
  * Copies a simulated light to its engine light. `at` is where to draw it, which may be between two
- * ticks. `shadow` is how much of its shadow is drawn, from 0 to 1 (`shadow-budget.ts`).
+ * ticks. `shadow` is how much of its shadow is drawn, from 0 to 1 (`shadow-budget.ts`), and
+ * `drawnShare` how much of its look, by which it lights the fog: no haze hangs where no flame is.
  */
 export function copyLight(
   from: SimLight,
   at: Point,
   { place, light }: DrawnLight,
   shadow = 1,
+  drawnShare = 1,
 ): void {
   const { source, brightness, cone, carriedBy } = from;
   place.setLocalPosition(at.x, at.y, at.z);
@@ -169,7 +171,8 @@ export function copyLight(
   // The engine draws the shadow of every light with this flag, even of one that is out.
   light.castShadows = source.castsShadows && shadow > 0;
   light.shadowIntensity = shadow;
-  light.volumetricScattering = SCATTER[source.drawnAs] * (carriedBy === null ? 1 : SCATTER_CARRIED);
+  const scatter = SCATTER[source.drawnAs] * (carriedBy === null ? 1 : SCATTER_CARRIED);
+  light.volumetricScattering = scatter * drawnShare;
   if (cone !== null && source.shape.kind === 'cone') {
     axis.set(cone.axis.x, cone.axis.y, cone.axis.z);
     place.setLocalRotation(turn.setFromDirections(DOWN, axis));

@@ -6,7 +6,7 @@ import { expect, type JSHandle, type Page } from '@playwright/test';
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
 import { countDraws, countFrame, type Frame } from './draws';
-import { openGame } from './game';
+import { openGame, spotsOf } from './game';
 import { canvasOf, open, openPanel } from './panel';
 import { test } from './test';
 
@@ -16,6 +16,19 @@ const QUICK = `${SIZE}&atlas=2048&off=soft`;
 
 /** The most draw calls that a frame may take. Only the owner raises it. */
 const CEILING = 2000;
+
+/** Without what spreads the light of one place over another. */
+const APART = `${SIZE}&atlas=2048&off=soft,fog,bloom,occlusion`;
+/**
+ * Where the way of `dungeon-nave` goes through the doorway from a passage into the crossing before
+ * the pit, along z. Behind it the gallery hall comes and goes.
+ */
+const THE_DOORWAY = 0;
+/**
+ * The ticks on which much is on its way, after he has crossed a doorway: the second for which a room
+ * is still drawn after it was last near, and the 0.2 s of its fade.
+ */
+const AFTER_A_DOORWAY = 72;
 
 const tickOf = (shot: string): number => {
   const found = SHOTS[shot];
@@ -161,6 +174,108 @@ test('draws the same picture with the pieces that repeat as one call', async ({ 
   // Switched back on while the game is paused, it takes effect at once.
   expect(again.frame).toEqual(together.frame);
   expect(again.picture.equals(together.picture)).toBe(true);
+});
+
+test('draws the same picture about him without the far rooms', async ({ page }) => {
+  test.setTimeout(300_000);
+  await countDraws(page);
+  const tick = tickOf('dungeon-pit');
+  const game = await openPanel(page, `shot=dungeon-pit&${APART}`, tick);
+  await open(page, 'Picture');
+  const far = page.getByRole('checkbox', { name: 'far', exact: true });
+  /** The part of the canvas about him, which no far room reaches. */
+  const aboutHim = async (): Promise<Buffer> => {
+    const [spot] = await spotsOf(game, [{ x: 22, y: 1, z: 9 }]);
+    if (!spot) throw new Error('He is not on the screen');
+    const side = 64;
+    await page.keyboard.press('Backquote');
+    await game.evaluate((hook) => hook.frame(hook.tick));
+    const picture = await page.screenshot({
+      clip: { x: spot.x * 640 - side / 2, y: spot.y * 360 - side / 2, width: side, height: side },
+    });
+    await page.keyboard.press('Backquote');
+    return picture;
+  };
+
+  /** What a frame is without the far rooms, with them, and without them again. */
+  const bothWays = async () => {
+    const without = await lookAt(page, game, tick);
+    const nearWithout = await aboutHim();
+    await far.click();
+    const drawn = await lookAt(page, game, tick);
+    const nearDrawn = await aboutHim();
+    await far.click();
+    const again = await lookAt(page, game, tick);
+    return { without, drawn, again, nearWithout, nearDrawn };
+  };
+
+  await expect(far).toBeChecked();
+  const plain = await bothWays();
+  // The pass before the picture, which only occlusion brings here.
+  await page.getByRole('checkbox', { name: 'occlusion' }).click();
+  const deep = await bothWays();
+  tableOf({ without: deep.without.frame, drawn: deep.drawn.frame });
+
+  expect(plain.nearWithout.equals(plain.nearDrawn), 'the same picture about him').toBe(true);
+  for (const [{ without, drawn }, pass] of [
+    [plain, 'scene'],
+    [deep, 'scene'],
+    [deep, 'depth'],
+  ] as const) {
+    expect(without.frame[pass].draws, pass).toBeGreaterThan(0);
+    expect(without.frame[pass].draws, pass).toBeLessThan(drawn.frame[pass].draws);
+    expect(without.frame[pass].triangles, pass).toBeLessThan(drawn.frame[pass].triangles);
+  }
+  // What casts is drawn either way.
+  expect(plain.without.frame.shadows).toEqual(plain.drawn.frame.shadows);
+  expect(plain.without.casting.length).toBeGreaterThan(100);
+  expect(plain.drawn.casting).toEqual(plain.without.casting);
+  // Switched back on while the game is paused, it takes effect at once.
+  expect(plain.again.frame).toEqual(plain.without.frame);
+  expect(plain.again.picture.equals(plain.without.picture)).toBe(true);
+});
+
+// While rooms come and go, each part of them is drawn by itself: the groups are of whole parts.
+test('draws no frame over 2,000 calls while rooms come and go behind a doorway', async ({
+  page,
+}) => {
+  test.setTimeout(900_000);
+  await countDraws(page);
+  const way = SHOTS['dungeon-nave'];
+  if (!way) throw new Error('There is no shot dungeon-nave');
+  // The way of the shot, but with the guards awake: a shot is at its last tick as it opens.
+  const game = await openGame(page, `dungeon=1&seed=1&paused=1&${QUICK}`);
+  let told = 0;
+  const run = (to: number): Promise<void> => game.evaluate((hook, tick) => hook.run(tick), to);
+  /** Gives what the shot says before this tick. A command acts on the tick after it is given. */
+  const tell = async (before: number): Promise<void> => {
+    for (let next = way.script[told]; next && next.at < before; next = way.script[++told]) {
+      await run(next.at);
+      await game.evaluate((hook, command) => hook.play([command]), next.command);
+    }
+  };
+  const alongZ = (): Promise<number> =>
+    game.evaluate((hook) => hook.state().characters[0]?.position.z ?? Number.NaN);
+  // By ten ticks at a time until he is short of it by less than a metre, and then tick by tick.
+  let crossed = 0;
+  for (let z = await alongZ(); z < THE_DOORWAY; z = await alongZ()) {
+    crossed += z < THE_DOORWAY - 1 ? 10 : 1;
+    await tell(crossed);
+    await run(crossed);
+  }
+
+  const calls: number[] = [];
+  for (let tick = crossed + 1; tick <= crossed + AFTER_A_DOORWAY; tick++) {
+    await tell(tick);
+    calls.push((await countFrame(page, game, tick)).all.draws);
+  }
+
+  console.log(
+    `crossed on tick ${String(crossed)}: ${String(Math.min(...calls))} to ${String(Math.max(...calls))} calls`,
+  );
+  expect(crossed).toBeLessThan(way.tick);
+  expect(Math.min(...calls)).toBeGreaterThan(0);
+  expect(Math.max(...calls)).toBeLessThanOrEqual(CEILING);
 });
 
 // That the marks are drawn at all, which only a GPU can tell.

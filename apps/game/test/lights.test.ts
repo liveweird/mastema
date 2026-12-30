@@ -179,6 +179,19 @@ describe('copyLight', () => {
     expect(to.light.volumetricScattering).toBeGreaterThan(0);
     expect(to.light.volumetricScattering).toBeLessThan(0.5);
   });
+
+  it.each([1, 0.4, 0])('lights the fog by the share %s that is drawn of its look', (drawnShare) => {
+    const to = drawn();
+    copyLight(simLight(1), ORIGIN, to);
+    const whole = to.light.volumetricScattering;
+
+    copyLight(simLight(1), ORIGIN, to, 1, drawnShare);
+
+    expect(to.light.volumetricScattering).toBeCloseTo(whole * drawnShare, 9);
+    // The light itself is as before.
+    expect(to.light.intensity).toBe(engineIntensity(1, SOURCE.colour));
+    expect(to.light.range).toBe(SOURCE.reach);
+  });
 });
 
 describe('the kind of engine light', () => {

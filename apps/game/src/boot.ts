@@ -308,6 +308,7 @@ export async function boot(
     room: built,
     loose: [() => characters.loose, () => built.loose, arrows.loose],
     areas: room.areas,
+    doorways: room.doorways,
     numbers: entry(FEEL, 'standard').view,
     duel,
     view: limited,

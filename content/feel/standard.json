@@ -45,7 +45,7 @@
     "ring": { "every": 0.4, "lasts": 0.5 },
     "glow": 0.2,
     "wallFade": { "duration": 0.2, "opacity": 0.05, "margin": 0.6, "door": 0.35 },
-    "cut": { "above": 2.3, "inset": 1 },
+    "cut": { "above": 2.3, "inset": 1, "far": 2, "stays": 1 },
     "lostSight": { "blur": 5, "sharp": 4, "darken": 0.35, "fanReach": 5, "fanOpacity": 0.5 }
   },
   "door": {

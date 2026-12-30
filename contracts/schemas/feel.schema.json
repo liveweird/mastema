@@ -222,10 +222,10 @@
           }
         },
         "cut": {
-          "description": "What is not drawn for being in the way of the room that the Warrior is in. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.",
+          "description": "What is not drawn for being in the way of the room that the Warrior is in, and which rooms are not drawn for being far from it. It goes and comes as fast as a wall fades, and a neighbour's wall keeps the opacity of a faded one.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["above", "inset"],
+          "required": ["above", "inset", "far", "stays"],
           "properties": {
             "above": {
               "description": "How far over the Warrior's feet the floor of a thing is at the least for the thing to stand above him, in metres.",
@@ -238,6 +238,18 @@
               "type": "number",
               "minimum": 0,
               "maximum": 5
+            },
+            "far": {
+              "description": "How many doorways from the Warrior's area a room is at the least to be far, and then it is not drawn unless he sees into it.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "stays": {
+              "description": "How long a room is still drawn after it was last near him or seen into, in seconds.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
             }
           }
         },

@@ -47,7 +47,9 @@
     },
     "cut": {
       "above": 2.3,
-      "inset": 1
+      "inset": 1,
+      "far": 2,
+      "stays": 1
     },
     "lostSight": {
       "blur": 5,
