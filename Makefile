@@ -57,6 +57,10 @@ e2e-update: ## Redraw one reference screenshot, e.g. SPEC=duel; say why in the p
 gallery: ## Draw every named shot into reports/gallery/
 	$(RUN) npm run gallery
 
+.PHONY: ui-pictures
+ui-pictures: ## Take the pictures of the interface again, into docs/design/ui/
+	$(RUN) npm run ui-pictures -- $(ARGS)
+
 .PHONY: difficulty
 difficulty: ## Measure every kind of fight, 2,000 each: the bot must win 80 % to 90 % of the duels
 	$(RUN) npm run --silent difficulty -- $(ARGS)

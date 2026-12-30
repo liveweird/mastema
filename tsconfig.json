@@ -10,6 +10,7 @@
     "vitest.dungeons.config.ts",
     "playwright.config.ts",
     "playwright.gallery.config.ts",
+    "playwright.ui.config.ts",
     "contracts/test",
     "packages/*/test",
     "apps/*/test",

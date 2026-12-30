@@ -6,7 +6,8 @@ import browserTests from './playwright.config.ts';
 export default defineConfig({
   ...browserTests,
   testDir: './e2e/gallery',
-  testIgnore: [],
+  // `make ui-pictures` has a config of its own.
+  testIgnore: 'ui.spec.ts',
   outputDir: './test-results/gallery',
   // All shots are one test, and SwiftShader takes seconds for each.
   timeout: 20 * 60_000,

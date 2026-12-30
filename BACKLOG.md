@@ -44,7 +44,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## World and enemies (0.1)
 
-- [new] **A sculpted orc,** if the reshaped Barbarian of M3 reads as a green barbarian.
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
 - [new] **Groups drawn from a pool by depth,** instead of one group for each hall.
 - [todo] **A cornered archer with a friend in the line does nothing:** it neither shoots nor uses its knife until the friend is gone. Tried: once no way is open to either side, it walks round its friend leaning towards the foe. That mends the corner and both alcoves and leaves the other rooms as they are, but it then takes more blows from one who strikes it; limits by distance kept that down in most scenes and never in all.
@@ -54,6 +53,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Look and feel (0.1)
 
+- [new] **A redesigned interface,** by another agent: today's is too plain. Its art comes in open formats, such as PNG. [The description of the interface](docs/design/ui.md) says what there is to design. Seen while it was written: nothing shows that the sound is off, and the slot of the dodge keeps its cost after death.
 - [new] **Loose and breakable things,** and bodies that fall like bodies. The physics engine now answers only whether a line is clear.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 - [new] **A living enemy on a cut floor stands in the air.** He stays drawn, for the player has to see a danger that his character sees ([ADR 0012](docs/adr/0012-the-cut.md)).
