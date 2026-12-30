@@ -5,8 +5,10 @@ import * as pc from 'playcanvas';
 
 import camera from '../content/cameras/standard.json';
 import { CHARACTERS, entry, LOOKS } from '../apps/game/src/content';
+import { createArcherBow } from '../apps/game/src/render/characters/archer-bow';
 import { createShown, shownOf } from '../apps/game/src/render/characters/clips';
 import type { Gait } from '../apps/game/src/render/characters/gait';
+import { paintedLook } from '../apps/game/src/render/characters/painted-look';
 import { createRig, type Rig } from '../apps/game/src/render/characters/rig';
 import { skinOf } from '../apps/game/src/render/characters/rings';
 import type { Posed } from '../apps/game/src/render/characters/stance';
@@ -21,6 +23,16 @@ type Corner = readonly {
   readonly share: number;
 }[];
 
+/** Those that are drawn with a sculpt in place of the model of their look (SCULPTS, models.ts). */
+const SCULPTED: ReadonlySet<string> = new Set(['warrior', 'rogue', 'hunter', 'goblin-archer']);
+
+/** A look as the game draws it. Only such a look may be given to `buildFigure` and `readDrawn`. */
+export const asDrawn = (look: Look): Look => paintedLook(look, SCULPTED.has(look.id));
+
+/** The file that the game reads for a model that a look names. */
+const fileFor = (look: Look, model: string): string =>
+  model === look.model && SCULPTED.has(look.id) ? look.id : model;
+
 /** What is in the hands, as models.ts puts it there. */
 const held = ({ weapon, shield }: Look): Held[] => (shield ? [weapon, shield] : [weapon]);
 
@@ -30,7 +42,7 @@ const held = ({ weapon, shield }: Look): Held[] => (shield ? [weapon, shield] : 
  * mesh of such a thing, from its file.
  */
 export async function buildFigure(look: Look) {
-  const { entity, tracks } = await buildBones(look.model);
+  const { entity, tracks } = await buildBones(fileFor(look, look.model));
   const points = new Map<string, number[]>();
   for (const item of held(look)) {
     let node = entity.findByName(item.node);
@@ -41,14 +53,19 @@ export async function buildFigure(look: Look) {
       if (node && hand) node.reparent(hand);
     }
     node?.setLocalScale(item.size, item.size, item.size);
-    points.set(item.node, (await readSkeleton(item.model)).points(item.node).flat());
+    points.set(item.node, (await readSkeleton(fileFor(look, item.model))).points(item.node).flat());
   }
   const meshOf = (node: pc.GraphNode): number[] => points.get(node.name) ?? [];
-  return { entity, tracks, meshOf };
+  // Keeps the bow off the floor once the rig has its pose, as models.ts does. It draws no string.
+  const bow = look.id === 'goblin-archer' ? createArcherBow(entity, look) : undefined;
+  const settle = (): void => bow?.(null, 0);
+  return { entity, tracks, meshOf, settle };
 }
 
 export interface Drawn {
   readonly rig: Rig;
+  /** What the game does to what is in the hands after each pose of the rig. */
+  readonly settle: () => void;
   readonly entity: pc.Entity;
   /**
    * How much of each eye the camera sees, from 0 to 1, at the pose that the figure holds. It faces
@@ -169,7 +186,9 @@ const FREE: Posed = {
 const GUARD: Posed = { ...FREE, kind: 'guard', elapsed: 60 };
 
 /** Every look that shows that it is tired. */
-export const ENEMIES = Object.values(LOOKS).filter(({ id }) => isEnemy(entry(CHARACTERS, id)));
+export const ENEMIES = Object.values(LOOKS)
+  .filter(({ id }) => isEnemy(entry(CHARACTERS, id)))
+  .map(asDrawn);
 
 type Stance = readonly [Gait, Posed];
 
@@ -189,7 +208,7 @@ export function stancesOf({ clips }: Look): [name: string, stances: Stance[]][] 
 
 /** Holds a figure in a stance, this far tired and this full of air. */
 export function holdTired(
-  { rig }: Drawn,
+  { rig, settle }: Drawn,
   look: Look,
   [gait, doing]: Stance,
   spent: number,
@@ -197,10 +216,11 @@ export function holdTired(
 ): void {
   const winded = { spent, breath, guard: doing.kind === 'guard' };
   rig.pose(shownOf(look, doing, gait, createShown()), gait, false, 0, winded);
+  settle();
 }
 
 export async function readDrawn(look: Look): Promise<Drawn> {
-  const { entity, tracks, meshOf } = await buildFigure(look);
+  const { entity, tracks, meshOf, settle } = await buildFigure(look);
   const find = (within: pc.GraphNode, name: string): pc.GraphNode => {
     const found = within.findByName(name);
     if (!found) throw new Error(`The model of '${look.id}' has no '${name}'`);
@@ -225,7 +245,7 @@ export async function readDrawn(look: Look): Promise<Drawn> {
     );
   };
   const inFiles = held(look).filter((item) => item.shapes.length === 0);
-  const own = await readSkeleton(look.model);
+  const own = await readSkeleton(fileFor(look, look.model));
   const gear = new Set([
     ...look.gear,
     ...inFiles.filter((i) => i.model === look.model).map((i) => i.node),
@@ -339,5 +359,5 @@ export async function readDrawn(look: Look): Promise<Drawn> {
     place();
     return meet(trianglesOf('head', parts, soup), trianglesOf('body', parts, soup));
   };
-  return { rig, entity, eyesSeen, headTouches };
+  return { rig, settle, entity, eyesSeen, headTouches };
 }

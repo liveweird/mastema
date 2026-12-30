@@ -25,6 +25,10 @@ export const SCULPTS = {
     art: 'User-supplied sculpt, OpenAI concept art',
     ours: 'MIT (gear)',
   },
+  'goblin-archer': {
+    home: 'tools/assets/goblin-archer',
+    art: 'User-supplied sculpt and painted textures',
+  },
   warrior: {
     home: 'tools/assets/warrior',
     art: 'User-supplied sculpt and textures',

@@ -94,7 +94,9 @@ The fitting of Goblin V2 takes its skeleton and gear from this builder. The deli
 
 ### The painted sculpts
 
-The game draws the skirmisher and the three classes as painted sculpts. [Goblin V2](../../../tools/assets/goblin-v2/README.md) took the place of the skirmisher above. It uses the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The hands close around the existing knife and buckler grips. The body and strap use 8,746 triangles, or **9,986 with both weapons equipped**. The combat timings and collision shape stay the same.
+The game draws both goblins and the three classes as painted sculpts. [Goblin V2](../../../tools/assets/goblin-v2/README.md) took the place of the skirmisher above. It uses the same 41 joints, 22 in-game clips and foot placement as the skirmisher above. The hands close around the existing knife and buckler grips. The body and strap use 8,746 triangles, or **9,986 with both weapons equipped**. The combat timings and collision shape stay the same.
+
+The [painted Goblin Archer](../../../tools/assets/goblin-archer/README.md) uses the hooded Rogue's 41 joints and all 22 archer clips. The bowstring follows the drawing hand until release, the quiver follows the chest and the knife moves from the hip to the right hand for a stab. The complete model has **9,936 triangles**. Open `?fight=skirmisher-and-archer&class=warrior&seed=1` to fight both goblins.
 
 The [painted Warrior](../../../tools/assets/warrior/README.md) uses the Knight's 41 joints and 24 in-game clips. The helmet follows the head, the torn cape follows the hips and legs, and the gauntlets wrap around the existing hand sockets. The model totals **9,950 triangles** including the sword, axe and shield. The game sets the limb proportions and shows only the equipped weapon.
 
@@ -102,7 +104,7 @@ The [painted Rogue](../../../tools/assets/rogue/README.md) uses the existing 41 
 
 The [painted Hunter](../../../tools/assets/hunter/README.md) uses the Knight's 41 joints and all 23 Hunter clips. The capelet follows the shoulders and the quiver rides on the chest bone. Both bow shots draw the string to the right hand. Crippling Bolt uses the existing crossbow and reload. The belt knife switches to a bare blade during a stab. The rig totals **9,978 triangles** counting the crossbow and both knife meshes.
 
-To try another sculpt, put a rigged `goblin-skirmisher.glb`, `warrior.glb`, `rogue.glb` or `hunter.glb` into `tools/assets/local/`, which stays out of Git. Run `make assets` to prepare its textures, clips and credits under `tools/assets/local/runtime/`, and restart `make dev`. To go back, move the file out of that folder and restart the server.
+To try another sculpt, put a rigged `goblin-skirmisher.glb`, `goblin-archer.glb`, `warrior.glb`, `rogue.glb` or `hunter.glb` into `tools/assets/local/`, which stays out of Git. Run `make assets` to prepare its textures, clips and credits under `tools/assets/local/runtime/`, and restart `make dev`. To go back, move the file out of that folder and restart the server.
 
 Open `?room=practice&class=warrior` to try the sword and shield. Approach the axe, press **F** to pick it up and **X** to switch weapons. In `?room=catacomb` the shield rides on the Warrior's back while he carries a torch. Open `?room=practice&class=rogue` to try both daggers or `?room=catacomb&class=rogue` to see the offhand stowed. Open `?room=duel` to fight the skirmisher.
 

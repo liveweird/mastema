@@ -3,6 +3,7 @@
 import type { Look } from '@mastema/contracts';
 import * as pc from 'playcanvas';
 
+import { archerDraw } from './archer-bow';
 import type { Shown } from './clips';
 import type { Gait } from './gait';
 import { skinOf } from './rings';
@@ -128,44 +129,61 @@ function paintedBoots(
   model: pc.Entity,
   hips: pc.GraphNode,
   bone: (name: string) => pc.GraphNode,
-  kind: 'warrior' | 'rogue' | 'hunter',
+  kind: 'warrior' | 'rogue' | 'hunter' | 'goblin-archer',
 ) {
   const support = (name: string, x: number, y: number, z: number) => {
     const node = bone(name);
     const local = new pc.Mat4().invert(node.getWorldTransform()).mul(model.getWorldTransform());
     return { node, point: local.transformPoint(new pc.Vec3(x, y, z)) };
   };
-  const soles =
-    kind === 'hunter'
-      ? [
-          support('foot.r', -0.15614, -0.00965, -0.11719),
-          support('foot.l', 0.17098, -0.01037, -0.11047),
-          support('toes.r', -0.11721, 0.03154, 0.19027),
-          support('lowerleg.r', -0.16633, 0.14654, 0.0419),
-          support('lowerleg.l', 0.1698, 0.15742, 0.05619),
-          support('foot.r', -0.11318, -0.01509, -0.07218),
-          support('foot.l', 0.22018, -0.01653, 0.00048),
-          support('foot.l', 0.13104, -0.01453, -0.08929),
-          support('foot.l', 0.24176, -0.00201, 0.08159),
-        ]
-      : kind === 'rogue'
-        ? [
-            support('lowerleg.r', -0.1737, 0.1664, 0.061),
-            support('lowerleg.l', 0.1847, 0.1639, 0.0633),
-            support('foot.r', -0.172, -0.0152, -0.1173),
-            support('foot.l', 0.1504, -0.0046, -0.1169),
-            support('toes.r', -0.1314, 0.0372, 0.1857),
-          ]
-        : [
-            support('lowerleg.r', -0.182, 0.192, 0.048),
-            support('foot.l', 0.219, -0.021, -0.093),
-            support('foot.r', -0.201, -0.021, -0.101),
-            support('foot.r', -0.16, -0.021, -0.078),
-            support('toes.l', 0.268, -0.017, 0.16),
-            support('toes.l', 0.177, -0.017, 0.111),
-            support('toes.r', -0.135, -0.018, 0.099),
-            support('toes.r', -0.193, -0.019, 0.107),
-          ];
+  function supports() {
+    if (kind === 'goblin-archer')
+      return [
+        support('toes.r', -0.11468, 0.03514, 0.26268),
+        support('toes.r', -0.16404, 0.03252, 0.26998),
+        support('toes.r', -0.21578, 0.03469, 0.25822),
+        support('toes.l', 0.21104, 0.04175, 0.269),
+        support('foot.l', 0.23034, 0.02463, 0.09409),
+        support('toes.l', 0.09062, 0.03336, 0.24277),
+        support('toes.l', 0.1522, 0.03573, 0.26124),
+        support('toes.r', -0.2598, 0.03042, 0.12144),
+        support('toes.l', 0.26626, 0.03556, 0.13848),
+        support('foot.l', 0.17496, 0.03339, -0.10629),
+        support('foot.r', -0.17233, 0.02891, -0.07696),
+        support('foot.l', 0.12796, 0.03203, -0.08561),
+      ];
+    if (kind === 'hunter')
+      return [
+        support('foot.r', -0.15614, -0.00965, -0.11719),
+        support('foot.l', 0.17098, -0.01037, -0.11047),
+        support('toes.r', -0.11721, 0.03154, 0.19027),
+        support('lowerleg.r', -0.16633, 0.14654, 0.0419),
+        support('lowerleg.l', 0.1698, 0.15742, 0.05619),
+        support('foot.r', -0.11318, -0.01509, -0.07218),
+        support('foot.l', 0.22018, -0.01653, 0.00048),
+        support('foot.l', 0.13104, -0.01453, -0.08929),
+        support('foot.l', 0.24176, -0.00201, 0.08159),
+      ];
+    if (kind === 'rogue')
+      return [
+        support('lowerleg.r', -0.1737, 0.1664, 0.061),
+        support('lowerleg.l', 0.1847, 0.1639, 0.0633),
+        support('foot.r', -0.172, -0.0152, -0.1173),
+        support('foot.l', 0.1504, -0.0046, -0.1169),
+        support('toes.r', -0.1314, 0.0372, 0.1857),
+      ];
+    return [
+      support('lowerleg.r', -0.182, 0.192, 0.048),
+      support('foot.l', 0.219, -0.021, -0.093),
+      support('foot.r', -0.201, -0.021, -0.101),
+      support('foot.r', -0.16, -0.021, -0.078),
+      support('toes.l', 0.268, -0.017, 0.16),
+      support('toes.l', 0.177, -0.017, 0.111),
+      support('toes.r', -0.135, -0.018, 0.099),
+      support('toes.r', -0.193, -0.019, 0.107),
+    ];
+  }
+  const soles = supports();
   const moved = new pc.Vec3();
   return (sneaking: boolean) => {
     // When crouching the greave leans past the heel by a few millimetres.
@@ -241,10 +259,15 @@ export function createRig(
   }));
   const plant =
     look.model === 'goblin-skirmisher' ? skirmisherFeet(model, hips, legsOf, look) : null;
+  const draw =
+    look.id === 'goblin-archer' && model.findByName('Archer_Hood')
+      ? archerDraw(model, look, bone)
+      : null;
   const clearBoots =
     (look.id === 'warrior' && model.findByName('Warrior')) ||
     (look.id === 'rogue' && model.findByName('Rogue_Hood')) ||
-    (look.id === 'hunter' && model.findByName('Hunter_Capelet'))
+    (look.id === 'hunter' && model.findByName('Hunter_Capelet')) ||
+    (look.id === 'goblin-archer' && model.findByName('Archer_Hood'))
       ? paintedBoots(model, hips, bone, look.id)
       : null;
   const build = look.bones.map(({ bone: name, scale: size, length, lean }) => {
@@ -638,8 +661,10 @@ export function createRig(
         const walking = stride && legsWalk;
         plant(pelvis, sneaking, walking ? stride.clip : clip, walking ? strideTime : time, twist);
       } else clearBoots?.(sneaking);
-      // Last, for the feet may move the hips, and with them what is in the hands.
+      // After the feet, which may move the hips, and with them what is in the hands.
       if (bows) keep();
+      // A shot is aimed whatever the body does.
+      draw?.(clip, time);
     },
   };
 }

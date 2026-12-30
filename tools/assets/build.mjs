@@ -104,6 +104,14 @@ const handIns = [
     },
   },
   {
+    id: 'goblin-archer',
+    art: 'User-supplied sculpt and painted textures',
+    approved: {
+      name: 'Painted Goblin Archer',
+      hash: '4d18968f2c5b292e12e82cfccf7db2b0c584d2102832ad63d5203bbe7bd595d5',
+    },
+  },
+  {
     id: 'warrior',
     art: 'User-supplied sculpt and textures',
     gear: 'Mastema axe',

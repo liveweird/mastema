@@ -13,7 +13,7 @@ import { skinOf } from '../apps/game/src/render/characters/rings';
 import type { Posed } from '../apps/game/src/render/characters/stance';
 import { BREATH, breathOf, GUARDED } from '../apps/game/src/render/characters/tired';
 import { isEnemy } from '../apps/game/src/level-factors';
-import { buildFigure } from './drawn';
+import { asDrawn, buildFigure } from './drawn';
 import { buildBones } from './skeleton';
 
 /** How far from the simulation's place a body may be drawn, in metres. */
@@ -125,7 +125,7 @@ const ofItsFile = (id: string) => {
   };
 };
 const FIGURES: { name: string; look: Look }[] = [
-  ...Object.values(LOOKS).map((look) => ({ name: look.id, look })),
+  ...Object.values(LOOKS).map((look) => ({ name: look.id, look: asDrawn(look) })),
   ofItsFile('goblin-skirmisher'),
   ofItsFile('orc-brute'),
 ];
@@ -134,9 +134,11 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
   let model: pc.Entity;
   let rig: Rig;
   let meshOf: Awaited<ReturnType<typeof buildFigure>>['meshOf'];
+  let settle: () => void;
   const shown: Shown = createShown();
   const hold = (doing: Posed, gait = STANDS, sneaking = false): void => {
     rig.pose(shownOf(look, doing, gait, shown), gait, sneaking);
+    settle();
   };
   const bone = (name: string): pc.GraphNode => {
     const found = model.findByName(name);
@@ -145,7 +147,7 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
   };
   beforeAll(async () => {
     const figure = await buildFigure(look);
-    ({ entity: model, meshOf } = figure);
+    ({ entity: model, meshOf, settle } = figure);
     rig = createRig(model, look, figure.tracks, meshOf);
   });
 
@@ -225,6 +227,7 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
   ): void => {
     const winded = { spent, breath, guard: doing.kind === 'guard' };
     rig.pose(shownOf(look, doing, gait, shown), gait, sneaking, 0, winded);
+    settle();
   };
   const height = (name: string): number => bone(name).getPosition().y * look.scale;
   /** How far down the face looks, in degrees: 0 is straight ahead. */
@@ -547,7 +550,11 @@ describe.each(FIGURES)('the skeleton of $name', ({ look }) => {
 
     expect(bone('head').getPosition().y).toBeLessThan(tall.y - 0.1);
     expect(between(facing, bone('head').getRotation())).toBeLessThan(5);
-    expect(lowest()).toBeCloseTo(floor, 6);
+    // The boots of a sculpt reach further down than its toes as the knees bend, and lift it by that:
+    // tests/sculpted-*.test.ts hold their soles to the floor.
+    const lifts = asDrawn(entry(LOOKS, look.id)) === entry(LOOKS, look.id) ? 0 : 0.02;
+    expect(lowest()).toBeGreaterThan(floor - 1e-6);
+    expect(lowest()).toBeLessThan(floor + lifts + 1e-6);
   });
 
   // Legs longer than those of the file held it up.

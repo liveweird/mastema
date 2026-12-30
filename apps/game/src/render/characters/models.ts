@@ -6,6 +6,8 @@ import * as pc from 'playcanvas';
 import { startDecoder } from '../../assets';
 import { entry, LOOKS } from '../../content';
 import { figureTag } from '../../feel/view';
+import { createArcherBow } from './archer-bow';
+import archer from './archer-url';
 import { createArms, type Swapped, type Taken } from './arms';
 import { shapesEntity } from './attach';
 import { castShadows } from './casting';
@@ -40,11 +42,12 @@ const FILES: Record<Look['model'], URL> = {
   barbarian: new URL('../../../../../assets/characters/barbarian.glb', import.meta.url),
   'goblin-skirmisher': new URL(skirmisher, import.meta.url),
 };
-/** The bodies of the classes, in place of the model that a look names. */
+/** The bodies of the classes and of the archer, in place of the model that a look names. */
 const SCULPTS: ReadonlyMap<string, URL> = new Map([
   ['warrior', new URL(warrior, import.meta.url)],
   ['rogue', new URL(rogue, import.meta.url)],
   ['hunter', new URL(hunter, import.meta.url)],
+  ['goblin-archer', new URL(archer, import.meta.url)],
 ]);
 
 /** How much of its colours each part of the player's own figure gives off. */
@@ -417,8 +420,13 @@ function addFigure(
   };
   // After the shadows, so that the copies hang on what is put away too.
   const arm = createArms(taken, sling, swapped);
+  const painted = SCULPTS.has(look.id);
   const bow =
-    look.id === 'hunter' && SCULPTS.has(look.id) ? createHunterBow(body, look) : undefined;
+    painted && look.id === 'hunter'
+      ? createHunterBow(body, look)
+      : painted && look.id === 'goblin-archer'
+        ? createArcherBow(body, look)
+        : undefined;
   return { root, rig, holdTorch, arm, bow, carry, materials, glowing, eyes, lift, retune };
 }
 

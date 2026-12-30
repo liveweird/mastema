@@ -645,15 +645,20 @@ describe('the models', () => {
     expect(issues.messages.filter(({ severity }) => severity === 0)).toEqual([]);
   });
 
-  it.each(['knight', 'rogue-hooded', 'goblin-skirmisher', 'warrior', 'rogue', 'hunter'])(
-    '%s keeps its 41 joints',
-    async (id) => {
-      const document = await io.read(join(assets, 'characters', `${id}.glb`));
-      const skins = document.getRoot().listSkins();
-      expect(skins.length).toBeGreaterThan(0);
-      expect(skins.map((skin) => skin.listJoints().length)).toEqual(skins.map(() => 41));
-    },
-  );
+  it.each([
+    'knight',
+    'rogue-hooded',
+    'goblin-skirmisher',
+    'goblin-archer',
+    'warrior',
+    'rogue',
+    'hunter',
+  ])('%s keeps its 41 joints', async (id) => {
+    const document = await io.read(join(assets, 'characters', `${id}.glb`));
+    const skins = document.getRoot().listSkins();
+    expect(skins.length).toBeGreaterThan(0);
+    expect(skins.map((skin) => skin.listJoints().length)).toEqual(skins.map(() => 41));
+  });
 
   it('gives the skirmisher and its gear one set of opaque textures within the triangle budget', async () => {
     const root = (await io.read(join(assets, 'characters', 'goblin-skirmisher.glb'))).getRoot();
