@@ -8,6 +8,7 @@ import {
   type Command,
   createSim,
   describeSenses,
+  secondsToTicks,
   type Sim,
   step,
 } from '@mastema/sim';
@@ -99,5 +100,72 @@ describe('a barrel that burns in the room of fire', () => {
 
     expect(awareness(sim, GOBLIN, WARRIOR).stage).not.toBe('alerted');
     expect(describeSenses(sim, GOBLIN).noticed).toEqual([]);
+  });
+});
+
+describe('the fire of the real numbers', () => {
+  /** The room with these things that burn and these lights more, and only its Warrior. */
+  function burns(burnables: Room['burnables'], lights: Room['lights'] = []): Sim {
+    const [warrior] = room.spawns;
+    if (!warrior) throw new Error('The room has no spawn');
+    const changed: Room = {
+      ...room,
+      burnables,
+      lights: [...room.lights, ...lights],
+      spawns: [warrior],
+    };
+    const world = new FakeWorld(boxesOf(changed, PIECES, BURNABLES));
+    return createSim({ ...setupOf(changed, 1), world });
+  }
+  const crate = (x: number, z: number) => ({
+    kind: 'crate',
+    position: { x, y: 0, z },
+    turn: 0 as const,
+  });
+  const WARMS = secondsToTicks(entry(BURNABLES, 'crate').warms);
+  const LASTS = secondsToTicks(entry(BURNABLES, 'crate').lasts);
+
+  it('lets a pyre set a crate alight that stands beside it, and not one further off', () => {
+    const pyre = {
+      source: 'pyre',
+      position: { x: 0, y: 1.7, z: -3 },
+      lit: true,
+      mount: 'none' as const,
+      towards: null,
+      carriedBy: null,
+    };
+    const sim = burns([crate(1.4, -3), crate(-3.2, -3)], [pyre]);
+
+    run(sim, WARMS);
+
+    expect(burnableOf(sim, 0)?.stage).toBe('burning');
+    expect(burnableOf(sim, 1)).toMatchObject({ stage: 'whole', warmth: 0 });
+  });
+
+  // The row of the room, by heat alone: the last catches when all before it have warmed the next.
+  it('takes each crate of the row in turn, and all are burnt after their warming and fuel', () => {
+    const row = room.burnables.filter(({ position }) => position.x === -6.2);
+    expect(row).toHaveLength(5);
+    const pyre = {
+      source: 'pyre',
+      position: { x: -6.2, y: 1.7, z: -2.6 },
+      lit: true,
+      mount: 'none' as const,
+      towards: null,
+      carriedBy: null,
+    };
+    const sim = burns(row, [pyre]);
+    const caught: number[] = [];
+
+    for (let tick = 0; tick < 5 * WARMS + LASTS; tick++) {
+      step(sim);
+      row.forEach((_, thing) => {
+        const now = burnableOf(sim, thing);
+        if (now?.stage === 'burning') caught[thing] ??= now.since;
+      });
+    }
+
+    expect(caught).toEqual([1, 2, 3, 4, 5].map((place) => place * WARMS));
+    expect(row.map((_, thing) => burnableOf(sim, thing)?.stage)).toEqual(row.map(() => 'burnt'));
   });
 });

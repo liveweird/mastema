@@ -235,31 +235,32 @@ test('builds nothing as webs over things are burnt and cut', async ({ page }) =>
   expect(late).toEqual([]);
 });
 
-// Three are set alight, one after another, and burn out. The fourth, which stays whole, is there too.
+// Three are set alight by hand and a torch is thrown into the pile: things smoulder and catch by the
+// heat, lights are shared and go on from one thing to another, and all that caught burns out.
 for (const [quality, query] of [
   ['high', PAUSED],
   ['low', LOW],
 ] as const) {
-  test(`builds nothing as barrels catch and burn out, ${quality} quality`, async ({ page }) => {
+  test(`builds nothing as things catch, spread and burn out, ${quality} quality`, async ({
+    page,
+  }) => {
     test.setTimeout(900_000);
-    const shot = SHOTS['fire-charred'];
-    if (!shot) throw new Error('There is no shot fire-charred');
+    const shot = SHOTS['fire-three'];
+    if (!shot) throw new Error('There is no shot fire-three');
     const game = await open(page, `room=fire&${query}`);
 
     const { late, happened } = await play(game, {
       script: shot.script,
-      until: shot.tick,
+      // Long enough for the last of the pile to be burnt.
+      until: shot.tick + 900,
       every: 20,
     });
 
     report(late);
     expect(happened).toContain('ignited');
-    expect(await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage))).toEqual([
-      'burnt',
-      'burnt',
-      'burnt',
-      'whole',
-    ]);
+    const stages = await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage));
+    expect(stages?.filter((stage) => stage === 'burnt')).toHaveLength(7);
+    expect(stages).not.toContain('burning');
     expect(late).toEqual([]);
   });
 }

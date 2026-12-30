@@ -57,6 +57,7 @@ import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
 import { createExits, type Exits, hasLeft } from './exits';
 import { createFinds, type Finds } from './finds';
+import { stepFireLights } from './fire-lights';
 import { firesOf, stepFires } from './fires';
 import {
   advanceFlicker,
@@ -66,6 +67,7 @@ import {
   flickeredBrightness,
   type SimLight,
 } from './light';
+import { kindleByTorches, stepHeat } from './heat';
 import { hasRoom, stepMovement } from './movement';
 import { createNear } from './near';
 import { createPaths } from './paths';
@@ -289,7 +291,8 @@ export function createSim(options: SimOptions): Sim {
       doors: createDoorQuery(doors, given, grid, believed),
     };
   };
-  const burnables = createBurnables(options.burnables, rules, options.lights.length);
+  // Heat goes through no stone, and a shut door does not stop it.
+  const burnables = createBurnables(options.burnables, rules, options.lights, given);
   const lights = [...options.lights, ...spareLights(burnables)].map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
     if (carriedBy !== null && source.shape.kind === 'cone') {
@@ -405,6 +408,8 @@ function stepRest(running: RunningSim): void {
   stepMovement(running);
   stepArrows(running);
   resolveHits(running);
+  // Before the fuel is taken, for heat goes by the stages as they were before the tick.
+  stepHeat(running);
   // Before the fires: what is burnt on this tick scorches no more, and what has caught does.
   stepBurnables(running);
   stepFires(running);
@@ -412,6 +417,10 @@ function stepRest(running: RunningSim): void {
   countDead(running);
   // After the dead are counted, so that the light of one who fell on this tick is down before anyone looks.
   carryLights(running);
+  // Once the torches have moved: one that has come down sets alight what is beside it.
+  kindleByTorches(running);
+  // Once all that catches on this tick has, so that each gets its light before anyone looks.
+  stepFireLights(running);
   stepSenses(running);
   stepEnergy(running);
 }

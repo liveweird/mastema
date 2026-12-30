@@ -3,7 +3,7 @@ import type { Atmosphere, Room, RoomBox } from '@mastema/contracts';
 import {
   type Box,
   burnableOf,
-  type FireStage,
+  type BurnableState,
   type SimLight,
   TICKS_PER_SECOND,
 } from '@mastema/sim';
@@ -378,25 +378,28 @@ function spareStands(index: number): Loose['where'] {
 const LYING_TORCH = { x: TORCH_LIES, y: TORCH_LIES, z: TORCH_LIES };
 
 /**
- * How a light that a thing which burns is lent is, for the cut: it stands where that thing does, and
- * there is nothing of it while it is dark.
+ * How a light that things which burn are lent is, for the cut: it is over the floor on which one of
+ * them stands, where it now is, for it may be on its way from one to the next. There is nothing of it
+ * while it is dark.
  */
 function lentStands(index: number, burnables: Room['burnables']): Loose['where'] {
-  const state = {
+  const state: BurnableState = {
     kind: '',
     flame: { x: 0, y: 0, z: 0 },
-    stage: 'whole' as FireStage,
+    stage: 'whole',
     since: 0,
     fuel: 0,
     light: -1,
+    warmth: 0,
   };
   return (sim, under) => {
-    for (let thing = 0; burnableOf(sim, thing, state); thing++) {
+    const at = sim.lights[index]?.position;
+    for (let thing = 0; at && burnableOf(sim, thing, state); thing++) {
       const stands = burnables[thing]?.position;
       if (state.light !== index || !stands) continue;
-      under.x = stands.x;
+      under.x = at.x;
       under.y = stands.y;
-      under.z = stands.z;
+      under.z = at.z;
       return 'lies';
     }
     return 'gone';
@@ -609,7 +612,7 @@ export function buildLights(
       stands,
     );
   });
-  // Those have nothing but their light: the thing that one is lent to draws its own flames.
+  // Those have nothing but their light: the things that share one draw their own flames.
   for (let index = room.lights.length; index < duel.sim.lights.length; index++) {
     const simulated = duel.sim.lights[index];
     if (!simulated) continue;

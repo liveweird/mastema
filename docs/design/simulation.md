@@ -34,7 +34,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 
 ## Things that burn
 
-`burnables` are the [things that burn](light.md#things-that-burn) of a room, each with its light source and the height of its piece, and may be left out. A run with them needs `fire` in the rules of combat, and `createSim` puts the dark lights that they are lent after those that it was given. A run without them has neither, and hashes nothing of them. `burnableOf` reads how one stands.
+`burnables` are the [things that burn](light.md#things-that-burn) of a room, each with its light source and the height of its piece, and may be left out. A run with them needs `fire` in the rules of combat, and `createSim` puts the dark lights that they are lent after those that it was given, and works out once what each can be warmed by. A run without them has neither, and hashes nothing of them. `burnableOf` reads how one stands.
 
 ## Leaving
 
@@ -56,9 +56,9 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 6. Movement.
 7. Arrows are loosed and fly.
 8. All hits of the tick, those of arrows too, are collected and then resolved together.
-9. [What burns](light.md#things-that-burn) uses its fuel, and what has caught is lent its light. Then fires scorch who stands in them. Effects work: harm over time is taken, and what has had its time ends.
+9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they were before the tick, and what is warm enough catches. What burns uses its fuel. Then fires scorch who stands in them. Effects work: harm over time is taken, and what has had its time ends.
 10. The dead are counted.
-11. Carried lights move to their carriers, and thrown ones fly.
+11. Carried lights move to their carriers, and thrown ones fly. A torch that came down on this tick sets alight what is beside it. Then the lights of what burns are seen to: one whose thing is burnt goes on or goes out, what caught on this tick gets one, and each lent one moves and grows.
 12. Senses.
 13. Energy.
 14. Outcome.

@@ -211,13 +211,71 @@
       "description": "What the rules of things that burn are beyond their kinds (burnables/). Only a run with such things has these.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["lights"],
+      "required": [
+        "lights",
+        "heat",
+        "rise",
+        "landed",
+        "share",
+        "grows",
+        "most",
+        "swells",
+        "glides"
+      ],
       "properties": {
         "lights": {
-          "description": "The most things that give light while they burn, as a count. A run has as many dark lights to lend them as it has things, up to this. The picture has its lights from the load on: save and reload after a change.",
+          "description": "The most lights that are lent to things that burn, as a count. A run has as many dark ones as it has things, up to this. The picture has its lights from the load on: save and reload after a change.",
           "type": "integer",
           "minimum": 0,
           "maximum": 8
+        },
+        "heat": {
+          "description": "How near a fire a whole thing warms, from middle to middle seen from above, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "rise": {
+          "description": "How far apart in height the two flames may be at the most, in metres, for one fire to warm a thing or to share a light with it: so neither reaches to another storey.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "landed": {
+          "description": "How near a whole thing a lit torch that comes down sets it alight, from its middle seen from above, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "share": {
+          "description": "How near the thing by which a light stands another that catches shares that light, from middle to middle seen from above, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "grows": {
+          "description": "How much the brightness and the reach of a shared light grow with each thing more that shares it, as a share of those of one. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "most": {
+          "description": "The most that the brightness and the reach of a shared light grow to, as a share of those of one. No unit.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "swells": {
+          "description": "How fast a shared light grows and shrinks, in shares of those of one a second.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 60
+        },
+        "glides": {
+          "description": "How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 60
         }
       }
     },

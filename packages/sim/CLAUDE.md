@@ -77,8 +77,10 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 ## Things that burn
 
-- Only `burnables.ts` changes a stage, a fuel or whose light is whose, and it lights its spare through `takeFlame` and `goOut` of `fires.ts`. A thing that burns without a light still burns: `stepFires` asks the things too. Nothing of fire draws chance.
-- The spare lights come last in the list, and only in a run with things that burn. Whatever numbers lights by the list of a room goes by the first ones.
+- Only `burnables.ts` changes a stage or a fuel, and only `fire-lights.ts` whose light is whose: it lights a spare through `takeFlame` and `goOut` of `fires.ts` and moves it by `glideTo` of `carried.ts`. A thing without a light still burns: `stepFires` scorches by the things, never by their spares. Nothing of fire draws chance.
+- What sets a thing alight besides a hand is in `heat.ts`, and calls `ignite`. What can warm what is worked out once, from the world without its doors (`createBurnables`): a light that could be moved or a new source of heat needs its place there.
+- A thing that catches on a tick warms nothing on it, and torches set alight what they come down beside only after `carryLights`. Whatever of fire must not turn on the order of a room's list goes by `order` of `Burnables`.
+- The spare lights come last in the list, and only in a run with things that burn. Whatever numbers lights by the list of a room goes by the first ones. Their `source` is a copy of their own, whose brightness and reach grow: never keep a number of it.
 
 ## Lights and senses
 

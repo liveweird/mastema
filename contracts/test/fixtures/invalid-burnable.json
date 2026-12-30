@@ -3,7 +3,8 @@
   "name": "barrel",
   "piece": "kaykit-barrel",
   "kindle": { "seconds": 1, "noise": 4 },
+  "warms": 3,
   "lasts": 0,
-  "light": { "source": "barrel-fire" },
+  "light": { "source": "wood-fire" },
   "radius": 0.9
 }

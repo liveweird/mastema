@@ -338,6 +338,12 @@ function keepPlaces(sim: Sim, { poses, lights }: Before): void {
   }
 }
 
+/** The most that a light which nobody has carried moves in a tick and is drawn on its way, in metres. */
+const GLIDES_AT_MOST = 0.25;
+
+const isNear = (a: Point, b: Point): boolean =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) <= GLIDES_AT_MOST;
+
 /** Writes the point `part` of the way between two. At 1 it is `to`, bit for bit. */
 function between(from: Point, to: Point, part: number, out: Place): void {
   const rest = 1 - part;
@@ -474,9 +480,10 @@ export function createDuel({
       const from = before.lights[index];
       const to = sim.lights[index];
       if (!from || !to) throw new Error(`There is no light ${String(index)}`);
-      // What nobody has ever carried does not move from place to place: a light that is lent anew
-      // is at once where it burns.
-      between(from, to.position, to.lastCarrier === null ? 1 : part, out);
+      // What nobody has ever carried only glides, a little each tick. One that is lent anew is at
+      // once where it burns, and is not drawn on its way there.
+      const jumped = to.lastCarrier === null && !isNear(from, to.position);
+      between(from, to.position, jumped ? 1 : part, out);
       return out;
     },
   };

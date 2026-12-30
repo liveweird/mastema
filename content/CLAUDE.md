@@ -31,7 +31,8 @@
 
 ## Things that burn
 
-- A kind of thing that burns is a file of `content/burnables/`. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. A room states its `burnables`, `[]` where it has none, and what is solid in it then comes from `boxesOf(room, PIECES, BURNABLES)`.
+- A kind of thing that burns is a file of `content/burnables/`. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. Kinds that may stand together share one source, for they share a light.
+- A thing within `fire.heat` of another, or of a pyre, catches from it: in a room, what must not catch stands farther off. A room states its `burnables`, `[]` where it has none, and what is solid in it then comes from `boxesOf(room, PIECES, BURNABLES)`.
 - A round thing fills its box, or light lies on the floor in the corners under it. Its filled box stands 5 cm clear of the floor, on a low unfilled one that reaches into it (`kaykit-barrel`): a filled box that reached into the floor would blacken its foot.
 
 ## Lights

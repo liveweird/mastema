@@ -1,148 +1,45 @@
 // Things that burn (docs/design/light.md#things-that-burn): a hand with a lit torch sets one alight,
 // it burns for as long as its kind says, and it stands there burnt.
-import type { Burnable } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
-  type BurnablePlacement,
   burnableOf,
-  type CharacterSpawn,
   type Command,
   createRecorder,
   createSim,
   handOf,
   hashSim,
-  type LightPlacement,
   lightLevelAt,
   replay,
-  type Setup,
   type Sim,
-  type SimEvent,
   step,
   workOf,
 } from '../../src';
 import type { RunningSim, SimRules } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
-import type { Box } from '../../src/world-query';
-import { effect } from '../effects/fixtures';
 import { flickering, RUNS, source } from '../fixtures';
 import { hashByBytes } from '../reference/hash-by-bytes';
-import { slab } from '../walks';
 import {
-  aim,
-  GOBLIN,
-  health,
-  move,
-  ofKind,
-  placed,
-  type Placed,
-  RULES,
-  run,
-  WARRIOR,
-} from './fixtures';
-
-/** The ticks of setting one alight, by the kind below. */
-const KINDLE = 60;
-/** And of its burning. */
-const LASTS = 120;
-/** The tick on which one is alight that was pressed for on the first. */
-const CAUGHT = KINDLE + 1;
-/** The tick on which it is burnt. */
-const BURNT = CAUGHT + LASTS;
-/** How high the thing is, and its flame over its foot. */
-const HEIGHT = 1;
-const FLAME = 1.6;
-
-const BARREL: Burnable = {
-  id: 'barrel',
-  name: 'barrel',
-  piece: 'keg',
-  kindle: { seconds: 1, noise: 4 },
-  lasts: 2,
-  light: { source: 'barrel-fire', above: 0.6 },
-};
-
-const FIRE = source({
-  id: 'barrel-fire',
-  brightness: 0.8,
-  reach: 8,
-  putOut: null,
-  kindle: null,
-  burns: { radius: 0.9, effect: 'scorched' },
-});
-
-const SCORCHING: SimRules = {
-  ...RULES,
-  effects: { scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }) },
-};
-
-const barrel = (x: number, z = 0, y = 0): BurnablePlacement => ({
-  kind: BARREL,
-  source: FIRE,
-  position: { x, y, z },
-  height: HEIGHT,
-});
-
-/** The solid thing that stands where a placement is. */
-const boxOf = ({ position: { x, y, z } }: BurnablePlacement): Box => ({
-  centre: { x, y: y + HEIGHT / 2, z },
-  size: { x: 0.7, y: HEIGHT, z: 0.7 },
-});
-
-const FLOOR = slab(-20, 20, -20, 20, 0);
-/** A metre ahead of a Warrior at the origin, who faces +x. */
-const AHEAD = barrel(1);
-/** One far off, who is in nobody's way. */
-const FAR: Placed = { stats: GOBLIN, x: 15, z: 15, facing: 180 };
-
-interface Options {
-  /** The torches that the first characters carry, by their places. */
-  readonly torches?: readonly ('lit' | 'unlit' | null)[];
-  readonly lights?: readonly LightPlacement[];
-  readonly burnables?: readonly BurnablePlacement[];
-  readonly boxes?: readonly Box[];
-  readonly rules?: SimRules;
-}
-
-function setup(
-  characters: readonly Placed[],
-  {
-    torches = ['lit'],
-    lights = [],
-    burnables = [AHEAD],
-    boxes = [FLOOR],
-    rules = SCORCHING,
-  }: Options = {},
-): Setup {
-  const held = torches.flatMap((torch, carriedBy): LightPlacement[] =>
-    torch
-      ? [{ source: source(), position: { x: 0, y: 1.5, z: 0 }, lit: torch === 'lit', carriedBy }]
-      : [],
-  );
-  return {
-    seed: 1,
-    boxes: [...boxes, ...burnables.map(boxOf)],
-    lights: [...held, ...lights],
-    rules,
-    characters: characters.map((each): CharacterSpawn => placed(each)),
-    ...(burnables.length > 0 && { burnables }),
-  };
-}
-
-function scene(characters: readonly Placed[], options?: Options): Sim {
-  const made = setup(characters, options);
-  return createSim({ ...made, world: new FakeWorld(made.boxes) });
-}
-
-const interact = (character: number): Command => ({ kind: 'interact', character });
-const stageOf = (sim: Sim, place = 0) => burnableOf(sim, place)?.stage;
-/** The dark lights that the run has for what burns: all after the given ones. */
-const spares = (sim: Sim, given: number) => sim.lights.slice(given);
-type Told = readonly (SimEvent & { tick: number })[];
-const ignited = (events: Told) => ofKind(events, 'ignited');
-const scorched = (events: Told) =>
-  ofKind(events, 'afflicted').filter((event) => event.effect === 'scorched');
+  AHEAD,
+  barrel,
+  BURNT,
+  CAUGHT,
+  FAR,
+  FLAME,
+  FLOOR,
+  ignited,
+  interact,
+  KINDLE,
+  LASTS,
+  scene,
+  SCORCHING,
+  scorched,
+  setup,
+  spares,
+  stageOf,
+} from './fire';
+import { aim, GOBLIN, health, move, ofKind, type Placed, run, WARRIOR } from './fixtures';
 
 /**
  * As many warriors in a row as there are barrels before them, each with a lit torch and his own, 4 m
@@ -288,10 +185,12 @@ describe('the hand at a thing that burns', () => {
       const sim = scene([{}, FAR]);
       run(sim, 10, interact(0));
 
-      run(sim, KINDLE, breaking);
+      const events = run(sim, KINDLE, breaking);
 
       expect(workOf(sim, 0)).toBe('none');
-      expect(stageOf(sim)).toBe('whole');
+      // The hand sets nothing alight; a torch that is let fall beside it does (spread.test.ts).
+      expect(ignited(events)).toEqual([]);
+      expect(stageOf(sim)).toBe(breaking.kind === 'drop' ? 'burning' : 'whole');
     }
   });
 
@@ -521,9 +420,9 @@ describe('what others know of a thing that burns', () => {
 
   it('is news again when its light goes to another thing on the tick on which it is burnt', () => {
     // The goblin sees four barrels, of which the last catches as the first gives its light back.
-    const at = [0, 2, 4, 6];
+    const at = [0, 3, 6, 9];
     const sim = scene(
-      [...at.map((z): Placed => ({ z })), { stats: GOBLIN, x: 9, z: 3, facing: 180 }],
+      [...at.map((z): Placed => ({ z })), { stats: GOBLIN, x: 9, z: 4.5, facing: 180 }],
       {
         torches: at.map(() => 'lit' as const),
         burnables: at.map((z) => barrel(1.4, z)),
@@ -539,7 +438,7 @@ describe('what others know of a thing that burns', () => {
 
     expect(burnableOf(sim, 3)?.light).toBe(4);
     run(sim, 30);
-    expect(noted().z).toBe(6);
+    expect(noted().z).toBe(9);
     expect(noted().tick).toBeGreaterThan(before.tick ?? 0);
   });
 });

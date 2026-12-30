@@ -1,6 +1,7 @@
 // Every piece of our own, and how it is built. What of it is solid, and whether it may fade, is
 // content: content/pieces/.
 
+import { CRATES } from './crate.mjs';
 import { DOORS } from './doors.mjs';
 import { EXIT } from './exit.mjs';
 import { FURNITURE } from './furniture.mjs';
@@ -20,6 +21,7 @@ export const PIECES = [
   ...STOREY,
   ...EXIT,
   ...WEBS,
+  ...CRATES,
 ];
 
 /** A piece's triangles, by material. */

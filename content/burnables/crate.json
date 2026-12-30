@@ -1,0 +1,9 @@
+{
+  "id": "crate",
+  "name": "crate",
+  "piece": "crate",
+  "kindle": { "seconds": 1, "noise": 4 },
+  "warms": 3,
+  "lasts": 8,
+  "light": { "source": "wood-fire", "above": 0.6 }
+}

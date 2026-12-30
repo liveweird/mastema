@@ -327,8 +327,8 @@ for (const [name, query, tick] of [
   ['dungeon-rim', `shot=dungeon-rim&${FARTHEST}&${QUICK}`, tickOf('dungeon-rim')],
   ['dungeon-chapel', `shot=dungeon-chapel&${FARTHEST}&${QUICK}`, tickOf('dungeon-chapel')],
   ['catacomb', `room=catacomb&paused=1&seed=1&${FARTHEST}&${QUICK}`, 120],
-  // Three barrels alight, each with its light and its shadow.
-  ['fire', `shot=fire-burning&${FARTHEST}&${QUICK}`, tickOf('fire-burning')],
+  // Seven things alight by three lights, each with its shadow.
+  ['fire', `shot=fire-three&${FARTHEST}&${QUICK}`, tickOf('fire-three')],
 ] as const) {
   test(`draws a frame of ${name} with no more than 2,000 calls`, async ({ page }) => {
     await countDraws(page);
