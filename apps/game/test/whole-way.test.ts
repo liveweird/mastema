@@ -80,6 +80,7 @@ describe('the way', () => {
     pieces: [],
     lights: [],
     finds: [],
+    webs: [],
     spawns: practice.spawns.filter(({ control }) => control === 'player'),
   };
 

@@ -171,5 +171,6 @@
     { "position": { "x": 0, "y": 0, "z": 0 }, "worth": 10001 }
   ],
   "finds": [{ "item": "", "position": { "x": 0, "y": -101, "z": 0 }, "heldBy": -1 }],
-  "roof": true
+  "roof": true,
+  "webs": []
 }

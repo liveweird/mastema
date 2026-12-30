@@ -253,9 +253,10 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Storey** | One height of the lattice. A stair climbs one. |
 | **Doorway** | A gap in a wall that a room states: its box and the two areas that it joins. In a dungeon, the middle 2 m of a cell's side where two templates are joined. |
 | **Door** | What fills a doorway while it is shut: the doorway's own box, there or not. It is open or shut and nothing between. A room states whether a doorway has one and how it stands at the start. Not the "one door" of the architecture tests, which is a file. |
-| **Web** | A door of spider's silk: whole at the start, it is cut once and never closes again. Whole, it stops bodies, arrows, sight and light as a shut door does, but no sound. Any hand cuts it, as it opens a door, and any blow that harms fells it at once, but no arrow. |
+| **Web** | Spider's silk across a way or over a thing: whole at the start, it goes once and stays gone. Any hand cuts it, or burns it with a lit torch, and any blow that harms fells it at once, but no arrow. Across a way it is a door: whole, it stops bodies, arrows, sight and light as a shut door does, but no sound. Over a thing it stops only the hand. |
+| **Burn** | What a hand with a lit torch does to a web instead of cutting it: quicker and quieter, and the torch flares, which whoever sees it notes anew. |
 | **Leaf** | One of the two halves of a door as it is drawn. It has no box of the simulation. |
-| **Tatters** | What is drawn of a web that has been cut: its two halves, shrunk to the jambs, for good. |
+| **Tatters** | What is drawn of a web across a way that has been cut or burnt: its two halves, shrunk to the jambs, for good. |
 | **World with doors** | The world that a run with doorways asks: the world it was given, with its shut doors in it. |
 | **Way of a sound** | Its length in metres from where it is made to an ear: straight within an area, through the doorways between two, never less than the straight way. |
 | **Muffle** | The metres that a shut door adds to the way of a sound that passes it. |

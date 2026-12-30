@@ -23,7 +23,7 @@ import { createNoted, type NotedLight, noteLights, stirLights } from './lights';
 import { farthestSight, levelOn, sees, UNASKED, writeDoing } from './sight';
 
 export { seesArrow, seesPlace } from './places';
-export { createStirred, seesSnuffable, type Stirred } from './lights';
+export { createStirred, flareUp, seesSnuffable, type Stirred } from './lights';
 
 export {
   type Awareness,

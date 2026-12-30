@@ -398,6 +398,14 @@ export interface Feel {
      */
     cut: Answer;
     /**
+     * When a web across a way has been burnt.
+     */
+    burned: Answer;
+    /**
+     * When a web over a thing is gone, cut or burnt.
+     */
+    bared: Answer;
+    /**
      * When a character has left a run by an exit.
      */
     left: Answer;

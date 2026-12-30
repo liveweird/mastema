@@ -765,9 +765,18 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // The room of the doors, with the door shut in the player's hand, and then open and at rest.
   'doors-shut': atTheDoor([], 30),
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),
-  // The room of the web, with the web whole in his hand, and then cut and in tatters.
+  // The room of the web, with the web whole in his hand, and then cut and in tatters. He lets his
+  // torch fall to cut it, or he would burn it, and aims at it, or he would take the torch up again.
   'web-whole': atTheDoor([], 30, 'web'),
-  'web-cut': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60, 'web'),
+  'web-cut': atTheDoor(
+    [
+      { at: 0, command: { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 } },
+      { at: 0, command: { kind: 'drop', character: WARRIOR } },
+      { at: 0, command: { kind: 'interact', character: WARRIOR } },
+    ],
+    60,
+    'web',
+  ),
   bay: {
     room: 'bay',
     seed: 1,

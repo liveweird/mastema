@@ -184,11 +184,11 @@ test('builds nothing as a door opens, a wall fades and a torch is dropped', asyn
   expect(late).toEqual([]);
 });
 
-test('builds nothing as a web is cut and hangs in tatters', async ({ page }) => {
+test('builds nothing as a web is burnt and hangs in tatters', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `room=web&${PAUSED}`);
 
-  // He cuts through the web in his hand and walks through the tatters.
+  // He burns the web in his hand with his torch and walks through the tatters.
   const { late, happened } = await play(game, {
     script: [
       { at: 0, command: interact },
@@ -200,7 +200,7 @@ test('builds nothing as a web is cut and hangs in tatters', async ({ page }) => 
   });
 
   report(late);
-  expect(happened).toContain('cut');
+  expect(happened).toContain('burned');
   expect(late).toEqual([]);
 });
 

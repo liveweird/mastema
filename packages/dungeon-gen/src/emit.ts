@@ -189,6 +189,8 @@ export function emit(
         ...layFinds(board, marks, kind, seed, attempt),
         ...layDrops(spawns, kind, seed, attempt),
       ],
+      // The generator hangs none over things yet.
+      webs: [],
     },
     plan: {
       version,

@@ -1,8 +1,8 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
 // treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries or
-// changes to a weapon of it, and leaves a run by an exit. A web it cuts as it opens a door.
-// docs/design/combat.md says the same in
-// words.
+// changes to a weapon of it, and leaves a run by an exit. A web across a way it cuts as it opens a
+// door, one over a thing it cuts too, and with a lit torch it burns either. docs/design/combat.md
+// says the same in words.
 import type { Drink, Wield } from '@mastema/contracts';
 
 import { fits, wield } from '../arms';
@@ -12,12 +12,14 @@ import { flipDoor, handleOf, inTheWay } from '../doors';
 import { give } from '../effects';
 import { exitHandle, isWayOut } from '../exits';
 import { canCarry, itemAt, itemOfFind, liesAt } from '../finds';
-import { isFire, putOutOf, setLit } from '../fires';
+import { holdsFlame, isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
 import { takes } from '../projectiles/ammunition';
+import { flareUp } from '../senses';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import { handleOnFloor } from '../treasures';
+import { bareThing, handleOfWeb, webOver } from '../webbed';
 import { CLEARANCE, type Point } from '../world-query';
 import type { Fighter } from './actions';
 import { hold, wantsAnew } from './channel';
@@ -27,9 +29,10 @@ import { inHand, isNearHand } from './reach';
 
 /**
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
- * the torch in the hand, to light that torch at a fire, to open or shut a door, to leave, or to drink
- * an item or change to a weapon or from it, which the hand does not find: a skill's command asks for
- * either.
+ * the torch in the hand, to light that torch at a fire, to open or shut a door, to cut a web over a
+ * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to leave, or to drink an
+ * item or change to a weapon or from it, which the hand does not find: a skill's command asks for
+ * either. To cut a web across a way is to `open` it.
  */
 export type Work =
   | 'none'
@@ -42,6 +45,9 @@ export type Work =
   | 'relight'
   | 'open'
   | 'shut'
+  | 'strip'
+  | 'burnOff'
+  | 'burn'
   | 'leave'
   | 'drink'
   | 'wield';
@@ -51,7 +57,7 @@ export interface HandState {
   work: Work;
   /**
    * The place of the thing among the arrows of the run, its lights, its treasures, its finds, its
-   * doorways, its exits or the items of its rules; -1 for none.
+   * doorways, its webs over things, its exits or the items of its rules; -1 for none.
    */
   thing: number;
   /** How far it is heard, in metres. */
@@ -96,19 +102,31 @@ function workAt(sim: RunningSim, { id, stats }: SimCharacter, light: RunningLigh
     if (own) return torch ? 'none' : 'torch';
     return lit ? 'quench' : 'none';
   }
-  if (!lit) return torch?.lit && source.kindle ? 'kindle' : 'none';
+  if (!lit) return holdsFlame(sim, id) && source.kindle ? 'kindle' : 'none';
   if (torch && !torch.lit) return isFire(source) && torch.source.kindle ? 'relight' : 'none';
   return source.putOut ? 'quench' : 'none';
 }
 
+/**
+ * What there is for a character to do at a web over a thing. As with a treasure, the hand of no
+ * brain finds it: nor then what is under it.
+ */
+function workAtWeb(sim: RunningSim, { id, control }: SimCharacter): Work {
+  if (control === 'brain') return 'none';
+  return holdsFlame(sim, id) ? 'burnOff' : 'strip';
+}
+
 /** What there is for a character to do at the door of a doorway. */
-function workAtDoor({ doors, tick }: RunningSim, { control }: SimCharacter, door: number): Work {
+function workAtDoor(sim: RunningSim, { id, control }: SimCharacter, door: number): Work {
+  const { doors, tick } = sim;
   const doorway = doors?.doorways[door];
   if (!doors || !doorway || doorway.door === 'none') return 'none';
   // Nothing is begun at one that has just changed: who pressed to open it does not shut it instead.
   if (doors.since[door] === tick) return 'none';
-  // To cut a whole web is to open it.
-  if (doors.shut[door] === 1) return 'open';
+  // To cut a whole web is to open it, but who holds a flame burns it instead.
+  if (doors.shut[door] === 1) {
+    return doorway.door === 'web' && holdsFlame(sim, id) ? 'burn' : 'open';
+  }
   // No brain shuts a door, or two could open and shut one for ever. Nobody closes a cut web.
   return control === 'brain' || doorway.door === 'web' ? 'none' : 'shut';
 }
@@ -203,9 +221,9 @@ function seekStanding(
 }
 
 /**
- * As `seekDoor`, for what is there to be taken from a floor, before all else: a treasure, and a find
- * that he has room for. One that he has no room for is none for his hand, and hides nothing further
- * off. The hand of no brain finds either.
+ * As `seekDoor`, for what is there to be taken from a floor, before all else: a treasure or the web
+ * over it, which stands in its place, and a find that he has room for. One that he has no room for is
+ * none for his hand, and hides nothing further off. The hand of no brain finds either.
  */
 function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
   const { treasures, finds } = sim;
@@ -214,7 +232,11 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
   for (let place = 0; treasures && place < treasures.places.length; place += 1) {
     const treasure = treasures.places[place];
     if (!treasure || treasures.takenBy[place] !== -1) continue;
-    best = seekStanding(sim, character, rules, treasure, 'treasure', place, best);
+    const web = webOver(sim.webbed, 'treasure', place);
+    best =
+      web < 0
+        ? seekStanding(sim, character, rules, treasure, 'treasure', place, best)
+        : seekStanding(sim, character, rules, treasure, workAtWeb(sim, character), web, best);
   }
   for (let place = 0; finds && place < finds.places.length; place += 1) {
     const find = finds.places[place];
@@ -257,19 +279,21 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
-    const work = workAt(sim, character, light);
+    // A web over a light stands in its place for the hand, torch or no torch.
+    const web = webOver(sim.webbed, 'light', place);
+    const work = web < 0 ? workAt(sim, character, light) : workAtWeb(sim, character);
     if (work === 'none' || !reaches(sim, character, rules, light.position)) continue;
     best = light.position;
     found.work = work;
-    found.thing = place;
+    found.thing = web < 0 ? place : web;
   }
   seekExit(sim, character, rules, seekDoor(sim, character, rules, best));
 }
 
 /**
- * What a hand would do if asked now, and at which arrow, light, treasure, find, doorway or exit by
- * its place in the run, for the picture. It gives the same object, filled again. It does not say
- * whether the character is free.
+ * What a hand would do if asked now, and at which arrow, light, treasure, find, doorway, web over a
+ * thing or exit by its place in the run, for the picture. It gives the same object, filled again. It
+ * does not say whether the character is free.
  */
 export function handOf(sim: Sim, character: number): Readonly<Found> {
   const running = sim as RunningSim;
@@ -308,8 +332,13 @@ function costOf(
       return torchOf(sim, character.id)?.source.kindle ?? null;
     case 'open':
     case 'shut':
+    case 'strip':
       // Settled as the work begins: a change of pace later changes neither its time nor its noise.
       return character.intent.pace === 'sneak' ? rules.combat.door.quiet : rules.combat.door;
+    case 'burn':
+    case 'burnOff':
+      // At any pace. A run with a web has them: `createSim` sees to it.
+      return rules.combat.web?.burn ?? null;
     case 'leave':
       // A run with an exit has them: `createSim` sees to it.
       return rules.combat.exit ?? null;
@@ -461,9 +490,11 @@ export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharac
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
 }
 
+const BY_TORCH: readonly Work[] = ['kindle', 'relight', 'burn', 'burnOff'];
+
 /** Whether its hand is at a work that its own torch does. */
 export const needsTorch = ({ action, hand }: Fighter): boolean =>
-  action === 'interact' && (hand.work === 'kindle' || hand.work === 'relight');
+  action === 'interact' && BY_TORCH.includes(hand.work);
 
 /** Whether its work is done on this tick. */
 const isDone = ({ action, until }: Fighter, tick: number): boolean =>
@@ -472,23 +503,25 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
 /** Which list of the run the thing of a work is in. */
 function listOf(
   work: Work,
-): 'arrows' | 'lights' | 'treasures' | 'finds' | 'doorways' | 'exits' | 'items' {
+): 'arrows' | 'lights' | 'treasures' | 'finds' | 'doorways' | 'webs' | 'exits' | 'items' {
   if (work === 'drink' || work === 'wield') return 'items';
+  if (work === 'strip' || work === 'burnOff') return 'webs';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
   if (work === 'find') return 'finds';
   if (work === 'leave') return 'exits';
-  return work === 'open' || work === 'shut' ? 'doorways' : 'lights';
+  return work === 'open' || work === 'shut' || work === 'burn' ? 'doorways' : 'lights';
 }
 
 /**
- * Where the thing is that a hand is at: of a door or a way out the middle. `undefined` where there is
- * none, as for a find that lies nowhere any more.
+ * Where the thing is that a hand is at: of a door or a way out the middle, of a web over a thing
+ * where the thing is. `undefined` where there is none, as for a find that lies nowhere any more.
  */
 function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined {
   const list = listOf(work);
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
   if (list === 'exits') return sim.exits?.places[thing]?.centre;
+  if (list === 'webs') return handleOfWeb(sim, thing, handle) ?? undefined;
   if (list === 'treasures') return sim.treasures?.places[thing]?.position;
   if (list === 'finds') return liesAt(sim, thing, lies) ? lies : undefined;
   return (list === 'arrows' ? sim.arrows : sim.lights)[thing]?.position;
@@ -595,6 +628,35 @@ function drink(sim: RunningSim, character: RunningCharacter, place: number): voi
   if (does.gives !== null) give(sim, rules, character, does.gives, character.id);
 }
 
+/** A torch that burns a web flares up, and whoever can see it notices. */
+function flare(sim: RunningSim, character: number): void {
+  const torch = torchOf(sim, character);
+  if (torch) flareUp(sim, torch);
+}
+
+/**
+ * Takes the web over a thing that its hand was at, if it is still whole and he still gets at it, and
+ * by fire only while he holds a flame.
+ */
+function bare(
+  sim: RunningSim,
+  character: RunningCharacter,
+  { work, thing, noise }: HandState,
+): void {
+  const { webbed, rules } = sim;
+  if (!webbed || !rules || webbed.whole[thing] !== 1) return;
+  const burned = work === 'burnOff';
+  if (burned && !holdsFlame(sim, character.id)) return;
+  const { position, stats } = character;
+  if (!handleOfWeb(sim, thing, handle)) return;
+  if (!isNearHand(position, handle, rules.combat.hand)) return;
+  if (!isOpen(sim, position, stats, handle)) return;
+  bareThing(webbed, thing, sim.tick, burned);
+  const at = placeOf(character);
+  sim.events.push({ kind: 'bared', web: thing, burned, character: character.id, noise, at });
+  if (burned) flare(sim, character.id);
+}
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
   const { work, thing, noise } = hand;
@@ -604,6 +666,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'treasure') {
     take(sim, character, thing);
+    return;
+  }
+  if (work === 'strip' || work === 'burnOff') {
+    bare(sim, character, hand);
     return;
   }
   if (work === 'find') {
@@ -659,7 +725,7 @@ function givesWay(
   handleOf(doorway, position, stats.eyeHeight, handle);
   if (!isNearHand(position, handle, sim.rules.combat.hand)) return false;
   if (!isOpen(sim, position, stats, handle)) return false;
-  if (work === 'open' || !inTheWay(sim, thing)) return true;
+  if (work !== 'shut' || !inTheWay(sim, thing)) return true;
   sim.events.push({
     kind: 'refused',
     character: character.id,
@@ -685,8 +751,8 @@ const flips: Flip[] = [];
 const gone: number[] = [];
 
 /**
- * Lets down what the doors of these doorways held up, for they have just gone, opened or cut: arrows
- * and torches that were stuck in one or lay on it, and who stood on it.
+ * Lets down what the doors of these doorways held up, for they have just gone, opened, cut or burnt:
+ * arrows and torches that were stuck in one or lay on it, and who stood on it.
  */
 export function letDown(sim: RunningSim, rules: SimRules, places: readonly number[]): void {
   if (places.length === 0) return;
@@ -700,7 +766,7 @@ export function letDown(sim: RunningSim, rules: SimRules, places: readonly numbe
 
 /**
  * Opens and shuts the doors that hands were at, all of them first, and only then lets down what those
- * that opened held up. One who falls lets go of what its hand was at, so nothing is read from a hand
+ * that opened or were burnt held up. One who falls lets go of what its hand was at, so nothing is read from a hand
  * any more.
  */
 function changeDoors(sim: RunningSim): void {
@@ -709,13 +775,17 @@ function changeDoors(sim: RunningSim): void {
   gone.length = 0;
   for (const { character, work, door, noise } of flips) {
     const isWeb = doors.doorways[door]?.door === 'web';
-    // Two at the very same spot are both done at it. The first has cut it.
+    // Two at the very same spot are both done at it. The first has cut or burnt it.
     if (isWeb && doors.shut[door] === 0) continue;
     flipDoor(doors, door, tick);
-    if (work === 'open') gone.push(door);
+    if (work !== 'shut') gone.push(door);
     const opening = isWeb ? 'cut' : 'opened';
-    const kind = work === 'open' ? opening : 'shut';
+    const gives = work === 'open' ? opening : 'shut';
+    const kind = work === 'burn' ? 'burned' : gives;
     sim.events.push({ kind, character: character.id, door, noise, at: placeOf(character) });
+    if (kind !== 'burned') continue;
+    doors.burned[door] = 1;
+    flare(sim, character.id);
   }
   letDown(sim, rules, gone);
 }

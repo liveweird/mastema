@@ -134,6 +134,7 @@ function roomOf(
     exits: [],
     treasures: [],
     finds: [],
+    webs: [],
   };
 }
 

@@ -473,10 +473,11 @@ export const PIECES = byId([
  * only that it is a list of nothing, which it does not compare with a list of them. All else of a
  * room it does compare.
  */
-type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds'> & {
+type RoomFile = Omit<Room, 'exits' | 'treasures' | 'finds' | 'webs'> & {
   exits: never[];
   treasures: never[];
   finds: never[];
+  webs: never[];
 };
 /** One with something lying in it. */
 type RoomWithFinds = Omit<RoomFile, 'finds'> & Pick<Room, 'finds'>;

@@ -98,14 +98,19 @@ function skillsOfWeapons({ items, skills }: FightContent): Table<Skill> {
 
 /**
  * The rules of a run that are the same for every character, from these tables. Only a run with an
- * exit has those of leaving, and only one with finds, or in which somebody carries an item, those of
- * the items and of their weapons' skills, so that the setup of one without, and what is kept of it,
- * are as before.
+ * exit has those of leaving, only one with a web those of a web, and only one with finds, or in which
+ * somebody carries an item, those of the items and of their weapons' skills, so that the setup of one
+ * without, and what is kept of it, are as before.
  */
-export function rulesOf(content: FightContent, exits = false, items = false): SimRules {
-  const { exit, ...without } = entry(content.combat, 'rules');
+export function rulesOf(
+  content: FightContent,
+  exits = false,
+  items = false,
+  webs = false,
+): SimRules {
+  const { exit, web, ...without } = entry(content.combat, 'rules');
   return {
-    combat: exits ? { ...without, exit } : without,
+    combat: { ...without, ...(exits && { exit }), ...(webs && { web }) },
     senses: entry(content.senses, 'rules'),
     effects: content.effects,
     ammunition: content.ammunition,
@@ -126,17 +131,20 @@ export function setupOf(
 ): Setup {
   const characters = spawnsOf(room, content, entry(content.levels, level));
   const items = room.finds.length > 0 || characters.some(({ carries }) => carries !== undefined);
+  const webs = room.webs.length > 0 || room.doorways.some(({ door }) => door === 'web');
   return {
     seed,
     boxes: boxesOf(room, PIECES),
     lights: lightsOf(room, content),
-    rules: rulesOf(content, room.exits.length > 0, items),
+    rules: rulesOf(content, room.exits.length > 0, items, webs),
     characters,
-    // A room without doorways, exits, treasure or finds has none of their keys, for the same reason.
+    // A room without doorways, exits, treasure, finds or webs over things has none of their keys,
+    // for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
     ...(room.exits.length > 0 && { exits: room.exits }),
     ...(room.treasures.length > 0 && { treasures: room.treasures }),
     ...(room.finds.length > 0 && { finds: room.finds }),
+    ...(room.webs.length > 0 && { webs: room.webs }),
   };
 }
 

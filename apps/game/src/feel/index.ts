@@ -105,6 +105,16 @@ function callOf(sim: Sim, character: number): SoundName | null {
 
 type EventOf<K extends SimEventKind> = SimEvent & { readonly kind: K };
 
+/** What tells how far the work was heard: of a door, or of a web across a way or over a thing. */
+const tellsNoise = (
+  event: SimEvent,
+): event is EventOf<'opened' | 'shut' | 'cut' | 'burned' | 'bared'> =>
+  event.kind === 'opened' ||
+  event.kind === 'shut' ||
+  event.kind === 'cut' ||
+  event.kind === 'burned' ||
+  event.kind === 'bared';
+
 /** A blow that landed somewhere: its skill is the striker's. */
 const isBlow = (event: SimEvent): event is EventOf<'hit' | 'blocked' | 'parried' | 'guardBroken'> =>
   event.kind === 'hit' ||
@@ -172,8 +182,10 @@ export const SOUND_OF: {
   // door.
   opened: ({ character }, _, listener) => (character === listener ? 'doorOpen' : 'doorForced'),
   shut: () => 'doorShut',
-  // Silk tears the same way for every hand and blade.
+  // Silk tears the same way for every hand and blade, and burns the same way off every torch.
   cut: () => 'webCut',
+  burned: () => 'webBurn',
+  bared: ({ burned }) => (burned ? 'webBurn' : 'webCut'),
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
     const torch = sim.lights[light];
@@ -253,13 +265,7 @@ export function createFeel(options: FeelOptions): FightFeel {
    */
   const reachOf = (sim: Sim, event: SimEvent & { readonly character: number }): number => {
     if (event.kind === 'called') return rules.call;
-    if (
-      event.kind === 'opened' ||
-      event.kind === 'shut' ||
-      event.kind === 'cut' ||
-      event.kind === 'kindled' ||
-      event.kind === 'quenched'
-    ) {
+    if (tellsNoise(event) || event.kind === 'kindled' || event.kind === 'quenched') {
       return event.noise;
     }
     if (event.kind === 'left') return rules.exit;
@@ -271,7 +277,7 @@ export function createFeel(options: FeelOptions): FightFeel {
    * softer, and so is the bow of a quiet shot.
    */
   const loudnessOf = (event: SimEvent): number => {
-    if (event.kind === 'opened' || event.kind === 'shut' || event.kind === 'cut') {
+    if (tellsNoise(event)) {
       return event.noise < rules.loudDoor ? feel.sound.quietDoor : 1;
     }
     const bow = event.kind === 'skillStarted' || event.kind === 'loosed';

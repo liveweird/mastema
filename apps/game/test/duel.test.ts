@@ -10,7 +10,7 @@ import {
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
+import { CHARACTERS, COMBAT_RULES, entry, PIECES, ROOMS } from '../src/content';
 import {
   type CommandSource,
   createDuel,
@@ -480,6 +480,22 @@ describe('the recording of a duel', () => {
 });
 
 describe('the setup of a room', () => {
+  it('has the rules of a web only with one, across a way or over a thing', () => {
+    const web = entry(ROOMS, 'web');
+    const over = {
+      ...room,
+      treasures: [{ position: { x: 0, y: 0, z: 0 }, worth: 1 }],
+      webs: [{ over: 'treasure' as const, thing: 0 }],
+    };
+
+    expect(setupOf(room, 1).rules.combat.web).toBeUndefined();
+    expect(setupOf(web, 1).rules.combat.web).toEqual(entry(COMBAT_RULES, 'rules').web);
+    expect(setupOf(over, 1).rules.combat.web).toEqual(entry(COMBAT_RULES, 'rules').web);
+    expect(setupOf(over, 1).webs).toEqual(over.webs);
+    // And no key of webs over things without one.
+    expect(Object.keys(setupOf(web, 1))).not.toContain('webs');
+  });
+
   it('carries the areas and doorways of one with doorways, and has neither key without', () => {
     const doors = entry(ROOMS, 'doors');
 
@@ -499,7 +515,7 @@ describe('the setup of a room', () => {
     const behind = { x: -0.6, y: 0, z: -3 };
     const beside = { x: 1.4, y: 0, z: -1.5 };
 
-    expect(doorOf(sim, 0)).toEqual({ shut: true, since: -1000, web: false });
+    expect(doorOf(sim, 0)).toEqual({ shut: true, since: -1000, web: false, burned: false });
     expect(doorOf(sim, 1)).toBeNull();
     expect(lightLevelAt(sim, beside)).toBeGreaterThan(0.3);
     const torch = sim.lights[0]?.position;

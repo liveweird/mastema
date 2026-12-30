@@ -1,12 +1,12 @@
 // A web can be cut in a fight as well as by the hand: whatever the player is and holds, a blow of his
-// can fell it at any time.
+// can fell it at any time. And with a torch he burns it, quicker and quieter than he cuts it.
 import type { Skill } from '@mastema/contracts';
 import { type Box, createSim, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../apps/game/src/classes';
-import { CHARACTERS, CONTENT, entry, ITEMS, SKILLS } from '../apps/game/src/content';
+import { CHARACTERS, COMBAT_RULES, CONTENT, entry, ITEMS, SKILLS } from '../apps/game/src/content';
 import { rulesOf } from '../apps/game/src/duel';
 import { felling } from '../packages/sim/src/webs';
 
@@ -29,6 +29,15 @@ function loadouts(character: string): (readonly [held: string, skills: readonly 
  */
 const atAnyTime = ({ needsHand, cooldown, aim }: Skill): boolean =>
   !needsHand && cooldown === 0 && aim.kind !== 'target';
+
+// A brain waits for as long as a door takes before it presses again (`brain/doors.ts`): a burn that
+// took longer would be begun over and over.
+it('is burnt quicker and quieter than a door is opened', () => {
+  const { web, door } = entry(COMBAT_RULES, 'rules');
+
+  expect(web.burn.seconds).toBeLessThan(door.seconds);
+  expect(web.burn.noise).toBeLessThan(door.noise);
+});
 
 describe.each(Object.values(CLASSES))('the class of $character', ({ character }) => {
   it.each(loadouts(character))('has with %s a blow that fells a web at any time', (_, skills) => {
@@ -59,7 +68,7 @@ function before(character: string, skill: string, from: number, at: number): Sim
     world: new FakeWorld(GAP),
     boxes: GAP,
     lights: [],
-    rules: rulesOf(CONTENT),
+    rules: rulesOf(CONTENT, false, false, true),
     characters: [
       {
         // A quiver is for one who holds a bow.

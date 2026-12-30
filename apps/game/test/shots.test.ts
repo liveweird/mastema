@@ -234,14 +234,16 @@ describe('a shot of the web', () => {
     const { state, hand } = web('whole');
 
     expect(state).toMatchObject({ shut: true, web: true });
-    expect(hand.work).toBe('open');
+    // His torch burns, so the hand would burn it.
+    expect(hand.work).toBe('burn');
   });
 
   it('has the web cut and long since torn', () => {
     const { state, hand } = web('cut');
 
-    expect(state).toMatchObject({ shut: false, web: true });
-    expect(hand.work).toBe('none');
+    expect(state).toMatchObject({ shut: false, web: true, burned: false });
+    // What is left at his hand is the torch that he let fall.
+    expect(hand.work).toBe('torch');
   });
 });
 

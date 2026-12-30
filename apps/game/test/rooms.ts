@@ -142,7 +142,7 @@ const withCarried =
   ({ rules, characters, ...setup }: Setup): Setup => ({
     ...setup,
     // The rules of items and of their weapons' skills, as of a run in which somebody carries one.
-    rules: { ...rulesOf(CONTENT, false, true), ...rules },
+    rules: { ...rulesOf(CONTENT, false, true, true), ...rules },
     characters: characters.map((spawn, id) => (id === 0 ? { ...spawn, carries } : spawn)),
   });
 

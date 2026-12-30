@@ -15,7 +15,8 @@
     "doorways",
     "exits",
     "treasures",
-    "finds"
+    "finds",
+    "webs"
   ],
   "properties": {
     "id": {
@@ -95,9 +96,37 @@
       "items": {
         "$ref": "#/definitions/find"
       }
+    },
+    "webs": {
+      "description": "The webs over things. Each hangs over a treasure or a light of the room until a hand cuts or burns it, or a blow fells it, and meanwhile the hand gets at the web in place of the thing. A room with none has none.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/web"
+      }
     }
   },
   "definitions": {
+    "web": {
+      "title": "RoomWeb",
+      "description": "A web over a thing. A thing has one at the most. A light under one is unlit at the start, is carried by nobody and can be kindled.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["over", "thing"],
+      "properties": {
+        "over": {
+          "description": "What it hangs over: a treasure or a light.",
+          "type": "string",
+          "enum": ["treasure", "light"]
+        },
+        "thing": {
+          "description": "The place of that thing in `treasures` or in `lights`, from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        }
+      }
+    },
     "find": {
       "title": "RoomFind",
       "description": "An item that lies on a floor, or that a spawn holds until he falls. The hand of a character picks it up where it lies, if no brain commands him and he has room for one more.",

@@ -91,8 +91,18 @@ describe('a run without doorways', () => {
 
 describe('a door of a run', () => {
   it('stands as content says, and has stood so since long before the start', () => {
-    expect(doorOf(hall('shut'), 0)).toEqual({ shut: true, since: -1000, web: false });
-    expect(doorOf(hall('open'), 0)).toEqual({ shut: false, since: -1000, web: false });
+    expect(doorOf(hall('shut'), 0)).toEqual({
+      shut: true,
+      since: -1000,
+      web: false,
+      burned: false,
+    });
+    expect(doorOf(hall('open'), 0)).toEqual({
+      shut: false,
+      since: -1000,
+      web: false,
+      burned: false,
+    });
   });
 
   it('is none for a doorway without one, and for a place where no doorway is', () => {
@@ -104,10 +114,10 @@ describe('a door of a run', () => {
   });
 
   it('is written into what it is handed', () => {
-    const out = { shut: false, since: 0, web: false };
+    const out = { shut: false, since: 0, web: false, burned: false };
 
     expect(doorOf(hall('shut'), 0, out)).toBe(out);
-    expect(out).toEqual({ shut: true, since: -1000, web: false });
+    expect(out).toEqual({ shut: true, since: -1000, web: false, burned: false });
   });
 
   it('opens and shuts, and says on which tick', () => {
@@ -115,11 +125,11 @@ describe('a door of a run', () => {
     const through = () => sim.world.lineOfSight(at(-3, 1.5, 0), at(3, 1.5, 0));
 
     flipDoor(doorsOf(sim), 0, 7);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: 7, web: false });
+    expect(doorOf(sim, 0)).toEqual({ shut: false, since: 7, web: false, burned: false });
     expect(through()).toBe(true);
 
     flipDoor(doorsOf(sim), 0, 12);
-    expect(doorOf(sim, 0)).toEqual({ shut: true, since: 12, web: false });
+    expect(doorOf(sim, 0)).toEqual({ shut: true, since: 12, web: false, burned: false });
     expect(through()).toBe(false);
   });
 

@@ -40,7 +40,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   potion: 'Drink a healing potion. You stand still; a step, the guard or a dodge ends it',
   elixir: 'Drink the elixir that you carry. You stand still, as for a potion',
   weapon: 'Change to the weapon that you found, and back. You stand still, as for a potion',
-  interact: 'Your free hand: pick up, take, light, put out, open, shut, cut a web, leave',
+  interact: 'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, leave',
   drop: 'Let your torch fall',
   throw: 'Throw your torch at the cursor',
   'restart same': 'This dungeon again from its start, giving the run up; a room, once it is over',

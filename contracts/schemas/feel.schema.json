@@ -452,6 +452,8 @@
         "opened",
         "shut",
         "cut",
+        "burned",
+        "bared",
         "left"
       ],
       "properties": {
@@ -713,6 +715,22 @@
         },
         "cut": {
           "description": "When a web has been cut.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "burned": {
+          "description": "When a web across a way has been burnt.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "bared": {
+          "description": "When a web over a thing is gone, cut or burnt.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

@@ -197,6 +197,7 @@ A [door](combat.md#doors) is there for a brain as it [believes](senses.md#doors)
 - **Who does.** One who comes to his foe, looks into a noise, answers a call, searches, goes to an arrow or a light, or goes back to his post. One who flees or roams does not: to him the door is a wall.
 - **Several** who come each lay a hand on it, if it is in reach. The first that is done opens it, and the others walk on.
 - **No brain shuts one.** The rules see to it: the hand of a character that a brain commands finds no work at an open door.
+- **A web across its way** it cuts as it opens a door, or [burns](combat.md#burning) with a lit torch in hand. A web over a thing is nothing to it.
 - **No brain sneaks,** so a brain's door is always the loud and short one, never the [quiet](combat.md#doors) one.
 - **It does not cheat.** It learns that a door is shut, or open, by seeing it. Unlike all that it learns of characters, this reaches it on the next tick, with no reaction between.
 

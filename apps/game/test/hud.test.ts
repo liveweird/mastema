@@ -1292,6 +1292,10 @@ describe('the line of the free hand', () => {
     expect(promptFor('open', 'torch')).toBe('Open the door');
     expect(promptFor('shut', undefined)).toBe('Shut the door');
     expect(promptFor('open', 'web')).toBe('Cut through the web');
+    // Over a thing as across a way.
+    expect(promptFor('strip', undefined)).toBe('Cut through the web');
+    expect(promptFor('burn', undefined)).toBe('Burn the web');
+    expect(promptFor('burnOff', undefined)).toBe('Burn the web');
   });
 
   /** The Warrior before the door of `doors`, which stands as given, and the goblin where told. */
@@ -1310,14 +1314,22 @@ describe('the line of the free hand', () => {
     return { duel, hand: () => ({ ...read().hand }) };
   }
 
-  it('offers to cut through a web, and nothing once it is cut', () => {
+  it('offers to burn a web with his torch, and nothing once it is gone', () => {
     const { duel, hand } = atTheDoor('web');
-    expect(hand()).toEqual({ ask: true, text: 'Cut through the web' });
+    expect(hand()).toEqual({ ask: true, text: 'Burn the web' });
 
     run(duel, 1, interact);
-    run(duel, 31);
+    run(duel, 19);
 
     expect(hand()).toEqual({ ask: false, text: null });
+  });
+
+  it('offers to cut through a web once the torch is out of his hand', () => {
+    const { duel, hand } = atTheDoor('web');
+
+    run(duel, 1, { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 }, drop);
+
+    expect(hand()).toEqual({ ask: true, text: 'Cut through the web' });
   });
 
   it('offers to open a shut door, and then to shut it', () => {

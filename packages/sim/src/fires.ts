@@ -2,10 +2,11 @@
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
+import { torchOf } from './carried';
 import { placeOf, type RunningCharacter } from './characters';
 import { give, renew } from './effects';
 import { flickeredBrightness } from './light';
-import type { LightPlacement, RunningLight, RunningSim, SimRules } from './sim';
+import type { LightPlacement, RunningLight, RunningSim, Sim, SimRules } from './sim';
 
 /** A round place that burns whoever stands in it, at the height of its flame. */
 export interface Fire {
@@ -20,6 +21,10 @@ export interface Fire {
 /** Whether a flame can be taken from a light: from one that can be put out, or that burns. */
 export const isFire = ({ putOut, burns }: LightSource): boolean =>
   putOut !== null || burns !== null;
+
+/** Whether a character holds a flame: a torch that is lit, in its hand. */
+export const holdsFlame = (sim: Sim, character: number): boolean =>
+  torchOf(sim as RunningSim, character)?.lit === true;
 
 /**
  * Lights a light, or puts it out, and tells who did it and how far that was heard. Its light level

@@ -273,7 +273,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('e3208cf8661773d7');
+    ).toBe('84ef6356e2dad5f9');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -806,7 +806,8 @@ describe('the halls of the catacombs, with their doors shut', () => {
     );
     /** How far the noise of a fight carries to the keenest ear, in metres. */
     const carries = entry(SENSES_RULES, 'rules').noise.fighting * keenest;
-    const rules = rulesOf(CONTENT);
+    // With those of a web, for webs hang across some of their ways.
+    const rules = rulesOf(CONTENT, false, false, true);
     let pairs = 0;
     let margin = Infinity;
     const heard = failing(({ room, plan }) => {

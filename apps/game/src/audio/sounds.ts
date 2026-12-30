@@ -425,6 +425,16 @@ export const SOUNDS = {
       dull(400, noise(0, 0.025, 0.24, 2.4, band(120, 120, 1.2))),
     ],
   },
+  // A web takes fire: a short soft rush that flares and is gone, and a fine crackle as the silk
+  // shrivels.
+  webBurn: {
+    priority: 1,
+    layers: [
+      dull(2200, noise(0, 0.07, 0.45, 1, band(320, 900, 1.2))),
+      dull(1000, flutter(noise(0.02, 0.1, 0.55, 0.45, low(600, 250)), 13, 0.7)),
+      dull(6000, flutter(noise(0.05, 0.03, 0.4, 0.45, band(3600, 2200, 1.5)), 43, 1)),
+    ],
+  },
   // A small old thing lifted from stone: it drags a little, comes free with a dull click of
   // tarnished metal and is gone. No chime: nothing here is a prize to be glad of.
   treasure: {

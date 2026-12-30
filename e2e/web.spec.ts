@@ -5,14 +5,15 @@ import { openGame } from './game';
 import { test } from './test';
 
 // A web across a way in the picture (docs/design/look.md, "Webs"): `?room=web`, where the Warrior
-// starts with the web in his hand. Nothing here is compared with a kept picture.
+// starts with the web in his hand and a lit torch, so that his hand burns it. Nothing here is
+// compared with a kept picture.
 
 // Without the soft shadows, which are slow on SwiftShader and say nothing of the web.
 const QUERY = 'width=640&height=360&paused=1&seed=1&off=soft';
 const WARRIOR = 0;
 /** The box of the doorway that has the web, in content/rooms/web.json. */
 const DOORWAY = { centre: { x: 0.1, y: 1.35, z: -3 }, size: { x: 0.3, y: 3.3, z: 2.1 } };
-/** Long after his hand has cut it and it has fallen to tatters. */
+/** Long after his hand has burnt it and it has fallen to tatters. */
 const TORN_BY = 60;
 
 const frame = (game: JSHandle<DebugHook>, tick: number): Promise<void> =>
@@ -32,7 +33,7 @@ const webCasts = (game: JSHandle<DebugHook>): Promise<boolean> =>
     DOORWAY,
   );
 
-test('a whole web casts and a cut one does not', async ({ page }) => {
+test('a whole web casts and one that is gone does not', async ({ page }) => {
   const game = await openGame(page, `room=web&${QUERY}`);
   await frame(game, 1);
   const whole = await webCasts(game);
@@ -43,21 +44,21 @@ test('a whole web casts and a cut one does not', async ({ page }) => {
   expect(whole).toBe(true);
   expect(await webCasts(game)).toBe(false);
   expect(await game.evaluate((hook) => hook.webs())).toEqual([{ whole: false, torn: 1 }]);
-  expect(await game.evaluate((hook) => hook.sounds())).toContain('webCut');
+  expect(await game.evaluate((hook) => hook.sounds())).toContain('webBurn');
 });
 
 // Not paused: a paused game leaves the line of F empty, for text would end up in kept pictures.
-test('F is offered at the web, his hand cuts it and he walks through', async ({ page }) => {
+test('F is offered at the web, his hand burns it and he walks through', async ({ page }) => {
   const game = await openGame(page, 'room=web&width=640&height=360&seed=1&off=soft&hud=1');
   const words = page.locator('#vitals .hand span');
-  await expect(words).toHaveText('Cut through the web');
+  await expect(words).toHaveText('Burn the web');
 
   await page.keyboard.press('f');
   // The game runs, and a slow machine draws few frames a second, of five ticks at the most.
   await expect
     .poll(() => game.evaluate((hook) => hook.webs()), { timeout: 20_000 })
     .toEqual([{ whole: false, torn: 1 }]);
-  await expect(words).not.toHaveText('Cut through the web');
+  await expect(words).not.toHaveText('Burn the web');
 
   // Up and left on the screen is along -x, through the doorway.
   await page.keyboard.down('w');

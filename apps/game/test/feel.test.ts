@@ -136,6 +136,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     opened: { kind: 'opened', ...who, door: 0, noise: 6 },
     shut: { kind: 'shut', ...who, door: 0, noise: 6 },
     cut: { kind: 'cut', ...who, door: 0, noise: 6 },
+    burned: { kind: 'burned', ...who, door: 0, noise: 2 },
+    bared: { kind: 'bared', ...who, web: 0, burned: false, noise: 6 },
     left: { kind: 'left', ...who },
     drank: { kind: 'drank', ...who, item: 'healing-potion', health: 40 },
     wielded: { kind: 'wielded', ...who, item: 'axe', inHand: true },
@@ -1333,6 +1335,27 @@ describe('what is heard of a web', () => {
     pretend([cut(duel.sim, character, 2, RULES.noise)], [0, 0]);
 
     expect(names()).toEqual(['webCut']);
+  });
+
+  it.each([
+    ['one burnt across a way', 'webBurn', { kind: 'burned', door: 0 }],
+    ['one burnt over a thing', 'webBurn', { kind: 'bared', web: 0, burned: true }],
+    ['one cut over a thing', 'webCut', { kind: 'bared', web: 0, burned: false }],
+  ] as const)('is, of %s, a %s that carries as far as its work', (_, name, event) => {
+    const { duel, played, pretend } = rig('duel', withoutBrains(entry(ROOMS, 'duel')));
+    const { noise } = entry(COMBAT_RULES, 'rules').web.burn;
+    const heard = (dz: number) => {
+      played.length = 0;
+      const warrior = at(duel.sim, WARRIOR);
+      const where = { x: warrior.x, y: 0, z: warrior.z + dz };
+      pretend([{ ...event, character: GOBLIN, noise, at: where }], [0, 0]);
+      return [...played];
+    };
+
+    // Quieter than a loud door, and so as soft as a quiet one.
+    const gain: unknown = expect.closeTo(quietDoor * Math.min(1, fullWithin / (noise - 0.1)), 9);
+    expect(heard(noise - 0.1)).toEqual([expect.objectContaining({ name, gain })]);
+    expect(heard(noise + 0.1)).toEqual([]);
   });
 
   it.each([

@@ -1,5 +1,5 @@
-// A web: a door that is whole at the start, is cut once and never closes again. A hand cuts it, and
-// any blow that harms fells it at once.
+// A web: a door that is whole at the start, is cut or burnt once and never closes again. A hand cuts
+// it, or burns it with a lit torch, and any blow that harms fells it at once.
 import type { RoomArea, RoomDoorway, Skill } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -52,6 +52,8 @@ import {
 
 /** The ticks of a work at a door, by `RULES`. */
 const WORK = 30;
+/** And of burning a web. */
+const BURN = 18;
 
 /** A hall 16 by 8 m, cut in two along x = 0 by a wall with a gap from z = -1 to 1. */
 const WALLS: Box[] = [
@@ -134,7 +136,9 @@ const flip = (sim: Sim): void => {
 
 /** What was told of doors and webs. */
 const ofDoors = (events: readonly (SimEvent & { tick: number })[]) =>
-  events.filter(({ kind }) => kind === 'opened' || kind === 'shut' || kind === 'cut');
+  events.filter(
+    ({ kind }) => kind === 'opened' || kind === 'shut' || kind === 'cut' || kind === 'burned',
+  );
 
 const WEST = { x: -3, y: 1.5, z: 0 };
 const EAST = { x: 3, y: 1.5, z: 0 };
@@ -144,12 +148,9 @@ const LAMP: LightPlacement = { source: source({ reach: 100 }), position: { x: 4,
 
 describe('a whole web', () => {
   it('stands as a shut door does, and says that it is a web', () => {
-    expect(doorOf(scene([HERE]), 0)).toEqual({ shut: true, since: -1000, web: true });
-    expect(doorOf(scene([HERE], { door: 'shut' }), 0)).toEqual({
-      shut: true,
-      since: -1000,
-      web: false,
-    });
+    const asMade = { shut: true, since: -1000, burned: false };
+    expect(doorOf(scene([HERE]), 0)).toEqual({ ...asMade, web: true });
+    expect(doorOf(scene([HERE], { door: 'shut' }), 0)).toEqual({ ...asMade, web: false });
   });
 
   it('stops a body', () => {
@@ -232,7 +233,7 @@ describe('a hand at a web', () => {
         tick: WORK + 1,
       },
     ]);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: WORK + 1, web: true });
+    expect(doorOf(sim, 0)).toEqual({ shut: false, since: WORK + 1, web: true, burned: false });
     expect(describeCombat(sim, 0).action).toBe('free');
   });
 
@@ -271,10 +272,11 @@ describe('a hand at a web', () => {
     ]);
   });
 
-  it('needs no stamina and no arrow, and a torch in the hand does not hinder it', () => {
+  it('needs no stamina and no arrow, and an unlit torch in the hand does not hinder it', () => {
     const torch: LightPlacement = {
       source: source(),
       position: { x: 0, y: 0, z: 0 },
+      lit: false,
       carriedBy: 0,
     };
     const sim = scene([{ ...HERE, skills: [SHOT] }], {
@@ -301,6 +303,140 @@ describe('a hand at a web', () => {
     const events = run(sim, WORK + 1, interact(0));
     expect(ofDoors(events)).toEqual([]);
     expect(isShut(sim)).toBe(false);
+  });
+});
+
+/** A torch in the hand of the character `carriedBy`. */
+const torch = (carriedBy = 0, lit = true): LightPlacement => ({
+  source: source(),
+  position: { x: 0, y: 0, z: 0 },
+  lit,
+  carriedBy,
+});
+
+const { seconds: BURNS, noise: HEARD } = RULES.combat.web?.burn ?? expect.fail();
+
+describe('a lit torch at a web', () => {
+  it('burns it, quicker and quieter than a hand cuts it, and says so', () => {
+    const sim = scene([HERE], { lights: [torch()] });
+    expect(handOf(sim, 0)).toEqual({ work: 'burn', thing: 0 });
+    expect(BURNS * 60).toBe(BURN);
+
+    const events = run(sim, BURN + 1, interact(0));
+
+    expect(ofDoors(events)).toEqual([
+      { kind: 'burned', character: 0, door: 0, noise: HEARD, at: where(sim, 0), tick: BURN + 1 },
+    ]);
+    expect(doorOf(sim, 0)).toEqual({ shut: false, since: BURN + 1, web: true, burned: true });
+  });
+
+  it('burns it at any pace', () => {
+    const sim = scene([HERE], { lights: [torch()] });
+    const creep: Command = { kind: 'move', character: 0, x: 0, z: 0, pace: 'sneak' };
+
+    const events = run(sim, BURN + 1, creep, interact(0));
+
+    expect(ofKind(events, 'burned').map(({ tick, noise }) => [tick, noise])).toEqual([
+      [BURN + 1, HEARD],
+    ]);
+  });
+
+  it('is heard while it lasts', () => {
+    const sim = scene([HERE], { lights: [torch()] });
+
+    run(sim, 5, interact(0));
+
+    expect([workOf(sim, 0), sim.characters[0]?.noise]).toEqual(['burn', HEARD]);
+  });
+
+  it('leaves a shut door as it is, to be opened', () => {
+    const sim = scene([HERE], { door: 'shut', lights: [torch()] });
+
+    expect(handOf(sim, 0).work).toBe('open');
+  });
+
+  it('that is unlit cuts it', () => {
+    const sim = scene([HERE], { lights: [torch(0, false)] });
+
+    expect(handOf(sim, 0).work).toBe('open');
+  });
+
+  it.each([
+    ['let go', (): Command[] => [{ kind: 'drop', character: 0 }]],
+    [
+      'put out',
+      (sim: Sim): Command[] => {
+        const [held] = running(sim).lights;
+        if (held) held.lit = false;
+        return [];
+      },
+    ],
+  ])('burns nothing where it is %s before the work is done', (_what, lose) => {
+    const sim = scene([HERE], { lights: [torch()] });
+    run(sim, 5, interact(0));
+
+    const events = run(sim, BURN + 5, ...lose(sim));
+
+    expect(ofDoors(events)).toEqual([]);
+    expect(isShut(sim)).toBe(true);
+  });
+
+  it('lets what the web held come down, as a hand that cuts does', () => {
+    const on: Start = { stats: GOBLIN, x: 0, y: 3, facing: 180 };
+    const fallen = (sim: Sim) => {
+      const events = run(sim, 200, interact(0));
+      const since = ofDoors(events)[0]?.tick ?? expect.fail();
+      return events.flatMap((event) =>
+        event.kind === 'fell' || event.kind === 'landed' ? [[event.kind, event.tick - since]] : [],
+      );
+    };
+    const burnt = scene([HERE, on], { lights: [torch()] });
+    const cut = scene([HERE, on]);
+
+    const byFire = fallen(burnt);
+
+    expect(byFire.map(([kind]) => kind)).toEqual(['fell', 'landed']);
+    expect(byFire).toEqual(fallen(cut));
+    expect(where(burnt, 1).y).toBe(0);
+  });
+
+  it.each([
+    ['first', 0, 1],
+    ['last', 1, 0],
+  ])('burns for the nearer of two, listed %s', (_listed, nearer, farther) => {
+    const starts: Start[] = [];
+    starts[nearer] = HERE;
+    starts[farther] = { x: 1.4, facing: 180 };
+    const sim = scene(starts, { lights: [torch(farther, false), torch(nearer)] });
+
+    const events = run(sim, WORK + 1, interact(0), interact(1));
+
+    expect(
+      ofDoors(events).map((event) => [event.kind, 'character' in event && event.character]),
+    ).toEqual([['burned', nearer]]);
+  });
+});
+
+describe('a brain with a torch and a web on its way', () => {
+  it('burns it on its leg, and goes on', () => {
+    const player: Start = { stats: WARRIOR, x: 3, facing: 180 };
+    // No shield, for which it would let its torch fall to fight.
+    const goblin = BRAIN({ x: -4, z: 0.6, stats: { ...GOBLIN, shield: false } });
+    const sim = sceneOf([goblin, at(player)], { lights: [torch()] });
+    const seen: (SimEvent & { tick: number })[] = [];
+    let asked = 0;
+
+    for (let tick = 0; tick < 300; tick += 1) {
+      step(sim, noise(sim, 1));
+      asked += ordersOf(sim).filter(({ kind }) => kind === 'interact').length;
+      for (const event of sim.events) seen.push({ ...event, tick: sim.tick });
+    }
+
+    expect(asked).toBe(1);
+    expect(
+      ofDoors(seen).map((event) => [event.kind, 'character' in event && event.character]),
+    ).toEqual([['burned', 0]]);
+    expect(where(sim, 0).x).toBeGreaterThan(0.5);
   });
 });
 
@@ -332,12 +468,13 @@ describe('a cut web', () => {
 
     await fc.assert(
       fc.property(fc.array(command, { minLength: 30, maxLength: 60 }), seeds, (commands, seed) => {
-        const sim = scene([HERE, THERE], { seed });
+        // One of the two has a lit torch, so that webs are burnt too.
+        const sim = scene([HERE, THERE], { seed, lights: seed % 2 === 0 ? [torch(1)] : [] });
         let flips = 0;
         for (const given of commands) {
           for (const event of run(sim, 12, given)) {
             if (event.kind === 'opened' || event.kind === 'shut') expect(event).toBeNull();
-            if (event.kind === 'cut') flips += 1;
+            if (event.kind === 'cut' || event.kind === 'burned') flips += 1;
           }
           if (isShut(sim) !== (flips === 0)) expect(isShut(sim)).toBe(flips === 0);
         }
@@ -436,7 +573,7 @@ describe('a blow at a web', () => {
         tick: hit?.tick,
       },
     ]);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: hit?.tick, web: true });
+    expect(doorOf(sim, 0)).toEqual({ shut: false, since: hit?.tick, web: true, burned: false });
     // And the way is free.
     run(sim, 90, move(0, 1, 0));
     expect(where(sim, 0).x).toBeGreaterThan(0.5);

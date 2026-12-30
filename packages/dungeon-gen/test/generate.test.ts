@@ -1288,12 +1288,12 @@ describe('version 13 of the generator', () => {
     expect([later.plan.attempt, row.plan.fallback]).toEqual([1, true]);
     expect(dead.plan.attempt).toBeGreaterThan(0);
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '70e712db',
-      'b98b7b57',
-      'd1710f3a',
-      '922f4009',
-      'c6bdd4ae',
-      '3da7c5fe',
+      'fde2c6c0',
+      '6eed7e34',
+      '99b8d71b',
+      '01600d02',
+      '6eee3e2b',
+      '58225ea7',
     ]);
   });
 });
