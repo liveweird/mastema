@@ -1,5 +1,5 @@
 // Draws leaded glass: panes of coloured glass with the light behind them, held by lead.
-import { blur, cells, coverage, fbm, inside, value } from './relief.mjs';
+import { blur, coverage, fbm, inside, nearest, value } from './raster.mjs';
 
 export const GLASS = {
   ruby: [196, 18, 26],
@@ -23,73 +23,113 @@ export const GLASS = {
 };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-/**
- * `panes`: { shapes, of, tone } from the bottom up, each with lead round it. `ground`: a lattice of
- * quarries under them, { shapes, of: [colours], size }. `paint`: SVG painted on the glass in black.
- * `holes`: SVG where the glass is gone. `lead`: how wide the lead is, in units of the box.
- */
-export async function glass({ box, w, h, panes = [], ground, paint, holes, lead = 2, seed = 1, sun = [0.5, 0.35, 0.9], bright = 1, edge }) {
-  const [, , bw] = box.split(' ').map(Number);
-  const unit = w / bw;
-  const n = w * h;
-  const colour = new Float32Array(n * 3);
-  const alpha = new Float32Array(n);
-  const leads = new Float32Array(n);
-  const tone = new Float32Array(n).fill(1);
-  const near = new Float32Array(n).fill(99);
-  const half = lead / 2;
-  if (ground) {
-    const cov = await coverage(ground.shapes, box, w, h);
+/** What is known of every pixel: its colour, how much light comes through, how much of it is lead. */
+class Window {
+  constructor(box, w, h, lead) {
+    const n = w * h;
+    Object.assign(this, { box, w, h, n, lead, unit: w / Number(box.split(' ')[2]) });
+    this.colour = new Float32Array(n * 3);
+    this.tone = new Float32Array(n).fill(1);
+    this.alpha = new Float32Array(n);
+    this.leads = new Float32Array(n);
+  }
+
+  cover(shapes) {
+    return coverage(shapes, this.box, this.w, this.h);
+  }
+
+  /** A lattice of quarries, `size` wide and high, their colours and tones by chance. */
+  async quarries({ shapes, of, size: [a, b] }, seed) {
+    const { w, h, unit, lead } = this;
+    const cov = await this.cover(shapes);
     const d = inside(cov, w, h);
-    const [a, b] = ground.size;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < this.n; i++) {
       if (!cov[i]) continue;
       const x = (i % w) / unit;
       const y = Math.floor(i / w) / unit;
       const u = x / a + y / b + 40;
       const v = x / a - y / b + 40;
       const id = value(Math.floor(u) * 7.3, Math.floor(v) * 5.1, seed);
-      const pick = ground.of[Math.floor(id * 997) % ground.of.length];
-      for (let c = 0; c < 3; c++) colour[i * 3 + c] = GLASS[pick][c];
-      tone[i] = 0.62 + 0.62 * (((id * 7919) % 1 + 1) % 1);
-      const far = Math.min(Math.min(u % 1, 1 - (u % 1)), Math.min(v % 1, 1 - (v % 1))) * ((a * b) / Math.hypot(a, b));
-      const line = Math.min(far, d[i] / unit + half * 0.3);
-      near[i] = line;
-      leads[i] = clamp((half * 0.8 - line) * unit + 0.5);
-      alpha[i] = cov[i];
+      const glass = GLASS[of[Math.floor(id * 997) % of.length]];
+      for (let c = 0; c < 3; c++) this.colour[i * 3 + c] = glass[c];
+      this.tone[i] = 0.62 + 0.62 * ((id * 7919) % 1);
+      const side = (t) => Math.min(t % 1, 1 - (t % 1));
+      const far = Math.min(side(u), side(v)) * ((a * b) / Math.hypot(a, b));
+      const line = Math.min(far, d[i] / unit + lead * 0.15);
+      this.leads[i] = clamp((lead * 0.4 - line) * unit + 0.5);
+      this.alpha[i] = cov[i];
     }
   }
-  for (const [k, pane] of panes.entries()) {
-    const cov = await coverage(pane.shapes, box, w, h);
-    const d = inside(cov, w, h);
-    const out = inside(cov.map((v) => 1 - v), w, h);
-    const width = (pane.lead ?? lead) / 2;
-    for (let i = 0; i < n; i++) {
-      const gone = (out[i] - 0.5) / unit;
+
+  /** One pane, over all that is there, with lead on both sides of its edge. */
+  async pane({ shapes, of, tone, lead = this.lead }) {
+    const { w, h, unit, colour, leads, alpha } = this;
+    const cov = await this.cover(shapes);
+    const within = inside(cov, w, h);
+    const beyond = inside(
+      cov.map((v) => 1 - v),
+      w,
+      h,
+    );
+    for (let i = 0; i < this.n; i++) {
+      const gone = (beyond[i] - 0.5) / unit;
       if (cov[i] > 0) {
-        for (let c = 0; c < 3; c++) colour[i * 3 + c] += (GLASS[pane.of][c] - colour[i * 3 + c]) * cov[i];
-        tone[i] += ((pane.tone ?? 0.8 + 0.4 * value(k * 3.7, k * 1.9, seed)) - tone[i]) * cov[i];
-        near[i] = d[i] / unit;
-        leads[i] = clamp((width - near[i]) * unit + 0.5) * cov[i];
+        for (let c = 0; c < 3; c++)
+          colour[i * 3 + c] += (GLASS[of][c] - colour[i * 3 + c]) * cov[i];
+        this.tone[i] += (tone - this.tone[i]) * cov[i];
+        leads[i] = clamp((lead / 2 - within[i] / unit) * unit + 0.5) * cov[i];
         alpha[i] = Math.max(alpha[i], cov[i]);
-      } else if (gone < width) {
-        const line = clamp((width - gone) * unit + 0.5);
+      } else if (gone < lead / 2) {
+        const line = clamp((lead / 2 - gone) * unit + 0.5);
         leads[i] = Math.max(leads[i], line);
         alpha[i] = Math.max(alpha[i], line);
-        near[i] = Math.min(near[i], 0);
       }
     }
   }
-  if (edge) {
-    const cov = await coverage(edge.shapes, box, w, h);
-    for (let i = 0; i < n; i++) {
-      leads[i] = Math.max(leads[i], cov[i]);
-      alpha[i] = Math.max(alpha[i], cov[i]);
+
+  /** Lead with no glass in it. */
+  async solid(shapes) {
+    const cov = await this.cover(shapes);
+    for (let i = 0; i < this.n; i++) {
+      this.leads[i] = Math.max(this.leads[i], cov[i]);
+      this.alpha[i] = Math.max(this.alpha[i], cov[i]);
     }
   }
-  const black = paint ? await coverage(paint, box, w, h) : null;
-  const gone = holes ? await coverage(holes, box, w, h) : null;
-  const H = blur(leads, w, h, 0.32 * lead * unit);
+}
+
+/**
+ * `panes`: { shapes, of, tone, lead } from the bottom up. `ground`: a lattice of quarries under them,
+ * { shapes, of: [colours], size }. `edge`: { shapes } of solid lead. `paint`: what is painted on the
+ * glass in black. `holes`: where the glass is gone. `mask`: what is seen of it all. These are SVG.
+ * `lead`: how wide the lead is, in units of the box. `sun`: where it stands and how far it reaches,
+ * in shares of the picture. `rough`: how uneven the glass is.
+ */
+export async function glass({
+  box,
+  w,
+  h,
+  panes = [],
+  ground,
+  edge,
+  paint,
+  holes,
+  mask,
+  lead = 2,
+  seed = 1,
+  sun = [0.5, 0.35, 0.9],
+  bright = 1,
+  rough = 1,
+}) {
+  const window = new Window(box, w, h, lead);
+  const { n, unit, colour, tone, alpha, leads } = window;
+  if (ground) await window.quarries(ground, seed);
+  for (const [k, pane] of panes.entries())
+    await window.pane({ ...pane, tone: pane.tone ?? 0.8 + 0.4 * value(k * 3.7, k * 1.9, seed) });
+  if (edge) await window.solid(edge.shapes);
+  const black = paint && (await window.cover(paint));
+  const gone = holes && (await window.cover(holes));
+  const seen = mask && (await window.cover(mask));
+  const high = blur(leads, w, h, 0.32 * lead * unit);
   const shade = blur(leads, w, h, 1.1 * lead * unit);
   const out = Buffer.alloc(n * 4);
   for (let y = 0; y < h; y++)
@@ -99,27 +139,30 @@ export async function glass({ box, w, h, panes = [], ground, paint, holes, lead 
       const X = x / unit;
       const Y = y / unit;
       // The glass is uneven: streaks, bubbles, and dirt along the lead.
-      const streak = fbm(X / 9 + Y / 40, Y / 3.2, seed + 9, 4);
-      const bubble = cells(X / 5, Y / 5, seed + 4).near < 0.09 ? 1.25 : 1;
+      const uneven = (noise) => 0.5 + (noise - 0.5) * rough;
+      const streak = uneven(fbm(X / 9 + Y / 40, Y / 3.2, seed + 9, 4));
+      const bubble = nearest(X / 5, Y / 5, seed + 4) < 0.09 ? 1.25 : 1;
+      const cloud = 0.72 + 0.5 * uneven(fbm(X / 17 + 9, Y / 17, seed + 60, 3));
       const far = Math.hypot(x / w - sun[0], (y / h - sun[1]) * (h / w)) / sun[2];
-      const light = (0.55 + 0.75 * streak) * bubble * (1.35 - 0.7 * clamp(far)) * (1 - 0.72 * shade[i]) * tone[i] * bright * (0.72 + 0.5 * fbm(X / 17 + 9, Y / 17, seed + 60, 3));
+      const day = (1.35 - 0.7 * clamp(far)) * (1 - 0.72 * shade[i]);
+      const light = (0.55 + 0.75 * streak) * bubble * day * tone[i] * bright * cloud;
       const spot = clamp((light - 0.95) * 0.75);
-      let rgb = [0, 1, 2].map((c) => {
-        const v = colour[i * 3 + c] * light;
-        return v + (255 - v) * spot * (0.35 + colour[i * 3 + c] / 420);
-      });
-      if (black) rgb = rgb.map((v) => v * (1 - black[i] * 0.94));
-      let a = alpha[i];
-      if (gone && gone[i] > 0) {
-        rgb = rgb.map((v) => v * (1 - gone[i]));
-        a *= 1 - gone[i] * 0.45;
-      }
-      const at = (p, q) => H[clamp(q, 0, h - 1) * w + clamp(p, 0, w - 1)];
-      const lit = clamp(0.5 + ((at(x + 1, y) - at(x - 1, y)) * 0.8 + (at(x, y + 1) - at(x, y - 1))) * unit * 0.55);
+      const dark = black ? 1 - black[i] * 0.94 : 1;
+      const lost = gone ? gone[i] : 0;
+      // The lead is round, and lit from above on the left.
+      const at = (p, q) => high[clamp(q, 0, h - 1) * w + clamp(p, 0, w - 1)];
+      const slope = (at(x + 1, y) - at(x - 1, y)) * 0.8 + (at(x, y + 1) - at(x, y - 1));
+      const lit = clamp(0.5 + slope * unit * 0.55);
       const grain = 0.8 + 0.4 * fbm(X * 1.4, Y * 1.4, seed + 20, 2);
-      const metal = [70, 72, 80].map((v) => (12 + v * lit ** 1.8 * 1.5) * grain);
-      for (let c = 0; c < 3; c++) out[i * 4 + c] = clamp(rgb[c] * (1 - leads[i]) + metal[c] * leads[i], 0, 255);
-      out[i * 4 + 3] = Math.round(clamp(Math.max(a, leads[i] * alpha[i])) * 255);
+      for (let c = 0; c < 3; c++) {
+        const of = colour[i * 3 + c];
+        const pure = of * light;
+        const through = (pure + (255 - pure) * spot * (0.35 + of / 420)) * dark * (1 - lost);
+        const metal = (12 + [70, 72, 80][c] * lit ** 1.8 * 1.5) * grain;
+        out[i * 4 + c] = clamp(through * (1 - leads[i]) + metal * leads[i], 0, 255);
+      }
+      const whole = Math.max(alpha[i] * (1 - lost * 0.45), leads[i] * alpha[i]);
+      out[i * 4 + 3] = Math.round(clamp(whole) * (seen ? seen[i] : 1) * 255);
     }
   return out;
 }

@@ -3,11 +3,22 @@
 The look is "Leadlight": [its rules, and what each picture is for](../../../docs/design/ui.md#the-look-leadlight).
 
 - `art/` holds the pictures, as PNG and SVG, and the two fonts. **These are the source.** Whoever draws one anew changes it here and runs `make assets`, which packs all of them into `assets/ui/`.
-- `draw/` holds the scripts that drew them: `node tools/assets/ui/draw/leadlight.mjs [part of a name]` in the container. A picture that somebody has drawn by hand is taken out of the script, or the script would overwrite it.
+- `draw/` holds the scripts that drew them: `node tools/assets/ui/draw/leadlight.mjs [part of a name]` in the container. The same command gives the same bytes. Every picture has a seed of its own, so a new one changes none of the others. A picture that somebody has drawn by hand is taken out of the script, or the script would overwrite it.
+- The signs and the arrow of the list are flat SVG, written by hand. Only `slot/crack.svg` comes from the script.
+
+## How they are cut
+
+| Picture | How |
+|---|---|
+| `panel/dialog` | In nine, borders of 48. The middle is made to be stretched |
+| `field/rest` | In nine, borders of 16. The same |
+| `slider/track` | 8 left and right. The same |
+| `loading/{gone,lit}` | 30 panes of 24 pixels in the same lead. Cut `lit` after a whole pane and lay it over `gone` |
+| `end/*` | Whole. The great word has its middle at 60 % of the height, where the glass is dark |
 
 ## Where it comes from
 
-Every picture was drawn for this game by the scripts in `draw/`, and is under the repository's MIT licence.
+Every picture was drawn for this game, by the scripts in `draw/` or by hand, and is under the repository's MIT licence.
 
 The fonts are under the SIL Open Font License 1.1, whose text lies beside each. They come from https://github.com/google/fonts at commit `d50d12f162efc7bde4ce60f64b03949c56c9f317`, and `draw/font.mjs` packed them.
 

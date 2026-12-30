@@ -19,7 +19,8 @@ export function woff2(ttf, keep = new Set([...LATIN, ...MORE])) {
     tables.set(tag, Buffer.from(ttf.subarray(from, from + v.getUint32(at + 12))));
   }
   if (keep) {
-    for (const tag of ['DSIG', 'GSUB', 'FFTM', 'VDMX', 'hdmx', 'LTSH', 'STAT', 'meta']) tables.delete(tag);
+    for (const tag of ['DSIG', 'GSUB', 'FFTM', 'VDMX', 'hdmx', 'LTSH', 'STAT', 'meta'])
+      tables.delete(tag);
     if (tables.has('GPOS')) tables.delete('kern');
     const cmap = readCmap(tables.get('cmap'));
     const chosen = [...cmap].filter(([code]) => keep.has(code)).sort((a, b) => a[0] - b[0]);
@@ -31,7 +32,7 @@ export function woff2(ttf, keep = new Set([...LATIN, ...MORE])) {
     const glyphs = new Set([0, ...chosen.map(([, g]) => g)]);
     for (const g of glyphs) {
       if (at(g + 1) === at(g) || glyf.readInt16BE(at(g)) >= 0) continue;
-      for (let p = at(g) + 10, flags = 32; flags & 32; ) {
+      for (let p = at(g) + 10, flags = 32; flags & 32;) {
         flags = glyf.readUInt16BE(p);
         glyphs.add(glyf.readUInt16BE(p + 2));
         p += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 64 ? 4 : flags & 128 ? 8 : 0);
