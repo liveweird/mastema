@@ -100,10 +100,47 @@ async function figureIn(room: Room, id = WARRIOR) {
   /** What a node of the figure hangs on. */
   const on = (name: string) => (figure.root.findByName(name) as pc.GraphNode).parent?.name;
   const node = (name: string) => figure.root.findByName(name) as pc.GraphNode;
-  return { figure, on, node };
+  return { figure, on, node, app };
 }
 
+/** The materials that a node of a figure is drawn in. */
+const materialsOf = (node: pc.GraphNode): pc.StandardMaterial[] =>
+  node instanceof pc.Entity
+    ? node
+        .findComponents('render')
+        .flatMap((each) => each.meshInstances.map((mesh) => mesh.material as pc.StandardMaterial))
+    : [];
+
 describe('the figure of a character with a model', () => {
+  // Else his painted colours wash out to white where the light of a room is turned up.
+  it.each([
+    ['warrior', WARRIOR],
+    ['goblin', GOBLIN],
+  ])(
+    'takes the exposure of the room off the body of the %s and not off his weapon',
+    async (_who, id) => {
+      const { figure, node, app } = await figureIn(entry(ROOMS, 'practice'), id);
+      const { weapon, second } = entry(LOOKS, id === WARRIOR ? 'warrior' : 'goblin-skirmisher');
+      const weapons = [weapon, second].flatMap((item) =>
+        item ? materialsOf(node(item.node)) : [],
+      );
+      const body = figure.materials.filter((each) => !weapons.includes(each));
+      const shown = () => {
+        figure.retune?.();
+        return [weapons, body].map((some) => some.map(({ diffuse }) => diffuse.r));
+      };
+
+      app.scene.exposure = 1;
+      const [blades = [], skin = []] = shown();
+      app.scene.exposure = 4;
+
+      expect(skin.length).toBeGreaterThan(0);
+      expect(shown()).toEqual([blades, skin.map((red) => red / 2)]);
+      app.scene.exposure = 1;
+      expect(shown()).toEqual([blades, skin]);
+    },
+  );
+
   it('hangs its shield on its back and takes it on its arm again, if its look says where', async () => {
     const { shield, torch } = entry(LOOKS, 'warrior');
     const { figure, on } = await figureIn(entry(ROOMS, 'catacomb'));
