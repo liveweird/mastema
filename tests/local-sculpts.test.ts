@@ -211,6 +211,62 @@ it('uses the painted archer’s equipment and eyes with its existing motions', (
   });
 });
 
+it('serves the painted Orc Warrior only for development and private play', () => {
+  const root = mkdtempSync(join(tmpdir(), 'sculpts-'));
+  const dir = join(root, 'tools/assets/local');
+  const runtime = join(dir, 'runtime/characters');
+  const id = 'orc-warrior';
+  const file = join(runtime, `${id}.glb`);
+  const row = `| characters/${id}.glb | tools/assets/local/${id}.glb | Painted Orc Warrior |`;
+  try {
+    mkdirSync(runtime, { recursive: true });
+    writeFileSync(join(dir, `${id}.glb`), 'source');
+    writeFileSync(file, 'runtime');
+    expect(() => localCharacters(root, dev)).toThrow(
+      'The local orc-warrior needs a run of make assets',
+    );
+    writeFileSync(join(runtime, '../LICENSES.md'), row);
+
+    const local = localCharacters(root, dev);
+    expect(local?.models).toEqual({ [id]: file });
+    expect(localCharacters(root, privateBuild)).toEqual(local);
+    expect(localCharacters(root, production)).toBeUndefined();
+    expect(localRegister(published, local)).toBe(`${published}\n${row}`);
+
+    const url = join(root, 'apps/game/src/render/characters/orc-warrior-url.ts');
+    const serve = sculptModels(root, local).load;
+    const release = sculptModels(root, localCharacters(root, production)).load;
+    if (typeof serve !== 'function' || typeof release !== 'function')
+      throw new Error('Expected the Vite sculpt URL hook');
+    expect(Reflect.apply(serve, undefined, [url])).toBe(
+      `export { default } from ${JSON.stringify(file + '?url')};`,
+    );
+    expect(Reflect.apply(release, undefined, [url])).toBeUndefined();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps the Orc Warrior’s motions and fits its painted equipment', () => {
+  const stock = entry(LOOKS, 'orc-warrior');
+  const brute = entry(LOOKS, 'orc-brute');
+  const painted = paintedLook(stock, true);
+  expect(paintedLook(stock, false)).toBe(stock);
+  expect(brute.model).toBe(stock.model);
+  expect(paintedLook(brute, true)).toBe(brute);
+  expect(stock.attached.length).toBeGreaterThan(0);
+  expect(stock.weapon.shapes.length).toBeGreaterThan(0);
+  expect(stock.shield?.shapes.length).toBeGreaterThan(0);
+  expect(painted).toEqual({
+    ...stock,
+    attached: [],
+    eyes: null,
+    without: [],
+    weapon: { ...stock.weapon, shapes: [], size: 1, brightness: 1 },
+    shield: { ...stock.shield, shapes: [], size: 1, brightness: 1 },
+  });
+});
+
 it('wears both fitted Rogue daggers at their authored size and keeps the offhand torch sling', () => {
   const standardRogue = entry(LOOKS, 'rogue');
   expect(standardRogue.weapon.shapes.length).toBeGreaterThan(0);

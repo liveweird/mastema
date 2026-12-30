@@ -42,6 +42,22 @@ export function paintedLook(look: Look, painted: boolean): Look {
       },
     };
   }
+  if (look.id === 'orc-warrior') {
+    const fitted = (item: Held): Held => ({
+      ...item,
+      shapes: [],
+      size: 1,
+      brightness: 1,
+    });
+    return {
+      ...look,
+      attached: [],
+      without: [],
+      eyes: null,
+      weapon: fitted(look.weapon),
+      shield: look.shield && fitted(look.shield),
+    };
+  }
   if (look.id !== 'warrior' && look.id !== 'rogue' && look.id !== 'hunter') return look;
   const fitted = (item: Held): Held => ({
     ...item,
