@@ -266,4 +266,20 @@ describe('the Warrior before a barrel', () => {
 
     expect(burnableOf(duel.sim, FIRST)?.stage).toBe('whole');
   });
+
+  it('has its light drawn where it burns on the tick on which it catches, not on its way there', () => {
+    const { duel } = before(true);
+    duel.play([{ kind: 'interact', character: WARRIOR }]);
+    while (burnableOf(duel.sim, FIRST)?.stage !== 'burning') {
+      if (duel.sim.tick > 120) throw new Error('It does not catch');
+      duel.tick();
+    }
+    const { flame, light } = burnableOf(duel.sim, FIRST) ?? expect.fail();
+    // Until then it waited, dark, by the flame of the first thing of the room.
+    expect(burnableOf(duel.sim, LONE)?.flame).not.toEqual(flame);
+
+    for (const part of [0, 0.5, 1]) {
+      expect(duel.lightBetween(light, part, { x: 0, y: 0, z: 0 })).toEqual(flame);
+    }
+  });
 });

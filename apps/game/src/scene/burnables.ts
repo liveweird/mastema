@@ -113,7 +113,7 @@ export function createBurnableView(
         colour: new Float32Array(3),
       })),
       tongues: fire.tongues,
-      embers: { ...fire.embers, seed: thing, at: flame, colour, share: 0 },
+      embers: { ...fire.embers, seed: duel.sim.lights.length + thing, at: flame, colour, share: 0 },
       colour,
       share: 1,
       stage: 'whole',

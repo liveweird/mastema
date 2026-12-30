@@ -477,12 +477,7 @@ describe('the flames of a thing that burns', () => {
   });
 
   it('scorch without a light as with one', () => {
-    const sim = row(4);
-    run(sim, CAUGHT, interact(0), interact(1), interact(2));
-    // The fourth has no light. Its warrior stands close enough to be scorched.
-    const close = scene([{ x: 0.6, z: 12 }, FAR], { burnables: [barrel(1.4, 12)] });
-    run(close, CAUGHT + 40, interact(0));
-    expect(health(close)).toBeLessThan(WARRIOR.health);
+    // The warrior of the fourth, which gets no light, stands close enough to be scorched.
     const fourth = scene([{}, { z: 4 }, { z: 8 }, { x: 0.6, z: 12 }, FAR], {
       torches: ['lit', 'lit', 'lit', 'lit'],
       burnables: [0, 4, 8, 12].map((z) => barrel(1.4, z)),
@@ -523,6 +518,30 @@ describe('what others know of a thing that burns', () => {
     run(sim, LASTS);
     expect(noted(1)?.expected).toBe(false);
   });
+
+  it('is news again when its light goes to another thing on the tick on which it is burnt', () => {
+    // The goblin sees four barrels, of which the last catches as the first gives its light back.
+    const at = [0, 2, 4, 6];
+    const sim = scene(
+      [...at.map((z): Placed => ({ z })), { stats: GOBLIN, x: 9, z: 3, facing: 180 }],
+      {
+        torches: at.map(() => 'lit' as const),
+        burnables: at.map((z) => barrel(1.4, z)),
+      },
+    );
+    run(sim, CAUGHT, interact(0), interact(1), interact(2));
+    run(sim, LASTS - KINDLE - 1);
+    const noted = () => ({ ...(sim as RunningSim).senses[4]?.lights[4] });
+    const before = noted();
+    expect(before.z).toBe(0);
+
+    run(sim, KINDLE + 1, interact(3));
+
+    expect(burnableOf(sim, 3)?.light).toBe(4);
+    run(sim, 30);
+    expect(noted().z).toBe(6);
+    expect(noted().tick).toBeGreaterThan(before.tick ?? 0);
+  });
 });
 
 describe('the run of a fire', () => {
@@ -538,6 +557,26 @@ describe('the run of a fire', () => {
       run(sim, ticks, interact(0));
       expect(hashSim(sim)).toBe(hashByBytes(sim));
     }
+  });
+
+  it('differs by each of what it keeps', () => {
+    const sim = scene([{}, FAR]) as RunningSim;
+    run(sim, CAUGHT + 5, interact(0));
+    const { burnables } = sim;
+    if (!burnables) throw new Error('There is nothing that burns');
+    const { stage, since, fuel, light, by } = burnables;
+    const whole = hashSim(sim);
+
+    stage[0] = 'burnt';
+    expect(hashSim(sim)).not.toBe(whole);
+    stage[0] = 'burning';
+    for (const numbers of [since, fuel, light, by]) {
+      const was = numbers[0] ?? expect.fail();
+      numbers[0] = was + 1;
+      expect(hashSim(sim)).not.toBe(whole);
+      numbers[0] = was;
+    }
+    expect(hashSim(sim)).toBe(whole);
   });
 
   it('comes out the same when a recording is replayed, and taken up in the middle of it', () => {

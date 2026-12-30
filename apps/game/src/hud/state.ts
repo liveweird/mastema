@@ -8,6 +8,7 @@ import {
   arrowsOf,
   type Attack,
   attackOf,
+  type BurnableState,
   burnableOf,
   carriedIn,
   carriedOf,
@@ -572,6 +573,14 @@ export function createHudReader(
 
   /** Room for the simulation to write into. */
   const doorway: DoorState = { shut: false, since: 0, web: false, burned: false };
+  const burnable: BurnableState = {
+    kind: '',
+    flame: { x: 0, y: 0, z: 0 },
+    stage: 'whole',
+    since: 0,
+    fuel: 0,
+    light: -1,
+  };
   /**
    * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place
    * among the arrows, for a find among the finds and for a door among the doorways, of which the
@@ -582,7 +591,7 @@ export function createHudReader(
     if (work === 'treasure') return worthOf(sim, thing) ?? undefined;
     if (work === 'find') return itemOfFind(sim, thing) ?? undefined;
     if (work === 'open') return doorOf(sim, thing, doorway)?.web === true ? 'web' : undefined;
-    if (work === 'ignite') return burnableOf(sim, thing)?.kind;
+    if (work === 'ignite') return burnableOf(sim, thing, burnable)?.kind;
     return sim.lights[thing]?.source.id;
   };
 

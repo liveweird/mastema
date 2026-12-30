@@ -474,7 +474,9 @@ export function createDuel({
       const from = before.lights[index];
       const to = sim.lights[index];
       if (!from || !to) throw new Error(`There is no light ${String(index)}`);
-      between(from, to.position, part, out);
+      // What nobody has ever carried does not move from place to place: a light that is lent anew
+      // is at once where it burns.
+      between(from, to.position, to.lastCarrier === null ? 1 : part, out);
       return out;
     },
   };

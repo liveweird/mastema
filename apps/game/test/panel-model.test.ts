@@ -226,6 +226,7 @@ describe('when a number applies', () => {
     expect(entry(content.materials, 'dressed')).toEqual(before);
     expect(felt).toEqual([]);
     expect(sections.filter(({ when }) => when === 'reload').map(({ kind }) => kind)).toEqual([
+      'burnables',
       'dungeons',
       'fights',
       'looks',

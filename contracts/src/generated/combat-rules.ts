@@ -128,7 +128,7 @@ export interface CombatRules {
    */
   fire: {
     /**
-     * The most things that give light while they burn, as a count. A run has as many dark lights to lend them as it has things, up to this.
+     * The most things that give light while they burn, as a count. A run has as many dark lights to lend them as it has things, up to this. The picture has its lights from the load on: save and reload after a change.
      */
     lights: number;
   };

@@ -209,7 +209,7 @@ function reaches() {
 }
 
 export interface FeelOptions {
-  readonly duel: Pick<Duel, 'sim' | 'listen'>;
+  readonly duel: Pick<Duel, 'sim' | 'ending' | 'listen'>;
   /** The id of the character whose ears the player has. Without one nothing is heard. */
   readonly listener: number | undefined;
   readonly feel: Feel;
@@ -308,10 +308,10 @@ export function createFeel(options: FeelOptions): FightFeel {
 
   /**
    * What burns crackles while the player sees it, each from when it caught, so that two do not sound
-   * as one.
+   * as one. Once he has escaped the fires stand still, and are silent.
    */
   const crackles = (sim: Sim): void => {
-    if (listener === undefined) return;
+    if (listener === undefined || duel.ending?.escaped) return;
     const every = secondsToTicks(feel.burnable.crackle);
     for (let thing = 0; burnableOf(sim, thing, burnt); thing++) {
       const { stage, since, flame } = burnt;
