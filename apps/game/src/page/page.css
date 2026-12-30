@@ -16,6 +16,15 @@ canvas {
 [hidden] {
   display: none !important;
 }
+/* For a screen reader alone, which reads out what is written into it. */
+#said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 /* A saved run is run again unseen (main.ts). */
 body[data-taking-up] :is(#view, #hud, #readout, #muted) {
   visibility: hidden;

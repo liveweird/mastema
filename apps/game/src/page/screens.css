@@ -145,7 +145,8 @@
   }
 }
 
-/* The frame-time line: small, on a strip of dark glass, and its figures of one width. */
+/* The frame-time line: small, on a strip of dark glass. Texturina has no figures of one width, and
+   with others the line would jump as they change. */
 #readout {
   position: fixed;
   top: 0.5rem;
@@ -153,8 +154,8 @@
   max-width: calc(100% - 1.5rem);
   margin: 0;
   padding: 0.1em 0.6em;
+  font-family: monospace;
   font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
   background: var(--night);
   border: 0.15rem solid var(--lead);
   pointer-events: none;
@@ -174,8 +175,8 @@
   /* Its own colours on its own dark: the system's would leave a pale sign on a pale ground. */
   forced-color-adjust: none;
 }
-/* A halted game says nothing over its picture. */
-body:has(#halt[open]) #muted {
+/* A game that is halted, or has failed, says nothing over its picture. */
+body:has(:is(#halt, #crash)[open]) #muted {
   display: none;
 }
 
@@ -219,14 +220,16 @@ body:has(#halt[open]) #muted {
   }
 }
 
-/* The system's own colours: the bar of the loading is the system's, and the glass is gone. */
+/* The system's own colours: a plain bar in the place of the glass. */
 @media (forced-colors: active) {
   #loading .panes {
     background: none;
   }
   #loading progress {
-    appearance: auto;
+    background: linear-gradient(CanvasText, CanvasText) left / calc(var(--lit, 0) * 100%) 100%
+      no-repeat;
     border: 1px solid CanvasText;
     mask-image: none;
+    forced-color-adjust: none;
   }
 }

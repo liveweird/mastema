@@ -24,6 +24,7 @@ const howTo = document.querySelector<HTMLDialogElement>('#how');
 const camera = document.querySelector<HTMLDialogElement>('#camera');
 const hint = document.querySelector<HTMLElement>('#hint');
 const muted = document.querySelector<HTMLElement>('#muted');
+const said = document.querySelector<HTMLElement>('#said');
 const credits = document.querySelector<HTMLDialogElement>('#credits');
 const keys = document.querySelector<HTMLDialogElement>('#keys');
 const crashed = document.querySelector<HTMLDialogElement>('#crash');
@@ -40,6 +41,7 @@ if (
   !camera ||
   !hint ||
   !muted ||
+  !said ||
   !credits ||
   !keys ||
   !crashed ||
@@ -87,6 +89,8 @@ async function play(
     readonly hint: HTMLElement;
     /** The sign that the sound is off. */
     readonly muted: HTMLElement;
+    /** What is written here is read out by a screen reader. */
+    readonly said: HTMLElement;
   },
   bar: {
     readonly root: HTMLElement;
@@ -149,6 +153,9 @@ async function play(
     if (told) {
       attachZoom(window, options.zoom, { settings, halted: halt.halted, apply: game.apply });
       game.whenMuted((off) => {
+        // A sign that only comes and goes is not read out. Nor is the sound of the start.
+        if (off || !dialogs.muted.hidden)
+          dialogs.said.textContent = off ? 'Sound is off' : 'Sound is on';
         dialogs.muted.hidden = !off;
       });
     }
@@ -222,7 +229,7 @@ if (showsTitle(location.search)) {
   });
   await play(
     canvas,
-    { menu, panel, question, howTo, camera, hint, muted },
+    { menu, panel, question, howTo, camera, hint, muted, said },
     { root: loading, line: loadingLine, progress: loadingBar },
     options,
   );

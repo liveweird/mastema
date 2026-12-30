@@ -247,6 +247,14 @@ test('the frame-time line, at its longest', async ({ page }) => {
       'tick 360000 | 100.0 ms a frame, 1000.0 the longest | 100.0 ms of work, 1000.0 the longest, 100.0 the longest tick | 1000 draws';
   });
   await judge(page, '#readout');
+  // It must not jump as its figures change.
+  const wide = await page.locator('#readout').evaluate((line) =>
+    ['tick 111', 'tick 000'].map((text) => {
+      line.textContent = text;
+      return line.getBoundingClientRect().width;
+    }),
+  );
+  expect(wide[0]).toBeCloseTo(wide[1] ?? 0, 1);
   await page.emulateMedia({ forcedColors: 'active' });
   expect(await unframed(page, '#readout')).toEqual([]);
 });
@@ -332,6 +340,15 @@ test('the loading stands out and keeps its frame', async ({ page }) => {
   await judge(page, '#loading');
   await page.emulateMedia({ forcedColors: 'active' });
   expect(await unframed(page, '#loading, #loading progress')).toEqual([]);
+  // Half done, it is half filled: its left and its right are not alike.
+  const picture = sharp(await page.locator('#loading progress').screenshot());
+  const { width, height } = await picture.metadata();
+  const light = async (share: number): Promise<number> => {
+    const at = { left: Math.floor(width * share), top: 4, width: 8, height: height - 8 };
+    const { channels } = await sharp(await picture.clone().extract(at).toBuffer()).stats();
+    return channels[0]?.mean ?? 0;
+  };
+  expect(Math.abs((await light(0.25)) - (await light(0.75)))).toBeGreaterThan(100);
 });
 
 test('says that the sound is off, only while the game runs by itself', async ({ page }) => {
@@ -340,8 +357,11 @@ test('says that the sound is off, only while the game runs by itself', async ({ 
   const sign = page.getByRole('img', { name: 'Sound is off' });
   await expect(sign).toBeHidden();
 
+  const said = page.locator('#said');
+  await expect(said).toBeEmpty();
   await page.keyboard.press('KeyM');
   await expect(sign).toBeVisible();
+  await expect(said).toHaveText('Sound is off');
   // Apart from the bars, and in the picture.
   const [box, bars] = [await sign.boundingBox(), await page.locator('#vitals').boundingBox()];
   if (!box || !bars) throw new Error('The sign or the bars have no place');
@@ -361,6 +381,7 @@ test('says that the sound is off, only while the game runs by itself', async ({ 
 
   await page.keyboard.press('KeyM');
   await expect(sign).toBeHidden();
+  await expect(said).toHaveText('Sound is on');
 });
 
 test('puts no sign of the sound into the picture of a paused page', async ({ page }) => {

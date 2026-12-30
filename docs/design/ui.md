@@ -68,7 +68,7 @@ A field and a list are dark glass in a lead frame. A checkbox is a roundel, dark
 
 Words that lie over a picture and are no dialog, the [loading](#loading), the [camera's help](#the-camera-mode) and the [hint](#without-the-interface), lie on a slip of the same glass and lead. The buttons of the [crash screen](#the-crash-screen) keep their glass under the cursor and only brighten.
 
-Under the forced colours of the system each button, field, dialog and slip gets a plain 1 px frame, and the radio buttons, the lists, the sliders, the checkbox and the loading's bar are the system's own.
+Under the forced colours of the system each button, field, dialog and slip gets a plain 1 px frame, and the radio buttons, the lists, the sliders and the checkbox are the system's own. The loading's bar is a plain one that fills from the left.
 
 ## The title
 
@@ -327,11 +327,11 @@ A tag left of the rose, over the slots, so that nothing moves: a hood, the key a
 
 ### The frame-time line
 
-Top left of the window, not of the picture, 12 px, on a strip of dark glass with a lead edge. On only by the setting or `readout=1`, and only while the game runs: "tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 163 draws".
+Top left of the window, not of the picture, 12 px and in `monospace`, so that it keeps its width as the figures change, on a strip of dark glass with a lead edge. On only by the setting or `readout=1`, and only while the game runs: "tick 1234 | 8.3 ms a frame, 9.1 the longest | 2.4 ms of work, 4.1 the longest, 0.3 the longest tick | 163 draws".
 
 ## The sign of the sound
 
-A roundel of dark glass with a struck-out speaker (`#muted`), top right of the window, apart from the bars, 32 to 56 px across. It shows while the sound is muted (`M`) and the game runs, on the end screen too, and in no page that is paused, shot or measured (`paused=1`, `shot=`, `bench=1`), so that it gets into no picture of the canvas. The pause menu hides it, and so does `U`. A screen reader is told "Sound is off".
+A roundel of dark glass with a struck-out speaker (`#muted`), top right of the window, apart from the bars, 32 to 56 px across. It shows while the sound is muted (`M`) and the game runs, on the end screen too, and in no page that is paused, shot or measured (`paused=1`, `shot=`, `bench=1`), so that it gets into no picture of the canvas. The pause menu and the crash screen hide it, and so does `U`. `M` also writes "Sound is off" or "Sound is on" into `#said`, which a screen reader reads out and nobody sees.
 
 It shows top right in the picture of the [free hand](#the-line-of-the-free-hand).
 
@@ -375,7 +375,7 @@ One line, `#hint`, on a slip of glass 6 % over the bottom of the window, says "U
 
 ![An escape from a dungeon](ui/end-escape.png)
 
-A window of glass centred near the top (0.5 % down), so that the player's figure in the middle stays seen. It is 70 cqh wide (756 px at 1920x1080): its head, a picture of 16:5 for each way that a run ends, and under it the same window goes on, dark, between lead. In the head stands the great word in UnifrakturCook, its middle at 60 % of the head's height. A death has a broken window, an escape the day through an open lancet, a victory a glory of rays. The HUD stays below, all slots unusable. It is the only part of the HUD that takes the mouse. It shows at once on an escape, and 0.75 s after a death or a victory. No button has the focus at first. The treasure, the tally and the seed stand in one line, which wraps, and the whole ends above the player's figure, within 45 % of the picture's height. Under 500 px of picture its small words are a little larger, and it is 72 cqh wide.
+A window of glass centred near the top (0.5 % down), so that the player's figure in the middle stays seen. It is 70 cqh wide (756 px at 1920x1080): its head, a picture of 16:5 for each way that a run ends, and under it the same window goes on, dark, between lead. In the head stands the great word in UnifrakturCook, its middle at 60 % of the head's height. A death has a broken window, an escape the day through an open lancet, a victory a glory of rays. The HUD stays below, all slots unusable. It is the only part of the HUD that takes the mouse. It shows at once on an escape, and 0.75 s after a death or a victory. No button has the focus at first. The treasure, the tally and the seed stand in one line, which wraps, and the whole ends above the player's figure, within 45 % of the picture's height, or 47 % where a small picture breaks that line. Under 500 px of picture its small words are a little larger, and it is 72 cqh wide.
 
 | Part | Selector | Text |
 |---|---|---|
