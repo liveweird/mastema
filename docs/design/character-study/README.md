@@ -166,6 +166,15 @@ Each sheet shows the front and an elevated view, first in neutral light and then
 
 **Recognition.** Roll the hood behind the bare head. Let the pale capelet end just beyond the shoulders. The long curve of the bow and the fletching above one shoulder should distinguish the Hunter from the Rogue even in grey. Keep the stowed crossbow low and dark so it never looks drawn.
 
+## Greenskins
+
+These single-pose PNGs have transparent backgrounds. The three enemies share the skirmisher's weathered skin and warm sidelight.
+
+| [Goblin archer](goblin-archer-solo.png) | [Orc warrior](orc-warrior-solo.png) | [Orc brute](orc-brute-solo.png) |
+| --- | --- | --- |
+| ![Hooded goblin with a short bow and red-fletched arrows](goblin-archer-solo.png) | ![Scarred orc with a hooked axe and plank shield](orc-warrior-solo.png) | ![Hunched orc with a bear pelt and a double-bitted greataxe](orc-brute-solo.png) |
+| 1.2 m | 1.9 m | 2.1 m |
+
 ### Sources
 
 The concept sheets, class lineup and crypt study were made with OpenAI's built-in image generator. [Prompts and reference images](prompts.md) · [OpenAI terms](https://openai.com/policies/terms-of-use/). The local sculpt uses colour baked from the goblin illustrations. The public skirmisher geometry and paint are original project work under the [repository licence](../../../LICENSE). The rig and original animations come from [KayKit Adventurers](../../../assets/LICENSES.md).
