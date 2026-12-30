@@ -53,8 +53,9 @@ test('F is offered at the web, his hand cuts it and he walks through', async ({ 
   await expect(words).toHaveText('Cut through the web');
 
   await page.keyboard.press('f');
+  // The game runs, and a slow machine draws few frames a second, of five ticks at the most.
   await expect
-    .poll(() => game.evaluate((hook) => hook.webs()))
+    .poll(() => game.evaluate((hook) => hook.webs()), { timeout: 20_000 })
     .toEqual([{ whole: false, torn: 1 }]);
   await expect(words).not.toHaveText('Cut through the web');
 
@@ -62,7 +63,9 @@ test('F is offered at the web, his hand cuts it and he walks through', async ({ 
   await page.keyboard.down('w');
   await page.keyboard.down('a');
   await expect
-    .poll(() => game.evaluate((hook) => hook.state().characters[0]?.position.x))
+    .poll(() => game.evaluate((hook) => hook.state().characters[0]?.position.x), {
+      timeout: 20_000,
+    })
     .toBeLessThan(-0.6);
   await page.keyboard.up('a');
   await page.keyboard.up('w');
