@@ -13,6 +13,7 @@ import { buildModels } from '../src/render/characters/models';
 import { createStance, type Posed } from '../src/render/characters/stance';
 import { BREATH } from '../src/render/characters/tired';
 import { Hands } from '../src/render/characters/torch';
+import { FIGURE_MARK } from '../src/render/fire-mark';
 import { createPlayerView } from '../src/render/view';
 import { addShadowProxies } from '../src/scene/shadow-proxies';
 import { boxesOf } from '../src/world/pieces';
@@ -112,16 +113,19 @@ const materialsOf = (node: pc.GraphNode): pc.StandardMaterial[] =>
     : [];
 
 describe('the figure of a character with a model', () => {
-  // Else his painted colours wash out to white where the light of a room is turned up.
+  // Else its painted colours wash out to white where the light of a room is turned up.
   it.each([
-    ['warrior', WARRIOR],
-    ['goblin', GOBLIN],
-  ])(
-    'takes the exposure of the room off the body of the %s and not off his weapon',
-    async (_who, id) => {
-      const { figure, node, app } = await figureIn(entry(ROOMS, 'practice'), id);
-      const { weapon, second } = entry(LOOKS, id === WARRIOR ? 'warrior' : 'goblin-skirmisher');
-      const weapons = [weapon, second].flatMap((item) =>
+    ['warrior', 'warrior', WARRIOR],
+    // His second blade is the `shield` of his look.
+    ['rogue', 'rogue', WARRIOR],
+    ['goblin-skirmisher', 'warrior', GOBLIN],
+  ] as const)(
+    'takes the exposure of the room off what the %s is painted in, but off no weapon',
+    async (name, player, id) => {
+      const room = withClass(entry(ROOMS, 'practice'), CLASSES[player]);
+      const { figure, node, app } = await figureIn(room, id);
+      const { weapon, second, shield } = entry(LOOKS, name);
+      const weapons = [weapon, second, name === 'rogue' ? shield : null].flatMap((item) =>
         item ? materialsOf(node(item.node)) : [],
       );
       const body = figure.materials.filter((each) => !weapons.includes(each));
@@ -134,12 +138,26 @@ describe('the figure of a character with a model', () => {
       const [blades = [], skin = []] = shown();
       app.scene.exposure = 4;
 
+      expect(blades.length).toBeGreaterThan(0);
       expect(skin.length).toBeGreaterThan(0);
       expect(shown()).toEqual([blades, skin.map((red) => red / 2)]);
       app.scene.exposure = 1;
       expect(shown()).toEqual([blades, skin]);
     },
   );
+
+  // Else the grading of a pale room takes its colour as it takes the stone's.
+  it('is marked as a figure in all that it is painted in', async () => {
+    const { figure } = await figureIn(entry(ROOMS, 'practice'));
+    const painted = figure.materials.filter(({ diffuseMap }) => diffuseMap);
+
+    expect(painted.length).toBeGreaterThan(0);
+    for (const material of painted) {
+      expect(material.getShaderChunks(pc.SHADERLANGUAGE_WGSL).get('outputAlphaPS')).toContain(
+        FIGURE_MARK.toFixed(2),
+      );
+    }
+  });
 
   it('hangs its shield on its back and takes it on its arm again, if its look says where', async () => {
     const { shield, torch } = entry(LOOKS, 'warrior');

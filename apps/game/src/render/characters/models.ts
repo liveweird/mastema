@@ -288,6 +288,9 @@ function addFigure(
       if (part) part.glow = glow / exposure;
     }
   };
+  /** The `shield` of a look whose character has none is a weapon too: a second blade or a bow. */
+  const isWeapon = (name: keyof typeof GLOW): boolean =>
+    name === 'weapon' || (name === 'shield' && duel.sim.characters[id]?.stats.shield === false);
   const materials: pc.StandardMaterial[] = [];
   const glowing: Glowing[] = [];
   const lifted: pc.StandardMaterial[] = [];
@@ -305,7 +308,7 @@ function addFigure(
         : wornMaterial(model.paints, model.dirt, bright);
       const colour = new pc.Color(1, 1, 1);
       // The colour that the file has, kept for a change of the room. A weapon keeps its glint.
-      const skin = from && name !== 'weapon' ? material.diffuse.clone() : null;
+      const skin = from && !isWeapon(name) ? material.diffuse.clone() : null;
       material.emissive = colour.clone();
       if (own) glowing.push({ name, material, colour, glow: GLOW[name], dark: DARK[name] });
       glows.push({ material, glow: own ? GLOW[name] : glow * bright, skin });

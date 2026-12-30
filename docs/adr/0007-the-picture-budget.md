@@ -103,7 +103,7 @@ The time cannot be told from the noise. The price is memory, which a small graph
 - The plan keeps the depth of field only if it costs under 1 ms in Chrome on the Mac. Nobody has measured it there. If it costs more, `fringing` with the vignette takes its place; that is not built.
 - The engine builds the passes of the frame anew when the blur comes and when it goes. How long that frame takes is not measured either. The [build before a run](../design/look.md#built-before-the-run) builds every state with the blur and without, so that its shaders are ready.
 - Where occlusion and fog are off, as at low quality, the blur brings the depth pass, and all that is drawn needs a second set of shaders and one more for that pass. So by `ready` low quality makes 424 shaders and 212 pipelines in `fight=orc-brute` (352 and 176 before this was done), 640 and 320 in `dungeon=1` (504 and 252), and 356 and 178 in `room=practice` (296 and 148). High and medium have the depth pass already and make as many as before: 306 and 153 in that fight at high. Counted on 2026-12-29 on SwiftShader at 640x360, with the switches of each quality and `off=soft`.
-- The blur is made from the picture as it is before `fire-colour`. So where the grading is pale, as in `catacomb`, a fire out of focus loses its colour. No fight wounds a head there yet.
+- The blur is made from the picture as it is before `fire-colour`. So where the grading is pale, as in `catacomb`, a fire or a figure out of focus loses its colour. No fight wounds a head there yet.
 - While a wound lasts, only the focus is written each frame (`dof.update`); the frame is not rebuilt.
 
 **Arrows** add two things.

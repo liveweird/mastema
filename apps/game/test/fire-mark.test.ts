@@ -41,7 +41,7 @@ describe('the marks of what keeps its colour', () => {
   });
 
   // A flame adds up to 1 to what is behind it, and what goes beyond 1 is taken for fire.
-  it('leaves a flame before a figure most of its colour', () => {
+  it('is no fire for a figure, and lets the heart of a flame before one be fire', () => {
     expect(FIGURE_MARK).toBeLessThan(1);
     expect(FIGURE_MARK).toBeGreaterThan(0.5);
   });

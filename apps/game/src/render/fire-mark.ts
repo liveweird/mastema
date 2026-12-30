@@ -7,8 +7,8 @@ import * as pc from 'playcanvas';
 /** The alpha of a coal: far above what the cards before it add up to. */
 export const COAL_MARK = 100;
 /**
- * The alpha of a figure. Little under 1, so that a flame before a figure still adds up to a flame, and
- * an edge that is half figure and half stone is half marked.
+ * The alpha of a figure. Little under 1, so that the heart of a flame before a figure still adds up to
+ * a flame. Its faint fringe there adds up to 1, and is as pale as the stone.
  */
 export const FIGURE_MARK = 0.75;
 
