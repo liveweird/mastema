@@ -412,8 +412,9 @@ function atAFindTooMany(sim: RunningSim, character: SimCharacter, rules: SimRule
 
 /**
  * Sets its hand to what there is to do, or says why it does not. A press that finds only a door which
- * has changed on this tick, or a thing whose web has just gone, is `unsaid`: it is spent, and there is nothing true to tell of it. One
- * that finds nothing but a find that he has no room for is told that he is `full`.
+ * has changed on this tick, or a thing whose web has just gone, is `unsaid`: it is spent, and there is
+ * nothing true to tell of it. One that finds nothing but a find that he has no room for is told that
+ * he is `full`.
  */
 export function beginWork(
   sim: RunningSim,

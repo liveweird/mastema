@@ -430,9 +430,9 @@ export const SOUNDS = {
   webBurn: {
     priority: 1,
     layers: [
-      dull(2200, noise(0, 0.07, 0.45, 1, band(320, 900, 1.2))),
-      dull(1000, flutter(noise(0.02, 0.1, 0.55, 0.45, low(600, 250)), 13, 0.7)),
-      dull(6000, flutter(noise(0.05, 0.03, 0.4, 0.45, band(3600, 2200, 1.5)), 43, 1)),
+      dull(2200, noise(0, 0.09, 1, 1, band(320, 900, 1.2))),
+      dull(1000, flutter(noise(0.02, 0.12, 1, 0.6, low(600, 250)), 13, 0.7)),
+      dull(4900, flutter(noise(0.08, 0.05, 1, 0.4, band(3100, 1900, 1.5)), 43, 1)),
     ],
   },
   // A small old thing lifted from stone: it drags a little, comes free with a dull click of
