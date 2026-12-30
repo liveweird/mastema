@@ -43,7 +43,7 @@ export function boxesOfPiece(
 
 /** The things that burn in a room as pieces that stand in it, by the pieces of their kinds. */
 export function burnablePiecesOf(
-  { burnables }: Room,
+  { burnables }: Pick<Room, 'burnables'>,
   kinds: Readonly<Record<string, Burnable>>,
 ): RoomPiece[] {
   return burnables.map(({ kind, position, turn }) => {

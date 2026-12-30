@@ -26,16 +26,20 @@ const boxes = boxesOf(ROOM, PIECES, BURNABLES);
 const world = () => new FakeWorld(boxes);
 /** Its barrels, in its order: the one alone, two 2 m apart, and one at a wall. */
 const [LONE, FIRST, SECOND, WALL] = [0, 1, 2, 3];
+/** Then the row of crates from one end, the pile and the two too far apart. */
+const ROW = [4, 5, 6, 7, 8] as const;
+const PILE = [9, 10, 11, 12] as const;
+const PAIR = [13, 14] as const;
 const shot = entry(SHOTS, 'fire-charred');
 const BURNS = secondsToTicks(entry(BURNABLES, 'barrel').lasts);
 
 /** The run of the shot, which sets three of the barrels alight, one after another. */
-function run() {
-  const duel = createDuel({ room: ROOM, seed: shot.seed, world: world() });
-  const next = scripted(duel, shot);
+function run(of = shot) {
+  const duel = createDuel({ room: ROOM, seed: of.seed, world: world() });
+  const next = scripted(duel, of);
   const until = (done: () => boolean): void => {
     while (!done()) {
-      if (duel.sim.tick >= shot.tick) throw new Error('The shot ends before that');
+      if (duel.sim.tick >= of.tick) throw new Error('The shot ends before that');
       next();
     }
   };
@@ -53,33 +57,41 @@ describe('the setup of a room with things that burn', () => {
     const setup = setupOf(ROOM, 1);
 
     expect(setup.burnables).toHaveLength(ROOM.burnables.length);
-    expect(setup.burnables?.[0]).toMatchObject({
+    expect(setup.burnables?.[LONE]).toMatchObject({
       kind: entry(BURNABLES, 'barrel'),
-      position: ROOM.burnables[0]?.position,
+      position: ROOM.burnables[LONE]?.position,
       height: 1,
+    });
+    expect(setup.burnables?.[ROW[0]]).toMatchObject({
+      kind: entry(BURNABLES, 'crate'),
+      height: 0.7,
     });
     expect(setup.rules.combat.fire).toBeDefined();
   });
 
-  it('has their boxes among those of the room, 0.7 m across, 1 m high and in the floor', () => {
+  it('has their boxes among those of the room: 0.7 m across and down into the floor', () => {
     const without = boxesOf({ ...ROOM, burnables: [] }, PIECES, BURNABLES);
-
     // Each is a box that its model fills, on a low one that stands in the floor.
+    const filled = { barrel: [0.525, 0.95], crate: [0.375, 0.65] } as const;
+
     expect(boxes.slice(without.length)).toEqual(
-      ROOM.burnables.flatMap(({ position }) => [
-        {
-          centre: { ...position, y: 0.025 },
-          size: { x: 0.6, y: 0.15, z: 0.6 },
-          filled: false,
-          stone: 'none',
-        },
-        {
-          centre: { ...position, y: 0.525 },
-          size: { x: 0.7, y: 0.95, z: 0.7 },
-          filled: true,
-          stone: 'none',
-        },
-      ]),
+      ROOM.burnables.flatMap(({ kind, position }) => {
+        const [y, high] = filled[kind as keyof typeof filled];
+        return [
+          {
+            centre: { ...position, y: 0.025 },
+            size: { x: 0.6, y: 0.15, z: 0.6 },
+            filled: false,
+            stone: 'none',
+          },
+          {
+            centre: { ...position, y },
+            size: { x: 0.7, y: high, z: 0.7 },
+            filled: true,
+            stone: 'none',
+          },
+        ];
+      }),
     );
     expect(() => boxesOf(ROOM, PIECES)).toThrow("no thing that burns 'barrel'");
   });
@@ -98,9 +110,11 @@ describe('the run of the room of fire', () => {
     const { duel, to, stages } = run();
 
     to(SHOTS['fire-burning']?.tick ?? 0);
-    expect(stages()).toEqual(['burning', 'burning', 'burning', 'whole']);
+    const three = (stage: FireStage): FireStage[] =>
+      ROOM.burnables.map((_, thing) => (thing <= SECOND ? stage : 'whole'));
+    expect(stages()).toEqual(three('burning'));
     to(shot.tick);
-    expect(stages()).toEqual(['burnt', 'burnt', 'burnt', 'whole']);
+    expect(stages()).toEqual(three('burnt'));
     expect(vitalsOf(duel.sim, 0).health).toBe(entry(CHARACTERS, 'warrior').health);
   });
 
@@ -131,11 +145,86 @@ describe('the run of the room of fire', () => {
   });
 });
 
+describe('the fire that spreads in the room', () => {
+  const CRATE = entry(BURNABLES, 'crate');
+  const WARMS = secondsToTicks(CRATE.warms);
+
+  it('takes the row of crates one after another from the end that is set alight', () => {
+    const { to, stages, caught } = run(entry(SHOTS, 'fire-row'));
+
+    to(SHOTS['fire-row']?.tick ?? 0);
+
+    const [first, second, third, fourth, fifth] = ROW.map((thing) => stages()[thing]);
+    expect([first, second, third, fourth, fifth]).toEqual([
+      'burning',
+      'burning',
+      'burning',
+      'whole',
+      'whole',
+    ]);
+    expect(ROW.slice(0, 3).map((thing) => caught(thing) - caught(ROW[0]))).toEqual([
+      0,
+      WARMS,
+      2 * WARMS,
+    ]);
+    // Nothing else caught, neither the barrel alone nor the dummy's side of the room.
+    expect(stages().filter((stage) => stage !== 'whole')).toHaveLength(3);
+  });
+
+  it('takes the pile after a torch that is thrown into it, and nothing outside it', () => {
+    const { to, stages } = run(entry(SHOTS, 'fire-pile'));
+
+    to(SHOTS['fire-pile']?.tick ?? 0);
+
+    expect(PILE.map((thing) => stages()[thing])).toEqual(PILE.map(() => 'burning'));
+    expect(stages().filter((stage) => stage !== 'whole')).toHaveLength(PILE.length);
+  });
+
+  it('lights three groups with the three spare lights', () => {
+    const { duel, to, stages } = run(entry(SHOTS, 'fire-three'));
+
+    to(SHOTS['fire-three']?.tick ?? 0);
+
+    const lights = [LONE, FIRST, SECOND, ...PILE].map(
+      (thing) => burnableOf(duel.sim, thing)?.light,
+    );
+    expect([LONE, FIRST, SECOND, ...PILE].map((thing) => stages()[thing])).not.toContain('whole');
+    expect(new Set(lights).size).toBe(3);
+    expect(lights).not.toContain(-1);
+    // Two 2 m apart share one.
+    expect(lights[1]).toBe(lights[2]);
+    expect(PAIR.map((thing) => stages()[thing])).toEqual(['whole', 'whole']);
+  });
+});
+
+describe('a light that goes on from one thing to another', () => {
+  it('is drawn on its way, between where it was a tick ago and where it is', () => {
+    const { duel, to, stages } = run(entry(SHOTS, 'fire-pile'));
+    to(SHOTS['fire-pile']?.tick ?? 0);
+    expect(PILE.map((thing) => stages()[thing])).toContain('burning');
+    const light = burnableOf(duel.sim, PILE[0])?.light ?? expect.fail();
+    const at = () => ({ ...(duel.sim.lights[light]?.position ?? expect.fail()) });
+    let before = at();
+    // Until the crate by which it stands is burnt, and it goes on to the barrel.
+    for (let tick = 0; tick < BURNS && at().x === before.x && at().z === before.z; tick++) {
+      before = at();
+      duel.tick();
+    }
+    const now = at();
+    expect(now).not.toEqual(before);
+
+    const drawnAt = duel.lightBetween(light, 0.5, { x: 0, y: 0, z: 0 });
+
+    expect(drawnAt.x).toBeCloseTo((before.x + now.x) / 2, 9);
+    expect(drawnAt.z).toBeCloseTo((before.z + now.z) / 2, 9);
+  });
+});
+
 describe('the things that burn as they are drawn', () => {
   const numbers = entry(FEEL, 'standard').burnable;
 
-  function drawn() {
-    const made = run();
+  function drawn(taken = shot) {
+    const made = run(taken);
     const meshes = ROOM.burnables.map(() => ({ setParameter: vi.fn() }));
     const pieces = burnablePiecesOf(ROOM, BURNABLES).map(
       (standing, i) =>
@@ -158,13 +247,16 @@ describe('the things that burn as they are drawn', () => {
       );
       return { tongues: tongues.mock.calls.length, embers: embers.mock.calls.length };
     };
-    /** The red that the mesh of a thing was last drawn with. */
-    const red = (thing: number): number => {
-      const colour = meshes[thing]?.setParameter.mock.lastCall?.[1] as Float32Array | undefined;
+    /** The red of a colour that the mesh of a thing was last drawn with. */
+    const last = (thing: number, name: string): number => {
+      const calls = meshes[thing]?.setParameter.mock.calls ?? [];
+      const colour = calls.findLast(([which]) => which === name)?.[1] as Float32Array | undefined;
       return colour?.[0] ?? expect.fail();
     };
+    const red = (thing: number): number => last(thing, 'material_diffuse');
+    const gives = (thing: number): number => last(thing, 'material_emissive');
     const of = (thing: number) => view.shown()[thing] ?? expect.fail();
-    return { ...made, view, pieces, meshes, frame, red, of };
+    return { ...made, view, pieces, meshes, frame, red, gives, of };
   }
 
   it('are whole at first: as their models, with no flame and no ember', () => {
@@ -174,11 +266,11 @@ describe('the things that burn as they are drawn', () => {
     frame();
 
     expect(view.shown()).toEqual(
-      ROOM.burnables.map(() => ({ stage: 'whole', charred: 0, flames: 0 })),
+      ROOM.burnables.map(() => ({ stage: 'whole', charred: 0, glow: 0, flames: 0 })),
     );
     expect(red(LONE)).toBeCloseTo(1);
-    // Nothing is written again while nothing changes.
-    expect(meshes[LONE]?.setParameter).toHaveBeenCalledTimes(1);
+    // Nothing is written again while nothing changes: its colour and its glow, once each.
+    expect(meshes[LONE]?.setParameter).toHaveBeenCalledTimes(2);
   });
 
   it('stand in flames and throw up embers as they burn, and turn black', () => {
@@ -194,7 +286,7 @@ describe('the things that burn as they are drawn', () => {
     expect(red(SECOND)).toBeGreaterThan(numbers.charred[0]);
     expect(tongues).toBe(of(FIRST).flames + of(SECOND).flames);
     expect(embers).toBeGreaterThan(0);
-    expect(of(WALL)).toEqual({ stage: 'whole', charred: 0, flames: 0 });
+    expect(of(WALL)).toEqual({ stage: 'whole', charred: 0, glow: 0, flames: 0 });
   });
 
   it('stay black once burnt, with no flame', () => {
@@ -203,9 +295,29 @@ describe('the things that burn as they are drawn', () => {
 
     expect(frame()).toEqual({ tongues: 0, embers: 0 });
 
-    expect(of(LONE)).toEqual({ stage: 'burnt', charred: 1, flames: 0 });
+    expect(of(LONE)).toEqual({ stage: 'burnt', charred: 1, glow: 0, flames: 0 });
     expect(red(LONE)).toBeCloseTo(numbers.charred[0]);
     expect(of(WALL).charred).toBe(0);
+  });
+
+  it('glow and give off embers as they warm, more the nearer they are to catching', () => {
+    const { to, caught, until, stages, frame, of, gives } = drawn(entry(SHOTS, 'fire-row'));
+    const next = ROW[1];
+    until(() => stages()[ROW[0]] === 'burning');
+    to(caught(ROW[0]) + secondsToTicks(entry(BURNABLES, 'crate').warms) / 3);
+    const early = frame();
+    const faint = of(next).glow;
+    expect(faint).toBeGreaterThan(0);
+    expect(of(ROW[2]).glow).toBe(0);
+
+    to(caught(ROW[0]) + secondsToTicks(entry(BURNABLES, 'crate').warms) - 2);
+    const late = frame();
+
+    expect(of(next)).toMatchObject({ stage: 'whole', charred: 0, flames: 0 });
+    expect(of(next).glow).toBeGreaterThan(faint);
+    expect(gives(next)).toBeGreaterThan(0);
+    expect(gives(next)).toBeLessThanOrEqual(numbers.smoulder.glow);
+    expect(late.embers).toBeGreaterThan(early.embers);
   });
 
   it('draws no flame of one that the cut has taken, and says so to the piece', () => {

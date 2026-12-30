@@ -49,7 +49,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures of `torch-room`, `duel` and the bare room: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
 - Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
 - Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
-- What burns is drawn with an alpha above 1 and a figure with one a little below 1 (`render/fire-mark.ts`), so that the grading leaves them colour. Nothing else that hides what is behind it may write another alpha than 1.
+- What burns is drawn with an alpha above 1, and a figure and a thing that can burn with one a little below 1 (`render/fire-mark.ts`), so that the grading leaves them colour. Nothing else that hides what is behind it may write another alpha than 1.
 
 ## Effects, shaders and cost
 

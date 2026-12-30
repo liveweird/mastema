@@ -42,13 +42,26 @@ export interface Reading {
   readonly linear: boolean;
 }
 
+const PLAIN: Reading = { side: 8, linear: false };
+
 /** Mean brightness, from 0 to 255 unless `linear`, of a small square of a picture at each spot. */
 export async function brightness(
   page: Page,
   picture: Buffer,
   spots: readonly Spot[],
-  { side, linear }: Reading = { side: 8, linear: false },
+  reading = PLAIN,
 ): Promise<number[]> {
+  const colours = await coloursOf(page, picture, spots, reading);
+  return colours.map(([red, green, blue]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue);
+}
+
+/** Its mean colour, red, green and blue, by the same reading. */
+export async function coloursOf(
+  page: Page,
+  picture: Buffer,
+  spots: readonly Spot[],
+  { side, linear }: Reading = PLAIN,
+): Promise<[number, number, number][]> {
   const png = picture.toString('base64');
   return page.evaluate(
     async ({ png, spots, side, linear }) => {
@@ -74,11 +87,12 @@ export async function brightness(
           side,
           side,
         );
-        let sum = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          sum += 0.2126 * read(data[i]) + 0.7152 * read(data[i + 1]) + 0.0722 * read(data[i + 2]);
-        }
-        return sum / (side * side);
+        const mean = (channel: number): number => {
+          let sum = 0;
+          for (let i = channel; i < data.length; i += 4) sum += read(data[i]);
+          return sum / (side * side);
+        };
+        return [mean(0), mean(1), mean(2)];
       });
     },
     { png, spots, side, linear },

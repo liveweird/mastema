@@ -207,7 +207,7 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 ### Things that burn
 
-With a lit torch in hand, `interact` at a [thing that burns](light.md#things-that-burn) that is whole sets it alight: it takes 1 s and is heard 4 m, by the `kindle` of its kind. Without a lit torch the hand has nothing to do there, and no brain sets one alight. It is reached at its top, and in the order of choosing it goes with what lies, before a light that stays where it is. A torch that is let fall or goes out before the hand is done leaves it whole. A press on the tick on which it catches is spent without a word. The event is `ignited`.
+With a lit torch in hand, `interact` at a [thing that burns](light.md#things-that-burn) that is whole sets it alight: it takes 1 s and is heard 4 m, by the `kindle` of its kind. At one that burns, `interact` lights a dark torch, as at any fire (`relightAt`). Else the hand has nothing to do there. The hand of no brain does either, though a brain that lets a lit torch fall beside a whole one kindles it as anyone does. It is reached at its top, and in the order of choosing it goes with what lies, before a light that stays where it is. A torch that is let fall or goes out before the hand is done ends the work, though one that is let fall beside it [sets it alight](light.md#things-that-burn), as one that is thrown does. A press on the tick on which it catches is spent without a word. The event is `ignited`.
 
 ### Doors
 

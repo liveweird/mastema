@@ -55,7 +55,12 @@
     "falls": 0.3,
     "burns": 0.6
   },
-  "burnable": { "crackle": 0.45, "chars": 4, "charred": [0.1, 0.09, 0.09] },
+  "burnable": {
+    "crackle": 0.45,
+    "chars": 4,
+    "charred": [0.1, 0.09, 0.09],
+    "smoulder": { "glow": 0.2, "embers": 16 }
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,

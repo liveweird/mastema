@@ -63,6 +63,8 @@ export interface ShownBurnable {
   readonly stage: FireStage;
   /** How far it has turned black, from 0 (as whole) to 1 (charred). */
   readonly charred: number;
+  /** How much it smoulders, from 0 (not at all) to 1 (about to catch). */
+  readonly glow: number;
   /** How many tongues of flame the last frame drew of it. */
   readonly flames: number;
 }

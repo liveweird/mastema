@@ -313,7 +313,7 @@
       "description": "How a thing that burns is heard and drawn.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["crackle", "chars", "charred"],
+      "required": ["crackle", "chars", "charred", "smoulder"],
       "properties": {
         "crackle": {
           "description": "How often one that burns crackles while the player sees it, in seconds.",
@@ -333,6 +333,26 @@
           "minItems": 3,
           "maxItems": 3,
           "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "smoulder": {
+          "description": "How a whole thing that warms shows it: it glows and throws up a few embers, more of both the nearer it is to catching.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["glow", "embers"],
+          "properties": {
+            "glow": {
+              "description": "What it gives off of the colour of its fire when it is about to catch. No unit.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "embers": {
+              "description": "How many embers it has over it at the most, as a count. The picture makes room for them at the load: save and reload after a change.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 40
+            }
+          }
         }
       }
     },

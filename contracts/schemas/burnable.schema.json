@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Burnable",
-  "description": "A kind of thing that burns once, such as a barrel. The hand of one who holds a lit torch sets it alight, it burns for a while, and then it stands there burnt.",
+  "description": "A kind of thing that burns once, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "piece", "kindle", "lasts", "light"],
+  "required": ["id", "name", "piece", "kindle", "warms", "lasts", "light"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -40,6 +40,12 @@
           "maximum": 100
         }
       }
+    },
+    "warms": {
+      "description": "How long it must stand in the heat of a fire before it catches, in seconds. It cools as fast as it warms.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 600
     },
     "lasts": {
       "description": "How long it burns, in seconds.",

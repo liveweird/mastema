@@ -21,6 +21,7 @@ Written by `make assets`. Do not edit it.
 | pieces/cinders-a.glb | tools/assets/pieces | Mastema | this repository | MIT | deb2bcfdc250a01afca9b2982898aeaf4f0bf4aa7ecfced8a86a1e575c6e03a2 |
 | pieces/cinders-b.glb | tools/assets/pieces | Mastema | this repository | MIT | 66bbc911ca3aa7fb231f56b1ba284139540533bccfb8da4b3a3234212eb9209a |
 | pieces/cobweb-corner.glb | tools/assets/pieces | Mastema | this repository | MIT | 6385f6e5d43f0441b362cd01dcff7edb7e6f41c0f9add9e6c733387503997263 |
+| pieces/crate.glb | tools/assets/pieces | Mastema | this repository | MIT | b149b3786ab87a153fe432ba345a79b924f4362dc9a47ec3b0758083f428b9be |
 | pieces/door-leaf.glb | tools/assets/pieces | Mastema | this repository | MIT | a7768fc9a36e6ca6c15866729ceafd41928cb5e4a2e10052c0c2d2c1f6983af3 |
 | pieces/fire-basket.glb | tools/assets/pieces | Mastema | this repository | MIT | f08daff41c6cb67e40ea5443ce2ed3fc90d3e14d22c894c9334c1edeb8f6f67c |
 | pieces/flask.glb | tools/assets/pieces | Mastema | this repository | MIT | ecc4205938dce685bb4c0365c0e6ea941fadb5dd6652e5e235be64e492e32935 |

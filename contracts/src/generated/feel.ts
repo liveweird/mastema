@@ -217,6 +217,19 @@ export interface Feel {
      * @maxItems 3
      */
     charred: [number, number, number];
+    /**
+     * How a whole thing that warms shows it: it glows and throws up a few embers, more of both the nearer it is to catching.
+     */
+    smoulder: {
+      /**
+       * What it gives off of the colour of its fire when it is about to catch. No unit.
+       */
+      glow: number;
+      /**
+       * How many embers it has over it at the most, as a count. The picture makes room for them at the load: save and reload after a change.
+       */
+      embers: number;
+    };
   };
   /**
    * How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.

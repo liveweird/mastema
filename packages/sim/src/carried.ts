@@ -148,6 +148,21 @@ export function standAt({ position }: RunningLight, at: Point): void {
   position.z = at.z;
 }
 
+/** Takes a light that nobody holds one step on, straight towards a place, and no further than it. */
+export function glideTo(light: RunningLight, to: Point, step: number): void {
+  const { position } = light;
+  const far = lengthOf(position, to);
+  if (far <= step) {
+    standAt(light, to);
+    return;
+  }
+  // Never a whole new point, for this may run every tick.
+  const share = step / far;
+  position.x += (to.x - position.x) * share;
+  position.y += (to.y - position.y) * share;
+  position.z += (to.z - position.z) * share;
+}
+
 /** Puts a light where its carrier holds it. */
 function hold(
   { position }: RunningLight,

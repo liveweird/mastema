@@ -1,0 +1,33 @@
+{
+  "id": "crate",
+  "model": "pieces/crate.glb",
+  "fades": false,
+  "boxes": [
+    {
+      "centre": {
+        "x": 0,
+        "y": 0.025,
+        "z": 0
+      },
+      "size": {
+        "x": 0.6,
+        "y": 0.15,
+        "z": 0.6
+      },
+      "filled": false
+    },
+    {
+      "centre": {
+        "x": 0,
+        "y": 0.375,
+        "z": 0
+      },
+      "size": {
+        "x": 0.7,
+        "y": 0.65,
+        "z": 0.7
+      },
+      "filled": true
+    }
+  ]
+}

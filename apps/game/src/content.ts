@@ -5,6 +5,7 @@ import calibration from '@mastema/content/atmospheres/calibration.json';
 import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
 import barrel from '@mastema/content/burnables/barrel.json';
+import crate from '@mastema/content/burnables/crate.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinArcher from '@mastema/content/characters/goblin-archer.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
@@ -57,7 +58,7 @@ import healingPotion from '@mastema/content/items/healing-potion.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
 import normal from '@mastema/content/levels/normal.json';
-import barrelFire from '@mastema/content/light-sources/barrel-fire.json';
+import woodFire from '@mastema/content/light-sources/wood-fire.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
 import pyre from '@mastema/content/light-sources/pyre.json';
@@ -108,6 +109,7 @@ import brazierPiece from '@mastema/content/pieces/brazier.json';
 import cindersA from '@mastema/content/pieces/cinders-a.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
 import cobwebCorner from '@mastema/content/pieces/cobweb-corner.json';
+import crateBox from '@mastema/content/pieces/crate.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
 import axePiece from '@mastema/content/pieces/axe.json';
@@ -352,7 +354,7 @@ export const LIGHT_SOURCES = byId([
   torch as LightSource,
   brazier as LightSource,
   pyre as LightSource,
-  barrelFire as LightSource,
+  woodFire as LightSource,
   shaft as LightSource,
   fungus as LightSource,
   rune as LightSource,
@@ -405,13 +407,14 @@ export const PERSONALITIES = byId([
   trainingDummy as Personality,
 ]);
 /** The kinds of things that burn. */
-export const BURNABLES = byId([barrel satisfies Burnable]);
+export const BURNABLES = byId([barrel satisfies Burnable, crate satisfies Burnable]);
 export const PIECES = byId([
   bier,
   bones,
   cindersA,
   cindersB,
   cobwebCorner,
+  crateBox,
   brazierPiece,
   doorLeaf,
   fireBasket,

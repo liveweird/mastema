@@ -51,16 +51,17 @@ export function setLit(
 }
 
 /**
- * Lights a light that a thing which has caught is lent, for the one who set it alight. Nothing is
- * told: what is heard and shown goes by the thing that caught (`burnables.ts`).
+ * Lights a light that a thing which burns is lent, or keeps it alight by another thing, for the one
+ * who set that one alight, with -1 for nobody. Nothing is told: what is heard and shown goes by the
+ * thing (`burnables.ts`).
  */
 export function takeFlame(light: RunningLight, by: number): void {
   light.lit = true;
   light.brightness = flickeredBrightness(light.source, light.flicker);
-  light.litBy = by;
+  light.litBy = by < 0 ? null : by;
 }
 
-/** Puts out a light that a thing which is burnt gives back. Who lit it stays, so it stays news. */
+/** Puts out a light that things which are burnt give back. It stays where it was. */
 export function goOut(light: RunningLight): void {
   light.lit = false;
   light.brightness = 0;
@@ -113,18 +114,22 @@ function scorch(
 }
 
 /**
- * Gives whoever stands in a fire what it gives: in that of a light, and in that of a thing that
- * burns without one. After the hits, so that its harm is of this tick.
+ * Gives whoever stands in a fire what it gives: in that of a light of the run's own, and in that of a
+ * thing that burns, at its own flame, whatever light it shares or has none. After the hits, so that
+ * its harm is of this tick.
  */
 export function stepFires(sim: RunningSim): void {
-  const { rules, burnables } = sim;
+  const { rules, burnables, lights } = sim;
   if (!rules) return;
-  for (const { source, lit, position } of sim.lights) {
-    if (lit && source.burns) scorch(sim, rules, position, source.burns);
+  // The spare lights come last, and only show the things that burn.
+  const own = burnables?.spares[0] ?? lights.length;
+  for (let place = 0; place < own; place += 1) {
+    const light = lights[place];
+    if (light?.lit && light.source.burns) scorch(sim, rules, light.position, light.source.burns);
   }
   if (!burnables) return;
   for (let thing = 0; thing < burnables.stage.length; thing += 1) {
-    if (burnables.stage[thing] !== 'burning' || burnables.light[thing] !== -1) continue;
+    if (burnables.stage[thing] !== 'burning') continue;
     const flame = burnables.flames[thing];
     const burns = burnables.places[thing]?.source.burns;
     if (flame && burns) scorch(sim, rules, flame, burns);

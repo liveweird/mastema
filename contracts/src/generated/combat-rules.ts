@@ -128,9 +128,41 @@ export interface CombatRules {
    */
   fire: {
     /**
-     * The most things that give light while they burn, as a count. A run has as many dark lights to lend them as it has things, up to this. The picture has its lights from the load on: save and reload after a change.
+     * The most lights that are lent to things that burn, as a count. A run has as many dark ones as it has things, up to this. The picture has its lights from the load on: save and reload after a change.
      */
     lights: number;
+    /**
+     * How near a fire a whole thing warms, from middle to middle seen from above, in metres.
+     */
+    heat: number;
+    /**
+     * How far apart in height the two flames may be at the most, in metres, for one fire to warm a thing or to share a light with it: so neither reaches to another storey.
+     */
+    rise: number;
+    /**
+     * How near a whole thing a lit torch that comes down sets it alight, from its middle seen from above, in metres.
+     */
+    landed: number;
+    /**
+     * How near the thing by which a light stands another that catches shares that light, from middle to middle seen from above, in metres.
+     */
+    share: number;
+    /**
+     * How much the brightness and the reach of a shared light grow with each thing more that shares it, as a share of those of one. No unit.
+     */
+    grows: number;
+    /**
+     * The most that the brightness and the reach of a shared light grow to, as a share of those of one. No unit.
+     */
+    most: number;
+    /**
+     * How fast a shared light grows and shrinks, in shares of those of one a second.
+     */
+    swells: number;
+    /**
+     * How fast a shared light goes to another of its things when the one by which it stands is burnt, in metres a second. The picture draws nothing faster on its way.
+     */
+    glides: number;
   };
   /**
    * What the rules of a web are beyond those of a door. A web across a way is cut as a door is opened, and one over a thing likewise. Only a run with a web has these.

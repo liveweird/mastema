@@ -248,6 +248,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     since: 0,
     fuel: 0,
     light: -1,
+    warmth: 0,
   };
   motion.reset(duel.sim);
 
@@ -306,18 +307,24 @@ export function createFeel(options: FeelOptions): FightFeel {
     }
   };
 
+  /** Whether a hand set this thing alight on this tick, which is heard by its own event. */
+  const byHand = (sim: Sim, thing: number): boolean =>
+    sim.events.some((event) => event.kind === 'ignited' && event.thing === thing);
+
   /**
    * What burns crackles while the player sees it, each from when it caught, so that two do not sound
-   * as one. Once he has escaped the fires stand still, and are silent.
+   * as one. One that catches by heat or by a torch is heard to catch, too, by one who sees it. Once
+   * he has escaped the fires stand still, and are silent.
    */
   const crackles = (sim: Sim): void => {
     if (listener === undefined || duel.ending?.escaped) return;
     const every = secondsToTicks(feel.burnable.crackle);
     for (let thing = 0; burnableOf(sim, thing, burnt); thing++) {
       const { stage, since, flame } = burnt;
-      if (stage !== 'burning' || sim.tick === since || (sim.tick - since) % every !== 0) continue;
-      if (seesPlace(sim, listener, flame))
-        sound(sim, 'crackle', { from: flame, reach: 0, own: true });
+      if (stage !== 'burning' || (sim.tick - since) % every !== 0) continue;
+      const caught = sim.tick === since;
+      if ((caught && byHand(sim, thing)) || !seesPlace(sim, listener, flame)) continue;
+      sound(sim, caught ? 'catchFire' : 'crackle', { from: flame, reach: 0, own: true });
     }
   };
 

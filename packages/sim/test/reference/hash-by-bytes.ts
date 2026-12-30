@@ -100,8 +100,9 @@ export function hashByBytes(sim: Sim): number {
   // And only one with things that burn, how each stands.
   const { burnables } = running;
   if (burnables) {
-    const { stage, since, fuel, light, by } = burnables;
+    const { stage, since, fuel, light, by, warmth, host, swell } = burnables;
     hash = addValue(hash, [stage, since, fuel, light, by]);
+    hash = addValue(hash, [warmth, host, swell]);
   }
   // And only one with finds, or whose characters carry items, what each carries and who has taken
   // which.

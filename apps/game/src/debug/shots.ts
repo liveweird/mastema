@@ -693,10 +693,19 @@ const leg = (from: number, { script }: { readonly script: Shot['script'] }): Sho
 const SECOND_AT = TORCH_LIT_IN + TO_THE_SECOND.there + 10;
 const FIRST_AT = SECOND_AT + SET + TO_THE_FIRST.there + 10;
 const LONE_AT = FIRST_AT + SET + TO_THE_LONE.there + 10;
+
 /** All three burn and he stands back from them. */
 const LIT_BY = LONE_AT + SET + TO_VIEW.there + 30;
 /** And long enough for the last of them to be burnt. */
 const BURNT_IN = 720;
+/** Where he aims to throw his torch into the pile of crates and barrels. */
+const AT_THE_PILE: Command = { kind: 'aim', character: WARRIOR, x: 4, z: 0.7 };
+const toss: Command = { kind: 'throw', character: WARRIOR };
+const throwAtPile: Shot['script'] = [
+  { at: 5, command: interact },
+  { at: TORCH_LIT_IN, command: AT_THE_PILE },
+  { at: TORCH_LIT_IN, command: toss },
+];
 const setThree: Shot['script'] = [
   { at: 5, command: interact },
   ...leg(TORCH_LIT_IN, TO_THE_SECOND),
@@ -707,10 +716,36 @@ const setThree: Shot['script'] = [
   { at: LONE_AT, command: interact },
   ...leg(LONE_AT + SET, TO_VIEW),
 ];
+/** And then his torch into the pile: three fires, for the two share a light. */
+const setThreeFires: Shot['script'] = [
+  ...setThree,
+  { at: LIT_BY, command: AT_THE_PILE },
+  { at: LIT_BY, command: toss },
+];
 
-function inFire(tick: number): Shot {
-  return { room: 'fire', seed: 1, script: setThree, tick, places: [] };
+function inFire(tick: number, script: Shot['script'] = setThree): Shot {
+  return { room: 'fire', seed: 1, script, tick, places: [] };
 }
+
+/** To the near end of the row of crates, round the barrel that stands alone, and back to see it. */
+const TO_THE_ROW = way(
+  FIRE_START,
+  [
+    ['walk', -2.6, -1.1],
+    ['walk', -5.3, -1.3],
+  ],
+  [-6.2, -1.25],
+);
+const FROM_THE_ROW = way([-5.3, -1.3], [['walk', -3.6, 0.8]], [-6.2, 1]);
+const ROW_AT = TORCH_LIT_IN + TO_THE_ROW.there + 10;
+/** The tick on which the first of the row catches. */
+const ROW_CAUGHT = ROW_AT + 61;
+const lightRow: Shot['script'] = [
+  { at: 5, command: interact },
+  ...leg(TORCH_LIT_IN, TO_THE_ROW),
+  { at: ROW_AT, command: interact },
+  ...leg(ROW_AT + SET, FROM_THE_ROW),
+];
 
 /** A tick on which the reliquary's web is alight: burning takes 0.3 s, and the blaze 0.6 s. */
 const burnIt: Shot['script'] = [
@@ -895,6 +930,12 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   },
   'fire-burning': inFire(LIT_BY),
   'fire-charred': inFire(LIT_BY + BURNT_IN),
+  // The row, three of it burnt or burning and the next one smouldering.
+  'fire-row': inFire(ROW_CAUGHT + 450, lightRow),
+  // His torch in the pile, and the fire gone on from what it lit.
+  'fire-pile': inFire(TORCH_LIT_IN + 42 + 240, throwAtPile),
+  // Three fires at once: the one alone, the two 2 m apart and the pile.
+  'fire-three': inFire(LIT_BY + 42 + 190, setThreeFires),
   bay: {
     room: 'bay',
     seed: 1,

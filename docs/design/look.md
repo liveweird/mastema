@@ -122,7 +122,7 @@ The level does not count how squarely light falls on the floor, and the picture 
 
 **Three families of colour.** Fire is warm, moonlight is cold, and stone is neither. In `catacomb` three numbers hold them apart:
 
-- `saturation` is low, for a torch turns all stone orange. What gives off its own strong colour, such as a rune, still shows it. Fire gets back most of what this takes from it: what burns is drawn with an alpha above 1 (`render/fire-mark.ts`), and `FIRE_COLOUR` in `render/frame.ts` looks for that. The hotter a flame is, the less it gets back, so its heart is pale and its edge deep. `off=fire-colour` shows fire and figures without it. A bright blade stays pale. Figures get some of it back too, or a red cape and green skin turn to ash: they are drawn with an alpha a little below 1, and `FIGURE_KEEPS` says how much. The haze that lies over a figure gets its colour back with it.
+- `saturation` is low, for a torch turns all stone orange. What gives off its own strong colour, such as a rune, still shows it. Fire gets back most of what this takes from it: what burns is drawn with an alpha above 1 (`render/fire-mark.ts`), and `FIRE_COLOUR` in `render/frame.ts` looks for that. The hotter a flame is, the less it gets back, so its heart is pale and its edge deep. `off=fire-colour` shows fire and figures without it. A bright blade stays pale. Figures get some of it back too, or a red cape and green skin turn to ash: they are drawn with an alpha a little below 1, and `FIGURE_KEEPS` says how much. The haze that lies over a figure gets its colour back with it. So does the wood of [things that burn](#things-that-burn), or its glow would turn pink.
 - The fog's `tint` is a deep blue. It takes the orange out of the haze around a fire, which else lay over the whole room and the dark beyond the walls, and leaves the moonbeams their colour. `localLight` is higher to make up for it.
 - `ambient` leans to blue, so that a dim place is cold and not brown. It must stay almost nothing.
 
@@ -204,13 +204,14 @@ All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.r
 
 A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`), and nothing is built as it catches or is burnt.
 
-- **Whole** it is its model. The barrel is KayKit's, which `make assets` brings to 0.7 m across and 1 m high.
+- **Whole** it is its model. The barrel is KayKit's, which `make assets` brings to 0.7 m across and 1 m high. The crate is one of our own (`tools/assets/pieces/crate.mjs`), of planks in a frame, 0.7 m each way.
+- **Smouldering,** as it warms, it reddens, gives off a deeper red than its flame and a few embers over its top, more of both the nearer it is to catching, and less again as it cools (`burnable.smoulder` of `content/feel`). The glow grows with the square of the heat and breathes a little. It is a number of the material that the piece has. There is no smoke.
 - **Burning,** the flames of a brazier stand on it, a little narrower, and embers rise from it. They stand up in 0.4 s and sink in the last 1.5 s. One that has no light shows them too.
-- **Its light** hangs over its top by `light.above` of its kind, 0.6 m, so that it does not shade itself all round.
+- **Its light** hangs over its top by `light.above` of its kind, 0.6 m, so that it does not shade itself all round. Things that [share a light](light.md#things-that-burn) each stand in flames of their own, which flicker with it. A light that goes on from one to the next is drawn on its way.
 - **It turns black** over `burnable.chars` seconds of `content/feel`, to `burnable.charred` of its colours, and black it stays. That is a colour of its meshes, not a new texture.
 - The cut takes it as any thing of the room.
 
-`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning` and `fire-charred`.
+`?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning`, `fire-charred`, `fire-row`, `fire-pile` and `fire-three`.
 
 ## Rooms of pieces
 

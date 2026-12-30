@@ -1,7 +1,7 @@
 // Generated from schemas/burnable.schema.json by `make contracts`. Do not edit.
 
 /**
- * A kind of thing that burns once, such as a barrel. The hand of one who holds a lit torch sets it alight, it burns for a while, and then it stands there burnt.
+ * A kind of thing that burns once, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt.
  */
 export interface Burnable {
   /**
@@ -29,6 +29,10 @@ export interface Burnable {
      */
     noise: number;
   };
+  /**
+   * How long it must stand in the heat of a fire before it catches, in seconds. It cools as fast as it warms.
+   */
+  warms: number;
   /**
    * How long it burns, in seconds.
    */

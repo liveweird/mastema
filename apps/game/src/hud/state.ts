@@ -253,6 +253,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'find':
       return id === undefined ? null : pickUpWords(entry(ITEMS, id).name);
     case 'relight':
+    case 'relightAt':
       return 'Light your torch';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';
@@ -580,6 +581,7 @@ export function createHudReader(
     since: 0,
     fuel: 0,
     light: -1,
+    warmth: 0,
   };
   /**
    * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place

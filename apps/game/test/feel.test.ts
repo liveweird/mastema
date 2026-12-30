@@ -5,6 +5,7 @@ import {
   type SimEvent,
   type SimEventKind,
   awareness,
+  burnableOf,
   type Point,
   secondsToTicks,
   soundDistance,
@@ -418,6 +419,21 @@ describe('the table', () => {
     run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
     // Burnt, it is silent.
     expect(heard('crackle')).toBe(all);
+  });
+
+  it('lets one that catches by the heat be heard to catch, once', () => {
+    const room = besideBarrel();
+    const first = room.burnables[1] ?? expect.fail();
+    const near = { ...first, position: { ...first.position, x: first.position.x + 1.4 } };
+    const { duel, run, names } = rig('fire', { ...room, burnables: [first, near] });
+    const caught = (): number => names().filter((one) => one === 'catchFire').length;
+
+    run(secondsToTicks(1.1), [interact(WARRIOR)]);
+    expect(caught()).toBe(1);
+    run(secondsToTicks(entry(BURNABLES, 'barrel').warms) + 2);
+
+    expect(burnableOf(duel.sim, 1)?.stage).toBe('burning');
+    expect(caught()).toBe(2);
   });
 
   it('lets nothing crackle on behind the end of a run that he has escaped from', () => {

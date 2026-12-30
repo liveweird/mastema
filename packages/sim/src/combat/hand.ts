@@ -32,7 +32,7 @@ import { inHand, isNearHand } from './reach';
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
  * the torch in the hand, to light that torch at a fire, to open or shut a door, to cut a web over a
  * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to set a thing that burns
- * alight (`ignite`), to leave, or to drink an
+ * alight (`ignite`) or to light his torch at one that does (`relightAt`), to leave, or to drink an
  * item or change to a weapon or from it, which the hand does not find: a skill's command asks for
  * either. To cut a web across a way is to `open` it.
  */
@@ -51,6 +51,7 @@ export type Work =
   | 'burnOff'
   | 'burn'
   | 'ignite'
+  | 'relightAt'
   | 'leave'
   | 'drink'
   | 'wield';
@@ -120,9 +121,18 @@ function workAtWeb(sim: RunningSim, { id, control }: SimCharacter): Work {
   return holdsFlame(sim, id) ? 'burnOff' : 'strip';
 }
 
-/** A whole thing that burns, for the hand of one who holds a flame; no brain's, as at a web. */
-function canIgnite(sim: RunningSim, { id, control }: SimCharacter, thing: number): boolean {
-  return control !== 'brain' && sim.burnables?.stage[thing] === 'whole' && holdsFlame(sim, id);
+/**
+ * What there is for a character to do at a thing that burns: he sets a whole one alight with a flame,
+ * and lights a dark torch at one in flames, whether a light is lent to it or not. No brain's hand
+ * finds either, as at a web.
+ */
+function workAtBurnable(sim: RunningSim, { id, control }: SimCharacter, thing: number): Work {
+  if (control === 'brain') return 'none';
+  const stage = sim.burnables?.stage[thing];
+  if (stage === 'whole') return holdsFlame(sim, id) ? 'ignite' : 'none';
+  if (stage !== 'burning') return 'none';
+  const torch = torchOf(sim, id);
+  return torch && !torch.lit && torch.source.kindle ? 'relightAt' : 'none';
 }
 
 /** What there is for a character to do at the door of a doorway. */
@@ -233,9 +243,10 @@ function seekStanding(
 
 /**
  * As `seekDoor`, for what stands or lies on a floor, before all else: a treasure or the web over it,
- * which stands in its place, a find that he has room for, and a thing that he can set alight. A find
- * that he has no room for is none for his hand, and hides nothing further off, and nor is a thing
- * that he holds no flame for. The hand of no brain gets at any of them.
+ * which stands in its place, a find that he has room for, and a thing that he can set alight or light
+ * his torch at. A find that he has no room for is none for his hand, and hides nothing further off,
+ * and nor is a thing that burns with which he can do neither. The hand of no brain gets at any of
+ * them.
  */
 function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
   const { treasures, finds } = sim;
@@ -258,9 +269,10 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
   const { burnables } = sim;
   for (let thing = 0; burnables && thing < burnables.tops.length; thing += 1) {
     const top = burnables.tops[thing];
-    if (!top || !canIgnite(sim, character, thing)) continue;
+    const work = workAtBurnable(sim, character, thing);
+    if (!top || work === 'none') continue;
     standingThere.position = top;
-    best = seekStanding(sim, character, rules, standingThere, 'ignite', thing, best);
+    best = seekStanding(sim, character, rules, standingThere, work, thing, best);
   }
   return best;
 }
@@ -296,6 +308,8 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     const light = sim.lights[place];
     if (!light || (best && !isNearer(towards, light.position, best))) continue;
     if (lying && light.lastCarrier === null) continue;
+    // One that is lent stands by the flame of one thing for all that share it: the hand goes to those.
+    if (sim.burnables?.spares.includes(place)) continue;
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;
@@ -349,6 +363,7 @@ function costOf(
     case 'kindle':
       return light?.source.kindle ?? null;
     case 'relight':
+    case 'relightAt':
       return torchOf(sim, character.id)?.source.kindle ?? null;
     case 'open':
     case 'shut':
@@ -557,7 +572,7 @@ export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharac
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
 }
 
-const BY_TORCH: readonly Work[] = ['kindle', 'relight', 'burn', 'burnOff', 'ignite'];
+const BY_TORCH: readonly Work[] = ['kindle', 'relight', 'relightAt', 'burn', 'burnOff', 'ignite'];
 
 /** Whether its hand is at a work that its own torch does. */
 export const needsTorch = ({ action, hand }: Fighter): boolean =>
@@ -581,7 +596,7 @@ function listOf(
   | 'exits'
   | 'items' {
   if (work === 'drink' || work === 'wield') return 'items';
-  if (work === 'ignite') return 'burnables';
+  if (work === 'ignite' || work === 'relightAt') return 'burnables';
   if (work === 'strip' || work === 'burnOff') return 'webs';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
@@ -632,7 +647,7 @@ function isBeaten(
     const { work } = fighter.hand;
     if (!atOne(fighter.hand, hand)) continue;
     // A flame that one takes is there for the next.
-    if (work === 'relight' && hand.work === 'relight') continue;
+    if (work === hand.work && (work === 'relight' || work === 'relightAt')) continue;
     const by =
       from(other, placeAt(sim, fighter.hand) ?? thing) - from(character, thing) ||
       other.position.x - position.x ||
@@ -736,21 +751,26 @@ function bare(
 }
 
 /**
- * Sets alight the thing that its hand was at, if it is still whole, he still holds a flame and still
- * gets at it.
+ * Sets alight the thing that its hand was at, or lights his torch at it, if that is still what there
+ * is to do there and he still gets at it.
  */
-function setAlight(
+function burnAt(
   sim: RunningSim,
   character: RunningCharacter,
-  { thing, noise }: HandState,
+  { work, thing, noise }: HandState,
 ): void {
   const top = sim.burnables?.tops[thing];
-  if (!top || !sim.rules || !canIgnite(sim, character, thing)) return;
+  if (!top || !sim.rules || workAtBurnable(sim, character, thing) !== work) return;
   const { position, stats } = character;
   standingThere.position = top;
   handleOnFloor(standingThere, handle);
   if (!isNearHand(position, handle, sim.rules.combat.hand)) return;
   if (!isOpen(sim, position, stats, handle)) return;
+  if (work === 'relightAt') {
+    const torch = torchOf(sim, character.id);
+    if (torch) setLit(sim, character, torch, true, noise);
+    return;
+  }
   ignite(sim, thing, character.id);
   const at = placeOf(character);
   sim.events.push({ kind: 'ignited', character: character.id, thing, noise, at });
@@ -771,8 +791,8 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
     bare(sim, character, hand);
     return;
   }
-  if (work === 'ignite') {
-    setAlight(sim, character, hand);
+  if (work === 'ignite' || work === 'relightAt') {
+    burnAt(sim, character, hand);
     return;
   }
   if (work === 'find') {
