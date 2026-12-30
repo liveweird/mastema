@@ -97,6 +97,88 @@ Written by `make assets`. Do not edit it.
 | textures/flags/colour.webp | https://polyhaven.com/a/monastery_stone_floor | Amal Kumar | 1k JPG | CC0-1.0 | 3e7ee7cafdbb511cb9aebc455d18fbd67f956abed27ac468769ce9eb4b3f361c |
 | textures/flags/normal.webp | https://polyhaven.com/a/monastery_stone_floor | Amal Kumar | 1k JPG | CC0-1.0 | f28735f13d0c533702f2959aa8be5644e16e37f4388ef07a3dce6ee54768f155 |
 | textures/props/colour.webp | https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 | Kay Lousberg | b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07 | CC0-1.0 | efae72fa6a84e9d1698dfe87ddba636d71a34b3fc83826ff0642cfdebbf0d6f8 |
+| ui/bar/rose-energy.webp | tools/assets/ui | Mastema | this repository | MIT | 3581e662d391bd19cf1c3d22b079b271c8b2c7ace613bfad3c12d62ea2d4b175 |
+| ui/bar/rose-gone.webp | tools/assets/ui | Mastema | this repository | MIT | d3228f24f96e4c8d02894030c1fdabf7cd2ea5daa2a6add0c8cc83257b188d7e |
+| ui/bar/rose-health.webp | tools/assets/ui | Mastema | this repository | MIT | 9cca79007fcaa1398f65c14a028bb35591f95e07bb3f8aca25b6dfd09a00df8b |
+| ui/button/hover.webp | tools/assets/ui | Mastema | this repository | MIT | 0e0a13ec962dbc4c0cd01a644ddd25a3907789a7aef1f781ece8c4f5e82db7e0 |
+| ui/button/main.webp | tools/assets/ui | Mastema | this repository | MIT | d07442f0e47e451b3c7cc3d74f0e73a8f08b0cfc12c2e5f80cb50d13bb77bc24 |
+| ui/button/rest.webp | tools/assets/ui | Mastema | this repository | MIT | 18d8247d231a458dd160594ea5e9c27a5d5127d32d812975e1e7515c710b33e4 |
+| ui/choice/chosen.webp | tools/assets/ui | Mastema | this repository | MIT | ef64d742ab96c5c40d8ebc5b3ff86980f129765a426ccb14decdf42c26a926a7 |
+| ui/choice/rest.webp | tools/assets/ui | Mastema | this repository | MIT | 598b003f7edbb56127dd7228976fc6723747c46912e1f759e6636c02b1c4693e |
+| ui/end/death.webp | tools/assets/ui | Mastema | this repository | MIT | ed711919b0acadfbb9e7ab1766ae1b8861f25c25bdf9ae51c069c8b3aa1f576d |
+| ui/end/escape.webp | tools/assets/ui | Mastema | this repository | MIT | 5138a96fba98541dcd326fe9d8fa1b37f683483218ac7f7e3663cebcc5d20808 |
+| ui/end/victory.webp | tools/assets/ui | Mastema | this repository | MIT | 7738d24be7374c3c530299b507944438525f1fda5ff0a800f0e97f39e85969e7 |
+| ui/field/list-arrow.svg | tools/assets/ui | Mastema | this repository | MIT | 396c0c1040fa53f95e9fc18ed311a59fd63f2044b7cd1b7a51c443fcc22edb02 |
+| ui/field/rest.webp | tools/assets/ui | Mastema | this repository | MIT | 304183f9daf6e086db226613e3609f5283c7ccd4b5affdc697b39ed4961139c0 |
+| ui/font/OFL-texturina.txt | https://github.com/google/fonts ofl/texturina/Texturina[opsz,wght].ttf | The Texturina Project Authors | d50d12f162efc7bde4ce60f64b03949c56c9f317 | SIL OFL 1.1 | 631ba6504ec2454e472196173aea91c423295787d2128f3732e73fb07a9ea1e0 |
+| ui/font/OFL-unifraktur-cook.txt | https://github.com/google/fonts ofl/unifrakturcook/UnifrakturCook-Bold.ttf | j. mach wust and Peter Wiegel | d50d12f162efc7bde4ce60f64b03949c56c9f317 | SIL OFL 1.1 | 99d2f30e282d6174af8ff68597f58bb53c0dcb2b104a4c1b8d19da49021d00d3 |
+| ui/font/texturina.woff2 | https://github.com/google/fonts ofl/texturina/Texturina[opsz,wght].ttf | The Texturina Project Authors | d50d12f162efc7bde4ce60f64b03949c56c9f317 | SIL OFL 1.1 | b11fffafc9ee44588b708ffae56957df7785874542409c852786c1510f8cb9d0 |
+| ui/font/unifraktur-cook.woff2 | https://github.com/google/fonts ofl/unifrakturcook/UnifrakturCook-Bold.ttf | j. mach wust and Peter Wiegel | d50d12f162efc7bde4ce60f64b03949c56c9f317 | SIL OFL 1.1 | 917576995591acaa763b57e54b40ba5c98f4a331726af59c29df41d9201f40f9 |
+| ui/icon/ammunition/arrow.webp | tools/assets/ui | Mastema | this repository | MIT | 1d3109697a55a3fc41a44bdc52b5dcb12aa53e204c0b43006ebbc7a0c8690f45 |
+| ui/icon/ammunition/bolt.webp | tools/assets/ui | Mastema | this repository | MIT | 3ef8c208d9aab221a1a0e155393749bd43a6f74f9411a073af20c4f3cc4fd837 |
+| ui/icon/effect/arm-wound.webp | tools/assets/ui | Mastema | this repository | MIT | cb1a33f2aef61607792994feccec929e9bfd177762eb92c0a13d8b81ea1ccb25 |
+| ui/icon/effect/bleeding.webp | tools/assets/ui | Mastema | this repository | MIT | 8d468deabefe61259eb1b1d00a98e21ca9656fb68de37b9ae2ddd30c78f9589f |
+| ui/icon/effect/blinded.webp | tools/assets/ui | Mastema | this repository | MIT | fcd6c90cac84249bc0b2a7be06c66229432d0f167751cc1a19333f5521c743ab |
+| ui/icon/effect/head-wound.webp | tools/assets/ui | Mastema | this repository | MIT | ae42485c6f7150a4903b2993b996a78dabadee8110f8465c6940c6995507e412 |
+| ui/icon/effect/hold-ground.webp | tools/assets/ui | Mastema | this repository | MIT | a6f7614b67b182dee901b6eef31e24502f09f3aae5044247e3c171167296edd4 |
+| ui/icon/effect/leg-wound.webp | tools/assets/ui | Mastema | this repository | MIT | d7ead7e5795956a8dcc152aaa805812a0ae112fec2d23186ddb24bfd1d7315e7 |
+| ui/icon/effect/owls-eyes.webp | tools/assets/ui | Mastema | this repository | MIT | 3297c20005ab5a056d55547bdbe8c4edbafab90461d6d164ee21972890a8d074 |
+| ui/icon/effect/poison.webp | tools/assets/ui | Mastema | this repository | MIT | 6b5d7e1eb91bb12fb218fddddfa5a5cabe1698f24a0843b46787ae97398e0b6e |
+| ui/icon/effect/scorched.webp | tools/assets/ui | Mastema | this repository | MIT | 455a3f9793c8de4dc15180268d99478510f3ed0af872cb1c50ea7b7f614257a9 |
+| ui/icon/effect/stoneskin.webp | tools/assets/ui | Mastema | this repository | MIT | 6a102157cc1473960ff28487eac5e35b004dc18a4a0d9f5c9012eab16d926618 |
+| ui/icon/effect/swiftness.webp | tools/assets/ui | Mastema | this repository | MIT | 675fa6b4eaee392dd2e849fd97c597b806e4715997c63b58cdeb658645081b96 |
+| ui/icon/effect/venom.webp | tools/assets/ui | Mastema | this repository | MIT | 82f70787a0d9eccc61766e8e393ec7b907305757335e6371aa45bcb7b219069d |
+| ui/icon/item/axe.webp | tools/assets/ui | Mastema | this repository | MIT | 4daf9e75cb83e7faa5e71c3a2b316a3cf7f338e4213fdf9c3420b097bbcb6560 |
+| ui/icon/item/elixir-none.webp | tools/assets/ui | Mastema | this repository | MIT | 31139a1771c299793dfec3e8206d4a58af6d1c58ca499b70fa6b29f5837e95a7 |
+| ui/icon/item/elixir-of-owls-eyes.webp | tools/assets/ui | Mastema | this repository | MIT | 9145f879ddedf2614a39281bc940aa7bd72875d48b9617ecd6702d812454efc1 |
+| ui/icon/item/elixir-of-stoneskin.webp | tools/assets/ui | Mastema | this repository | MIT | 30d2320c110f45eae5bc505703ede9cedc1e174f7ee56b140688f5d7efd15d6c |
+| ui/icon/item/elixir-of-swiftness.webp | tools/assets/ui | Mastema | this repository | MIT | d0bfb6b4acff607d90ccfe0158a5a326a5bb5c6ae4e24a40ff1b312ec918b098 |
+| ui/icon/item/healing-potion.webp | tools/assets/ui | Mastema | this repository | MIT | 1d9431352636e549a46e8f5f810ca76f1184f4f1f1df0b2801933968bf7df5ee |
+| ui/icon/item/weapon-none.webp | tools/assets/ui | Mastema | this repository | MIT | 1dcf7d3b1ec3af93e4b7cda63a4b7f60d08a54acba1ee7a1bffdb006d4598ea0 |
+| ui/icon/skill/aimed-shot.webp | tools/assets/ui | Mastema | this repository | MIT | d1fea7ae2ed3ac550e795654f1804f4c83a0f86a967da46c4b95a1b60cdc33d3 |
+| ui/icon/skill/backstab.webp | tools/assets/ui | Mastema | this repository | MIT | fd2addac493e6701d1b731b5805db5380f070fec42347f502af6aed55d2bfa1c |
+| ui/icon/skill/bandage.webp | tools/assets/ui | Mastema | this repository | MIT | 41074923f95ac512037f54fa237ca6861a9b867f0d80b8042575195698ff8428 |
+| ui/icon/skill/chop.webp | tools/assets/ui | Mastema | this repository | MIT | c0fd4f4a6492969f85159125f6f2e3fbd71d5e023d9ae14ddc3b9890ed234bb8 |
+| ui/icon/skill/cleave.webp | tools/assets/ui | Mastema | this repository | MIT | e9ac0d126ce20f365437d9fb8cc75dd671008142ffd6b70888ee316b2034ec24 |
+| ui/icon/skill/crippling-bolt.webp | tools/assets/ui | Mastema | this repository | MIT | a98ad15b08b17120fdef3efa7b32ae651fe48cd3be68d8693677f28719c0e3d8 |
+| ui/icon/skill/dodge.webp | tools/assets/ui | Mastema | this repository | MIT | 72adf1242088c431ad1cbc03e4152805ad6668938bdda602eb57c9b43847c14b |
+| ui/icon/skill/guard.webp | tools/assets/ui | Mastema | this repository | MIT | f741d4b2ff8d25ba21825082d34b572ef39526d11035d91955790bde2b129428 |
+| ui/icon/skill/hamstring.webp | tools/assets/ui | Mastema | this repository | MIT | ca45767121ef71c0a60983718b0042a30c038e8ffd6ab79547a90a8046a974d2 |
+| ui/icon/skill/hold-ground.webp | tools/assets/ui | Mastema | this repository | MIT | 1b11e0043da02db76e67a0675998c8a92ee30fcd70d08b4bff89d4d18d0a1c30 |
+| ui/icon/skill/kick.webp | tools/assets/ui | Mastema | this repository | MIT | 1340c71b65ce27cf5125969fadeffb0d009c2fa88c4df3d6c73dfdfe5df73683 |
+| ui/icon/skill/knife.webp | tools/assets/ui | Mastema | this repository | MIT | 40405d303e932ee5170dfc1a95c818d5558341e021bbf7d91ec7d78385074b45 |
+| ui/icon/skill/overhead-smash.webp | tools/assets/ui | Mastema | this repository | MIT | 637c53d27225d0209eec00916d20f5064712c59b105b5e8e2583bf487be882ae |
+| ui/icon/skill/poisoned-blade.webp | tools/assets/ui | Mastema | this repository | MIT | c55274b3c4f2707f278246a1d303777344608b427a684e2d5c47fa0b6ed1bffe |
+| ui/icon/skill/quick-shot.webp | tools/assets/ui | Mastema | this repository | MIT | 3ce9c19c75172af90747794d592f8663d9bbe8682b65b0de32f2aa41b9a98fb3 |
+| ui/icon/skill/shield-bash.webp | tools/assets/ui | Mastema | this repository | MIT | 872803413cadc2e793ce9c75529ef2fbd6c1ee7e6a531f96e8ce0796e262b50b |
+| ui/icon/skill/snuff.webp | tools/assets/ui | Mastema | this repository | MIT | 59e66851d2d5091183eacc89323067fac2d1293868cd6a63c549e957fb02d4b4 |
+| ui/icon/skill/stab.webp | tools/assets/ui | Mastema | this repository | MIT | cf672587139c3074466e7269bd4f372e01e81d1ae5360462b4be7a6fc13be469 |
+| ui/icon/skill/sunder.webp | tools/assets/ui | Mastema | this repository | MIT | 11f10964ea7a37a372e6ece2cc1dcc19c3ab239495baf45972ef8cecc68c7b1f |
+| ui/icon/skill/throw-sand.webp | tools/assets/ui | Mastema | this repository | MIT | d30554b1fa1b4a48c06db723a9b4213128e8ad6167a0e745fa8284f076d0dda4 |
+| ui/icon/skill/whirlwind.webp | tools/assets/ui | Mastema | this repository | MIT | 75300b95bb3a24e13e20b3a9a9c4d37a1755f3443b0b0ac0fa2ab6f56b857994 |
+| ui/loading/gone.webp | tools/assets/ui | Mastema | this repository | MIT | e3a31443789fe257b20c2a9b49d324bbd7084ca35fef3319f40eb2fd59bcfbd8 |
+| ui/loading/lit.webp | tools/assets/ui | Mastema | this repository | MIT | 1785d8612adc3f3efbbaec20e2bb3a5958024bb62ff5d9c8dd287acb9c1e1959 |
+| ui/panel/band-dark.webp | tools/assets/ui | Mastema | this repository | MIT | 4357275fcbedb42ab3cecc2fdfb3a60332113931ac18525f9c4e1021b701efab |
+| ui/panel/band-red.webp | tools/assets/ui | Mastema | this repository | MIT | 9ead3cdcdd24e431ab4f171710ffa87913985004acdc2e8e273eecaa8e54fe84 |
+| ui/panel/band.webp | tools/assets/ui | Mastema | this repository | MIT | 1f4d93469f181d0de1ea041365ca680caae8b75e386a94907d59bd1067ae431f |
+| ui/panel/dialog.webp | tools/assets/ui | Mastema | this repository | MIT | db25bf5eca1ae8d45e0a2481fd67825c3b8f4216cd6a09dfbffbe214806c8461 |
+| ui/panel/tag-warn.webp | tools/assets/ui | Mastema | this repository | MIT | 9a75c239cb00f0e5bf54160fa4ca7d3e1f45fa6b0537a68c6109ea40e46de458 |
+| ui/panel/tag.webp | tools/assets/ui | Mastema | this repository | MIT | d35a17056b4511cc9a74252367182f79366b5f62896e2ea3a02bc591016998ea |
+| ui/sign/mouse-left.svg | tools/assets/ui | Mastema | this repository | MIT | 8d6a5e456c345cbef4858a55d5d80c71c3ab474aeedc8524e44f5649ef4c9fb8 |
+| ui/sign/mouse-middle.svg | tools/assets/ui | Mastema | this repository | MIT | 18db8f1911faf8d57f52e94c04398c5b73db9181b8af652e1603e088465f0d6d |
+| ui/sign/mouse-right.svg | tools/assets/ui | Mastema | this repository | MIT | d16497590ee2e6df73b636fdc1b49afef1ff53da18e27755d527a62f20715e90 |
+| ui/sign/muted.svg | tools/assets/ui | Mastema | this repository | MIT | 794fab94b0e185d5917a01bd5d0b0190fb80824a81432d172ac63e5b730a1f5e |
+| ui/sign/sneak.svg | tools/assets/ui | Mastema | this repository | MIT | fa6d6fd67cc5a053eda4486c05ca48056836e8afaeff65ea717063c6c3cb831f |
+| ui/sign/torch.svg | tools/assets/ui | Mastema | this repository | MIT | c76bae7be36c1f51f5b705460b1eaf74f069b9b3dacb22f4d7f42d4152925516 |
+| ui/slider/thumb.webp | tools/assets/ui | Mastema | this repository | MIT | f51ee4f3c508ad48cb2a61ff5a37bf09d700e632e100d5c59eb79124696f53ab |
+| ui/slider/track.webp | tools/assets/ui | Mastema | this repository | MIT | 1bda5b99e9c7075ec29051c46508e1f38d2563544cb8e3050e3dba7390bd7ff7 |
+| ui/slot/blue.webp | tools/assets/ui | Mastema | this repository | MIT | e5aae6cad93ede0154802802bcd66d9c99b08309e3db3cb6a18a3b5e45a8d167 |
+| ui/slot/crack.svg | tools/assets/ui | Mastema | this repository | MIT | 2cca5ccc7040a00b14c23e8c3d25f2ea6a97be48e1b534ccbfe8a4cb18d3ef34 |
+| ui/slot/green.webp | tools/assets/ui | Mastema | this repository | MIT | 15d62e3cd0ed2bfce718086b24b950fed87d09f81f3aba36727826fd06cc2efd |
+| ui/slot/violet.webp | tools/assets/ui | Mastema | this repository | MIT | 4f34f1f489f97d16313b41fcddc1801f096fdc14655a6a0f017ad7a127ebb4d3 |
+| ui/title/hunter.webp | tools/assets/ui | Mastema | this repository | MIT | 9b1bb53e2c66f15c95a16beb6cc58e8dfe0780f718ac792fdb40117625837252 |
+| ui/title/rogue.webp | tools/assets/ui | Mastema | this repository | MIT | aca992e44d42651d55e448a7c31ae982b8b23b882a090705af59ab583d899f5b |
+| ui/title/warrior.webp | tools/assets/ui | Mastema | this repository | MIT | c86f6dfb4b5bfe079459f57f0b61ed4f46fa5cacf24deafff69a3b6c86ec6628 |
 
 ## Sources
 

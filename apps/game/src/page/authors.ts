@@ -3,9 +3,15 @@
 
 export interface Author {
   readonly name: string;
-  /** The folders of assets/ that hold what is theirs. */
+  /** What is theirs, by the folders of assets/ that hold it. */
   readonly made: readonly string[];
   readonly licences: readonly string[];
+}
+
+/** What a file is to a player: the name of its folder says it, but for those of the interface. */
+function kindOf(file: string): string {
+  if (file.startsWith('ui/font/')) return 'fonts';
+  return file.startsWith('ui/') ? 'interface' : file.slice(0, file.indexOf('/'));
 }
 
 export function authorsOf(licences: string): Author[] {
@@ -14,11 +20,10 @@ export function authorsOf(licences: string): Author[] {
   const [files = ''] = licences.slice(licences.indexOf('## Files')).split('\n## Sources');
   for (const line of files.split('\n')) {
     const [, file = '', , name = '', , licence = ''] = line.split('|').map((cell) => cell.trim());
-    const [folder, inFolder] = file.split('/');
     // The heading of the table and its rule name no file.
-    if (folder === undefined || inFolder === undefined) continue;
+    if (!file.includes('/')) continue;
     const author = found.get(name) ?? { made: new Set(), licences: new Set() };
-    author.made.add(folder);
+    author.made.add(kindOf(file));
     author.licences.add(licence);
     found.set(name, author);
   }

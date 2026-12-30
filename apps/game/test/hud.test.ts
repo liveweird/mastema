@@ -283,6 +283,24 @@ describe('the skill row', () => {
     expect(slot(read(), 'guard').inUse).toBe(false);
   });
 
+  it('gives of each slot the glass it has and the picture on it', () => {
+    const { read } = newHud();
+
+    expect(read().slots.map(({ glass, picture }) => [glass, picture])).toEqual([
+      ['blue', 'icon/skill/cleave'],
+      ['green', 'icon/skill/shield-bash'],
+      ['blue', 'icon/skill/overhead-smash'],
+      ['blue', 'icon/skill/whirlwind'],
+      ['green', 'icon/skill/hold-ground'],
+      ['violet', 'icon/skill/bandage'],
+      ['green', 'icon/skill/guard'],
+      ['green', 'icon/skill/dodge'],
+      ['violet', 'icon/item/healing-potion'],
+      ['violet', 'icon/item/elixir-none'],
+      ['blue', 'icon/item/weapon-none'],
+    ]);
+  });
+
   it('gives the cost of the dodge, and of nothing else', () => {
     const { read } = newHud();
 
@@ -293,6 +311,25 @@ describe('the skill row', () => {
       null,
       null,
     ]);
+  });
+
+  it('gives the dead no cost to the dodge, and no reason', () => {
+    const { duel, read } = newHud();
+    while (!duel.ending && duel.sim.tick < 2000) duel.tick();
+    expect(duel.sim.characters[WARRIOR]?.dead).toBe(true);
+
+    expect(slot(read(), 'dodge')).toMatchObject({ unusable: true, refusal: null, cost: null });
+  });
+
+  it('gives the cost of the dodge only while nothing is against it', () => {
+    const { duel, read } = newHud();
+    run(duel, 30, { kind: 'guard', character: WARRIOR, up: true });
+    expect(slot(read(), 'dodge').cost).toBe(25);
+
+    for (let i = 0; i < 4; i++) run(duel, 100, use('overhead-smash'));
+    while (slot(read(), 'dodge').refusal === null) run(duel, 1, use('cleave'));
+
+    expect(slot(read(), 'dodge').cost).toBeNull();
   });
 
   it('marks the dodge while he dodges', () => {
@@ -346,6 +383,10 @@ describe('the skill row', () => {
     run(duel, 60, atTheDummy, use('shield-bash'));
     expect(slot(read(), 'shield-bash')).toMatchObject({ refusal: 'cooldown' });
     expect(slot(read(), 'shield-bash').cooldown).toBeGreaterThan(150);
+    const { cooldown, left } = slot(read(), 'shield-bash');
+    // Its Bash takes 4 s to come again.
+    expect(left).toBeCloseTo(cooldown / (4 * 60), 9);
+    expect(slot(read(), 'cleave').left).toBe(0);
   });
 
   it('refuses the Smash for want of energy, and flashes when it is asked for', () => {
@@ -744,6 +785,8 @@ describe('the elixirs', () => {
       refusal: null,
       unusable: false,
       inUse: false,
+      picture: 'icon/item/elixir-of-stoneskin',
+      glass: 'violet',
     });
   });
 
@@ -828,6 +871,21 @@ describe('the weapon', () => {
 
     expect(read().channel.name).toBeNull();
     expect(weapon(read())).toMatchObject({ name: 'Axe', stock: 1, inUse: true });
+    expect(weapon(read()).picture).toBe('icon/item/axe');
+    expect(read().slots[0]).toMatchObject({ glass: 'blue', picture: 'icon/skill/chop' });
+  });
+
+  it('has no light behind the glass once he who holds it is dead', () => {
+    const { duel, read } = newHud(lying());
+    run(duel, 40, interact);
+    run(duel, 60, change);
+    expect(weapon(read()).inUse).toBe(true);
+
+    hurt(duel.sim, WARRIOR, 1000);
+    run(duel, 1);
+
+    expect(duel.sim.characters[WARRIOR]?.dead).toBe(true);
+    expect(read().slots.filter(({ inUse }) => inUse)).toEqual([]);
   });
 
   it('gives the slots the skills that are in his hand, and his own again', () => {
@@ -959,6 +1017,23 @@ describe('the arrows', () => {
     expect(slot(read(), 'goblin-shot').stock).toBe(2);
     duel.restart();
     expect(slot(read(), 'test-bolt').stock).toBe(5);
+  });
+
+  it('are signed on the slot of each shot by their kind, and on no other', () => {
+    const { read } = newHud(withClass(room, CLASSES.hunter));
+
+    expect(
+      read()
+        .slots.slice(0, 6)
+        .map(({ skill, ammunition }) => [skill, ammunition]),
+    ).toEqual([
+      ['quick-shot', 'arrow'],
+      ['aimed-shot', 'arrow'],
+      ['crippling-bolt', 'bolt'],
+      ['kick', null],
+      ['knife', null],
+      ['bandage', null],
+    ]);
   });
 
   it('of the archer of content are as many as it has', () => {

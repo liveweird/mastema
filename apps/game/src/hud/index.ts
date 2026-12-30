@@ -1,4 +1,6 @@
 // The HUD over the canvas: DOM, which follows the fight and decides nothing.
+import './hud.css';
+
 import { entry, ITEMS, POTION, SKILLS } from '../content';
 import type { Duel, Pose } from '../duel';
 import { spotOf, type Spot } from '../input/aim';

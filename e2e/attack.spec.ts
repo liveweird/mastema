@@ -114,6 +114,9 @@ test('the left button cleaves, Q bashes, E smashes and the right button feints',
   await frame(game, 125);
   await expect(slot(page, 'shield-bash')).toHaveAttribute('data-unusable', '');
   await expect(slot(page, 'shield-bash').locator('small')).toHaveText(/^\d\.\d s$/);
+  // Its light comes back as the cooldown runs out.
+  await expect(slot(page, 'shield-bash')).toHaveAttribute('data-cooling', '');
+  await expect(slot(page, 'shield-bash')).toHaveAttribute('style', /--left: 0\.\d+/);
   await page.keyboard.press('KeyE');
   await run(game, 130);
   await page.mouse.down({ button: 'right' });

@@ -7,7 +7,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - The simulation alone decides a light's colour, reach, shadow flag and brightness. `apps/game/src/render/lights.ts` copies them every frame. Calibrate the picture there, never in `content/`.
 - A light's strength is weighed by its colour, so that surfaces of equal light level that face their light alike look equally bright. Do not correct a dim colour in `content/`.
 - At most 8 lights cast at once (`render/shadow-budget.ts`). The torch that was in the player's hand when the fight began always keeps its place among them. One that has lost its shadow shines through walls, so keep to 8 lit casters within sight. A dungeon has at most 7 besides the torch within sight of any place (`apps/game/test/light-rules.ts`), which another lit light in a template can break. Never raise the 7.
-- Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the mark of a coal the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them. Run `e2e/near.spec.ts` after an upgrade too.
+- Soft shadows replace a filter in the engine's shader (`render/soft-shadows.ts`), and the marks of coals and figures the line that writes a surface's alpha (`render/fire-mark.ts`). Both stop the game if the engine's shader is another. After an upgrade of PlayCanvas, look at `?room=catacomb` with and without `off=soft` and `off=fire-colour`. A browser test of the catacomb passes `off=soft`, unless it is about shadows: SwiftShader is slow at them. Run `e2e/near.spec.ts` after an upgrade too.
 - Characters cast shadows through copies of their parts (`render/characters/casting.ts`), which the light level does not count. Nobody who carries a light casts one from a carried light.
 - `thrown` and `landedAt` of a light are read only through `apps/game/src/flight.ts`.
 
@@ -49,7 +49,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - What makes the picture of a room is its atmosphere, in `content/atmospheres/`. `plain` draws the reference pictures of `torch-room`, `duel` and the bare room: do not tune it. A new effect gets a name in `apps/game/src/debug/picture.ts`, so that `off=` can turn it off.
 - Tune the look in `?room=bay` and `content/atmospheres/catacomb.json`, never in `plain`.
 - Fire, embers and dust are worked out from the tick and a seed (`render/flames.ts`, `render/specks.ts`). Never use the engine's particles.
-- What burns is drawn with an alpha above 1, so that the grading leaves its colour. Nothing else may write such an alpha.
+- What burns is drawn with an alpha above 1 and a figure with one a little below 1 (`render/fire-mark.ts`), so that the grading leaves them colour. Nothing else that hides what is behind it may write another alpha than 1.
 
 ## Effects, shaders and cost
 

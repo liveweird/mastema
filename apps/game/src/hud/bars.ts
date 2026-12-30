@@ -1,7 +1,9 @@
-// The player's bars, the chips of what lies on him, his skill row and the bar of a channel, and a
-// bar over each hurt enemy. They only show what `state.ts` read. The DOM is written only when a value
-// changes.
+// The player's rose of health and energy, the chips of what lies on him, his skill row and the bar
+// of a channel, and a bar over each hurt enemy. They only show what `state.ts` read. The DOM is
+// written only when a value changes. Their look is `hud.css`.
 import { type ChipView, chipText, type Harm } from './effects';
+import { isLow, paneShare } from './glass';
+import { pictureOf, signOf } from './pictures';
 import type { ChannelView, HandLineView, HudView, SlotView } from './state';
 import { stateText } from './state';
 
@@ -26,23 +28,48 @@ const add = <K extends keyof HTMLElementTagNameMap>(
   return element;
 };
 
-/** A bar that empties towards its start, and the number on it. */
-function bar(to: Element, name: string): (share: number, amount: number) => void {
+/**
+ * Puts a picture on an element, as `--property` for the CSS with `data-property`; neither where
+ * there is none, or none is drawn yet.
+ */
+function put(element: HTMLElement, property: string, name: string | null): void {
+  const url = name === null ? undefined : pictureOf(name);
+  element.toggleAttribute(`data-${property}`, url !== undefined);
+  if (url === undefined) element.style.removeProperty(`--${property}`);
+  else element.style.setProperty(`--${property}`, `url("${url}")`);
+}
+
+/** A key as it is printed. A mouse button shows as its sign, and keeps its word. */
+function keyCap(to: Element, label: string): HTMLElement {
+  const element = add(to, 'kbd');
+  element.textContent = label;
+  element.dataset.key = label;
+  put(element, 'sign', signOf(label));
+  // Too wide to share the foot of a slot with a count.
+  element.toggleAttribute('data-long', signOf(label) === null && label.length > 3);
+  return element;
+}
+
+/** A ring of the rose: as many panes as there is left of it, and the number in the middle. */
+function ring(to: Element, name: 'health' | 'energy'): (share: number, amount: number) => void {
   const element = add(to, 'div', `bar ${name}`);
   element.setAttribute('role', 'meter');
   element.setAttribute('aria-label', name);
-  const fill = add(element, 'i');
+  add(element, 'i');
   const number = add(element, 'span');
-  const width = onChange((share: number) => {
-    fill.style.width = `${String(share * 100)}%`;
+  const panes = onChange((share: number) => {
+    element.style.setProperty('--share', String(share));
+  });
+  const low = onChange((on: boolean) => {
+    element.toggleAttribute('data-low', on);
   });
   const text = onChange((amount: number) => {
     number.textContent = String(amount);
     element.setAttribute('aria-valuenow', String(amount));
   });
   return (share, amount) => {
-    // In thousandths: finer would not show.
-    width(Math.round(share * 1000) / 1000);
+    panes(paneShare(share));
+    if (name === 'health') low(isLow(share));
     text(amount);
   };
 }
@@ -57,7 +84,7 @@ export interface Label {
 function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => void {
   const element = add(to, 'li', 'skill');
   element.dataset.skill = skill;
-  add(element, 'kbd').textContent = key;
+  keyCap(element, key);
   const title = add(element, 'b');
   title.textContent = name;
   const named = onChange((text: string) => {
@@ -70,6 +97,8 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
     left.textContent = count === null ? '' : String(count);
   });
   const state = add(element, 'small');
+  // The crack of a refusal.
+  add(element, 'i');
   const flag = (flagName: string) =>
     onChange((on: boolean) => {
       element.toggleAttribute(flagName, on);
@@ -88,13 +117,32 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
   const asks = onChange((id: string) => {
     element.dataset.skill = id;
   });
+  const glass = onChange((colour: string) => {
+    element.dataset.glass = colour;
+  });
+  const icon = onChange((picture: string) => {
+    put(element, 'icon', picture);
+  });
+  const spends = onChange((ammunition: string | null) => {
+    put(left, 'ammo', ammunition === null ? null : `icon/ammunition/${ammunition}`);
+  });
+  // The light comes back from the sill as the cooldown runs out.
+  const cooling = onChange((hundredths: number) => {
+    element.toggleAttribute('data-cooling', hundredths > 0);
+    element.style.setProperty('--left', String(hundredths / 100));
+  });
   return (view) => {
     asks(view.skill);
+    glass(view.glass);
+    icon(view.picture);
+    spends(view.ammunition);
+    cooling(Math.ceil(view.left * 100));
     unusable(view.unusable);
     inUse(view.inUse);
     refused(view.refused);
     stock(view.stock);
     if (view.name !== null) named(view.name);
+    costs(view.cost !== null);
     if (view.refusal === 'cooldown') {
       // The text is made again only when what it says changes.
       const now = Math.ceil(view.cooldown / 6);
@@ -105,8 +153,7 @@ function slot(to: Element, { skill, key, name }: Label): (view: SlotView) => voi
     } else {
       tenths = 0;
       // With nothing against it, a slot that costs says what.
-      const cost = view.refusal === null ? view.cost : null;
-      costs(cost !== null);
+      const { cost } = view;
       if (cost !== null && cost !== price) {
         price = cost;
         priceText = `${String(price)} energy`;
@@ -125,6 +172,7 @@ function chip(to: Element): (view: ChipView | undefined) => void {
   });
   const effect = onChange((view: string) => {
     element.dataset.effect = view;
+    put(element, 'icon', `icon/effect/${view}`);
   });
   const named = onChange((text: string) => {
     name.textContent = text;
@@ -141,13 +189,21 @@ function chip(to: Element): (view: ChipView | undefined) => void {
   };
 }
 
-/** A row of chips, of which as many are made as have ever shown at once. */
-function chipRow(to: Element): (views: readonly ChipView[]) => void {
+/**
+ * The chips, two to a row, of which as many are made as have ever shown at once. What stands above
+ * them is told of their rows.
+ */
+function chipRow(to: HTMLElement): (views: readonly ChipView[]) => void {
   const row = add(to, 'ul', 'effects');
   const chips: ((view: ChipView | undefined) => void)[] = [];
+  // One row is kept while there is no chip, so that nothing moves as the first comes.
+  const rows = onChange((count: number) => {
+    to.style.setProperty('--chip-rows', String(count));
+  });
   return (views) => {
     while (chips.length < views.length) chips.push(chip(row));
     for (let i = 0; i < chips.length; i++) chips[i]?.(views[i]);
+    rows(Math.max(1, Math.ceil(views.length / 2)));
   };
 }
 
@@ -175,8 +231,7 @@ function channelBar(to: Element): (view: ChannelView) => void {
 function handLine(to: Element, key: string): (view: HandLineView) => void {
   const element = add(to, 'div', 'hand');
   element.hidden = true;
-  const press = add(element, 'kbd');
-  press.textContent = key;
+  const press = keyCap(element, key);
   const words = add(element, 'span');
   const asks = onChange((ask: boolean) => {
     press.hidden = !ask;
@@ -198,10 +253,9 @@ function handLine(to: Element, key: string): (view: HandLineView) => void {
 function sneakSign(to: Element, { sneak, drop }: OtherKeys): (view: HudView) => void {
   const element = add(to, 'div', 'sneaking');
   element.hidden = true;
-  add(element, 'kbd').textContent = sneak;
+  keyCap(element, sneak);
   const words = add(element, 'span');
-  const press = add(element, 'kbd');
-  press.textContent = drop;
+  const press = keyCap(element, drop);
   const undo = add(element, 'span');
   undo.textContent = 'drops it';
   const hidden = onChange((value: boolean) => {
@@ -227,16 +281,16 @@ export interface OtherKeys {
 }
 
 /**
- * The player's two bars, his chips, the row of skills, the bar of a channel, the line of the free
- * hand and the sign that he sneaks, in `panel`.
+ * The player's rose, his chips, the row of skills, the bar of a channel, the line of the free hand
+ * and the sign that he sneaks, in `panel`.
  */
 export function createBars(
-  panel: Element,
+  panel: HTMLElement,
   labels: readonly Label[],
   keys: OtherKeys,
 ): (view: HudView) => void {
-  const health = bar(panel, 'health');
-  const energy = bar(panel, 'energy');
+  const health = ring(panel, 'health');
+  const energy = ring(panel, 'energy');
   const effects = chipRow(panel);
   const row = add(panel, 'ol', 'skills');
   const slots = labels.map((label) => slot(row, label));
