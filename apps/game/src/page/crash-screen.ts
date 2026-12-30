@@ -40,6 +40,13 @@ export function attachCrashScreen(
     find(dialog, '[data-message]', HTMLElement).textContent = fallen.message;
     find(dialog, '[data-where]', HTMLElement).textContent = fallen.where;
     covered.hidden = true;
+    // A font that has not come is not asked for now.
+    dialog.toggleAttribute(
+      'data-own-font',
+      [...document.fonts].some(
+        ({ family, status }) => family === 'Texturina' && status === 'loaded',
+      ),
+    );
     dialog.showModal();
   };
 }

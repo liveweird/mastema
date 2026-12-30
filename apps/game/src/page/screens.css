@@ -1,0 +1,235 @@
+/* The screens of a game in Leadlight (leadlight.css, docs/design/ui.md): the loading, the pause menu,
+   the camera's help, the hint, the frame-time line, the sign that the sound is off and the screen of
+   a crash. The end screen is the HUD's (hud/end-screen.css). */
+
+/* A small window over the first frames: a line, and a bar of thirty panes. Its frame is a dialog's
+   (leadlight.css). */
+#loading {
+  --frame: 0.75em;
+
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  gap: 0.5em;
+  width: min(32em, 100% - 1em);
+  padding: 0.1em 0.5em 0.3em;
+  text-align: center;
+}
+#loading p {
+  margin: 0;
+}
+/* The panes in the dark, and over them those that are lit. */
+#loading .panes {
+  aspect-ratio: 45 / 2;
+  background: url('../../../../assets/ui/loading/gone.webp') center / 100% 100%;
+}
+#loading .panes:has([hidden]) {
+  display: none;
+}
+#loading progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  background: url('../../../../assets/ui/loading/lit.webp') center / 100% 100%;
+  /* `--lit` is a whole number of panes (loading.ts), so that none is lit in part. */
+  mask-image: linear-gradient(to right, #000 calc(var(--lit, 0) * 100%), transparent 0);
+}
+/* The pictures say how far it is: the bar of the browser does not. */
+#loading progress::-webkit-progress-bar,
+#loading progress::-webkit-progress-value {
+  background: none;
+}
+
+/* The menu of a halt, over the picture as it stood. */
+#halt {
+  width: min(20em, 100% - 1em);
+}
+/* Room for the ring of the last button, where the frame is narrow too. */
+:is(#halt, #crash) {
+  padding-block: 0.2em 0.45em;
+}
+/* Only while open: a `display` of its own would show a closed dialog. */
+:is(#halt, #crash)[open] {
+  display: grid;
+  gap: 0.6em;
+}
+#halt p {
+  margin: 0;
+  color: var(--warn);
+  text-wrap: balance;
+}
+/* Thin: the game is dark already, and the player wants to see where he stands. */
+#halt::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
+/* The camera's help: a clear dialog over the whole window, which takes the mouse for the camera, and
+   one slip of glass at its foot, so that the middle stays free. */
+#camera {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#camera:active {
+  cursor: grabbing;
+}
+#camera::backdrop {
+  background: none;
+}
+#camera p {
+  --frame: 0.75em;
+
+  position: absolute;
+  bottom: 0.6em;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.2em 1.4em;
+  width: max-content;
+  max-width: calc(100% - 1em);
+  margin: 0;
+  padding: 0 0.7em;
+  text-align: center;
+  pointer-events: none;
+}
+#camera kbd {
+  font: inherit;
+  font-weight: 700;
+  color: var(--gold);
+}
+#camera button {
+  pointer-events: auto;
+}
+
+/* It says how to bring the interface back, and goes by itself. */
+#hint {
+  --frame: 0.6em;
+
+  position: fixed;
+  bottom: 6vh;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 1em);
+  margin: 0;
+  padding: 0 0.7em;
+  text-align: center;
+  pointer-events: none;
+  animation: hint 2.5s ease-in forwards;
+}
+@keyframes hint {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* The frame-time line: small, on a strip of dark glass. Texturina has no figures of one width, and
+   with others the line would jump as they change. */
+#readout {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  margin: 0;
+  padding: 0.1em 0.6em;
+  font-family: monospace;
+  font-size: 0.75rem;
+  background: var(--night);
+  border: 0.15rem solid var(--lead);
+  pointer-events: none;
+}
+
+/* The sound is off: a sign at the top, apart from the bars. */
+#muted {
+  position: fixed;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: clamp(2rem, 6vmin, 3.5rem);
+  aspect-ratio: 1;
+  background: url('../../../../assets/ui/sign/muted.svg') center / 62% no-repeat var(--night);
+  border: 0.15rem solid var(--lead);
+  border-radius: 50%;
+  pointer-events: none;
+  /* Its own colours on its own dark: the system's would leave a pale sign on a pale ground. */
+  forced-color-adjust: none;
+}
+/* A game that is halted, or has failed, says nothing over its picture. */
+body:has(:is(#halt, #crash)[open]) #muted {
+  display: none;
+}
+
+/* The screen of a crash. Nothing may be fetched after the error: its frame and its buttons are
+   pictures that the build puts into the stylesheet, a button under the cursor keeps its glass and
+   only brightens, and its font is used only where it has come (crash-screen.ts). Without picture and
+   font it is still a frame of lead round dark glass, with its buttons dark panes. */
+#crash {
+  width: min(32em, 100% - 1em);
+  font-family: Georgia, serif;
+  border-color: var(--lead);
+}
+#crash[data-own-font] {
+  font-family: Texturina, serif;
+}
+#crash p {
+  margin: 0;
+  text-wrap: balance;
+}
+#crash [data-message] {
+  max-height: 30vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--warn);
+}
+#crash [data-where] {
+  font-size: 0.85em;
+  color: var(--ink-faint);
+}
+#crash button::before {
+  background: #1b2250 content-box;
+}
+#crash button:hover::before {
+  filter: brightness(1.3) drop-shadow(0 0 0.6em rgb(110 150 255 / 75%));
+}
+
+/* So that all of it fits 640x360. */
+@media (max-height: 480px) {
+  #halt[open] {
+    gap: 0.3em;
+  }
+}
+
+/* The system's own colours: a plain bar in the place of the glass. */
+@media (forced-colors: active) {
+  #loading .panes {
+    background: none;
+  }
+  #loading progress {
+    background: linear-gradient(CanvasText, CanvasText) left / calc(var(--lit, 0) * 100%) 100%
+      no-repeat;
+    border: 1px solid CanvasText;
+    mask-image: none;
+    forced-color-adjust: none;
+  }
+}

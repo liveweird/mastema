@@ -348,6 +348,8 @@ test('the line of the free hand, and the frame-time line', async ({ page }) => {
   await openGame(page, 'room=doors&readout=1');
   await expect(page.locator('#vitals .hand')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('#readout')).toContainText('draws', { timeout: 60_000 });
+  await page.keyboard.press('KeyM');
+  await expect(page.getByRole('img', { name: 'Sound is off' })).toBeVisible();
   await take(page, 'hud-free-hand');
 });
 

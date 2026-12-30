@@ -53,7 +53,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Look and feel (0.1)
 
-- [new] **A redesigned interface,** by another agent: today's is too plain. Its art comes in open formats, such as PNG. [The description of the interface](docs/design/ui.md) says what there is to design. Seen while it was written: nothing shows that the sound is off, and the slot of the dodge keeps its cost after death.
 - [new] **Loose and breakable things,** and bodies that fall like bodies. The physics engine now answers only whether a line is clear.
 - [new] **Dim the room outside the sight cone** at all times, not only with a head wound.
 - [new] **A living enemy on a cut floor stands in the air.** He stays drawn, for the player has to see a danger that his character sees ([ADR 0012](docs/adr/0012-the-cut.md)).

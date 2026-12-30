@@ -1,7 +1,7 @@
-/* Leadlight, the look of the page (docs/design/ui.md, "The look: Leadlight"): lead holds glass, and
-   light behind the glass says yes. A screen takes it by the class `leadlight`: the title and every
-   dialog that it opens. The fonts are the page's, for the bars in play write with them too
-   (hud/hud.css). First what any screen is made of, then the title, then each dialog. */
+/* Leadlight, the look of the interface (docs/design/ui.md, "The look: Leadlight"): lead holds glass,
+   and light behind the glass says yes. A screen takes it by the class `leadlight`. The fonts are the
+   page's, for the bars in play write with them too (hud/hud.css). First what any screen is made of,
+   then the title, then each dialog of the title. The screens of a game are screens.css. */
 
 @font-face {
   font-family: Texturina;
@@ -73,7 +73,8 @@
   border-width: 0.2em 1.25em;
   border-image: url('../../../../assets/ui/button/rest.webp') 9 46 fill / 0.24em 1.25em stretch;
 }
-.leadlight button:hover:where(:enabled)::before {
+/* Not on the screen of a crash, which may fetch no picture of its own (screens.css). */
+.leadlight:where(:not(#crash)) button:hover:where(:enabled)::before {
   border-image-source: url('../../../../assets/ui/button/hover.webp');
   /* Its brightest flecks would swallow a pale word. */
   filter: brightness(0.82) drop-shadow(0 0 0.6em rgb(110 150 255 / 75%));
@@ -172,20 +173,28 @@
   background: url('../../../../assets/ui/slider/thumb.webp') center / contain no-repeat;
 }
 
-/* A dialog: lead with a few panes at its corners round dark glass. */
+/* Lead with a few panes at its corners round dark glass: a dialog, and every slip and small window
+   that holds words over a picture. Each says how wide its `--frame` is. */
+dialog.leadlight,
+#title [data-saved],
+#loading,
+#camera p,
+#hint {
+  box-sizing: border-box;
+  /* Until the frame has come, for what lies behind would show through. */
+  background: var(--night) padding-box;
+  border: var(--frame) solid transparent;
+  border-image: url('../../../../assets/ui/panel/dialog.webp') 48 fill / var(--frame) stretch;
+}
+
 dialog.leadlight {
   --frame: 1.5em;
 
-  box-sizing: border-box;
   min-width: 14em;
   max-width: calc(100% - 1em);
   max-height: calc(100% - 1em);
   padding: 0.2em 0.7em 0.3em;
   text-align: center;
-  /* Until its frame has come, for what lies behind would show through. */
-  background: var(--night) padding-box;
-  border: var(--frame) solid transparent;
-  border-image: url('../../../../assets/ui/panel/dialog.webp') 48 fill / var(--frame) stretch;
 }
 dialog.leadlight::backdrop {
   background: rgb(0 0 0 / 65%);
@@ -499,8 +508,6 @@ dialog.leadlight h2 {
   margin-bottom: 0.7em;
   padding: 0.25em 0.6em 0.35em;
   text-align: center;
-  border: var(--frame) solid transparent;
-  border-image: url('../../../../assets/ui/panel/dialog.webp') 48 fill / var(--frame) stretch;
 }
 #title [data-saved] p {
   flex-basis: 100%;
@@ -919,7 +926,10 @@ dialog.leadlight h2 {
   .leadlight button,
   .leadlight :is(input[type='text'], select),
   dialog.leadlight,
-  #title [data-saved] {
+  #title [data-saved],
+  #loading,
+  #camera p,
+  #hint {
     border: 1px solid CanvasText;
     border-image: none;
   }

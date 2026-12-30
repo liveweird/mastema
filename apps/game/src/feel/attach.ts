@@ -7,7 +7,7 @@ import { entry, FEEL, SENSES_RULES } from '../content';
 import type { Duel } from '../duel';
 import type { Listening } from '../input/held';
 import { type Bindings, listenForMute } from '../input/input';
-import type { Live } from '../page/game';
+import type { Game, Live } from '../page/game';
 import type { PlayerView } from '../render/view';
 import { createFeel } from './index';
 import { createHitPause, type HitPause } from './hit-pause';
@@ -26,6 +26,8 @@ export interface AttachedFeel {
   readonly sounds: () => readonly string[];
   /** Call when a halt begins or ends, for the sounds. */
   readonly followHalt: () => void;
+  /** As `whenMuted` of the handle (page/game.ts). */
+  readonly whenMuted: Game['whenMuted'];
   /** Takes what the player has chosen of the loudness and the shake, at once. */
   readonly apply: (live: Live) => void;
   /** Call when the numbers of content/feel have been changed. */
@@ -71,8 +73,11 @@ export function attachFeel({
   const open = (): AudioContext => new AudioContext();
   const player = createSoundEngine({ open, numbers: numbers.sound, halted });
   listenForSound(keys.window, player);
+  let off = false;
+  let tell: ((off: boolean) => void) | undefined;
   listenForMute(keys.window, keys.bindings, () => {
-    player.toggleMute();
+    off = player.toggleMute();
+    tell?.(off);
   });
   let shakeShare = 1;
   const feel = createFeel({
@@ -99,6 +104,10 @@ export function attachFeel({
     sounds: feel.sounds,
     followHalt: () => {
       player.follow();
+    },
+    whenMuted: (told) => {
+      tell = told;
+      told(off);
     },
     apply: ({ loudness, shake }) => {
       if (loudness !== undefined) player.setLoudness(loudness / 100);

@@ -66,6 +66,8 @@ export function createEndScreen(
   const outcome = onChange((now: HudView['outcome']) => {
     screen.hidden = now === null;
     if (now === null) return;
+    // Each way has its head (end-screen.css).
+    screen.dataset.outcome = now;
     title.textContent = WORDS[now].title;
     tale.textContent = WORDS[now].tale;
   });

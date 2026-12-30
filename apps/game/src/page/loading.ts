@@ -31,6 +31,14 @@ export interface Loading {
 
 const within = (share: number): number => Math.min(1, Math.max(0, share));
 
+/** The panes of the bar (assets/ui/loading/). */
+const PANES = 30;
+
+/** How much of the bar is lit at this share: whole panes, so that none shows in part. */
+export const litOf = (share: number): number =>
+  // A share that just reaches a pane may fall a hair short of it in binary.
+  Math.floor(within(share) * PANES + 1e-9) / PANES;
+
 /** `ticks` is the length of the saved run that is run again after the steps: 0 where none is. */
 export function createLoading(show: (line: string, share: number) => void, ticks = 0): Loading {
   const order = Object.keys(STEPS) as Step[];
