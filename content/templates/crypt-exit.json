@@ -171,6 +171,7 @@
       { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 },
       { "piece": "cobweb-corner", "position": { "x": 9.45, "y": 0, "z": 1.4 }, "turn": 0 },
       { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 7.55 }, "turn": 270 }
-    ]
+    ],
+    "pyres": []
   }
 }

@@ -280,12 +280,33 @@ test('draws no frame over 2,000 calls while rooms come and go behind a doorway',
   expect(Math.max(...calls)).toBeLessThanOrEqual(CEILING);
 });
 
-// That the marks are drawn at all, which only a GPU can tell.
+/**
+ * Walks the Warrior of `three-skirmishers` at the goblins until he sees all of them and all of them
+ * have noticed him, and gives the tick.
+ */
+const untilAllNotice = (game: JSHandle<DebugHook>): Promise<number> =>
+  game.evaluate(async (hook) => {
+    const goblins = [1, 2, 3];
+    const noticed = (id: number): boolean =>
+      (hook.state().characters[id]?.senses.others[0]?.stage ?? 'unaware') !== 'unaware';
+    // `shown` tells of the last frame.
+    const seen = (id: number): boolean => hook.shown()?.[id]?.share === 1;
+    while (!goblins.every(noticed) || !goblins.every(seen)) {
+      if (hook.tick > 600) throw new Error('He never saw all of them after they had noticed him');
+      await hook.play([{ kind: 'move', character: 0, x: -1, z: 0, pace: 'walk' }]);
+      // Only what the loop has to look at is drawn.
+      await (goblins.every(noticed) ? hook.frame(hook.tick + 1) : hook.run(hook.tick + 1));
+    }
+    return hook.tick;
+  });
+
+// That the marks are drawn at all, which only a GPU can tell. A dungeon would not do: a lamp that
+// moves there takes an enemy out of his sight, and its mark with it.
 test('draws the threat marks of all enemies in one call, unless switched off', async ({ page }) => {
   test.setTimeout(180_000);
   await countDraws(page);
-  const tick = tickOf('dungeon-rim');
-  const game = await openPanel(page, `shot=dungeon-rim&${QUICK}`, tick);
+  const game = await openPanel(page, `fight=three-skirmishers&seed=1&paused=1&${QUICK}`, 1);
+  const tick = await untilAllNotice(game);
   await open(page, 'Picture');
   const noticed = page.getByRole('checkbox', { name: 'noticed' });
 
@@ -295,10 +316,10 @@ test('draws the threat marks of all enemies in one call, unless switched off', a
   const bare = await countFrame(page, game, tick);
   tableOf({ marked, bare });
 
-  // Two hunt him there: a mark for each, of two triangles, in one call more. The counter takes the
-  // pass over the finished picture for a part of the scene, so the whole frame is asked.
+  // A mark for each of the three, of two triangles, in one call more. The counter takes the pass
+  // over the finished picture for a part of the scene, so the whole frame is asked.
   expect(marked.all.draws - bare.all.draws).toBe(1);
-  expect(marked.all.triangles - bare.all.triangles).toBe(4);
+  expect(marked.all.triangles - bare.all.triangles).toBe(6);
   expect([marked.shadows, marked.depth]).toEqual([bare.shadows, bare.depth]);
 });
 

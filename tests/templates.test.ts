@@ -30,6 +30,7 @@ import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
 import { REACH } from '../tools/assets/pieces/webs.mjs';
+import { burnsAt, EVERY_TEMPLATE } from './every-template';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -107,7 +108,7 @@ const HEIGHTS = Object.values(CHARACTERS).map(({ height }) => height);
 /** The largest body of the game: what it gets through, every body does. */
 const LARGEST = { radius: Math.max(...RADII), height: Math.max(...HEIGHTS) };
 
-const templates = Object.values(TEMPLATES);
+const templates = EVERY_TEMPLATE;
 const stairs = templates.filter(({ kind }) => kind === 'stair');
 
 /** The tallest body of the game. */
@@ -299,7 +300,8 @@ interface Exit {
  * The places that the largest body walks to from one, by decisions 8 to 11 and 14 of
  * docs/milestones/m4.md: it stands on what is under its middle, steps up or down by a step, walks
  * over no edge, and no move puts it into a box. `grid` is how far apart the places are, in metres:
- * on a stair the largest body has only 4 cm to spare on each tread. It stays in the footprint.
+ * on a stair the largest body has only 4 cm to spare on each tread. It stays in the footprint, and
+ * goes round a fire as every brain does: the logs of a pyre are low enough to walk on.
  */
 function walk(
   template: Template,
@@ -320,7 +322,8 @@ function walk(
       near: boxes.filter((box) => distance(box, i * grid, j * grid) < keep),
     });
   const room = (i: number, j: number, y: number): boolean =>
-    !inTheWay(spot(i, j).near, y, LARGEST.height);
+    !inTheWay(spot(i, j).near, y, LARGEST.height) &&
+    !burnsAt(template, { x: i * grid, y, z: j * grid }, LARGEST.height);
   const nearest = ({ x, z }: Place): [number, number] => [
     Math.round(x / grid),
     Math.round(z / grid),
@@ -760,7 +763,7 @@ function floorOf(template: Template, web: RoomPiece): number {
   return ground(column(floorsUnder(template), centre.x, centre.z), centre.y - storey / 2);
 }
 
-describe.each(templates)('the template $id', (template) => {
+describe.each(templates)('the template $name', (template) => {
   const { sockets, marks, rise } = template;
   const length = extent(template);
 
@@ -925,14 +928,14 @@ describe.each(templates)('the template $id', (template) => {
   // What a fire stands on is the box under it that is wide enough (`scene/wall.ts`): over treads or
   // a narrow box it would be drawn as coals alone.
   it.runIf(template.lights.some(({ mount }) => mount === 'none'))(
-    'stands each brazier on a floor that is wide enough to be taken for one',
+    'stands each fire on a floor that is wide enough to be taken for one',
     () => {
       const boxes = solid(template, template.sockets);
       for (const { position, mount } of template.lights) {
         if (mount !== 'none') continue;
         const bowl = template.pieces.find(
           ({ piece, position: at }) =>
-            piece === 'brazier' && at.x === position.x && at.z === position.z,
+            ['brazier', 'pyre-bed'].includes(piece) && at.x === position.x && at.z === position.z,
         );
 
         expect(groundAt(boxes, position, FLOOR_WIDTH)).toBe(bowl?.position.y);
@@ -995,6 +998,28 @@ describe.each(templates)('the template $id', (template) => {
     }
     expect(lights.filter(({ lit }) => lit).length).toBeLessThanOrEqual(1);
     expect(lights.filter(({ lit }) => !lit).length).toBeLessThanOrEqual(2);
+  });
+
+  // One who stands at his post, starts there or lies there is not burned, nor one whose body is as
+  // wide as the widest and who stands beside him.
+  it('states pyres in halls, in the place of a lit brazier, and far from every mark', () => {
+    const { roles, lights, pieces, marks, dressing } = template;
+    const burns = entry(LIGHT_SOURCES, 'pyre').burns ?? expect.fail();
+    for (const { instead, light, piece } of dressing.pyres) {
+      const { x, y, z } = light.position;
+
+      expect(roles).toEqual(['hall']);
+      expect(lights[instead.light]?.lit).toBe(true);
+      expect(['brazier', 'pyre-bed']).toContain(pieces[instead.piece]?.piece);
+      expect([light.source, light.lit, piece.piece]).toEqual(['pyre', true, 'pyre-bed']);
+      expect([piece.position.x, piece.position.z]).toEqual([x, z]);
+      const near = marks.filter(
+        ({ position: at }) =>
+          Math.abs(at.y - y) < storey &&
+          Math.hypot(at.x - x, at.z - z) < burns.radius + LARGEST.radius,
+      );
+      expect(near).toEqual([]);
+    }
   });
 
   // The generator draws which of them stand, and the picture cannot shade them.
@@ -1441,6 +1466,9 @@ describe('the kind of dungeon', () => {
   it.each(Object.values(DUNGEONS))('$id has no range that ends before it begins', (kind) => {
     for (const key of ['mainRooms', 'sideRooms', 'stairs', 'loops'] as const) {
       expect(kind[key].least, key).toBeLessThanOrEqual(kind[key].most);
+    }
+    for (const key of ['glows', 'shafts', 'pyres'] as const) {
+      expect(kind.dressing[key].least, key).toBeLessThanOrEqual(kind.dressing[key].most);
     }
     expect(kind.stairs.least).toBeLessThan(kind.mainRooms.least);
   });

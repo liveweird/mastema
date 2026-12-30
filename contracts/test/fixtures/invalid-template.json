@@ -15,6 +15,11 @@
   "pieces": [],
   "lights": [],
   "marks": [{ "mark": "shop", "position": { "x": 101, "y": 0, "z": 0 } }],
-  "dressing": { "glows": [{}], "shafts": {}, "moss": [] },
+  "dressing": {
+    "glows": [{}],
+    "shafts": {},
+    "pyres": [{ "instead": { "light": -1 } }],
+    "moss": []
+  },
   "weight": 3
 }

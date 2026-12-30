@@ -6,11 +6,12 @@ import { actionOf, type Point, type Sim, STEP, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import { CHARACTERS, DUNGEONS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
 import { walkTo } from '../apps/game/test/walker';
+import { EVERY_TEMPLATE } from './every-template';
 
 /** The height of the upper floor. */
 const UPPER = entry(DUNGEONS, 'catacombs').storey;
@@ -65,10 +66,10 @@ function dodge(sim: Sim, x: number, z: number): void {
 }
 
 describe.each(
-  Object.values(TEMPLATES).filter(
+  EVERY_TEMPLATE.filter(
     ({ kind, sockets }) => kind === 'room' && sockets.some(({ storey }) => storey > 0),
   ),
-)('the rims of the template $id', (template) => {
+)('the rims of the template $name', (template) => {
   const post = template.marks.find(({ position }) => position.y === UPPER)?.position;
 
   it.each(Object.values(CHARACTERS))(

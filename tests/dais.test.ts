@@ -8,11 +8,12 @@ import { CLEARANCE, footingAt, type Point, STEP, step, vitalsOf } from '@mastema
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { walkedFrom } from '../apps/game/test/standing';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { arena, fight, TICKS } from './arena';
+import { burnsAt, EVERY_TEMPLATE } from './every-template';
 
 /** The largest body of the game, which gets round a thing the worst. */
 const FOE = 'orc-brute';
@@ -29,7 +30,7 @@ const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z
 const daises = ({ kind, boxes }: Template): readonly RoomBox[] =>
   kind === 'room' ? boxes.filter((box) => top(box) > STEP) : [];
 
-/** The places of a grid on a dais where the Warrior has room. */
+/** The places of a grid on a dais where the Warrior has room and does not burn. */
 function placesOn(template: Template, dais: RoomBox): Point[] {
   const room = arena(template, dais.centre, dais.centre, FOE);
   const world = new FakeWorld(boxesOf(room, PIECES));
@@ -42,6 +43,7 @@ function placesOn(template: Template, dais: RoomBox): Point[] {
   for (let x = first('x'); x < dais.centre.x + dais.size.x / 2; x += GRID) {
     for (let z = first('z'); z < dais.centre.z + dais.size.z / 2; z += GRID) {
       const place = { x, y: top(dais), z };
+      if (burnsAt(template, place, height)) continue;
       if (footingAt(world, radius, place, place.y, { y: 0 }) !== 'ground') continue;
       if (!world.sweep(body, place, place, hit)) places.push(place);
     }
@@ -54,8 +56,8 @@ const storeyed = ({ kind, sockets }: Template): boolean =>
   kind === 'room' && sockets.some(({ storey }) => storey > 0);
 
 describe.each(
-  Object.values(TEMPLATES).filter((template) => !storeyed(template) && daises(template).length > 0),
-)('a dais of the template $id', (template) => {
+  EVERY_TEMPLATE.filter((template) => !storeyed(template) && daises(template).length > 0),
+)('a dais of the template $name', (template) => {
   it('has no place where one who stands still is never hit', () => {
     // Where the template's own marks stand, on the floor below.
     const starts = template.marks.filter(({ position }) => position.y === 0);
@@ -90,49 +92,50 @@ const FOES = ['orc-brute', 'orc-warrior'];
 /** The places that are asked on the floors and the stair of such a room are so far apart. */
 const APART = 1;
 
-/** Every place of a grid of 1 m, at every height, to which the Warrior walks from the marks. */
+/** Every place of a grid of 1 m, at every height, to which the Warrior walks and does not burn. */
 function placesAll(template: Template): Point[] {
   const [first, second] = template.marks;
   if (!first || !second) throw new Error(`${template.id} has no two marks`);
   const room = arena(template, first.position, second.position, FOE);
   const world = new FakeWorld(boxesOf(room, PIECES));
+  const warrior = entry(CHARACTERS, 'warrior');
   return walkedFrom(
     world,
-    entry(CHARACTERS, 'warrior'),
+    warrior,
     template.marks.map(({ position }) => position),
-  ).filter(({ x, z }) => x % APART === 0 && z % APART === 0);
+  ).filter(
+    (place) =>
+      place.x % APART === 0 && place.z % APART === 0 && !burnsAt(template, place, warrior.height),
+  );
 }
 
-describe.each(Object.values(TEMPLATES).filter(storeyed))(
-  'the floors of the template $id',
-  (template) => {
-    it('have no place where one who stands still is never hit, and no orc falls', () => {
-      const places = placesAll(template);
-      const starts = template.marks.map(({ position }) => position);
-      const unhit: string[] = [];
-      let fallen = 0;
-      let fought = 0;
-      let known = 0;
-      for (const [index, stands] of places.entries()) {
-        // One mark and one orc for each place, by turns, so that the test stays short.
-        const from = starts[index % starts.length];
-        const foe = FOES[index % FOES.length];
-        if (!from || !foe || (from.y === stands.y && distance(from, stands) < 1.2)) continue;
-        const { noticed, fair, fell } = fight(template, stands, from, foe);
-        fought += 1;
-        if (noticed) known += 1;
-        if (fell) fallen += 1;
-        if (!fair) {
-          unhit.push(`${foe} from ${JSON.stringify(from)}, he at ${JSON.stringify(stands)}`);
-        }
+describe.each(EVERY_TEMPLATE.filter(storeyed))('the floors of the template $name', (template) => {
+  it('have no place where one who stands still is never hit, and no orc falls', () => {
+    const places = placesAll(template);
+    const starts = template.marks.map(({ position }) => position);
+    const unhit: string[] = [];
+    let fallen = 0;
+    let fought = 0;
+    let known = 0;
+    for (const [index, stands] of places.entries()) {
+      // One mark and one orc for each place, by turns, so that the test stays short.
+      const from = starts[index % starts.length];
+      const foe = FOES[index % FOES.length];
+      if (!from || !foe || (from.y === stands.y && distance(from, stands) < 1.2)) continue;
+      const { noticed, fair, fell } = fight(template, stands, from, foe);
+      fought += 1;
+      if (noticed) known += 1;
+      if (fell) fallen += 1;
+      if (!fair) {
+        unhit.push(`${foe} from ${JSON.stringify(from)}, he at ${JSON.stringify(stands)}`);
       }
+    }
 
-      expect(places.filter(({ y }) => y === 0).length).toBeGreaterThan(20);
-      expect(places.filter(({ y }) => y === 3).length).toBeGreaterThan(20);
-      expect(unhit).toEqual([]);
-      expect(fallen).toBe(0);
-      // Where a floor hides him from the foe nothing is asked: more than half of the fights are some.
-      expect(known).toBeGreaterThan(fought / 2);
-    });
-  },
-);
+    expect(places.filter(({ y }) => y === 0).length).toBeGreaterThan(20);
+    expect(places.filter(({ y }) => y === 3).length).toBeGreaterThan(20);
+    expect(unhit).toEqual([]);
+    expect(fallen).toBe(0);
+    // Where a floor hides him from the foe nothing is asked: more than half of the fights are some.
+    expect(known).toBeGreaterThan(fought / 2);
+  });
+});

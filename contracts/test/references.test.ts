@@ -66,12 +66,18 @@ function templateProblems(
   sources: Record<string, LightSource>,
   known: (folder: string, id: string) => void,
 ): string[] {
-  const built = [...pieces, ...sockets.flatMap(({ plug }) => plug.pieces), ...dressing.cobwebs];
+  const built = [
+    ...pieces,
+    ...sockets.flatMap(({ plug }) => plug.pieces),
+    ...dressing.cobwebs,
+    ...dressing.pyres.map(({ piece }) => piece),
+  ];
   for (const { piece } of built) known('pieces', piece);
   const held = [
     ['light', lights],
     ['glow', dressing.glows],
     ['shaft', dressing.shafts],
+    ['pyre', dressing.pyres.map(({ light }) => light)],
   ] as const;
   return held.flatMap(([name, list]) =>
     list.flatMap((light, index) => {
@@ -328,6 +334,7 @@ describe('the names in content', () => {
             glows: [{ ...held, source: 'moss', mount: 'none', carriedBy: null }],
             shafts: [{ ...held, source: 'moon' }],
             cobwebs: [{ piece: 'web' }],
+            pyres: [{ light: { ...held, source: 'heap' }, piece: { piece: 'logs' } }],
           },
         },
       },
@@ -338,11 +345,14 @@ describe('the names in content', () => {
       "templates/nook.json: names 'arch', which pieces/ does not have",
       "templates/nook.json: names 'hatch', which pieces/ does not have",
       "templates/nook.json: names 'web', which pieces/ does not have",
+      "templates/nook.json: names 'logs', which pieces/ does not have",
       "templates/nook.json: names 'candle', which light-sources/ does not have",
       "templates/nook.json: names 'moss', which light-sources/ does not have",
       "templates/nook.json: names 'moon', which light-sources/ does not have",
+      "templates/nook.json: names 'heap', which light-sources/ does not have",
       'templates/nook.json: light 0 is carried by spawn 0, which the template does not have',
       'templates/nook.json: shaft 0 is carried by spawn 0, which the template does not have',
+      'templates/nook.json: pyre 0 is carried by spawn 0, which the template does not have',
       "dungeons/mine.json: names 'fair', which atmospheres/ does not have",
     ]);
   });
