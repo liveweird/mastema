@@ -27,6 +27,7 @@ import {
   canTreat,
   careFor,
   isScreened,
+  isShutIn,
   LATE,
   losesLine,
   maySnuff,
@@ -662,8 +663,10 @@ function fight(view: View, mind: Mind, rng: Rng, out: Orders): void {
     mind.why = 'it breaks off';
   }
   carryOut(view, mind, rng, out);
-  // Whatever it chose meanwhile, only a dodge or the guard may end what it has begun.
-  if (stays && !out.dodge) {
+  // Whatever it chose meanwhile, only a dodge or the guard may end what it has begun. One that is
+  // shut in takes no step either, but into a blow of its own.
+  const stands = stays || (view.own.action !== 'attack' && isShutIn(view, mind));
+  if (stands && !out.dodge) {
     out.move.x = 0;
     out.move.z = 0;
   }

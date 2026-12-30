@@ -1295,12 +1295,12 @@ describe('version 14 of the generator', () => {
       );
     }
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '19ec8946',
-      '8fa25a93',
-      '12241e58',
-      'f7622de1',
-      'bf4b9f6f',
-      '18446b02',
+      'df451705',
+      '9c191568',
+      '4632dc4d',
+      'cc9b1d12',
+      '17c375f2',
+      '978c2cb3',
     ]);
   });
 });

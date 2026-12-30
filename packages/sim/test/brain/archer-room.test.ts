@@ -1,5 +1,6 @@
 // An archer with something close behind it: a wall, a corner, an alcove, a shut door or an edge.
-// Where it can still walk back it does, and where it cannot it shoots all the same.
+// Where it can still walk back it does, and where it cannot it shoots all the same. With a friend in
+// the line of its shot and no way out to either side either, it takes its knife.
 import type { RoomDoorway, Skill } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -7,10 +8,10 @@ import { type Box, createSim, type Sim, step } from '../../src';
 import { moveFor } from '../../src/brain/options';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { placed, STAB, WARRIOR } from '../combat/fixtures';
+import { GOBLIN, placed, STAB, WARRIOR } from '../combat/fixtures';
 import { ARCHER, ARCHERY, SHOT } from '../projectiles/fixtures';
 import { block, slab } from '../walks';
-import { LIT, mindOf, personalityOf } from './scenes';
+import { decisionOf, LIT, mindOf, personalityOf } from './scenes';
 
 /** The weights of content/personalities/goblin-archer.json. */
 const BOWMAN = personalityOf({
@@ -214,5 +215,148 @@ describe('an archer whom its knife does not quite reach', () => {
   it('takes its knife to one whom it reaches, with a wall behind it or none', () => {
     expect(weapon({ boxes: [FLOOR], foe: at(2) })).toBe(STAB.id);
     expect(weapon(beforeWall(0.8, 2))).toBe(STAB.id);
+  });
+});
+
+/** How far before the archer a friend of its side stands, in the line to the Warrior. */
+const FRIEND = 1;
+const WAITS = 'it stands its ground behind its friend';
+
+/** Where it has no way back and none to either side. */
+const SHUT_IN: readonly (readonly [string, (far: number, distance: number) => Back])[] = [
+  ['a corner', inCorner],
+  ['an alcove', inAlcove],
+  ['a dead end before a shut door', (far, distance) => beforeDoor(far, distance, 0.95)],
+  ['the end of a gangway', onGangway],
+];
+/** From the middle of the archer to what shuts it in, in metres. */
+const CLOSE = [0.32, 0.6, 0.8] as const;
+
+interface Cast {
+  readonly sim: Sim;
+  readonly archer: number;
+  readonly foe: number;
+  readonly friend: number;
+}
+
+/** As `scene`, with a friend of the archer in its line. With `foeFirst` the archer is listed last. */
+function cornered({ boxes, doorways = [], foe }: Back, foeFirst: boolean): Cast {
+  const share = FRIEND / Math.hypot(foe.x, foe.z);
+  const facing = (Math.atan2(foe.z, foe.x) * 180) / Math.PI;
+  const it = { ...placed({ stats: ARCHER, skills: [SHOT, STAB], control: 'brain', facing }) };
+  const characters = [
+    { ...it, personality: BOWMAN },
+    placed({ stats: STURDY, ...foe, facing: facing + 180 }),
+    placed({ stats: GOBLIN, x: foe.x * share, z: foe.z * share, facing }),
+  ];
+  if (foeFirst) characters.reverse();
+  const sim = createSim({
+    seed: 1,
+    world: new FakeWorld(boxes),
+    boxes,
+    lights: LIT,
+    rules: ARCHERY,
+    doorways,
+    characters,
+  });
+  return foeFirst ? { sim, archer: 2, foe: 1, friend: 0 } : { sim, archer: 0, foe: 1, friend: 2 };
+}
+
+/** What the archer began over so many ticks: its stabs and its arrows. */
+function deeds({ sim, archer }: Cast, ticks: number): { stabs: number; shots: number } {
+  let stabs = 0;
+  let shots = 0;
+  for (let count = 0; count < ticks; count += 1) {
+    step(sim);
+    for (const event of sim.events) {
+      if (event.kind === 'loosed' && event.character === archer) shots += 1;
+      if (event.kind === 'skillStarted' && event.character === archer && event.skill === STAB.id) {
+        stabs += 1;
+      }
+    }
+  }
+  return { stabs, shots };
+}
+
+describe.each([
+  ['the archer listed first', false],
+  ['the archer listed last', true],
+])('an archer shut in with a friend in its line, %s', (_, foeFirst) => {
+  it.each(SHUT_IN)('stabs a foe whom its knife reaches: %s', (_kind, back) => {
+    for (const far of CLOSE) {
+      for (const distance of [1.8, 2.1]) {
+        const { stabs, shots } = deeds(cornered(back(far, distance), foeFirst), 180);
+
+        expect({ far, distance, stabbed: stabs > 0, shots }).toEqual({
+          far,
+          distance,
+          stabbed: true,
+          shots: 0,
+        });
+      }
+    }
+  });
+
+  it.each(SHUT_IN)('waits for one further off and looks at him: %s', (_kind, back) => {
+    for (const far of CLOSE) {
+      for (const distance of [3, 4.5, 10]) {
+        const cast = cornered(back(far, distance), foeFirst);
+        const { sim, archer, foe } = cast;
+        const me = sim.characters[archer] ?? expect.fail();
+        const him = sim.characters[foe] ?? expect.fail();
+        // It has to have noticed them first.
+        deeds(cast, 60);
+        const stood = { ...me.position };
+        let strayed = 0;
+        let turned = 0;
+        let looked = 1;
+        let facing = { ...me.facing };
+        const done = { stabs: 0, shots: 0 };
+        for (let count = 0; count < 240; count += 1) {
+          const { stabs, shots } = deeds(cast, 1);
+          done.stabs += stabs;
+          done.shots += shots;
+          const { x, z } = me.position;
+          strayed = Math.max(strayed, Math.hypot(x - stood.x, z - stood.z));
+          turned = Math.max(turned, Math.hypot(me.facing.x - facing.x, me.facing.z - facing.z));
+          facing = { ...me.facing };
+          const dx = him.position.x - x;
+          const dz = him.position.z - z;
+          looked = Math.min(looked, (facing.x * dx + facing.z * dz) / Math.hypot(dx, dz));
+        }
+
+        expect({ far, distance, ...done, why: decisionOf(sim, archer).why }).toEqual({
+          far,
+          distance,
+          stabs: 0,
+          shots: 0,
+          why: WAITS,
+        });
+        expect(strayed).toBeLessThan(0.01);
+        expect(turned).toBeLessThan(0.001);
+        expect(looked).toBeGreaterThan(0.999);
+      }
+    }
+  });
+
+  it.each(SHUT_IN)('shoots again once its friend leaves the line: %s', (_kind, back) => {
+    const cast = cornered(back(0.6, 4), foeFirst);
+    const friend = cast.sim.characters[cast.friend] ?? expect.fail();
+    expect(deeds(cast, 180).shots).toBe(0);
+
+    // Out of the line, whatever it stands over: a body does not fall by itself.
+    Object.assign(friend.position, { x: 1.5, z: 6 });
+
+    expect(deeds(cast, 120).shots).toBeGreaterThan(0);
+  });
+});
+
+describe('an archer with a friend in its line and a way to one side', () => {
+  it('is not shut in', () => {
+    const cast = cornered(beforeWall(0.6, 4), false);
+    for (let count = 0; count < 240; count += 1) {
+      step(cast.sim);
+      if (cast.sim.tick > 30) expect(decisionOf(cast.sim, cast.archer).why).not.toBe(WAITS);
+    }
   });
 });
