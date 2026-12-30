@@ -82,8 +82,8 @@
 }
 #vitals > :is(.health, .energy) span {
   position: absolute;
-  inset: 7.4cqh 0 auto;
-  font-size: 6.6cqh;
+  inset: 7.8cqh 0 auto;
+  font-size: 5.3cqh;
   font-weight: 700;
   line-height: 6cqh;
   text-align: center;
@@ -93,7 +93,7 @@
   color: #ff9d8c;
 }
 #vitals > .energy span {
-  top: 13.4cqh;
+  top: 13.6cqh;
   font-size: 3cqh;
   line-height: 3cqh;
   color: #ffdf8e;
@@ -113,6 +113,8 @@
   --glass: url('../../../../assets/ui/slot/blue.webp');
 
   position: relative;
+  /* From the back: the dark window, the light that comes back (`::after`), the crack, the words. */
+  isolation: isolate;
   min-width: 0;
   height: 20cqh;
   text-align: center;
@@ -143,7 +145,7 @@
 }
 #vitals .skill kbd {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: 12.1cqh;
   left: 50%;
   translate: -50% 0;
@@ -165,6 +167,7 @@
 /* The sill with the name. */
 #vitals .skill b {
   position: absolute;
+  z-index: 2;
   inset: 15.3cqh 0 0;
   display: grid;
   /* A name that did not fit would hang out below, where a test sees it. */
@@ -182,7 +185,7 @@
 /* Why not, or what it takes, on a piece of dark glass. */
 #vitals .skill small {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: 9.8cqh;
   left: 50%;
   translate: -50% 0;
@@ -207,7 +210,7 @@
 }
 #vitals .stock {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   top: 12cqh;
   right: 0.5cqh;
   width: 2.8cqh;
@@ -234,9 +237,9 @@
   background: var(--ammo) center / contain no-repeat;
 }
 
-/* No light behind it: it cannot be used. */
+/* No light behind it: it cannot be used. What it is can still be told. */
 #vitals .skill[data-unusable]::before {
-  filter: saturate(0.45) brightness(0.4) drop-shadow(0 0 0.5cqh rgb(0 0 0 / 85%));
+  filter: saturate(0.4) brightness(0.55) drop-shadow(0 0 0.5cqh rgb(0 0 0 / 85%));
 }
 #vitals .skill[data-unusable] b {
   color: #bdb294;
@@ -287,6 +290,7 @@
 #vitals .skill[data-refused] > i {
   display: block;
   position: absolute;
+  z-index: 1;
   inset: 0 0 auto;
   height: 16.2cqh;
   background: url('../../../../assets/ui/slot/crack.svg') center / 100% 100% no-repeat;
@@ -524,6 +528,7 @@
   }
   #vitals .effects li,
   #vitals > :is(.hand, .sneaking, .channel),
+  #vitals > .sneaking[data-torch],
   #vitals .skill b,
   #vitals .skill[data-unusable] b,
   #vitals .skill[data-refused] b {

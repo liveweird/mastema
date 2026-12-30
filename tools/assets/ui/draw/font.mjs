@@ -1,6 +1,7 @@
 // Cuts a TrueType font down to the characters named and writes it as WOFF2, with nothing but Node.
 // The ids of the glyphs stay, only the outlines of those left out are emptied; so kerning keeps
-// working. Ligatures and alternates (GSUB) go. A variable font stays variable.
+// working. Ligatures and alternates (GSUB) go, but figures all of one height ("lnum") become the
+// figures of the font, where it has them. A variable font stays variable.
 // With "whole" nothing is changed but the wrapping: for fonts whose name is reserved.
 //   node font.mjs <from.ttf> <to.woff2> [whole]
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,10 +20,13 @@ export function woff2(ttf, keep = new Set([...LATIN, ...MORE])) {
     tables.set(tag, Buffer.from(ttf.subarray(from, from + v.getUint32(at + 12))));
   }
   if (keep) {
+    const gsub = tables.get('GSUB');
     for (const tag of ['DSIG', 'GSUB', 'FFTM', 'VDMX', 'hdmx', 'LTSH', 'STAT', 'meta'])
       tables.delete(tag);
     if (tables.has('GPOS')) tables.delete('kern');
+    const lining = readLining(gsub);
     const cmap = readCmap(tables.get('cmap'));
+    for (const [code, glyph] of cmap) cmap.set(code, lining.get(glyph) ?? glyph);
     const chosen = [...cmap].filter(([code]) => keep.has(code)).sort((a, b) => a[0] - b[0]);
     const long = tables.get('head').readInt16BE(50) === 1;
     const count = tables.get('maxp').readUInt16BE(4);
@@ -78,6 +82,44 @@ function readCmap(cmap) {
         const raw = range ? cmap.readUInt16BE(slot + range + (code - start) * 2) : code;
         const glyph = range && !raw ? 0 : (raw + delta) & 0xffff;
         if (glyph) map.set(code, glyph);
+      }
+    }
+  }
+  return map;
+}
+
+/** The glyphs of a coverage table, in its order: a list of them, or a list of runs. */
+function covered(table, at) {
+  const u = (more) => table.readUInt16BE(at + more);
+  const each = [...Array(u(2)).keys()];
+  if (u(0) === 1) return each.map((i) => u(4 + i * 2));
+  return each.flatMap((i) => {
+    const first = u(4 + i * 6);
+    return [...Array(u(6 + i * 6) - first + 1).keys()].map((n) => first + n);
+  });
+}
+
+/** Which glyph stands for which under the feature "lnum": lists of one for one, by their glyphs. */
+function readLining(gsub) {
+  const map = new Map();
+  if (!gsub) return map;
+  const u = (at) => gsub.readUInt16BE(at);
+  const features = u(6);
+  const lookups = u(8);
+  for (let i = 0; i < u(features); i++) {
+    const record = features + 2 + i * 6;
+    if (gsub.toString('latin1', record, record + 4) !== 'lnum') continue;
+    const feature = features + u(record + 4);
+    for (let l = 0; l < u(feature + 2); l++) {
+      const lookup = lookups + u(lookups + 2 + u(feature + 4 + l * 2) * 2);
+      for (let s = 0; s < u(lookup + 4); s++) {
+        const table = lookup + u(lookup + 6 + s * 2);
+        const from = table + u(table + 2);
+        if (u(lookup) !== 1)
+          throw new Error('lnum is kept in a form that this script does not read');
+        covered(gsub, from).forEach((glyph, g) => {
+          map.set(glyph, u(table) === 1 ? (glyph + u(table + 4)) & 0xffff : u(table + 6 + g * 2));
+        });
       }
     }
   }

@@ -114,11 +114,19 @@ describe('assets/', () => {
     expect(readFileSync(join(assets, 'LICENSES.md'), 'utf8')).toBe(licences(files, sets));
   });
 
-  it('holds in ui/ what tools/assets/ui/art holds, its PNGs as WebP', () => {
-    const art = filesUnder(join(root, 'tools/assets/ui/art'));
+  it('holds in ui/ what tools/assets/ui/art holds, its PNGs as WebP and the rest as it is', () => {
+    const from = join(root, 'tools/assets/ui/art');
+    const art = filesUnder(from);
     const made = art.map((name) => name.replace(/\.png$/, '.webp')).sort();
+    const copied = art.filter((name) => !name.endsWith('.png'));
 
     expect(filesUnder(join(assets, 'ui'))).toEqual(made);
+    expect(
+      copied.filter(
+        (name) => !readFileSync(join(assets, 'ui', name)).equals(readFileSync(join(from, name))),
+      ),
+      'run make assets',
+    ).toEqual([]);
   });
 
   it('holds no more than 600,000 bytes of the interface', () => {

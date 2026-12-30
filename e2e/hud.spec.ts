@@ -103,6 +103,42 @@ test('keeps the parts of the HUD clear of each other with the longest words', as
   }
 });
 
+/** How far the ink of each number reaches from the middle of the rose, as a share of its width. */
+const reachOfNumbers = (page: Page): Promise<number[]> =>
+  page.evaluate(() => {
+    const pen = document.createElement('canvas').getContext('2d');
+    if (!pen) throw new Error('There is no canvas to measure with');
+    return ['.health', '.energy'].map((ring) => {
+      const rose = document.querySelector(`#vitals > ${ring}`)?.getBoundingClientRect();
+      const number = document.querySelector<HTMLElement>(`#vitals > ${ring} span`);
+      if (!rose || !number) throw new Error(`There is no ${ring}`);
+      number.textContent = '100';
+      // An empty box stands on the line that the figures stand on.
+      const foot = document.createElement('i');
+      foot.style.cssText = 'display: inline-block; position: static; width: 0; height: 0';
+      number.append(foot);
+      const line = foot.getBoundingClientRect().bottom;
+      foot.remove();
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(number);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      const ink = pen.measureText('100');
+      const middle = rose.top + rose.height / 2;
+      const tall = Math.max(
+        Math.abs(line - ink.actualBoundingBoxAscent - middle),
+        Math.abs(line + ink.actualBoundingBoxDescent - middle),
+      );
+      const wide = (ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight) / 2;
+      return Math.hypot(wide, tall) / rose.width;
+    });
+  });
+
+test('keeps the numbers of the rose off its glass', async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // The dark in the middle of the picture is a little under 0.23 of its width from side to middle.
+  for (const reach of await reachOfNumbers(page)) expect(reach).toBeLessThan(0.225);
+});
+
 /** The names that a slot can take in the place of its own, and the longest of its other words. */
 const OTHER_NAMES: Readonly<Record<string, readonly string[]>> = {
   cleave: ['Chop'],
@@ -185,5 +221,66 @@ test('puts on the slots their pictures, the signs of the mouse and its own font'
   expect(
     await cleave.evaluate((slot) => getComputedStyle(slot, '::before').backgroundImage),
   ).toContain('url(');
-  expect(await page.evaluate(() => document.fonts.check('600 16px Texturina'))).toBe(true);
+  // `document.fonts.check` says yes to a font that the page does not know.
+  expect(
+    await page.evaluate(() =>
+      [...document.fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family),
+    ),
+  ).toContain('Texturina');
+});
+
+/** What lies in front in a slot at a place, in shares of its width and height, by its tag. */
+const inFront = (page: Page, skill: string, x: number, y: number): Promise<string | undefined> =>
+  page.evaluate(
+    ([id, right, down]) => {
+      const slot = document.querySelector<HTMLElement>(`#vitals [data-skill="${id}"]`);
+      if (!slot) throw new Error(`There is no slot of ${id}`);
+      // The mouse goes through the HUD, and so would this question.
+      for (const part of [slot, ...slot.querySelectorAll<HTMLElement>('*')])
+        part.style.pointerEvents = 'auto';
+      const box = slot.getBoundingClientRect();
+      const [left, top] = [box.left + right * box.width, box.top + down * box.height];
+      return document.elementFromPoint(left, top)?.tagName;
+    },
+    [skill, x, y] as const,
+  );
+
+test('shows the crack and the name over the light that comes back to a slot', async ({ page }) => {
+  await open(page);
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => {
+      const slot = document.querySelector<HTMLElement>('#vitals [data-skill="overhead-smash"]');
+      slot?.toggleAttribute('data-unusable', true);
+      slot?.toggleAttribute('data-cooling', true);
+      slot?.toggleAttribute('data-refused', false);
+      slot?.style.setProperty('--left', '0.1');
+    });
+    // The light answers for its slot. It reaches a little below the upper edge of the sill.
+    expect(await inFront(page, 'overhead-smash', 0.2, 0.7)).toBe('LI');
+    expect(await inFront(page, 'overhead-smash', 0.5, 0.785)).toBe('B');
+
+    await page.evaluate(() => {
+      document
+        .querySelector('#vitals [data-skill="overhead-smash"]')
+        ?.toggleAttribute('data-refused', true);
+    });
+    expect(await inFront(page, 'overhead-smash', 0.2, 0.7)).toBe('I');
+    expect(await inFront(page, 'overhead-smash', 0.5, 0.785)).toBe('B');
+  }
+});
+
+test('frames each of its lines under the forced colours of the system', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await open(page);
+  await sayAll(page);
+  const bare = await page.evaluate(() =>
+    ['.effects li', '.hand', '.channel', '.sneaking[data-torch]', '.skill b'].filter((selector) => {
+      const line = document.querySelector(`#vitals ${selector}`);
+      if (!line) throw new Error(`There is no ${selector}`);
+      const { borderImageSource, borderTopStyle, borderTopWidth } = getComputedStyle(line);
+      return borderImageSource !== 'none' || borderTopStyle !== 'solid' || borderTopWidth === '0px';
+    }),
+  );
+  expect(bare).toEqual([]);
 });

@@ -247,7 +247,7 @@ It is for the class chosen on the title, or for the class that is played.
 
 ![Credits](ui/credits.png)
 
-At most 32 em wide. A scrolling body and "Close". "Models and textures" (a bullet for each author), "Libraries" (names in a line) and "Licences": three links that open in a new tab ("Mastema itself", "Each asset", "The libraries"). The body has the focus.
+At most 32 em wide. A scrolling body and "Close". "Models, textures and fonts" (a bullet for each author), "Libraries" (names in a line) and "Licences": four links that open in a new tab ("Mastema itself", "Each asset", "The fonts", "The libraries"). The body has the focus.
 
 ## Loading
 
@@ -289,7 +289,7 @@ A number in brackets is the supply that the slot shows.
 
 ### Health and energy
 
-A rose window, 24.4 cqh across. Health is the outer ring and energy the inner one, twenty panes each. The panes go out from the top, down both sides, and leave the empty lead: one on each side for each tenth, rounded up, so that any health at all shows two panes. The glass jumps: no easing and no trail of the damage. The two numbers stand in the middle, health large (6.6 cqh) and energy small (3 cqh). Health is rounded up, energy down. From 35 % of health down the glass glows and the number turns pale red.
+A rose window, 24.4 cqh across. Health is the outer ring and energy the inner one, twenty panes each. The panes go out from the top, down both sides, and leave the empty lead: one on each side for each tenth, rounded up, so that any health at all shows two panes. The glass jumps: no easing and no trail of the damage. The two numbers stand in the middle, health large (5.3 cqh) and energy small (3 cqh). Health is rounded up, energy down. From 35 % of health down the glass glows and the number turns pale red.
 
 ### Chips of effects
 
@@ -502,7 +502,7 @@ No state is told by colour alone: brightness, a crack, a number or a word says i
 Both are under the SIL Open Font License 1.1, whose text is shipped beside them.
 
 - **UnifrakturCook** for "Mastema", the names of the classes and the great words of the end, and for nothing that has to be read quickly. Its name is reserved, so it is packed and otherwise whole.
-- **Texturina** for all else, cut down to Latin, with weights from 500 to 700.
+- **Texturina** for all else, cut down to Latin, with weights from 500 to 700. Its own figures hang below the line and its zero looks like an o, so `draw/font.mjs` puts its figures of one height in their place.
 
 ### Where the art lies
 

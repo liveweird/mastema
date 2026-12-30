@@ -125,6 +125,8 @@ test('parries with the right button and dodges with Space, and the row says so',
   expect(dodges).toHaveLength(4);
   await expect(slot(page, 'dodge')).toHaveAttribute('data-unusable', '');
   await expect(slot(page, 'dodge').locator('small')).toHaveText('no energy');
+  // The ring has lost its panes with it.
+  await expect(page.locator('#vitals > .energy')).toHaveAttribute('style', /--share: 0(\.[12])?;/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
