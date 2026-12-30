@@ -196,7 +196,7 @@ describe('a replay that goes wrong', () => {
 
   it('is refused for other rules', () => {
     expect(() => replay({ ...whole(), rulesVersion: RULES_VERSION + 1 }, world)).toThrow(
-      /version 45 of the rules.*version 44/,
+      /version 46 of the rules.*version 45/,
     );
   });
 

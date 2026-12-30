@@ -29,6 +29,11 @@
 - A row of `fights.side` of a kind of dungeon (`content/dungeons/`) pairs a group with the worth of the treasure that it guards: the harder the guard, the more. A change of a worth alone refuses the saved runs of a dungeon that has such a treasure, for it is in their setup, and moves the first digest of `tests/dungeons.test.ts`.
 - A new row of `finds` goes last: a row draws by its place in the list, so one put before others moves their finds.
 
+## Things that burn
+
+- A kind of thing that burns is a file of `content/burnables/`. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. A room states its `burnables`, `[]` where it has none, and what is solid in it then comes from `boxesOf(room, PIECES, BURNABLES)`.
+- A round thing fills its box, or light lies on the floor in the corners under it. Its filled box stands 5 cm clear of the floor, on a low unfilled one that reaches into it (`kaykit-barrel`): a filled box that reached into the floor would blacken its foot.
+
 ## Lights
 
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not: `shiningThrough` (`apps/game/test/light-rules.ts`) looks in every area, at any height, so also behind a wall and under a floor, and in a room without areas over every floor at 0.

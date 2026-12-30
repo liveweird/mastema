@@ -3,6 +3,7 @@
 The boxes of a piece are content: `content/CLAUDE.md`.
 
 - `assets/` is built by `make assets` and kept in Git LFS. Never edit it by hand: change `tools/assets/`, run `make assets` and commit both.
+- A prop of a pack that is not the size that the game needs states a `size` in `PROPS` (`kaykit.mjs`).
 - A new source needs a URL (pinned to a commit where there is one), its SHA-256, its length, its author and a CC0 licence.
 - Everything under `assets/` stays below 25 MB. Never raise that without asking.
 - A sculpt that the user supplied is kept in a folder of its own here and named in `SCULPTS` (`origins.mjs`). Commit one only after the user has confirmed that it may be passed on: the repository is public.

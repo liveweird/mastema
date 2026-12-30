@@ -75,6 +75,11 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - A room's `finds` are as its treasures, but only for one whom it fits and who has room for what lies there, by the slot of its item (`canCarry`, `finds.ts`). One that states `heldBy` lies nowhere while its holder lives, and then by his body (`drop-place.ts`, worked out anew at every asking, so no state): whether a find lies, and where, is asked of `liesAt` alone, which allocates nothing, and never of `places` or `takenBy`. Only a run with finds or carried items has `sim.finds` in its hash and items in its rules. An elixir's effect is given by `give`, with the drinker as who gave it.
 - A room states its `treasures`, `[]` where it has none. The generator writes one at each mark `treasure`. Only a run with treasure has it in its setup and its hash. Its `worth` is carried and no rule reads it: `worthOf` gives it to the game, and it is not in the hash. No brain's hand finds one, and the hand needs no facing for it and takes it before any light that stays where it is: a cursor on a thing that stands up from the floor lies on the floor behind it. Test a new work of the hand from all round, with the aim that a cursor on the thing gives.
 
+## Things that burn
+
+- Only `burnables.ts` changes a stage, a fuel or whose light is whose, and it lights its spare through `takeFlame` and `goOut` of `fires.ts`. A thing that burns without a light still burns: `stepFires` asks the things too. Nothing of fire draws chance.
+- The spare lights come last in the list, and only in a run with things that burn. Whatever numbers lights by the list of a room goes by the first ones.
+
 ## Lights and senses
 
 - A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.

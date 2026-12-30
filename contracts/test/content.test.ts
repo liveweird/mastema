@@ -159,6 +159,14 @@ async function contentWith(files: Record<string, string>): Promise<string> {
 /** For each folder, the fixture that its schema rejects and every complaint about it. */
 const REJECTED: [string, string[]][] = [
   [
+    'burnables',
+    [
+      ': must NOT have additional properties {"additionalProperty":"radius"}',
+      '/lasts: must be >= 0.5 {"comparison":">=","limit":0.5}',
+      `/light: must have required property 'above' {"missingProperty":"above"}`,
+    ],
+  ],
+  [
     'light-sources',
     [
       ': must NOT have additional properties {"additionalProperty":"warmth"}',

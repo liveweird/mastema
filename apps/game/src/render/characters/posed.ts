@@ -38,6 +38,7 @@ const UPRIGHT: ReadonlySet<Work> = new Set([
   'strip',
   'burnOff',
   'burn',
+  'ignite',
   'leave',
   'wield',
 ]);

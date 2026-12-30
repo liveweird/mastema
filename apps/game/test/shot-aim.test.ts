@@ -57,6 +57,7 @@ const bare = (boxes: RoomBox[]): Room => ({
   exits: [],
   treasures: [],
   finds: [],
+  burnables: [],
   webs: [],
 });
 

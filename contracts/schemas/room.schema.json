@@ -16,7 +16,8 @@
     "exits",
     "treasures",
     "finds",
-    "webs"
+    "webs",
+    "burnables"
   ],
   "properties": {
     "id": {
@@ -97,6 +98,12 @@
         "$ref": "#/definitions/find"
       }
     },
+    "burnables": {
+      "description": "The things that burn: each stands there, solid, until a hand sets it alight, and burns once. A room with none has none.",
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/definitions/burnable" }
+    },
     "webs": {
       "description": "The webs over things. Each hangs over a treasure or a light of the room until a hand cuts or burns it, or a blow fells it, and meanwhile the hand gets at the web in place of the thing. A room with none has none.",
       "type": "array",
@@ -107,6 +114,53 @@
     }
   },
   "definitions": {
+    "burnable": {
+      "title": "RoomBurnable",
+      "description": "A thing that burns, where it stands.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "position", "turn"],
+      "properties": {
+        "kind": {
+          "description": "The id of what it is, in burnables/.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where the middle of its foot stands, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "turn": {
+          "description": "How far it is turned, as a piece is.",
+          "type": "integer",
+          "enum": [0, 90, 180, 270],
+          "minimum": 0,
+          "maximum": 270
+        }
+      }
+    },
     "web": {
       "title": "RoomWeb",
       "description": "A web over a thing. A thing has one at the most. A light under one is unlit at the start, is carried by nobody and can be kindled.",

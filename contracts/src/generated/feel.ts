@@ -199,6 +199,26 @@ export interface Feel {
     slide: number;
   };
   /**
+   * How a thing that burns is heard and drawn.
+   */
+  burnable: {
+    /**
+     * How often one that burns crackles while the player sees it, in seconds.
+     */
+    crackle: number;
+    /**
+     * How long it takes to turn black once it has caught, in seconds.
+     */
+    chars: number;
+    /**
+     * What the colour of a charred one is multiplied by: red, green and blue.
+     *
+     * @minItems 3
+     * @maxItems 3
+     */
+    charred: [number, number, number];
+  };
+  /**
    * How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.
    */
   web: {
@@ -409,6 +429,10 @@ export interface Feel {
      * When a web over a thing is gone, cut or burnt.
      */
     bared: Answer;
+    /**
+     * When a thing that burns has caught fire.
+     */
+    ignited: Answer;
     /**
      * When a character has left a run by an exit.
      */

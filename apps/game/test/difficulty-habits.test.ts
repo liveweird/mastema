@@ -25,6 +25,7 @@ const bare: Room = {
   lights: [],
   spawns: practice.spawns.filter(({ control }) => control === 'player'),
   finds: [],
+  burnables: [],
   webs: [],
 };
 

@@ -61,6 +61,7 @@ export function arena(template: Template, stands: Point, from: Point, foe: strin
     exits: [],
     treasures: [],
     finds: [],
+    burnables: [],
     webs: [],
   };
 }

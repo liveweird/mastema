@@ -177,7 +177,9 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Above him** | A thing whose floor is 2.3 m or more over the player's feet. |
 | **In the way** | What hides from the camera the inside of the area that the player is in. |
 | **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay: what casts is still drawn, with none of its pixels, and what casts nothing is left out of the frame. See [ADR 0012](adr/0012-the-cut.md). |
-| **Fire** | A lit light that burns whoever stands in it. Only the pyre is one. |
+| **Fire** | A lit light that burns whoever stands in it: the pyre, and the light of a thing that burns. |
+| **Thing that burns** | What a room lists in `burnables`, such as a barrel: whole until a torch sets it alight, then burning for its fuel, then burnt and charred for good. It stays solid. |
+| **Spare light** | One of the dark lights at the end of a run's list, which a thing that burns takes while it burns. |
 | **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
 | **Stirred light** | A light that is not as it was when the run began: lit, put out, carried or thrown since. Only such a light can be unexpected. |

@@ -49,16 +49,21 @@ export interface TrialFires {
 }
 
 /**
- * The hands on the spares of the run that `duel` has, which are its last `spares` lights. They write
+ * The hands on the spares of the run that `duel` has: the last `spares` of the first `lights`, which
+ * are those of its room. A run with things that burn has its own dark ones after them. They write
  * the run directly, which no command does: a recording of such a run does not run again, and it is
  * not saved (page/save.ts).
  */
-export function createTrialFires(duel: Pick<Duel, 'sim'>, spares: number): TrialFires {
+export function createTrialFires(
+  duel: Pick<Duel, 'sim'>,
+  spares: number,
+  lights: number,
+): TrialFires {
   /** Read each time, for a restart brings new lights. */
   const spareAt = (spare: number): Written => {
     const light =
       Number.isInteger(spare) && spare >= 0 && spare < spares
-        ? duel.sim.lights[duel.sim.lights.length - spares + spare]
+        ? duel.sim.lights[lights - spares + spare]
         : undefined;
     if (!light) throw new Error(`There is no spare fire ${String(spare)}`);
     return light;

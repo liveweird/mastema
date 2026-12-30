@@ -1,11 +1,12 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
 // treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries or
 // changes to a weapon of it, and leaves a run by an exit. A web across a way it cuts as it opens a
-// door, one over a thing it cuts too, and with a lit torch it burns either. docs/design/combat.md
-// says the same in words.
+// door, one over a thing it cuts too, and with a lit torch it burns either, or sets alight a thing
+// that burns. docs/design/combat.md says the same in words.
 import type { Drink, Wield } from '@mastema/contracts';
 
 import { fits, wield } from '../arms';
+import { ignite } from '../burnables';
 import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
@@ -30,7 +31,8 @@ import { inHand, isNearHand } from './reach';
 /**
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
  * the torch in the hand, to light that torch at a fire, to open or shut a door, to cut a web over a
- * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to leave, or to drink an
+ * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to set a thing that burns
+ * alight (`ignite`), to leave, or to drink an
  * item or change to a weapon or from it, which the hand does not find: a skill's command asks for
  * either. To cut a web across a way is to `open` it.
  */
@@ -48,6 +50,7 @@ export type Work =
   | 'strip'
   | 'burnOff'
   | 'burn'
+  | 'ignite'
   | 'leave'
   | 'drink'
   | 'wield';
@@ -57,7 +60,8 @@ export interface HandState {
   work: Work;
   /**
    * The place of the thing among the arrows of the run, its lights, its treasures, its finds, its
-   * doorways, its webs over things, its exits or the items of its rules; -1 for none.
+   * doorways, its webs over things, its things that burn, its exits or the items of its rules; -1 for
+   * none.
    */
   thing: number;
   /** How far it is heard, in metres. */
@@ -116,6 +120,11 @@ function workAtWeb(sim: RunningSim, { id, control }: SimCharacter): Work {
   return holdsFlame(sim, id) ? 'burnOff' : 'strip';
 }
 
+/** A whole thing that burns, for the hand of one who holds a flame; no brain's, as at a web. */
+function canIgnite(sim: RunningSim, { id, control }: SimCharacter, thing: number): boolean {
+  return control !== 'brain' && sim.burnables?.stage[thing] === 'whole' && holdsFlame(sim, id);
+}
+
 /** What there is for a character to do at the door of a doorway. */
 function workAtDoor(sim: RunningSim, { id, control }: SimCharacter, door: number): Work {
   const { doors, tick } = sim;
@@ -144,6 +153,8 @@ const nearestHandle = { x: 0, y: 0, z: 0 };
 /** Where a find lies, as `liesAt` writes it. */
 const lies = { x: 0, y: 0, z: 0 };
 const lyingThere = { position: lies };
+/** The top of a thing that burns, as `seekStanding` asks for it. */
+const standingThere = { position: lies as Point };
 
 /**
  * Takes a door for `found` whose handle the hand can get at and that is nearer to where it aims than
@@ -221,9 +232,10 @@ function seekStanding(
 }
 
 /**
- * As `seekDoor`, for what is there to be taken from a floor, before all else: a treasure or the web
- * over it, which stands in its place, and a find that he has room for. One that he has no room for is
- * none for his hand, and hides nothing further off. The hand of no brain finds either.
+ * As `seekDoor`, for what stands or lies on a floor, before all else: a treasure or the web over it,
+ * which stands in its place, a find that he has room for, and a thing that he can set alight. A find
+ * that he has no room for is none for his hand, and hides nothing further off, and nor is a thing
+ * that he holds no flame for. The hand of no brain gets at any of them.
  */
 function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): Point | null {
   const { treasures, finds } = sim;
@@ -243,15 +255,22 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
     if (!find || !liesAt(sim, place, lies) || !canCarry(sim, character.id, find)) continue;
     best = seekStanding(sim, character, rules, lyingThere, 'find', place, best);
   }
+  const { burnables } = sim;
+  for (let thing = 0; burnables && thing < burnables.tops.length; thing += 1) {
+    const top = burnables.tops[thing];
+    if (!top || !canIgnite(sim, character, thing)) continue;
+    standingThere.position = top;
+    best = seekStanding(sim, character, rules, standingThere, 'ignite', thing, best);
+  }
   return best;
 }
 
 /**
  * Writes into `found` what the hand of a character would do now. Of all that it can get at it is the
  * nearest to where it aims, or to itself while it has not aimed; of two as near, the one that comes
- * first by where it is. But a treasure or a find goes before every light that stays where it is: a
- * wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary
- * is.
+ * first by where it is. But what stands or lies on a floor goes before every light that stays where
+ * it is: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the
+ * reliquary is.
  */
 function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   const { position, intent } = character;
@@ -259,7 +278,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   towards.z = intent.aiming ? intent.aim.z : position.z;
   found.work = 'none';
   found.thing = -1;
-  if (atAJustBaredThing(sim, character, rules)) return;
+  if (atAJustBaredThing(sim, character, rules) || atAJustLitThing(sim, character, rules)) return;
   let best = seekLying(sim, character, rules);
   const lying = best !== null;
   for (let place = 0; place < sim.arrows.length; place += 1) {
@@ -293,7 +312,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
 
 /**
  * What a hand would do if asked now, and at which arrow, light, treasure, find, doorway, web over a
- * thing or exit by its place in the run, for the picture. It gives the same object, filled again. It
+ * thing, thing that burns or exit by its place in the run, for the picture. It gives the same object, filled again. It
  * does not say whether the character is free.
  */
 export function handOf(sim: Sim, character: number): Readonly<Found> {
@@ -340,6 +359,9 @@ function costOf(
     case 'burnOff':
       // At any pace. A run with a web has them: `createSim` sees to it.
       return rules.combat.web?.burn ?? null;
+    case 'ignite':
+      // At any pace.
+      return sim.burnables?.places[thing]?.kind.kindle ?? null;
     case 'leave':
       // A run with an exit has them: `createSim` sees to it.
       return rules.combat.exit ?? null;
@@ -382,6 +404,23 @@ function atAJustBaredThing(sim: RunningSim, character: SimCharacter, rules: SimR
         ? isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)
         : reaches(sim, character, rules, handle);
     if (near) return true;
+  }
+  return false;
+}
+
+/** As `atAJustBaredThing`, at a thing that caught on this very tick. */
+function atAJustLitThing(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
+  const { burnables, tick } = sim;
+  if (!burnables || character.control === 'brain') return false;
+  const { position, stats } = character;
+  for (let thing = 0; thing < burnables.tops.length; thing += 1) {
+    const top = burnables.tops[thing];
+    if (!top || burnables.stage[thing] !== 'burning' || burnables.since[thing] !== tick) continue;
+    standingThere.position = top;
+    handleOnFloor(standingThere, handle);
+    if (isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)) {
+      return true;
+    }
   }
   return false;
 }
@@ -431,7 +470,11 @@ export function beginWork(
   seek(sim, character, rules);
   const cost = costOf(sim, rules, character, found);
   if (!cost) {
-    if (atAChangedDoor(sim, character, rules) || atAJustBaredThing(sim, character, rules)) {
+    if (
+      atAChangedDoor(sim, character, rules) ||
+      atAJustBaredThing(sim, character, rules) ||
+      atAJustLitThing(sim, character, rules)
+    ) {
       return 'unsaid';
     }
     return atAFindTooMany(sim, character, rules) ? 'full' : 'nothing';
@@ -514,7 +557,7 @@ export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharac
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
 }
 
-const BY_TORCH: readonly Work[] = ['kindle', 'relight', 'burn', 'burnOff'];
+const BY_TORCH: readonly Work[] = ['kindle', 'relight', 'burn', 'burnOff', 'ignite'];
 
 /** Whether its hand is at a work that its own torch does. */
 export const needsTorch = ({ action, hand }: Fighter): boolean =>
@@ -527,8 +570,18 @@ const isDone = ({ action, until }: Fighter, tick: number): boolean =>
 /** Which list of the run the thing of a work is in. */
 function listOf(
   work: Work,
-): 'arrows' | 'lights' | 'treasures' | 'finds' | 'doorways' | 'webs' | 'exits' | 'items' {
+):
+  | 'arrows'
+  | 'lights'
+  | 'treasures'
+  | 'finds'
+  | 'doorways'
+  | 'webs'
+  | 'burnables'
+  | 'exits'
+  | 'items' {
   if (work === 'drink' || work === 'wield') return 'items';
+  if (work === 'ignite') return 'burnables';
   if (work === 'strip' || work === 'burnOff') return 'webs';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
@@ -545,6 +598,7 @@ function placeAt(sim: RunningSim, { work, thing }: HandState): Point | undefined
   const list = listOf(work);
   if (list === 'doorways') return sim.doors?.doorways[thing]?.centre;
   if (list === 'exits') return sim.exits?.places[thing]?.centre;
+  if (list === 'burnables') return sim.burnables?.tops[thing];
   if (list === 'webs') return handleOfWeb(sim, thing, handle) ?? undefined;
   if (list === 'treasures') return sim.treasures?.places[thing]?.position;
   if (list === 'finds') return liesAt(sim, thing, lies) ? lies : undefined;
@@ -681,6 +735,27 @@ function bare(
   if (burned) flare(sim, character.id);
 }
 
+/**
+ * Sets alight the thing that its hand was at, if it is still whole, he still holds a flame and still
+ * gets at it.
+ */
+function setAlight(
+  sim: RunningSim,
+  character: RunningCharacter,
+  { thing, noise }: HandState,
+): void {
+  const top = sim.burnables?.tops[thing];
+  if (!top || !sim.rules || !canIgnite(sim, character, thing)) return;
+  const { position, stats } = character;
+  standingThere.position = top;
+  handleOnFloor(standingThere, handle);
+  if (!isNearHand(position, handle, sim.rules.combat.hand)) return;
+  if (!isOpen(sim, position, stats, handle)) return;
+  ignite(sim, thing, character.id);
+  const at = placeOf(character);
+  sim.events.push({ kind: 'ignited', character: character.id, thing, noise, at });
+}
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
   const { work, thing, noise } = hand;
@@ -694,6 +769,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'strip' || work === 'burnOff') {
     bare(sim, character, hand);
+    return;
+  }
+  if (work === 'ignite') {
+    setAlight(sim, character, hand);
     return;
   }
   if (work === 'find') {

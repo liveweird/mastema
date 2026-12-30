@@ -269,6 +269,7 @@
     }
   ],
   "finds": [],
+  "burnables": [],
   "webs": [
     { "over": "treasure", "thing": 0 },
     { "over": "light", "thing": 2 },

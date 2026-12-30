@@ -29,6 +29,7 @@ export type When = 'now' | 'restart' | 'reload';
 const WHEN: Readonly<Record<ContentKind, When>> = {
   ammunition: 'restart',
   atmospheres: 'now',
+  burnables: 'restart',
   cameras: 'now',
   characters: 'restart',
   combat: 'restart',

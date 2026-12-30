@@ -1,6 +1,12 @@
 // The lights of a room and what is drawn at each. They follow the simulated lights.
 import type { Atmosphere, Room, RoomBox } from '@mastema/contracts';
-import { type Box, type SimLight, TICKS_PER_SECOND } from '@mastema/sim';
+import {
+  type Box,
+  burnableOf,
+  type FireStage,
+  type SimLight,
+  TICKS_PER_SECOND,
+} from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import type { Switch } from '../debug/picture';
@@ -22,10 +28,11 @@ import type { Hands } from '../render/characters/torch';
 import { glowMaterial } from '../render/glow';
 import { dithered, plainMaterial, type Surface } from '../render/materials';
 import { createShadowBudget } from '../render/shadow-budget';
-import { createSpeckView, type SpeckView } from '../render/speck-view';
-import { dustAt, type DustSpace, emberAt, type SpeckShown } from '../render/specks';
+import { addEmbers, createSpeckView, type SpeckView } from '../render/speck-view';
+import { dustAt, type DustSpace, type SpeckShown } from '../render/specks';
 import type { Fadeable } from '../render/wall-fade';
 import type { Blaze } from './blaze';
+import type { BurnableView } from './burnables';
 import { drawnBounds } from './bounds';
 import { capGeometry } from './cap';
 import { type Rise, TORCH_LIES } from './drawn-stone';
@@ -34,6 +41,7 @@ import {
   type LightPiece,
   lookOf,
   LYING,
+  PLAIN,
   SPARE_FIRE,
   SPARE_FLAME,
   type Stuff,
@@ -211,8 +219,7 @@ function addPieces(
   };
 }
 
-/** How strongly an ember glows, and a mote of dust in the light of its shaft. */
-const EMBER_GLOW = 6;
+/** How strongly a mote of dust glows in the light of its shaft. */
 const DUST_GLOW = 0.28;
 
 /** How many motes float in a shaft, for each metre that it is long. */
@@ -370,6 +377,32 @@ function spareStands(index: number): Loose['where'] {
 /** The box about a torch that lies. */
 const LYING_TORCH = { x: TORCH_LIES, y: TORCH_LIES, z: TORCH_LIES };
 
+/**
+ * How a light that a thing which burns is lent is, for the cut: it stands where that thing does, and
+ * there is nothing of it while it is dark.
+ */
+function lentStands(index: number, burnables: Room['burnables']): Loose['where'] {
+  const state = {
+    kind: '',
+    flame: { x: 0, y: 0, z: 0 },
+    stage: 'whole' as FireStage,
+    since: 0,
+    fuel: 0,
+    light: -1,
+  };
+  return (sim, under) => {
+    for (let thing = 0; burnableOf(sim, thing, state); thing++) {
+      const stands = burnables[thing]?.position;
+      if (state.light !== index || !stands) continue;
+      under.x = stands.x;
+      under.y = stands.y;
+      under.z = stands.z;
+      return 'lies';
+    }
+    return 'gone';
+  };
+}
+
 /** A light and what is drawn at it. `firstTongue` counts the tongues of the lights before it. */
 function addLight(
   app: pc.AppBase,
@@ -382,6 +415,8 @@ function addLight(
   firstTongue: number,
   skipping: Skipping,
   rise: Rise,
+  /** For a light that is moved to where it burns, how it is for the cut; else `null`. */
+  stands: Loose['where'] | null = null,
 ): DrawnAt {
   const place = new pc.Entity();
   place.addComponent('light', {
@@ -408,13 +443,12 @@ function addLight(
     drawnShare = share;
     shapes.fade(share);
   };
-  const moves = look === SPARE_FIRE;
   const thing: Fadeable | null =
-    look.pivot === null && !moves
+    look.pivot === null && !stands
       ? { boxes: [boundsOfLook(place, look, light.position)], mayHide: false, setOpacity }
       : null;
   let loose: Loose | null = null;
-  if (moves) loose = { size: SPARE_BOX, where: spareStands(index), setOpacity };
+  if (stands) loose = { size: SPARE_BOX, where: stands, setOpacity };
   else if (look.pivot !== null) {
     loose = { size: LYING_TORCH, where: torchLies(index), setOpacity };
   }
@@ -429,25 +463,25 @@ function addLight(
   /** The layers that it shines on. */
   let shines = carried ? CARRIED_LAYERS : LIT_LAYERS;
 
+  /** The embers that it throws up, as they are written for each frame. */
+  const embers = look.embers && {
+    ...look.embers,
+    seed: index,
+    at: { x: 0, y: 0, z: 0 },
+    colour: linear,
+    share: 0,
+    along: { x: 0, z: 0 },
+    trail: 0,
+  };
+
   const addSpecks = (view: SpeckView, at: Place, seconds: number, share: number): void => {
-    for (let i = 0; i < (look.embers?.count ?? 0); i++) {
-      if (!look.embers) return;
-      const { strength, size, age } = emberAt(look.embers.space, index, i, seconds, speck);
-      if (strength <= 0) continue;
-      const light = strength * share * EMBER_GLOW;
-      // It cools to a deeper colour.
-      const deep = 1.25 + 0.5 * age;
+    if (embers) {
+      Object.assign(embers.at, at);
+      embers.share = share;
       // A thrown torch leaves its embers behind, the older the farther.
-      const behind = flame.trail * age * 4;
-      view.add(
-        at.x + speck.x - flame.along.x * behind,
-        at.y + speck.y,
-        at.z + speck.z - flame.along.z * behind,
-        size,
-        linear.r ** deep * light,
-        linear.g ** deep * light,
-        linear.b ** deep * light,
-      );
+      Object.assign(embers.along, flame.along);
+      embers.trail = flame.trail;
+      addEmbers(view, embers, seconds);
     }
     if (!space) return;
     for (let i = 0; i < dust; i++) {
@@ -513,6 +547,8 @@ export interface LightOptions {
   readonly rise: Rise;
   /** The flames of what burns and is no light; left out, there are none. */
   readonly blaze?: Blaze;
+  /** The things of the room that burn: their flames and embers are drawn with those of the lights. */
+  readonly burnables?: BurnableView;
   /** How many lights at the end of the list are spare fires (`debug/trial-fires.ts`). */
   readonly spares?: number;
 }
@@ -541,13 +577,14 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands, rise, blaze, spares = 0 }: LightOptions,
+  { shadows, isOn, hands, rise, blaze, burnables, spares = 0 }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
   const surfaces = createSurfaces();
   const skipping = (): boolean => isOn('skipped');
-  // The simulated lights are those of the room, in its order.
+  // The simulated lights are those of the room, in its order, and then the dark ones that are there
+  // for its things that burn.
   let tongues = 0;
   const all = room.lights.map((light, index) => {
     const simulated = duel.sim.lights[index];
@@ -557,12 +594,34 @@ export function buildLights(
     const first = tongues;
     // Counted whether they burn or not, so that a flame stays the same when another goes out.
     tongues += look.tongues.length;
-    return addLight(app, simulated, index, look, materials, cap, surfaces, first, skipping, rise);
+    const stands = spare ? spareStands(index) : null;
+    return addLight(
+      app,
+      simulated,
+      index,
+      look,
+      materials,
+      cap,
+      surfaces,
+      first,
+      skipping,
+      rise,
+      stands,
+    );
   });
-  const flames = createFlameView(app, tongues + (blaze?.most ?? 0));
+  // Those have nothing but their light: the thing that one is lent to draws its own flames.
+  for (let index = room.lights.length; index < duel.sim.lights.length; index++) {
+    const simulated = duel.sim.lights[index];
+    if (!simulated) continue;
+    const stands = lentStands(index, room.burnables);
+    all.push(
+      addLight(app, simulated, index, PLAIN, materials, cap, surfaces, 0, skipping, rise, stands),
+    );
+  }
+  const flames = createFlameView(app, tongues + (blaze?.most ?? 0) + (burnables?.most ?? 0));
   const specks = createSpeckView(
     app,
-    sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))),
+    sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))) + (burnables?.specks ?? 0),
   );
 
   const budget = createShadowBudget(shadows);
@@ -606,6 +665,7 @@ export function buildLights(
       all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views, forced);
     }
     if (views.flames && isOn('blaze')) blaze?.add(views.flames, tick, part);
+    burnables?.add(views.flames, views.specks, tick, part);
     flames.end();
     specks.end();
   };

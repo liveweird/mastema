@@ -69,6 +69,7 @@ const ROOMS: Room = {
   exits: [],
   treasures: [],
   finds: [],
+  burnables: [],
   webs: [],
 };
 

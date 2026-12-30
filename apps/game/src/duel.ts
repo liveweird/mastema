@@ -2,6 +2,7 @@
 // No engine here, so that tests run it in Node.
 import type { Character, Fight, Level, Room, Skill } from '@mastema/contracts';
 import {
+  type BurnablePlacement,
   type CharacterSpawn,
   type Checkpoint,
   type Command,
@@ -21,12 +22,13 @@ import type { PlayerClass } from './classes';
 import { CONTENT, entry, PIECES, ROOMS, type Table } from './content';
 import { DEFAULT_LEVEL, type LevelName } from './level';
 import { isEnemy, onLevel } from './level-factors';
-import { boxesOf } from './world/pieces';
+import { boxesOf, boxesOfPiece } from './world/pieces';
 
 /** The tables of content that a fight is made of. */
 export type FightContent = Pick<
   typeof CONTENT,
   | 'ammunition'
+  | 'burnables'
   | 'characters'
   | 'combat'
   | 'effects'
@@ -52,6 +54,21 @@ function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
     towards,
     carriedBy,
   }));
+}
+
+/** The things that burn in the room, as a run takes them: each with its kind, its light and how high it is. */
+function burnablesOf({ burnables }: Room, content: FightContent): BurnablePlacement[] {
+  return burnables.map(({ kind, position }) => {
+    const found = entry(content.burnables, kind);
+    const stands = { piece: found.piece, position: { x: 0, y: 0, z: 0 }, turn: 0 } as const;
+    const tops = boxesOfPiece(stands, PIECES).map(({ centre, size }) => centre.y + size.y / 2);
+    return {
+      kind: found,
+      source: entry(content['light-sources'], found.light.source),
+      position,
+      height: Math.max(...tops),
+    };
+  });
 }
 
 /**
@@ -98,19 +115,20 @@ function skillsOfWeapons({ items, skills }: FightContent): Table<Skill> {
 
 /**
  * The rules of a run that are the same for every character, from these tables. Only a run with an
- * exit has those of leaving, only one with a web those of a web, and only one with finds, or in which
- * somebody carries an item, those of the items and of their weapons' skills, so that the setup of one
- * without, and what is kept of it, are as before.
+ * exit has those of leaving, only one with a web those of a web, only one with things that burn those
+ * of fire, and only one with finds, or in which somebody carries an item, those of the items and of
+ * their weapons' skills, so that the setup of one without, and what is kept of it, are as before.
  */
 export function rulesOf(
   content: FightContent,
   exits = false,
   items = false,
   webs = false,
+  burning = false,
 ): SimRules {
-  const { exit, web, ...without } = entry(content.combat, 'rules');
+  const { exit, web, fire, ...without } = entry(content.combat, 'rules');
   return {
-    combat: { ...without, ...(exits && { exit }), ...(webs && { web }) },
+    combat: { ...without, ...(exits && { exit }), ...(webs && { web }), ...(burning && { fire }) },
     senses: entry(content.senses, 'rules'),
     effects: content.effects,
     ammunition: content.ammunition,
@@ -132,19 +150,21 @@ export function setupOf(
   const characters = spawnsOf(room, content, entry(content.levels, level));
   const items = room.finds.length > 0 || characters.some(({ carries }) => carries !== undefined);
   const webs = room.webs.length > 0 || room.doorways.some(({ door }) => door === 'web');
+  const burning = room.burnables.length > 0;
   return {
     seed,
-    boxes: boxesOf(room, PIECES),
+    boxes: boxesOf(room, PIECES, content.burnables),
     lights: lightsOf(room, content),
-    rules: rulesOf(content, room.exits.length > 0, items, webs),
+    rules: rulesOf(content, room.exits.length > 0, items, webs, burning),
     characters,
-    // A room without doorways, exits, treasure, finds or webs over things has none of their keys,
-    // for the same reason.
+    // A room without doorways, exits, treasure, finds, webs over things or things that burn has none
+    // of their keys, for the same reason.
     ...(room.doorways.length > 0 && { areas: room.areas, doorways: room.doorways }),
     ...(room.exits.length > 0 && { exits: room.exits }),
     ...(room.treasures.length > 0 && { treasures: room.treasures }),
     ...(room.finds.length > 0 && { finds: room.finds }),
     ...(room.webs.length > 0 && { webs: room.webs }),
+    ...(burning && { burnables: burnablesOf(room, content) }),
   };
 }
 

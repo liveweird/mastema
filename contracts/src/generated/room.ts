@@ -59,6 +59,12 @@ export interface Room {
    */
   finds: RoomFind[];
   /**
+   * The things that burn: each stands there, solid, until a hand sets it alight, and burns once. A room with none has none.
+   *
+   * @maxItems 64
+   */
+  burnables: RoomBurnable[];
+  /**
    * The webs over things. Each hangs over a treasure or a light of the room until a hand cuts or burns it, or a blow fells it, and meanwhile the hand gets at the web in place of the thing. A room with none has none.
    *
    * @maxItems 64
@@ -422,6 +428,36 @@ export interface RoomFind {
    * The spawn that holds it, as its place in `spawns` from 0, or null where it lies on a floor. A held one lies nowhere while its holder lives, and by his body once he is dead and in no fall.
    */
   heldBy: number | null;
+}
+/**
+ * A thing that burns, where it stands.
+ */
+export interface RoomBurnable {
+  /**
+   * The id of what it is, in burnables/.
+   */
+  kind: string;
+  /**
+   * Where the middle of its foot stands, in metres.
+   */
+  position: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * How far it is turned, as a piece is.
+   */
+  turn: 0 | 90 | 180 | 270;
 }
 /**
  * A web over a thing. A thing has one at the most. A light under one is unlit at the start, is carried by nobody and can be kindled.

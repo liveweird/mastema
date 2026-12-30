@@ -9,6 +9,7 @@ import type {
   RoomWeb,
 } from '@mastema/contracts';
 
+import type { BurnablePlacement } from './burnables';
 import { type CharacterSpawn, copyOf } from './characters';
 import type { Command } from './commands';
 import { hashSim, RULES_VERSION } from './hash';
@@ -42,6 +43,8 @@ export interface Setup {
   readonly finds?: readonly RoomFind[];
   /** And only one with webs over things, this. */
   readonly webs?: readonly RoomWeb[];
+  /** And only one with things that burn, this. */
+  readonly burnables?: readonly BurnablePlacement[];
 }
 
 /** The commands given for one tick, in their order. */

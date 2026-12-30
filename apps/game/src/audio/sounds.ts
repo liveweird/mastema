@@ -70,6 +70,13 @@ const flutter = (layer: Layer, rate: number, depth: number): Layer => ({
   flutter: { rate, depth },
 });
 
+/** The spits of wood or wax that has taken, the last `at` this many seconds. */
+const spits = (at: number): Layer[] => [
+  dull(3200, noise(at, 0.002, 0.08, 1, band(1500, 1400, 2))),
+  dull(3600, noise(at + 0.23, 0.002, 0.08, 1.1, band(1700, 1500, 2))),
+  dull(3000, noise(at + 0.47, 0.002, 0.1, 0.9, band(1350, 1250, 2))),
+];
+
 /** One tooth of a ratchet or one latch of iron, `at` this many seconds. */
 const click = (at: number, gain: number, pitch: number): Layer[] => [
   dull(6000, noise(at, 0.001, 0.035, gain, band(pitch, pitch * 0.9, 4))),
@@ -289,9 +296,27 @@ export const SOUNDS = {
     layers: [
       dull(1500, noise(0, 0.22, 0.75, 1.1, band(240, 720, 1.2))),
       dull(1000, flutter(noise(0.1, 0.22, 0.7, 0.5, low(300, 800)), 9, 0.7)),
-      dull(3200, noise(0.55, 0.002, 0.08, 1, band(1500, 1400, 2))),
-      dull(3600, noise(0.78, 0.002, 0.08, 1.1, band(1700, 1500, 2))),
-      dull(3000, noise(1.02, 0.002, 0.1, 0.9, band(1350, 1250, 2))),
+      ...spits(0.55),
+    ],
+  },
+  // A cask of pitch takes all at once: a deep thump of air that roars up low, and spits after it.
+  catchFire: {
+    priority: 2,
+    layers: [
+      tone('sine', [92, 46], 0, 0.02, 0.45, 0.8),
+      dull(500, noise(0, 0.07, 0.8, 1.5, low(500, 200))),
+      dull(900, noise(0, 0.05, 0.42, 0.8, band(200, 600, 1.2))),
+      dull(1800, noise(0.22, 0.002, 0.07, 0.7, band(900, 800, 2))),
+      dull(1600, noise(0.45, 0.002, 0.09, 0.6, band(750, 700, 2))),
+    ],
+  },
+  // What burns, while one looks at it: a short low flutter and two spits.
+  crackle: {
+    priority: 0,
+    layers: [
+      dull(900, flutter(noise(0, 0.03, 0.14, 0.35, low(400, 300)), 9, 0.7)),
+      dull(3200, noise(0.01, 0.002, 0.04, 0.7, band(1500, 1400, 2))),
+      dull(3600, noise(0.09, 0.001, 0.03, 0.45, band(1900, 1700, 2))),
     ],
   },
   // Flesh in the fire: a sharp sizzle that spits.

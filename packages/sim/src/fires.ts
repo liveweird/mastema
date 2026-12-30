@@ -7,6 +7,7 @@ import { placeOf, type RunningCharacter } from './characters';
 import { give, renew } from './effects';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, Sim, SimRules } from './sim';
+import type { Point } from './world-query';
 
 /** A round place that burns whoever stands in it, at the height of its flame. */
 export interface Fire {
@@ -49,6 +50,22 @@ export function setLit(
   });
 }
 
+/**
+ * Lights a light that a thing which has caught is lent, for the one who set it alight. Nothing is
+ * told: what is heard and shown goes by the thing that caught (`burnables.ts`).
+ */
+export function takeFlame(light: RunningLight, by: number): void {
+  light.lit = true;
+  light.brightness = flickeredBrightness(light.source, light.flicker);
+  light.litBy = by;
+}
+
+/** Puts out a light that a thing which is burnt gives back. Who lit it stays, so it stays news. */
+export function goOut(light: RunningLight): void {
+  light.lit = false;
+  light.brightness = 0;
+}
+
 /** The fires of a new run that the ways have to go round. Those that burn cannot be put out. */
 export const firesOf = (lights: readonly LightPlacement[]): Fire[] =>
   lights.flatMap(({ source: { burns }, position: { x, y, z }, lit = true }) =>
@@ -73,11 +90,7 @@ export function reachesHeight(
  * Whether a body comes within the fire: its middle within the radius of the flame, seen from above,
  * and the flame near enough to it in height (`reachesHeight`).
  */
-function isIn(
-  { position, stats }: RunningCharacter,
-  flame: RunningLight['position'],
-  radius: number,
-): boolean {
+function isIn({ position, stats }: RunningCharacter, flame: Point, radius: number): boolean {
   const x = position.x - flame.x;
   const z = position.z - flame.z;
   return (
@@ -85,20 +98,36 @@ function isIn(
   );
 }
 
-/** Gives whoever stands in a fire what it gives. After the hits, so that its harm is of this tick. */
+/** Gives whoever stands in the flames at a place what they give. */
+function scorch(
+  sim: RunningSim,
+  rules: SimRules,
+  flame: Point,
+  { radius, effect }: NonNullable<LightSource['burns']>,
+): void {
+  for (const character of sim.characters) {
+    if (character.dead || !isIn(character, flame, radius)) continue;
+    // Told once, and not on every tick that it stands there.
+    if (!renew(sim, rules, character, effect)) give(sim, rules, character, effect, null);
+  }
+}
+
+/**
+ * Gives whoever stands in a fire what it gives: in that of a light, and in that of a thing that
+ * burns without one. After the hits, so that its harm is of this tick.
+ */
 export function stepFires(sim: RunningSim): void {
-  const { rules } = sim;
+  const { rules, burnables } = sim;
   if (!rules) return;
   for (const { source, lit, position } of sim.lights) {
-    const { burns } = source;
-    if (!lit || !burns) continue;
-    for (const character of sim.characters) {
-      if (character.dead || !isIn(character, position, burns.radius)) continue;
-      // Told once, and not on every tick that it stands there.
-      if (!renew(sim, rules, character, burns.effect)) {
-        give(sim, rules, character, burns.effect, null);
-      }
-    }
+    if (lit && source.burns) scorch(sim, rules, position, source.burns);
+  }
+  if (!burnables) return;
+  for (let thing = 0; thing < burnables.stage.length; thing += 1) {
+    if (burnables.stage[thing] !== 'burning' || burnables.light[thing] !== -1) continue;
+    const flame = burnables.flames[thing];
+    const burns = burnables.places[thing]?.source.burns;
+    if (flame && burns) scorch(sim, rules, flame, burns);
   }
 }
 

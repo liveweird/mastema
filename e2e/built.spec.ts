@@ -87,6 +87,7 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
         'cut',
         'burned',
         'bared',
+        'ignited',
         'loosed',
       ],
     },
@@ -233,6 +234,35 @@ test('builds nothing as webs over things are burnt and cut', async ({ page }) =>
   expect(happened).toEqual(expect.arrayContaining(['bared', 'dropped']));
   expect(late).toEqual([]);
 });
+
+// Three are set alight, one after another, and burn out. The fourth, which stays whole, is there too.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as barrels catch and burn out, ${quality} quality`, async ({ page }) => {
+    test.setTimeout(900_000);
+    const shot = SHOTS['fire-charred'];
+    if (!shot) throw new Error('There is no shot fire-charred');
+    const game = await open(page, `room=fire&${query}`);
+
+    const { late, happened } = await play(game, {
+      script: shot.script,
+      until: shot.tick,
+      every: 20,
+    });
+
+    report(late);
+    expect(happened).toContain('ignited');
+    expect(await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage))).toEqual([
+      'burnt',
+      'burnt',
+      'burnt',
+      'whole',
+    ]);
+    expect(late).toEqual([]);
+  });
+}
 
 test('builds nothing as an unlit torch is lit', async ({ page }) => {
   test.setTimeout(600_000);

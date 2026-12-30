@@ -140,5 +140,6 @@
   "exits": [],
   "treasures": [],
   "finds": [],
+  "burnables": [],
   "webs": []
 }

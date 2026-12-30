@@ -141,6 +141,13 @@ export function pickUp(sim: RunningSim, character: RunningCharacter, light: Runn
   });
 }
 
+/** Moves a light that nobody holds to a place, and it stands there. */
+export function standAt({ position }: RunningLight, at: Point): void {
+  position.x = at.x;
+  position.y = at.y;
+  position.z = at.z;
+}
+
 /** Puts a light where its carrier holds it. */
 function hold(
   { position }: RunningLight,

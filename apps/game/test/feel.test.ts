@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import type { SoundName } from '../src/audio/sounds';
 import { CLASSES } from '../src/classes';
 import {
+  BURNABLES,
   CHARACTERS,
   COMBAT_RULES,
   entry,
@@ -45,8 +46,14 @@ const NOISE = entry(SENSES_RULES, 'rules').noise;
 const WARRIOR = 0;
 const GOBLIN = 1;
 
+const interact = (character: number): Command => ({ kind: 'interact', character });
+
 function rig(name = 'duel', room = entry(ROOMS, name), numbers = NUMBERS, noise = NOISE) {
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const played: (Placed & { name: SoundName })[] = [];
   const holds: number[] = [];
   const cleared = { pause: 0, player: 0 };
@@ -138,6 +145,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     cut: { kind: 'cut', ...who, door: 0, noise: 6 },
     burned: { kind: 'burned', ...who, door: 0, noise: 2 },
     bared: { kind: 'bared', ...who, web: 0, burned: false, noise: 6 },
+    ignited: { kind: 'ignited', ...who, thing: 0, noise: 4 },
     left: { kind: 'left', ...who },
     drank: { kind: 'drank', ...who, item: 'healing-potion', health: 40 },
     wielded: { kind: 'wielded', ...who, item: 'axe', inHand: true },
@@ -367,6 +375,30 @@ describe('the table', () => {
     pretend([{ ...wielded, character: WARRIOR } as SimEvent]);
 
     expect(names()).toEqual(['find']);
+  });
+
+  it('lets a thing that catches be heard, and then crackle while he sees it', () => {
+    const fire = entry(ROOMS, 'fire');
+    const spawn = fire.spawns[0] ?? expect.fail();
+    // Before a barrel, his torch lit already.
+    const beside = {
+      ...fire,
+      lights: fire.lights.map((light, i) => (i === 0 ? { ...light, lit: true } : light)),
+      spawns: [{ ...spawn, position: { x: -1, y: 0, z: 1 }, facing: 90 }],
+    };
+    const { run, names } = rig('fire', beside);
+    const heard = (name: string): number => names().filter((one) => one === name).length;
+
+    // His hand is done with it after 1 s.
+    run(secondsToTicks(1.1), [interact(WARRIOR)]);
+    expect([heard('catchFire'), heard('crackle')]).toEqual([1, 0]);
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+    expect(heard('crackle')).toBe(4);
+    run(secondsToTicks(entry(BURNABLES, 'barrel').lasts));
+    const all = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+    // Burnt, it is silent.
+    expect(heard('crackle')).toBe(all);
   });
 
   it('lets one that takes flight shriek', () => {

@@ -97,6 +97,12 @@ export function hashByBytes(sim: Sim): number {
   // And only one with webs over things, what has become of them.
   const { webbed } = running;
   if (webbed) hash = addValue(hash, [webbed.whole, webbed.since, webbed.burned]);
+  // And only one with things that burn, how each stands.
+  const { burnables } = running;
+  if (burnables) {
+    const { stage, since, fuel, light, by } = burnables;
+    hash = addValue(hash, [stage, since, fuel, light, by]);
+  }
   // And only one with finds, or whose characters carry items, what each carries and who has taken
   // which.
   if (running.finds) {

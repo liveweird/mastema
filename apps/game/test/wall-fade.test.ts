@@ -529,7 +529,6 @@ describe('the walls that a door stands in', () => {
       const place = createPlacing(room.areas, boxesOf(room, PIECES));
       const solid = room.pieces.filter(({ piece }) => entry(PIECES, piece).boxes.length > 0);
       const walls = thingsOfPieces(
-        room,
         solid.map((standing) => ({
           standing,
           place: new pc.Entity(),

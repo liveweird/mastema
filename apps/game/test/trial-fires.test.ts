@@ -21,7 +21,7 @@ function run(spares: number, seed = 1) {
   const ticks = (count: number): void => {
     for (let i = 0; i < count; i++) duel.tick();
   };
-  return { room, duel, ticks, fires: createTrialFires(duel, spares) };
+  return { room, duel, ticks, fires: createTrialFires(duel, spares, room.lights.length) };
 }
 
 /** A place in the practice room, so far over its floor as a spare flame burns. */

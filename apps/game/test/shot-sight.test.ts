@@ -58,6 +58,7 @@ function scene({
           { stone: 'floor', centre: { x: 0, y: -0.15, z: 0 }, size: { x: 80, y: 0.3, z: 80 } },
         ],
         finds: [],
+        burnables: [],
         webs: [],
         spawns: [at(first, hunter), at(second, dummy), ...more],
       },

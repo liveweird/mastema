@@ -1,16 +1,19 @@
 // KayKit's models: the props with their atlas taken out, the characters with the clips that are shown.
 
-import { PropertyType } from '@gltf-transform/core';
-import { prune } from '@gltf-transform/functions';
+import { getBounds, PropertyType } from '@gltf-transform/core';
+import { prune, transformMesh } from '@gltf-transform/functions';
 
 import { compressedGlb, keepClips } from './gltf.mjs';
 
-/** Every prop taken from the dungeon pack. What of each is solid is content: content/pieces/. */
+/**
+ * Every prop taken from the dungeon pack. What of each is solid is content: content/pieces/. One with
+ * a `size` is brought to it, in metres: the pack's barrel is as large as a cart.
+ */
 export const PROPS = [
   { key: 'torch_mounted', id: 'kaykit-torch' },
   { key: 'candle_triple', id: 'kaykit-candles' },
   { key: 'floor_tile_large', id: 'kaykit-floor' },
-  { key: 'barrel_large', id: 'kaykit-barrel' },
+  { key: 'barrel_large', id: 'kaykit-barrel', size: { across: 0.7, high: 1 } },
   { key: 'wall', id: 'kaykit-wall' },
   { key: 'wall_gated', id: 'kaykit-gate' },
   { key: 'rubble_large', id: 'kaykit-rubble' },
@@ -29,9 +32,23 @@ export const CHARACTERS = [
   { key: 'barbarian', id: 'barbarian', drawn: false },
 ];
 
+/**
+ * Brings a prop, whose nodes move nothing, to `across` metres along the wider of x and z and `high`
+ * along y, about the middle of its foot.
+ */
+function resize(document, { across, high }) {
+  const [scene] = document.getRoot().listScenes();
+  const { min, max } = getBounds(scene);
+  const wide = across / Math.max(max[0] - min[0], max[2] - min[2]);
+  const tall = high / (max[1] - min[1]);
+  const scale = [wide, 0, 0, 0, 0, tall, 0, 0, 0, 0, wide, 0, 0, 0, 0, 1];
+  for (const mesh of document.getRoot().listMeshes()) transformMesh(mesh, scale);
+}
+
 /** The atlas inside a prop, and the prop without it: its material is then content, `props`. */
-export async function prop(io, bytes) {
+export async function prop(io, bytes, size) {
   const document = await io.readBinary(new Uint8Array(bytes));
+  if (size) resize(document, size);
   const textures = document.getRoot().listTextures();
   if (textures.length !== 1) throw new Error('A prop carries one atlas');
   const atlas = Buffer.from(textures[0].getImage());

@@ -185,7 +185,7 @@ So a shot that has a mark is sloped down to him also when it is aimed past him, 
 
 ## The free hand
 
-`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure), a [find](#finds), a [web over a thing](#webs-over-things) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure and a find need [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
+`interact` works at one thing (`combat/hand.ts`): an arrow at rest, a torch on the floor, a [light](light.md#lighting-and-putting-out), a [door](#doors), a [treasure](#treasure), a [find](#finds), a [web over a thing](#webs-over-things), a [thing that burns](#things-that-burn) or a [way out](simulation.md#leaving). An arrow is one only for whom it says [above](#arrows). It must be within 1.5 m seen from above, no more than 2.5 m above the feet and no more than 0.5 m below them, in the 120 degrees ahead or at one's feet (a treasure and a find need [no facing](#treasure)), with nothing solid between. So an arrow stuck high in a wall or lying in a pit of 2 m is out of reach from above. Of several it is the one nearest to the point aimed at.
 
 - Picking up takes 0.6 s and is silent. Lighting and putting out take the times of the light source, and are heard all the while.
 - It is done standing still. A stagger or a dodge ends it. Work at a light, a door, a web or a way out is also dropped by a new wish to walk or to guard, as a channel is.
@@ -200,10 +200,14 @@ A room's `treasures` are places, and may be left out. One who stands before one 
 
 - No brain's hand finds a treasure. Anyone else's does, of any side.
 - It needs no facing: one within reach finds it whichever way one faces. A reliquary stands up from its floor, so the floor under a cursor that rests on it lies behind it, and behind the back of one who stands close by on the far side.
-- It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors, finds and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
+- It goes before every light that stays where it is, whichever is nearer to the aim: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the reliquary is. Among arrows, torches on the floor, doors, finds, [things that burn](#things-that-burn) and a treasure the nearest to the aim is taken, so a treasure beside one can come before a thing behind one's back.
 - What is reached is the point 1 cm over its place. A torch that lies on it lies higher, so of the two the treasure is found first where one aims at both, and the torch after it.
 - A run with treasure has it in its setup and its hash, and a run without any is as it was before there was treasure.
 - `treasureOf` says who took each, for the picture and the end screen, and `worthOf` what each is worth. No rule reads the worth, and it is not in the hash.
+
+### Things that burn
+
+With a lit torch in hand, `interact` at a [thing that burns](light.md#things-that-burn) that is whole sets it alight: it takes 1 s and is heard 4 m, by the `kindle` of its kind. Without a lit torch the hand has nothing to do there, and no brain sets one alight. It is reached at its top, and in the order of choosing it goes with what lies, before a light that stays where it is. A torch that is let fall or goes out before the hand is done leaves it whole. A press on the tick on which it catches is spent without a word. The event is `ignited`.
 
 ### Doors
 

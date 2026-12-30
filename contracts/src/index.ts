@@ -1,5 +1,6 @@
 export type { Ammunition } from './generated/ammunition';
 export type { Atmosphere } from './generated/atmosphere';
+export type { Burnable } from './generated/burnable';
 export type { Camera } from './generated/camera';
 export type { Character } from './generated/character';
 export type { CombatRules } from './generated/combat-rules';
@@ -46,6 +47,7 @@ export type {
   Room,
   RoomArea,
   RoomBox,
+  RoomBurnable,
   RoomDoorway,
   RoomExit,
   RoomFind,

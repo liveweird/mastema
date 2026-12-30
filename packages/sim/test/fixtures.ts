@@ -87,6 +87,7 @@ export const RULES: SimRules = {
     blowHeight: 1.2,
     door: { seconds: 0.5, noise: 6, quiet: { seconds: 1.2, noise: 2 } },
     web: { burn: { seconds: 0.3, noise: 2 }, radius: 0.45 },
+    fire: { lights: 3 },
     exit: { seconds: 2, noise: 6 },
     torch: {
       lies: 0.3,

@@ -73,6 +73,18 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Only the pyre has it, which stands in rooms made by hand and in the place of a brazier in one or two halls of most dungeons ([dressing](../adr/0010-the-generator.md#dressing)). The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round such a fire at those heights, and not over or under it ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
 
+## Things that burn
+
+A room may list things that burn (`burnables`): each names its kind, its place and its turn. A kind is a file of `content/burnables/`: its piece, how long the hand works at it and how far that is heard, how long it burns, and its light source with the height of the flame over its top. The barrel is the only one. It is solid, whole and burnt, by the boxes of its piece. The code is `packages/sim/src/burnables.ts`.
+
+- **Whole, burning, burnt.** Each burns once and never again, for the whole of its fuel, whatever happens around it. No chance is drawn.
+- **A lit torch in the hand sets it alight** ([the free hand](combat.md#things-that-burn)).
+- **While it burns it scorches,** as a [fire that burns](#fire-that-burns) does: the radius and the effect are the `burns` of its light source.
+- **Its light is lent.** A run with such things has at the end of its list of lights as many dark ones as there are things, and at most `fire.lights` of `content/combat/rules.json` (3). So no flicker of another light moves. A thing that catches takes the first free one, which moves to its flame and is lit, and gives it back once it is burnt. Without a free one it burns and scorches all the same and gives no light, in the rules and in the picture alike.
+- **Nobody puts it out** (`putOut` is null). A torch can be lit at it while it has a light.
+- **It is an [unexpected light](senses.md#unexpected-lights),** by the rule of any other: it is the doing of whoever set it alight. The ways of the brains do not go round it yet, and one that has no way onto it looks about from where it stands.
+- **A run without such things** has no dark lights, no key in its setup and nothing in its hash: it is as it was.
+
 ## Flicker
 
 A light source states two numbers:
@@ -105,7 +117,7 @@ All chance comes from the run's seed. The seed gives each light a generator of i
 | `fungus` | A cluster of glowing caps, on whatever is under the light: the floor or the sill of a niche | No |
 | `rune` | A glowing sign. With the mount `wall`, cut into a dark stone of that wall, where only its lines glow; with its light under 0.3 m, flat on the floor; else on a slab in a standing stone that faces the camera | No |
 
-A new fire with the mount `none` needs a look there, or the room does not start.
+A new fire with the mount `none` needs a look there, or the room does not start. A light that is lent to a [thing that burns](#things-that-burn) has nothing of its own: [the thing](look.md#things-that-burn) draws its flames.
 
 What holds a fire shades the floor around it: the lower the light above it, the wider. So make what holds it low and narrow, and light it higher than its coals. The flames are drawn taller by as much, from the same coals. A fire lit too low for its flames stops the room from starting.
 

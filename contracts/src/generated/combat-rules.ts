@@ -124,6 +124,15 @@ export interface CombatRules {
     noise: number;
   };
   /**
+   * What the rules of things that burn are beyond their kinds (burnables/). Only a run with such things has these.
+   */
+  fire: {
+    /**
+     * The most things that give light while they burn, as a count. A run has as many dark lights to lend them as it has things, up to this.
+     */
+    lights: number;
+  };
+  /**
    * What the rules of a web are beyond those of a door. A web across a way is cut as a door is opened, and one over a thing likewise. Only a run with a web has these.
    */
   web: {
