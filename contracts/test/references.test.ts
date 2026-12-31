@@ -74,6 +74,7 @@ function templateProblems(
     ...dressing.pyres.map(({ piece }) => piece),
   ];
   for (const { piece } of built) known('pieces', piece);
+  for (const { kind } of dressing.burnables.flat()) known('burnables', kind);
   const held = [
     ['light', lights],
     ['glow', dressing.glows],
@@ -395,6 +396,7 @@ describe('the names in content', () => {
             shafts: [{ ...held, source: 'moon' }],
             cobwebs: [{ piece: 'web' }],
             pyres: [{ light: { ...held, source: 'heap' }, piece: { piece: 'logs' } }],
+            burnables: [[{ kind: 'keg' }], [{ kind: 'sack' }, { kind: 'tub' }]],
           },
         },
       },
@@ -406,6 +408,9 @@ describe('the names in content', () => {
       "templates/nook.json: names 'hatch', which pieces/ does not have",
       "templates/nook.json: names 'web', which pieces/ does not have",
       "templates/nook.json: names 'logs', which pieces/ does not have",
+      "templates/nook.json: names 'keg', which burnables/ does not have",
+      "templates/nook.json: names 'sack', which burnables/ does not have",
+      "templates/nook.json: names 'tub', which burnables/ does not have",
       "templates/nook.json: names 'candle', which light-sources/ does not have",
       "templates/nook.json: names 'moss', which light-sources/ does not have",
       "templates/nook.json: names 'moon', which light-sources/ does not have",

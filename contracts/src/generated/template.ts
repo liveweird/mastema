@@ -1,6 +1,14 @@
 // Generated from schemas/template.schema.json by `make contracts`. Do not edit.
 
 /**
+ * Things that burn and stand together.
+ *
+ * @minItems 1
+ * @maxItems 2
+ */
+export type TemplatePile = [RoomBurnable] | [RoomBurnable, RoomBurnable];
+
+/**
  * A part that dungeons are built from: a room, a passage or a stair, on the lattice of its kind of dungeon. Its x and z are counted from the corner of its footprint where both are least, and its y from the floor of its lowest storey, in metres. It is never turned or mirrored: the camera looks from +x and +z, so its walls on those sides are low. Its boxes reach 5 cm past its footprint, so that neighbours overlap.
  */
 export interface Template {
@@ -75,6 +83,17 @@ export interface Template {
      * Pyres that may burn in the place of its lit light, of which a room of a dungeon gets one at the most.
      */
     pyres: TemplatePyre[];
+    /**
+     * Piles of things that burn that may stand, of which a room of a dungeon gets one at the most.
+     *
+     * @maxItems 4
+     */
+    burnables:
+      | []
+      | [TemplatePile]
+      | [TemplatePile, TemplatePile]
+      | [TemplatePile, TemplatePile, TemplatePile]
+      | [TemplatePile, TemplatePile, TemplatePile, TemplatePile];
   };
 }
 /**
@@ -335,4 +354,34 @@ export interface TemplatePyre {
   };
   light: RoomLight;
   piece: RoomPiece;
+}
+/**
+ * A thing that burns, where it stands.
+ */
+export interface RoomBurnable {
+  /**
+   * The id of what it is, in burnables/.
+   */
+  kind: string;
+  /**
+   * Where the middle of its foot stands, in metres.
+   */
+  position: {
+    /**
+     * Along x, in metres.
+     */
+    x: number;
+    /**
+     * Along y, in metres.
+     */
+    y: number;
+    /**
+     * Along z, in metres.
+     */
+    z: number;
+  };
+  /**
+   * How far it is turned, as a piece is.
+   */
+  turn: 0 | 90 | 180 | 270;
 }

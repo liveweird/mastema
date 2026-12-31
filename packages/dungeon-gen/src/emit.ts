@@ -200,7 +200,9 @@ export function emit(
         ...layFinds(board, marks, kind, seed, attempt),
         ...layDrops(spawns, kind, seed, attempt),
       ],
-      burnables: [],
+      burnables: dressing.piles.flatMap(({ of, spot }) =>
+        of.map((thing) => ({ ...thing, position: moved(thing.position, cornerOf(spot)) })),
+      ),
       webs: hangOverThings(board, things, kind, seed, attempt),
     },
     plan: {

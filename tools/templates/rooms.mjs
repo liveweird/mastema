@@ -10,6 +10,9 @@
 // - `pyre`: where a pyre may burn in the place of its brazier, x, z, a turn and the floor's height
 //   where it has one. A dungeon draws which rooms get theirs. It is 1 m by 2.2 m, long along z at turn
 //   0, and burns whoever has his middle within 0.9 m of its own: no mark lies there.
+// - `piles`: piles of things that burn that may stand, at most 4, each a list of 1 or 2 things, a
+//   thing its kind, x, z, a turn and the floor's height where it has them. A dungeon draws which
+//   rooms get one.
 // - `torches`: unlit, on a full wall, by the side and the place of its module along it.
 // - `glows`: lights without a shadow that may stand on a floor, each its source, x, z and the
 //   floor's height where it has one. A dungeon draws which of them stand. A fungus stands 2 m or more from doorways, low walls and

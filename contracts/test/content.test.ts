@@ -413,6 +413,11 @@ const REJECTED: [string, string[]][] = [
       `/dressing/pyres/0/instead: must have required property 'piece' {"missingProperty":"piece"}`,
       `/dressing/pyres/0: must have required property 'light' {"missingProperty":"light"}`,
       `/dressing/pyres/0: must have required property 'piece' {"missingProperty":"piece"}`,
+      '/dressing/burnables: must NOT have more than 4 items {"limit":4}',
+      '/dressing/burnables/0: must NOT have fewer than 1 items {"limit":1}',
+      '/dressing/burnables/1: must NOT have more than 2 items {"limit":2}',
+      '/dressing/burnables/1/0/kind: must NOT have fewer than 1 characters {"limit":1}',
+      '/dressing/burnables/1/0/turn: must be equal to one of the allowed values {"allowedValues":[0,90,180,270]}',
       '/dressing: must NOT have additional properties {"additionalProperty":"moss"}',
     ],
   ],
@@ -454,6 +459,7 @@ const REJECTED: [string, string[]][] = [
       `/dressing/shafts: must have required property 'most' {"missingProperty":"most"}`,
       '/dressing/cobwebs: must be <= 1 {"comparison":"<=","limit":1}',
       '/dressing/pyres/most: must be <= 32 {"comparison":"<=","limit":32}',
+      '/dressing/burnables/least: must be >= 0 {"comparison":">=","limit":0}',
       '/dressing/clear: must be >= 0 {"comparison":">=","limit":0}',
     ],
   ],
@@ -565,10 +571,10 @@ describe('the schemas', () => {
   });
 
   // For the same reason, a template repeats what a room is built from.
-  it('state a box, a piece and a light the same way in a room and in a template', () => {
+  it('state a box, a piece, a light and a thing that burns the same way in a room and in a template', () => {
     const builtFrom = (name: string) => {
       const { definitions } = schemas.get(name) as { definitions: Record<string, unknown> };
-      return ['box', 'piece', 'light', 'towards'].map((key) => definitions[key]);
+      return ['box', 'piece', 'light', 'towards', 'burnable'].map((key) => definitions[key]);
     };
 
     expect(builtFrom('template')).toEqual(builtFrom('room'));

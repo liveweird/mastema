@@ -103,7 +103,7 @@
       "description": "What may stand in it beside the rest, or a pyre in the place of its fire: candidates of which a dungeon draws some, after its layout.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["glows", "shafts", "cobwebs", "pyres"],
+      "required": ["glows", "shafts", "cobwebs", "pyres", "burnables"],
       "properties": {
         "glows": {
           "description": "Lights without a shadow that may stand, of which a room of a dungeon gets one at the most.",
@@ -131,6 +131,14 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/pyre"
+          }
+        },
+        "burnables": {
+          "description": "Piles of things that burn that may stand, of which a room of a dungeon gets one at the most.",
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/definitions/pile"
           }
         }
       }
@@ -563,6 +571,63 @@
         }
       },
       "description": "A pyre, which nobody can put out, and what it takes the place of."
+    },
+    "pile": {
+      "title": "TemplatePile",
+      "description": "Things that burn and stand together.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/definitions/burnable"
+      }
+    },
+    "burnable": {
+      "title": "RoomBurnable",
+      "description": "A thing that burns, where it stands.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "position", "turn"],
+      "properties": {
+        "kind": {
+          "description": "The id of what it is, in burnables/.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Where the middle of its foot stands, in metres.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": {
+              "description": "Along x, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "y": {
+              "description": "Along y, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "z": {
+              "description": "Along z, in metres.",
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          }
+        },
+        "turn": {
+          "description": "How far it is turned, as a piece is.",
+          "type": "integer",
+          "enum": [0, 90, 180, 270],
+          "minimum": 0,
+          "maximum": 270
+        }
+      }
     }
   }
 }

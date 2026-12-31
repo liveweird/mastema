@@ -137,6 +137,10 @@ export interface DungeonKind {
      * In how many rooms a pyre burns in the place of the brazier, and no more than there are with a candidate.
      */
     pyres: CountRange;
+    /**
+     * How many rooms get a pile of things that burn, and no more than there are with a candidate.
+     */
+    burnables: CountRange;
   };
 }
 /**

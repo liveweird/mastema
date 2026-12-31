@@ -67,6 +67,7 @@
     "shafts": { "least": 0, "most": 1 },
     "cobwebs": 0.5,
     "pyres": { "least": 1, "most": 2 },
+    "burnables": { "least": 2, "most": 3 },
     "clear": 2.6
   },
   "fights": {

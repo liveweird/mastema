@@ -195,7 +195,7 @@
       "description": "How much of the candidates that templates state stands in a dungeon. It is drawn after the layout, from streams of chance of its own.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["glows", "shafts", "cobwebs", "clear", "pyres"],
+      "required": ["glows", "shafts", "cobwebs", "clear", "pyres", "burnables"],
       "properties": {
         "glows": {
           "description": "How many rooms get a glow, and no more than there are with a clear candidate.",
@@ -227,6 +227,14 @@
         },
         "pyres": {
           "description": "In how many rooms a pyre burns in the place of the brazier, and no more than there are with a candidate.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
+        },
+        "burnables": {
+          "description": "How many rooms get a pile of things that burn, and no more than there are with a candidate.",
           "allOf": [
             {
               "$ref": "#/definitions/range"

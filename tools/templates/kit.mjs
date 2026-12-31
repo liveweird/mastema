@@ -75,7 +75,7 @@ const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
     ...['boxes', 'modules', 'things', 'braziers', 'torches', 'glows', 'shafts', 'cobwebs', 'open'],
-    ...['marks', 'galleries', 'pit', 'climbs', 'pyre'],
+    ...['marks', 'galleries', 'pit', 'climbs', 'pyre', 'piles'],
   ],
   sockets: ['side', 'cell', 'storey'],
   boxes: ['from', 'to', 'top', 'stone', 'faced'],
@@ -343,6 +343,18 @@ function cobwebAt([x, z, turn = 0, floor = 0]) {
 }
 
 /**
+ * A pile of things that burn that may stand: each of its things its kind, x, z, a turn and the
+ * floor's height where it has one.
+ */
+function pileAt(things) {
+  return things.map(([kind, x, z, turn = 0, floor = 0]) => ({
+    kind,
+    position: { x, y: floor, z },
+    turn,
+  }));
+}
+
+/**
  * A pyre that may burn in the place of the lit brazier of a room, among these lights and pieces.
  * There is one fire in a room, so the candidate takes that one's place in both lists.
  */
@@ -387,6 +399,7 @@ export function templateOf(description, kind, pieces) {
     climbs = [],
     pit,
     pyre,
+    piles = [],
     stair,
   } = description;
   const size = { width: cellsX * kind.cell, depth: cellsZ * kind.cell };
@@ -466,6 +479,7 @@ export function templateOf(description, kind, pieces) {
       shafts: shafts.map(shaftAt),
       cobwebs: cobwebs.map(cobwebAt),
       pyres: pyre ? [pyreAt(pyre, lights, stands)] : [],
+      burnables: piles.map(pileAt),
     },
   };
 }

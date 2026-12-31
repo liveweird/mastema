@@ -31,6 +31,27 @@ describe('the template tool', () => {
     expect(of({ open: [[1, 3]], braziers: [{ x: 2, z: 2, lit: true }] })).not.toThrow();
   });
 
+  it('gives the piles of things that burn as they are stated, and none where none is', () => {
+    const piles = [
+      [['barrel', 1, 2]],
+      [
+        ['barrel', 2.5, 1, 90, 0.75],
+        ['crate', 3.5, 1, 270],
+      ],
+    ];
+    const thing = (kind: string, x: number, y: number, z: number, turn: number) => ({
+      kind,
+      position: { x, y, z },
+      turn,
+    });
+
+    expect(of({ piles })().dressing.burnables).toEqual([
+      [thing('barrel', 1, 0, 2, 0)],
+      [thing('barrel', 2.5, 0.75, 1, 90), thing('crate', 3.5, 0, 1, 270)],
+    ]);
+    expect(of({})().dressing.burnables).toEqual([]);
+  });
+
   // A word that is misspelt would otherwise leave out what it was meant to say.
   it('refuses a key that it does not know, in a description and in what it lists', () => {
     expect(of({ thing: [] })).toThrow(/thing/);

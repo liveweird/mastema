@@ -1,10 +1,17 @@
 // What a dungeon draws of the candidates that its templates state: which glows and shafts stand, and
-// which cobwebs hang, and where a pyre burns.
-import type { DungeonKind, Room, RoomLight, RoomPiece, Template } from '@mastema/contracts';
+// which cobwebs hang, where a pyre burns, and which piles of things that burn stand.
+import type {
+  DungeonKind,
+  Room,
+  RoomBurnable,
+  RoomLight,
+  RoomPiece,
+  Template,
+} from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { burning, type Dungeon, generate, type Position } from '../src';
-import { CELL, FILLED, STOREY, TEMPLATES } from './fixtures';
+import { CELL, detailed, FILLED, STOREY, TEMPLATES } from './fixtures';
 
 const at = (x: number, y: number, z: number): Position => ({ x, y, z });
 
@@ -30,8 +37,14 @@ const WEBS: RoomPiece[] = [
 const dressed = (dressing: Template['dressing']): readonly Template[] =>
   TEMPLATES.map((template) => (template.kind === 'room' ? { ...template, dressing } : template));
 
-const WITH_GLOWS = dressed({ glows: GLOWS, shafts: [], cobwebs: [], pyres: [] });
-const WITH_ALL = dressed({ glows: GLOWS, shafts: SHAFTS, cobwebs: WEBS, pyres: [] });
+const WITH_GLOWS = dressed({ glows: GLOWS, shafts: [], cobwebs: [], pyres: [], burnables: [] });
+const WITH_ALL = dressed({
+  glows: GLOWS,
+  shafts: SHAFTS,
+  cobwebs: WEBS,
+  pyres: [],
+  burnables: [],
+});
 
 /** The filled kind with these numbers of dressing in place of its own. */
 const kindOf = (dressing: Partial<DungeonKind['dressing']> = {}): DungeonKind => ({
@@ -306,13 +319,13 @@ describe('the pyres of a dungeon', () => {
     piece: piece('logs', 3),
   };
   /** Each room with a dark torch, a fire in a bowl, and a stone before the bowl and after it. */
-  const templates = TEMPLATES.map((template) =>
+  const templates: readonly Template[] = TEMPLATES.map((template) =>
     template.kind === 'room'
       ? {
           ...template,
           lights: [{ ...lit('torch', 1), lit: false }, lit('fire', 2)],
           pieces: [piece('stone', 1), piece('stone', 1.5), piece('bowl', 2), piece('stone', 2.5)],
-          dressing: { glows: GLOWS, shafts: [], cobwebs: WEBS, pyres: [PYRE] },
+          dressing: { glows: GLOWS, shafts: [], cobwebs: WEBS, pyres: [PYRE], burnables: [] },
         }
       : template,
   );
@@ -375,6 +388,123 @@ describe('the pyres of a dungeon', () => {
     }
 
     expect(counts).toEqual(new Set([1, 2]));
+  });
+});
+
+describe('the piles of things that burn in a dungeon', () => {
+  const thing = (kind: string, position: Position, turn: RoomBurnable['turn']): RoomBurnable => ({
+    kind,
+    position,
+    turn,
+  });
+  /** Three piles, with a thing at each turn and one on a floor higher up than the room's. */
+  const PILES: Template['dressing']['burnables'] = [
+    [thing('one', at(2.5, 0, 1.5), 0)],
+    [thing('two', at(1.5, 0, 2.5), 90)],
+    [thing('three', at(2, 0, 3.5), 180), thing('four', at(2.75, STOREY, 3.5), 270)],
+  ];
+  /** Every room but the entrance has the piles. */
+  const piled: readonly Template[] = TEMPLATES.map((template) =>
+    template.kind === 'room' && !template.roles.includes('entrance')
+      ? { ...template, dressing: { ...template.dressing, burnables: PILES } }
+      : template,
+  );
+  const withPiles = (least: number, most = least): DungeonKind =>
+    kindOf({ burnables: { least, most } });
+
+  /** The places in the plan of the templates that have piles. */
+  const open = ({ plan }: Dungeon): number[] =>
+    plan.templates.flatMap(({ template }, placed) =>
+      piled.find(({ id }) => id === template)?.dressing.burnables.length ? [placed] : [],
+    );
+
+  /** How many piles of a dungeon there are, by the first thing of each. */
+  const count = ({ room }: Dungeon): number =>
+    room.burnables.filter(({ kind }) => PILES.some(([first]) => first.kind === kind)).length;
+
+  it('are the same for the same seed', () => {
+    for (const seed of seeds.slice(0, 20)) {
+      expect(generate(seed, kindOf(), piled)).toEqual(generate(seed, kindOf(), piled));
+    }
+  });
+
+  // Their stream is their own: no template, join, fight, find, light, web or piece moves.
+  it(`change nothing but the things that burn, for ${String(SEEDS)} seeds`, () => {
+    const full = TEMPLATES.map(detailed);
+    const holding = (burnables: Template['dressing']['burnables']): readonly Template[] =>
+      full.map((template) =>
+        template.kind === 'room'
+          ? { ...template, dressing: { ...template.dressing, burnables } }
+          : template,
+      );
+    const [bare, held] = [holding([]), holding(PILES)];
+    const one = { least: 1, most: 1 };
+    const kind = kindOf({ shafts: one, pyres: one });
+    const none = { ...kind, dressing: { ...kind.dressing, burnables: { least: 0, most: 0 } } };
+    let things = 0;
+    for (const seed of seeds) {
+      const without = generate(seed, kind, bare);
+      const { plan, room } = generate(seed, kind, held);
+
+      expect(without.room.burnables).toEqual([]);
+      expect(plan).toEqual(without.plan);
+      expect({ ...room, burnables: [] }).toEqual(without.room);
+      expect(generate(seed, none, held)).toEqual(without);
+      things += room.burnables.length;
+    }
+
+    expect(things).toBeGreaterThan(0);
+  });
+
+  it('stand in as many rooms as drawn from the range, and no more than have a pile', () => {
+    const counts = new Set<number>();
+    for (const seed of seeds) {
+      const dungeon = generate(seed, withPiles(2, 3), piled);
+      const rooms = open(dungeon).length;
+
+      expect(count(dungeon)).toBeGreaterThanOrEqual(Math.min(2, rooms));
+      expect(count(dungeon)).toBeLessThanOrEqual(Math.min(3, rooms));
+      counts.add(count(dungeon));
+    }
+
+    expect(counts).toEqual(new Set([2, 3]));
+  });
+
+  it('are one pile in a room, each thing at its place and turn on the storey of its room', () => {
+    const [kinds, turns] = [new Set<string>(), new Set<number>()];
+    let higher = 0;
+    for (const seed of seeds) {
+      const dungeon = generate(seed, withPiles(32), piled);
+      const { room, plan } = dungeon;
+      let next = 0;
+      // In the order of the plan, and in each pile in its own.
+      for (const placed of open(dungeon)) {
+        const pile = PILES.find(([first]) => first.kind === room.burnables[next]?.kind);
+        const found = room.burnables.slice(next, next + (pile?.length ?? 0));
+        next += found.length;
+
+        expect(pile).toBeDefined();
+        expect(found.map(({ kind, position, turn }) => [kind, placeOf(position), turn])).toEqual(
+          pile?.map(({ kind, position, turn }) => [
+            kind,
+            placeOf(inRoom(room, placed, position)),
+            turn,
+          ]),
+        );
+        for (const { kind, turn } of found) {
+          kinds.add(kind);
+          turns.add(turn);
+        }
+        if ((plan.templates[placed]?.storey ?? 0) > 0) higher += 1;
+      }
+
+      expect(next).toBe(room.burnables.length);
+    }
+
+    // Each pile and each turn comes up, and a room above the ground.
+    expect(kinds).toEqual(new Set(['one', 'two', 'three', 'four']));
+    expect(turns).toEqual(new Set([0, 90, 180, 270]));
+    expect(higher).toBeGreaterThan(0);
   });
 });
 

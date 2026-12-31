@@ -27,7 +27,8 @@
     "shafts": { "least": 0 },
     "cobwebs": 2,
     "pyres": { "least": 1, "most": 99 },
-    "clear": -1
+    "clear": -1,
+    "burnables": { "least": -1, "most": 1 }
   },
   "seed": 1
 }

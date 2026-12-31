@@ -1489,7 +1489,7 @@ describe('the kind of dungeon', () => {
     for (const key of ['mainRooms', 'sideRooms', 'stairs', 'loops'] as const) {
       expect(kind[key].least, key).toBeLessThanOrEqual(kind[key].most);
     }
-    for (const key of ['glows', 'shafts', 'pyres'] as const) {
+    for (const key of ['glows', 'shafts', 'pyres', 'burnables'] as const) {
       expect(kind.dressing[key].least, key).toBeLessThanOrEqual(kind.dressing[key].most);
     }
     expect(kind.stairs.least).toBeLessThan(kind.mainRooms.least);

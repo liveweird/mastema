@@ -192,6 +192,7 @@
         },
         "piece": { "piece": "pyre-bed", "position": { "x": 6, "y": 0, "z": 3.9 }, "turn": 0 }
       }
-    ]
+    ],
+    "burnables": []
   }
 }
