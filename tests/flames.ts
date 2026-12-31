@@ -1,6 +1,6 @@
-// How near the flames of a pile a guard's place may be: asked of the templates (`piles.test.ts`) and
-// of the dungeons (`proof/piles.ts`).
-import { CHARACTERS, entry, LIGHT_SOURCES } from '../apps/game/src/content';
+// Where the flames of a pile are and how far they reach: asked of the templates (`piles.test.ts`)
+// and of the dungeons (`proof/piles.ts`).
+import { BURNABLES, CHARACTERS, entry, LIGHT_SOURCES, PIECES } from '../apps/game/src/content';
 import { reachOf } from '../packages/sim/src/fires';
 
 interface Point {
@@ -10,6 +10,18 @@ interface Point {
 
 const { burns } = entry(LIGHT_SOURCES, 'wood-fire');
 if (!burns) throw new Error('The fire of a thing that burns must burn');
+
+/** How far the flames of a thing reach at their height, as `reachesHeight` asks. */
+export const RADIUS = burns.radius;
+
+/** How high over the floor the flame of a thing of a kind stands. */
+export const flameOf = (kind: string): number => {
+  const { piece, light } = entry(BURNABLES, kind);
+  return (
+    Math.max(...entry(PIECES, piece).boxes.map(({ centre, size }) => centre.y + size.y / 2)) +
+    light.above
+  );
+};
 
 /** The widest body of the game. */
 export const WIDEST = Object.values(CHARACTERS).reduce((a, b) => (b.radius > a.radius ? b : a));

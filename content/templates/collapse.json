@@ -168,8 +168,8 @@
     "burnables": [
       [{ "kind": "crate", "position": { "x": 4.5, "y": 0, "z": 6.5 }, "turn": 0 }],
       [
-        { "kind": "barrel", "position": { "x": 7.5, "y": 0, "z": 1.5 }, "turn": 0 },
-        { "kind": "crate", "position": { "x": 7.5, "y": 0, "z": 2.3 }, "turn": 0 }
+        { "kind": "barrel", "position": { "x": 5, "y": 0, "z": 3.3 }, "turn": 0 },
+        { "kind": "crate", "position": { "x": 5, "y": 0, "z": 4.1 }, "turn": 0 }
       ]
     ]
   }

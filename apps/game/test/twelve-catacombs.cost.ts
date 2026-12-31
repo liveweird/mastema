@@ -4,11 +4,23 @@
 // `check:cost`: coverage makes the same tick some four times as dear, so among the unit tests it
 // would measure the coverage and not the game.
 import type { Room } from '@mastema/contracts';
-import { hashSim, type Sim, simOf, step, TICKS_PER_SECOND } from '@mastema/sim';
+import {
+  CLEARANCE,
+  createAreaAt,
+  hashSim,
+  type Sim,
+  simOf,
+  step,
+  TICKS_PER_SECOND,
+} from '@mastema/sim';
+import { FakeWorld } from '@mastema/sim/testing';
 import { expect, it } from 'vitest';
 
+import type { RunningSim } from '../../../packages/sim/src/sim';
+import { BURNABLES, CHARACTERS, entry, PIECES } from '../src/content';
 import { setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
+import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
 import { setAllAlight } from './alight';
 import { timeDearest } from './dearest';
@@ -106,17 +118,16 @@ it('dungeon 1, a fight in its third hall, costs less than 1,000 µs a tick', asy
 });
 
 /**
- * Times the fight in the third hall of the dungeon for its dearest tick, a checkpoint of the game's
- * recorder with it, and prints what was on that tick. Returns its milliseconds.
+ * Times the fight in the room for its dearest tick, a checkpoint of the game's recorder with it, and
+ * prints what was on that tick. Returns its milliseconds.
  */
-async function watchDearest(seed: number, begin?: (sim: Sim) => void): Promise<number> {
+async function watchDearest(name: string, room: Room, begin?: (sim: Sim) => void): Promise<number> {
   const { tick, ms, checkpoint, chose, routes, events, hash, blows } = await timeDearest(
-    withBot(inTheThirdHall(seed)),
+    withBot(room),
     { ticks: TIMED, runs: RUNS, ...(begin && { begin }) },
   );
   process.stdout.write(
-    `\ndungeon ${String(seed)}, its third hall${begin ? ', every pile alight' : ''}, ` +
-      `the dearest tick: ${ms.toFixed(1)} ms, ` +
+    `\n${name}, the dearest tick: ${ms.toFixed(1)} ms, ` +
       `tick ${String(tick)}, ${checkpoint ? 'with' : 'without'} a checkpoint, ` +
       `brains that chose: ${String(chose)}, routes asked: ${String(routes)}, ` +
       `events: ${events.join(' ') || 'none'}; a hash ${hash.toFixed(1)} ms\n`,
@@ -126,7 +137,8 @@ async function watchDearest(seed: number, begin?: (sim: Sim) => void): Promise<n
 }
 
 it('no tick of a fight in the third hall of dungeon 1 takes 8 ms', async () => {
-  expect(await watchDearest(1)).toBeLessThan(MOST_FOR_A_TICK);
+  const ms = await watchDearest('dungeon 1, its third hall', inTheThirdHall(1));
+  expect(ms).toBeLessThan(MOST_FOR_A_TICK);
 });
 
 // Its things that burn stand in other halls, burn through most of the run and share three lights.
@@ -135,12 +147,83 @@ it('dungeon 1, every pile alight, costs less than 1,000 µs a tick and no tick 8
   expect(room.burnables.length).toBeGreaterThan(1);
 
   await timeFight('dungeon 1, every pile alight', room, setAllAlight);
-  expect(await watchDearest(1, setAllAlight)).toBeLessThan(MOST_FOR_A_TICK);
+  const ms = await watchDearest('dungeon 1, every pile alight', room, setAllAlight);
+  expect(ms).toBeLessThan(MOST_FOR_A_TICK);
+});
+
+/**
+ * The third hall again, its guards put in the flames of its pile, out of which they step as the run
+ * begins. Dungeon 12 has a pile of two there.
+ */
+function inTheFlames(seed: number): Room {
+  const room = inTheThirdHall(seed);
+  const areaAt = createAreaAt(room.areas);
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const [him] = room.spawns;
+  if (!him) throw new Error('A dungeon has the player');
+  const hall = areaAt(him.position);
+  const pile = room.burnables.filter(({ position }) => areaAt(position) === hall);
+  const taken = [him.position];
+  const spawns = room.spawns.map((spawn, id) => {
+    if (id === 0 || areaAt(spawn.position) !== hall) return spawn;
+    const thing = pile[taken.length % pile.length];
+    if (!thing) throw new Error(`Dungeon ${String(seed)} has no pile in its third hall`);
+    const { radius, height } = entry(CHARACTERS, spawn.character);
+    const { x, y, z } = thing.position;
+    // Just clear of the thing, which is within the reach of its flames for every body.
+    const position = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8)
+      .map((turn) => ({
+        x: x + (radius + 0.4) * Math.cos(turn),
+        y,
+        z: z + (radius + 0.4) * Math.sin(turn),
+      }))
+      .find(
+        (place) =>
+          world.ground(0, place) === y &&
+          !world.sweep({ radius: radius + CLEARANCE, height }, place, place, {
+            fraction: 0,
+            normalX: 0,
+            normalZ: 0,
+          }) &&
+          taken.every((other) => Math.hypot(other.x - place.x, other.z - place.z) > 1),
+      );
+    if (!position) throw new Error('There is no room beside the pile');
+    taken.push(position);
+    return { ...spawn, position };
+  });
+  return { ...room, spawns };
+}
+
+/** How many stand in flames on the first tick, and how many of those are out of them two seconds on. */
+async function stepOut(room: Room): Promise<{ inThem: number; out: number }> {
+  const setup = setupOf(withBot(room), 1);
+  const world = await createWorld(setup.boxes);
+  try {
+    const sim = simOf(setup, world);
+    const burning = (id: number): boolean => (sim as RunningSim).flames?.last[id] === sim.tick;
+    setAllAlight(sim);
+    step(sim);
+    const inThem = sim.characters.filter(({ id }) => burning(id));
+    while (sim.tick < 2 * TICKS_PER_SECOND) step(sim);
+    const out = inThem.filter(({ id, dead }) => !dead && !burning(id));
+    return { inThem: inThem.length, out: out.length };
+  } finally {
+    world.destroy();
+  }
+}
+
+it('guards who step out of a pile’s flames cost less than 1,000 µs a tick, none 8 ms', async () => {
+  const room = inTheFlames(12);
+  expect(await stepOut(room)).toEqual({ inThem: 2, out: 2 });
+
+  await timeFight('dungeon 12, guards in the flames', room, setAllAlight);
+  const ms = await watchDearest('dungeon 12, guards in the flames', room, setAllAlight);
+  expect(ms).toBeLessThan(MOST_FOR_A_TICK);
 });
 
 // Watched, not held: the same fight in two other dungeons.
 it.each([12, 47])('prints the dearest tick of a fight in dungeon %i', async (seed) => {
-  await watchDearest(seed);
+  await watchDearest(`dungeon ${String(seed)}, its third hall`, inTheThirdHall(seed));
 });
 
 // With its people standing where they are put: the Warrior walks from the start to the exit.

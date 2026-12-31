@@ -29,20 +29,11 @@ import { dungeonOf as playedOf } from '../../apps/game/src/dungeon';
 import { boxesOf } from '../../apps/game/src/world/pieces';
 import { setAllAlight } from '../../apps/game/test/alight';
 import type { RunningSim } from '../../packages/sim/src/sim';
-import { isAtFlames } from '../flames';
+import { flameOf, isAtFlames } from '../flames';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const templates = Object.values(TEMPLATES);
 const { heat, rise } = entry(COMBAT_RULES, 'rules').fire;
-
-/** How high over the floor the flame of a thing of a kind stands. */
-const flameOf = (kind: string): number => {
-  const { piece, light } = entry(BURNABLES, kind);
-  return (
-    Math.max(...entry(PIECES, piece).boxes.map(({ centre, size }) => centre.y + size.y / 2)) +
-    light.above
-  );
-};
 
 /** The rooms of a dungeon that have a pile, and the things in them all, at the least and the most. */
 const ROOMS = [2, 3] as const;

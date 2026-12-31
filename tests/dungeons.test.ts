@@ -280,7 +280,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('324c57488261d84b');
+    ).toBe('3e3b255cb78dce48');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of

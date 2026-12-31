@@ -360,8 +360,8 @@ export const TEMPLATES = [
     piles: [
       [['crate', 4.5, 6.5]],
       [
-        ['barrel', 7.5, 1.5],
-        ['crate', 7.5, 2.3],
+        ['barrel', 5, 3.3],
+        ['crate', 5, 4.1],
       ],
     ],
     marks: [

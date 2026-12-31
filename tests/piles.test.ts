@@ -2,7 +2,16 @@
 // holds with each pile standing too (`templates.test.ts`); here is what is a pile's own. Where one
 // of these fails, move the pile, never the number.
 import type { Room, RoomBox, Template, TemplatePile, TemplateSocket } from '@mastema/contracts';
-import { burnableOf, createSim, FLOOR_WIDTH, groundAt, type Sim, step } from '@mastema/sim';
+import {
+  burnableOf,
+  CLEARANCE,
+  createSim,
+  FLOOR_WIDTH,
+  footingAt,
+  groundAt,
+  type Sim,
+  step,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -18,11 +27,12 @@ import {
 } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
 import { boxesOf, boxesOfPiece, burnablePiecesOf } from '../apps/game/src/world/pieces';
-import { heightsOf, walkedFrom } from '../apps/game/test/standing';
+import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 import { ignite } from '../packages/sim/src/burnables';
+import { reachesHeight } from '../packages/sim/src/fires';
 import type { RunningSim } from '../packages/sim/src/sim';
-import { EVERY_TEMPLATE, type NamedTemplate } from './every-template';
-import { FLAMES, isAtFlames, WIDEST } from './flames';
+import { burnsAt, EVERY_TEMPLATE, type NamedTemplate } from './every-template';
+import { flameOf, FLAMES, isAtFlames, RADIUS, WIDEST } from './flames';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -171,42 +181,96 @@ const inReach: Rule = ({ marks, lights, pieces }, pile) => {
   );
 };
 
-/** Between which doorways one of the widest body walks, from just inside one to just inside another. */
-function waysBetween(template: Template, world: FakeWorld): string[] {
-  const length = { x: template.cells.x * cell, z: template.cells.z * cell };
-  const inside = template.sockets.map(({ side, cell: place, storey: level }): Point => {
+/** Just inside each doorway of a template. */
+function doorsOf({ cells, sockets }: Template): Point[] {
+  const length = { x: cells.x * cell, z: cells.z * cell };
+  return sockets.map(({ side, cell: place, storey: level }) => {
     const along = (place + 0.5) * cell;
     const y = level * storey;
     if (side.endsWith('x')) return { x: side === '-x' ? 0.5 : length.x - 0.5, y, z: along };
     return { x: along, y, z: side === '-z' ? 0.5 : length.z - 0.5 };
   });
-  return inside.flatMap((from, i) => {
+}
+
+/** To which doorways and marks one of the widest body walks from just inside each doorway. */
+function waysOf(template: Template, world: FakeWorld): string[] {
+  const doors = doorsOf(template);
+  const places = [
+    ...doors.map((door, i) => ({ to: door, what: `doorway ${String(i)}` })),
+    ...template.marks.map(({ mark, position }) => ({
+      to: position,
+      what: `${mark} ${at(position)}`,
+    })),
+  ];
+  return doors.flatMap((from, i) => {
     const walked = walkedFrom(world, WIDEST, [from]);
-    return inside.flatMap((to, j) =>
+    return places.flatMap(({ to, what }) =>
       walked.some((place) => flat(place, to) < 0.15 && Math.abs(place.y - to.y) < 0.01)
-        ? [`${String(i)} to ${String(j)}`]
+        ? [`from doorway ${String(i)} to ${what}`]
         : [],
     );
   });
 }
 
-/** A world whose flames nobody steps into: round ones, each of `FLAMES` about its middle. */
-function alight(boxes: readonly RoomBox[], flames: readonly Point[]): FakeWorld {
+/** A thing with the height of its flame. */
+type Flame = Point & { readonly kind: string };
+
+/**
+ * A world whose flames the widest body does not step into: the round ones of the things given, and
+ * those of the template's own fires that burn, as a pyre.
+ */
+function alight(
+  template: Template,
+  boxes: readonly RoomBox[],
+  things: readonly Flame[],
+): FakeWorld {
   const world = new FakeWorld(boxes);
   // The sweep is a property of the world and no method, so it is put in its place.
   const solidSweep = world.sweep;
+  const inOne = (to: Point): boolean =>
+    burnsAt(template, to, WIDEST) ||
+    things.some(
+      (thing) =>
+        flat(to, thing) <= FLAMES &&
+        reachesHeight(thing.y + flameOf(thing.kind), RADIUS, to.y, WIDEST.height),
+    );
   const sweep: FakeWorld['sweep'] = (body, from, to, hit) =>
-    flames.some((flame) => flat(to, flame) <= FLAMES) || solidSweep(body, from, to, hit);
+    inOne(to) || solidSweep(body, from, to, hit);
   return Object.assign(world, { sweep });
 }
 
-/** With all of it alight, its flames cut no way from one doorway to another for any body. */
+/** With all of it alight, its flames cut no way for any body, whether or not a pyre burns too. */
 const barsTheWay: Rule = (template, pile) => {
   const bare = solid(template);
   const standing = [...bare, ...thingsOf(pile).flatMap((thing) => thing.boxes)];
-  const flames = pile.map(({ position }) => position);
-  const burning = waysBetween(template, alight(standing, flames));
-  return waysBetween(template, new FakeWorld(bare)).filter((way) => !burning.includes(way));
+  const things = pile.map(({ kind, position }) => ({ kind, ...position }));
+  const burning = waysOf(template, alight(template, standing, things));
+  return waysOf(template, alight(template, bare, [])).filter((way) => !burning.includes(way));
+};
+
+/**
+ * No pile walls a nook off, which would stay so: a burnt thing is as solid as a whole one. A torch,
+ * an arrow or a find that came to lie there would be out of reach.
+ */
+const wallsOff: Rule = (template, pile) => {
+  const bare = solid(template);
+  const standing = [...bare, ...thingsOf(pile).flatMap((thing) => thing.boxes)];
+  const [before, after] = [new FakeWorld(bare), new FakeWorld(standing)];
+  const doors = doorsOf(template);
+  const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+  return BODIES.flatMap((body) => {
+    const reached = new Set(walkedFrom(after, body, doors).map(placeKey));
+    const swept = { radius: body.radius + CLEARANCE, height: body.height };
+    const [lost, ...more] = walkedFrom(before, body, doors).filter(
+      (place) =>
+        !reached.has(placeKey(place)) &&
+        !after.sweep(swept, place, place, hit) &&
+        footingAt(after, body.radius, place, place.y, { y: 0 }) === 'ground',
+    );
+    return lost
+      ? [`the ${body.id} is kept from ${String(more.length + 1)} places, as ${at(lost)}`]
+      : [];
+  });
 };
 
 /** Where guards are put. */
@@ -244,6 +308,7 @@ const RULES: Readonly<Record<string, Rule>> = {
   'no thing stands in a doorway or the lane before it': inDoorway,
   "no thing stands within a hand's reach of a treasure, a find, a dark light or the grate": inReach,
   'a burning pile bars no way, not even for the widest': barsTheWay,
+  'no pile walls off a place that was walked to': wallsOff,
   'nobody can climb onto a pile': climbed,
   "no guard's place is in the flames of a pile or between its things": guarded,
 };
@@ -346,6 +411,18 @@ describe('the rules of a pile would catch', () => {
       hall,
       [thing(0.6, 5.5), thing(0.6, 6.5)],
     ],
+    // Its flames are over a guard's post, beside which a body could stand but for them.
+    [
+      'a burning pile bars no way, not even for the widest',
+      hall,
+      [thing(post.position.x + 0.85, post.position.z)],
+    ],
+    // As the pile of the collapse first stood: behind it lay a nook between rubble and a pier.
+    [
+      'no pile walls off a place that was walked to',
+      entry(TEMPLATES, 'collapse'),
+      [thing(7.5, 1.5), { ...thing(7.5, 2.3), kind: 'crate' }],
+    ],
     // A crate by the side of the dais, a step under its top.
     ['nobody can climb onto a pile', chapel, [{ ...thing(5, 3.6), kind: 'crate' }]],
     // Each thing out of its reach, and his place between the two.
@@ -370,6 +447,19 @@ describe('the rules of a pile would catch', () => {
       );
 
     expect(near(new FakeWorld(solid(hall)))).toBe(true);
-    expect(near(alight(solid(hall), [flame]))).toBe(false);
+    expect(near(alight(hall, solid(hall), [{ ...flame, kind: 'barrel' }]))).toBe(false);
+  });
+
+  it('a walk into the pyre', () => {
+    const template =
+      EVERY_TEMPLATE.find(({ name }) => name === 'crypt-hall with its pyre') ?? expect.fail();
+    const burns = template.lights.find(({ source }) => source === 'pyre') ?? expect.fail();
+    const near = (world: FakeWorld): boolean =>
+      walkedFrom(world, WIDEST, doorsOf(template)).some(
+        (place) => flat(place, burns.position) <= FLAMES,
+      );
+
+    expect(near(new FakeWorld(solid(template)))).toBe(true);
+    expect(near(alight(template, solid(template), []))).toBe(false);
   });
 });
