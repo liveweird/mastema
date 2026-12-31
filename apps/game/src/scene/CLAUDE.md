@@ -11,6 +11,7 @@ Read `apps/game/CLAUDE.md` too.
 - The picture reads a door through `doorOf` and draws it as it is (`scene/doors.ts`). Its shadow box is there exactly while it is shut. `door-leaf` is never a piece of a room or a template: there it would be solid.
 - A web is read through `doorOf` too and drawn by `scene/webs.ts`, with the shadow of a shut door while it is whole. `web-half` is never a piece of a room or a template.
 - A web over a thing is read through `webOf` and drawn by `scene/thing-webs.ts`, with no box and no shadow. `web-chest`, `web-brazier` and `web-wall` are never pieces of a room or a template. What burns gives cards and no light (`scene/blaze.ts`).
+- `reads` of `buildRoom` (`scene/reads.ts`) has what burns and webs drawn as another says than the run. Only the model browser passes it (`models/states.ts`).
 - No model of a room casts a shadow: its boxes do (`scene/shadow-proxies.ts`). Every light gets `LIT_LAYERS`, and one that is carried `CARRIED_LAYERS`.
 - The still boxes of a room cast as one mesh for each area (`scene/shadow-proxies.ts`). Each corner is `fround(fround(corner) + fround(centre))`, or the shadow moves by a bit. What comes and goes, as a door, keeps a proxy of its own.
 - What comes to rest in stone that is only drawn is drawn on top of it: that stone is listed in `drawn-stone.ts`, and whatever draws a thing at rest asks its `Rise`. A new model with such stone gets a row there.

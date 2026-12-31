@@ -96,6 +96,10 @@
   /* So that a link in focus keeps its ring. */
   scroll-margin-block: 0.5em;
 }
+/* Close about it: the list, which scrolls, cuts off what stands out at its sides. */
+#models li a:focus-visible {
+  outline-offset: 0;
+}
 #models li a:hover {
   background: rgb(52 70 150 / 45%);
 }

@@ -26,8 +26,9 @@
 ## Addresses and releases
 
 - The build's `base` is `./`, so that a release runs from any folder of a server: an address that the game builds is relative, or comes from Vite (`?url`, `new URL(…, import.meta.url)`).
-- `models=` is the model browser (`src/models/`, `page/models.ts`), a page of its own: no player, no halt, no save. A pick of a figure is `location.replace`, every other change `history.replaceState`.
+- `models=` is the model browser (`src/models/`, `page/models.ts`), a page of its own: no player, no halt, no save. A pick of a model is `location.replace`, every other change `history.replaceState`.
 - `src/models/` poses a figure itself (`Fight.posed`, `Fight.gaitOf`) on a real run of a room, and changes its lights by a restart. Nothing that the title loads imports `acts.ts` or `clock.ts`.
+- A new piece, find or thing that burns gets an entry in `src/models/catalogue.ts`, and one whose boxes do not say how large it is drawn a row in `DRAWN` (`src/models/sizes.ts`). Tests hold both.
 - A library that the game ships is a dependency in `package.json`: its licence goes into the build (`tools/release/licences.mjs`), and `tests/release-build.test.ts` fails on any other that is bundled.
 
 ## Storage and settings
