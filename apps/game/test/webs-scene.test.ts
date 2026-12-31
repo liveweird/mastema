@@ -335,3 +335,41 @@ describe('a web that hides', () => {
     expect(thing?.before?.({ x: 5, y: 0.9, z: -3, radius: 0.4, feet: 0 })).toBe(false);
   });
 });
+
+// The model browser shows a web in any state, one after another (src/models/states.ts).
+describe('the webs as another than the run reads them', () => {
+  it('are drawn anew as one that was cut is read as burnt', () => {
+    const room = WEB;
+    const app = headlessApp();
+    addShadowProxies(app, [], room.areas);
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const halves = webStandings(room.doorways).map(() => {
+      const place = new pc.Entity();
+      app.root.addChild(place);
+      return { place, setOpacity: vi.fn() };
+    });
+    let burned = false;
+    const view = createWebView(
+      app,
+      duel,
+      room.doorways,
+      halves,
+      entry(FEEL, 'standard').web,
+      (_, __, out) => {
+        return Object.assign(out ?? { shut: false, since: 0, web: true, burned: false }, {
+          shut: false,
+          since: -1000,
+          web: true,
+          burned,
+        });
+      },
+    );
+    view.follow(1);
+    const cutTo = half(halves, LOWER).getLocalScale().y;
+
+    burned = true;
+    view.follow(1);
+
+    expect(half(halves, LOWER).getLocalScale().y).toBeLessThan(cutTo / 2);
+  });
+});

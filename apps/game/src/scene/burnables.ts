@@ -125,7 +125,7 @@ export async function buildBurnablePieces(
 
 /**
  * Draws the things that burn with these pieces, one for each in their order. `numbers` are read
- * where they are used: the debug panel changes them while the game runs.
+ * where they are used: the debug panel changes them while the game runs. `read` says how each is.
  */
 export function createBurnableView(
   duel: Pick<Duel, 'sim'>,
@@ -133,6 +133,7 @@ export function createBurnableView(
   boxes: readonly RoomBox[],
   pieces: readonly DrawnPiece[],
   numbers: Feel['burnable'],
+  read: typeof burnableOf = burnableOf,
 ): BurnableView {
   const walls: Fadeable[] = [];
   const state: BurnableState = {
@@ -146,7 +147,7 @@ export function createBurnableView(
   };
   const all = burnablePiecesOf(room, BURNABLES).map((standing, thing): Drawn => {
     const piece = pieces[thing];
-    if (!piece || !burnableOf(duel.sim, thing, state)) {
+    if (!piece || !read(duel.sim, thing, state)) {
       throw new Error(`The thing ${String(thing)} that burns is not there to be drawn`);
     }
     const { light } = entry(BURNABLES, state.kind);
@@ -208,7 +209,7 @@ export function createBurnableView(
       let seed = 0;
       for (let thing = 0; thing < all.length; thing++) {
         const drawn = all[thing];
-        if (!drawn || !burnableOf(sim, thing, state)) continue;
+        if (!drawn || !read(sim, thing, state)) continue;
         const burning = state.stage === 'burning';
         const passed = now - state.since;
         let charred = state.stage === 'burnt' ? 1 : 0;

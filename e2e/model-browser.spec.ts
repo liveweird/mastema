@@ -1,4 +1,5 @@
-// The model browser (apps/game/src/models/): a figure on a stage of its own, under its lights.
+// The model browser (apps/game/src/models/): a figure or a thing on a stage of its own, under its
+// lights.
 import { expect, type JSHandle } from '@playwright/test';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
@@ -16,6 +17,19 @@ test('draws a figure under its light, at a moment of its act', async ({ page }) 
 
   // As strict as the picture of the torch room, and for the same reasons.
   await expect(page.locator('canvas')).toHaveScreenshot('model-browser.png', {
+    threshold: 0.02,
+    maxDiffPixels: 10,
+  });
+});
+
+test('draws a thing in one of its states', async ({ page }) => {
+  const game = await openGame(
+    page,
+    'models=barrel&light=torch&clip=burning&paused=1&width=640&height=360&off=soft',
+  );
+  await game.evaluate((hook) => hook.frame(40));
+
+  await expect(page.locator('canvas')).toHaveScreenshot('model-browser-thing.png', {
     threshold: 0.02,
     maxDiffPixels: 10,
   });
@@ -51,7 +65,9 @@ test('goes on by itself, and the mouse and the turntable move its camera', async
   await expect.poll(async () => (await beside(game)).x).not.toBeCloseTo(still.x, 2);
 });
 
-test('leads from the title to a figure, its light and its act, and back', async ({ page }) => {
+test('leads from the title to a figure, its light and its act, to a thing, and back', async ({
+  page,
+}) => {
   test.slow();
   // The title's address names no size: the least that is drawn here.
   await page.goto('/');
@@ -66,6 +82,9 @@ test('leads from the title to a figure, its light and its act, and back', async 
     timeout: 60_000,
   });
   const pages = await page.evaluate(() => history.length);
+  // Only the group of the model shown is open.
+  await expect(list.getByRole('link', { name: 'Orc brute' })).toBeHidden();
+  await list.getByText('Enemies', { exact: true }).click();
   await list.getByRole('link', { name: 'Orc brute' }).click();
   const brute = list.getByRole('link', { name: 'Orc brute' });
   await expect(brute).toHaveAttribute('aria-current', 'page', { timeout: 60_000 });
@@ -98,6 +117,17 @@ test('leads from the title to a figure, its light and its act, and back', async 
   await page.getByRole('button', { name: 'Step back' }).click();
   expect(await at()).toBe(held);
   await expect(page.locator('#models [data-clip]')).toContainText(`${String(held)} of `);
+
+  // A thing of another group keeps the light, and has its states in the place of the acts.
+  await list.getByText('Things that burn', { exact: true }).click();
+  await list.getByRole('link', { name: 'Barrel' }).click();
+  const barrel = list.getByRole('link', { name: 'Barrel' });
+  await expect(barrel).toHaveAttribute('aria-current', 'page', { timeout: 60_000 });
+  await expect(barrel).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Brazier' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Step on' })).toBeHidden();
+  await page.getByRole('combobox', { name: 'State' }).selectOption({ label: 'Burning' });
+  await expect(page).toHaveURL(/models=barrel&light=brazier&clip=burning/);
 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Mastema' })).toBeVisible();

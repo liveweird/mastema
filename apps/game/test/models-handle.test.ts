@@ -1,13 +1,14 @@
 // What the page of the model browser can ask of its stage (models/handle.ts).
+import { type DoorState, doorOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CAMERAS, entry, PIECES } from '../src/content';
+import { BURNABLES, CAMERAS, entry, PIECES } from '../src/content';
 import type { Switch } from '../src/debug/picture';
 import { createDuel } from '../src/duel';
 import { actsOf } from '../src/models/acts';
 import { readModels } from '../src/models/address';
-import { modelNamed } from '../src/models/catalogue';
+import { modelNamed, stateNamed } from '../src/models/catalogue';
 import { createActClock } from '../src/models/clock';
 import { createStageHandle, lastPerFrame, type Shown } from '../src/models/handle';
 import { DEFAULT_LAMP, LAMP, presetNamed } from '../src/models/lighting';
@@ -15,7 +16,7 @@ import { adaptOf, stageOf } from '../src/models/stage';
 import { createFreeCamera } from '../src/render/free-camera';
 import { boxesOf } from '../src/world/pieces';
 
-/** The handle of the Warrior's stage, on a page that has `bloom` off. */
+/** The handle of a stage, the Warrior's unless said, on a page that has `bloom` off. */
 function handle(query = '?models=warrior') {
   const shown: Shown = { ...readModels(query) };
   const model = modelNamed(shown.model);
@@ -23,12 +24,13 @@ function handle(query = '?models=warrior') {
   const duel = createDuel({
     room,
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES)),
-    adapt: (setup) => adaptOf(shown)(setup),
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    adapt: (setup) => adaptOf(model, shown)(setup),
   });
-  const acts = actsOf(model.look, model.character);
-  const clock = createActClock(acts[0] ?? expect.fail());
-  duel.listen(clock);
+  const acts = model.kind === 'figure' ? actsOf(model.look, model.character) : [];
+  const clock = acts[0] ? createActClock(acts[0]) : null;
+  if (clock) duel.listen(clock);
+  if (model.kind === 'thing') shown.clip = stateNamed(model, shown.clip);
   const { free, still } = entry(CAMERAS, 'models');
   const camera = createFreeCamera(free);
   camera.begin(still);
@@ -49,7 +51,7 @@ function handle(query = '?models=warrior') {
   });
   const lit = () => duel.sim.lights.flatMap((light, at) => (light.lit ? [at] : []));
   const eye = () => ({ ...camera.view.eye });
-  return { ...made, duel, clock, set, redraw, lit, eye };
+  return { ...made, duel, clock: clock ?? undefined, set, redraw, lit, eye };
 }
 
 describe('the lights of the model browser', () => {
@@ -110,7 +112,7 @@ describe('the lights of the model browser', () => {
   it('can be entered without a picture of it', () => {
     const { enter, redraw, lit } = handle();
 
-    enter({ light: 'brazier', lamp: DEFAULT_LAMP });
+    enter({ light: 'brazier', lamp: DEFAULT_LAMP, clip: 'idle' });
 
     expect(lit()).toEqual([1, LAMP.at]);
     expect(redraw).not.toHaveBeenCalled();
@@ -122,7 +124,7 @@ describe('the act on the model browser', () => {
     const { controls, clock } = handle();
 
     controls.act('walk');
-    expect([clock.act.id, clock.at, controls.state().clip]).toEqual(['walk', 0, 'walk']);
+    expect([clock?.act.id, clock?.at, controls.state().clip]).toEqual(['walk', 0, 'walk']);
     controls.act('brute-slam');
     expect(controls.state().clip).toBe('idle');
   });
@@ -142,6 +144,56 @@ describe('the act on the model browser', () => {
     controls.play();
     duel.tick();
     expect([controls.playing(), controls.at()]).toEqual([true, 3]);
+  });
+});
+
+describe('the state of a thing on the model browser', () => {
+  const shut = (duel: ReturnType<typeof handle>['duel']): boolean => {
+    const state: DoorState = { shut: false, since: 0, web: false, burned: false };
+    doorOf(duel.sim, 0, state);
+    return state.shut;
+  };
+
+  it('is the one asked for, or the first, and its run begins anew with it', () => {
+    const { controls, duel, redraw } = handle('?models=door&clip=walk');
+    expect(controls.states.map(({ id }) => id)).toEqual(['shut', 'open']);
+    expect([controls.state().clip, shut(duel)]).toEqual(['shut', true]);
+    for (let i = 0; i < 3; i++) duel.tick();
+
+    controls.act('open');
+
+    expect([controls.state().clip, shut(duel), duel.sim.tick]).toEqual(['open', false, 0]);
+    expect(redraw).toHaveBeenCalledOnce();
+    controls.act('sun');
+    expect([controls.state().clip, shut(duel)]).toEqual(['shut', true]);
+  });
+
+  it('stays as the lights change', () => {
+    const { controls, duel } = handle('?models=door&clip=open');
+
+    controls.light('gloom');
+    controls.lamp(DEFAULT_LAMP);
+
+    expect([controls.state().clip, shut(duel)]).toEqual(['open', false]);
+  });
+
+  it('has nothing to play or to step', () => {
+    const { controls } = handle('?models=barrel&clip=burning');
+
+    controls.play();
+    controls.step(1);
+    controls.pause();
+
+    expect([controls.acts, controls.playing(), controls.at()]).toEqual([[], false, 0]);
+    expect(controls.state().clip).toBe('burning');
+  });
+
+  it('leaves the act in the address of a thing without states as it was', () => {
+    const { controls } = handle('?models=pier-a&clip=death');
+
+    controls.light('gloom');
+
+    expect([controls.states, controls.state().clip]).toEqual([[], 'death']);
   });
 });
 

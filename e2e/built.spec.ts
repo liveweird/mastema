@@ -626,12 +626,14 @@ test('builds nothing in a running game, from ready to the first blow', async ({ 
   expect(late).toEqual([]);
 });
 
-// The model browser changes the lights, the lamp, the act and the camera of a page of its own. The
-// Warrior takes the axe and the Hunter his bows, which no other figure has.
+// The model browser changes the lights, the lamp, the act or state and the camera of a page of its
+// own. The Warrior takes the axe and the Hunter his bows, which no other figure has, and the barrel
+// has flames that the other states have not.
 for (const [figure, query] of [
   ['warrior', PAUSED],
   ['warrior', LOW],
   ['hunter', PAUSED],
+  ['barrel', PAUSED],
 ] as const) {
   const quality = query === LOW ? 'low quality' : 'high quality';
   test(`builds nothing as the model browser shows the ${figure} under every light, ${quality}`, async ({
@@ -663,6 +665,10 @@ for (const [figure, query] of [
         stage.lamp({ round: 0, height: 4, colour: 'ff0000', percent: 10 });
         await draw(`${light} with the lamp moved`);
         stage.lamp(null);
+        for (const { id } of stage.states) {
+          stage.act(id);
+          await draw(`${id} under ${light}`);
+        }
       }
       // Each act at some of its moments under the torch, and each blow in plain daylight too.
       for (const [light, moments] of [

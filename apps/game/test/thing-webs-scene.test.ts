@@ -264,3 +264,38 @@ describe('the blaze of a web', () => {
     expect(brightness([burning], 110)).toEqual([]);
   });
 });
+
+describe('a web over a thing as another than the run reads it', () => {
+  it('is drawn anew as one that was cut is read as burnt', () => {
+    const app = headlessApp();
+    const pieces = thingWebStandings(ROOM, boxes).map(() => ({
+      place: new pc.Entity('web', app),
+      setOpacity: vi.fn(),
+    }));
+    let burned = false;
+    const view = createThingWebView(
+      duelIn(ROOM),
+      ROOM,
+      boxes,
+      pieces,
+      entry(FEEL, 'standard').web,
+      (_, __, out) => {
+        return Object.assign(out ?? { whole: false, since: 0, burned: false }, {
+          whole: false,
+          since: -1000,
+          burned,
+        });
+      },
+    );
+    view.follow(1);
+    expect(size(pieces[CHEST]?.place ?? expect.fail()).height).toBeCloseTo(LEFT.tent.cut.height, 6);
+
+    burned = true;
+    view.follow(1);
+
+    expect(size(pieces[CHEST]?.place ?? expect.fail()).height).toBeCloseTo(
+      LEFT.tent.burned.height,
+      6,
+    );
+  });
+});

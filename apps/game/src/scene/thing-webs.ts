@@ -160,14 +160,16 @@ interface Web {
   readonly hung: Hung;
   readonly drawn: Leaf;
   readonly fire: Fire;
-  /** How far it has gone, from 0 (whole) to 1 (to what is left), as last drawn. */
+  /** How far it has gone, from 0 (whole) to 1 (to what is left), and whether by fire, as drawn. */
   torn: number;
+  burned: boolean;
   whole: boolean;
 }
 
 /**
  * Draws the webs over things of a room with these pieces, in the order of `thingWebStandings`.
- * `numbers` are read where they are used: the debug panel changes them while the game runs.
+ * `numbers` are read where they are used: the debug panel changes them while the game runs. `read`
+ * says how each is.
  */
 export function createThingWebView(
   duel: Pick<Duel, 'sim'>,
@@ -175,6 +177,7 @@ export function createThingWebView(
   boxes: readonly RoomBox[],
   pieces: readonly Leaf[],
   numbers: Feel['web'],
+  read: typeof webOf = webOf,
 ): ThingWebView {
   const walls: Fadeable[] = [];
   const webs = room.webs.map((placed, i): Web => {
@@ -193,7 +196,7 @@ export function createThingWebView(
       },
     });
     // Nothing is as it is drawn yet.
-    return { hung, drawn, fire, torn: Number.NaN, whole: true };
+    return { hung, drawn, fire, torn: Number.NaN, burned: false, whole: true };
   });
 
   /** Room for the simulation to write into. */
@@ -203,15 +206,16 @@ export function createThingWebView(
       const { sim } = duel;
       for (let i = 0; i < webs.length; i++) {
         const web = webs[i];
-        if (!web || !webOf(sim, i, state)) continue;
+        if (!web || !read(sim, i, state)) continue;
         const ticks = Math.max(1, secondsToTicks(state.burned ? numbers.burns : numbers.falls));
         // One that went long ago, as in a run that is taken up, is at its end at once.
         const since = (sim.tick - 1 + part - state.since) / ticks;
         const torn = state.whole ? 0 : Math.min(1, Math.max(0, since));
         web.fire.since = state.burned && !state.whole ? state.since : NEVER;
         web.whole = state.whole;
-        if (torn === web.torn) continue;
+        if (torn === web.torn && state.burned === web.burned) continue;
         web.torn = torn;
+        web.burned = state.burned;
         // It gives way at once and settles slowly.
         const gone = 1 - (1 - torn) * (1 - torn);
         shrink(web.hung, web.drawn, gone, state.burned);
