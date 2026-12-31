@@ -133,10 +133,10 @@ test('builds nothing in a fight, from the first mark to a flash and sparks', asy
 
 test('builds nothing as an archer looses', async ({ page }) => {
   test.setTimeout(600_000);
-  const game = await open(page, `fight=ambush&${PAUSED}`);
+  const game = await open(page, `fight=ambush&${PAUSED.replace('seed=1', 'seed=14')}`);
 
-  // He stands where he is, and the archer comes to shoot.
-  const { late, happened } = await play(game, { script: [], until: 540, every: 60 });
+  // He stands where he is, and the archer comes to shoot. With this seed it soon has a clear line.
+  const { late, happened } = await play(game, { script: [], until: 600, every: 60 });
 
   report(late);
   expect(happened).toEqual(expect.arrayContaining(['hit', 'loosed']));
@@ -278,9 +278,9 @@ test('builds nothing as an unlit torch is lit', async ({ page }) => {
       { at: 122, command: move(-0.801, -0.599) },
       { at: 159, command: move(0, 0) },
       { at: 162, command: { kind: 'aim', character: WARRIOR, x: 0, z: -1.55 } },
-      { at: 205, command: interact },
+      { at: 265, command: interact },
     ],
-    until: 300,
+    until: 375,
     every: 15,
   });
 
@@ -505,13 +505,13 @@ test('builds nothing as a potion is taken from the floor and drunk', async ({ pa
   const game = await open(page, `dungeon=12&${PAUSED}`);
 
   // The way of the shot, but with the guards awake. A blow reaches him soon after he is there, so he
-  // takes the flask after it, and drinks between the next one and the one after.
+  // takes the flask before it, and drinks between it and the next.
   const { late, happened } = await play(game, {
     script: [
       ...find.script,
       { at: find.tick + 52, command: interact },
       {
-        at: find.tick + 172,
+        at: find.tick + 130,
         command: { kind: 'use', character: WARRIOR, skill: 'healing-potion' },
       },
     ],
