@@ -178,10 +178,11 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **In the way** | What hides from the camera the inside of the area that the player is in. |
 | **Cut** | What is not drawn, or only faintly, for being in the way. The shadows stay: what casts is still drawn, with none of its pixels, and what casts nothing is left out of the frame. See [ADR 0012](adr/0012-the-cut.md). |
 | **Fire** | A lit light that burns whoever stands in it: the pyre, and the light of a thing that burns. |
+| **Creature that burns** | One who has stood in flames for half a second: the effect `burning` takes his health, and he shines, until it ends or he dodges, which rolls it out. |
 | **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. It stays solid. |
 | **Heat** | What a fire gives to the things that burn near it: each warms, and after a while catches. |
 | **Smoulder** | How a whole thing that warms looks: it glows and gives off a few embers. |
-| **Spare light** | One of the dark lights at the end of a run's list, which things that burn take while they burn. Things that stand together share one. |
+| **Spare light** | One of the dark lights at the end of a run's list, which what burns takes while it burns, a thing or a creature. What stands together shares one. |
 | **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
 | **Stirred light** | A light that is not as it was when the run began: lit, put out, carried or thrown since. Only such a light can be unexpected. |

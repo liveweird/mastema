@@ -96,11 +96,17 @@ describe('the setup of a room with things that burn', () => {
     expect(() => boxesOf(ROOM, PIECES)).toThrow("no thing that burns 'barrel'");
   });
 
-  it('has neither key nor rules of them in a room without, or in a dungeon', () => {
-    for (const room of [entry(ROOMS, 'duel'), entry(ROOMS, 'web'), dungeonOf(1).room]) {
+  it('has no key of them in a room without, and rules of fire only for a pyre', () => {
+    const dungeon = dungeonOf(1).room;
+    expect(dungeon.lights.some(({ source }) => source === 'pyre')).toBe(true);
+    for (const [room, burns] of [
+      [entry(ROOMS, 'duel'), false],
+      [entry(ROOMS, 'web'), false],
+      [dungeon, true],
+    ] as const) {
       const setup = setupOf(room, 1);
       expect(Object.keys(setup)).not.toContain('burnables');
-      expect(setup.rules.combat.fire).toBeUndefined();
+      expect(setup.rules.combat.fire !== undefined).toBe(burns);
     }
   });
 });

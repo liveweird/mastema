@@ -1,5 +1,6 @@
 // Which lights a character has noticed that it did not expect: a torch in someone's hand or on the
 // floor, and one that was dark at the start. docs/design/senses.md says the same in words.
+import { bearerOf } from '../carried';
 import { ofCharacter, type SimCharacter } from '../characters';
 import { putOutOf } from '../fires';
 import { isNearer } from '../projectiles/ammunition';
@@ -32,6 +33,16 @@ export const createNoted = (lights: Sim['lights']): NotedLight[] =>
     z,
     seenAt: 0,
   }));
+
+/** What an observer keeps about a light that waited to be lent, once it is: it was dark till then. */
+const unknownYet = ({ position: { x, y, z } }: RunningLight): NotedLight => ({
+  expected: false,
+  tick: 0,
+  x,
+  y,
+  z,
+  seenAt: 0,
+});
 
 /** Whose doing a light is: of the one who lit it or carried it last, or `null`. */
 export const whoseLight = ({ litBy, lastCarrier }: RunningLight): number | null =>
@@ -109,7 +120,7 @@ function watch(
   light: RunningLight,
   known: NotedLight,
 ): void {
-  if (known.tick === 0 || light.carriedBy !== null || light.thrown) return;
+  if (known.tick === 0 || bearerOf(light) !== null || light.thrown) return;
   if (known.tick !== sim.tick && !seesFlame(sim, observer, light)) return;
   known.seenAt = sim.tick;
   known.x = light.position.x;
@@ -175,8 +186,8 @@ export function noteLights(sim: RunningSim, observer: SimCharacter, noted: Noted
   for (let index = 0; index < count; index += 1) {
     const place = places[index] ?? 0;
     const light = sim.lights[place];
-    const known = noted[place];
-    if (!light || !known) continue;
+    if (!light) continue;
+    const known = (noted[place] ??= unknownYet(light));
     if (!light.lit) {
       known.expected = false;
       continue;

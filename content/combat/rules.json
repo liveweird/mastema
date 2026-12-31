@@ -14,6 +14,7 @@
   "blowHeight": 1.2,
   "door": { "seconds": 0.5, "noise": 6, "quiet": { "seconds": 1.2, "noise": 2 } },
   "fire": {
+    "catches": { "after": 0.5, "effect": "burning", "light": "body-fire" },
     "lights": 3,
     "heat": 1.5,
     "rise": 1.2,

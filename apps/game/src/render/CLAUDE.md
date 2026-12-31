@@ -30,6 +30,7 @@ Read `apps/game/CLAUDE.md` too, and `apps/game/src/scene/CLAUDE.md` for what sta
 - Who carries what is read from `sim.lights`: the shield then hangs on the back (`torch.shield` of a look), and the light takes `CARRIED_LAYERS`, or `LIT_LAYERS` once it lies. Change them only when that changes.
 - A weapon that one can change to is the `second` of a look with `wielded`, the id of its item: `characters/arms.ts` draws the one that is held, and what is not drawn casts no shadow.
 - A second blade is picture alone: it is the `shield` of the look, put away by `torch.shield`, while the character keeps `shield: false`.
+- Who burns is `Posed.alight`, and the flames on him are `characters/body-fire.ts`: cards of the lights' own views, on bones that every model has. A light with `burnsOn` has nothing drawn at it, and counts as carried for shadows and haze.
 - What lifts a figure out of its surroundings (`render/characters/lift.ts`) goes by the light level alone and is nothing in the dark.
 - After changing `bones` in a look, write down the strides that `tests/characters.test.ts` measures.
 

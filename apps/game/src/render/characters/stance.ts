@@ -35,6 +35,8 @@ export interface Posed {
   invulnerable: boolean;
   /** Whether poison works in it: said of the player's own alone. */
   poisoned: boolean;
+  /** Whether it burns. */
+  alight: boolean;
   /** The way a dodge goes, as the body sees it: +x is its left, +z is ahead. */
   alongX: number;
   alongZ: number;

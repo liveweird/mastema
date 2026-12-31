@@ -115,9 +115,10 @@ function skillsOfWeapons({ items, skills }: FightContent): Table<Skill> {
 
 /**
  * The rules of a run that are the same for every character, from these tables. Only a run with an
- * exit has those of leaving, only one with a web those of a web, only one with things that burn those
- * of fire, and only one with finds, or in which somebody carries an item, those of the items and of
- * their weapons' skills, so that the setup of one without, and what is kept of it, are as before.
+ * exit has those of leaving, only one with a web those of a web, only one with a fire those of fire
+ * and what one who burns shines with, and only one with finds, or in which somebody carries an item,
+ * those of the items and of their weapons' skills, so that the setup of one without, and what is kept
+ * of it, are as before.
  */
 export function rulesOf(
   content: FightContent,
@@ -127,6 +128,7 @@ export function rulesOf(
   burning = false,
 ): SimRules {
   const { exit, web, fire, ...without } = entry(content.combat, 'rules');
+  const { light } = fire.catches;
   return {
     combat: { ...without, ...(exits && { exit }), ...(webs && { web }), ...(burning && { fire }) },
     senses: entry(content.senses, 'rules'),
@@ -134,8 +136,17 @@ export function rulesOf(
     ammunition: content.ammunition,
     groups: entry(content.groups, 'rules'),
     ...(items && { items: content.items, skills: skillsOfWeapons(content) }),
+    ...(burning && { bodyFire: entry(content['light-sources'], light) }),
   };
 }
+
+/** Whether there is a fire in the room, or can be one: a light that burns, or a thing that does. */
+export const hasFire = (
+  { lights, burnables }: Room,
+  content: Pick<FightContent, 'light-sources'> = CONTENT,
+): boolean =>
+  burnables.length > 0 ||
+  lights.some(({ source }) => entry(content['light-sources'], source).burns !== null);
 
 /**
  * What a fight in the room is made from: all that a recording needs to run it again. Its characters
@@ -150,12 +161,11 @@ export function setupOf(
   const characters = spawnsOf(room, content, entry(content.levels, level));
   const items = room.finds.length > 0 || characters.some(({ carries }) => carries !== undefined);
   const webs = room.webs.length > 0 || room.doorways.some(({ door }) => door === 'web');
-  const burning = room.burnables.length > 0;
   return {
     seed,
     boxes: boxesOf(room, PIECES, content.burnables),
     lights: lightsOf(room, content),
-    rules: rulesOf(content, room.exits.length > 0, items, webs, burning),
+    rules: rulesOf(content, room.exits.length > 0, items, webs, hasFire(room, content)),
     characters,
     // A room without doorways, exits, treasure, finds, webs over things or things that burn has none
     // of their keys, for the same reason.
@@ -164,7 +174,7 @@ export function setupOf(
     ...(room.treasures.length > 0 && { treasures: room.treasures }),
     ...(room.finds.length > 0 && { finds: room.finds }),
     ...(room.webs.length > 0 && { webs: room.webs }),
-    ...(burning && { burnables: burnablesOf(room, content) }),
+    ...(room.burnables.length > 0 && { burnables: burnablesOf(room, content) }),
   };
 }
 
@@ -316,15 +326,17 @@ export interface DuelOptions {
 interface Before {
   /** By id. */
   readonly poses: Pose[];
-  /** In the order of the lights. */
-  readonly lights: Place[];
+  /** In the order of the lights, with whom each burned on. */
+  readonly lights: (Place & { burnsOn: number | null })[];
 }
 
 function keepPlaces(sim: Sim, { poses, lights }: Before): void {
   for (let index = 0; index < sim.lights.length; index++) {
-    const at = sim.lights[index]?.position;
-    if (!at) continue;
-    const place = (lights[index] ??= { x: 0, y: 0, z: 0 });
+    const light = sim.lights[index];
+    if (!light) continue;
+    const at = light.position;
+    const place = (lights[index] ??= { x: 0, y: 0, z: 0, burnsOn: null });
+    place.burnsOn = light.burnsOn;
     place.x = at.x;
     place.y = at.y;
     place.z = at.z;
@@ -484,9 +496,11 @@ export function createDuel({
       const from = before.lights[index];
       const to = sim.lights[index];
       if (!from || !to) throw new Error(`There is no light ${String(index)}`);
-      // What nobody has ever carried only glides, a little each tick. One that is lent anew is at
-      // once where it burns, and is not drawn on its way there.
-      const jumped = to.lastCarrier === null && !isNear(from, to.position);
+      // What nobody has ever carried only glides, a little each tick, or goes with the one on whom it
+      // burns, however fast. One that is lent anew is at once where it burns, and is not drawn on its
+      // way there.
+      const goesAlong = to.burnsOn !== null && to.burnsOn === from.burnsOn;
+      const jumped = to.lastCarrier === null && !goesAlong && !isNear(from, to.position);
       between(from, to.position, jumped ? 1 : part, out);
       return out;
     },

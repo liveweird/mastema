@@ -78,6 +78,17 @@ export const EFFECTS = {
       1.3,
     ),
   ),
+  // Somebody in the flames, where the fire alone is what scorches.
+  burning: icon(
+    92,
+    pane(
+      'flame',
+      'M31 -1C33 9 43 13 46 23C50 19 51 14 49 6C59 17 64 30 62 42C60 56 50 64 32 64C14 64 4 56 2 42C0 30 6 19 13 10C13 18 15 23 19 26C21 16 29 11 31 -1Z',
+      1.2,
+    ),
+    pane('soot', 'M12 65C12 50 20 43 32 43C44 43 52 50 52 65Z', 0.7),
+    pane('soot', circle(32, 31, 8.5), 0.7),
+  ),
   stoneskin: icon(
     89,
     pane('slate', 'M3 2H38V25H4Z', 1.7),

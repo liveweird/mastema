@@ -202,10 +202,11 @@
       }
     },
     "fire": {
-      "description": "What the rules of things that burn are beyond their kinds (burnables/). Only a run with such things has these.",
+      "description": "What the rules of fire are beyond the kinds of things that burn (burnables/). Only a run with a fire has these: a light that burns, or a thing that can.",
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "catches",
         "lights",
         "heat",
         "rise",
@@ -217,8 +218,32 @@
         "glides"
       ],
       "properties": {
+        "catches": {
+          "description": "How one who stands in the flames of a light or a thing catches fire.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["after", "effect", "light"],
+          "properties": {
+            "after": {
+              "description": "How long one stands in flames without leaving them until one catches, in seconds.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "effect": {
+              "description": "The id of the effect in effects/ that one then has. It starts anew on every tick in the flames, so it harms and runs out only out of them.",
+              "type": "string",
+              "minLength": 1
+            },
+            "light": {
+              "description": "The id of the source in light-sources/ that the light of one who burns has.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "lights": {
-          "description": "The most lights that are lent to things that burn, as a count. A run has as many dark ones as it has things, up to this. The picture has its lights from the load on: save and reload after a change.",
+          "description": "How many lights wait, dark, in a run with a fire, to be lent to the things and the creatures that burn, as a count. The picture has its lights from the load on: save and reload after a change.",
           "type": "integer",
           "minimum": 0,
           "maximum": 8
@@ -242,13 +267,13 @@
           "maximum": 10
         },
         "share": {
-          "description": "How near the thing by which a light stands another that catches shares that light, from middle to middle seen from above, in metres.",
+          "description": "How near the fire by which a light burns another thing that catches, or a creature that burns, shares that light, from middle to middle seen from above, in metres.",
           "type": "number",
           "minimum": 0,
           "maximum": 10
         },
         "grows": {
-          "description": "How much the brightness and the reach of a shared light grow with each thing more that shares it, as a share of those of one. No unit.",
+          "description": "How much the brightness and the reach of a shared light grow with each thing or creature more that shares it, as a share of those of one. No unit.",
           "type": "number",
           "minimum": 0,
           "maximum": 2

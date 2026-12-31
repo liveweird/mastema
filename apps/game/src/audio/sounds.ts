@@ -319,6 +319,25 @@ export const SOUNDS = {
       dull(3600, noise(0.09, 0.001, 0.03, 0.45, band(1900, 1700, 2))),
     ],
   },
+  // The fire takes hold of somebody: a short gust, and cloth and leather that flap and spit in it.
+  alight: {
+    priority: 2,
+    layers: [
+      dull(500, noise(0, 0.05, 0.76, 2.8, band(130, 270, 1.1))),
+      dull(560, flutter(noise(0.1, 0.12, 0.86, 2.3, band(240, 195, 1.2)), 11, 0.8)),
+      dull(2400, noise(0.12, 0.002, 0.05, 0.4, band(1300, 1100, 2))),
+      dull(2200, noise(0.45, 0.002, 0.06, 0.32, band(1100, 900, 2))),
+    ],
+  },
+  // He rolls it out: cloth on stone, and the breath of a flame that is smothered.
+  smother: {
+    priority: 2,
+    layers: [
+      dull(700, noise(0, 0.03, 0.2, 0.9, low(420, 180))),
+      dull(5200, noise(0.08, 0.02, 0.5, 0.8, band(2600, 1500, 1.1))),
+      dull(8000, flutter(noise(0.1, 0.03, 0.55, 0.5, band(4600, 3200, 1.6)), 27, 0.8)),
+    ],
+  },
   // Flesh in the fire: a sharp sizzle that spits.
   scorch: {
     priority: 2,

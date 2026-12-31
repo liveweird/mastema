@@ -26,6 +26,10 @@ export function torchOf(sim: RunningSim, character: number): RunningLight | unde
   return undefined;
 }
 
+/** Whom a light goes with: in whose hand it is, or on whom it burns; `null` for nobody. */
+export const bearerOf = ({ carriedBy, burnsOn }: RunningLight): number | null =>
+  carriedBy ?? burnsOn;
+
 /**
  * Who let go of the light at this place on this tick, or threw it; `undefined` for nobody. The hands
  * act in the order of the list, so what one asks for must not turn on a torch that another has just
@@ -58,7 +62,7 @@ function leaves(sim: RunningSim, { id }: RunningCharacter, light: RunningLight):
 export function letFall(sim: RunningSim, character: RunningCharacter, rules: SimRules): boolean {
   const light = torchOf(sim, character.id);
   if (!light) return false;
-  hold(light, character);
+  hold(light.position, character);
   light.position.y = restOf(sim, light.position) + rules.combat.torch.lies;
   leaves(sim, character, light);
   return true;
@@ -88,7 +92,7 @@ export function throwTorch(sim: RunningSim, character: RunningCharacter, rules: 
   if (!light) return false;
   const { lies, throw: thrown } = rules.combat.torch;
   const { position, facing, intent } = character;
-  hold(light, character);
+  hold(light.position, character);
   const from = { ...light.position };
   const x = intent.aiming ? intent.aim.x - from.x : facing.x * thrown.range;
   const z = intent.aiming ? intent.aim.z - from.z : facing.z * thrown.range;
@@ -163,16 +167,19 @@ export function glideTo(light: RunningLight, to: Point, step: number): void {
   position.z += (to.z - position.z) * share;
 }
 
-/** Puts a light where its carrier holds it. */
-function hold(
-  { position }: RunningLight,
+/**
+ * Writes where a character holds a light, and where one burns on him: nearer to his middle than his
+ * radius, so it is never in a wall.
+ */
+export function hold(
+  out: { x: number; y: number; z: number },
   { position: feet, facing, stats }: RunningCharacter,
 ): void {
   const { forward, left, height } = stats.carry;
   // Seen from above, the left of one who faces x, z is z, -x.
-  position.x = feet.x + forward * facing.x + left * facing.z;
-  position.y = feet.y + height;
-  position.z = feet.z + forward * facing.z - left * facing.x;
+  out.x = feet.x + forward * facing.x + left * facing.z;
+  out.y = feet.y + height;
+  out.z = feet.z + forward * facing.z - left * facing.x;
 }
 
 /** One tick of a throw. On its last the torch lies, and is heard. */
@@ -204,12 +211,14 @@ function fly(sim: RunningSim, light: RunningLight, thrown: Throw, rules: SimRule
 }
 
 /**
- * Brings every carried light to its carrier's place plus its carry, turned by the way it faces, and
- * every thrown one further on its way. `step` calls it every tick, so it allocates nothing.
+ * Brings every light that is carried, or that burns on somebody, to his place plus his carry, turned
+ * by the way he faces, and every thrown one further on its way. `step` calls it every tick, so it
+ * allocates nothing.
  */
 export function carryLights(sim: RunningSim): void {
   for (const light of sim.lights) {
-    if (light.carriedBy !== null) hold(light, ofCharacter(sim.characters, light.carriedBy));
+    const by = bearerOf(light);
+    if (by !== null) hold(light.position, ofCharacter(sim.characters, by));
     else if (light.thrown && sim.rules) fly(sim, light, light.thrown, sim.rules);
   }
 }

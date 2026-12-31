@@ -87,6 +87,8 @@ No hit lands in its first 15 ticks. A blow that is still active after them can s
 
 It can start when the character is free, when it guards, and in an uncommitted windup, which it drops: nothing is paid but the dodge. So a dodge is the dearer, safer way out of an attack, and a feint the cheaper one.
 
+It also rolls out the flames on one who [burns](light.md#creatures-that-burn), on its first tick and for no more than its energy.
+
 ## Falls
 
 A walk stops at an edge ([simulation](simulation.md#what-carries-a-body)). A dodge and a leap go over it. A [door](#doors) that opens takes the floor from whoever stands on it. While the body's disc still reaches something within a step, they go on at the height they had, and one that ends there leaves its body on the rim, to walk back. At the first place of the way where the disc reaches nothing, the move ends and the fall begins. So nobody dodges across a pit that is 1 cm or more wider than its swept body, which is its width and 1 cm on each side. A narrower one is often crossed, for the way is looked at every 1 cm. Where there is nothing lower to come down on, a dodge stops at the edge as a walk does.
@@ -351,6 +353,7 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 | Blinded | sight cone × 0, sight ranges × 0 | 2 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
+| Burning | 3 health a second; he is [lit](light.md#creatures-that-burn) | 4 s | no | half a second in the flames of a fire |
 | Swiftness | speed × 1.25, dodge distance × 1.3 | 30 s | no | the [elixir](#elixirs) of swiftness |
 | Owl's eyes | sight ranges × 1.5, sight cone × 1.25 | 30 s | no | the elixir of owl's eyes |
 | Stoneskin | a blow does not stagger; he may still dodge | 30 s | no | the elixir of stoneskin |
@@ -359,6 +362,7 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 - **Given again**, an effect starts its time anew and adds to its stack, up to its most. The beat of its harm runs on: or one given more often than it harms would never harm.
 - **Harm over time** is taken at the effect's interval, the first one interval after it was first given, times its stack. It goes through `damage()`, no resistance scales it, and it can kill. Once the fight is over it takes no more, so that who has won stands.
 - **Treating** takes effects away: the bandage does, for a bleeding and for every wound. A wound stays until then.
+- **Rolling out** does too: a [dodge](#dodge) takes away what has `rolledOut`, which burning alone has.
 - The dead have no effects.
 
 ## Energy

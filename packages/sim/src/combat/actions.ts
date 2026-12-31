@@ -9,6 +9,7 @@ import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '
 import { endEffects, give, isTreatable } from '../effects';
 import { hasLeft } from '../exits';
 import { carriedOf, itemAt, placeOfItem } from '../finds';
+import { rollOut } from '../fires';
 import { arrowsOf } from '../projectiles';
 import { hasNoticed, type Phase } from '../senses';
 import type { RunningSim, Sim, SimRules } from '../sim';
@@ -393,8 +394,8 @@ function feint(
 }
 
 /**
- * Dodges, or says why not. It drops a windup and a guard, and what it costs is all that is paid. One
- * who cannot pay goes on as it was.
+ * Dodges, or says why not. It drops a windup and a guard and rolls out what a dodge does, and what it
+ * costs is all that is paid. One who cannot pay goes on as it was.
  */
 function dodge(
   sim: RunningSim,
@@ -412,6 +413,7 @@ function dodge(
   release(fighter);
   beginDodge(character, fighter, sim.tick);
   sim.events.push({ kind: 'dodged', character: character.id, at: placeOf(character) });
+  rollOut(sim, rules, character);
 }
 
 /**

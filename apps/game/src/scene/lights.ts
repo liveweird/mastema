@@ -15,6 +15,7 @@ import { type Thrown, thrownOf } from '../flight';
 import type { Buildable } from '../render/built';
 import type { Loose } from '../render/loose';
 import { cameraPlace } from '../render/camera';
+import type { BodyFires } from '../render/characters/body-fire';
 import { markAsCoal } from '../render/fire-mark';
 import { createFlameView, type FlameView } from '../render/flame-view';
 import {
@@ -377,10 +378,14 @@ function spareStands(index: number): Loose['where'] {
 /** The box about a torch that lies. */
 const LYING_TORCH = { x: TORCH_LIES, y: TORCH_LIES, z: TORCH_LIES };
 
+/** Whether a light goes with somebody, in his hand or on him: it casts no shadow of his. */
+const goesWith = ({ carriedBy, burnsOn }: SimLight): boolean =>
+  carriedBy !== null || burnsOn !== null;
+
 /**
- * How a light that things which burn are lent is, for the cut: it is over the floor on which one of
- * them stands, where it now is, for it may be on its way from one to the next. There is nothing of it
- * while it is dark.
+ * How a light that is lent to what burns is, for the cut: it is over the floor on which one of its
+ * things stands, where it now is, for it may be on its way from one to the next. One that burns on
+ * somebody goes where he does, and there is nothing of one that is dark.
  */
 function lentStands(index: number, burnables: Room['burnables']): Loose['where'] {
   const state: BurnableState = {
@@ -393,7 +398,9 @@ function lentStands(index: number, burnables: Room['burnables']): Loose['where']
     warmth: 0,
   };
   return (sim, under) => {
-    const at = sim.lights[index]?.position;
+    const light = sim.lights[index];
+    if (light && light.burnsOn !== null) return 'free';
+    const at = light?.position;
     for (let thing = 0; at && burnableOf(sim, thing, state); thing++) {
       const stands = burnables[thing]?.position;
       if (state.light !== index || !stands) continue;
@@ -424,7 +431,7 @@ function addLight(
   const place = new pc.Entity();
   place.addComponent('light', {
     type: engineType(light),
-    layers: light.carriedBy === null ? LIT_LAYERS : CARRIED_LAYERS,
+    layers: goesWith(light) ? CARRIED_LAYERS : LIT_LAYERS,
     shadowBias: 0.2,
     normalOffsetBias: 0.05,
   });
@@ -464,7 +471,7 @@ function addLight(
   /** Whether it is carried. */
   let carried = light.carriedBy !== null;
   /** The layers that it shines on. */
-  let shines = carried ? CARRIED_LAYERS : LIT_LAYERS;
+  let shines = goesWith(light) ? CARRIED_LAYERS : LIT_LAYERS;
 
   /** The embers that it throws up, as they are written for each frame. */
   const embers = look.embers && {
@@ -506,7 +513,7 @@ function addLight(
       copyLight(now, light, drawn, cast ? 1 : shadow, drawnShare);
       carried = now.carriedBy !== null;
       // One that is made to cast shines on all, or the shadow of who carries it would be left out.
-      const layers = carried && !cast ? CARRIED_LAYERS : LIT_LAYERS;
+      const layers = goesWith(now) && !cast ? CARRIED_LAYERS : LIT_LAYERS;
       // Only when they change, for the engine sorts its casters anew.
       if (shines !== layers) {
         shines = layers;
@@ -552,6 +559,8 @@ export interface LightOptions {
   readonly blaze?: Blaze;
   /** The things of the room that burn: their flames and embers are drawn with those of the lights. */
   readonly burnables?: BurnableView;
+  /** And the fire on the characters that burn. */
+  readonly bodyFires?: Pick<BodyFires, 'most' | 'specks' | 'add'>;
   /** How many lights at the end of the list are spare fires (`debug/trial-fires.ts`). */
   readonly spares?: number;
 }
@@ -580,14 +589,14 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands, rise, blaze, burnables, spares = 0 }: LightOptions,
+  { shadows, isOn, hands, rise, blaze, burnables, bodyFires, spares = 0 }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
   const surfaces = createSurfaces();
   const skipping = (): boolean => isOn('skipped');
   // The simulated lights are those of the room, in its order, and then the dark ones that are there
-  // for its things that burn.
+  // for what burns.
   let tongues = 0;
   const all = room.lights.map((light, index) => {
     const simulated = duel.sim.lights[index];
@@ -612,7 +621,7 @@ export function buildLights(
       stands,
     );
   });
-  // Those have nothing but their light: the things that share one draw their own flames.
+  // Those have nothing but their light: what burns by one draws its own flames.
   for (let index = room.lights.length; index < duel.sim.lights.length; index++) {
     const simulated = duel.sim.lights[index];
     if (!simulated) continue;
@@ -621,10 +630,15 @@ export function buildLights(
       addLight(app, simulated, index, PLAIN, materials, cap, surfaces, 0, skipping, rise, stands),
     );
   }
-  const flames = createFlameView(app, tongues + (blaze?.most ?? 0) + (burnables?.most ?? 0));
+  const flames = createFlameView(
+    app,
+    tongues + (blaze?.most ?? 0) + (burnables?.most ?? 0) + (bodyFires?.most ?? 0),
+  );
   const specks = createSpeckView(
     app,
-    sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))) + (burnables?.specks ?? 0),
+    sum(all.map(({ look, dust }) => dust + (look.embers?.count ?? 0))) +
+      (burnables?.specks ?? 0) +
+      (bodyFires?.specks ?? 0),
   );
 
   const budget = createShadowBudget(shadows);
@@ -669,6 +683,7 @@ export function buildLights(
     }
     if (views.flames && isOn('blaze')) blaze?.add(views.flames, tick, part);
     burnables?.add(views.flames, views.specks, tick, part);
+    bodyFires?.add(views.flames, views.specks, seconds, part);
     flames.end();
     specks.end();
   };

@@ -265,6 +265,31 @@ for (const [quality, query] of [
   });
 }
 
+// He is in the picture as he catches, as his light is lit, as he rolls and as he burns again.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as the Warrior catches fire and rolls it out, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const shot = SHOTS['burning-warrior'];
+    if (!shot) throw new Error('There is no shot burning-warrior');
+    const game = await open(page, `room=fire&hud=1&${query}`);
+
+    const { late, happened } = await play(game, {
+      script: [...shot.script, { at: shot.tick, command: { kind: 'dodge', character: WARRIOR } }],
+      until: shot.tick + 30,
+      every: 10,
+    });
+
+    report(late);
+    expect(happened).toEqual(expect.arrayContaining(['afflicted', 'relieved', 'dodged']));
+    expect(late).toEqual([]);
+  });
+}
+
 test('builds nothing as an unlit torch is lit', async ({ page }) => {
   test.setTimeout(600_000);
   const game = await open(page, `room=catacomb&${PAUSED}`);

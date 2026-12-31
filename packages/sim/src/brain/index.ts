@@ -3,6 +3,7 @@
 import { torchOf } from '../carried';
 import { ofCharacter, type RunningCharacter, type SimCharacter } from '../characters';
 import type { Command } from '../commands';
+import { feelFlames } from '../flames';
 import { createRng, type Rng, SEED_RANGE } from '../rng';
 import { countArrows } from '../projectiles';
 import {
@@ -175,6 +176,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     lookAtSelf(view, self, fighter, ofCharacter(sim.effects, id), rules, tick);
     countArrows(sim, self, view.own.arrows);
     view.own.torch = torchOf(sim, id) !== undefined;
+    feelFlames(sim.flames, id, view.own.flames);
     // Rays are dear: only one who would go and fetch an arrow looks for them.
     view.arrow.seen =
       personality.weights.fetch > 0 && isEmpty(view) && seesArrow(sim, id, view.arrow);

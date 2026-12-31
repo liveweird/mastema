@@ -120,6 +120,7 @@ Written by `make assets`. Do not edit it.
 | ui/icon/effect/arm-wound.webp | tools/assets/ui | Mastema | this repository | MIT | cb1a33f2aef61607792994feccec929e9bfd177762eb92c0a13d8b81ea1ccb25 |
 | ui/icon/effect/bleeding.webp | tools/assets/ui | Mastema | this repository | MIT | 8d468deabefe61259eb1b1d00a98e21ca9656fb68de37b9ae2ddd30c78f9589f |
 | ui/icon/effect/blinded.webp | tools/assets/ui | Mastema | this repository | MIT | fcd6c90cac84249bc0b2a7be06c66229432d0f167751cc1a19333f5521c743ab |
+| ui/icon/effect/burning.webp | tools/assets/ui | Mastema | this repository | MIT | f4b3416c85e073f5fc3ce544dd340c4da241bfe4e2d9fec19eb250282b50d7c8 |
 | ui/icon/effect/head-wound.webp | tools/assets/ui | Mastema | this repository | MIT | ae42485c6f7150a4903b2993b996a78dabadee8110f8465c6940c6995507e412 |
 | ui/icon/effect/hold-ground.webp | tools/assets/ui | Mastema | this repository | MIT | a6f7614b67b182dee901b6eef31e24502f09f3aae5044247e3c171167296edd4 |
 | ui/icon/effect/leg-wound.webp | tools/assets/ui | Mastema | this repository | MIT | d7ead7e5795956a8dcc152aaa805812a0ae112fec2d23186ddb24bfd1d7315e7 |

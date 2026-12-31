@@ -245,7 +245,11 @@ const BRAIN_SUMS: Readonly<Record<string, Readonly<Record<string, readonly strin
     'src/stride': ['atOneHeight', 'Crowd', 'meetBody', 'Mover', 'shapeOf', 'stride'],
   },
   // The door counts the arrows in a brain's own quivers.
-  'src/brain/index.ts': { 'src/projectiles': ['countArrows'], 'src/carried': ['torchOf'] },
+  'src/brain/index.ts': {
+    'src/projectiles': ['countArrows'],
+    'src/carried': ['torchOf'],
+    'src/flames': ['feelFlames'],
+  },
 };
 /** The one file that is handed the simulation, and what it may import besides. */
 const BRAIN_DOOR = 'src/brain/index.ts';
@@ -294,6 +298,8 @@ const DOOR_READS = [
   'recalledAt(sim, id, other.id)',
   // Whether its own hand holds a torch.
   'torchOf(sim, id)',
+  // Where and when it last stood in flames itself.
+  'feelFlames(sim.flames, id, view.own.flames)',
   // To let everyone know that it took flight, or that its flight is over.
   "tell(sim, self, ran ? 'rallied' : 'fled', rules.groups.call.reach)",
   'sim.events.push({ kind, character: id, at: { x, y, z } })',

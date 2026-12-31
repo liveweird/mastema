@@ -74,6 +74,7 @@ const BLEEDING: Effect = {
   stacks: 3,
   wound: false,
   bandage: true,
+  rolledOut: false,
   canDodge: true,
 };
 

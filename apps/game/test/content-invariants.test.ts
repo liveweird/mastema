@@ -26,6 +26,7 @@ import {
   SKILLS,
   TEMPLATES,
   BURNABLES,
+  COMBAT_RULES,
 } from '../src/content';
 import { addedBy, JUST_ABOVE, overTheFloor, shiningThrough } from './light-rules';
 import { DOORWAY_RULES, distanceTo, loosePairs, ROUNDING, solid, top, bottom } from './room-rules';
@@ -43,10 +44,13 @@ import { heightsOf, placeKey, walkedFrom } from './standing';
 
 const root = resolve(import.meta.dirname, '../../../content');
 
-/** The kinds of light that a room states. That of a thing that burns is only ever lent to it. */
-const KINDS = Object.keys(LIGHT_SOURCES).filter(
-  (id) => !Object.values(BURNABLES).some(({ light }) => light.source === id),
-);
+/** The kinds of light that are only ever lent: to a thing that burns, or to somebody who does. */
+const LENT = [
+  entry(COMBAT_RULES, 'rules').fire.catches.light,
+  ...Object.values(BURNABLES).map(({ light }) => light.source),
+];
+/** The kinds of light that a room states. */
+const KINDS = Object.keys(LIGHT_SOURCES).filter((id) => !LENT.includes(id));
 
 describe('the tables of content.ts', () => {
   const folders = readdirSync(root, { withFileTypes: true })

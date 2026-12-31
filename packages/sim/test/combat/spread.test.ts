@@ -35,6 +35,7 @@ import {
   KINDLE,
   LASTS,
   type Options,
+  pyre,
   scene,
   setup,
   spares,
@@ -42,20 +43,6 @@ import {
   WARMS,
 } from './fire';
 import { aim, GOBLIN, health, move, type Placed, run } from './fixtures';
-
-/** Fire for good: a light that burns and that nobody carries, as a pyre is. */
-const PYRE = source({
-  id: 'pyre',
-  putOut: null,
-  kindle: null,
-  burns: { radius: 0.9, effect: 'scorched' },
-});
-
-const pyre = (x: number, z = 0, lit = true): LightPlacement => ({
-  source: PYRE,
-  position: { x, y: 1.7, z },
-  lit,
-});
 
 const state = (sim: Sim, thing: number) => burnableOf(sim, thing) ?? expect.fail();
 const drop: Command = { kind: 'drop', character: 0 };
@@ -419,7 +406,7 @@ describe('the light of things that stand together', () => {
     const sim = together([0, 2]);
 
     expect(lights(sim, 2)).toEqual([2, 2]);
-    expect(spares(sim, 2).map(({ lit }) => lit)).toEqual([true, false]);
+    expect(spares(sim, 2).map(({ lit }) => lit)).toEqual([true, false, false]);
     // By the flame of the first by where it stands.
     expect(lent(sim).position).toEqual({ x: 1.4, y: 1.6, z: 0 });
   });
@@ -592,9 +579,10 @@ describe('the light of things that stand together', () => {
     expect(spares(sim, 2).map(({ lit, brightness }) => [lit, brightness])).toEqual([
       [false, 0],
       [false, 0],
+      [false, 0],
     ]);
     expect([0, 1].map((thing) => state(sim, thing).light)).toEqual([-1, -1]);
-    expect((sim as RunningSim).burnables).toMatchObject({ host: [-1, -1], swell: [1, 1] });
+    expect((sim as RunningSim).flames).toMatchObject({ host: [-1, -1, -1], swell: [1, 1, 1] });
   });
 
   it('leaves a fourth group without one, which never gets one', () => {
@@ -788,12 +776,12 @@ describe('the run of a fire that spreads', () => {
   it('has the heat, the lights and whose they are in its hash', () => {
     const sim = row(3, 1.4) as RunningSim;
     run(sim, CAUGHT + 20, interact(0));
-    const { burnables } = sim;
-    if (!burnables) throw new Error('There is nothing that burns');
+    const { burnables, flames } = sim;
+    if (!burnables || !flames) throw new Error('There is nothing that burns');
     const whole = hashSim(sim);
     expect(whole).toBe(hashByBytes(sim));
 
-    for (const numbers of [burnables.warmth, burnables.host, burnables.swell]) {
+    for (const numbers of [burnables.warmth, flames.host, flames.swell]) {
       const was = numbers[1] ?? expect.fail();
       numbers[1] = was + 1;
       expect(hashSim(sim)).not.toBe(whole);

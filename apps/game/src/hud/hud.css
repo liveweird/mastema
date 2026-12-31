@@ -471,6 +471,9 @@
 #foes .foe[data-harm='venom'] i {
   background: linear-gradient(#8cf0c8, #26a577 45%, #15503a);
 }
+#foes .foe[data-harm='burning'] i {
+  background: linear-gradient(#ffd98a, #f08a1c 45%, #8a3a08);
+}
 #foes .foe[data-harm='blinded'] i {
   background: linear-gradient(#fff2c4, #d8b86a 45%, #7a6640);
 }

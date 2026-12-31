@@ -22,8 +22,8 @@ const SCATTER: Readonly<Record<LightSource['drawnAs'], number>> = {
 };
 
 /**
- * What a carried torch scatters of that. Its cloud hangs right before whoever carries it, and would
- * wash him out.
+ * What a carried torch scatters of that, or the fire on somebody. Its cloud hangs right before him,
+ * and would wash him out.
  */
 const SCATTER_CARRIED = 0.2;
 
@@ -160,7 +160,7 @@ export function copyLight(
   shadow = 1,
   drawnShare = 1,
 ): void {
-  const { source, brightness, cone, carriedBy } = from;
+  const { source, brightness, cone, carriedBy, burnsOn } = from;
   place.setLocalPosition(at.x, at.y, at.z);
   colour.r = source.colour[0];
   colour.g = source.colour[1];
@@ -171,7 +171,8 @@ export function copyLight(
   // The engine draws the shadow of every light with this flag, even of one that is out.
   light.castShadows = source.castsShadows && shadow > 0;
   light.shadowIntensity = shadow;
-  const scatter = SCATTER[source.drawnAs] * (carriedBy === null ? 1 : SCATTER_CARRIED);
+  const still = carriedBy === null && burnsOn === null;
+  const scatter = SCATTER[source.drawnAs] * (still ? 1 : SCATTER_CARRIED);
   light.volumetricScattering = scatter * drawnShare;
   if (cone !== null && source.shape.kind === 'cone') {
     axis.set(cone.axis.x, cone.axis.y, cone.axis.z);

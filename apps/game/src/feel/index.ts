@@ -6,6 +6,7 @@ import {
   awareness,
   burnableOf,
   type BurnableState,
+  isAlight,
   secondsToTicks,
   seesPlace,
   type Sim,
@@ -91,7 +92,11 @@ const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
   blinded: 'grit',
   // What a fire gives.
   scorched: 'scorch',
+  burning: 'alight',
 };
+
+/** How many ticks the crackling of one who burns is behind that of the one before him. */
+const APART = 7;
 
 /** What the call for help sounds like, by the skill that sends it. */
 const CALLS: Readonly<Record<string, SoundName>> = {
@@ -153,7 +158,12 @@ export const SOUND_OF: {
   ended: () => null,
   afflicted: ({ effect }) =>
     entry(EFFECTS, effect).wound ? 'wound' : (TAKES_HOLD[effect] ?? null),
-  relieved: () => null,
+  // What a dodge has rolled out. What has burnt out is only silent from then on.
+  relieved: ({ character, effect }, sim) =>
+    entry(EFFECTS, effect).rolledOut &&
+    sim.events.some((each) => each.kind === 'dodged' && each.character === character)
+      ? 'smother'
+      : null,
   hurt: () => null,
   interrupted: () => null,
   loosed: ({ skill }) => LOOSES[skill] ?? 'bowLoose',
@@ -325,6 +335,12 @@ export function createFeel(options: FeelOptions): FightFeel {
       const caught = sim.tick === since;
       if ((caught && byHand(sim, thing)) || !seesPlace(sim, listener, flame)) continue;
       sound(sim, caught ? 'catchFire' : 'crackle', { from: flame, reach: 0, own: true });
+    }
+    // Whoever burns does too, if the player sees him or it is he: by his id, so that two are apart.
+    for (const { id, position, dead } of sim.characters) {
+      if (dead || (sim.tick + id * APART) % every !== 0 || !isAlight(sim, id)) continue;
+      if (id !== listener && !awareness(sim, listener, id).seen) continue;
+      sound(sim, 'crackle', { from: position, reach: 0, own: true });
     }
   };
 

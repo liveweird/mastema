@@ -34,6 +34,10 @@ interface ShotPlayed {
   readonly off?: readonly Switch[];
   /** The player's class, as named in classes.ts; left out, the Warrior. */
   readonly playerClass?: string;
+  /** Who of the room stands elsewhere at the start than there, by id, and where he looks, in degrees. */
+  readonly stands?: Readonly<
+    Record<number, { readonly x: number; readonly z: number; readonly facing: number }>
+  >;
   readonly places: readonly Place[];
 }
 
@@ -727,6 +731,30 @@ function inFire(tick: number, script: Shot['script'] = setThree): Shot {
   return { room: 'fire', seed: 1, script, tick, places: [] };
 }
 
+/** The second goblin beside the pile, with its back to it: what it does every 2 s takes it away. */
+const AT_ITS_BACK = { 2: { x: 3.36, z: 1.1, facing: 180 } } as const;
+
+/**
+ * To the pile that he has set alight, into the flames for as long as it takes to catch, and out of
+ * them.
+ */
+const INTO_FLAMES = way(
+  FIRE_START,
+  [
+    ['walk', 2.6, -0.4],
+    ['walk', 3.4, 1.1],
+  ],
+  [4.2, 1.2],
+);
+const PILE_LIT = TORCH_LIT_IN + 60;
+const OUT_AT = PILE_LIT + INTO_FLAMES.there + 45;
+const OUT_OF_FLAMES = way([3.4, 1.1], [['walk', 1.2, -1.6]], [-1, -2.6]);
+const intoFlames: Shot['script'] = [
+  ...throwAtPile,
+  ...leg(PILE_LIT, INTO_FLAMES),
+  ...leg(OUT_AT, OUT_OF_FLAMES),
+];
+
 /** To the near end of the row of crates, round the barrel that stands alone, and back to see it. */
 const TO_THE_ROW = way(
   FIRE_START,
@@ -936,6 +964,9 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   'fire-pile': inFire(TORCH_LIT_IN + 42 + 240, throwAtPile),
   // Three fires at once: the one alone, the two 2 m apart and the pile.
   'fire-three': inFire(LIT_BY + 42 + 190, setThreeFires),
+  // A goblin that caught at the pile and lunges away from it, and the Warrior who has walked in.
+  'burning-goblin': { ...inFire(320, throwAtPile), stands: AT_ITS_BACK },
+  'burning-warrior': { ...inFire(OUT_AT + OUT_OF_FLAMES.there + 30, intoFlames), hud: true },
   bay: {
     room: 'bay',
     seed: 1,
@@ -978,15 +1009,26 @@ const heedless = (setup: Setup): Setup => ({
   })),
 });
 
+/** The same fight, in which some stand elsewhere, on the floor that they stood on. */
+const placed = (setup: Setup, stands: NonNullable<Shot['stands']>): Setup => ({
+  ...setup,
+  characters: setup.characters.map((spawn, id) => {
+    const there = stands[id];
+    if (!there) return spawn;
+    const { x, z, facing } = there;
+    return { ...spawn, position: { x, y: spawn.position.y, z }, facing };
+  }),
+});
+
 /**
  * How the run of a shot is set up, so that nothing disturbs the script: nobody notices a flame. In a
  * dungeon those who stand in it have no brain at work either, for the Warrior is walked past their
  * posts, and a shot there is of a place.
  */
 export const setupOfShot =
-  ({ dungeon }: Shot) =>
+  ({ dungeon, stands = {} }: Shot) =>
   (setup: Setup): Setup => {
-    const quiet = heedless(setup);
+    const quiet = placed(heedless(setup), stands);
     if (dungeon === undefined) return quiet;
     return {
       ...quiet,

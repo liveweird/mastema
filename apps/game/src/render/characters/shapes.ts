@@ -49,7 +49,7 @@ function hold({ body, weapon, shield }: Held, stats: Character, stance: Stance):
  * Adds a figure to the scene. Unlike a model it casts no shadow, so a picture with the shapes shows
  * the floor as bright as the simulation counts it.
  */
-function addFigure({ app, view, glow }: Fight, character: SimCharacter): Figure {
+function addFigure({ app, view, glow, fires }: Fight, character: SimCharacter): Figure {
   const own = character.id === view.player;
   const root = new pc.Entity(character.stats.id);
   root.tags.add(figureTag(character.id));
@@ -80,6 +80,7 @@ function addFigure({ app, view, glow }: Fight, character: SimCharacter): Figure 
     entities.set(part.name, entity);
   }
   app.root.addChild(root);
+  fires.give(character.id, root, character.stats.height);
   const weapon = entities.get('weapon');
   const shield = entities.get('shield');
   if (!weapon || !shield) throw new Error('A figure needs a weapon and a shield');

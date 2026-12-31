@@ -62,11 +62,11 @@ const apart = (sim: Sim): number => {
 describe('a barrel that burns in the room of fire', () => {
   it('is a light that a goblin did not expect', () => {
     const sim = scene(1, -6, -4.5);
-    /** The first of the dark lights that are there for the things that burn. */
+    /** The first of the dark lights that are there for what burns. */
     const spare = room.lights.length;
 
     run(sim, 30);
-    expect(describeSenses(sim, GOBLIN).lights[spare]?.tick).toBe(0);
+    expect(describeSenses(sim, GOBLIN).lights[spare]).toBeUndefined();
     run(sim, 90, interact);
 
     expect(burnableOf(sim, 1)).toMatchObject({ stage: 'burning', light: spare });

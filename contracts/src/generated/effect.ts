@@ -62,6 +62,10 @@ export interface Effect {
    */
   bandage: boolean;
   /**
+   * Whether a dodge takes it away, as it starts.
+   */
+  rolledOut: boolean;
+  /**
    * Whether its character can dodge while it lies on it.
    */
   canDodge: boolean;

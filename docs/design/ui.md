@@ -323,7 +323,7 @@ A tag left of the rose, over the slots, so that nothing moves: a hood, the key a
 
 ### The bar over a foe
 
-8.6 x 1 cqh (93x11 px), a slim slip of glass, 0.35 m above its head. It shows only once the foe is hurt and while it lives and is seen. It fades as the foe leaves sight, and stays where it was last seen. No number. Its colour tells the first of these on the foe: blinded (straw), venom (teal), poison (green), bleeding (crimson); ruby with none.
+8.6 x 1 cqh (93x11 px), a slim slip of glass, 0.35 m above its head. It shows only once the foe is hurt and while it lives and is seen. It fades as the foe leaves sight, and stays where it was last seen. No number. Its colour tells the first of these on the foe: blinded (straw), burning (orange), venom (teal), poison (green), bleeding (crimson); ruby with none.
 
 ### The frame-time line
 
@@ -575,19 +575,20 @@ Sizes are of the PNG. It is drawn at 1.5 to 2 pixels for each of a screen 1080 h
 
 ### Icons of effects
 
-`icon/effect/<id>`, on a chip beside its name. All 12 of `content/effects/`.
+`icon/effect/<id>`, on a chip beside its name. All 13 of `content/effects/`.
 
 | File (`<id>`) | Name | Lasts | Comes from |
 |---|---|---|---|
 | `arm-wound` | Arm wound | until treated | Nothing in content yet |
 | `bleeding` | Bleeding | 20 s | Blades, of both sides |
 | `blinded` | Blinded | 2 s | Throw Sand |
+| `burning` | Burning | 4 s | Half a second in a fire; a dodge rolls it out |
 | `head-wound` | Head wound | until treated | The brute's slam, Overhead Smash |
 | `hold-ground` | Hold ground | 4 s | Hold Ground |
 | `leg-wound` | Leg wound | until treated | Arrows, bolts, the brute's sweep, Hamstring |
 | `owls-eyes` | Owl's eyes | 30 s | Its elixir |
 | `poison` | Poison | 6 s | A goblin archer's shot |
-| `scorched` | Scorched | 0.5 s | Standing in a pyre |
+| `scorched` | Scorched | 0.5 s | Standing in a fire |
 | `stoneskin` | Stoneskin | 30 s | Its elixir |
 | `swiftness` | Swiftness | 30 s | Its elixir |
 | `venom` | Venom | 8 s | Poisoned Blade |

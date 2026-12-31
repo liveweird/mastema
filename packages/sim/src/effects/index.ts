@@ -62,19 +62,22 @@ export function give(
 }
 
 /**
- * Lets the time of an effect that lies there start again, and says nothing of it. Returns false when it
- * does not lie there.
+ * Lets the time of an effect that lies there start again, and says nothing of it; with `beat`, that to
+ * its next harm too, so that one renewed on every tick harms only once that stops. Returns false when
+ * it does not lie there.
  */
 export function renew(
   sim: RunningSim,
   rules: SimRules,
   character: RunningCharacter,
   id: string,
+  beat = false,
 ): boolean {
-  const { lasts } = effectOf(rules.effects, id);
+  const { lasts, harm } = effectOf(rules.effects, id);
   for (const one of ofCharacter(sim.effects, character.id)) {
     if (one.effect !== id) continue;
     if (lasts !== null) one.until = sim.tick + secondsToTicks(lasts);
+    if (beat && harm) one.harmsAt = sim.tick + secondsToTicks(harm.every);
     return true;
   }
   return false;
@@ -139,12 +142,17 @@ export function isTreatable(sim: RunningSim, rules: SimRules, character: number)
   return false;
 }
 
-/** Takes away every effect that a bandage treats, and no other. */
-export function treat(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
+/** Takes away every effect that a bandage treats, or that a dodge rolls out, and no other. */
+export function takeOff(
+  sim: RunningSim,
+  rules: SimRules,
+  character: RunningCharacter,
+  by: 'bandage' | 'rolledOut',
+): void {
   const active = ofCharacter(sim.effects, character.id);
   let kept = 0;
   for (const one of active) {
-    if (effectOf(rules.effects, one.effect).bandage) {
+    if (effectOf(rules.effects, one.effect)[by]) {
       sim.events.push({
         kind: 'relieved',
         character: character.id,

@@ -17,8 +17,9 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | dodged | | `dodge` |
 | feinted | | `feint` |
 | refused | | `refused`, for the player only |
-| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `scorch` for a fire, else none |
-| committed, staggered, noticed, ended, relieved, hurt, interrupted | | none |
+| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `scorch` for a fire, `alight` for one who catches, else none |
+| relieved | | `smother` for burning that a dodge rolls out, else none |
+| committed, staggered, noticed, ended, hurt, interrupted | | none |
 | took | | `treasure` or `find` for a treasure or a find that the player takes, else none |
 | drank | | `drink` for the player, two swallows and a breath as he finishes, else none |
 | wielded | | `find` for the player, else none |
@@ -50,7 +51,7 @@ The way out sounds as the run ends: the grate groans, clanks and falls back. The
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
-A [thing that burns](light.md#things-that-burn) catches with a rush and a spitting (`catchFire`). While it burns and the player sees it, it crackles (`crackle`) every `burnable.crackle` seconds. That is for the ear alone: the simulation knows no noise of a fire.
+A [thing that burns](light.md#things-that-burn) catches with a rush and a spitting (`catchFire`). While it burns and the player sees it, it crackles (`crackle`) every `burnable.crackle` seconds. So does [one who burns](light.md#creatures-that-burn), and the player himself. That is for the ear alone: the simulation knows no noise of a fire.
 
 Some sounds have no event: `swing`, at the first active tick of an attack that does not shoot, a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`, and the reload over the 1.8 s of the recovery of a Crippling Bolt: `crossbowReload` as it begins, the string hauled back tooth by tooth, and `crossbowNock` 1.4 s later, a bolt laid in. Only the one who loads hears them. Some skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing`, Throw Sand of `sand`, a dry hiss, the Kick of `kick` and the Knife of `knifeStroke`.
 

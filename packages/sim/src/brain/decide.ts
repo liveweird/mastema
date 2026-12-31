@@ -30,6 +30,7 @@ import {
   isShutIn,
   LATE,
   losesLine,
+  mayDodge,
   maySnuff,
   moveFor,
   goesRound,
@@ -102,6 +103,7 @@ const PULL = 0.8;
 // Scratch, made once so that a tick allocates nothing.
 const from: Way = { x: 0, z: 0 };
 const toStriker: Way = { x: 0, z: 0 };
+const toFlames: Way = { x: 0, z: 0 };
 const escape: Way = { x: 0, z: 0 };
 const dodged: Way = { x: 0, z: 0 };
 /** How near it comes to whoever called it, from body to body, in metres. */
@@ -699,6 +701,23 @@ function snuffs(view: View, mind: Mind, out: Orders): boolean {
   return true;
 }
 
+/**
+ * Rolls out its burning, away from where it last felt flames, once it has had its reaction to being out
+ * of them: in them it would catch again. Returns whether it does.
+ */
+function rollsOut(view: View, mind: Mind, out: Orders): boolean {
+  const { own, personality, tick } = view;
+  if (!own.alight || !mayDodge(view) || !canStart(view)) return false;
+  // What it feels now is of the tick before.
+  if (tick - 1 - own.flames.tick < secondsToTicks(personality.reaction)) return false;
+  wayTo(own, own.flames, toFlames);
+  if (!dodgeWay(view, mind.side, toFlames, dodged)) return false;
+  out.dodge = true;
+  out.move.x = dodged.x;
+  out.move.z = dodged.z;
+  return true;
+}
+
 /** Goes on with a flight, whomever it loses from its sight on the way. Returns whether it is on one. */
 function runs(view: View, mind: Mind, out: Orders): boolean {
   view.fear = hasAllies(view) ? fearOf(view) : 0;
@@ -723,6 +742,7 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   takeIn(view, mind);
   view.outOfReach = isOutOfReach(view);
   view.role = mind.role;
+  if (rollsOut(view, mind, out)) return;
   if (runs(view, mind, out)) return;
   if (tends(view, mind, out)) return;
   switch (mind.stage) {

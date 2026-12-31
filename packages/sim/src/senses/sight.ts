@@ -6,6 +6,7 @@ import type { Character } from '@mastema/contracts';
 import { cosDegrees } from '../angles';
 import type { SimCharacter } from '../characters';
 import { type Action, actionOf } from '../combat/actions';
+import { isAlight } from '../fires';
 import { lightLevelAt } from '../light';
 import type { RunningSim } from '../sim';
 import type { Point } from '../world-query';
@@ -41,14 +42,17 @@ export function sees(sim: RunningSim, observer: SimCharacter, other: SimCharacte
 /** In `sim.levels`, for one whose light nobody has asked for on this tick. */
 export const UNASKED = -1;
 
-/** The light level on the middle of a body. It costs a ray for each lamp, so once a tick is enough. */
+/**
+ * The light level on the middle of a body: full on one who burns, whatever light he has. It costs a
+ * ray for each lamp, so once a tick is enough.
+ */
 export function levelOn(sim: RunningSim, { id, position, stats }: SimCharacter): number {
   const known = sim.levels[id] ?? UNASKED;
   if (known !== UNASKED) return known;
   middle.x = position.x;
   middle.y = position.y + stats.height / 2;
   middle.z = position.z;
-  const level = lightLevelAt(sim, middle);
+  const level = isAlight(sim, id) ? 1 : lightLevelAt(sim, middle);
   sim.levels[id] = level;
   return level;
 }

@@ -8,6 +8,7 @@ import {
   type CharacterSpawn,
   type Command,
   createSim,
+  effectsOf,
   type LightPlacement,
   type Setup,
   type Sim,
@@ -54,10 +55,58 @@ export const FIRE = source({
   burns: { radius: 0.9, effect: 'scorched' },
 });
 
+/** What one who burns shines with. */
+export const BODY_FIRE = source({
+  id: 'body-fire',
+  brightness: 0.7,
+  reach: 6,
+  putOut: null,
+  kindle: null,
+});
+
+/** The ticks in the flames after which one catches. */
+export const CATCHES = 30;
+/** And for which he burns once he has left them. */
+export const BURNS = 240;
+
+/** The rules of a run with a fire, by the numbers of content/. */
 export const SCORCHING: SimRules = {
   ...RULES,
-  effects: { scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }) },
+  combat: {
+    ...RULES.combat,
+    fire: {
+      catches: { after: 0.5, effect: 'burning', light: 'body-fire' },
+      lights: 3,
+      heat: 1.5,
+      rise: 1.2,
+      landed: 1,
+      share: 2.5,
+      grows: 0.35,
+      most: 2,
+      swells: 0.7,
+      glides: 3,
+    },
+  },
+  effects: {
+    scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }),
+    burning: effect('burning', { harm: { health: 3, every: 1 }, lasts: 4, rolledOut: true }),
+  },
+  bodyFire: BODY_FIRE,
 };
+
+/** Fire for good: a light that burns and that nobody carries, as a pyre is. */
+export const PYRE = source({
+  id: 'pyre',
+  putOut: null,
+  kindle: null,
+  burns: { radius: 0.9, effect: 'scorched' },
+});
+
+export const pyre = (x: number, z = 0, lit = true): LightPlacement => ({
+  source: PYRE,
+  position: { x, y: 1.7, z },
+  lit,
+});
 
 export const barrel = (
   x: number,
@@ -91,6 +140,8 @@ export interface Options {
   readonly boxes?: readonly Box[];
   readonly rules?: SimRules;
   readonly doorways?: readonly RoomDoorway[];
+  /** Whether the things are in the way; they are unless this says not. */
+  readonly solid?: boolean;
 }
 
 export function setup(
@@ -102,6 +153,7 @@ export function setup(
     boxes = [FLOOR],
     rules = SCORCHING,
     doorways = [],
+    solid = true,
   }: Options = {},
 ): Setup {
   const held = torches.flatMap((torch, carriedBy): LightPlacement[] =>
@@ -111,7 +163,7 @@ export function setup(
   );
   return {
     seed: 1,
-    boxes: [...boxes, ...burnables.map(boxOf)],
+    boxes: [...boxes, ...(solid ? burnables.map(boxOf) : [])],
     lights: [...held, ...lights],
     rules,
     characters: characters.map((each): CharacterSpawn => placed(each)),
@@ -127,9 +179,24 @@ export function scene(characters: readonly Placed[], options?: Options): Sim {
 
 export const interact = (character: number): Command => ({ kind: 'interact', character });
 export const stageOf = (sim: Sim, place = 0) => burnableOf(sim, place)?.stage;
-/** The dark lights that the run has for what burns: all after the given ones. */
+/** The dark lights that the run has to lend to what burns: all after the given ones. */
 export const spares = (sim: Sim, given: number) => sim.lights.slice(given);
 export type Told = readonly (SimEvent & { tick: number })[];
 export const ignited = (events: Told) => ofKind(events, 'ignited');
 export const scorched = (events: Told) =>
   ofKind(events, 'afflicted').filter((event) => event.effect === 'scorched');
+/** When whom has caught fire. */
+export const caught = (events: Told) =>
+  ofKind(events, 'afflicted')
+    .filter((event) => event.effect === 'burning')
+    .map(({ character, tick }) => ({ character, tick }));
+/** The health that an effect has taken, on each tick on which it did. */
+export const taken = (events: Told, by: string, character = 0) =>
+  ofKind(events, 'hurt')
+    .filter((event) => event.effect === by && event.character === character)
+    .map(({ damage, tick }) => ({ damage, tick }));
+export const burns = (sim: Sim, character = 0): boolean =>
+  effectsOf(sim, character).some(({ effect: id }) => id === 'burning');
+/** The light that burns on a character. */
+export const lightOn = (sim: Sim, character = 0) =>
+  sim.lights.find(({ burnsOn }) => burnsOn === character);

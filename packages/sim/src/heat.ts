@@ -1,8 +1,9 @@
 // What sets a thing alight besides a hand (docs/design/light.md#things-that-burn): the heat of a fire
 // near it, and a torch that comes down beside it. No chance is drawn, and neither turns on the order
 // in which things, lights or characters are listed.
-import { apartSquared, byPlace, ignite, inLine, type Burnables, type Warmer } from './burnables';
+import { apartSquared, ignite, inLine, type Burnables, type Warmer } from './burnables';
 import { leftBy } from './carried';
+import { byPlace } from './flames';
 import type { RunningLight, RunningSim } from './sim';
 import { TOUCH } from './sweep';
 import { secondsToTicks } from './time';

@@ -21,7 +21,6 @@ import {
   type BurnablePlacement,
   type Burnables,
   createBurnables,
-  spareLights,
   stepBurnables,
 } from './burnables';
 import {
@@ -59,6 +58,7 @@ import { createExits, type Exits, hasLeft } from './exits';
 import { createFinds, type Finds } from './finds';
 import { stepFireLights } from './fire-lights';
 import { firesOf, stepFires } from './fires';
+import { createFlames, type Flames, spareLights } from './flames';
 import {
   advanceFlicker,
   createCone,
@@ -110,7 +110,8 @@ export interface LightPlacement {
 export interface SimRules {
   /**
    * Only a run with an exit needs the rules of leaving, only one with a web those of a web, and only
-   * one with things that burn those of fire.
+   * one with things that burn those of fire. Without those a light that burns scorches, and nobody
+   * catches fire.
    */
   readonly combat: Omit<CombatRules, 'exit' | 'web' | 'fire'> &
     Partial<Pick<CombatRules, 'exit' | 'web' | 'fire'>>;
@@ -118,6 +119,8 @@ export interface SimRules {
   readonly effects: Readonly<Record<string, Effect>>;
   readonly ammunition: Readonly<Record<string, Ammunition>>;
   readonly groups: GroupRules;
+  /** The light source of one who burns, which `fire.catches` names. It comes with the rules of fire. */
+  readonly bodyFire?: LightSource;
   /** Only a run with finds, or one in which somebody carries an item, has them. */
   readonly items?: Readonly<Record<string, Item>>;
   /** The skills that the weapons among the items give. */
@@ -159,7 +162,7 @@ export interface Sim {
   readonly world: IWorldQuery;
   /** Where a fall ends that finds nothing under it: the lowest top of the boxes, or 0 if higher. */
   readonly bottom: number;
-  /** In the order they were given, and after them the spare ones of a run with things that burn. */
+  /** In the order they were given, and after them the spare ones of a run with a fire. */
   readonly lights: readonly SimLight[];
   /** In the order they were given: a character's id is its place here. */
   readonly characters: readonly SimCharacter[];
@@ -169,12 +172,13 @@ export interface Sim {
 
 /** A light as the simulation itself sees it: what `step` may change. */
 export interface RunningLight extends SimLight {
-  /** That of a spare light is the source of what it is lent to (`burnables.ts`). */
+  /** That of a spare light is the source of what it is lent to (`fire-lights.ts`). */
   source: LightSource;
   readonly position: { x: number; y: number; z: number };
   lit: boolean;
   brightness: number;
   carriedBy: number | null;
+  burnsOn: number | null;
   lastCarrier: number | null;
   /** Its way through the air, or `null`. */
   thrown: Throw | null;
@@ -237,6 +241,11 @@ export interface RunningSim extends Sim {
   readonly webbed: Webbed | null;
   /** The things that burn, or `null` in a run without any, which hashes nothing of them. */
   readonly burnables: Burnables | null;
+  /**
+   * The spare lights and who stands in flames, or `null` in a run without a fire, which hashes nothing
+   * of them.
+   */
+  readonly flames: Flames | null;
   /** The finds and what is carried, or `null` in a run without any, which hashes nothing. */
   readonly finds: Finds | null;
   /**
@@ -257,7 +266,8 @@ export function bottomOf(boxes: readonly Box[]): number {
  * would start within 1 cm of a box or of another character, for a carrier that is not there, for a
  * cone that has no direction or a carrier, for a skill that gives an effect or looses an ammunition
  * that there is not, for arrows of a kind that their carrier cannot loose, for things that burn
- * without their rules or with a light that does not, for an exit without the
+ * without their rules or with a light that does not, for rules of fire without the effect or the light
+ * of one who burns, for an exit without the
  * rules of leaving, for a web without the rules of one or over a thing that cannot have it
  * (`webbed.ts`), for an item without its own and for a weapon whose skills are not in order
  * (`arms.ts`).
@@ -293,7 +303,10 @@ export function createSim(options: SimOptions): Sim {
   };
   // Heat goes through no stone, and a shut door does not stop it.
   const burnables = createBurnables(options.burnables, rules, options.lights, given);
-  const lights = [...options.lights, ...spareLights(burnables)].map((placement): RunningLight => {
+  const things = options.burnables ?? [];
+  const flames = createFlames(rules, options.lights, things, characters.length);
+  const waiting = spareLights(flames, options.lights, things);
+  const lights = [...options.lights, ...waiting].map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
     if (carriedBy !== null && source.shape.kind === 'cone') {
       throw new Error(`The cone of '${source.id}' cannot be carried: it does not turn`);
@@ -305,6 +318,7 @@ export function createSim(options: SimOptions): Sim {
       lit,
       brightness: lit ? flickeredBrightness(source, flicker) : 0,
       carriedBy,
+      burnsOn: null,
       lastCarrier: carriedBy,
       thrown: null,
       landedAt: -1,
@@ -332,7 +346,8 @@ export function createSim(options: SimOptions): Sim {
     events: [],
     orders: [],
     combat: createCombat(characters),
-    senses: createSenses(characters, lights),
+    // Nobody has anything to note of a light that waits until it is lent.
+    senses: createSenses(characters, lights.slice(0, options.lights.length)),
     levels: characters.map(() => 0),
     blanks: new Int32Array(characters.length * characters.length),
     stirred: createStirred(lights),
@@ -349,6 +364,7 @@ export function createSim(options: SimOptions): Sim {
     treasures: createTreasures(options.treasures),
     webbed,
     burnables,
+    flames,
     finds: createFinds(options.characters ?? [], options.finds, rules),
     arms: createArms(characters, rules),
   };
@@ -368,6 +384,7 @@ export function createSim(options: SimOptions): Sim {
   for (const { source } of lights) {
     if (rules && source.burns) effectOf(rules.effects, source.burns.effect);
   }
+  if (flames && rules?.combat.fire) effectOf(rules.effects, rules.combat.fire.catches.effect);
   carryLights(sim);
   return sim;
 }

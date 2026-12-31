@@ -78,7 +78,9 @@ export function hashByBytes(sim: Sim): number {
   const running = sim as RunningSim;
   const { tick, lights, characters, combat, senses, brains, effects, arrows, chance } = running;
   let hash = addNumber(OFFSET, tick);
-  for (const light of lights) {
+  const { flames } = running;
+  // The lights that wait to be lent are left out until a flame is used.
+  for (const light of flames && !flames.used ? lights.slice(0, flames.spares[0]) : lights) {
     const { position, lit, brightness, flicker } = light;
     const { carriedBy, lastCarrier, thrown, landedAt, litBy } = light;
     hash = addValue(hash, [position, lit, brightness, flicker]);
@@ -100,9 +102,14 @@ export function hashByBytes(sim: Sim): number {
   // And only one with things that burn, how each stands.
   const { burnables } = running;
   if (burnables) {
-    const { stage, since, fuel, light, by, warmth, host, swell } = burnables;
-    hash = addValue(hash, [stage, since, fuel, light, by]);
-    hash = addValue(hash, [warmth, host, swell]);
+    const { stage, since, fuel, light, by, warmth } = burnables;
+    hash = addValue(hash, [stage, since, fuel, light, by, warmth]);
+  }
+  // And only one in which a flame was used, whose the spare lights are and who stands in flames.
+  if (flames?.used) {
+    const { spares, host, swell, since, last, at } = flames;
+    hash = addValue(hash, [host, swell, since, last, at]);
+    for (const place of spares) hash = addValue(hash, lights[place]?.burnsOn);
   }
   // And only one with finds, or whose characters carry items, what each carries and who has taken
   // which.
