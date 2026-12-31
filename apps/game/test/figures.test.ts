@@ -6,9 +6,14 @@ import { entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf } from '../src/duel';
 import { type Figure, followFigures } from '../src/render/characters/figures';
 import { glint } from '../src/render/characters/glow';
+import { buildCharacters } from '../src/render/characters';
+import { createPosed } from '../src/render/characters/posed';
+import type { Posed } from '../src/render/characters/stance';
+import { Hands } from '../src/render/characters/torch';
 import { setStrength } from '../src/render/flat';
 import { createPlayerView } from '../src/render/view';
 import { boxesOf } from '../src/world/pieces';
+import { headlessApp } from './headless';
 import { withoutBrains } from './rooms';
 
 const WARRIOR = 0;
@@ -78,6 +83,61 @@ describe('the figures', () => {
     expect(characters.drawn(GOBLIN)).toBeCloseTo(1 / 3, 9);
     expect(characters.placeOf(GOBLIN)).toEqual({ ...duel.sim.characters[GOBLIN]?.position });
     expect(characters.drawn(WARRIOR)).toBe(1);
+  });
+});
+
+describe('a figure that another than the fight poses', () => {
+  /** The fight of the practice room and a reader that says of everyone the same. */
+  const given = () => {
+    const room = entry(ROOMS, 'practice');
+    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+    const his = createPosed();
+    const posed = vi.fn<(id: number, part: number) => Posed>(() => his);
+    // After the view, which follows the fight whoever poses the figures.
+    return { duel, view, his, posed, listen: vi.spyOn(duel, 'listen') };
+  };
+
+  it('holds itself as the reader says, and nothing follows the fight for it', () => {
+    const { duel, view, his, posed, listen } = given();
+    const held: Posed[] = [];
+    const figures = duel.sim.characters.map((): Figure => ({
+      root: new Root(),
+      materials: [new pc.StandardMaterial()],
+      glowing: [],
+      eyes: null,
+      hold: (doing) => held.push(doing),
+    }));
+    const characters = followFigures(duel, view, figures, undefined, undefined, undefined, posed);
+
+    characters.draw(0.5);
+
+    expect(posed).toHaveBeenCalledWith(WARRIOR, 0.5);
+    expect(held[WARRIOR]).toBe(his);
+    expect(listen).not.toHaveBeenCalled();
+  });
+
+  it('is asked for by the fight that the figures are built for', async () => {
+    const { duel, view, posed, listen } = given();
+    const characters = await buildCharacters(
+      {
+        app: headlessApp(),
+        duel,
+        view,
+        glow: 0.1,
+        casts: false,
+        hands: new Hands(),
+        fires: { give: () => undefined, follow: () => undefined },
+        isOn: () => true,
+        posed,
+      },
+      'shapes',
+    );
+
+    characters.draw(0.5);
+
+    expect(posed).toHaveBeenCalledWith(WARRIOR, 0.5);
+    expect(listen).not.toHaveBeenCalled();
   });
 });
 
