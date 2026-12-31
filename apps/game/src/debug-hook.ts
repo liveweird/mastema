@@ -19,6 +19,7 @@ import type { TrialFires } from './debug/trial-fires';
 import type { Duel } from './duel';
 import { spotOf } from './input/aim';
 import { stepTo } from './loop';
+import type { ModelsStage } from './models/handle';
 import { CAMERA_FOV, type CameraView } from './render/camera';
 import { type ReplayResult, replayFile } from './replay-file';
 
@@ -100,6 +101,8 @@ export interface DebugHook extends PictureReports {
    * camera.
    */
   readonly screenOf: (x: number, y: number, z: number) => { x: number; y: number } | null;
+  /** The stage of a page of the model browser (models/boot.ts), and of no other. */
+  readonly models?: ModelsStage;
 }
 
 declare global {
@@ -127,6 +130,8 @@ export interface DebugParts {
   readonly camera?: { readonly view: CameraView; readonly aspect: number };
   /** What the picture can already tell of itself. */
   readonly reports?: Partial<PictureReports>;
+  /** The model browser's stage, on a page of it. */
+  readonly models?: ModelsStage;
 }
 
 function stateOf(sim: Sim): GameState {
@@ -217,5 +222,6 @@ export function createDebugHook(parts: DebugParts): DebugHook {
     },
     ...NOTHING_YET,
     ...parts.reports,
+    ...(parts.models && { models: parts.models }),
   };
 }

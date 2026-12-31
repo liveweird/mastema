@@ -22,7 +22,8 @@ export const PRESETS: readonly Preset[] = [
   { id: 'brazier', name: 'Brazier', lit: [1], off: [] },
   { id: 'gloom', name: 'Gloom of the catacomb', lit: [2, 3], off: [] },
   // The model in its own colours.
-  { id: 'daylight', name: 'Plain daylight', lit: [4], off: ['fog', 'vignette', 'grading'] },
+  // From before and, farther off and so weaker, from behind.
+  { id: 'daylight', name: 'Plain daylight', lit: [4, 6], off: ['fog', 'vignette', 'grading'] },
 ];
 
 /** The preset of this id, or the first where there is none. */

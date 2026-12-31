@@ -1,5 +1,6 @@
 import { bindingsOf } from './input/bindings';
 import { ignoreHeldKeys } from './input/held';
+import type { ModelsState } from './models/address';
 import { type Options, readOptions } from './options';
 import { createCrash } from './page/crash';
 import { attachCrashScreen } from './page/crash-screen';
@@ -77,6 +78,47 @@ function frameShown(): Promise<void> {
   });
 }
 
+type Bar = {
+  readonly root: HTMLElement;
+  readonly line: HTMLElement;
+  readonly progress: HTMLProgressElement;
+};
+
+/** Writes each step of a loading into the bar, or nothing where the page is not to `tell` of it. */
+function loadingOn(bar: Bar, tell: boolean): (line: string, share: number) => void {
+  return (line, share) => {
+    if (!tell) return;
+    bar.line.textContent = line;
+    bar.progress.value = share;
+    bar.progress.style.setProperty('--lit', String(litOf(share)));
+    bar.progress.hidden = false;
+  };
+}
+
+/** The model browser. It plays nothing and saves nothing, so it has no halt and no menu. */
+async function browse(
+  view: HTMLCanvasElement,
+  bar: Bar,
+  options: Options,
+  asked: ModelsState,
+): Promise<void> {
+  try {
+    const loaded = createLoading(loadingOn(bar, !options.paused));
+    loaded.at('game');
+    // Fetched only now: the title needs neither the engine nor the physics.
+    const { bootModels } = await import('./models/boot');
+    const stage = await bootModels(view, options, asked, loaded.at);
+    crash.follow({ stop: stage.stop, tick: stage.tick, run: () => null });
+    await stage.begun;
+    loaded.done();
+  } catch (error) {
+    crash.failed(error);
+    throw error;
+  } finally {
+    bar.root.hidden = true;
+  }
+}
+
 /** Starts the game of these options, and takes up its saved run where there is one to take up. */
 async function play(
   view: HTMLCanvasElement,
@@ -92,23 +134,13 @@ async function play(
     /** What is written here is read out by a screen reader. */
     readonly said: HTMLElement;
   },
-  bar: {
-    readonly root: HTMLElement;
-    readonly line: HTMLElement;
-    readonly progress: HTMLProgressElement;
-  },
+  bar: Bar,
   asked: Options,
 ): Promise<void> {
   let halt: HaltMenu | undefined;
   /** A game that moves only as it is told to, or is measured, says no more than that it loads. */
   const told = !(asked.paused || asked.shot || asked.bench);
-  const show = (line: string, share: number): void => {
-    if (!told) return;
-    bar.line.textContent = line;
-    bar.progress.value = share;
-    bar.progress.style.setProperty('--lit', String(litOf(share)));
-    bar.progress.hidden = false;
-  };
+  const show = loadingOn(bar, told);
   try {
     crash.playing(asked);
     const resume = hasSavedRun(store) ? await import('./page/resume') : undefined;
@@ -227,10 +259,8 @@ if (showsTitle(location.search)) {
     settings: settings.read(),
     screen: { width: screen.width * scale, height: screen.height * scale },
   });
-  await play(
-    canvas,
-    { menu, panel, question, howTo, camera, hint, muted, said },
-    { root: loading, line: loadingLine, progress: loadingBar },
-    options,
-  );
+  const bar = { root: loading, line: loadingLine, progress: loadingBar };
+  if (options.models) await browse(canvas, bar, options, options.models);
+  else
+    await play(canvas, { menu, panel, question, howTo, camera, hint, muted, said }, bar, options);
 }

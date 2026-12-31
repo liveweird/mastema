@@ -625,3 +625,67 @@ test('builds nothing in a running game, from ready to the first blow', async ({ 
   report(late);
   expect(late).toEqual([]);
 });
+
+// The model browser changes the lights, the lamp, the act and the camera of a page of its own. The
+// Warrior takes the axe and the Hunter his bows, which no other figure has.
+for (const [figure, query] of [
+  ['warrior', PAUSED],
+  ['warrior', LOW],
+  ['hunter', PAUSED],
+] as const) {
+  const quality = query === LOW ? 'low quality' : 'high quality';
+  test(`builds nothing as the model browser shows the ${figure} under every light, ${quality}`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    await countBuilds(page);
+    const game = await openGame(page, `models=${figure}&${query}`);
+
+    const late = await game.evaluate(async (hook) => {
+      const readyAt = await hook.ready;
+      const builds = window.__builds;
+      const stage = hook.models;
+      if (!builds || !stage) throw new Error('The page does not count, or shows no model');
+      const found: string[] = [];
+      let seen = 0;
+      const draw = async (after: string): Promise<void> => {
+        await hook.frame(hook.tick);
+        for (const { at, what } of builds.slice(seen)) {
+          if (at > readyAt) found.push(`${after}: ${what}`);
+        }
+        seen = builds.length;
+      };
+      for (const light of ['brazier', 'gloom', 'daylight', 'torch']) {
+        stage.light(light);
+        await draw(light);
+        stage.lamp({ round: 200, height: 0.4, colour: '40ff60', percent: 200 });
+        await draw(`${light} with the lamp`);
+        stage.lamp({ round: 0, height: 4, colour: 'ff0000', percent: 10 });
+        await draw(`${light} with the lamp moved`);
+        stage.lamp(null);
+      }
+      // Each act at some of its moments under the torch, and each blow in plain daylight too.
+      for (const [light, moments] of [
+        ['torch', 4],
+        ['daylight', 1],
+      ] as const) {
+        stage.light(light);
+        for (const { id, ticks } of stage.acts) {
+          stage.act(id);
+          for (let i = 0; i < moments; i++) {
+            stage.step(Math.floor(ticks / (moments + 1)));
+            await draw(`${id} under ${light}`);
+          }
+        }
+      }
+      stage.turn(0.9, 0.3);
+      stage.zoom(0.4);
+      await draw('turned and near');
+      stage.zoom(8);
+      await draw('far off');
+      return found;
+    });
+
+    expect(late).toEqual([]);
+  });
+}

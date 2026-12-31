@@ -156,12 +156,21 @@ describe('the stage', () => {
   it('has each light where the presets take it to be', () => {
     const sources = entry(ROOMS, 'models').lights.map(({ source }) => source);
 
-    expect(sources).toEqual(['torch', 'brazier', 'torch', 'fungus', 'daylight', 'lamp']);
+    expect(sources).toEqual([
+      'torch',
+      'brazier',
+      'torch',
+      'fungus',
+      'daylight',
+      'lamp',
+      'daylight',
+    ]);
     expect(PRESETS.map(({ id, lit }) => [id, lit.map((at) => sources[at])])).toEqual([
       ['torch', ['torch']],
       ['brazier', ['brazier']],
       ['gloom', ['torch', 'fungus']],
-      ['daylight', ['daylight']],
+      // The second from behind, for a figure that is turned.
+      ['daylight', ['daylight', 'daylight']],
     ]);
     expect(sources[LAMP.at]).toBe('lamp');
   });
@@ -188,6 +197,16 @@ describe('the stage', () => {
       expect(sim.lights.map(({ lit }) => lit)).toEqual(
         sim.lights.map((_, at) => preset?.lit.includes(at) === true),
       );
+    },
+  );
+
+  // Else the stand of an unlit torch or a dead brazier would stand about the figure.
+  it.each(PRESETS.map(({ id }) => id))(
+    'leaves nothing standing under %s but what lights it: the rest is under the floor',
+    (light) => {
+      const { sim } = show('warrior', light);
+
+      for (const { lit, position } of sim.lights) expect(position.y < 0).toBe(!lit);
     },
   );
 

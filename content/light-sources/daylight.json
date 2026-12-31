@@ -1,7 +1,7 @@
 {
   "id": "daylight",
   "colour": [1, 1, 1],
-  "brightness": 1.4,
+  "brightness": 0.7,
   "reach": 16,
   "flicker": { "amount": 0, "perSecond": 0 },
   "castsShadows": true,
