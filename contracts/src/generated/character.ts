@@ -102,6 +102,10 @@ export interface Character {
      * Multiplies the guard cost of a blocked skill. No unit.
      */
     costFactor: number;
+    /**
+     * How long a parry of its own staggers the attacker, in seconds.
+     */
+    parryStagger: number;
   };
   /**
    * Its dodge.

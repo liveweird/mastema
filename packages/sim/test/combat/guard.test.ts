@@ -42,6 +42,11 @@ const spending = (energy: number): Skill => ({
 const ASKED = 2;
 const HIT = ASKED + 24;
 
+/** What so many ticks past its first 12 cost a guard. */
+const held = (ticks: number): number => (5 / 60) * ticks;
+/** And what one raised on tick 4 has cost before that hit. The tick of the hit itself comes on top. */
+const WAITED = held(HIT - 4 - 12);
+
 /** What became of the blow: the kind of each event of a contact. */
 const outcome = (events: readonly SimEvent[]) =>
   events
@@ -113,20 +118,63 @@ describe('a raised guard', () => {
     }
   });
 
-  it('returns 10 in a second with the guard up, and 20 with it down', () => {
+  it('lets no energy return while it is up, and 20 in a second while it is down', () => {
     const spent = spending(40);
     const gained = (up: boolean) => {
       const sim = duel(9, { skills: [spent] });
       run(sim, 1, use(0, spent));
-      // It is free again after 30 ticks, and returns energy from 60 ticks after it paid.
+      // It is free again after 30 ticks, and energy returns from 60 ticks after it paid.
       run(sim, 60, guard(0, up));
       const before = energy(sim);
       run(sim, 60);
       return energy(sim) - before;
     };
 
-    expect(gained(true)).toBe(10);
+    expect(gained(true)).toBe(-5);
     expect(gained(false)).toBe(20);
+  });
+
+  it('costs nothing for its 12 ticks, and 5 a second from then on', () => {
+    const sim = duel(9);
+
+    run(sim, 12, guard(0));
+    expect(energy(sim)).toBe(100);
+
+    run(sim, 60);
+    expect(energy(sim)).toBe(95);
+    run(sim, 60 * 5);
+    expect(energy(sim)).toBe(70);
+  });
+
+  it('is no spending: energy returns as soon as it is down', () => {
+    const sim = duel(9);
+    run(sim, 12 + 120, guard(0));
+    expect(energy(sim)).toBe(90);
+
+    run(sim, 30, guard(0, false));
+
+    expect(energy(sim)).toBe(100);
+  });
+
+  it('costs an enemy as much', () => {
+    const sim = duel(9);
+
+    run(sim, 12 + 60, guard(1));
+
+    expect(energy(sim, 1)).toBe(GOBLIN.energy - 5);
+  });
+
+  it('outlasts the energy, and the next blow breaks it', () => {
+    const sim = duel(1.5);
+    // 100 at 5 a second.
+    run(sim, 12 + 20 * 60 + 30, guard(0));
+    expect(energy(sim)).toBe(0);
+    expect(actionOf(sim, 0).kind).toBe('guard');
+
+    const events = run(sim, 30, use(1, STAB));
+
+    expect(outcome(events)).toEqual(['guardBroken']);
+    expect(health(sim)).toBe(100);
   });
 });
 
@@ -147,7 +195,8 @@ describe('a block', () => {
     ]);
     expect(outcome(events)).toEqual(['blocked']);
     expect(ofKind(events, 'staggered')).toEqual([]);
-    expect([health(sim), energy(sim)]).toEqual([100, 82]);
+    expect(health(sim)).toBe(100);
+    expect(energy(sim)).toBeCloseTo(82 - WAITED - held(1), 9);
     expect(sim.characters.map(({ noise }) => noise)).toEqual([20, 20]);
     expect(fighter(sim, 1).action).toBe('attack');
   });
@@ -157,7 +206,8 @@ describe('a block', () => {
 
     play(sim, 29, { 2: [use(0, CLEAVE)], 3: [guard(1)] });
 
-    expect([health(sim, 1), energy(sim, 1)]).toEqual([60, 70 - 20 * 1.5]);
+    expect(health(sim, 1)).toBe(60);
+    expect(energy(sim, 1)).toBeCloseTo(70 - 20 * 1.5 - held(15), 9);
   });
 
   it('hits the one who blocks no more, for the use has had its blow', () => {
@@ -180,7 +230,13 @@ describe('a block', () => {
           const blow = { ...skill, guardCost, aim: { kind: 'cone', reach: 2, arc: 90 } as const };
           const sim = duel(
             1.5,
-            { stats: { ...WARRIOR, energy: Math.max(1, left), guard: { arc: 150, costFactor } } },
+            {
+              stats: {
+                ...WARRIOR,
+                energy: Math.max(1, left),
+                guard: { arc: 150, costFactor, parryStagger: 1.2 },
+              },
+            },
             { skills: [blow] },
           );
           const events = play(sim, 80, { 2: [use(1, blow)], 3: [guard(0)] });
@@ -210,7 +266,7 @@ describe('a broken guard', () => {
   const left = (amount: number) => stabbed({ 4: true }, { stats: { ...WARRIOR, energy: amount } });
 
   it('is what a block that empties the energy exactly gives: a stagger of 60', () => {
-    const { sim, events } = left(18);
+    const { sim, events } = left(18 + WAITED);
 
     expect(outcome(events)).toEqual(['guardBroken']);
     expect(ofKind(events, 'guardBroken')).toEqual([
@@ -231,7 +287,11 @@ describe('a broken guard', () => {
 
   it('is emptied exactly by a cost that does not come out even', () => {
     // 3 times 0.7 is a hair less than 2.1 in a computer.
-    const stats: Character = { ...WARRIOR, energy: 2.1, guard: { arc: 150, costFactor: 0.7 } };
+    const stats: Character = {
+      ...WARRIOR,
+      energy: 2.1 + WAITED,
+      guard: { arc: 150, costFactor: 0.7, parryStagger: 1.2 },
+    };
     const sim = duel(1.5, { stats }, { skills: [{ ...STAB, guardCost: 3 }] });
 
     const events = play(sim, HIT, { [ASKED]: [use(1, STAB)], 4: [guard(0)] });
@@ -241,10 +301,11 @@ describe('a broken guard', () => {
   });
 
   it('is not given by one that leaves a little', () => {
-    const { sim, events } = left(19);
+    const { sim, events } = left(19 + WAITED);
 
     expect(outcome(events)).toEqual(['blocked']);
-    expect([energy(sim), actionOf(sim, 0).kind]).toEqual([1, 'guard']);
+    expect(energy(sim)).toBeCloseTo(1 - held(1), 9);
+    expect(actionOf(sim, 0).kind).toBe('guard');
   });
 
   it('is given by any block that costs something to one with nothing left', () => {
@@ -278,7 +339,11 @@ describe('a broken guard', () => {
         fc.integer({ min: 1, max: 100 }),
         (amount, guardCost, ticks) => {
           const blow = { ...STAB, guardCost };
-          const sim = duel(1.5, { stats: { ...WARRIOR, energy: amount } }, { skills: [blow] });
+          const sim = duel(
+            1.5,
+            { stats: { ...WARRIOR, energy: amount + WAITED } },
+            { skills: [blow] },
+          );
           const rules = (sim as unknown as { rules: { combat: { guard: object } } }).rules;
           Object.assign(rules.combat.guard, { breakStagger: ticks / 60 });
 
@@ -290,7 +355,7 @@ describe('a broken guard', () => {
           expect(ofKind(events, 'staggered').map((each) => each.ticks)).toEqual(
             empties ? [ticks] : [],
           );
-          expect(energy(sim)).toBe(Math.max(0, amount - guardCost));
+          expect(energy(sim)).toBeCloseTo(Math.max(0, amount - guardCost - held(1)), 9);
         },
       ),
       { ...RUNS, numRuns: 300 },
@@ -322,6 +387,19 @@ describe('a parry', () => {
     expect(actionOf(sim, 0).kind).toBe('guard');
   });
 
+  it('staggers for as long as the one who parries states, whoever strikes', () => {
+    // The Warrior cleaves, and the goblin raises its guard 6 ticks before.
+    const sim = duel(1.5);
+    const lands = ASKED + Math.round(CLEAVE.windup * 60);
+
+    const events = play(sim, lands + 1, { [ASKED]: [use(0, CLEAVE)], [lands - 6]: [guard(1)] });
+
+    expect(outcome(events)).toEqual(['parried']);
+    expect(ofKind(events, 'staggered')).toEqual([
+      expect.objectContaining({ character: 0, by: 1, ticks: 54 }),
+    ]);
+  });
+
   it.each<[string, number, string]>([
     ['on the tick of the hit', 0, 'parried'],
     ['11 ticks before it', 11, 'parried'],
@@ -350,7 +428,7 @@ describe('a parry', () => {
     const events = play(sim, 17, { 2: [use(0, BASH)], 17: [guard(1)] });
 
     expect(outcome(events)).toEqual(['parried']);
-    expect(fighter(sim, 0)).toMatchObject({ action: 'stagger', until: 90 });
+    expect(fighter(sim, 0)).toMatchObject({ action: 'stagger', until: 18 + 54 });
     expect([health(sim, 1), energy(sim, 1)]).toEqual([60, 70]);
   });
 
@@ -486,7 +564,7 @@ describe('a hit past the guard', () => {
   });
 
   it('is never blocked from the rear, however wide the guard', () => {
-    const stats: Character = { ...WARRIOR, guard: { arc: 360, costFactor: 1 } };
+    const stats: Character = { ...WARRIOR, guard: { arc: 360, costFactor: 1, parryStagger: 1.2 } };
     const { events } = stabbed({ 4: true }, { stats, facing: 180 });
 
     expect(ofKind(events, 'hit')).toEqual([expect.objectContaining({ rear: true, damage: 18 })]);
@@ -497,7 +575,7 @@ describe('a hit past the guard', () => {
     await fc.assert(
       fc.property(between(-180, 180), between(0, 360), (degrees, arc) => {
         const off = Math.abs(degrees);
-        const stats: Character = { ...WARRIOR, guard: { arc, costFactor: 1 } };
+        const stats: Character = { ...WARRIOR, guard: { arc, costFactor: 1, parryStagger: 1.2 } };
         const { sim, events } = stabbed({ 4: true }, { stats, facing: degrees });
         if (Math.abs(off - arc / 2) < 1e-6 || Math.abs(off - 120) < 1e-6) return;
 
@@ -506,7 +584,7 @@ describe('a hit past the guard', () => {
         if (!covered) past += 1;
         expect(outcome(events)).toEqual([covered ? 'blocked' : 'hit']);
         expect(health(sim)).toBe(covered ? 100 : 100 - 12 * (rear ? 1.5 : 1));
-        expect(energy(sim)).toBe(covered ? 82 : 100);
+        expect(energy(sim)).toBeCloseTo(covered ? 82 - WAITED - held(1) : 100 - WAITED, 9);
       }),
       { ...RUNS, numRuns: 300 },
     );

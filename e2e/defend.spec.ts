@@ -70,7 +70,9 @@ test('a guard raised 6 ticks before the blow parries it, and staggers the dummy 
   expect([health, energy]).toEqual([100, 100]);
 });
 
-test('a guard raised early blocks the blow, which costs 18 energy', async ({ page }) => {
+test('a guard raised early blocks the blow, which costs 18 energy and a little for the holding', async ({
+  page,
+}) => {
   const game = await openGame(page, PRACTICE);
   const blow = await watchForTheBlow(game);
   await run(game, blow - 21);
@@ -82,7 +84,10 @@ test('a guard raised early blocks the blow, which costs 18 energy', async ({ pag
     expect.objectContaining({ kind: 'blocked', tick: blow, energy: 18 }),
   ]);
   const { health, energy } = (await character(game, WARRIOR)).combat;
-  expect([health, energy]).toEqual([100, 82]);
+  // It is up for 20 ticks before the blow, and from the 13th on each of them costs a twelfth.
+  expect(health).toBe(100);
+  expect(energy).toBeGreaterThan(80.5);
+  expect(energy).toBeLessThan(82);
 });
 
 test('a dodge on the tick of the blow escapes it', async ({ page }) => {

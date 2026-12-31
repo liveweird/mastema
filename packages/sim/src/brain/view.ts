@@ -2,6 +2,7 @@
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
 import type {
+  Character,
   CombatRules,
   Effect,
   GroupRules,
@@ -127,8 +128,12 @@ export interface Lore {
   readonly rearm: number;
   /** For how long a guard parries, if a new press has raised it. */
   readonly window: number;
-  /** How long a parry, or a broken guard, staggers. */
+  /** How long a guard that a blow of its own has broken staggers. */
+  readonly breakStagger: number;
+  /** How long a parry of its own, or a broken guard, staggers: the shorter of the two. */
   readonly longStagger: number;
+  /** What a guard that is held costs in a tick, once it has been up for `hold`. */
+  readonly drain: number;
   readonly feintEnergy: number;
   /** For how long after a feint its guard is not yet up. */
   readonly feintRecovery: number;
@@ -348,15 +353,15 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
 const needsHandOf = ({ stats, skills }: SimCharacter): boolean =>
   stats.shield || skills.some((skill) => skill.needsHand);
 
-function loreOf({ combat, groups, senses }: SimRules): Lore {
+function loreOf({ combat, groups, senses }: SimRules, { guard }: Character): Lore {
+  const breakStagger = secondsToTicks(combat.guard.breakStagger);
   return {
     investigateAfter: secondsToTicks(senses.investigateAfter),
     rearm: secondsToTicks(combat.parry.rearm),
     window: secondsToTicks(combat.parry.window),
-    longStagger: Math.min(
-      secondsToTicks(combat.parry.stagger),
-      secondsToTicks(combat.guard.breakStagger),
-    ),
+    breakStagger,
+    longStagger: Math.min(secondsToTicks(guard.parryStagger), breakStagger),
+    drain: combat.guard.drain / TICKS_PER_SECOND,
     feintEnergy: combat.feint.energy,
     feintRecovery: secondsToTicks(combat.feint.recovery),
     hold: secondsToTicks(combat.guard.atLeast),
@@ -395,7 +400,7 @@ export function createView(
     tick: 0,
     seenAt: 0,
     personality,
-    lore: loreOf(rules),
+    lore: loreOf(rules, self.stats),
     bottom,
     world,
     doors,

@@ -362,7 +362,7 @@ describe('under Hold Ground', () => {
     const events = play(sim, 60, { 2: [use(0, WHIRL)], 50: [guard(1)] });
 
     expect(ofKind(events, 'parried')).toMatchObject([{ character: 1, by: 0, tick: 2 + 54 }]);
-    expect(ofKind(events, 'staggered')).toMatchObject([{ character: 0, by: 1, ticks: 72 }]);
+    expect(ofKind(events, 'staggered')).toMatchObject([{ character: 0, by: 1, ticks: 54 }]);
     expect(ofKind(events, 'interrupted')).toMatchObject([{ character: 0, by: 1 }]);
   });
 });

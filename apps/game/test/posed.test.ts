@@ -2,7 +2,7 @@ import { type Command, effectsOf, type Sim, vitalsOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, POTION, ROOMS, SKILLS } from '../src/content';
+import { CHARACTERS, entry, PIECES, POTION, ROOMS, SKILLS } from '../src/content';
 import { catchUp } from '../src/save/catch-up';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
@@ -272,6 +272,7 @@ describe('what a character is read to be doing', () => {
 describe('an enemy that is out of breath', () => {
   const used = (skill: string): Command => ({ kind: 'use', character: DUMMY, skill });
   const dodges: Command = { kind: 'dodge', character: DUMMY };
+  const MOST = entry(CHARACTERS, 'goblin-skirmisher').energy;
 
   /** A goblin that does only what it is told, out of everyone's reach. */
   function goblin(): Duel {
@@ -285,13 +286,13 @@ describe('an enemy that is out of breath', () => {
 
   const energy = (duel: Duel): number => vitalsOf(duel.sim, DUMMY).energy;
 
-  /** It dodges and stabs, which takes all but 18 of its 70, and stands again. */
+  /** It dodges and lunges, which takes all but 20 of its 80, and stands again. */
   function spend(duel: Duel): void {
     run(duel, 40, dodges);
-    run(duel, 1, used('goblin-stab'));
+    run(duel, 1, used('goblin-lunge'));
     while (vitalsOf(duel.sim, DUMMY).left > 0) duel.tick();
     run(duel, 20);
-    expect(energy(duel)).toBeLessThan(0.4 * 70);
+    expect(energy(duel)).toBeLessThan(0.4 * MOST);
   }
 
   it('is tired once it is low, and until it has got well back', () => {
@@ -301,9 +302,9 @@ describe('an enemy that is out of breath', () => {
 
     spend(duel);
     expect(read(DUMMY, 1).spent).toBe(1);
-    while (energy(duel) < 0.5 * 70) duel.tick();
+    while (energy(duel) < 0.5 * MOST) duel.tick();
     expect(read(DUMMY, 1).spent).toBe(1);
-    while (energy(duel) < 0.6 * 70) duel.tick();
+    while (energy(duel) < 0.6 * MOST) duel.tick();
     run(duel, 18);
     expect(read(DUMMY, 1).spent).toBe(0);
   });
@@ -346,11 +347,11 @@ describe('an enemy that is out of breath', () => {
   /** The goblin of the practice room, low and behind its guard, with the Warrior before it. */
   function guarding(): Duel {
     const duel = createDuel({ room: withoutBrains(room), seed: 1, world });
-    for (let stab = 0; stab < 4; stab++) {
+    for (let stab = 0; stab < 5; stab++) {
       run(duel, 1, used('goblin-stab'));
       while (vitalsOf(duel.sim, DUMMY).left > 0) duel.tick();
     }
-    expect(energy(duel)).toBeLessThan(0.4 * 70);
+    expect(energy(duel)).toBeLessThan(0.4 * MOST);
     return duel;
   }
   const raise: Command = { kind: 'guard', character: DUMMY, up: true };
@@ -440,12 +441,12 @@ describe('an enemy that is out of breath', () => {
     expect(read(DUMMY, 1).spent).toBe(0);
   });
 
-  // It depends on what was before: 50 of 70 is tired or not by where it came from.
+  // It depends on what was before: 45 of 80 is tired or not by where it came from.
   it('is as tired after a saved run is run again as it was', async () => {
     const played = goblin();
     const first = createPosedReader(played, always);
     spend(played);
-    while (energy(played) < 0.5 * 70) played.tick();
+    while (energy(played) < 0.5 * MOST) played.tick();
     const { spent } = first(DUMMY, 1);
     expect(spent).toBe(1);
 

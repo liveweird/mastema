@@ -15,6 +15,7 @@ import {
   type Sim,
   type SimEvent,
 } from '../../src';
+import type { RunningSim } from '../../src/sim';
 import { ARENA, distanceTo, inTheWay } from '../walks';
 import { world } from './fights';
 import { ofKind } from './fixtures';
@@ -391,7 +392,8 @@ function judgeStaggers(sim: Sim, before: readonly Before[]): void {
     const stunning = blows.flatMap((blow) => {
       // A parry turns on the attacker.
       if (blow.kind === 'parried') {
-        return blow.by === id ? [{ by: blow.character, ticks: 72 }] : [];
+        const { parryStagger } = at(sim.characters, blow.character).stats.guard;
+        return blow.by === id ? [{ by: blow.character, ticks: Math.round(60 * parryStagger) }] : [];
       }
       if (blow.character !== id || blow.kind === 'blocked') return [];
       if (blow.kind === 'guardBroken') return [{ by: blow.by, ticks: 60 }];
@@ -436,7 +438,7 @@ function judgeGuardsAfterBlows(sim: Sim, { shadows }: Judge): void {
   }
 }
 
-/** Energy is what was paid at commitment, for a feint, a dodge or a block, or else what returned. */
+/** Energy is what was paid at commitment, for a feint, a dodge, a block or a held guard, or else what returned. */
 function judgeEnergy(sim: Sim, before: readonly Before[], judge: Judge, blocks: number[]): void {
   for (const { id, stats, skills, dead } of sim.characters) {
     const { fighter } = at(before, id);
@@ -449,14 +451,13 @@ function judgeEnergy(sim: Sim, before: readonly Before[], judge: Judge, blocks: 
     }
     if (began(sim, id, 'feinted')) paid += 10;
     if (began(sim, id, 'dodged')) paid += 25;
-    const returns = !dead && sim.tick - fighter.spentAt > 60;
-    const share = at(judge.shadows, id).up ? 0.5 : 1;
-    const due =
-      paid > 0
-        ? Math.max(0, fighter.energy - paid)
-        : returns
-          ? Math.min(stats.energy, fighter.energy + (20 * share) / 60)
-          : fighter.energy;
+    const { up, since } = at(judge.shadows, id);
+    const returns = !dead && !up && sim.tick - fighter.spentAt > 60;
+    // Its first 12 ticks are free.
+    const drains = !dead && up && sim.tick - since >= 12;
+    const { drain = 0 } = (sim as RunningSim).rules?.combat.guard ?? {};
+    const left = Math.max(0, fighter.energy - paid - (drains ? drain / 60 : 0));
+    const due = returns && paid === 0 ? Math.min(stats.energy, left + 20 / 60) : left;
     near(now.energy, due);
     atMost(-now.energy, 0);
     atMost(now.energy, stats.energy);

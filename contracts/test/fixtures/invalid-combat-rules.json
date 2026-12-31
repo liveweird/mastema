@@ -7,14 +7,13 @@
   },
   "guard": {
     "walkShare": 0.6,
-    "energyShare": 0.5,
+    "drain": 5,
     "atLeast": 0.2,
     "breakStagger": 1
   },
   "parry": {
     "window": 0.2,
-    "rearm": 0.75,
-    "stagger": 1.2
+    "rearm": 0.75
   },
   "feint": {
     "energy": 10,

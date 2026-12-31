@@ -24,7 +24,8 @@
   "tread": 1,
   "guard": {
     "arc": 140,
-    "costFactor": 0.6
+    "costFactor": 0.6,
+    "parryStagger": 0.9
   },
   "dodge": {
     "energy": 25,
@@ -45,8 +46,8 @@
     "least": 0
   },
   "resists": {
-    "slash": 0.8,
-    "pierce": 0.9,
+    "slash": 0.7,
+    "pierce": 1.1,
     "blunt": 1
   },
   "supplies": {

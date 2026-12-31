@@ -509,10 +509,17 @@ function retreat(view: View, mind: Mind, threat: Move | null): void {
 /** It answers a blow this many ticks before it lands: late, for a feint may still give it away. */
 export const LATE = 2;
 
+/** What it costs to hold its guard, raised now if it is not up, until the blow that is coming lands. */
+function costOfHolding({ own, lore, tick, blow }: View): number {
+  const drainsFrom = own.guardUp ? own.armedAt - lore.rearm : tick + lore.hold;
+  return Math.max(0, landsOn(blow) - drainsFrom) * lore.drain;
+}
+
 /** Whether its guard would hold against a blow. To raise it out of a windup is a feint, and costs. */
-export function canPay({ own, lore }: View, theirs: Move): boolean {
+export function canPay(view: View, theirs: Move): boolean {
+  const { own, lore } = view;
   const left = own.action === 'attack' ? own.energy - lore.feintEnergy : own.energy;
-  return left > theirs.guardCost * own.guardFactor;
+  return left - costOfHolding(view) > theirs.guardCost * own.guardFactor;
 }
 
 /** Whether a guard raised at the last moment would parry a blow. */

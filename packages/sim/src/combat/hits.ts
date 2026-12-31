@@ -364,7 +364,7 @@ function stun(sim: RunningSim, rules: SimRules, blow: Blow): void {
   const stunned = parried ? attacker : target;
   if (ofCharacter(sim.combat, stunned.id).health <= 0) return;
   const ticks = parried
-    ? secondsToTicks(rules.combat.parry.stagger)
+    ? secondsToTicks(target.stats.guard.parryStagger)
     : met === 'broken'
       ? secondsToTicks(rules.combat.guard.breakStagger)
       : blowStagger(stunned, does);

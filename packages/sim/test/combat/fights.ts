@@ -22,12 +22,15 @@ export const world = new FakeWorld(ARENA.boxes);
 
 const stand = fc.record({ x: between(-1.4, 1.8), z: between(-1.4, 1.4), facing: between(0, 360) });
 
+/** What a block or two cost whoever stops them. */
+const PRICES = [18, 27, 30, 45, 55, 60];
+
 const fighter = fc.record({
   stand,
   // Often one blow from death, so that two sometimes fall on one tick.
   health: fc.oneof(between(1, 100), between(1, 12)),
   // The costs of blocks among them, so that a guard is often emptied exactly.
-  energy: fc.oneof(between(1, 250), fc.constantFrom(18, 27, 30, 45, 55, 60)),
+  energy: fc.oneof(between(1, 250), fc.constantFrom(...PRICES)),
 });
 
 interface Setup {
@@ -168,6 +171,16 @@ export const FIGHT_RUNS = { ...RUNS, numRuns: 500 };
  */
 const AMBUSHES = [1, 1, 1.5, 2.5];
 
+/**
+ * Holding a guard costs nothing in a fight in which somebody starts with the price of a block or two:
+ * there a block is to take the very last of it. In all others it costs what the rules say.
+ */
+const rulesFor = (energies: readonly number[]): typeof RULES => {
+  const { guard } = RULES.combat;
+  const drain = energies.some((energy) => PRICES.includes(energy)) ? 0 : guard.drain;
+  return { ...RULES, combat: { ...RULES.combat, guard: { ...guard, drain } } };
+};
+
 export function start({ seed, sides, two }: Fight): Sim {
   const drawn = [...WARRIOR_SKILLS, ...GOBLIN_SKILLS].map((skill, place) => ({
     ...skill,
@@ -181,7 +194,13 @@ export function start({ seed, sides, two }: Fight): Sim {
       index === 0 ? drawn.slice(0, WARRIOR_SKILLS.length) : drawn.slice(WARRIOR_SKILLS.length);
     return placed({ stats: { ...stats, health, energy }, skills, ...each.stand });
   });
-  return createSim({ seed, world, lights: [], rules: RULES, characters });
+  return createSim({
+    seed,
+    world,
+    lights: [],
+    rules: rulesFor(sides.map(({ energy }) => energy)),
+    characters,
+  });
 }
 
 /** The commands of each tick, as the orders give them from where everyone stands. */

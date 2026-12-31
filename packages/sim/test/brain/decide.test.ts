@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { hashSim, secondsToTicks, type SimEvent, step } from '../../src';
 import { OPTIONS } from '../../src/brain/mind';
 import { scoreOptions } from '../../src/brain/options';
+import { landsOn } from '../../src/brain/shots';
 import { stagger } from '../../src/combat/actions';
 import type { RunningSim } from '../../src/sim';
-import { BASH, CLEAVE, SMASH } from '../combat/fixtures';
+import { BASH, CLEAVE, ofKind, SMASH } from '../combat/fixtures';
 import { RULES } from '../fixtures';
 import { hide, poke, type Record, rush, spar, spars, startsOf, watch } from './fights';
 import {
@@ -180,7 +181,10 @@ it('answers threats: it parries, blocks and dodges, and walks out of reach', () 
 });
 
 it('does not strike into a raised guard at first, and feints more once it has met it', () => {
-  const records = spars(20, hide, MINUTE);
+  // Holding it costs nothing here, or it would not last until the goblin has met it often enough.
+  const { guard } = RULES.combat;
+  const rules = { ...RULES, combat: { ...RULES.combat, guard: { ...guard, drain: 0 } } };
+  const records = spars(20, hide, MINUTE, { rules });
   const starts = records.flatMap(({ events }) =>
     events.filter((event) => event.kind === 'skillStarted' && event.tick < 150),
   );
@@ -193,6 +197,14 @@ it('does not strike into a raised guard at first, and feints more once it has me
   expect(count(watched, ({ kind }) => kind === 'feinted')).toBeLessThan(
     count(records, ({ kind }) => kind === 'feinted'),
   );
+});
+
+it('breaks a guard that is held until the energy is gone', () => {
+  const records = spars(20, hide, MINUTE);
+
+  for (const { events } of records) {
+    expect(ofKind(events, 'guardBroken').length).toBeGreaterThan(1);
+  }
 });
 
 it('strikes at once past a guard that faces another way, and at a back', () => {
@@ -507,6 +519,14 @@ describe('a guard that is bound to break', () => {
     expect(blockWith({ energy: 30, armedAt: 1000 })).toEqual(doomed);
     expect(blockWith({ energy: 41, action: 'attack' }).score).toBeGreaterThan(0);
     expect(blockWith({ energy: 40, action: 'attack' })).toEqual(doomed);
+
+    // What it costs to hold the guard until the blow lands is gone by then.
+    const { rearm, drain } = view.lore;
+    const held = { guardUp: true, armedAt: view.tick + rearm, parriesUntil: 0 };
+    const lost = (landsOn(view.blow) - view.tick) * drain;
+    expect(lost).toBeGreaterThan(0);
+    expect(blockWith({ ...held, energy: 30 + lost })).toEqual(doomed);
+    expect(blockWith({ ...held, energy: 30.1 + lost }).score).toBeGreaterThan(0);
   });
 });
 

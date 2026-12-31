@@ -61,7 +61,7 @@
       "description": "A raised guard.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["walkShare", "energyShare", "atLeast", "breakStagger"],
+      "required": ["walkShare", "drain", "atLeast", "breakStagger"],
       "properties": {
         "walkShare": {
           "description": "The share of its walking speed at which a guarding character moves. No unit.",
@@ -69,11 +69,11 @@
           "minimum": 0,
           "maximum": 1
         },
-        "energyShare": {
-          "description": "The share of the usual energy that returns while guarding. No unit.",
+        "drain": {
+          "description": "The energy that a guard costs a second once it has been up for `atLeast`. None returns while it is up.",
           "type": "number",
           "minimum": 0,
-          "maximum": 1
+          "maximum": 100
         },
         "atLeast": {
           "description": "How long a raised guard stays up at least, in seconds.",
@@ -93,7 +93,7 @@
       "description": "A hit that meets a guard just raised.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["window", "rearm", "stagger"],
+      "required": ["window", "rearm"],
       "properties": {
         "window": {
           "description": "How long from raising the guard a hit is parried, in seconds.",
@@ -103,12 +103,6 @@
         },
         "rearm": {
           "description": "How long the guard must have been down for the window to open, in seconds.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 5
-        },
-        "stagger": {
-          "description": "How long a parry staggers the attacker, in seconds.",
           "type": "number",
           "minimum": 0,
           "maximum": 5

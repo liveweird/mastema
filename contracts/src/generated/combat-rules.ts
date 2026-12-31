@@ -34,9 +34,9 @@ export interface CombatRules {
      */
     walkShare: number;
     /**
-     * The share of the usual energy that returns while guarding. No unit.
+     * The energy that a guard costs a second once it has been up for `atLeast`. None returns while it is up.
      */
-    energyShare: number;
+    drain: number;
     /**
      * How long a raised guard stays up at least, in seconds.
      */
@@ -58,10 +58,6 @@ export interface CombatRules {
      * How long the guard must have been down for the window to open, in seconds.
      */
     rearm: number;
-    /**
-     * How long a parry staggers the attacker, in seconds.
-     */
-    stagger: number;
   };
   /**
    * Dropping an attack before commitment.

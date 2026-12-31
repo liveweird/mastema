@@ -316,11 +316,8 @@ describe('what it makes of the enemy', () => {
 describe('what it makes of a blow of its own', () => {
   /** How much later it reads in the dark, in ticks. */
   const LATEST = secondsToTicks(GOBLIN.sight.readsLate);
-  /** It cannot see which of the two it was, and reckons with the shorter. */
-  const LONG = Math.min(
-    secondsToTicks(RULES.combat.parry.stagger),
-    secondsToTicks(RULES.combat.guard.breakStagger),
-  );
+  /** Longer than a parry of its own would stagger him. */
+  const BROKEN = secondsToTicks(RULES.combat.guard.breakStagger);
 
   /**
    * A goblin that has failed twice stabs a Warrior who holds his guard up, or raises it so many ticks
@@ -387,7 +384,8 @@ describe('what it makes of a blow of its own', () => {
 
     expect(kinds).toContain('guardBroken');
     expect(mind.foiled).toBe(2);
-    expect(staggers).toBe(LONG);
+    expect(staggers).toBe(BROKEN);
+    expect(BROKEN).toBeGreaterThan(secondsToTicks(GOBLIN.guard.parryStagger));
   });
 
   it('is a failure when it is blocked, and settles the matter when it is parried', () => {

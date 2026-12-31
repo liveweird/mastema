@@ -131,9 +131,18 @@ describe('the dummy, met with each verb', () => {
     const sim = practice();
     until(sim, 100);
 
-    until(sim, 150, { kind: 'guard', character: WARRIOR, up: true });
+    // The most that one tick takes: the blow. Holding the guard takes a little on each of them.
+    let most = 0;
+    let before = 100;
+    for (let tick = 101; tick <= 150; tick += 1) {
+      until(sim, tick, { kind: 'guard', character: WARRIOR, up: true });
+      const { energy } = describeCombat(sim, WARRIOR);
+      most = Math.max(most, before - energy);
+      before = energy;
+    }
 
-    expect(describeCombat(sim, WARRIOR)).toMatchObject({ health: 100, energy: 82 });
+    expect(most).toBeCloseTo(18, 0);
+    expect(describeCombat(sim, WARRIOR)).toMatchObject({ health: 100 });
   });
 
   it('misses one who dodges on the tick of the blow', () => {

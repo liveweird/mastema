@@ -199,7 +199,7 @@ describe('the potions on his way', () => {
 
   it('are drunk after the fight in which he was hurt, not in it', () => {
     const fight = entry(ROOMS, 'duel');
-    const setup = withPotions(2)(setupOf(fight, 1));
+    const setup = withPotions(2)(setupOf(fight, 2));
     const sim = simOf(setup, new FakeWorld(boxesOf(fight, PIECES)));
     /** For each tick on which somebody hunted him, how many potions he had left. */
     const hunted: number[] = [];

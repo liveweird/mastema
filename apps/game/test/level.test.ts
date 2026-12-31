@@ -130,7 +130,7 @@ describe('a level on a character and its personality', () => {
       cautious,
     );
 
-    expect(made.character).toMatchObject({ health: 73, energy: 54 });
+    expect(made.character).toMatchObject({ health: 73, energy: 62 });
     expect(made.personality).toMatchObject({ reaction: 0.1, timingError: 0.1 });
     expect((made.personality as UtilityPersonality).lapses).toBeCloseTo(0.15);
   });

@@ -26,7 +26,13 @@ describe('a weight', () => {
   const fought = OPTIONS.filter((option) => !elsewhere.includes(option));
 
   it.each(fought)('of 0 rules out %s, which is chosen otherwise', (option) => {
-    expect(choicesOf(usual).filter((choice) => choice.option === option).length).toBeGreaterThan(0);
+    // This goblin hardly ever feints by itself, so it is asked of one that likes to.
+    const otherwise =
+      option === 'feint'
+        ? fights({ personality: personalityOf({ weights: { feint: 2 } }) })
+        : usual;
+    const chosenOtherwise = choicesOf(otherwise).filter((choice) => choice.option === option);
+    expect(chosenOtherwise.length).toBeGreaterThan(20);
 
     const without = choicesOf(fights({ personality: personalityOf({ weights: { [option]: 0 } }) }));
 

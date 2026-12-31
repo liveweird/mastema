@@ -310,12 +310,15 @@ const reaches = ({ readTo }: Mind, seenAt: number, tick: number): boolean =>
 
 /**
  * For how long a stagger that it has seen will last. One that its own blow made on a body lasts as
- * long as the skill says; one that a guard made, its own or the enemy's, is a long one.
+ * long as the skill says, and that of a guard that it broke as long as the rules say. Else a parry of
+ * its own made it, or somebody whom it does not know of: it reckons with the shorter.
  */
 function staggerOf(view: View, mind: Mind): number {
   const { lore, seenAt } = view;
-  const onBody = reaches(mind, seenAt, mind.struckAt) && metBy(view, mind) === 'body';
-  return (onBody ? blowAt(view, mind.used)?.stagger : undefined) ?? lore.longStagger;
+  if (!reaches(mind, seenAt, mind.struckAt)) return lore.longStagger;
+  const met = metBy(view, mind);
+  if (met === 'broken') return lore.breakStagger;
+  return (met === 'body' ? blowAt(view, mind.used)?.stagger : undefined) ?? lore.longStagger;
 }
 
 export function foil(mind: Mind, times: number, tick: number): void {
