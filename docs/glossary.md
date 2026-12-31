@@ -243,7 +243,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Zoom** | How far off the player has the camera, as a share of where it stands of itself. The mouse wheel changes it. |
 | **Camera mode** | The free camera over a halted run, for taking pictures. See [look](design/look.md#taking-pictures). |
 | **Model browser** | The page on which one figure is looked at, under its own lights, doing what its look can show. See [the interface](design/ui.md#models). |
-| **Act** (of the model browser) | One thing that a figure can be shown doing, such as a walk, a blow or its death, as long as in a run. In the bindings, an act is what a key asks for. |
+| **Act** (of the model browser) | One thing that a figure can be shown doing, such as a walk, a blow or its death. It lasts as long as in a run, but a walk goes at the pace of its clip. In the bindings, an act is what a key asks for. |
 | **Preset** (of light) | A choice of the lights of the model browser. |
 | **Marks** | What lies in the scene for the player alone to read: markings of attacks, the edges of the sight cone, rings and the signs over enemies. They are hidden with the interface. |
 | **Fade** (of a wall) | A wall or piece drawn mostly away, dithered, because it hides somebody. It still stops light. |

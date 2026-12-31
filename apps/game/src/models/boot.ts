@@ -31,7 +31,7 @@ import { modelNamed } from './catalogue';
 import { createActClock } from './clock';
 import { createStageHandle, type ModelsStage, type Shown } from './handle';
 import { presetNamed } from './lighting';
-import { adaptOf, stageOf } from './stage';
+import { adaptOf, STAGE_FLOOR, stageOf } from './stage';
 import { openingView } from './view';
 
 /**
@@ -114,7 +114,7 @@ export async function bootModels(
   const { free, still } = entry(CAMERAS, 'models');
   const opening = openingView(still, model.character.height);
   const freeCamera = createFreeCamera(free);
-  freeCamera.begin(opening);
+  freeCamera.begin(opening, STAGE_FLOOR);
   // For good: the free camera writes to the one view that is held.
   cameraDraw.hold(freeCamera.view);
   const frame = createFrame(app, lens, atmosphere, off, numbers.lostSight);

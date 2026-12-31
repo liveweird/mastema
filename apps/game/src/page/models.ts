@@ -137,9 +137,12 @@ function show(
     turn.setAttribute('aria-pressed', String(stage.turning()));
     addressed(state);
   };
+  const address = (): void => {
+    history.replaceState(history.state, '', writeModels(location.search, stage.state()));
+  };
   /** Writes what is shown into the address, and into the controls. */
   const changed = (): void => {
-    history.replaceState(history.state, '', writeModels(location.search, stage.state()));
+    address();
     sync();
   };
 
@@ -149,27 +152,24 @@ function show(
       changed();
     });
   }
+  // While a slider moves the address follows a few times a second: the browser takes no more.
+  const addressSoon = lastPerFrame<null>(address, (run) => setTimeout(run, 250));
   const lamp = lastPerFrame<Lamp | null>(
     (set) => {
       stage.lamp(set);
       sync();
+      // Only now: before its frame, the stage has the lamp that was.
+      addressSoon(null);
     },
     (run) => requestAnimationFrame(run),
   );
   lit.addEventListener('change', () => {
     lamp(lit.checked ? read() : null);
-    // After the frame that takes it.
-    requestAnimationFrame(changed);
   });
   for (const slider of sliders) {
     // A lamp that is set is lit.
     slider.addEventListener('input', () => {
       lamp(read());
-    });
-    // The address only as the slider is let go: the browser takes no more than a few a second.
-    slider.addEventListener('change', () => {
-      lamp(read());
-      requestAnimationFrame(changed);
     });
   }
   acts.addEventListener('change', () => {

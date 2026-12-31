@@ -12,6 +12,7 @@ import type { Lights } from './built';
 import type { Model } from './catalogue';
 import type { ActClock } from './clock';
 import { type Lamp, presetNamed } from './lighting';
+import { STAGE_FLOOR } from './stage';
 
 /** What is shown, written as the player changes it. The run takes its lights from it (stage.ts). */
 export type Shown = { -readonly [K in keyof ModelsState]: ModelsState[K] };
@@ -185,7 +186,7 @@ export function createStageHandle({
       },
       reset: () => {
         seen(() => {
-          camera.begin(still);
+          camera.begin(still, STAGE_FLOOR);
         });
       },
       turntable: (on) => {

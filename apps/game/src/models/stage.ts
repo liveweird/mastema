@@ -7,6 +7,9 @@ import { entry, ROOMS } from '../content';
 import type { Model } from './catalogue';
 import { type Lamp, LAMP, lampPlace, lampSource, presetNamed, STAGE_FACING } from './lighting';
 
+/** How high the floor lies that the figure stands on, in metres. */
+export const STAGE_FLOOR = 0;
+
 /** The room `models` with this figure alone in its middle. */
 export function stageOf({ id }: Model): Room {
   return {
@@ -17,7 +20,7 @@ export function stageOf({ id }: Model): Room {
         // So that no brain moves it.
         control: 'player',
         personality: 'training-dummy',
-        position: { x: 0, y: 0, z: 0 },
+        position: { x: 0, y: STAGE_FLOOR, z: 0 },
         facing: STAGE_FACING,
       },
     ],

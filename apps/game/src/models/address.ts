@@ -24,7 +24,9 @@ const within = (value: number, { least, most }: { least: number; most: number })
 /** The lamp of what is written, within what it can do, or `null` for anything else. */
 function lampOf(written: string | null): Lamp | null {
   const [round = '', height = '', colour = '', percent = '', ...more] = written?.split(',') ?? [];
-  const read = [round, height, percent].every((one) => NUMBER.test(one));
+  const read = [round, height, percent].every(
+    (one) => NUMBER.test(one) && Number.isFinite(Number(one)),
+  );
   if (!read || !COLOUR.test(colour) || more.length > 0) return null;
   return {
     round: ((Number(round) % 360) + 360) % 360,

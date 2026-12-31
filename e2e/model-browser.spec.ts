@@ -75,6 +75,17 @@ test('leads from the title to a figure, its light and its act, and back', async 
 
   await page.getByRole('radio', { name: 'Brazier' }).check();
   await expect(page).toHaveURL(/models=orc-brute&light=brazier&clip=idle/);
+  // A lamp that is set is lit, and the address knows it, until it is put out.
+  const lit = page.getByRole('checkbox', { name: 'Lit' });
+  await expect(lit).not.toBeChecked();
+  await page.getByRole('slider', { name: 'Height' }).fill('3');
+  await expect(lit).toBeChecked();
+  await expect(page).toHaveURL(/lamp=30%2C3%2Cffffff%2C100/);
+  await page.getByLabel('Colour').fill('#ff8000');
+  await expect(page).toHaveURL(/lamp=30%2C3%2Cff8000%2C100/);
+  expect(await page.evaluate(() => window.__mastema?.models?.state().lamp?.colour)).toBe('ff8000');
+  await lit.uncheck();
+  await expect(page).not.toHaveURL(/lamp=/);
   await page.getByRole('combobox', { name: 'Act' }).selectOption({ label: 'Death' });
   await expect(page).toHaveURL(/clip=death/);
 

@@ -123,6 +123,7 @@ describe('the address of the model browser', () => {
     '1,2,fff,100',
     '1,2,#ffffff,100',
     '1,2,ffffff,1e3',
+    `${'9'.repeat(400)},2,ffffff,100`,
   ])('has no lamp for lamp="%s"', (written) => {
     expect(readModels(`?models=warrior&lamp=${encodeURIComponent(written)}`).lamp).toBeNull();
   });

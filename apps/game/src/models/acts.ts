@@ -1,6 +1,6 @@
 // What the model browser can have a figure do: an act for each thing that its look shows, posed by
 // the ticks of the act in place of the fight (render/characters/posed.ts). Each lasts as long as in a
-// run. No engine, so that tests run it in Node.
+// run, but for the walks, which go at the pace of their clips. No engine, so that tests run it in Node.
 import type { Character, Look, Part, Skill, Stride } from '@mastema/contracts';
 import { secondsToTicks, TICKS_PER_SECOND } from '@mastema/sim';
 

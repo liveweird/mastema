@@ -110,6 +110,19 @@ describe('the free camera', () => {
     expect(camera.view.eye.x).toBeCloseTo(cameraAround(FLOOR).eye.x, 9);
   });
 
+  it('looks down to the floor, where that is lower than what it begins with', () => {
+    const chest = { ...FLOOR, y: FLOOR.y + 0.9 };
+    const lowest = (floor?: number): number => {
+      const camera = createFreeCamera(NUMBERS);
+      camera.begin(cameraAround(chest), floor);
+      camera.drag(0, 5);
+      return camera.view.target.y;
+    };
+
+    expect(lowest()).toBeCloseTo(chest.y, 9);
+    expect(lowest(FLOOR.y)).toBeCloseTo(FLOOR.y, 9);
+  });
+
   // It may show no more of the dungeon than a few steps would, and never look from under the floor.
   it('keeps within what content allows, whatever is done with it', async () => {
     const share = fc.double({ min: -1, max: 1, noNaN: true });
