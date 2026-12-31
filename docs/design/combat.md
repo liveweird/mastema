@@ -62,7 +62,7 @@ A raised guard stays up for at least 12 ticks, whatever the button does. A skill
 
 With the guard up a character walks at 0.6 of its walking speed, cannot run and turns as usual.
 
-**Holding it costs.** While a guard is up no energy returns, and from its 13th tick on it costs 5 a second (`guard.drain`), an enemy's as well. So a parry is free, and nobody stands behind a guard for ever. That is no spending: energy begins to return as soon as the guard is down. A guard outlasts the energy, but then the next blow that costs it anything breaks it.
+**Holding it costs.** While a guard is up no energy returns, and from its 13th tick on it costs 5 a second (`guard.drain`), an enemy's as well. So a parry is free, and who only holds his guard up loses it in the end. That is no spending: energy begins to return as soon as the guard is down. A guard outlasts the energy, but then the next blow that costs it anything breaks it.
 
 **Block.** A hit that meets the guard takes no health and does not stagger. It takes energy: the skill's guard cost times the defender's factor (a goblin's is 0.5, the Rogue's 1.6, the Hunter's 2). It is heard like any blow, and the one who blocked knows who struck.
 

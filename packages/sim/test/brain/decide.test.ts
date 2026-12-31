@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { hashSim, secondsToTicks, type SimEvent, step } from '../../src';
 import { OPTIONS } from '../../src/brain/mind';
 import { scoreOptions } from '../../src/brain/options';
+import { landsOn } from '../../src/brain/shots';
 import { stagger } from '../../src/combat/actions';
 import type { RunningSim } from '../../src/sim';
 import { BASH, CLEAVE, ofKind, SMASH } from '../combat/fixtures';
@@ -518,6 +519,14 @@ describe('a guard that is bound to break', () => {
     expect(blockWith({ energy: 30, armedAt: 1000 })).toEqual(doomed);
     expect(blockWith({ energy: 41, action: 'attack' }).score).toBeGreaterThan(0);
     expect(blockWith({ energy: 40, action: 'attack' })).toEqual(doomed);
+
+    // What it costs to hold the guard until the blow lands is gone by then.
+    const { rearm, drain } = view.lore;
+    const held = { guardUp: true, armedAt: view.tick + rearm, parriesUntil: 0 };
+    const lost = (landsOn(view.blow) - view.tick) * drain;
+    expect(lost).toBeGreaterThan(0);
+    expect(blockWith({ ...held, energy: 30 + lost })).toEqual(doomed);
+    expect(blockWith({ ...held, energy: 30.1 + lost }).score).toBeGreaterThan(0);
   });
 });
 
