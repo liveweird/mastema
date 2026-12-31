@@ -35,22 +35,23 @@ const FACTS: RunFacts = {
 
 const throughJson = (value: unknown): unknown => JSON.parse(JSON.stringify(value)) as unknown;
 
-/** So many places of dungeon 1 are more than a minute of play. */
+/** So many places of this dungeon are more than a minute of play. */
 const PLACES = 8;
+const LONG = 2;
 
-it('a run through dungeon 1 is written, read back and replayed to the same', async () => {
+it('a run through a dungeon is written, read back and replayed to the same', async () => {
   // The way that the proof takes through a dungeon: its commands, and the brain's in a fight.
   const played: Command[][] = [];
-  await playDungeon(1, {
+  await playDungeon(LONG, {
     errands: (dungeon) => everyRoom(dungeon).slice(0, PLACES),
     seen: () => (sim, _hunters, brain, commands) => {
       played.push(brain ? commandsOf(sim, 0) : [...commands]);
     },
   });
   // Given to a run of the game's own, which writes them down as it does a person's.
-  const { room } = dungeonOf(1);
+  const { room } = dungeonOf(LONG);
   const world = await createWorld(boxesOf(room, PIECES));
-  const duel = createDuel({ room, seed: 1, world });
+  const duel = createDuel({ room, seed: LONG, world });
   for (const commands of played) {
     duel.play(commands);
     duel.tick();
@@ -59,7 +60,7 @@ it('a run through dungeon 1 is written, read back and replayed to the same', asy
   const hash = hashSim(duel.sim);
   world.destroy();
 
-  const file = runFileOf(recording, FACTS);
+  const file = runFileOf(recording, { ...FACTS, dungeon: LONG });
   const read = readRunFile(throughJson(file));
   if (!read.ok) throw new Error(`The run is refused: ${read.refusal.reason}`);
 

@@ -256,11 +256,12 @@ describe('whole dungeons for each class', () => {
     }
   });
 
-  // In 11 he comes to the first of its two potions, hurt enough to drink it.
+  // In 11 he comes to the first of its two potions, hurt enough to drink it. In 3 he lives long
+  // enough to need both that he carries.
   it.each([
-    ['by the potions', { lay: 2, found: 1, drunk: 1 }],
-    ['way out with two potions', { lay: 2, found: 0, drunk: 2 }],
-  ] as const)('count the potions of the Warrior, %s', async (way, potions) => {
-    expect(await goWhole(11, way)).toMatchObject({ potions });
+    ['by the potions', 11, { lay: 2, found: 1, drunk: 1 }],
+    ['way out with two potions', 3, { lay: 2, found: 0, drunk: 2 }],
+  ] as const)('count the potions of the Warrior, %s', async (way, seed, potions) => {
+    expect(await goWhole(seed, way)).toMatchObject({ potions });
   });
 });
