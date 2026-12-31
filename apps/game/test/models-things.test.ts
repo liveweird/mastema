@@ -222,6 +222,7 @@ describe('the states of a thing', () => {
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   });
 
   it('has a barrel burn by a light of its own, which warms nothing', () => {

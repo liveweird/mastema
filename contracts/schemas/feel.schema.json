@@ -335,13 +335,13 @@
           "items": { "type": "number", "minimum": 0, "maximum": 1 }
         },
         "smoulder": {
-          "description": "How a whole thing that warms shows it: it glows and throws up a few embers, more of both the nearer it is to catching.",
+          "description": "How a whole thing that warms shows it: a patch of it chars and glows, from the side of the flame that warms it, and it throws up a few embers, more of all the nearer it is to catching.",
           "type": "object",
           "additionalProperties": false,
           "required": ["glow", "embers"],
           "properties": {
             "glow": {
-              "description": "What it gives off of the colour of its fire when it is about to catch. No unit.",
+              "description": "What the embers of its patch give off of the colour of its fire when it is about to catch. No unit.",
               "type": "number",
               "minimum": 0,
               "maximum": 2

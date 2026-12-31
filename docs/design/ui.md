@@ -254,6 +254,8 @@ At most 72 em wide. Two columns where there is room for two of 19 em, else one. 
 
 It is for the class chosen on the title, or for the class that is played.
 
+What it says of fire is the same for every class: the rows of the free hand, of the throw and of letting the torch fall tell of setting a barrel or a crate alight, the row of the dodge of rolling flames out, and the first bullet of who burns.
+
 ## Credits
 
 ![Credits](ui/credits.png)

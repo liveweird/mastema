@@ -582,6 +582,7 @@ export function createHudReader(
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   };
   /**
    * What the words for a work of the hand are told of its thing. For an arrow, `thing` is its place

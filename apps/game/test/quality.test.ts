@@ -15,6 +15,8 @@ const NEVER_LEFT_OUT: readonly Switch[] = [
   'aim',
   'noticed',
   'tired',
+  // It tells what will catch next.
+  'char',
   'merged',
   'skipped',
   'instanced',
