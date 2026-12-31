@@ -5,9 +5,9 @@ import { CAMERAS, entry } from '../content';
 import type { Bindings } from '../input/input';
 import { labelOf } from '../input/keys';
 import { createFreeCamera } from '../render/free-camera';
+import { attachCameraDrag } from './camera-drag';
 import { find } from './find';
 import type { HeldCamera } from './game';
-import { turnedBy } from './zoom';
 
 export interface CameraMode {
   /** Hands it the camera, once the run has begun. `opener` can open it from then on. */
@@ -95,36 +95,7 @@ export function attachCameraMode(
   });
   window.addEventListener('blur', stand);
 
-  /** Where the drag was last. */
-  const last = { x: 0, y: 0 };
-  dialog.addEventListener('pointerdown', (event) => {
-    if (event.target !== dialog) return;
-    dialog.setPointerCapture(event.pointerId);
-    last.x = event.clientX;
-    last.y = event.clientY;
-  });
-  dialog.addEventListener('pointermove', (event) => {
-    if (!dialog.hasPointerCapture(event.pointerId)) return;
-    const right = (event.clientX - last.x) / dialog.clientHeight;
-    const up = (last.y - event.clientY) / dialog.clientHeight;
-    last.x = event.clientX;
-    last.y = event.clientY;
-    // The left button turns, unless Shift is held: a trackpad has no good right one.
-    if (event.buttons === 1 && !event.shiftKey) free.turn(right, up);
-    else free.drag(right, up);
-    show();
-  });
-  dialog.addEventListener('contextmenu', (event) => {
-    event.preventDefault();
-  });
-  dialog.addEventListener(
-    'wheel',
-    (event) => {
-      free.further(turnedBy(event));
-      show();
-    },
-    { passive: true },
-  );
+  attachCameraDrag(dialog, free, show);
 
   find(dialog, 'button[data-close]', HTMLButtonElement).addEventListener('click', () => {
     dialog.close();

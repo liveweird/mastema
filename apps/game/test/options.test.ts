@@ -34,6 +34,7 @@ describe('readOptions', () => {
       fires: 0,
       readout: false,
       resume: false,
+      models: null,
       bindings: KEYS,
     });
   });
@@ -63,6 +64,7 @@ describe('readOptions', () => {
       fires: 0,
       readout: false,
       resume: false,
+      models: null,
       bindings: KEYS,
     });
   });

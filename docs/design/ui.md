@@ -2,7 +2,7 @@
 
 What the player sees and presses, screen by screen, as it is. All of it has one look, [Leadlight](#the-look-leadlight), the last section. The look of the game itself is in [look.md](look.md), and the words are in the [glossary](../glossary.md).
 
-The code is `apps/game/index.html` (all markup), `apps/game/src/hud/` (the bars and the end screen, with `hud.css` and `end-screen.css`) and `apps/game/src/page/` (all else: `page.css` for the frame of the page, `leadlight.css` for what every screen is made of, the title and its dialogs, and `screens.css` for the screens of a game).
+The code is `apps/game/index.html` (all markup), `apps/game/src/hud/` (the bars and the end screen, with `hud.css` and `end-screen.css`) and `apps/game/src/page/` (all else: `page.css` for the frame of the page, `leadlight.css` for what every screen is made of, the title and its dialogs, `screens.css` for the screens of a game, and `models.css` for the model browser).
 
 ## The pictures
 
@@ -23,7 +23,8 @@ All are 1280x720, drawn without a graphics card. They differ from what a player 
 
 | Screen | When it shows | How one leaves |
 |---|---|---|
-| [Title](#the-title) | An address that names no option | A start, or "Practice": another page. The browser's Back returns |
+| [Title](#the-title) | An address that names no option | A start, "Practice" or "Models": another page. The browser's Back returns |
+| [Models](#models) | "Models" on the title, or an address with `models=` | "To the title", `Esc`, or the browser's Back |
 | [Your runs](#your-runs), [Settings](#settings), [How to play](#how-to-play), [Credits](#credits) | Their buttons, as dialogs over the title | "Close" or `Esc` |
 | [Keys](#keys) | "Keys" in the settings of the title | "Close" or `Esc` |
 | [Which run](#which-run-do-you-keep) | An import of a file whose run is not the saved one | One of its three buttons, or `Esc` |
@@ -86,7 +87,7 @@ Two halves, 73 em wide together. Left, the three classes as windows of glass, 30
   '------'   '------'   '------'      [      Enter the dungeon      ]   main
    what it     what it    what it     [  Practice  ] [ How to play  ]
    is like     is like    is like     [  Your runs ] [   Settings   ]
-   (light on the floor)               <version>   Credits           footer, 0.85 em
+   (light on the floor)               <version>   Models   Credits  footer, 0.85 em
 ```
 
 With a window under 1100 px wide or 560 px high it is one column, in the order of the page: the name, the saved run, the windows (21 em high, 16 em under 480 lines), the dungeon, the levels, the buttons. There no light lies on the floor. In a window that shows both halves but is tall for its width, such as 1280x1024, the letters shrink until the halves fit (`100vw / 75`).
@@ -103,6 +104,7 @@ At 1920x1080: a window is 278x612 px, the dungeon field 537x59, "Enter the dunge
 | How to play | `button[data-how]` | Button | Opens it for the chosen class | |
 | Your runs | `button[data-runs]` | Button | Opens it | |
 | Settings | `button[data-settings]` | Button | Opens them | |
+| Models | `footer button[data-models]` | Button that looks like a link | Goes to the [model browser](#models) | Underlined, no frame, no glass. Without WebGPU disabled, and not underlined |
 | Credits | `footer button[data-credits]` | Button that looks like a link | Opens them | Underlined, no frame, no glass |
 
 Focus order: the saved run's buttons, the classes (one stop, arrows move within), the dungeon, the levels (one stop), then the buttons as they stand. Nothing has the focus at first, but "Continue" where there is one.
@@ -136,6 +138,27 @@ A small dialog above the windows, at most 34 em wide. The windows are lower, 24 
 | Continue | `button[data-continue]` | It can be taken up | Main. Goes on with the run. Has the focus |
 | Begin its dungeon again | `button[data-again]` | It cannot, and its dungeon is known | Main. Gives the run up, with no question, and starts |
 | Forget it | `button[data-forget]` | It cannot, or a crash led here | Removes the save |
+
+## Models
+
+![The models](ui/models.png)
+
+The model browser shows one figure, on a floor, under its own lights. It is a page of its own, for the title starts no graphics device. It has no HUD, no pause menu and no sound, and saves nothing. The [loading](#loading) comes first. The panels come once the figure can be seen, and with `paused=1` only with `hud=1`.
+
+A panel of dark glass stands at each side, 13.5 em wide (13 em under 480 lines), so that the figure stands in the middle of what they leave free. A panel that does not fit scrolls by itself, and the wheel over it does not move the camera. The camera begins where the figure takes about 60 % of the picture's height.
+
+| Part | Selector | What it does |
+|---|---|---|
+| Classes, Enemies | `#models ul[data-classes]`, `ul[data-enemies]` | A link for each figure. The one shown is marked and has the focus. A pick is another page in the place of this one, and keeps the light, the lamp, the act (where the figure has it) and every other key of the address |
+| To the title | `#models button[data-title]` | As `Esc` |
+| The picture | `#models [data-picture]` | A drag turns the camera, a right or Shift drag moves it, the wheel brings it closer. With the focus, the walking keys turn it |
+| Light | `[data-lights] input[name="light"]` | Torch, Brazier, Gloom of the catacomb, Plain daylight (no fog, vignette or grading) |
+| Lamp | `[data-lamp]`: `lit`, `round` ("Direction"), `height`, `colour`, `percent` | One more light, which the player moves and colours. Moving a slider lights it |
+| Act | `select[name="act"]`, `[data-clip]` | What the figure does. Under it the clip's name in the model's file, and while it stands how far it is, in ticks |
+| Pause or Play, Step back, Step on | `button[data-play]`, `button[data-step]` | A step is one tick, and stops the act |
+| Closer, Further, Reset, Turn slowly | `button[data-closer]`, `[data-further]`, `[data-reset]`, `[data-turn]` | The camera. "Turn slowly" stays pressed |
+
+The address says what is shown (`models=`, `light=`, `lamp=`, `clip=`), and is rewritten with each change. The focus goes through the list, the picture and the controls.
 
 ## Your runs
 
@@ -426,9 +449,9 @@ The code and the browser tests look these up. A change of one is a change of cod
 
 | What | Which |
 |---|---|
-| Ids | `view`, `title`, `hud`, `foes`, `vitals`, `end`, `end-title`, `halt`, `camera`, `hint`, `muted`, `give-up`, `runs`, `which-run`, `settings`, `keys`, `how`, `credits`, `crash`, `loading`, `readout`, `dungeon`, `level-easy`, `level-normal`, `level-hard`, `loudness`, `shake`, `resolution`, `quality`, `readout-line` |
-| Names of fields | `class`, `level`, `dungeon`, `loudness`, `shake`, `resolution`, `quality`, `readout` |
-| `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries` |
+| Ids | `view`, `title`, `models`, `models-title`, `hud`, `foes`, `vitals`, `end`, `end-title`, `halt`, `camera`, `hint`, `muted`, `give-up`, `runs`, `which-run`, `settings`, `keys`, `how`, `credits`, `crash`, `loading`, `readout`, `dungeon`, `level-easy`, `level-normal`, `level-hard`, `loudness`, `shake`, `resolution`, `quality`, `readout-line` |
+| Names of fields | `class`, `level`, `dungeon`, `loudness`, `shake`, `resolution`, `quality`, `readout`, `light`, `lit`, `round`, `height`, `colour`, `percent`, `act` |
+| `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries`, `data-models`, `data-classes`, `data-enemies`, `data-picture`, `data-lights`, `data-lamp`, `data-acts`, `data-clip`, `data-step`, `data-play`, `data-closer`, `data-further`, `data-reset`, `data-turn` |
 | `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-glass`, `data-icon` (with `--icon`), `data-unusable`, `data-in-use`, `data-refused`, `data-cost`, `data-cooling` (with `--left`). On a key of the HUD: `data-key`, `data-long`, `data-sign` (with `--sign`). On a count: `data-ammo` (with `--ammo`). On a chip: `data-effect`, `data-icon`. On a bar of the player: `--share`, and `data-low` on health. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, on the end screen `data-outcome`, on the crash screen `data-own-font`, on the loading's bar `--lit`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
 | Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main`, `leadlight` (what has the look), `panes` (the loading's bar), `classes` |
 | Tags inside | A slot: `kbd`, `b`, `em.stock`, `small`, `i` (the crack). A bar: `i` (the fill: sized by `width`, and on the player's two cut by `--share`) and `span`. The hand line: `kbd`, `span`. A restart button: `span`, `kbd`. A chip: `li` with `b`, `small` |

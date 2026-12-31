@@ -1,12 +1,12 @@
 // The look of the screens of a game (docs/design/ui.md): the pause menu and what opens over it, the
-// camera's help, the hint, the end, the loading, the frame-time line, the sign that the sound is off
-// and the screen of a crash. No word is cut off, every control can be reached and stands out, and the
+// camera's help, the hint, the end, the loading, the frame-time line, the sign that the sound is off,
+// the screen of a crash and the panels of the model browser. No word is cut off, every control can be reached and stands out, and the
 // forced colours of the system keep a frame round everything.
 import { expect, type JSHandle, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
 import type { DebugHook } from '../apps/game/src/debug-hook';
-import { openGame } from './game';
+import { openGame, spotsOf } from './game';
 import { contrastsOf, cutOff, outOfReach, pictured } from './look';
 import { test } from './test';
 
@@ -446,6 +446,35 @@ test('the screen of a crash reads well without its pictures and fonts', async ({
     const all = await contrastsOf(page, '#crash');
     expect(all.filter(([, ratio]) => ratio < 4.5)).toEqual([]);
   }
+});
+
+test('the model browser: every word and control, its rings and its frames', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize(FULL);
+  // The Warrior has the most acts, and the lamp's colour and values are to be read too.
+  await openGame(page, `models=warrior&lamp=30,2,ffffff,100&paused=1&hud=1&${SMALL}`);
+  const panels = page.locator('#models');
+  await expect(panels).toBeVisible();
+  await overWhite(page);
+  await judge(page, '#models');
+
+  await expect(page.getByRole('link', { name: 'Warrior', exact: true })).toBeFocused();
+  const rings = [await ringed(page)];
+  await page.keyboard.press('Tab');
+  rings.push(await ringed(page));
+  await page.getByRole('button', { name: 'To the title' }).focus();
+  await page.keyboard.press('Tab');
+  // The picture, which the walking keys turn.
+  rings.push(await ringed(page));
+  expect(rings).toEqual(['Warrior', 'Rogue', ''].map((name) => `${name}: ${RING}`));
+  const game = await page.evaluateHandle(() => window.__mastema as DebugHook);
+  const beside = () => spotsOf(game, [{ x: 1, y: 0, z: 0 }]);
+  const still = await beside();
+  await page.keyboard.press('KeyD');
+  expect(await beside()).not.toEqual(still);
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await unframed(page, '#models :is(nav, section, button, select)')).toEqual([]);
 });
 
 /** Every request from here on, each as its path or, of a data URL, not at all. */

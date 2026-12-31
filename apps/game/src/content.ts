@@ -6,6 +6,7 @@ import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
 import barrel from '@mastema/content/burnables/barrel.json';
 import crate from '@mastema/content/burnables/crate.json';
+import modelsCamera from '@mastema/content/cameras/models.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinArcher from '@mastema/content/characters/goblin-archer.json';
 import goblinSkirmisher from '@mastema/content/characters/goblin-skirmisher.json';
@@ -67,6 +68,8 @@ import pyre from '@mastema/content/light-sources/pyre.json';
 import rune from '@mastema/content/light-sources/rune.json';
 import shaft from '@mastema/content/light-sources/shaft.json';
 import torch from '@mastema/content/light-sources/torch.json';
+import daylight from '@mastema/content/light-sources/daylight.json';
+import lamp from '@mastema/content/light-sources/lamp.json';
 import ash from '@mastema/content/materials/ash.json';
 import blocks from '@mastema/content/materials/blocks.json';
 import bone from '@mastema/content/materials/bone.json';
@@ -188,6 +191,7 @@ import fade from '@mastema/content/rooms/fade.json';
 import fireRoom from '@mastema/content/rooms/fire.json';
 import heights from '@mastema/content/rooms/heights.json';
 import lightKinds from '@mastema/content/rooms/light-kinds.json';
+import modelsRoom from '@mastema/content/rooms/models.json';
 import practice from '@mastema/content/rooms/practice.json';
 import storey from '@mastema/content/rooms/storey.json';
 import torchRoom from '@mastema/content/rooms/torch-room.json';
@@ -287,7 +291,7 @@ export const ATMOSPHERES = byId([
   catacomb as Atmosphere,
   plain as Atmosphere,
 ]);
-export const CAMERAS = byId([standardCamera satisfies Camera]);
+export const CAMERAS = byId([standardCamera satisfies Camera, modelsCamera satisfies Camera]);
 export const CHARACTERS = byId([
   warrior as Character,
   rogue as Character,
@@ -362,6 +366,8 @@ export const LIGHT_SOURCES = byId([
   shaft as LightSource,
   fungus as LightSource,
   rune as LightSource,
+  lamp as LightSource,
+  daylight as LightSource,
 ]);
 export const MATERIALS = byId([
   ash as Material,
@@ -519,6 +525,7 @@ export const ROOMS: Table<Room> = byId([
   watchRoom as RoomFile,
   webRoom as RoomFile,
   fireRoom as RoomWithBurnables,
+  modelsRoom as RoomFile,
 ]);
 export const SENSES_RULES = byId([sensesRules satisfies SensesRules]);
 export const SKILLS = byId([

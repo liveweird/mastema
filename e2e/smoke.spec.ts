@@ -224,10 +224,14 @@ base('tells the player when the browser has no WebGPU', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'gpu', { value: undefined });
   });
-  await page.goto('/?room=torch-room&width=320&height=180');
-  await expect(page.getByRole('alert')).toHaveText(
-    'Mastema needs WebGPU and a mouse: use a current Chrome or Edge on macOS or Windows.',
-  );
+  for (const address of ['room=torch-room', 'models=warrior']) {
+    await page.goto(`/?${address}&width=320&height=180`);
+    await expect(page.getByRole('alert')).toHaveText(
+      'Mastema needs WebGPU and a mouse: use a current Chrome or Edge on macOS or Windows.',
+    );
+  }
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Models' })).toBeDisabled();
 });
 
 base('tells the player when the physics cannot start', async ({ page }) => {

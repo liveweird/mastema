@@ -147,6 +147,13 @@ test('the title and what it opens', async ({ page }) => {
   await take(page, 'credits');
 });
 
+test('the models', async ({ page }) => {
+  const game = await openGame(page, `models=orc-brute&paused=1&hud=1&${SIZE}`);
+  await game.evaluate((hook) => hook.frame(40));
+  await expect(page.getByRole('navigation', { name: 'Models' })).toBeVisible();
+  await take(page, 'models');
+});
+
 test('the title of a browser that cannot draw a run', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });

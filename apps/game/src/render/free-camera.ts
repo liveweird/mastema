@@ -20,8 +20,11 @@ const within = (value: number, least: number, most: number): number =>
 export interface FreeCamera {
   /** Where it stands and looks. The same object for good. */
   readonly view: CameraView;
-  /** Begins where this view is, which the run has now. */
-  begin(from: CameraView): void;
+  /**
+   * Begins where this view is, which the run has now. It never looks lower than `floor`, which is as
+   * high as what the view looks at if it is not said.
+   */
+  begin(from: CameraView, floor?: number): void;
   /** Turns about what it looks at, by a drag to the right and up in heights of the picture. */
   turn(right: number, up: number): void;
   /** Moves so that the picture goes along with a drag, in heights of the picture. */
@@ -34,7 +37,7 @@ export interface FreeCamera {
 
 export function createFreeCamera(numbers: Camera['free']): FreeCamera {
   const view = cameraAround({ x: 0, y: 0, z: 0 });
-  /** Where it began: the leash is tied to it, and its height is that of the player's floor. */
+  /** Where it began: the leash is tied to it, and its height is that of the floor. */
   const start = { x: 0, y: 0, z: 0 };
   /** Which way it stands from what it looks at, how steeply, and how far off. */
   const from = { round: 0, down: 0, far: 1 };
@@ -60,8 +63,8 @@ export function createFreeCamera(numbers: Camera['free']): FreeCamera {
 
   return {
     view,
-    begin: ({ eye, target }) => {
-      Object.assign(start, target);
+    begin: ({ eye, target }, floor = target.y) => {
+      Object.assign(start, target, { y: floor });
       Object.assign(view.target, target);
       const [x, y, z] = [eye.x - target.x, eye.y - target.y, eye.z - target.z];
       from.round = Math.atan2(x, z);

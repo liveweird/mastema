@@ -16,7 +16,7 @@ You need a current Chrome (or Edge) on macOS or Windows, and a mouse. Nothing is
 
 Opening `index.html` from the disk does not work: from a `file://` address the browser refuses to load the game's scripts and models.
 
-"Credits", beside the version on the title, says who made the models, textures and fonts, and leads to the licences.
+"Models", beside the version on the title, shows each class and enemy by itself: turn it, change the light on it and play what it does. "Credits", beside it, says who made the models, textures and fonts, and leads to the licences.
 
 ## See it and work on it
 

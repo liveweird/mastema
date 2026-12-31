@@ -1,7 +1,7 @@
 // The title: what an address that names no option shows, in the elements of index.html. A run and
 // practice each start on a page of their own, so that Back leads here again. What it decides is in
 // start.ts, gpu.ts and, for a saved run, saved-run.ts. "Your runs" is in runs.ts, "How to play" in
-// how-to-panel.ts and "Credits" in credits-panel.ts.
+// how-to-panel.ts and "Credits" in credits-panel.ts. "Models" is a page of its own (models.ts).
 import { levelNamed } from '../level';
 import { drawSeed } from '../restart';
 import type { CreditsPanel } from './credits-panel';
@@ -11,7 +11,7 @@ import { gpuComplaint } from './gpu';
 import type { HowToPanel } from './how-to-panel';
 import type { RunsOptions, RunsPanel } from './runs';
 import type { SettingsPanel } from './settings';
-import { practiceAddress, runAddress, startAddress } from './start';
+import { modelsAddress, practiceAddress, runAddress, startAddress } from './start';
 import type { Asking } from './title-saved';
 import { version } from './version';
 
@@ -93,6 +93,9 @@ export function showTitle(root: HTMLElement, parts: TitleParts): void {
   const teaches = find(root, 'button[data-how]', HTMLButtonElement);
   opensPanel(teaches, howTo, ({ open }) => {
     open(teaches, chosen('class'));
+  });
+  find(root, 'button[data-models]', HTMLButtonElement).addEventListener('click', () => {
+    location.assign(modelsAddress());
   });
   const names = find(root, 'button[data-credits]', HTMLButtonElement);
   opensPanel(names, credits, ({ open }) => {

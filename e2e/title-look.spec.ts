@@ -343,7 +343,7 @@ test('rings the control that the keys are on', async ({ page }) => {
   await open(page, TITLE, FULL);
   const ringed: string[] = [];
   // Every stop of the title, in the order of the page.
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 10; i++) {
     await page.keyboard.press('Tab');
     ringed.push(
       await page.evaluate(() => {
@@ -368,6 +368,7 @@ test('rings the control that the keys are on', async ({ page }) => {
       'How to play',
       'Your runs',
       'Settings',
+      'Models',
       'Credits',
     ].map((name) => `${name}: ${ring}`),
   );

@@ -647,12 +647,16 @@ function fire(id: string, position: Point, boxes: readonly RoomBox[]): LightLook
   };
 }
 
+/** The model browser's lights, at which nothing is drawn, whatever their sources say. */
+const BARE: ReadonlySet<string> = new Set(['lamp', 'daylight']);
+
 /** What is drawn at a light of a room. What stands, stands on what is under it, however high. */
 export function lookOf(
   light: RoomLight,
   source: LightSource,
   boxes: readonly RoomBox[],
 ): LightLook {
+  if (BARE.has(source.id)) return PLAIN;
   switch (source.drawnAs) {
     case 'shaft':
       return { ...PLAIN, lands: landing(light, boxes) };

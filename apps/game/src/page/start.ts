@@ -1,6 +1,7 @@
 // Which address shows the title, and the addresses that lead from it and back to it. No DOM, so that
 // tests run it in Node.
 import { DEFAULT_LEVEL, keptLevel, type LevelName } from '../level';
+import { modelNamed } from '../models/catalogue';
 import { OPTION_KEYS, readOptions } from '../options';
 
 export function showsTitle(query: string): boolean {
@@ -41,6 +42,11 @@ export function runAddress({
 
 export function practiceAddress(playerClass: string): string {
   return `?${new URLSearchParams({ room: 'practice', class: playerClass }).toString()}`;
+}
+
+/** The model browser, at its first figure. */
+export function modelsAddress(): string {
+  return `?${new URLSearchParams({ models: modelNamed(null).id }).toString()}`;
 }
 
 /** On the title's address after a crash: it then offers to forget the saved run, whatever it is. */

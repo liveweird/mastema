@@ -6,6 +6,7 @@ import { type Shot, SHOTS } from './debug/shots';
 import { bindingsOf } from './input/bindings';
 import type { Bindings } from './input/input';
 import { DEFAULT_LEVEL, type LevelName, levelNamed } from './level';
+import { type ModelsState, readModels } from './models/address';
 import { QUALITY } from './render/quality';
 import { automaticSize, LARGEST, type Size } from './resolution';
 import { DEFAULT_SETTINGS } from './store/settings';
@@ -14,7 +15,7 @@ import { DEFAULT_SETTINGS } from './store/settings';
  * Switches chosen in the URL, e.g. `?width=640&height=360&paused=1&hud=1&seed=7&room=practice&figures=shapes`,
  * or `?fight=two-skirmishers`, which names its own room, or `?dungeon=1`, which makes one, each with
  * `class=` for the player's class and `level=` for how hard it is. A stored setting is the default of
- * an option, and the URL wins.
+ * an option, and the URL wins. `?models=orc-brute` is a page of the model browser.
  */
 export interface Options {
   /** Render resolution. The canvas is then scaled to fit the window. */
@@ -84,6 +85,11 @@ export interface Options {
   readonly readout: boolean;
   /** Take up the saved run of this dungeon and class (`resume=1`). Only a run that is played has one. */
   readonly resume: boolean;
+  /**
+   * What the model browser shows (`models=`, `light=`, `lamp=`, `clip=`), or `null` for a page
+   * that is none of it.
+   */
+  readonly models: ModelsState | null;
   /** The keys of the page: the table's, with those that are stored in their place. No key in the URL. */
   readonly bindings: Bindings;
 }
@@ -111,6 +117,10 @@ export const OPTION_KEYS = [
   'fires',
   'readout',
   'resume',
+  'models',
+  'light',
+  'lamp',
+  'clip',
 ] as const;
 
 /** The most spare fire lights that an address gets (`fires=`). */
@@ -203,6 +213,7 @@ export function readOptions(
     fires,
     readout: !paused && line !== '0' && (line === '1' || bench || own.readout),
     resume: resume && !held && dungeon !== null && fires === 0,
+    models: params.has('models') ? readModels(params) : null,
     bindings: bindingsOf(own.keys),
   };
 }

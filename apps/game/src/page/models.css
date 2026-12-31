@@ -1,0 +1,207 @@
+/* The model browser (page/models.ts): a panel at each side of the picture, both as wide, so that the
+   figure stands in the middle of what they leave free. Their frame is leadlight.css. */
+#models {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 0.5em;
+  /* The mouse goes through to the picture, but for the panels. */
+  pointer-events: none;
+}
+#models > :is(nav, section) {
+  --frame: 0.9em;
+
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.35em;
+  width: 13.5em;
+  padding: 0.2em 0.5em;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #5a6490 transparent;
+  pointer-events: auto;
+}
+#models > :is(nav, section) > * {
+  flex: 0 0 auto;
+}
+/* A short list takes no more than its height. */
+#models > nav {
+  align-self: flex-start;
+  max-height: 100%;
+}
+#models > [data-picture] {
+  flex: 1;
+}
+#models > [data-picture]:focus-visible {
+  outline: 0.14em solid var(--focus);
+  outline-offset: -0.14em;
+}
+
+#models :is(h1, h2, legend) {
+  margin: 0;
+  padding: 0;
+  font-weight: 700;
+  color: var(--gold);
+}
+#models h1 {
+  font-size: 1.5em;
+  line-height: 1.25;
+  text-align: center;
+}
+#models h2 {
+  font-size: 1em;
+  color: var(--ink-cool);
+}
+#models ul {
+  display: grid;
+  /* Room for the ring of a link in focus. */
+  gap: 0.25em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#models li a {
+  display: block;
+  padding: 0.1em 0.6em;
+  color: var(--ink);
+  text-decoration: none;
+  /* So that a link in focus keeps its ring. */
+  scroll-margin-block: 0.5em;
+}
+#models li a:hover {
+  background: rgb(52 70 150 / 45%);
+}
+#models li a[aria-current] {
+  font-weight: 700;
+  color: var(--ink-on-gold);
+  background: #eed480;
+}
+
+#models fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#models legend {
+  margin-bottom: 0.2em;
+}
+#models p {
+  margin: 0;
+}
+#models [data-lights] label,
+#models [data-lamp] label:first-of-type {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  cursor: pointer;
+}
+/* A roundel, as the levels of the title: dark, or lit from behind. */
+#models input:is([type='radio'], [type='checkbox']) {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 1.4em;
+  height: 1.4em;
+  margin: 0;
+  background: url('../../../../assets/ui/choice/rest.webp') center / contain no-repeat;
+  border-radius: 50%;
+  cursor: pointer;
+}
+#models input:is([type='radio'], [type='checkbox']):not(:checked) {
+  box-shadow: 0 0 0 0.1em #7d849b;
+}
+#models input:is([type='radio'], [type='checkbox']):checked {
+  background-image: url('../../../../assets/ui/choice/chosen.webp');
+  filter: drop-shadow(0 0 0.4em rgb(255 206 110 / 65%));
+}
+
+/* A name and its value on a line, and the slider under them. */
+#models [data-lamp] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 0.5em;
+}
+#models [data-lamp] legend,
+#models [data-lamp] label:first-of-type,
+#models [data-lamp] input[type='range'] {
+  grid-column: 1 / -1;
+}
+/* The colour needs no more than the end of its line. */
+#models input[type='color'] {
+  width: 4.5em;
+  height: 1.8em;
+}
+
+#models select {
+  width: 100%;
+}
+#models [data-clip] {
+  margin: 0 0 0.2em;
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+  color: var(--ink-faint);
+}
+#models .row {
+  gap: 0.3em;
+}
+#models button {
+  min-height: 1.9em;
+  padding-block: 0.15em;
+  padding-inline: 0.9em;
+  /* So that a button in focus keeps its ring. */
+  scroll-margin-block: 0.5em;
+}
+/* Two on a line. */
+#models .row button {
+  padding-inline: 0.5em;
+}
+#models button[aria-pressed='true'] {
+  color: var(--ink-on-gold);
+  text-shadow: none;
+}
+#models button[aria-pressed='true']::before {
+  border-image-source: url('../../../../assets/ui/button/main.webp');
+}
+
+body:has(#models:not([hidden])) #view {
+  cursor: grab;
+}
+body:has(#models:not([hidden])) #view:active {
+  cursor: grabbing;
+}
+
+/* So that more of it is seen at 640x360. */
+@media (max-height: 480px) {
+  #models {
+    padding: 0.25em;
+  }
+  #models > :is(nav, section) {
+    --frame: 0.7em;
+
+    gap: 0.3em;
+    width: 13em;
+    padding-block: 0;
+  }
+  #models h1 {
+    font-size: 1.25em;
+  }
+  #models li a {
+    padding-block: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  #models input:is([type='radio'], [type='checkbox']) {
+    appearance: auto;
+    background: none;
+    filter: none;
+    box-shadow: none;
+  }
+  #models li a[aria-current] {
+    border: 1px solid CanvasText;
+  }
+}

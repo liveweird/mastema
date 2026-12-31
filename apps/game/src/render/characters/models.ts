@@ -449,7 +449,7 @@ export async function buildModels(fight: Fight): Promise<Figure[]> {
   });
   if (looks.length === 0) return [];
   const models = await loadModels(app, new Set(looks));
-  const gaitOf = createGaits(duel, looks, view.live);
+  const gaitOf = fight.gaitOf ?? createGaits(duel, looks, view.live);
   const winded: Winded = { spent: 0, breath: 0, guard: false };
   return duel.sim.characters.map(({ id }) => {
     const look = looks[id];

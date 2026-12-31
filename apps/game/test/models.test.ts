@@ -10,6 +10,8 @@ import { CLASSES } from '../src/classes';
 import { entry, FEEL, LOOKS, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf, withClass } from '../src/duel';
 import { BodyFires } from '../src/render/characters/body-fire';
+import type { Gait } from '../src/render/characters/gait';
+import type { Fight } from '../src/render/characters';
 import { buildModels } from '../src/render/characters/models';
 import { createStance, type Posed } from '../src/render/characters/stance';
 import { BREATH } from '../src/render/characters/tired';
@@ -75,7 +77,7 @@ afterAll(() => {
 });
 
 /** The figure of one character of a room, the player unless told, built as the game builds it. */
-async function figureIn(room: Room, id = WARRIOR) {
+async function figureIn(room: Room, id = WARRIOR, more: Partial<Fight> = {}) {
   vi.stubGlobal('fetch', async (url: URL) => new Response(await readFile(url)));
   const app = headlessApp();
   app.loader.addHandler('container', new pc.ContainerHandler(app));
@@ -89,6 +91,8 @@ async function figureIn(room: Room, id = WARRIOR) {
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
   const fires = new BodyFires(duel, true);
+  // What follows the fight from here on does so for the figures.
+  const listen = vi.spyOn(duel, 'listen');
 
   const figures = await buildModels({
     app,
@@ -99,6 +103,7 @@ async function figureIn(room: Room, id = WARRIOR) {
     hands: new Hands(),
     fires,
     isOn: () => true,
+    ...more,
   });
 
   const figure = figures[id];
@@ -106,7 +111,7 @@ async function figureIn(room: Room, id = WARRIOR) {
   /** What a node of the figure hangs on. */
   const on = (name: string) => (figure.root.findByName(name) as pc.GraphNode).parent?.name;
   const node = (name: string) => figure.root.findByName(name) as pc.GraphNode;
-  return { figure, on, node, app, duel, fires };
+  return { figure, on, node, app, duel, fires, listen };
 }
 
 /** The materials that a node of a figure is drawn in. */
@@ -213,6 +218,25 @@ describe('the figure of a character with a model', () => {
     expect(held('knife')).toEqual(['handslot.r', crossbow, back]);
     expect(held('crippling-bolt')).toEqual([knife, 'handslot.r', back]);
     expect(held(null)).toEqual([knife, crossbow, 'handslot.l']);
+  });
+
+  it('moves its legs as a given gait says, and nothing follows its walk for it', async () => {
+    const { walk } = entry(LOOKS, 'warrior').clips;
+    const gait: Gait = { stride: null, time: 0, twist: 0 };
+    const gaitOf = vi.fn<(id: number, part: number) => Gait>(() => gait);
+    const { figure, node, listen } = await figureIn(entry(ROOMS, 'practice'), WARRIOR, { gaitOf });
+    const leg = () => {
+      figure.hold(STANDING, createStance(), 0.5, 0);
+      return node('upperleg.l').getLocalRotation().clone();
+    };
+    const still = leg();
+
+    gait.stride = walk;
+    gait.time = walk.seconds / 4;
+
+    expect(leg().equals(still)).toBe(false);
+    expect(gaitOf).toHaveBeenCalledWith(WARRIOR, 0.5);
+    expect(listen).not.toHaveBeenCalled();
   });
 
   // The game reads the points of such a thing from the mesh of its file. Without them it would take

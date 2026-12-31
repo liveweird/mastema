@@ -87,8 +87,11 @@ export function followFigures(
   pants: () => boolean = () => true,
   /** The fire on those who burn. */
   fires?: Pick<BodyFires, 'follow'>,
+  /** What each is doing, where another than the fight says it. */
+  posed?: (id: number, part: number) => Posed,
 ): CharacterView {
-  const read = createPosedReader(duel, view.live);
+  // Only one that is used listens to the fight.
+  const read = posed ?? createPosedReader(duel, view.live);
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
   const middle = { x: 0, y: 0, z: 0 };
   const stance = createStance();

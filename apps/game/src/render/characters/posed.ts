@@ -45,7 +45,8 @@ const UPRIGHT: ReadonlySet<Work> = new Set([
   'wield',
 ]);
 
-const createPosed = (): Posed => ({
+/** What one who stands and does nothing is doing. */
+export const createPosed = (): Posed => ({
   kind: 'free',
   skill: null,
   elapsed: 0,

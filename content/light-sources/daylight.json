@@ -1,0 +1,13 @@
+{
+  "id": "daylight",
+  "colour": [1, 1, 1],
+  "brightness": 0.7,
+  "reach": 16,
+  "flicker": { "amount": 0, "perSecond": 0 },
+  "castsShadows": true,
+  "shape": { "kind": "cone", "inner": 30, "outer": 45 },
+  "drawnAs": "shaft",
+  "putOut": null,
+  "kindle": null,
+  "burns": null
+}

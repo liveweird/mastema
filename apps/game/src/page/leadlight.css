@@ -107,7 +107,7 @@
 }
 
 /* A field and a list: dark glass in lead. */
-.leadlight :is(input[type='text'], select) {
+.leadlight :is(input[type='text'], input[type='color'], select) {
   font: inherit;
   color: var(--ink);
   background-color: var(--night);
@@ -124,6 +124,11 @@
 }
 .leadlight option {
   background: var(--night);
+}
+.leadlight input[type='color'] {
+  width: 100%;
+  height: 2em;
+  cursor: pointer;
 }
 .leadlight input[aria-invalid='true'] {
   box-shadow: 0 0 0 0.14em var(--warn);
@@ -177,6 +182,7 @@
    that holds words over a picture. Each says how wide its `--frame` is. */
 dialog.leadlight,
 #title [data-saved],
+#models > :is(nav, section),
 #loading,
 #camera p,
 #hint {
@@ -563,8 +569,11 @@ dialog.leadlight h2 {
 #title footer button::before {
   content: none;
 }
-#title footer button:hover {
+#title footer button:hover:where(:enabled) {
   color: #fff;
+}
+#title footer button:disabled {
+  text-decoration: none;
 }
 
 /* Too low or too narrow for both halves at once: one thing under the other, and it scrolls. */
@@ -924,9 +933,10 @@ dialog.leadlight h2 {
    gets a plain frame, and the radio buttons and the checkbox show. */
 @media (forced-colors: active) {
   .leadlight button,
-  .leadlight :is(input[type='text'], select),
+  .leadlight :is(input[type='text'], input[type='color'], select),
   dialog.leadlight,
   #title [data-saved],
+  #models > :is(nav, section),
   #loading,
   #camera p,
   #hint {

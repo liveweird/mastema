@@ -138,7 +138,7 @@ export function withExit(room: Room): Room {
 }
 
 /** For `adapt`: the player carries these items, whatever his level gives him. */
-const withCarried =
+export const withCarried =
   (carries: readonly string[]) =>
   ({ rules, characters, ...setup }: Setup): Setup => ({
     ...setup,
