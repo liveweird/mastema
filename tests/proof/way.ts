@@ -20,7 +20,7 @@ import {
   type Waypoint,
 } from '@mastema/sim';
 
-import { PIECES } from '../../apps/game/src/content';
+import { BURNABLES, PIECES } from '../../apps/game/src/content';
 import { boxesOf } from '../../apps/game/src/world/pieces';
 import {
   everyRoomAndFinds,
@@ -111,7 +111,7 @@ function isInside(
 
 /** What is wrong with how a way ended. */
 function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<number>): string[] {
-  const boxes = boxesOf(dungeon.room, PIECES);
+  const boxes = boxesOf(dungeon.room, PIECES, BURNABLES);
   const misplaced = sim.characters.flatMap((character) => {
     const { id, stats, position, dead } = character;
     const who =

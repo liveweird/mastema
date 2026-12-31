@@ -6,7 +6,7 @@ import { actionOf, type Point, type Sim, STEP, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, DUNGEONS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
@@ -79,7 +79,7 @@ describe.each(
     (body) => {
       if (!post) throw new Error(`${template.id} has no mark upstairs`);
       const room = alone(template, body.id, post);
-      const world = new FakeWorld(boxesOf(room, PIECES));
+      const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
       const rims = walkedFrom(world, body, [post]).flatMap((place) => {
         const { x, y, z } = place;
         if (y !== UPPER || x % APART !== 0 || z % APART !== 0) return [];

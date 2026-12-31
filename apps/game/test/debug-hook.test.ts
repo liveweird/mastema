@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDebugHook } from '../src/debug-hook';
 import { createDuel, createFight } from '../src/duel';
 import { cameraPlace } from '../src/render/camera';
@@ -13,7 +13,7 @@ import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 
 /** A hook on a fight with a pretend picture, which writes down what it is told to draw. */
 function pretendGame(paused: boolean) {
@@ -270,7 +270,11 @@ describe('the doors, as the hook tells of them', () => {
     const doors = entry(ROOMS, 'doors');
     const app = headlessApp();
     addShadowProxies(app, [], []);
-    const duel = createDuel({ room: doors, seed: 1, world: new FakeWorld(boxesOf(doors, PIECES)) });
+    const duel = createDuel({
+      room: doors,
+      seed: 1,
+      world: new FakeWorld(boxesOf(doors, PIECES, BURNABLES)),
+    });
     const leaves = leafStandings(doors.doorways).map(() => {
       const place = new pc.Entity();
       app.root.addChild(place);

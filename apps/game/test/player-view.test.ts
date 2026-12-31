@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Room } from '@mastema/contracts';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel, type DuelListener, playerOf, type Pose } from '../src/duel';
 import { createPosedReader } from '../src/render/characters/posed';
 import { createAttackReader } from '../src/render/markings/attacks';
@@ -18,7 +18,11 @@ const NUMBERS = entry(FEEL, 'standard').view;
 const duelRoom = entry(ROOMS, 'duel');
 
 function rig(room: Room = duelRoom) {
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   return { duel, view: createPlayerView(duel, playerOf(room), NUMBERS) };
 }
 

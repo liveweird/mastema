@@ -2,7 +2,7 @@ import { carriedOf, type Command, hashSim, type Sim, step, wieldedOf } from '@ma
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, ELIXIR, entry, ITEMS, PIECES, ROOMS, WEAPON } from '../src/content';
+import { BURNABLES, CHARACTERS, ELIXIR, entry, ITEMS, PIECES, ROOMS, WEAPON } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, createFight } from '../src/duel';
 import { bindingsOf } from '../src/input/bindings';
@@ -22,7 +22,7 @@ import { SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
 import { withFindsOf } from './rooms';
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 const newSim = (): Sim => createFight(room, 1, world);
 const { skills } = entry(CHARACTERS, 'warrior');
 /** The skills of a list by their places, as the run would give them. */
@@ -294,7 +294,7 @@ describe('the key of the elixir', () => {
 function withTheAxe() {
   const practice = entry(ROOMS, 'practice');
   const of = withFindsOf(practice, ['axe']);
-  const sim = createFight(of, 1, new FakeWorld(boxesOf(of, PIECES)));
+  const sim = createFight(of, 1, new FakeWorld(boxesOf(of, PIECES, BURNABLES)));
   const run = (ticks: number, ...commands: Command[]): void => {
     step(sim, commands);
     for (let tick = 1; tick < ticks; tick += 1) step(sim, []);
@@ -394,7 +394,7 @@ describe('the keys of the skills of one who changes his weapon', () => {
     const duel = createDuel({
       room: lying,
       seed: 1,
-      world: new FakeWorld(boxesOf(lying, PIECES)),
+      world: new FakeWorld(boxesOf(lying, PIECES, BURNABLES)),
     });
     const input = createInput({
       character: 0,

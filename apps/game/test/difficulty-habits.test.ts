@@ -6,7 +6,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES, type PlayerClass } from '../src/classes';
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createFight, withClass } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
@@ -29,7 +29,8 @@ const bare: Room = {
   webs: [],
 };
 
-const simOf = (room: Room): Sim => createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+const simOf = (room: Room): Sim =>
+  createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
 
 const he = (sim: Sim): Sim['characters'][number] => {
   const found = sim.characters[0];
@@ -147,7 +148,7 @@ const watched = (playerClass: PlayerClass, facing: number): Room => {
 
 /** Takes him to a place beyond the goblin with the habits of his class, and says what came of it. */
 async function played(room: Room, way: keyof typeof HABITS, to = { x: -10, y: 0, z: 3 }) {
-  const world = await createWorld(boxesOf(room, PIECES));
+  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   try {
     const sim = createFight(room, 1, world);
     const habits = HABITS[way](room, sim);

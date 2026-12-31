@@ -8,7 +8,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { DUNGEONS, entry, PIECES, TEMPLATES } from '../src/content';
+import { BURNABLES, DUNGEONS, entry, PIECES, TEMPLATES } from '../src/content';
 import { createDuel, playerOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
@@ -122,7 +122,11 @@ describe('the dungeon of a seed', () => {
 
   it('keeps the areas and the doorways of the generator, which the run takes', () => {
     const { room } = dungeonOf(1);
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const { setup } = duel.recording();
 
     expect(room.doorways.length).toBeGreaterThan(0);
@@ -132,7 +136,11 @@ describe('the dungeon of a seed', () => {
 
   it('is the same again after a restart, with the Warrior back at the start', () => {
     const { room } = dungeonOf(1);
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const before = structuredClone(duel.recording().setup);
     duel.play([{ kind: 'move', character: 0, x: 1, z: 0, pace: 'walk' }]);
     for (let tick = 0; tick < 30; tick++) duel.tick();

@@ -1,7 +1,7 @@
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { createSlowAim, isReady } from '../src/feel/slow-aim';
 import { createUpdate } from '../src/loop';
@@ -117,7 +117,11 @@ describe('slowed time', () => {
 describe('whether he could strike at once', () => {
   it('is so while he is free, and not in a run that he has left', () => {
     const room = withExit(entry(ROOMS, 'practice'));
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     duel.tick();
     expect(isReady(duel, 0, 'cleave')).toBe(true);
 

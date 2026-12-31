@@ -21,6 +21,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   COMBAT_RULES,
   DUNGEONS,
@@ -149,7 +150,7 @@ function roomOf(
 
 /** The solid boxes of a template, with the plugs of these sockets in. */
 function solid(template: Template, plugged: readonly TemplateSocket[] = []): readonly RoomBox[] {
-  return boxesOf(roomOf(template, plugged), PIECES);
+  return boxesOf(roomOf(template, plugged), PIECES, BURNABLES);
 }
 
 const closed = (template: Template): readonly RoomBox[] => solid(template, template.sockets);
@@ -1153,7 +1154,7 @@ describe.each(templates)('the template $name', (template) => {
       expect(entry(PIECES, piece).boxes).toEqual([]);
     }
     expect(
-      boxesOf(roomOf({ ...template, pieces: [...template.pieces, ...cobwebs] }), PIECES),
+      boxesOf(roomOf({ ...template, pieces: [...template.pieces, ...cobwebs] }), PIECES, BURNABLES),
     ).toEqual(solid(template));
   });
 

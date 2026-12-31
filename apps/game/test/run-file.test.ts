@@ -14,7 +14,7 @@ import {
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { PIECES } from '../src/content';
+import { BURNABLES, PIECES } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { replayFile } from '../src/replay-file';
@@ -50,7 +50,7 @@ it('a run through a dungeon is written, read back and replayed to the same', asy
   });
   // Given to a run of the game's own, which writes them down as it does a person's.
   const { room } = dungeonOf(LONG);
-  const world = await createWorld(boxesOf(room, PIECES));
+  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: LONG, world });
   for (const commands of played) {
     duel.play(commands);

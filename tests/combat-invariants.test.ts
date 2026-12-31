@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest';
 import { CLASSES, DEFAULT_CLASS } from '../apps/game/src/classes';
 import {
   AMMUNITION,
+  BURNABLES,
   CHARACTERS,
   COMBAT_RULES,
   entry,
@@ -320,7 +321,7 @@ describe.each(Object.entries(CLASSES))('the health of a %s and of who he meets',
 
   it('rises only on a tick on which a potion is drunk', () => {
     const room = near();
-    const world = new FakeWorld(boxesOf(room, PIECES));
+    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
     let drunk = 0;
     for (const seed of [1, 2, 3, 4, 5]) {
       const duel = createDuel({ room, seed, world, adapt: withPotions(2) });

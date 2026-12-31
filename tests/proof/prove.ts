@@ -25,7 +25,14 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../../apps/game/src/content';
+import {
+  BURNABLES,
+  CHARACTERS,
+  DUNGEONS,
+  entry,
+  PIECES,
+  TEMPLATES,
+} from '../../apps/game/src/content';
 import { setupOf } from '../../apps/game/src/duel';
 import { dungeonOf as playedOf } from '../../apps/game/src/dungeon';
 import { boxesOf } from '../../apps/game/src/world/pieces';
@@ -72,7 +79,7 @@ function leads(paths: PathQuery, radius: number, from: Point, to: Point): boolea
 /** The marks that a body does not get to from the start and back, each as a line that names it. */
 function cutOff(seed: number, bodies: readonly Character[]): string[] {
   const { room, plan } = dungeonOf(seed);
-  const boxes = boxesOf(room, PIECES);
+  const boxes = boxesOf(room, PIECES, BURNABLES);
   const fires = firesOf(setupOf(room, 1).lights);
   const paths = createPaths(new FakeWorld(boxes), boxes, bodies, fires);
   const start = plan.marks.find(({ mark }) => mark === 'start');
@@ -103,7 +110,7 @@ const isRoom = new Ajv({ strict: true }).compile<Room>(
 /** The rules of a room that the dungeon of this seed breaks. */
 function broken(seed: number): string[] {
   const { room, plan } = dungeonOf(seed);
-  const boxes = boxesOf(room, PIECES);
+  const boxes = boxesOf(room, PIECES, BURNABLES);
   const world = new FakeWorld(boxes);
   const stood = stoodIn(
     room,

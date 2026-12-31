@@ -16,7 +16,7 @@ import {
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
 import {
   createNoises,
   decisionOf,
@@ -42,7 +42,7 @@ const WARRIOR = 0;
 const GOBLIN = 1;
 
 function fight(room: Room = practice, seed = 1): Duel {
-  return createDuel({ room, seed, world: new FakeWorld(boxesOf(room, PIECES)) });
+  return createDuel({ room, seed, world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)) });
 }
 
 function run(duel: Duel, ticks: number, ...commands: Command[]): void {

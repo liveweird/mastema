@@ -17,6 +17,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -62,7 +63,7 @@ function room(spawns: Spawn[]): Room {
 
 function fight(spawns: Spawn[], content: FightContent = CONTENT): Sim {
   const made = room(spawns);
-  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)), content);
+  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)), content);
 }
 
 /** Runs so many ticks, with these commands on the first, and gives all that happened. */
@@ -266,7 +267,7 @@ describe('Snuff in the catacomb', () => {
     expect(far).toBeGreaterThan(7);
     expect(far).toBeLessThan(8);
     const made = { ...crypt, lights, spawns: [at('rogue', his[0], his[1], 0), by] };
-    const sim = createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)));
+    const sim = createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)));
     const events = run(sim, 60);
 
     events.push(

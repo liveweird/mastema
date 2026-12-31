@@ -7,7 +7,7 @@ import * as pc from 'playcanvas';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { CLASSES } from '../src/classes';
-import { entry, FEEL, LOOKS, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, LOOKS, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf, withClass } from '../src/duel';
 import { BodyFires } from '../src/render/characters/body-fire';
 import type { Gait } from '../src/render/characters/gait';
@@ -88,7 +88,11 @@ async function figureIn(room: Room, id = WARRIOR, more: Partial<Fight> = {}) {
   };
   app.loader.addHandler('texture', textures);
   addShadowProxies(app, [], []);
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
   const fires = new BodyFires(duel, true);
   // What follows the fight from here on does so for the figures.

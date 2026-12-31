@@ -43,7 +43,7 @@ describe('a wall torch', () => {
       pieces: [{ piece: 'wall-a', position: { x: 0, y: 0, z: 0 }, turn: 0 as const }],
     };
 
-    expect(wallBehind(boxesOf(room, PIECES), { x: 0.3, y: 2.2, z: 0.9 })).toMatchObject({
+    expect(wallBehind(boxesOf(room, PIECES, BURNABLES), { x: 0.3, y: 2.2, z: 0.9 })).toMatchObject({
       x: 0.3,
       z: 0.5,
     });
@@ -60,6 +60,8 @@ describe('a wall torch', () => {
   });
 
   it('finds no wall where there is none', () => {
-    expect(wallBehind(boxesOf(entry(ROOMS, 'duel'), PIECES), { x: 0, y: 9, z: 0 })).toBeUndefined();
+    expect(
+      wallBehind(boxesOf(entry(ROOMS, 'duel'), PIECES, BURNABLES), { x: 0, y: 9, z: 0 }),
+    ).toBeUndefined();
   });
 });

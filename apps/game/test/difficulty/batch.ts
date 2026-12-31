@@ -16,7 +16,7 @@ import {
   TICKS_PER_SECOND,
 } from '@mastema/sim';
 
-import { PIECES } from '../../src/content';
+import { BURNABLES, PIECES } from '../../src/content';
 import { createFight, type FightContent, playerOf, setupOf } from '../../src/duel';
 import type { LevelName } from '../../src/level';
 import { boxesOf } from '../../src/world/pieces';
@@ -286,7 +286,7 @@ export async function runBatch(
     level?: LevelName | undefined;
   } = {},
 ): Promise<FightRecord[]> {
-  const world = await createWorld(boxesOf(room, PIECES));
+  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   const fight = (seed: number): FightRecord => {
     const its = script?.();
     const beginning = { level, seen: its?.seen };

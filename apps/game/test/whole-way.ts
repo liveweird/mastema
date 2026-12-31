@@ -29,7 +29,16 @@ import {
 import { handOver } from '@mastema/sim/testing';
 
 import type { PlayerClass } from '../src/classes';
-import { CHARACTERS, CONTENT, EFFECTS, entry, ITEMS, PIECES, POTION } from '../src/content';
+import {
+  BURNABLES,
+  CHARACTERS,
+  CONTENT,
+  EFFECTS,
+  entry,
+  ITEMS,
+  PIECES,
+  POTION,
+} from '../src/content';
 import { type FightContent, setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import type { LevelName } from '../src/level';
@@ -527,7 +536,7 @@ export async function playDungeon(
   { errands, undying = false, potions = 0, seen, playerClass, habits, level }: Setting,
 ): Promise<Journey> {
   const dungeon = dungeonOf(seed, playerClass);
-  const world = await createWorld(boxesOf(dungeon.room, PIECES));
+  const world = await createWorld(boxesOf(dungeon.room, PIECES, BURNABLES));
   try {
     const content = undying ? undyingContent() : CONTENT;
     const setup = setupOf(dungeon.room, seed, content, level);

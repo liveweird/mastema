@@ -6,7 +6,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createPlacing } from '../src/render/cut';
@@ -22,7 +22,11 @@ const interact: Command = { kind: 'interact', character: WARRIOR };
 
 /** The view of the treasures of a room, with an entity of nothing for each. */
 function built(of: Room = room) {
-  const duel = createDuel({ room: of, seed: 1, world: new FakeWorld(boxesOf(of, PIECES)) });
+  const duel = createDuel({
+    room: of,
+    seed: 1,
+    world: new FakeWorld(boxesOf(of, PIECES, BURNABLES)),
+  });
   const app = headlessApp();
   const places = treasureStandings(of.treasures).map(() => {
     const place = new pc.Entity();
@@ -74,7 +78,7 @@ describe('the treasure as it is drawn', () => {
 
     expect(entry(PIECES, 'reliquary').boxes).toEqual([]);
     expect(entry(PIECES, 'reliquary').fades).toBe(false);
-    expect(boxesOf(dungeon, PIECES)).toEqual(boxesOf(bare, PIECES));
+    expect(boxesOf(dungeon, PIECES, BURNABLES)).toEqual(boxesOf(bare, PIECES, BURNABLES));
     expect(dungeon.pieces.map(({ piece }) => piece)).not.toContain('reliquary');
   });
 
@@ -101,7 +105,7 @@ describe('the treasure as it is drawn', () => {
         ] as never;
       return { standing, place, setOpacity: () => undefined };
     });
-    const placing = createPlacing(dungeon.areas, boxesOf(dungeon, PIECES));
+    const placing = createPlacing(dungeon.areas, boxesOf(dungeon, PIECES, BURNABLES));
     const marks = plan.marks.filter(({ mark }) => mark === 'treasure');
 
     const things = thingsOfPieces(pieces).map((thing) => ({

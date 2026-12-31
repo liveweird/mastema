@@ -1,7 +1,7 @@
 // Which games are saved, and what of the page has the run written at once (`src/page/save.ts`).
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { PIECES } from '../src/content';
+import { BURNABLES, PIECES } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { readOptions } from '../src/options';
@@ -16,7 +16,7 @@ import { fakeStorage } from './fake-storage';
 const { room } = dungeonOf(3);
 let world: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES));
+  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
 });
 
 /** A page with a game of this address, and what saving listens to on it. */

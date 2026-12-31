@@ -366,7 +366,7 @@ describe('a shot of the catacomb', () => {
     const { duel, characters, camera } = play(shotOf('goblin-eyes'));
     const { position, facing, stats } = bodyOf(duel, GOBLIN);
     const [x, z] = [camera.eye.x - position.x, camera.eye.z - position.z];
-    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES));
+    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES));
 
     expect(awareness(duel.sim, WARRIOR, GOBLIN).seen).toBe(true);
     expect(characters.drawn(GOBLIN)).toBe(1);
@@ -396,7 +396,7 @@ describe('a shot of the catacomb', () => {
   it('has a pier between the camera and him', () => {
     const { duel, camera } = play(shotOf('behind-wall'));
     const { x, z } = bodyOf(duel, WARRIOR).position;
-    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES));
+    const world = new FakeWorld(boxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES));
 
     for (const y of [0.3, 0.9, 1.6]) {
       expect(world.lineOfSight(camera.eye, { x, y, z }), String(y)).toBe(false);

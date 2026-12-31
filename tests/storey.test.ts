@@ -4,7 +4,7 @@ import type { RoomBox, RoomPiece } from '@mastema/contracts';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { bottom, joined, loosePairs, top } from '../apps/game/test/room-rules';
 import { tooSteep, treadsOf } from '../apps/game/test/shape-rules';
@@ -20,7 +20,7 @@ const placed = (piece: string, x: number, z: number, turn: RoomPiece['turn'] = 0
   turn,
 });
 const boxesAt = (...pieces: RoomPiece[]): readonly RoomBox[] =>
-  boxesOf({ ...entry(ROOMS, 'torch-room'), boxes: [], pieces: [...pieces] }, PIECES);
+  boxesOf({ ...entry(ROOMS, 'torch-room'), boxes: [], pieces: [...pieces] }, PIECES, BURNABLES);
 
 /** The size of a piece's one box, and where it begins and ends above its floor. */
 function shapeOf(piece: string) {

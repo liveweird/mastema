@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AMMUNITION,
+  BURNABLES,
   CHARACTERS,
+  ELIXIR,
   entry,
   FEEL,
   LIGHT_SOURCES,
   PIECES,
-  ELIXIR,
   POTION,
   ROOMS,
   SKILLS,
@@ -51,7 +52,7 @@ import {
 
 const room = entry(ROOMS, 'practice');
 const NUMBERS = entry(FEEL, 'standard').view;
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 const WARRIOR = 0;
 const DUMMY = 1;
 
@@ -552,7 +553,7 @@ describe('the sign that he sneaks', () => {
     const duel = createDuel({
       room: catacomb,
       seed: 1,
-      world: new FakeWorld(boxesOf(catacomb, PIECES)),
+      world: new FakeWorld(boxesOf(catacomb, PIECES, BURNABLES)),
       adapt: (setup) => ({
         ...setup,
         lights: setup.lights.map((light) =>
@@ -1306,7 +1307,7 @@ describe('the line of the free hand', () => {
       ...catacomb,
       spawns: catacomb.spawns.map((spawn, i) => (i === 0 ? { ...spawn, position: at } : spawn)),
     };
-    const world = new FakeWorld(boxesOf(room, PIECES));
+    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     const view = createPlayerView(duel, WARRIOR, NUMBERS);
     const read = createHudReader(duel, WARRIOR, view, running);
@@ -1386,7 +1387,11 @@ describe('the line of the free hand', () => {
         i === DUMMY && goblin ? { ...spawn, position: goblin } : spawn,
       ),
     };
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
     duel.tick();
     return { duel, hand: () => ({ ...read().hand }) };

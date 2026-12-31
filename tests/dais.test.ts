@@ -8,7 +8,7 @@ import { CLEARANCE, footingAt, type Point, STEP, step, vitalsOf } from '@mastema
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { walkedFrom } from '../apps/game/test/standing';
 import { boxesOf } from '../apps/game/src/world/pieces';
@@ -33,7 +33,7 @@ const daises = ({ kind, boxes }: Template): readonly RoomBox[] =>
 /** The places of a grid on a dais where the Warrior has room and does not burn. */
 function placesOn(template: Template, dais: RoomBox): Point[] {
   const room = arena(template, dais.centre, dais.centre, FOE);
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const { radius, height } = entry(CHARACTERS, 'warrior');
   const body = { radius: radius + CLEARANCE, height };
   const hit = { fraction: 0, normalX: 0, normalZ: 0 };
@@ -66,7 +66,7 @@ describe.each(
     for (const stands of places) {
       for (const { position: from } of starts) {
         const room = arena(template, stands, from, FOE);
-        const world = new FakeWorld(boxesOf(room, PIECES));
+        const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
         for (const seed of SEEDS) {
           const sim = createFight(room, seed, world);
           const full = vitalsOf(sim, 0).health;
@@ -97,7 +97,7 @@ function placesAll(template: Template): Point[] {
   const [first, second] = template.marks;
   if (!first || !second) throw new Error(`${template.id} has no two marks`);
   const room = arena(template, first.position, second.position, FOE);
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const warrior = entry(CHARACTERS, 'warrior');
   return walkedFrom(
     world,

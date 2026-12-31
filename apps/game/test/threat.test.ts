@@ -3,7 +3,7 @@ import { awareness, type Command, secondsToTicks, type Stage } from '@mastema/si
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel, playerOf } from '../src/duel';
 import { createPlayerView } from '../src/render/view';
 import { createThreats, type News, type ThreatMark, type Threats } from '../src/render/view/threat';
@@ -258,7 +258,11 @@ describe('what the player is shown of being noticed', () => {
   const NUMBERS = entry(FEEL, 'standard').view;
 
   function rig(room: Room) {
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     return { duel, view: createPlayerView(duel, playerOf(room), NUMBERS) };
   }
 

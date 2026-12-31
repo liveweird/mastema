@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { setupOf } from '../src/duel';
 import { createJoltWorld, type JoltWorld, loadJolt } from '../src/world/jolt-world';
 import { boxesOf } from '../src/world/pieces';
@@ -15,7 +15,7 @@ const PILLAR: Box = { centre: at(0, 1, 0), size: at(1, 2, 1) };
 const FLOOR: Box = { centre: at(0, -0.05, 0), size: at(20, 0.1, 20) };
 
 const ROOM = entry(ROOMS, 'torch-room');
-const ROOM_BOXES = boxesOf(ROOM, PIECES);
+const ROOM_BOXES = boxesOf(ROOM, PIECES, BURNABLES);
 /** Where the flame of that room burns. */
 const FLAME = ROOM.lights[0]?.position ?? at(0, 0, 0);
 
@@ -194,7 +194,7 @@ describe('over random lines in the room', () => {
 
 describe('a door in Jolt and in the plain world', () => {
   const room = entry(ROOMS, 'doors');
-  const boxes = boxesOf(room, PIECES);
+  const boxes = boxesOf(room, PIECES, BURNABLES);
   const [first, ...others] = room.doorways;
   if (!first) throw new Error('The room doors has no doorway');
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { describeBrain, step } from '@mastema/sim';
 
-import { entry, FIGHTS, PIECES } from '../apps/game/src/content';
+import { BURNABLES, entry, FIGHTS, PIECES } from '../apps/game/src/content';
 import { createFight, roomOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { createWorld } from '../apps/game/src/world/world';
@@ -16,7 +16,7 @@ const GOBLIN = 1;
 describe('a goblin in flight', () => {
   it.each([1573, 1406])('does not tremble in the pocket of seed %i', async (seed) => {
     const room = withBot(roomOf(entry(FIGHTS, 'skirmisher-and-archer')));
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     try {
       const sim = createFight(room, seed, world);
       const body = sim.characters[GOBLIN];
