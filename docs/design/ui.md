@@ -158,7 +158,7 @@ The camera begins where a figure takes about 60 % of the picture's height, and a
 | Light | `[data-lights] input[name="light"]` | Torch, Brazier, Gloom of the catacomb, Plain daylight (no fog, vignette or grading) |
 | Lamp | `[data-lamp]`: `lit`, `round` ("Direction"), `height`, `colour`, `percent` | One more light, which the player moves and colours. Moving a slider lights it |
 | Act, of a figure | `[data-acts]`: `select[name="act"]`, `[data-clip]` | What the figure does. Under it the clip's name in the model's file, and while it stands how far it is, in ticks |
-| State, of a thing | `[data-acts]`: `select[name="act"]` | A door shut or open; a web whole, cut or burnt; a barrel or crate whole, burning or charred. No other thing has this panel, and no thing has the two rows below |
+| State, of a thing | `[data-acts]`: `select[name="act"]` | A door shut or open (its leaves are then in the walls, so the way stands empty); a web whole, cut or burnt; a barrel or crate whole, burning or charred. No other thing has this panel, and no thing has the two rows below |
 | Pause or Play, Step back, Step on | `button[data-play]`, `button[data-step]` | A step is one tick, and stops the act |
 | Closer, Further, Reset, Turn slowly | `button[data-closer]`, `[data-further]`, `[data-reset]`, `[data-turn]` | The camera. "Turn slowly" stays pressed |
 

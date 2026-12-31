@@ -15,7 +15,8 @@ import { GROUPS, modelNamed, MODELS, type Thing } from '../src/models/catalogue'
 import { DEFAULT_LAMP, LAMP, PRESETS } from '../src/models/lighting';
 import { adaptOf, stageOf } from '../src/models/stage';
 import { readsOf } from '../src/models/states';
-import { thingStage } from '../src/models/things';
+import { OWN_LIGHT, thingStage } from '../src/models/things';
+import { thingWebStandings } from '../src/scene/thing-webs';
 import { boxesOf } from '../src/world/pieces';
 import { DOORWAY_RULES, loosePairs, solid } from './room-rules';
 import { ownFloating, piecesFloating, slitsOf, tooSteep } from './shape-rules';
@@ -137,7 +138,10 @@ describe.each(THINGS)('the room of $id', (thing) => {
     }
     if (stand.as === 'door') expect(room.doorways.map(({ door }) => door)).toEqual(['shut']);
     if (stand.as === 'web') expect(room.doorways.map(({ door }) => door)).toEqual(['web']);
-    if (stand.as === 'web-over') expect(room.webs).toHaveLength(1);
+    if (stand.as === 'web-over') {
+      const webs = thingWebStandings(room, boxesOf(room, PIECES, BURNABLES));
+      expect(webs.map((web) => web.piece)).toEqual([piece]);
+    }
   });
 
   it.each(PRESETS.map((preset) => preset.id))('builds a run under %s, in every state', (light) => {
@@ -250,7 +254,8 @@ describe('the states of a thing', () => {
 
       expect(state.stage).toBe(clip === 'whole' ? 'whole' : 'burnt');
       expect(state.light).toBe(-1);
-      expect(sim.lights.at(-1)?.lit ?? false).toBe(false);
+      // Its own, for the last of the run are the spare ones.
+      expect(sim.lights[OWN_LIGHT]?.lit).toBe(false);
     }
   });
 
