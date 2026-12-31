@@ -237,7 +237,7 @@ describe('a light that goes on from one thing to another', () => {
 describe('the things that burn as they are drawn', () => {
   const numbers = entry(FEEL, 'standard').burnable;
 
-  function drawn(taken = shot) {
+  function drawn(taken = shot, spreads: () => boolean = () => true) {
     const made = run(taken);
     const meshes = ROOM.burnables.map(() => ({ setParameter: vi.fn() }));
     const pieces = burnablePiecesOf(ROOM, BURNABLES).map(
@@ -248,7 +248,7 @@ describe('the things that burn as they are drawn', () => {
           parts: [{ mesh: meshes[i], surface: { whole: { diffuse: new pc.Color(1, 1, 1) } } }],
         }) as unknown as DrawnPiece,
     );
-    const view = createBurnableView(made.duel, ROOM, boxes, pieces, numbers);
+    const view = createBurnableView(made.duel, ROOM, boxes, pieces, numbers, burnableOf, spreads);
     /** Draws a frame, and says how many tongues and embers it had. */
     const frame = (part = 1) => {
       const tongues = vi.fn();
@@ -376,6 +376,40 @@ describe('the things that burn as they are drawn', () => {
     expect(Math.sign(patch(next).z - standing.position.z)).toBe(
       Math.sign(flame.z - standing.position.z),
     );
+  });
+
+  it('ends its patch once it is charred all over and its embers are out', () => {
+    const { to, caught, until, stages, frame, patch, of, gives } = drawn(entry(SHOTS, 'fire-row'));
+    const next = ROW[1];
+    until(() => stages()[next] === 'burning');
+    to(caught(next) + secondsToTicks(numbers.chars) - 2);
+    frame();
+    expect(of(next).charred).toBeLessThan(1);
+    expect(patch(next).reach).toBeGreaterThan(0);
+
+    to(caught(next) + secondsToTicks(numbers.chars));
+    frame();
+
+    expect(of(next).charred).toBe(1);
+    expect(gives(next)).toBe(0);
+    expect(patch(next).reach).toBe(0);
+  });
+
+  it('spreads no patch while that is switched off, and again once it is back on', () => {
+    let spreads = false;
+    const row = drawn(entry(SHOTS, 'fire-row'), () => spreads);
+    const next = ROW[1];
+    row.until(() => row.stages()[ROW[0]] === 'burning');
+    row.to(row.caught(ROW[0]) + secondsToTicks(1));
+
+    row.frame();
+    expect(row.of(next).glow).toBeGreaterThan(0);
+    expect(row.patch(next).reach).toBe(0);
+    expect(row.red(next)).toBeCloseTo(1);
+
+    spreads = true;
+    row.frame();
+    expect(row.patch(next).reach).toBeGreaterThan(0);
   });
 
   it('is drawn the same by one that did not watch it warm, as of a run taken up', () => {

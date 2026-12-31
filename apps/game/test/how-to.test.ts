@@ -113,7 +113,10 @@ describe('how to play', () => {
     expect(rowOf('KeyT')).toMatch(/sets alight a barrel or a crate that it lands beside/);
     expect(keys.map(({ does }) => does).join(' ')).toMatch(/torch fall\. It too sets alight/);
     expect(rowOf('Space')).toMatch(/rolls out the flames on you/);
-    expect(rules.join(' ')).toMatch(/Fire burns whoever stands in it, your foes as well\./);
+    // Not all fire: a brazier and a torch on the floor burn nobody.
+    expect(rules.join(' ')).toContain(
+      'The flames of a pyre, a barrel or a crate burn whoever stands in them, your foes as well.',
+    );
   });
 
   it('names the key of the elixir', () => {

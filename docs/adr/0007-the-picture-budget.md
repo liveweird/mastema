@@ -146,6 +146,14 @@ Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on 
 
 Draws counted on 2026-12-30 with and without webs over things, `off=soft`, on SwiftShader at 640x360: `web-over-things`, with three in sight, 218 and 206. `dungeon-rim`, `dungeon-chapel` and `dungeon-nave` have none in sight and stay at 570, 356 and 448. **The time was not measured.**
 
+**A thing that warms** ([look](../design/look.md#things-that-burn)) chars from the side of the fire, by numbers of its own materials.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=char` | The patch of char and embers | No draw, light or material more. For each pixel of a thing that warms, two noises. Any other pixel of its materials branches past them |
+
+**The time on a real card was not measured.**
+
 **One who burns** ([look](../design/look.md#creatures-that-burn)) is in the picture only while he does.
 
 | Switch | What | Cost |

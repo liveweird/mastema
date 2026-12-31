@@ -83,6 +83,8 @@ interface Drawn {
   readonly patch: Patch;
   /** The heat in it, as last drawn. */
   warmth: number;
+  /** Whether its patch could spread, as last drawn. */
+  spread: boolean;
   readonly tongues: readonly Tongue[];
   readonly embers: EmbersShown & { share: number };
   /** Those of it while it smoulders. */
@@ -133,7 +135,9 @@ function spread(
   fire: pc.Color,
 ): void {
   if (from) nearestOn(boxes, from, at);
-  at[3] = from && warmth > 0 ? PATCH + SPREADS * warmth : 0;
+  // Charred all over and with its embers out it shows nothing: its pixels are spared the noise.
+  const shows = charred < 1 || glows > 0;
+  at[3] = from && warmth > 0 && shows ? PATCH + SPREADS * warmth : 0;
   wood[0] = black[0];
   wood[1] = black[1];
   wood[2] = black[2];
@@ -189,7 +193,8 @@ export async function buildBurnablePieces(
 
 /**
  * Draws the things that burn with these pieces, one for each in their order. `numbers` are read
- * where they are used: the debug panel changes them while the game runs. `read` says how each is.
+ * where they are used: the debug panel changes them while the game runs. `read` says how each is,
+ * and `spreads` whether a patch does: the switch `char`.
  */
 export function createBurnableView(
   duel: Pick<Duel, 'sim'>,
@@ -198,6 +203,7 @@ export function createBurnableView(
   pieces: readonly DrawnPiece[],
   numbers: Feel['burnable'],
   read: typeof burnableOf = burnableOf,
+  spreads: () => boolean = () => true,
 ): BurnableView {
   const walls: Fadeable[] = [];
   const state: BurnableState = {
@@ -231,6 +237,7 @@ export function createBurnableView(
       boxes: own,
       patch: { at: new Float32Array(4), wood: new Float32Array(4), glow: new Float32Array(4) },
       warmth: 0,
+      spread: true,
       tongues: fire.tongues,
       embers: { ...fire.embers, seed: duel.sim.lights.length + thing, at: flame, colour, share: 0 },
       smoulder: {
@@ -292,11 +299,16 @@ export function createBurnableView(
           1 - BREATH * (0.5 + 0.5 * Math.sin(seconds * BREATHES * 2 * Math.PI + thing));
         // The square, so that the first of the heat hardly shows and the last of it is plain.
         const glow = heat * heat * breath;
-        const { warmth, from } = state;
-        if (charred !== drawn.charred || glow !== drawn.glow || warmth !== drawn.warmth) {
+        const { warmth } = state;
+        const on = spreads();
+        const stays = charred === drawn.charred && glow === drawn.glow;
+        if (!stays || warmth !== drawn.warmth || on !== drawn.spread) {
           drawn.charred = charred;
           drawn.glow = glow;
           drawn.warmth = warmth;
+          drawn.spread = on;
+          // Without a side there is no patch.
+          const from = on ? state.from : null;
           const embers = heat * breath * numbers.smoulder.glow;
           const { patch, colour } = drawn;
           spread(patch, drawn.boxes, from, warmth, embers, charred, numbers.charred, colour);

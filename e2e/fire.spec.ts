@@ -69,10 +69,18 @@ test('the fire takes the row from one end, and the next crate smoulders', async 
   const top = (z: number) => ({ x: -6.2, y: 0.72, z });
   const floor = { x: -4.5, y: 0, z: 2.5 };
   const spots = await spotsOf(game, [top(2.5), top(3.75), floor]);
-  const colours = await coloursOf(page, await page.locator('#view').screenshot(), spots);
+  const picture = await page.locator('#view').screenshot();
+  const colours = await coloursOf(page, picture, spots);
   const [hot = 0, wood = 0, stone = 0] = colours.map(([red, green, blue]) => red / (green + blue));
   expect(hot).toBeGreaterThan(1.4 * stone);
   expect(wood).toBeGreaterThan(1.4 * stone);
+
+  // The smouldering crate chars from the side of the fire, which is towards -z of it, and its other
+  // side is as whole wood. With no patch the two are within a tenth of one another.
+  const sides = await spotsOf(game, [top(2.39), top(2.72)]);
+  const reds = await coloursOf(page, picture, sides, { side: 6, linear: false });
+  const [facing = 0, other = 0] = reds.map(([red]) => red);
+  expect(facing).toBeGreaterThan(1.3 * other);
 });
 
 test('a torch that is thrown into the pile sets it alight', async ({ page }) => {

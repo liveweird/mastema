@@ -123,6 +123,7 @@ export async function buildRoom(
     await buildBurnablePieces(app, assets, room, skipping),
     options.burnable,
     reads.burnableOf,
+    () => options.isOn('char'),
   );
   const lights = buildLights(app, room, boxes, duel, { ...options, rise, blaze, burnables });
   const place = createPlacing(room.areas, boxes);
