@@ -160,6 +160,8 @@ export interface Lore {
   readonly cornered: number;
   /** How far above or below the feet of its striker a blow lands, in metres. */
   readonly blowHeight: number;
+  /** For how long the longest thing of the run burns, in ticks; 0 with none. */
+  readonly burnsFor: number;
 }
 
 /** A brain's own body. It knows this as it is now. */
@@ -219,8 +221,20 @@ export interface Own extends Kind {
   readonly bears: string[];
   /** Whether one of them is taken away by a dodge, as burning is. */
   alight: boolean;
-  /** Where it last stood in flames, and the last tick on which it did; -1 for never. */
-  readonly flames: { x: number; y: number; z: number; tick: number };
+  /**
+   * Where it last stood in flames, and the last tick on which it did; -1 for never, and once it has
+   * rolled them out. `since` is the first of the last row of ticks in them and `felt` the last of
+   * them, which no dodge takes back; `from` is the flame that it felt on that one.
+   */
+  readonly flames: {
+    x: number;
+    y: number;
+    z: number;
+    tick: number;
+    since: number;
+    felt: number;
+    readonly from: { x: number; y: number; z: number };
+  };
 }
 
 /** All that a decision is made from. It is written over on every tick. */
@@ -357,7 +371,11 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
 const needsHandOf = ({ stats, skills }: SimCharacter): boolean =>
   stats.shield || skills.some((skill) => skill.needsHand);
 
-function loreOf({ combat, groups, senses }: SimRules, { guard }: Character): Lore {
+function loreOf(
+  { combat, groups, senses }: SimRules,
+  { guard }: Character,
+  burnsFor: number,
+): Lore {
   const breakStagger = secondsToTicks(combat.guard.breakStagger);
   return {
     investigateAfter: secondsToTicks(senses.investigateAfter),
@@ -381,6 +399,7 @@ function loreOf({ combat, groups, senses }: SimRules, { guard }: Character): Lor
     fleesFor: secondsToTicks(groups.flight.seconds),
     cornered: groups.flight.cornered,
     blowHeight: combat.blowHeight,
+    burnsFor,
   };
 }
 
@@ -398,13 +417,15 @@ export function createView(
   bottom = 0,
   /** Whether another began in the same area. Left out, all did, as in a room without areas. */
   together: (other: SimCharacter) => boolean = () => true,
+  /** For how long the longest thing of the run burns, in ticks. */
+  burnsFor = 0,
 ): View {
   const { stats, position, facing } = self;
   return {
     tick: 0,
     seenAt: 0,
     personality,
-    lore: loreOf(rules, self.stats),
+    lore: loreOf(rules, self.stats, burnsFor),
     bottom,
     world,
     doors,
@@ -448,7 +469,7 @@ export function createView(
       wounds: 0,
       bears: [],
       alight: false,
-      flames: { x: 0, y: 0, z: 0, tick: -1 },
+      flames: { x: 0, y: 0, z: 0, tick: -1, since: -1, felt: -1, from: { x: 0, y: 0, z: 0 } },
     },
     post: { x: position.x, y: position.y, z: position.z },
     home: { x: facing.x, z: facing.z },

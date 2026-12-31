@@ -1,7 +1,7 @@
 // Creatures that burn, with the real numbers (docs/design/light.md#creatures-that-burn): the same for
 // every class, enemy and level, and every brain of the game rolls it out.
 import type { Room } from '@mastema/contracts';
-import { createSim, isAlight, type Setup, type Sim, step } from '@mastema/sim';
+import { createSim, isAlight, secondsToTicks, type Setup, type Sim, step } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,6 +11,7 @@ import {
   EFFECTS,
   entry,
   LEVELS,
+  LIGHT_SOURCES,
   PERSONALITIES,
   PIECES,
   ROOMS,
@@ -18,6 +19,8 @@ import {
 import { setupOf } from '../apps/game/src/duel';
 import type { LevelName } from '../apps/game/src/level';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { ignite } from '../packages/sim/src/burnables';
+import type { RunningSim } from '../packages/sim/src/sim';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 
 const { catches } = entry(COMBAT_RULES, 'rules').fire;
@@ -143,5 +146,66 @@ describe('every brain of the game', () => {
 
     expect(rolled).toBe(1);
     expect(isAlight(sim, 0)).toBe(false);
+  });
+});
+
+describe('a brain at its post beside a barrel that is set alight', () => {
+  const { lasts } = entry(BURNABLES, 'barrel');
+  /** How far a barrel's flame reaches, in metres. */
+  const REACH = entry(LIGHT_SOURCES, 'wood-fire').burns?.radius ?? 0;
+
+  /** The hall with one barrel in the middle, and one as near to it as its body lets it stand. */
+  function beside(character: string, personality: string): Sim {
+    const barrel = { kind: 'barrel', position: { x: 0, y: 0, z: 0 }, turn: 0 as const };
+    const hall: Room = {
+      ...room,
+      burnables: [barrel],
+      lights: [],
+      spawns: [
+        {
+          character,
+          control: 'brain',
+          personality,
+          position: { x: 0.37 + entry(CHARACTERS, character).radius, y: 0, z: 0 },
+          facing: 0,
+        },
+        {
+          character: OURS.has(character) ? 'goblin-skirmisher' : 'warrior',
+          control: 'brain',
+          personality: 'training-dummy',
+          position: { x: -6.5, y: 0, z: -4 },
+          facing: 180,
+        },
+      ],
+    };
+    const setup: Setup = setupOf(hall, 1);
+    return createSim({ ...setup, world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)) });
+  }
+
+  it.each([
+    ['goblin-skirmisher', 'goblin-skirmisher'],
+    ['goblin-archer', 'goblin-archer'],
+    ['orc-warrior', 'orc-warrior'],
+    ['orc-brute', 'orc-brute'],
+    ['warrior', 'average-player'],
+  ])('steps out of its flames and does not catch: %s', (character, personality) => {
+    const sim = beside(character, personality);
+    const thinks = entry(PERSONALITIES, personality);
+    if (thinks.brain !== 'utility') expect.fail();
+    const reaction = secondsToTicks(thinks.reaction);
+    const [body] = sim.characters;
+    const inside = (): boolean => Math.hypot(body?.position.x ?? 0, body?.position.z ?? 0) <= REACH;
+    ignite(sim as RunningSim, 0, -1);
+    const lit = sim.tick;
+    let late = 0;
+    let caught = false;
+    while (sim.tick < lit + secondsToTicks(lasts)) {
+      step(sim);
+      // The tick to feel them, its reaction, and half a second to get out.
+      if (sim.tick > lit + 1 + reaction + 30 && inside()) late += 1;
+      caught ||= isAlight(sim, 0);
+    }
+
+    expect({ late, caught, dead: body?.dead }).toEqual({ late: 0, caught: false, dead: false });
   });
 });

@@ -27,8 +27,12 @@ export interface Flames {
   readonly since: number[];
   /** By character: the last of them; -1 for never, and once a dodge has begun them anew. */
   readonly last: number[];
-  /** By character: where it stood on that tick. */
+  /** By character: where it stood on the last tick on which it stood in flames. */
   readonly at: { x: number; y: number; z: number }[];
+  /** By character: that tick, which no dodge begins anew; -1 for never. */
+  readonly felt: number[];
+  /** By character: the flame that scorched it on that tick, the nearest where there were several. */
+  readonly from: { x: number; y: number; z: number }[];
   /**
    * Whether a light was ever lent or anyone ever stood in flames. Until then all of this follows from
    * the setup, and the hash leaves it out with the lights that wait.
@@ -80,6 +84,8 @@ export function createFlames(
     since: Array.from({ length: characters }, () => -1),
     last: Array.from({ length: characters }, () => -1),
     at: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
+    felt: Array.from({ length: characters }, () => -1),
+    from: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
     used: false,
     waits: new Uint8Array(characters),
     bodies: new Int32Array(spares.length),
@@ -87,16 +93,30 @@ export function createFlames(
 }
 
 /**
- * Writes into `out` where a character last stood in flames, and on which tick: what it felt itself,
- * for its brain. The tick is -1 when it never did, or has rolled them out since.
+ * Writes into `out` what a character felt itself of the flames, for its brain: where it last stood
+ * in them, the flame there, and the ticks. `since` is the first of the last row of ticks in them, and
+ * `felt` the last of them. `tick` is that too, but -1 once it has rolled them out. Each is -1 when it
+ * never stood in any.
  */
 export function feelFlames(
   flames: Flames | null,
   character: number,
-  out: { x: number; y: number; z: number; tick: number },
+  out: {
+    x: number;
+    y: number;
+    z: number;
+    tick: number;
+    since: number;
+    felt: number;
+    readonly from: { x: number; y: number; z: number };
+  },
 ): void {
   out.tick = flames?.last[character] ?? -1;
-  if (out.tick >= 0) Object.assign(out, flames?.at[character]);
+  out.since = flames?.since[character] ?? -1;
+  out.felt = flames?.felt[character] ?? -1;
+  if (out.felt < 0) return;
+  Object.assign(out, flames?.at[character]);
+  Object.assign(out.from, flames?.from[character]);
 }
 
 /**

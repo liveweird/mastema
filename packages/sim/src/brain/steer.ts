@@ -3,6 +3,7 @@
 // that it knows of. And the way of its dodge, by which it never goes over an edge.
 import { cosDegrees, sinDegrees } from '../angles';
 import type { SweepHit } from '../world-query';
+import { untilWay } from './felt';
 import { createWalked, floorWalk } from './floor';
 import type { Mind } from './mind';
 import { pastBodies } from './others';
@@ -57,13 +58,13 @@ export function clearance(
   length: number,
   goal: Readonly<Way> | null = null,
 ): number {
-  const { own, paths } = view;
+  const { own } = view;
   to.x = own.position.x + x * length;
   to.y = own.position.y;
   to.z = own.position.z + z * length;
   walk(view, x, z, length);
   const walls = walked.fraction;
-  const fire = paths?.untilFire(own.position, to, flame) ?? 1;
+  const fire = untilWay(view, own.position, to, flame);
   if (fire < walls) {
     hit.normalX = flame.normalX;
     hit.normalZ = flame.normalZ;

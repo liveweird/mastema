@@ -3,9 +3,11 @@
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
+import { apartSquared } from './burnables';
 import { torchOf } from './carried';
 import { placeOf, type RunningCharacter } from './characters';
 import { give, renew, takeOff } from './effects';
+import { byPlace } from './flames';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, Sim, SimRules } from './sim';
 import { secondsToTicks } from './time';
@@ -101,9 +103,27 @@ function isIn({ position, stats }: RunningCharacter, flame: Point, radius: numbe
   );
 }
 
+/**
+ * Whether one flame is nearer to a body than another, seen from above, or as near and before it by
+ * where it stands.
+ */
+const isNearer = (a: Point, b: Point, body: Point): boolean =>
+  (apartSquared(a, body) - apartSquared(b, body) || byPlace(a, b)) < 0;
+
 /** Notes that a character stands in flames on this tick, in one fire or in several. */
-function noteFlames({ flames, tick }: RunningSim, { id, position }: RunningCharacter): void {
+function noteFlames(
+  { flames, tick }: RunningSim,
+  { id, position }: RunningCharacter,
+  flame: Point,
+): void {
   if (!flames) return;
+  const from = flames.from[id];
+  if (from && (flames.felt[id] !== tick || isNearer(flame, from, position))) {
+    from.x = flame.x;
+    from.y = flame.y;
+    from.z = flame.z;
+  }
+  flames.felt[id] = tick;
   const last = flames.last[id] ?? -1;
   if (last !== tick && last !== tick - 1) flames.since[id] = tick;
   flames.last[id] = tick;
@@ -154,7 +174,7 @@ function scorch(
 ): void {
   for (const character of sim.characters) {
     if (character.dead || !isIn(character, flame, radius)) continue;
-    noteFlames(sim, character);
+    noteFlames(sim, character, flame);
     // Told once, and not on every tick that it stands there.
     if (!renew(sim, rules, character, effect)) give(sim, rules, character, effect, null);
   }

@@ -331,7 +331,7 @@ describe('the run of one who burns', () => {
     const flames = sim.flames ?? expect.fail();
     const whole = hashSim(sim);
 
-    for (const numbers of [flames.since, flames.last]) {
+    for (const numbers of [flames.since, flames.last, flames.felt]) {
       const was = numbers[0] ?? expect.fail();
       numbers[0] = was + 1;
       expect(hashSim(sim)).not.toBe(whole);
@@ -339,8 +339,41 @@ describe('the run of one who burns', () => {
     }
     expect(hashSim(sim)).toBe(whole);
     const at = flames.at[0] ?? expect.fail();
-    at.x += 1;
-    expect(hashSim(sim)).not.toBe(whole);
+    for (const place of [at, flames.from[0] ?? expect.fail()]) {
+      place.x += 1;
+      expect(hashSim(sim)).not.toBe(whole);
+      expect(hashSim(sim)).toBe(hashByBytes(sim));
+      place.x -= 1;
+    }
+  });
+
+  it('keeps the nearest flame that he stood in, whichever is listed first, and past a dodge', () => {
+    // Two pyres that both reach him, the nearer of them ahead; then two as near as each other.
+    for (const [places, nearest] of [
+      [[-0.6, 0.4], 0.4],
+      [[-0.5, 0.5], -0.5],
+    ] as const) {
+      for (const listed of [places, [...places].reverse()]) {
+        const sim = scene([{}, FAR], {
+          torches: [],
+          burnables: [],
+          lights: listed.map((x) => pyre(x)),
+        }) as RunningSim;
+        run(sim, 1 + CATCHES);
+        const flames = sim.flames ?? expect.fail();
+
+        expect(flames.from[0]).toMatchObject({ x: nearest, z: 0 });
+        expect(flames.felt[0]).toBe(sim.tick);
+
+        const felt = flames.felt[0] ?? 0;
+        put(sim, 0, 8);
+        run(sim, 1, dodge(0));
+
+        expect(burns(sim)).toBe(false);
+        expect(flames.last[0]).toBe(-1);
+        expect(flames.felt[0]).toBe(felt);
+      }
+    }
   });
 
   it('comes out the same replayed, and taken up as one burns', () => {
