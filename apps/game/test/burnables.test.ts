@@ -2,7 +2,14 @@
 // and how they are drawn (docs/design/light.md#things-that-burn, look.md). Their rules are tested in
 // packages/sim/test/combat/burnables.test.ts.
 import type { Room } from '@mastema/contracts';
-import { burnableOf, type FireStage, hashSim, secondsToTicks, vitalsOf } from '@mastema/sim';
+import {
+  burnableOf,
+  type FireStage,
+  hashSim,
+  type Point,
+  secondsToTicks,
+  vitalsOf,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,7 +25,7 @@ import { createPlayerView } from '../src/render/view';
 import { catchUp } from '../src/save/catch-up';
 import { createBurnableView } from '../src/scene/burnables';
 import type { DrawnPiece } from '../src/scene/pieces';
-import { boxesOf, burnablePiecesOf } from '../src/world/pieces';
+import { boxesOf, boxesOfPiece, burnablePiecesOf } from '../src/world/pieces';
 
 const ROOM: Room = entry(ROOMS, 'fire');
 const VIEW = entry(FEEL, 'standard').view;
@@ -32,6 +39,7 @@ const PILE = [9, 10, 11, 12] as const;
 const PAIR = [13, 14] as const;
 const shot = entry(SHOTS, 'fire-charred');
 const BURNS = secondsToTicks(entry(BURNABLES, 'barrel').lasts);
+const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 /** The run of the shot, which sets three of the barrels alight, one after another. */
 function run(of = shot) {
@@ -253,16 +261,22 @@ describe('the things that burn as they are drawn', () => {
       );
       return { tongues: tongues.mock.calls.length, embers: embers.mock.calls.length };
     };
-    /** The red of a colour that the mesh of a thing was last drawn with. */
-    const last = (thing: number, name: string): number => {
+    /** A number of its material that the mesh of a thing was last drawn with. */
+    const last = (thing: number, name: string): Float32Array => {
       const calls = meshes[thing]?.setParameter.mock.calls ?? [];
-      const colour = calls.findLast(([which]) => which === name)?.[1] as Float32Array | undefined;
-      return colour?.[0] ?? expect.fail();
+      const value = calls.findLast(([which]) => which === name)?.[1] as Float32Array | undefined;
+      return value ?? expect.fail();
     };
-    const red = (thing: number): number => last(thing, 'material_diffuse');
-    const gives = (thing: number): number => last(thing, 'material_emissive');
+    const red = (thing: number): number => last(thing, 'material_diffuse')[0] ?? expect.fail();
+    /** The patch that chars: where on its boxes it begins, and how far over it has spread. */
+    const patch = (thing: number) => {
+      const [x = 0, y = 0, z = 0, reach = 0] = last(thing, 'charAt');
+      return { x, y, z, reach };
+    };
+    /** The red that the patch gives off. */
+    const gives = (thing: number): number => last(thing, 'charGlow')[0] ?? expect.fail();
     const of = (thing: number) => view.shown()[thing] ?? expect.fail();
-    return { ...made, view, pieces, meshes, frame, red, gives, of };
+    return { ...made, view, pieces, meshes, frame, last, red, patch, gives, of };
   }
 
   it('are whole at first: as their models, with no flame and no ember', () => {
@@ -275,8 +289,8 @@ describe('the things that burn as they are drawn', () => {
       ROOM.burnables.map(() => ({ stage: 'whole', charred: 0, glow: 0, flames: 0 })),
     );
     expect(red(LONE)).toBeCloseTo(1);
-    // Nothing is written again while nothing changes: its colour and its glow, once each.
-    expect(meshes[LONE]?.setParameter).toHaveBeenCalledTimes(2);
+    // Nothing is written again while nothing changes: its colour and the three of its patch, once.
+    expect(meshes[LONE]?.setParameter).toHaveBeenCalledTimes(4);
   });
 
   it('stand in flames and throw up embers as they burn, and turn black', () => {
@@ -307,23 +321,86 @@ describe('the things that burn as they are drawn', () => {
   });
 
   it('glow and give off embers as they warm, more the nearer they are to catching', () => {
-    const { to, caught, until, stages, frame, of, gives } = drawn(entry(SHOTS, 'fire-row'));
+    const { to, caught, until, stages, frame, of, gives, patch, red } = drawn(
+      entry(SHOTS, 'fire-row'),
+    );
     const next = ROW[1];
     until(() => stages()[ROW[0]] === 'burning');
     to(caught(ROW[0]) + secondsToTicks(entry(BURNABLES, 'crate').warms) / 3);
     const early = frame();
     const faint = of(next).glow;
+    const small = patch(next).reach;
     expect(faint).toBeGreaterThan(0);
+    expect(small).toBeGreaterThan(0);
     expect(of(ROW[2]).glow).toBe(0);
+    expect(patch(ROW[2]).reach).toBe(0);
 
     to(caught(ROW[0]) + secondsToTicks(entry(BURNABLES, 'crate').warms) - 2);
     const late = frame();
 
     expect(of(next)).toMatchObject({ stage: 'whole', charred: 0, flames: 0 });
     expect(of(next).glow).toBeGreaterThan(faint);
+    expect(patch(next).reach).toBeGreaterThan(small);
     expect(gives(next)).toBeGreaterThan(0);
     expect(gives(next)).toBeLessThanOrEqual(numbers.smoulder.glow);
+    // The rest of the wood keeps its own look.
+    expect(red(next)).toBeCloseTo(1);
     expect(late.embers).toBeGreaterThan(early.embers);
+  });
+
+  it('chars from the side of the flame that warms it, where it is nearest', () => {
+    const { to, caught, until, stages, frame, patch, duel } = drawn(entry(SHOTS, 'fire-row'));
+    const next = ROW[1];
+    until(() => stages()[ROW[0]] === 'burning');
+    to(caught(ROW[0]) + secondsToTicks(1));
+
+    frame();
+
+    const flame = burnableOf(duel.sim, ROW[0])?.flame ?? expect.fail();
+    const standing = burnablePiecesOf(ROOM, BURNABLES)[next] ?? expect.fail();
+    // Over all the boxes of its piece: the nearest place to the flame lies on the upper one.
+    const nearest = boxesOfPiece(standing, PIECES)
+      .map(({ centre, size }) => {
+        const at = (axis: 'x' | 'y' | 'z'): number =>
+          Math.min(
+            centre[axis] + size[axis] / 2,
+            Math.max(centre[axis] - size[axis] / 2, flame[axis]),
+          );
+        return { x: at('x'), y: at('y'), z: at('z') };
+      })
+      .sort((a, b) => apart(a, flame) - apart(b, flame))[0];
+    for (const axis of ['x', 'y', 'z'] as const) {
+      expect(patch(next)[axis], axis).toBeCloseTo(nearest?.[axis] ?? Number.NaN, 5);
+    }
+    // On the side of the one that burns, which stands to one side along z.
+    expect(Math.sign(patch(next).z - standing.position.z)).toBe(
+      Math.sign(flame.z - standing.position.z),
+    );
+  });
+
+  it('is drawn the same by one that did not watch it warm, as of a run taken up', () => {
+    const watched = drawn(entry(SHOTS, 'fire-row'));
+    const next = ROW[1];
+    watched.until(() => watched.stages()[ROW[0]] === 'burning');
+    for (let second = 0; second < 2; second++) {
+      watched.to(watched.caught(ROW[0]) + secondsToTicks(second));
+      watched.frame();
+    }
+    const meshes = ROOM.burnables.map(() => ({ setParameter: vi.fn() }));
+    const pieces = watched.pieces.map((piece, i) => ({
+      ...piece,
+      parts: [{ ...piece.parts[0], mesh: meshes[i] }],
+    })) as unknown as DrawnPiece[];
+    const fresh = createBurnableView(watched.duel, ROOM, boxes, pieces, numbers);
+
+    fresh.add(null, null, watched.duel.sim.tick, 1);
+
+    for (const name of ['material_diffuse', 'charAt', 'charWood', 'charGlow']) {
+      const drawnFresh = meshes[next]?.setParameter.mock.calls.findLast(
+        ([which]) => which === name,
+      );
+      expect(drawnFresh?.[1], name).toEqual(watched.last(next, name));
+    }
   });
 
   it('draws no flame of one that the cut has taken, and says so to the piece', () => {

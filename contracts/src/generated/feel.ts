@@ -218,11 +218,11 @@ export interface Feel {
      */
     charred: [number, number, number];
     /**
-     * How a whole thing that warms shows it: it glows and throws up a few embers, more of both the nearer it is to catching.
+     * How a whole thing that warms shows it: a patch of it chars and glows, from the side of the flame that warms it, and it throws up a few embers, more of all the nearer it is to catching.
      */
     smoulder: {
       /**
-       * What it gives off of the colour of its fire when it is about to catch. No unit.
+       * What the embers of its patch give off of the colour of its fire when it is about to catch. No unit.
        */
       glow: number;
       /**

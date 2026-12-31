@@ -259,6 +259,7 @@ export function createFeel(options: FeelOptions): FightFeel {
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   };
   motion.reset(duel.sim);
 

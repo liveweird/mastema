@@ -200,6 +200,30 @@ export interface BurnableState {
    * of a burning one, what it caught with, 0 by a hand or a torch. 0 once it is burnt.
    */
   warmth: number;
+  /**
+   * With heat in it, where the flame is that warms it, or while it cools the one that did; `null`
+   * without heat. For the picture: no rule goes by it.
+   */
+  from: Point | null;
+}
+
+/**
+ * The flame of the first of what can warm a thing that does so now, and else of the first that has
+ * burnt: a fire that goes out leaves what it warmed to cool.
+ */
+function flameOver(sim: RunningSim, burnables: Burnables, thing: number): Point | null {
+  const { stage, flames, warmers } = burnables;
+  let burnt: Point | null = null;
+  const all = warmers[thing] ?? [];
+  for (let at = 0; at < all.length; at += 1) {
+    const { of, place } = all[at] as Warmer;
+    if (of === 'light') {
+      const light = sim.lights[place];
+      if (light?.lit) return light.position;
+    } else if (stage[place] === 'burning') return flames[place] ?? null;
+    else if (stage[place] === 'burnt') burnt ??= flames[place] ?? null;
+  }
+  return burnt;
 }
 
 /** Writes how a thing that burns stands into `out`; `null` where there is no such one. */
@@ -214,6 +238,7 @@ export function burnableOf(
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   },
 ): BurnableState | null {
   const { burnables } = sim as RunningSim;
@@ -229,5 +254,6 @@ export function burnableOf(
   const warms = burnables.places[thing]?.kind.warms ?? 0;
   const warmth = stage === 'burnt' ? 0 : (burnables.warmth[thing] ?? 0);
   out.warmth = warmth > 0 ? warmth / secondsToTicks(warms) : 0;
+  out.from = warmth > 0 ? flameOver(sim as RunningSim, burnables, thing) : null;
   return out;
 }
