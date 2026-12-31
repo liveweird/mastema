@@ -23,6 +23,7 @@ import { hashByBytes } from '../reference/hash-by-bytes';
 import {
   AHEAD,
   barrel,
+  BURNS,
   BURNT,
   CAUGHT,
   FAR,
@@ -54,14 +55,13 @@ function row(count: number, order: (at: number[]) => number[] = (at) => at): Sim
 }
 
 describe('a run with things that burn', () => {
-  it('has them whole, and a dark light for each after its own lights, up to three', () => {
+  it('has them whole, and three dark lights to lend after its own', () => {
     for (const count of [1, 2, 3, 5]) {
       const sim = row(count);
 
-      expect(spares(sim, count)).toHaveLength(Math.min(count, 3));
+      expect(spares(sim, count)).toHaveLength(3);
       for (const light of spares(sim, count)) {
-        expect(light).toMatchObject({ lit: false, brightness: 0, carriedBy: null });
-        expect(light.source.id).toBe('barrel-fire');
+        expect(light).toMatchObject({ lit: false, brightness: 0, carriedBy: null, burnsOn: null });
       }
       for (let place = 0; place < count; place += 1) {
         expect(burnableOf(sim, place)).toMatchObject({ stage: 'whole', fuel: 0, light: -1 });
@@ -366,7 +366,8 @@ describe('the flames of a thing that burns', () => {
 
   it('scorch no more once it is burnt', () => {
     const sim = scene([{}, FAR], { burnables: [barrel(0.8)] });
-    run(sim, BURNT + 40, interact(0));
+    // Until his own burning, which he took from it, is over too.
+    run(sim, BURNT + BURNS, interact(0));
     const left = health(sim);
 
     run(sim, 120);

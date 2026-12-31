@@ -1,12 +1,14 @@
-// What burns: which lights are lit, and whom a fire scorches. `lit` changes in this file alone.
+// What burns: which lights are lit, whom a fire scorches and who catches fire. `lit` changes in this
+// file alone.
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
 import { torchOf } from './carried';
 import { placeOf, type RunningCharacter } from './characters';
-import { give, renew } from './effects';
+import { give, renew, takeOff } from './effects';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, Sim, SimRules } from './sim';
+import { secondsToTicks } from './time';
 import type { Point } from './world-query';
 
 /** A round place that burns whoever stands in it, at the height of its flame. */
@@ -51,9 +53,9 @@ export function setLit(
 }
 
 /**
- * Lights a light that a thing which burns is lent, or keeps it alight by another thing, for the one
- * who set that one alight, with -1 for nobody. Nothing is told: what is heard and shown goes by the
- * thing (`burnables.ts`).
+ * Lights a light that is lent to what burns, or keeps it alight by another thing: for the one who set
+ * the thing alight, with -1 for nobody, or for the one on whom it burns. Nothing is told: what is
+ * heard and shown goes by the thing (`burnables.ts`) and by the effect.
  */
 export function takeFlame(light: RunningLight, by: number): void {
   light.lit = true;
@@ -61,7 +63,7 @@ export function takeFlame(light: RunningLight, by: number): void {
   light.litBy = by < 0 ? null : by;
 }
 
-/** Puts out a light that things which are burnt give back. It stays where it was. */
+/** Puts out a light that is given back. It stays where it was. */
 export function goOut(light: RunningLight): void {
   light.lit = false;
   light.brightness = 0;
@@ -99,6 +101,50 @@ function isIn({ position, stats }: RunningCharacter, flame: Point, radius: numbe
   );
 }
 
+/** Notes that a character stands in flames on this tick, in one fire or in several. */
+function noteFlames({ flames, tick }: RunningSim, { id, position }: RunningCharacter): void {
+  if (!flames) return;
+  const last = flames.last[id] ?? -1;
+  if (last !== tick && last !== tick - 1) flames.since[id] = tick;
+  flames.last[id] = tick;
+  Object.assign(flames.at[id] ?? {}, position);
+  flames.used = true;
+}
+
+/** Whether a character burns. */
+export function isAlight(sim: Sim, character: number): boolean {
+  const { rules, effects } = sim as RunningSim;
+  const burning = rules?.combat.fire?.catches.effect;
+  if (burning === undefined) return false;
+  // A loop, for it is asked on every tick.
+  for (const { effect } of effects[character] ?? []) if (effect === burning) return true;
+  return false;
+}
+
+/**
+ * Sets on fire whoever has stood in flames for long enough without leaving them. While one who burns
+ * stands in any, his burning begins anew on every tick, and so does the time to its next harm: in
+ * them only what the fire itself gives takes health, and the burning takes its own once he is out.
+ */
+function catchFire(sim: RunningSim, rules: SimRules): void {
+  const { flames, tick } = sim;
+  const catches = rules.combat.fire?.catches;
+  if (!flames?.used || !catches) return;
+  const after = secondsToTicks(catches.after);
+  for (const character of sim.characters) {
+    if (flames.last[character.id] !== tick || character.dead) continue;
+    if (renew(sim, rules, character, catches.effect, true)) continue;
+    if (tick - (flames.since[character.id] ?? tick) < after) continue;
+    give(sim, rules, character, catches.effect, null);
+  }
+}
+
+/** Takes off one who dodges what a dodge rolls out. In flames his time to catch begins anew. */
+export function rollOut(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
+  takeOff(sim, rules, character, 'rolledOut');
+  if (sim.flames) sim.flames.last[character.id] = -1;
+}
+
 /** Gives whoever stands in the flames at a place what they give. */
 function scorch(
   sim: RunningSim,
@@ -108,32 +154,37 @@ function scorch(
 ): void {
   for (const character of sim.characters) {
     if (character.dead || !isIn(character, flame, radius)) continue;
+    noteFlames(sim, character);
     // Told once, and not on every tick that it stands there.
     if (!renew(sim, rules, character, effect)) give(sim, rules, character, effect, null);
   }
 }
 
+/** Whether the light at this place is one of the run's own, and none of those that are lent. */
+export const isOwn = ({ flames }: RunningSim, place: number): boolean =>
+  !flames || place < (flames.spares[0] ?? Infinity);
+
 /**
  * Gives whoever stands in a fire what it gives: in that of a light of the run's own, and in that of a
- * thing that burns, at its own flame, whatever light it shares or has none. After the hits, so that
- * its harm is of this tick.
+ * thing that burns, at its own flame, whatever light it shares or has none. Then whoever has stood in
+ * one for long enough catches fire. After the hits, so that its harm is of this tick.
  */
 export function stepFires(sim: RunningSim): void {
   const { rules, burnables, lights } = sim;
   if (!rules) return;
-  // The spare lights come last, and only show the things that burn.
-  const own = burnables?.spares[0] ?? lights.length;
-  for (let place = 0; place < own; place += 1) {
+  for (let place = 0; place < lights.length; place += 1) {
     const light = lights[place];
-    if (light?.lit && light.source.burns) scorch(sim, rules, light.position, light.source.burns);
+    // The spare lights only show what burns.
+    if (!light?.lit || !light.source.burns || !isOwn(sim, place)) continue;
+    scorch(sim, rules, light.position, light.source.burns);
   }
-  if (!burnables) return;
-  for (let thing = 0; thing < burnables.stage.length; thing += 1) {
+  for (let thing = 0; burnables && thing < burnables.stage.length; thing += 1) {
     if (burnables.stage[thing] !== 'burning') continue;
     const flame = burnables.flames[thing];
     const burns = burnables.places[thing]?.source.burns;
     if (flame && burns) scorch(sim, rules, flame, burns);
   }
+  catchFire(sim, rules);
 }
 
 /** How long putting out a light takes and how far it is heard; `null` when nobody can. */

@@ -180,6 +180,7 @@ const FREE: Posed = {
   parrying: false,
   invulnerable: false,
   poisoned: false,
+  alight: false,
   alongX: 0,
   alongZ: 0,
   tick: 0,

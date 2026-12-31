@@ -9,11 +9,13 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { CLASSES } from '../src/classes';
 import { entry, FEEL, LOOKS, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf, withClass } from '../src/duel';
+import { BodyFires } from '../src/render/characters/body-fire';
 import { buildModels } from '../src/render/characters/models';
 import { createStance, type Posed } from '../src/render/characters/stance';
 import { BREATH } from '../src/render/characters/tired';
 import { Hands } from '../src/render/characters/torch';
 import { FIGURE_MARK } from '../src/render/fire-mark';
+import type { FlameView } from '../src/render/flame-view';
 import { createPlayerView } from '../src/render/view';
 import { addShadowProxies } from '../src/scene/shadow-proxies';
 import { boxesOf } from '../src/world/pieces';
@@ -37,6 +39,7 @@ const STANDING: Posed = {
   parrying: false,
   invulnerable: false,
   poisoned: false,
+  alight: false,
   alongX: 0,
   alongZ: 0,
   tick: 0,
@@ -85,6 +88,7 @@ async function figureIn(room: Room, id = WARRIOR) {
   addShadowProxies(app, [], []);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
+  const fires = new BodyFires(duel, true);
 
   const figures = await buildModels({
     app,
@@ -93,6 +97,7 @@ async function figureIn(room: Room, id = WARRIOR) {
     glow: 0.1,
     casts: true,
     hands: new Hands(),
+    fires,
     isOn: () => true,
   });
 
@@ -101,7 +106,7 @@ async function figureIn(room: Room, id = WARRIOR) {
   /** What a node of the figure hangs on. */
   const on = (name: string) => (figure.root.findByName(name) as pc.GraphNode).parent?.name;
   const node = (name: string) => figure.root.findByName(name) as pc.GraphNode;
-  return { figure, on, node, app };
+  return { figure, on, node, app, duel, fires };
 }
 
 /** The materials that a node of a figure is drawn in. */
@@ -228,4 +233,44 @@ describe('the figure of a character with a model', () => {
       expect(hold(1, tick), String(tick)).toBeGreaterThan(Math.min(floor, fresh) - 0.02);
     }
   });
+
+  it.each([
+    ['warrior', 'warrior', WARRIOR],
+    ['rogue', 'rogue', WARRIOR],
+    ['hunter', 'hunter', WARRIOR],
+    ['goblin-skirmisher', 'warrior', GOBLIN],
+  ] as const)(
+    'burns, as %s, with flames about its body, from its shins up',
+    async (_, player, id) => {
+      const room = withClass(entry(ROOMS, 'practice'), CLASSES[player]);
+      const { figure, duel, fires } = await figureIn(room, id);
+      const height = duel.sim.characters[id]?.stats.height ?? expect.fail();
+      figure.root.setPosition(3, 1, -2);
+      figure.root.setEulerAngles(0, 120, 0);
+      const add = vi.fn<FlameView['add']>();
+      const feet = () => {
+        add.mockClear();
+        fires.add({ add } as unknown as FlameView, null, 1, 1);
+        return add.mock.calls.map(([tongue, at]) => ({
+          beside: Math.hypot(at.x - 3, at.z + 2),
+          up: at.y + tongue.at.y - tongue.height / 2 - 1,
+        }));
+      };
+      expect(feet()).toEqual([]);
+
+      fires.follow(id, 1);
+      const burning = feet();
+      fires.follow(id, 0);
+
+      expect(burning.length).toBeGreaterThan(0);
+      expect(burning.length).toBeLessThanOrEqual(fires.most);
+      for (const { beside, up } of burning) {
+        expect(beside).toBeLessThan(0.7);
+        expect(beside).toBeGreaterThan(0.05);
+        expect(up).toBeGreaterThan(-0.1);
+        expect(up).toBeLessThan(0.8 * height);
+      }
+      expect(feet()).toEqual([]);
+    },
+  );
 });

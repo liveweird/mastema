@@ -7,6 +7,7 @@ import type * as pc from 'playcanvas';
 import type { Duel, Place, Pose } from '../../duel';
 import type { Loose } from '../loose';
 import type { PlayerView } from '../view';
+import type { BodyFires } from './body-fire';
 import { ditherable, drawShare } from './fade';
 import { type Eyes, eyeGlint, glint, type Glowing, light } from './glow';
 import { yawDegrees } from './layout';
@@ -28,7 +29,7 @@ export interface Figure {
   readonly holdTorch?: ((held: boolean) => void) | undefined;
   /** Puts into its hands and onto its body what belongs there for what its character is doing. */
   readonly arm?: ((doing: Pick<Posed, 'skill' | 'torch' | 'wields'>) => void) | undefined;
-  /** Follows whether it carries a light, which decides what shadow it casts. */
+  /** Follows whether a light goes with it, in its hand or on it: that decides what shadow it casts. */
   readonly carry?: ((carries: boolean) => void) | undefined;
   /** Follows the exposure of the room, when that has changed. */
   readonly retune?: () => void;
@@ -84,6 +85,8 @@ export function followFigures(
   startles: () => boolean = () => true,
   /** Whether an enemy that is low on energy shows it. */
   pants: () => boolean = () => true,
+  /** The fire on those who burn. */
+  fires?: Pick<BodyFires, 'follow'>,
 ): CharacterView {
   const read = createPosedReader(duel, view.live);
   const pose: Pose = { x: 0, y: 0, z: 0, facingX: 0, facingZ: 1 };
@@ -95,14 +98,14 @@ export function followFigures(
   });
 
   /** Lights a figure as the simulation counts the light on it. */
-  const drawLight = ({ eyes, lift }: Figure, height: number, dead: boolean): void => {
+  const drawLight = ({ eyes, lift }: Figure, height: number, doing: Posed): void => {
     if (!eyes && !lift) return;
     middle.x = pose.x;
     middle.y = pose.y + height / 2;
     middle.z = pose.z;
-    const level = lightLevelAt(duel.sim, middle);
+    const level = doing.alight ? 1 : lightLevelAt(duel.sim, middle);
     lift?.(level);
-    if (eyes) glint(eyes, dead ? 0 : eyeGlint(level));
+    if (eyes) glint(eyes, doing.kind === 'dead' ? 0 : eyeGlint(level));
   };
 
   /** Where everyone stands for the build, or `null`. */
@@ -149,6 +152,7 @@ export function followFigures(
         figure.root.enabled = share > 0 || warm !== null;
         if (!figure.root.enabled) {
           figure.holdTorch?.(false);
+          fires?.follow(id, 0);
           continue;
         }
         if (id !== view.player) {
@@ -171,11 +175,12 @@ export function followFigures(
         stanceOf(stats, doing, stance);
         figure.hold(doing, stance, at, start);
         figure.arm?.(doing);
-        figure.carry?.(doing.torch);
+        figure.carry?.(doing.torch || doing.alight);
         // The light of one who is seen no more goes on without the hand.
         figure.holdTorch?.(share > 0 && view.live(id) && doing.kind !== 'dead');
+        fires?.follow(id, doing.alight && view.live(id) ? share : 0);
         light(figure.glowing, stance);
-        drawLight(figure, stats.height, doing.kind === 'dead');
+        drawLight(figure, stats.height, doing);
       }
     },
     retune: () => {

@@ -217,6 +217,10 @@ export interface Own extends Kind {
   wounds: number;
   /** The ids of the effects on it. */
   readonly bears: string[];
+  /** Whether one of them is taken away by a dodge, as burning is. */
+  alight: boolean;
+  /** Where it last stood in flames, and the last tick on which it did; -1 for never. */
+  readonly flames: { x: number; y: number; z: number; tick: number };
 }
 
 /** All that a decision is made from. It is written over on every tick. */
@@ -443,6 +447,8 @@ export function createView(
       needsHand: needsHandOf(self),
       wounds: 0,
       bears: [],
+      alight: false,
+      flames: { x: 0, y: 0, z: 0, tick: -1 },
     },
     post: { x: position.x, y: position.y, z: position.z },
     home: { x: facing.x, z: facing.z },
@@ -497,9 +503,12 @@ function lookAtEffects(
 ): void {
   own.wounds = 0;
   own.bears.length = 0;
+  own.alight = false;
   for (const { effect, count } of active) {
+    const { bandage, rolledOut } = effectOf(effects, effect);
     own.bears.push(effect);
-    if (effectOf(effects, effect).bandage) own.wounds += count;
+    if (bandage) own.wounds += count;
+    if (rolledOut) own.alight = true;
   }
 }
 

@@ -175,6 +175,8 @@ A brain asks for a way when it walks to a place where it believes something is: 
 
 **Fires.** A brain knows where the pyres burn, as it knows the walls. It knows nothing yet of the fire of a [thing that burns](light.md#things-that-burn), however it caught, and walks through it. It sees its light as any other. What follows is of pyres. No way leads through one, and it does not walk, back away or dodge into one, unless it is hemmed in. A place inside a fire counts as reached at the edge. One who is in a fire walks out by any way that leads away from its middle. A fire is one only [at the heights where it burns](light.md#fire-that-burns): none shuts a way over it or under it. A way looks at the heights that it passes. Where no way is asked for, the brain takes the heights from that of one end to that of the other, and a body as tall as the tallest.
 
+**Burning.** One that [burns](light.md#creatures-that-burn) rolls it out with a dodge, and before all else that it could do. It goes by what it feels itself: that it burns, and where and when it last stood in flames, which holds for the fire of a thing too. So it rolls once it has been out of them for its reaction, away from that place, or to a side where that way is shut or leads over an edge. In the flames it does not, for it would catch again. It needs what any dodge needs: the energy, a body that may dodge and is free. How much its personality thinks of dodging blows has no say in it. That another burns is nothing to it.
+
 Roaming has no place that it makes for, and backing away and circling have none either: they only steer.
 
 `packages/sim/src/paths` answers `PathQuery.route` with up to 16 waypoints for a body of one radius ([ADR 0008](../adr/0008-path-finding.md)).

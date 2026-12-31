@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 47;
+export const RULES_VERSION = 48;
 
 // FNV-1a, over bytes. A game takes a hash once a second in the middle of a tick, so not every byte
 // is walked: one that is 0 only multiplies, and most are 0. The numbers are those of a walk over
@@ -139,7 +139,12 @@ export function hashSim(sim: Sim): number {
   const running = sim as RunningSim;
   const { tick, lights, characters, combat, senses, brains, effects, arrows, chance } = running;
   let hash = addNumber(OFFSET, tick);
-  for (const light of lights) {
+  // The spare lights come last, and until a flame is used they are as the setup has them.
+  const { flames } = running;
+  const own = flames && !flames.used ? (flames.spares[0] ?? lights.length) : lights.length;
+  for (let place = 0; place < own; place += 1) {
+    const light = lights[place];
+    if (!light) continue;
     const { position, lit, brightness, flicker } = light;
     const { carriedBy, lastCarrier, thrown, landedAt, litBy } = light;
     hash = addValue(hash, [position, lit, brightness, flicker]);
@@ -161,9 +166,14 @@ export function hashSim(sim: Sim): number {
   // And only one with things that burn, how each stands.
   const { burnables } = running;
   if (burnables) {
-    const { stage, since, fuel, light, by, warmth, host, swell } = burnables;
-    hash = addValue(hash, [stage, since, fuel, light, by]);
-    hash = addValue(hash, [warmth, host, swell]);
+    const { stage, since, fuel, light, by, warmth } = burnables;
+    hash = addValue(hash, [stage, since, fuel, light, by, warmth]);
+  }
+  // And only one in which a flame was used, whose the spare lights are and who stands in flames.
+  if (flames?.used) {
+    const { spares, host, swell, since, last, at } = flames;
+    hash = addValue(hash, [host, swell, since, last, at]);
+    for (const place of spares) hash = addValue(hash, lights[place]?.burnsOn);
   }
   // And only one with finds, or whose characters carry items, what each carries and who has taken
   // which.

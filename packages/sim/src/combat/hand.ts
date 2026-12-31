@@ -308,8 +308,9 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     const light = sim.lights[place];
     if (!light || (best && !isNearer(towards, light.position, best))) continue;
     if (lying && light.lastCarrier === null) continue;
-    // One that is lent stands by the flame of one thing for all that share it: the hand goes to those.
-    if (sim.burnables?.spares.includes(place)) continue;
+    // One that is lent stands by the flame of one thing for all that share it, and the hand goes to
+    // those; or it burns on somebody.
+    if (sim.flames?.spares.includes(place)) continue;
     // Not there yet for him, or he who is listed later would find it and no other.
     const by = leftBy(sim, place);
     if (by !== undefined && by !== character.id) continue;

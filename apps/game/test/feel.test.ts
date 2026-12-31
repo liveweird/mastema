@@ -6,6 +6,7 @@ import {
   type SimEventKind,
   awareness,
   burnableOf,
+  effectsOf,
   type Point,
   secondsToTicks,
   soundDistance,
@@ -133,6 +134,13 @@ function besideBarrel(): Room {
     lights: fire.lights.map((light, i) => (i === 0 ? { ...light, lit: true } : light)),
     spawns: [{ ...spawn, position: { x: -1, y: 0, z: 1 }, facing: 90 }],
   };
+}
+
+/** The same, where he stands in its flames once it burns. */
+function inFlames(): Room {
+  const room = besideBarrel();
+  const spawn = room.spawns[0] ?? expect.fail();
+  return { ...room, spawns: [{ ...spawn, position: { x: -1, y: 0, z: 1.2 } }] };
 }
 
 /** An event of each kind that lands on the goblin, by the Warrior. */
@@ -434,6 +442,36 @@ describe('the table', () => {
 
     expect(burnableOf(duel.sim, 1)?.stage).toBe('burning');
     expect(caught()).toBe(2);
+  });
+
+  it('lets whoever burns crackle while the player sees him, and he himself', () => {
+    const { duel, run, names } = rig('fire', inFlames());
+    const heard = (name: string): number => names().filter((one) => one === name).length;
+
+    // His hand is done with the barrel after 1 s, and he catches half a second later.
+    run(secondsToTicks(1.7), [interact(WARRIOR)]);
+    expect(effectsOf(duel.sim, WARRIOR).map(({ effect }) => effect)).toContain('burning');
+    expect(heard('alight')).toBe(1);
+    const before = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+
+    // The barrel's own, and his.
+    expect(heard('crackle') - before).toBe(8);
+  });
+
+  it('is a flame that is smothered when a dodge rolls the burning out, and nothing when it ends', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { relieved, dodged } = eventsOf(duel.sim);
+    const out = { ...relieved, effect: 'burning' } as SimEvent;
+    pretend([out]);
+    expect(names()).toEqual([]);
+    // Another who dodges on that tick has nothing to do with it.
+    pretend([{ ...dodged, character: WARRIOR } as SimEvent, out]);
+    expect(names()).toEqual(['dodge']);
+
+    pretend([dodged, out]);
+
+    expect(names()).toEqual(['dodge', 'dodge', 'smother']);
   });
 
   it('lets nothing crackle on behind the end of a run that he has escaped from', () => {
@@ -1354,13 +1392,15 @@ describe('what is heard of a torch and a fire', () => {
     expect(landing(RULES.throw.noise + 0.1)).toBe(0);
   });
 
-  it('is the fire that scorches him', () => {
+  it('is the fire that scorches him, and the one that takes hold of him', () => {
     const { duel, pretend, names } = rig('practice');
     const { afflicted } = eventsOf(duel.sim);
+    const given = (effect: string) => ({ ...afflicted, character: WARRIOR, effect }) as SimEvent;
 
-    pretend([{ ...afflicted, character: WARRIOR, effect: 'scorched' } as SimEvent]);
+    pretend([given('scorched')]);
+    pretend([given('burning')]);
 
-    expect(names()).toEqual(['scorch']);
+    expect(names()).toEqual(['scorch', 'alight']);
   });
 });
 

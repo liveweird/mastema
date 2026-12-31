@@ -1,0 +1,114 @@
+// What a run with a fire keeps of its flames beyond its lights and its things: the lights that wait to
+// be lent to what burns, and how long each character has stood in flames. Whose light is whose is
+// `fire-lights.ts`, who catches fire is `fires.ts`. docs/design/light.md says the same in words.
+import type { LightSource } from '@mastema/contracts';
+
+import type { BurnablePlacement } from './burnables';
+import { copyOf } from './characters';
+import type { LightPlacement, SimRules } from './sim';
+import type { Point } from './world-query';
+
+/** Plain data, for the hash, but for `spares`, `sources` and the two that are scratch. */
+export interface Flames {
+  /** The places, among the lights of the run, of the dark ones that are there to be lent: the last. */
+  readonly spares: readonly number[];
+  /**
+   * By spare: the thing by whose flame its light stands, or -1. Of one that burns on a creature the
+   * light itself says so (`burnsOn`), and one that does neither is free.
+   */
+  readonly host: number[];
+  /** By spare: what its brightness and reach are times, as a share of those of one fire alone. */
+  readonly swell: number[];
+  /** By spare, and by the id of a source: that with which it shines, its own to swell. */
+  readonly sources: readonly ReadonlyMap<string, LightSource>[];
+  /** The source of one who burns. */
+  readonly body: LightSource;
+  /** By character: the first of the ticks in a row on which it has stood in flames; -1 for never. */
+  readonly since: number[];
+  /** By character: the last of them; -1 for never, and once a dodge has begun them anew. */
+  readonly last: number[];
+  /** By character: where it stood on that tick. */
+  readonly at: { x: number; y: number; z: number }[];
+  /**
+   * Whether a light was ever lent or anyone ever stood in flames. Until then all of this follows from
+   * the setup, and the hash leaves it out with the lights that wait.
+   */
+  used: boolean;
+  /** By character: whether it still waits for a light on this tick. Scratch, so not in the hash. */
+  readonly waits: Uint8Array;
+  /** By spare: how many who burn share it on this tick. Scratch too. */
+  readonly bodies: Int32Array;
+}
+
+/** Orders places of the world, so that what is equal in all else is settled by where it is. */
+export const byPlace = (a: Point, b: Point): number => a.x - b.x || a.z - b.z || a.y - b.y;
+
+/** Where the fires of a new run are: its lights that burn, and the feet of the things that can. */
+const firePlaces = (
+  lights: readonly LightPlacement[],
+  things: readonly BurnablePlacement[],
+): Point[] =>
+  [...lights.filter(({ source }) => source.burns), ...things].map(({ position }) => position);
+
+/**
+ * The flames of a new run, or `null` for one without a fire or without the rules of it, which hashes
+ * nothing of them. `lights` are those of the run itself: the spare ones follow them. It throws when
+ * the rules name a light for one who burns and do not bring it.
+ */
+export function createFlames(
+  rules: SimRules | undefined,
+  lights: readonly LightPlacement[],
+  things: readonly BurnablePlacement[],
+  characters: number,
+): Flames | null {
+  const fire = rules?.combat.fire;
+  if (!fire || firePlaces(lights, things).length === 0) return null;
+  const body = rules.bodyFire;
+  if (body?.id !== fire.catches.light) {
+    throw new Error(`There is no light '${fire.catches.light}' for one who burns`);
+  }
+  const spares = Array.from({ length: fire.lights }, (_, spare) => lights.length + spare);
+  const sources = new Map(
+    [body, ...things.map(({ source }) => source)].map((each) => [each.id, each]),
+  );
+  return {
+    spares,
+    host: spares.map(() => -1),
+    swell: spares.map(() => 1),
+    sources: spares.map(() => new Map([...sources].map(([id, source]) => [id, copyOf(source)]))),
+    body: copyOf(body),
+    since: Array.from({ length: characters }, () => -1),
+    last: Array.from({ length: characters }, () => -1),
+    at: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
+    used: false,
+    waits: new Uint8Array(characters),
+    bodies: new Int32Array(spares.length),
+  };
+}
+
+/**
+ * Writes into `out` where a character last stood in flames, and on which tick: what it felt itself,
+ * for its brain. The tick is -1 when it never did, or has rolled them out since.
+ */
+export function feelFlames(
+  flames: Flames | null,
+  character: number,
+  out: { x: number; y: number; z: number; tick: number },
+): void {
+  out.tick = flames?.last[character] ?? -1;
+  if (out.tick >= 0) Object.assign(out, flames?.at[character]);
+}
+
+/**
+ * The spare lights of a new run, dark, to follow its own. They wait where the fire is that comes first
+ * by where it stands, so that the order of no list moves them.
+ */
+export function spareLights(
+  flames: Flames | null,
+  lights: readonly LightPlacement[],
+  things: readonly BurnablePlacement[],
+): LightPlacement[] {
+  const [position] = firePlaces(lights, things).sort(byPlace);
+  if (!flames || !position) return [];
+  return flames.spares.map(() => ({ source: flames.body, position, lit: false }));
+}

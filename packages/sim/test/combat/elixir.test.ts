@@ -65,6 +65,7 @@ const effect = (id: string, multiplies: Partial<Effect['multiplies']>): Effect =
   stacks: 1,
   wound: false,
   bandage: false,
+  rolledOut: false,
   canDodge: true,
 });
 

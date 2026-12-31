@@ -5,9 +5,8 @@ import type { DebugHook } from '../apps/game/src/debug-hook';
 import { coloursOf, openGame, spotsOf } from './game';
 import { test } from './test';
 
-// Things that burn in the picture (docs/design/look.md, "Things that burn"): `?room=fire`, in the
-// shot that sets three of its barrels alight and in those of the fire that spreads. That the light
-// level and the picture agree is in
+// Things and creatures that burn in the picture (docs/design/look.md, "Things that burn" and
+// "Creatures that burn"): the shots of `?room=fire`. That the light level and the picture agree is in
 // light-kinds.spec.ts, and that nothing is built late in built.spec.ts.
 
 // Without the soft shadows, which are slow on SwiftShader and say nothing of the fire.
@@ -85,4 +84,48 @@ test('a torch that is thrown into the pile sets it alight', async ({ page }) => 
 
   expect(all.slice(...PILE).map(({ stage }) => stage)).toEqual(Array(4).fill('burning'));
   expect(all.filter(({ stage }) => stage !== 'whole')).toHaveLength(4);
+});
+
+/** By id, in the room of these shots: the player, the goblin of the lone barrel and that of the pile. */
+const [WARRIOR, GOBLIN] = [0, 2];
+/** The room has one light of its own, his torch, and then those that are lent. */
+const LENT = [1, 2, 3];
+const unburnt = { flames: 0, light: -1 };
+
+test('a goblin that caught at the pile burns, by the light of the pile', async ({ page }) => {
+  test.setTimeout(300_000);
+  const game = await openGame(page, `shot=burning-goblin&${QUERY}`);
+
+  await game.evaluate((hook, tick) => hook.frame(tick), tickOf('burning-goblin'));
+  const fires = await game.evaluate((hook) => hook.bodyFires() ?? []);
+
+  expect(fires[GOBLIN]?.flames).toBeGreaterThan(0);
+  expect(fires[WARRIOR]).toEqual(unburnt);
+});
+
+test('the Warrior burns with a light of his own, says so, and rolls it out', async ({ page }) => {
+  test.setTimeout(300_000);
+  const game = await openGame(page, `shot=burning-warrior&${QUERY}`);
+  const tick = tickOf('burning-warrior');
+
+  await game.evaluate((hook, to) => hook.frame(to), tick);
+  const [burning] = await game.evaluate((hook) => hook.bodyFires() ?? []);
+
+  expect(burning?.flames).toBeGreaterThan(0);
+  expect(LENT).toContain(burning?.light);
+  await expect(page.locator('.effects li[data-effect="burning"]')).toBeVisible();
+  expect(await game.evaluate((hook) => hook.sounds())).toContain('alight');
+
+  await game.evaluate(
+    async (hook, [player, to]) => {
+      await hook.play([{ kind: 'dodge', character: player }]);
+      await hook.run(to);
+      await hook.frame(to);
+    },
+    [WARRIOR, tick + 5] as const,
+  );
+
+  expect(await game.evaluate((hook) => hook.bodyFires()?.[0])).toEqual(unburnt);
+  await expect(page.locator('.effects li[data-effect="burning"]')).toBeHidden();
+  expect(await game.evaluate((hook) => hook.sounds())).toContain('smother');
 });

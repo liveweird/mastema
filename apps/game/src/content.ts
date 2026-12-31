@@ -19,6 +19,7 @@ import catacombs from '@mastema/content/dungeons/catacombs.json';
 import armWound from '@mastema/content/effects/arm-wound.json';
 import bleeding from '@mastema/content/effects/bleeding.json';
 import blinded from '@mastema/content/effects/blinded.json';
+import burning from '@mastema/content/effects/burning.json';
 import headWound from '@mastema/content/effects/head-wound.json';
 import holdGroundEffect from '@mastema/content/effects/hold-ground.json';
 import legWound from '@mastema/content/effects/leg-wound.json';
@@ -58,6 +59,7 @@ import healingPotion from '@mastema/content/items/healing-potion.json';
 import easy from '@mastema/content/levels/easy.json';
 import hard from '@mastema/content/levels/hard.json';
 import normal from '@mastema/content/levels/normal.json';
+import bodyFire from '@mastema/content/light-sources/body-fire.json';
 import woodFire from '@mastema/content/light-sources/wood-fire.json';
 import brazier from '@mastema/content/light-sources/brazier.json';
 import fungus from '@mastema/content/light-sources/fungus.json';
@@ -304,6 +306,7 @@ export const EFFECTS = byId([
   armWound,
   headWound,
   holdGroundEffect,
+  burning,
   scorched,
   venom,
   blinded,
@@ -354,6 +357,7 @@ export const LIGHT_SOURCES = byId([
   torch as LightSource,
   brazier as LightSource,
   pyre as LightSource,
+  bodyFire as LightSource,
   woodFire as LightSource,
   shaft as LightSource,
   fungus as LightSource,

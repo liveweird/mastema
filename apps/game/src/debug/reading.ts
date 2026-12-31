@@ -5,6 +5,7 @@ import {
   describeCombat,
   describeSenses,
   guardOf,
+  isAlight,
   lightLevelAt,
   type Decision,
   type Point,
@@ -46,7 +47,10 @@ export function sightOf(sim: Sim, id: number): Sight | null {
   }
   if (!nearest) return null;
   const { x, y, z } = nearest.position;
-  const level = lightLevelAt(sim, { x, y: y + nearest.stats.height / 2, z });
+  // One who burns counts as in full light.
+  const level = isAlight(sim, nearest.id)
+    ? 1
+    : lightLevelAt(sim, { x, y: y + nearest.stats.height / 2, z });
   const { sight } = who.stats;
   return { arc: sight.cone, around: sight.around, range: sightRange(sight, level) };
 }

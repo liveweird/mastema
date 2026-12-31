@@ -14,5 +14,6 @@
   "stacks": 1,
   "wound": true,
   "bandage": true,
+  "rolledOut": false,
   "canDodge": true
 }

@@ -221,6 +221,8 @@ const goesInto = (box: Box, from: Point, to: Point): boolean =>
 function holdsALight(sim: RunningSim, box: Box): boolean {
   return sim.lights.some(({ carriedBy, thrown, position }, place) => {
     if (carriedBy !== null || leftBy(sim, place) !== undefined) return false;
+    // One that is lent is no torch, and goes out wherever he who burned stood last.
+    if (sim.flames?.spares.includes(place)) return false;
     if (!thrown) return goesInto(box, position, position);
     return goesInto(box, thrown.from, thrown.stop) || goesInto(box, thrown.stop, thrown.to);
   });

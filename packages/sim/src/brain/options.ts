@@ -544,7 +544,7 @@ const canAnswer = ({ own }: View): boolean =>
   own.action === 'free' || (own.action === 'attack' && !own.committed);
 
 /** Whether it could dodge, had it nothing else to do. */
-const mayDodge = ({ own }: View): boolean => own.canDodge && own.energy >= own.dodgeEnergy;
+export const mayDodge = ({ own }: View): boolean => own.canDodge && own.energy >= own.dodgeEnergy;
 
 function block(view: View, mind: Mind, threat: Move | null): void {
   const { own, lore, tick, blow, personality } = view;

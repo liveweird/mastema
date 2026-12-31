@@ -21,7 +21,7 @@ import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
 import { scripted, setupOfShot } from './debug/shots';
 import { createTrialFires, withSpareFires } from './debug/trial-fires';
-import { createDuel, type Duel, playerOf, roomOf, withClass } from './duel';
+import { createDuel, type Duel, hasFire, playerOf, roomOf, withClass } from './duel';
 import { dungeonOf } from './dungeon';
 import { attachFeel } from './feel/attach';
 import { createAim } from './input/aim';
@@ -40,6 +40,7 @@ import { CAMERA_FOV, type CameraView } from './render/camera';
 import { createCameraDraw } from './render/camera-draw';
 import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
 import { buildCharacters } from './render/characters';
+import { BodyFires } from './render/characters/body-fire';
 import { Hands } from './render/characters/torch';
 import { createGpu } from './render/device';
 import { createFrame, setUpLighting } from './render/frame';
@@ -263,11 +264,13 @@ export async function boot(
 
   const { shadows } = atmosphere;
   const hands = new Hands();
+  const bodyFires = new BodyFires(duel, hasFire(room));
   told('room');
   const built = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,
+    bodyFires,
     door: entry(FEEL, 'standard').door,
     web: entry(FEEL, 'standard').web,
     burnable: entry(FEEL, 'standard').burnable,
@@ -280,7 +283,16 @@ export async function boot(
   const { glow } = entry(FEEL, 'standard').view;
   told('figures');
   const characters = await buildCharacters(
-    { app, duel, view: limited, glow, casts: !options.calibration, hands, isOn: switches.isOn },
+    {
+      app,
+      duel,
+      view: limited,
+      glow,
+      casts: !options.calibration,
+      hands,
+      fires: bodyFires,
+      isOn: switches.isOn,
+    },
     options.figures,
   );
   // All that lies in the room for the player alone to read hangs under one entity.
@@ -489,6 +501,7 @@ export async function boot(
       webs: webs.shown,
       websOver: webs.over,
       burnables: built.burnables,
+      bodyFires: () => bodyFires.shown(),
       treasures: treasures.shown,
       finds: finds.shown,
       blurred: frame.blurred,

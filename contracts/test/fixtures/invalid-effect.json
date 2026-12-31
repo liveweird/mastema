@@ -13,6 +13,7 @@
   "lasts": null,
   "wound": false,
   "bandage": false,
+  "rolledOut": false,
   "canDodge": true,
   "colour": "red"
 }

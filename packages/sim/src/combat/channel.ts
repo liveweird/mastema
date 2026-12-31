@@ -4,7 +4,7 @@ import type { Skill } from '@mastema/contracts';
 
 import { cosDegrees } from '../angles';
 import { type Intent, placeOf, type RunningCharacter } from '../characters';
-import { isTreatable, treat } from '../effects';
+import { isTreatable, takeOff } from '../effects';
 import type { RunningSim, SimRules } from '../sim';
 import { secondsToTicks } from '../time';
 import type { Fighter } from './actions';
@@ -103,5 +103,5 @@ export function stepChannel(
   // What it was to treat may have passed by itself meanwhile: then the bandage is kept.
   if (!skill.treats || !isTreatable(sim, rules, character.id)) return;
   fighter.supplies.bandages -= 1;
-  treat(sim, rules, character);
+  takeOff(sim, rules, character, 'bandage');
 }

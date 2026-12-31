@@ -146,6 +146,16 @@ Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on 
 
 Draws counted on 2026-12-30 with and without webs over things, `off=soft`, on SwiftShader at 640x360: `web-over-things`, with three in sight, 218 and 206. `dungeon-rim`, `dungeon-chapel` and `dungeon-nave` have none in sight and stay at 570, 356 and 448. **The time was not measured.**
 
+**One who burns** ([look](../design/look.md#creatures-that-burn)) is in the picture only while he does.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=flames` | The flames on him: 10 cards among those of all flames | 20 triangles and no draw of their own |
+| `off=specks` | His embers: 8 among all specks | 16 triangles and no draw of their own |
+| None | His light, one of the 3 that are lent | What a [fire that arises in play](#fires-that-arise-in-play) costs, and it is one of the same three |
+
+Room for them all is made at the load: 10 cards and 8 specks for each character of a room with a fire. **The time was not measured.**
+
 **The cut** ([ADR 0012](0012-the-cut.md)) is what is not drawn for being in the way.
 
 | Switch | What | Cost |

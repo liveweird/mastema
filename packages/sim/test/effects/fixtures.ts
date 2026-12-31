@@ -28,6 +28,7 @@ export function effect(
     stacks: 1,
     wound: false,
     bandage: false,
+    rolledOut: false,
     canDodge: true,
     ...rest,
   };

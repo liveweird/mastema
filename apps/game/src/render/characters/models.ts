@@ -242,7 +242,7 @@ async function loadModels(
 
 /** Adds a figure to the scene. */
 function addFigure(
-  { app, duel, glow, casts, hands }: Fight,
+  { app, duel, glow, casts, hands, fires }: Fight,
   look: Look,
   model: Model,
   id: number,
@@ -387,9 +387,10 @@ function addFigure(
     meshesOf(body).filter((mesh) => !held.includes(mesh)),
     1,
   );
-  // Who carries one now. He may let it go, or take one up.
+  // Who carries one now. He may let it go, or take one up; and nobody burns from the start.
   const carries = duel.sim.lights.some(({ carriedBy }) => carriedBy === id);
   const carry = casts ? castShadows(meshesOf(body), carries) : undefined;
+  fires.give(id, root, duel.sim.characters[id]?.stats.height ?? 1, body);
   const holdTorch = look.torch ? hands.give(id, body, look.torch) : undefined;
   retune();
   /** The points of what a node of a file is drawn from, as they lie from that node. */

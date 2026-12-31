@@ -375,6 +375,7 @@ describe('one in a fight of several', () => {
       'describeCombat',
       'describeSenses',
       'guardOf',
+      'isAlight',
       'lightLevelAt',
       'sightRange',
     ]);

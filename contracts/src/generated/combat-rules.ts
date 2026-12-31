@@ -120,11 +120,28 @@ export interface CombatRules {
     noise: number;
   };
   /**
-   * What the rules of things that burn are beyond their kinds (burnables/). Only a run with such things has these.
+   * What the rules of fire are beyond the kinds of things that burn (burnables/). Only a run with a fire has these: a light that burns, or a thing that can.
    */
   fire: {
     /**
-     * The most lights that are lent to things that burn, as a count. A run has as many dark ones as it has things, up to this. The picture has its lights from the load on: save and reload after a change.
+     * How one who stands in the flames of a light or a thing catches fire.
+     */
+    catches: {
+      /**
+       * How long one stands in flames without leaving them until one catches, in seconds.
+       */
+      after: number;
+      /**
+       * The id of the effect in effects/ that one then has. It starts anew on every tick in the flames, so it harms and runs out only out of them.
+       */
+      effect: string;
+      /**
+       * The id of the source in light-sources/ that the light of one who burns has.
+       */
+      light: string;
+    };
+    /**
+     * How many lights wait, dark, in a run with a fire, to be lent to the things and the creatures that burn, as a count. The picture has its lights from the load on: save and reload after a change.
      */
     lights: number;
     /**
@@ -140,11 +157,11 @@ export interface CombatRules {
      */
     landed: number;
     /**
-     * How near the thing by which a light stands another that catches shares that light, from middle to middle seen from above, in metres.
+     * How near the fire by which a light burns another thing that catches, or a creature that burns, shares that light, from middle to middle seen from above, in metres.
      */
     share: number;
     /**
-     * How much the brightness and the reach of a shared light grow with each thing more that shares it, as a share of those of one. No unit.
+     * How much the brightness and the reach of a shared light grow with each thing or creature more that shares it, as a share of those of one. No unit.
      */
     grows: number;
     /**

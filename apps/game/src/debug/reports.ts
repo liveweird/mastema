@@ -69,6 +69,14 @@ export interface ShownBurnable {
   readonly flames: number;
 }
 
+/** The fire on a character as the picture has it. */
+export interface ShownBodyFire {
+  /** How many tongues of flame the last frame drew on it: none while it does not burn or show. */
+  readonly flames: number;
+  /** The place of the light that burns on it, or -1. */
+  readonly light: number;
+}
+
 /** Each answer is `null` while there is nothing yet to tell. */
 export interface PictureReports {
   /** The characters, by id. */
@@ -85,6 +93,8 @@ export interface PictureReports {
   readonly websOver: () => readonly ShownWeb[] | null;
   /** The things of the room that burn, in their order. */
   readonly burnables: () => readonly ShownBurnable[] | null;
+  /** The fire on each character, by id. */
+  readonly bodyFires: () => readonly ShownBodyFire[] | null;
   /** Whether each treasure of the room is drawn, in their order. */
   readonly treasures: () => readonly boolean[] | null;
   /** Whether each find of the room is drawn, in their order. */
@@ -105,6 +115,7 @@ export const NOTHING_YET: PictureReports = {
   webs: () => null,
   websOver: () => null,
   burnables: () => null,
+  bodyFires: () => null,
   treasures: () => null,
   finds: () => null,
   blurred: () => null,

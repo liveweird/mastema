@@ -6,6 +6,7 @@ import type { Duel } from '../../duel';
 import type { Options } from '../../options';
 import type { PlayerView } from '../view';
 import { type CharacterView, followFigures } from './figures';
+import type { BodyFires } from './body-fire';
 import { buildModels } from './models';
 import { buildShapes } from './shapes';
 import type { Hands } from './torch';
@@ -24,6 +25,8 @@ export interface Fight {
   readonly casts: boolean;
   /** Where their torches are to be drawn. */
   readonly hands: Hands;
+  /** Where the fire on those who burn is to be drawn. */
+  readonly fires: Pick<BodyFires, 'give' | 'follow'>;
   /** Which effects are on: the switches `noticed` and `tired` are asked on every frame. */
   readonly isOn: Switches['isOn'];
 }
@@ -40,5 +43,6 @@ export async function buildCharacters(
     built,
     () => fight.isOn('noticed'),
     () => fight.isOn('tired'),
+    fight.fires,
   );
 }

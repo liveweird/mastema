@@ -172,9 +172,12 @@ describe('copyLight', () => {
     expect(scatter('rune')).toBe(0);
   });
 
-  it('lights less of the fog with a torch that somebody carries, which would hide him', () => {
+  it.each([
+    ['a torch that somebody carries', { carriedBy: 0 }],
+    ['the fire on somebody', { burnsOn: 0 }],
+  ])('lights less of the fog with %s, which would hide him', (_, goes) => {
     const to = drawn();
-    copyLight({ ...simLight(1), carriedBy: 0 }, ORIGIN, to);
+    copyLight({ ...simLight(1), ...goes }, ORIGIN, to);
 
     expect(to.light.volumetricScattering).toBeGreaterThan(0);
     expect(to.light.volumetricScattering).toBeLessThan(0.5);

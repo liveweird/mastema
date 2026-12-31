@@ -135,7 +135,7 @@ Judge a change in `?room=catacomb` with fire, a moonbeam and a dim wall in one p
 What an effect does to the picture. All of it is read from the fight. Two things are kept: the counts of what the player carries, read again when one changes, and the colour of an enemy's bar, as it was last seen.
 
 - **In the HUD** (`hud/effects.ts`): one chip for each effect on the player, with its name and the seconds it has left or "until treated". The bandages left are counted on their slot, and the arrows left on the slot of each shot that looses them. The potion has a slot of its own beside the last row, and the elixir one above it, beside the first, so that no other slot moves. Both show from the start with their key and their count, 0 too, and say "none left" with none. The potion says "not hurt" to one in full health who carries one. The elixir's slot bears the name of what he carries, and "Elixir" with none; what an elixir gives shows among the effects. For one whom a [weapon](combat.md#weapons) fits, its slot stands on the other side of the last row, by the blows that it changes, with the name of the one that he carries, lit while it is in his hand, or "Weapon" and 0. The slots of the skills take the names of what is in his hand, and the bar over the health says "Changing weapon" while he changes. The line over the bars names an arrow to pick up by its ammunition's `name`. A bar over the health runs while a channel works, and while he drinks or leaves. Beside the health a sign says that he sneaks, with its key. While a lit torch is in his hand as he does, it says instead "Sneaking, but your torch gives you away", with the key that lets the torch fall, and has an amber border ([senses](senses.md#unexpected-lights)).
-- **An enemy's bar** is coloured by what lies on it, as it was when the player last saw it: sand in its eyes (`blinded`), venom, poison or bleeding, the first of these that does. The bar shows only once it is hurt, so sand alone shows nothing.
+- **An enemy's bar** is coloured by what lies on it, as it was when the player last saw it: sand in its eyes (`blinded`), burning, venom, poison or bleeding, the first of these that does. The bar shows only once it is hurt, so sand alone shows nothing.
 - **Poison** pales the player's own figure and no other.
 - **Lost sight** (`render/view/lost-sight.ts`) is the player's own narrowed sight, today a head wound alone. An enemy's shows nowhere.
   - `blur`: what is nearer or farther than he is blurs, and the edge of the picture darkens. He stays sharp (`render/wound.ts`).
@@ -212,6 +212,18 @@ A [thing that burns](light.md#things-that-burn) is a piece of the room from the 
 - The cut takes it as any thing of the room.
 
 `?room=fire` shows them, and so do the shots `fire-whole`, `fire-burning`, `fire-charred`, `fire-row`, `fire-pile` and `fire-three`.
+
+## Creatures that burn
+
+One who [burns](light.md#creatures-that-burn) stands in ten tongues of flame, and a few embers rise from him (`render/characters/body-fire.ts`).
+
+- **They go with his body.** Each stands on a bone, a little out of it, for in the middle the body would hide it: three about the chest, three about the hips, one on each upper arm and each shin. They are as large as he is, and flicker with his light if he has one.
+- **He can still be read.** None stands before his face, and each is weaker than the flame of a torch.
+- **They show as much as he does.** An enemy that fades from sight takes his flames with him. One who is not seen and carries a light is one flame at that light, as a torch in an unseen hand is. One who is not seen and only glows shows nothing.
+- **His light** is drawn as a torch in the hand: with little haze about it, and without the shadow of him or of anyone who carries a light.
+- **Nothing is made as he catches.** The flames are cards of the same call as all others, with room for everyone from the load on, in a room that has a fire.
+
+The shots `burning-goblin` and `burning-warrior` show them.
 
 ## Rooms of pieces
 

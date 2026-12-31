@@ -15,9 +15,8 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Finish fire step 4: creatures burn.** Built on the branch `feat/creatures-burn`, and checked only in part. Left: look at its pictures, put it on master with the next `RULES_VERSION`, record the kept fights again, run every check (the whole of the unit tests, the cost and `e2e/built.spec.ts` have not run), review it, measure the difficulty, merge.
-- [todo] **A model browser on the title,** after the creatures that burn. The player picks a model, turns it, comes closer and changes the light on it. It is a page of its own, opened from the title, for the title starts no graphics device. Every model shows from the start, enemies too, whether met or not. First the three classes and the four enemies, each with its clips to play, and lights to choose from: a torch, a brazier, the gloom of the catacomb, plain daylight and one that the player moves. Then, as a second pull request, the pieces of the rooms, the weapons and the finds.
-- [new] **Fire step 5: fire in dungeons.** Templates say where a barrel or a crate may stand, the generator draws which, and "How to play" names setting alight.
+- [todo] **A model browser on the title.** The player picks a model, turns it, comes closer and changes the light on it. It is a page of its own, opened from the title, for the title starts no graphics device. Every model shows from the start, enemies too, whether met or not. First the three classes and the four enemies, each with its clips to play, and lights to choose from: a torch, a brazier, the gloom of the catacomb, plain daylight and one that the player moves. Then, as a second pull request, the pieces of the rooms, the weapons and the finds.
+- [new] **Fire step 5: fire in dungeons.** Templates say where a barrel or a crate may stand, the generator draws which, and "How to play" names setting alight. Before any stands there: an enemy steps out of the flames of one, and the orc brute can burn at all ([M8](docs/milestones/m8.md#6-steps), step 4 as built).
 - [new] **Release `v0.3.0-alpha.1`** after step 5. Its notes also name the shorter stagger after an enemy's parry and the guard that costs energy.
 - [new] **Fire steps 6 to 12,** from goblins that fear fire to the release candidate.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
@@ -85,8 +84,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Later: fire and light
 
-- [new] **Setting things on fire.** The player, and perhaps enemies, can ignite objects and creatures.
-- [new] **Immolating arrows.** Special ammunition that sets its target on fire. Needs "Setting things on fire".
+- [new] **Setting things on fire,** what is left of it: things to set alight in dungeons (fire step 5), and enemies who set something or somebody alight.
+- [new] **Immolating arrows.** Special ammunition that sets its target on fire.
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
 - [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.
 - [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.

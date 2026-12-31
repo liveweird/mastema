@@ -36,6 +36,8 @@ const TOLD_APART: readonly SoundName[] = [
   'quench',
   'kindle',
   'scorch',
+  'alight',
+  'smother',
   'shout',
   'roar',
   'shriek',

@@ -71,7 +71,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 
 ## Fire that burns
 
-A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Two have it: the pyre, which stands in rooms made by hand and in the place of a brazier in one or two halls of most dungeons ([dressing](../adr/0010-the-generator.md#dressing)), and the fire of a [thing that burns](#things-that-burn). The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round a pyre at those heights, and not over or under it ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned.
+A light source with `burns` scorches, while it is lit, whoever has his middle within that radius seen from above, and some height between his feet and his head within that radius of the flame's. So it does not burn one on a gallery over it. Two have it: the pyre, which stands in rooms made by hand and in the place of a brazier in one or two halls of most dungeons ([dressing](../adr/0010-the-generator.md#dressing)), and the fire of a [thing that burns](#things-that-burn). The effect is renewed on every tick there and told of once. Nobody is said to have given it, so one whom it kills was killed by nobody. The ways of the brains go round a pyre at those heights, and not over or under it ([the brain](ai.md#ways-round-walls)). A brain that is pushed or dodges into it is still burned. Whoever stays in the flames of either [catches fire](#creatures-that-burn).
 
 ## Things that burn
 
@@ -85,13 +85,26 @@ A room may list things that burn (`burnables`): each names its kind, its place a
 - **Heat.** A fire here is a thing that burns, or a lit light whose source `burns` and that nobody carries, as a pyre is: no brazier, wall torch or torch in a hand. A whole thing within `heat` (1.5 m) of one, from middle to middle seen from above, warms by a tick each tick, and out of it cools by as much. The two flames must be within `rise` (1.2 m) of each other in height, so it reaches to no other storey, with no stone between them. That is worked out once, so a shut wooden door stops no heat. After `warms` (3 s) it catches, with no work and no noise of a hand. Two fires warm it no faster. It is the doing of whoever set the nearest of them alight, and of nobody where that is a pyre.
 - **So fire ends.** Each thing burns once, so all are out at the latest after the sum of their warming and fuel.
 - **While it burns it scorches,** about its own flame, as a [fire that burns](#fire-that-burns) does: the radius and the effect are the `burns` of its light source.
-- **Its light is lent.** A run with such things has at the end of its list of lights as many dark ones as there are things, and at most `lights` (3). So no flicker of another light moves. A thing that catches within `share` (2.5 m) of the thing by whose flame one of them stands, seen from above, within `rise` and in a clear line, shares that light. Another takes a free one, which moves to its flame and is lit. Without either it burns and scorches all the same and gives no light, in the rules and in the picture alike, and never gets one.
+- **Its light is lent.** A run with a fire, a light source that burns or a thing that can, has `lights` (3) dark ones at the end of its list of lights. So no flicker of another light moves. A thing that catches within `share` (2.5 m) of the thing by whose flame one of them stands, seen from above, within `rise` and in a clear line, shares that light. Another takes a free one, which moves to its flame and is lit. With none free it takes one that burns [on a creature](#creatures-that-burn), for it burns the longer. Without either it burns and scorches all the same and gives no light, in the rules and in the picture alike, and never gets one.
 - **A shared light grows** with the number that share it: its brightness and its reach are those of one times 1 + `grows` (0.35) for each further one, and at most `most` (2), which is still under a brazier. It gets there by `swells` a second, so that it does not jump.
 - **It goes on.** When the thing by whose flame it stands is burnt and others still share it, the light goes to the one of them that will burn the longest, straight and at `glides` (3 m/s), for the line must be clear. With none it goes out, and it is free on that very tick. One that is now farther than `share` from where the light goes, or out of its line, is let go of: it gets a light as one that has just caught does, or none.
 - **One source for both kinds,** `wood-fire`, for they may share a light.
 - **Nobody puts it out** (`putOut` is null). A torch can be [lit at each](combat.md#things-that-burn) while it burns, with a light or without.
 - **It is an [unexpected light](senses.md#unexpected-lights),** by the rule of any other: it is the doing of whoever set it alight. One who watches a light go on to another thing follows it with his eyes, and it is no news again. The ways of the brains do not go round it yet, and one that has no way onto it looks about from where it stands.
-- **A run without such things** has no dark lights, no key in its setup and nothing in its hash: it is as it was.
+- **A run without such things** has no key of them in its setup and nothing in its hash. One without any fire has no dark lights either, and no rules of fire: it is as it was.
+
+## Creatures that burn
+
+Whoever stands for `catches.after` (0.5 s) in flames without leaving them catches fire: in those of a pyre, of a thing that burns, or of one after the other. It is the same for every class, enemy and level, and draws no chance. Only the orc brute is too broad to come near enough to the flame of a barrel or a pyre ([M8](../milestones/m8.md#6-steps)). The numbers are `fire.catches` of `content/combat/rules.json`, the effect is [`burning`](combat.md#effects), and the code is `packages/sim/src/fires.ts` and `flames.ts`.
+
+- **In the flames the harm stays what it was:** 5 health each half second. While he stands in them his burning begins anew on every tick, and with it the time to its first harm. So it takes its own, 3 health a second, only once he is out: 12 in the 4 s after.
+- **A dodge [rolls it out](combat.md#dodge),** and the half second begins anew. So one who rolls and is still in the flames catches again after another half second in them.
+- **He is lit.** The senses take the light on him to be full, so he is [seen](senses.md#sight) from as far as one in full light, whatever light he has.
+- **He carries a light.** One of the dark lights that are there to be lent goes with him, at the place where he would hold a torch, by the source `body-fire` (0.7 to 6 m). It is on him and in no hand: he works nothing with it, lets it fall nowhere and lights no torch at it.
+- **He shares.** Within `share` of a pyre or of a fire that has a light, he takes none of his own and makes a lent one grow as a thing does; so do two who burn side by side. Once he has walked out of that he takes a free one, and keeps it until he burns no more. With none free he burns and only glows, and gets the next that is free.
+- **It goes out with the burning,** whether that is rolled out, has had its time or ends with his life, and is free on that very tick. The dead do not burn.
+- **He sets nothing alight** by walking past it, neither things nor others.
+- **Who is lent one first** goes by where they stand, and never by who is listed first.
 
 ## Flicker
 
@@ -125,7 +138,7 @@ All chance comes from the run's seed. The seed gives each light a generator of i
 | `fungus` | A cluster of glowing caps, on whatever is under the light: the floor or the sill of a niche | No |
 | `rune` | A glowing sign. With the mount `wall`, cut into a dark stone of that wall, where only its lines glow; with its light under 0.3 m, flat on the floor; else on a slab in a standing stone that faces the camera | No |
 
-A new fire with the mount `none` needs a look there, or the room does not start. A light that is lent to a [thing that burns](#things-that-burn) has nothing of its own: [the thing](look.md#things-that-burn) draws its flames.
+A new fire with the mount `none` needs a look there, or the room does not start. A light that is [lent](#things-that-burn) has nothing of its own: the [thing](look.md#things-that-burn) or the [creature](look.md#creatures-that-burn) that burns by it draws its flames.
 
 What holds a fire shades the floor around it: the lower the light above it, the wider. So make what holds it low and narrow, and light it higher than its coals. The flames are drawn taller by as much, from the same coals. A fire lit too low for its flames stops the room from starting.
 

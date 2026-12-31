@@ -5,6 +5,7 @@
 import type { Burnable, LightSource } from '@mastema/contracts';
 
 import { copyOf } from './characters';
+import { byPlace } from './flames';
 import type { LightPlacement, RunningSim, Sim, SimRules } from './sim';
 import { secondsToTicks } from './time';
 import type { IWorldQuery, Point } from './world-query';
@@ -36,7 +37,7 @@ export interface Burnables {
   readonly order: readonly number[];
   /** By thing: what can warm it, the nearest first. */
   readonly warmers: readonly (readonly Warmer[])[];
-  /** By thing. Plain data, for the hash, as are all that follow but `spares` and `sources`. */
+  /** By thing. Plain data, for the hash, as are all that follow but `kindlers`. */
   readonly stage: Stage[];
   /** The tick of its last change; 0 while it is whole. */
   readonly since: number[];
@@ -48,14 +49,6 @@ export interface Burnables {
   readonly by: number[];
   /** The ticks of heat in it. */
   readonly warmth: number[];
-  /** The places, among the lights of the run, of the dark ones that are there to be lent to them. */
-  readonly spares: readonly number[];
-  /** By spare: the thing by whose flame its light stands, or -1 while it is free. */
-  readonly host: number[];
-  /** By spare: what its brightness and reach are times, as a share of those of one thing alone. */
-  readonly swell: number[];
-  /** By spare, and by the id of a kind: the source that it shines with, its own to swell. */
-  readonly sources: readonly ReadonlyMap<string, LightSource>[];
   /**
    * By thing: the torch that sets it alight on this tick, for `heat.ts`; -1 between its uses, so the
    * hash leaves it out.
@@ -69,9 +62,6 @@ export interface Warmer {
   /** Its place among the things or among the lights. */
   readonly place: number;
 }
-
-/** Orders places of the world, so that what is equal in all else is settled by where it is. */
-export const byPlace = (a: Point, b: Point): number => a.x - b.x || a.z - b.z || a.y - b.y;
 
 /** The distance from middle to middle, seen from above, squared. */
 export function apartSquared(a: Point, b: Point): number {
@@ -116,7 +106,7 @@ function warmersOf(
 
 /**
  * The things that burn of a new run, or `null` for one without, which hashes nothing of them. `lights`
- * are those of the run itself: the spare ones follow them. `world` is what heat goes through. It throws
+ * are those of the run itself, without the spare ones. `world` is what heat goes through. It throws
  * for a thing whose light does not burn, and for a run with rules that do not have those of fire.
  */
 export function createBurnables(
@@ -142,9 +132,7 @@ export function createBurnables(
     });
   // Without rules nobody is there to set one alight.
   const fire = rules?.combat.fire;
-  const spares = Math.min(fire?.lights ?? 0, places.length);
   const flames = raised(({ height, kind }) => height + kind.light.above);
-  const sourceByKind = new Map(places.map(({ kind, source }) => [kind.id, source]));
   return {
     places,
     tops: raised(({ height }) => height),
@@ -159,29 +147,8 @@ export function createBurnables(
     light: places.map(() => -1),
     by: places.map(() => -1),
     warmth: places.map(() => 0),
-    spares: Array.from({ length: spares }, (_, spare) => lights.length + spare),
-    host: Array.from({ length: spares }, () => -1),
-    swell: Array.from({ length: spares }, () => 1),
-    sources: Array.from(
-      { length: spares },
-      () => new Map([...sourceByKind].map(([kind, source]) => [kind, copyOf(source)])),
-    ),
     kindlers: new Int32Array(places.length).fill(-1),
   };
-}
-
-/**
- * The spare lights of a new run, dark, to follow its own. They wait at the foot of a thing and not by
- * its flame, so that one which has been lent is never again as it was at the start.
- */
-export function spareLights(burnables: Burnables | null): LightPlacement[] {
-  if (!burnables) return [];
-  // By the thing that comes first by where it stands, so that the order of the list moves none.
-  const [at = 0] = burnables.order;
-  const first = burnables.places[at];
-  return burnables.spares.flatMap((): LightPlacement[] =>
-    first ? [{ source: first.source, position: first.position, lit: false }] : [],
-  );
 }
 
 /** Sets a whole thing alight on this tick. Its light is lent to it at the end of the tick. */

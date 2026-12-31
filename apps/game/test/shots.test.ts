@@ -416,7 +416,11 @@ describe('a shot of the catacomb', () => {
   });
 
   it('names a torch and a brazier that are out', () => {
-    const out = play(shotOf('unlit')).duel.sim.lights.filter(({ brightness }) => brightness === 0);
+    // The lights of the room, and not those that are there to be lent.
+    const { lights } = roomOfShot(shotOf('unlit'));
+    const out = play(shotOf('unlit'))
+      .duel.sim.lights.slice(0, lights.length)
+      .filter(({ brightness }) => brightness === 0);
     const at = shotOf('unlit').places.filter(({ name }) => name.startsWith('the dead '));
 
     expect(out.map(({ source }) => source.id).sort()).toEqual(['brazier', 'torch']);

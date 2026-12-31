@@ -11,6 +11,7 @@ import {
   effectsOf,
   type Guard,
   guardOf,
+  isAlight,
   TICKS_PER_SECOND,
   type Vitals,
   vitalsOf,
@@ -60,6 +61,7 @@ const createPosed = (): Posed => ({
   parrying: false,
   invulnerable: false,
   poisoned: false,
+  alight: false,
   alongX: 0,
   alongZ: 0,
   tick: 0,
@@ -221,6 +223,7 @@ export function createPosedReader(
     posed.fallen = died === null ? 0 : sim.tick - died;
     posed.own = character.control === 'player';
     posed.poisoned = posed.own && isPoisoned(id);
+    posed.alight = isAlight(sim, id);
     posed.sneaking =
       character.intent.pace === 'sneak' && (action.kind === 'free' || action.kind === 'guard');
     posed.parrying = false;
