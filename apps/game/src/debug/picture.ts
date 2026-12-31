@@ -33,6 +33,8 @@ export const SWITCHES = [
   'flames',
   // The flames that go up from a web that is burnt.
   'blaze',
+  // The patch that chars on a thing that warms. Without it the thing stays as whole wood.
+  'char',
   // The embers over flames and the dust in shafts.
   'specks',
   // What gives fire and figures their colour back where the grading takes it.

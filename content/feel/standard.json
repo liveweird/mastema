@@ -59,7 +59,7 @@
     "crackle": 0.45,
     "chars": 4,
     "charred": [0.1, 0.09, 0.09],
-    "smoulder": { "glow": 0.2, "embers": 16 }
+    "smoulder": { "glow": 0.22, "embers": 16 }
   },
   "sound": {
     "volume": 0.6,
