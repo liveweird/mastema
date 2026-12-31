@@ -1,7 +1,7 @@
 /**
  * What stands in a dungeon of the candidates that its templates state (ADR 0010): glows, shafts,
- * cobwebs and pyres. It is drawn after the layout, each of the four from a stream of chance of its
- * own, so it moves no layout, group or find.
+ * cobwebs, pyres and piles of things that burn. It is drawn after the layout, each of the five from
+ * a stream of chance of its own, so it moves no layout, group or find.
  */
 import type {
   CountRange,
@@ -9,6 +9,7 @@ import type {
   RoomLight,
   RoomPiece,
   Template,
+  TemplatePile,
   TemplatePyre,
 } from '@mastema/contracts';
 
@@ -17,11 +18,12 @@ import { between, shuffled, streamSeed } from './chance';
 import type { Spot } from './lattice';
 import { createRng, type Rng } from './rng';
 
-/** Which of the streams of an attempt each of the four draws from. */
+/** Which of the streams of an attempt each of the five draws from. */
 const GLOW = 0x474c4f57;
 const SHAF = 0x53484146;
 const COBW = 0x434f4257;
 const PYRE = 0x50595245;
+const BURN = 0x4255524e;
 
 /** A candidate that stands, as its template states it, and where that template is. */
 export interface Drawn<T> {
@@ -35,6 +37,8 @@ export interface Dressing {
   readonly pieces: Drawn<RoomPiece>[];
   /** The rooms whose fire is a pyre, by their places in the plan. */
   readonly pyres: ReadonlyMap<number, TemplatePyre>;
+  /** The piles of things that burn, one to a room at the most, in the order of the plan. */
+  readonly piles: Drawn<TemplatePile>[];
 }
 
 /** A template with a pyre for its fire: in the same places of its lists, so that no index moves. */
@@ -159,7 +163,7 @@ function drawCobwebs(
 }
 
 export function dress(board: Board, kind: DungeonKind, seed: number, attempt: number): Dressing {
-  const { glows, shafts, cobwebs, pyres } = kind.dressing;
+  const { glows, shafts, cobwebs, pyres, burnables } = kind.dressing;
   const stream = (of: number): Rng => createRng(streamSeed(streamSeed(seed, attempt), of));
   return {
     lights: [
@@ -172,5 +176,6 @@ export function dress(board: Board, kind: DungeonKind, seed: number, attempt: nu
         ({ placed, of }) => [placed, of],
       ),
     ),
+    piles: drawRooms(board, ({ template }) => template.dressing.burnables, burnables, stream(BURN)),
   };
 }

@@ -238,6 +238,13 @@
         },
         "piece": { "piece": "pyre-bed", "position": { "x": 8, "y": 0, "z": 7.3 }, "turn": 90 }
       }
+    ],
+    "burnables": [
+      [{ "kind": "crate", "position": { "x": 13.1, "y": 0, "z": 4.6 }, "turn": 0 }],
+      [
+        { "kind": "barrel", "position": { "x": 1.5, "y": 0, "z": 8.15 }, "turn": 0 },
+        { "kind": "crate", "position": { "x": 1.5, "y": 0, "z": 8.95 }, "turn": 0 }
+      ]
     ]
   }
 }

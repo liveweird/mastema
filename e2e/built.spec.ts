@@ -523,6 +523,36 @@ for (const [quality, query] of [
   });
 }
 
+// A thing of a dungeon's pile, set alight by hand, warms its neighbour, and both burn out.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as a pile of a dungeon burns from whole to burnt, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const [whole, burning] = [SHOTS['dungeon-pile'], SHOTS['dungeon-pile-burning']];
+    if (!whole || !burning) throw new Error('There are no shots of a pile');
+    // The shot of the whole pile puts him beside it, and the script of the other lights it.
+    const game = await open(page, `shot=dungeon-pile&${query}`);
+
+    const { late, happened } = await play(game, {
+      from: whole.tick + 1,
+      script: burning.script,
+      until: 1020,
+      every: 30,
+    });
+
+    report(late);
+    expect(happened).toContain('ignited');
+    const stages = await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage));
+    expect(stages?.filter((stage) => stage === 'burnt')).toHaveLength(2);
+    expect(stages).not.toContain('burning');
+    expect(late).toEqual([]);
+  });
+}
+
 test('builds nothing as a potion is taken from the floor and drunk', async ({ page }) => {
   test.setTimeout(900_000);
   const find = SHOTS['dungeon-find'];

@@ -15,8 +15,6 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire step 5: fire in dungeons.** Templates say where a barrel or a crate may stand, the generator draws which, and "How to play" names setting alight.
-- [new] **Release `v0.3.0-alpha.1`** after step 5. Its notes also name the shorter stagger after an enemy's parry and the guard that costs energy.
 - [new] **Fire steps 6 to 12,** from goblins that fear fire to the release candidate.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
@@ -83,7 +81,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Later: fire and light
 
-- [new] **Setting things on fire,** what is left of it: things to set alight in dungeons (fire step 5), and enemies who set something or somebody alight.
+- [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight.
 - [new] **Immolating arrows.** Special ammunition that sets its target on fire.
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
 - [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.

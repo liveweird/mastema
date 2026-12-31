@@ -73,6 +73,7 @@ export type {
   Plug,
   Template,
   TemplateMark,
+  TemplatePile,
   TemplatePyre,
   TemplateSocket,
 } from './generated/template';

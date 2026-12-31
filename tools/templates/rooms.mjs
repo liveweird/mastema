@@ -10,6 +10,9 @@
 // - `pyre`: where a pyre may burn in the place of its brazier, x, z, a turn and the floor's height
 //   where it has one. A dungeon draws which rooms get theirs. It is 1 m by 2.2 m, long along z at turn
 //   0, and burns whoever has his middle within 0.9 m of its own: no mark lies there.
+// - `piles`: piles of things that burn that may stand, at most 4, each a list of 1 or 2 things, a
+//   thing its kind, x, z, a turn and the floor's height where it has them. A dungeon draws which
+//   rooms get one.
 // - `torches`: unlit, on a full wall, by the side and the place of its module along it.
 // - `glows`: lights without a shadow that may stand on a floor, each its source, x, z and the
 //   floor's height where it has one. A dungeon draws which of them stand. A fungus stands 2 m or more from doorways, low walls and
@@ -85,6 +88,13 @@ export const TEMPLATES = [
       ['fungus', 3, 1.25],
     ],
     cobwebs: [[0.95, 0.95]],
+    piles: [
+      [['barrel', 9, 1.5]],
+      [
+        ['barrel', 1.5, 10.5],
+        ['crate', 2.35, 10.5],
+      ],
+    ],
     marks: [
       ['middle', 6, 6],
       ['post', 3, 3],
@@ -111,6 +121,13 @@ export const TEMPLATES = [
     pyre: [6, 1.5, 90],
     shafts: [[8.6, 4.5]],
     glows: [['fungus', 1.25, 1.25]],
+    piles: [
+      [['crate', 8.45, 3.5]],
+      [
+        ['crate', 8.45, 3.2],
+        ['barrel', 8.45, 4],
+      ],
+    ],
     marks: [
       ['middle', 6, 4],
       ['post', 3, 3],
@@ -131,6 +148,12 @@ export const TEMPLATES = [
     torches: [{ side: '-z', at: 6 }],
     shafts: [[3.5, 4.5]],
     glows: [['fungus', 1.25, 1.25]],
+    piles: [
+      [
+        ['crate', 2.45, 3.75],
+        ['barrel', 2.45, 4.55],
+      ],
+    ],
     marks: [
       ['middle', 3.5, 4],
       ['treasure', 6, 6],
@@ -204,6 +227,12 @@ export const TEMPLATES = [
       ['fungus', 4.75, 1.25],
     ],
     cobwebs: [[0.95, 0.95]],
+    piles: [
+      [
+        ['barrel', 1.5, 5.9],
+        ['crate', 2.25, 5.9],
+      ],
+    ],
     marks: [
       ['middle', 4, 8],
       ['treasure', 4, 2.5],
@@ -248,6 +277,13 @@ export const TEMPLATES = [
       ['fungus', 1.25, 3],
     ],
     cobwebs: [[0.95, 0.95]],
+    piles: [
+      [['crate', 13.1, 4.6]],
+      [
+        ['barrel', 1.5, 8.15],
+        ['crate', 1.5, 8.95],
+      ],
+    ],
     marks: [
       ['middle', 6, 6],
       ['post', 2.5, 6],
@@ -281,9 +317,16 @@ export const TEMPLATES = [
       ['fungus', 7, 1.25],
     ],
     cobwebs: [[0.95, 0.95]],
+    piles: [
+      [['barrel', 1.5, 10.5]],
+      [
+        ['crate', 3.6, 1.5],
+        ['barrel', 4.4, 1.5],
+      ],
+    ],
     marks: [
       ['middle', 9, 6],
-      ['post', 3, 4.6, 0.75],
+      ['post', 3, 4.55, 0.75],
       ['post', 8, 3],
       ['post', 8, 9],
     ],
@@ -314,6 +357,13 @@ export const TEMPLATES = [
       ['fungus', 1.1, 5.25],
       ['fungus', 2.5, 1.05],
     ],
+    piles: [
+      [['crate', 4.5, 6.5]],
+      [
+        ['barrel', 5, 3.3],
+        ['crate', 5, 4.1],
+      ],
+    ],
     marks: [
       ['middle', 7.6, 4],
       ['post', 3, 2],
@@ -342,6 +392,7 @@ export const TEMPLATES = [
     torches: [{ side: '-x', at: 2 }],
     glows: [['fungus', 1.25, 1.25]],
     cobwebs: [[0.95, 0.95]],
+    piles: [[['crate', 8.7, 1.2]]],
     marks: [
       ['middle', 6, 2],
       ['treasure', 2, 2],
@@ -390,6 +441,13 @@ export const TEMPLATES = [
     ],
     // Under the gallery: the only corner where no plug takes a wall.
     cobwebs: [[0.95, 0.95]],
+    piles: [
+      [['barrel', 8.5, 1.5, 0, 3]],
+      [
+        ['barrel', 1.5, 10.5],
+        ['crate', 1.5, 9.7],
+      ],
+    ],
     marks: [
       ['middle', 8, 9],
       ['post', 2, 2],
@@ -426,6 +484,13 @@ export const TEMPLATES = [
     ],
     // In the pit, on its stone.
     cobwebs: [[4, 3]],
+    piles: [
+      [['barrel', 12.5, 1.5, 0, 3]],
+      [
+        ['crate', 11.5, 3.5],
+        ['barrel', 11.5, 4.3],
+      ],
+    ],
     marks: [
       ['middle', 8, 4.5],
       ['post', 10, 2, 3],

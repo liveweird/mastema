@@ -1,7 +1,8 @@
 // A saved run taken up again: replayed unseen (`src/save/catch-up.ts`), written on by the same
 // writer's rules, and refused where it cannot be. What the title and the addresses make of it is in
 // `resume.test.ts`.
-import { hashSim } from '@mastema/sim';
+import type { Room } from '@mastema/contracts';
+import { burnableOf, hashSim } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { BURNABLES, PIECES } from '../src/content';
@@ -18,6 +19,7 @@ import { createStore, type Store } from '../src/store/store';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
 import { type FakeStorage, fakeStorage } from './fake-storage';
+import { walking } from './walker';
 
 const DUNGEON = 1;
 const BEGAN = '2026-12-28T12:00:00.000Z';
@@ -31,15 +33,23 @@ afterAll(() => {
   world.destroy();
 });
 
+/** The dungeon that a page plays: its number, its room and the world of its boxes. */
+interface Played {
+  readonly dungeon: number;
+  readonly room: Room;
+  readonly world: World;
+}
+const usual = (): Played => ({ dungeon: DUNGEON, room, world });
+
 /** A game and its writer, as a page has them, with a run that is taken up where one is given. */
-function page(storage: FakeStorage, taken?: TakenRun) {
+function page(storage: FakeStorage, taken?: TakenRun, of: Played = usual()) {
   const store = createStore(() => storage);
-  const duel = createDuel({ room, seed: DUNGEON, world });
+  const duel = createDuel({ room: of.room, seed: of.dungeon, world: of.world });
   let ids = 0;
   const writer = createWriter({
     duel,
     store,
-    dungeon: DUNGEON,
+    dungeon: of.dungeon,
     playerClass: 'warrior',
     build: 'test',
     newId: () => `run-${String(++ids)}`,
@@ -80,9 +90,10 @@ function slowClock(): () => number {
 async function caughtUp(
   storage: FakeStorage,
   between: (at: ReturnType<typeof page>) => void = () => undefined,
+  of: Played = usual(),
 ) {
   const taken = runOf(findSavedRun(createStore(() => storage)));
-  const at = page(storage, taken);
+  const at = page(storage, taken, of);
   const told: string[] = [];
   const ok = await takeUp(at.duel, taken, {
     store: at.store,
@@ -242,6 +253,73 @@ const refusedFor = (store: Store) => {
     ? { reason: saved.refusal.reason, facts: saved.facts, ticks: saved.ticks }
     : saved?.kind;
 };
+
+describe('a run that is saved while a pile burns', () => {
+  /** In this dungeon a pile of a barrel and a crate stands some steps from the start. */
+  const SEED = 87;
+  const theirs = dungeonOf(SEED).room;
+  const barrel = theirs.burnables.find(({ position }) => position.x === -10.5);
+  let ground: World;
+  beforeAll(async () => {
+    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+  });
+  afterAll(() => {
+    ground.destroy();
+  });
+  const there = () => ({ dungeon: SEED, room: theirs, world: ground });
+
+  const run = (duel: Duel, ticks: number): void => {
+    for (let i = 0; i < ticks; i++) duel.tick();
+  };
+
+  /** He walks to the barrel, sets it alight by hand and steps back. The crate catches by its heat. */
+  function light(duel: Duel): void {
+    if (!barrel) throw new Error('The dungeon has a barrel there');
+    const { x, y, z } = barrel.position;
+    const way = walking(duel.sim, { x: x + 1.2, y, z });
+    for (let next = way.next(); !next.done; next = way.next()) {
+      duel.play(next.value);
+      duel.tick();
+    }
+    duel.play([{ kind: 'aim', character: 0, x, z }]);
+    run(duel, 20);
+    duel.play([{ kind: 'interact', character: 0 }]);
+    run(duel, 80);
+    duel.play([{ kind: 'move', character: 0, x: 1, z: 0.3, pace: 'walk' }]);
+    run(duel, 25);
+    duel.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]);
+  }
+
+  /** Those of the things of the pile, which stand within a step of each other. */
+  const stages = ({ sim }: Duel) =>
+    theirs.burnables.flatMap(({ position }, thing) =>
+      position.x === barrel?.position.x ? [burnableOf(sim, thing)?.stage] : [],
+    );
+
+  it('is taken up to the same hash, and burns out as one that was never left', async () => {
+    const never = createDuel({ room: theirs, seed: SEED, world: ground });
+    light(never);
+    run(never, 150);
+    const saved = hashSim(never.sim);
+    expect(stages(never)).toEqual(['burning', 'burning']);
+    run(never, 750);
+    expect(stages(never)).toEqual(['burnt', 'burnt']);
+
+    const storage = fakeStorage();
+    const first = page(storage, undefined, there());
+    light(first.duel);
+    run(first.duel, 150);
+    expect(first.duel.sim.characters[0]?.dead).toBe(false);
+    first.writer.write();
+    const second = await caughtUp(storage, undefined, there());
+
+    expect(second.ok).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(saved);
+    expect(stages(second.duel)).toEqual(['burning', 'burning']);
+    run(second.duel, 750);
+    expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  });
+});
 
 describe('a saved run that cannot be taken up', () => {
   it.each([

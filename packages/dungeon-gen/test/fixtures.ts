@@ -35,6 +35,7 @@ export const KIND: DungeonKind = {
     cobwebs: 0.5,
     pyres: { least: 0, most: 0 },
     clear: 2.6,
+    burnables: { least: 2, most: 3 },
   },
 };
 
@@ -118,7 +119,7 @@ export function template({
     pieces: [],
     lights: [],
     marks: marks.map(([mark, atX, atY, atZ]) => ({ mark, position: { x: atX, y: atY, z: atZ } })),
-    dressing: { glows: [], shafts: [], cobwebs: [], pyres: [] },
+    dressing: { glows: [], shafts: [], cobwebs: [], pyres: [], burnables: [] },
   };
 }
 
@@ -251,6 +252,8 @@ export function detailed(plain: Template): Template {
   const box = first.boxes[0] as RoomBox;
   const piece = (id: string, x: number) =>
     ({ piece: id, position: { x, y: 0, z: 1 }, turn: 90 }) as const;
+  const thing = (kind: string, x: number) =>
+    ({ kind, position: { x, y: 0, z: 3 }, turn: 90 }) as const;
   const light = (source: string, x: number) =>
     ({
       source,
@@ -274,6 +277,7 @@ export function detailed(plain: Template): Template {
             pyres: [
               { instead: { light: 1, piece: 1 }, light: light('pyre', 3), piece: piece('logs', 3) },
             ],
+            burnables: [[thing('barrel', 1), thing('crate', 2)]],
           }
         : plain.dressing,
     sockets: plain.sockets.map((socket) => ({

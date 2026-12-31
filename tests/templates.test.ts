@@ -33,12 +33,14 @@ import {
 } from '../apps/game/src/content';
 import { type Thing, withWalls } from '../apps/game/src/render/cut';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { reachOf } from '../packages/sim/src/fires';
 import { addedBy, JUST_ABOVE, shiningThrough } from '../apps/game/test/light-rules';
 import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
 import { REACH } from '../tools/assets/pieces/webs.mjs';
 import { burnsAt, EVERY_TEMPLATE } from './every-template';
+import { PILED } from './piled';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -773,7 +775,8 @@ function floorOf(template: Template, web: RoomPiece): number {
   return ground(column(floorsUnder(template), centre.x, centre.z), centre.y - storey / 2);
 }
 
-describe.each(templates)('the template $name', (template) => {
+// With each of its piles standing too: what of a pile is its own is in `piles.test.ts`.
+describe.each([...templates, ...PILED])('the template $name', (template) => {
   const { sockets, marks, rise } = template;
   const length = extent(template);
 
@@ -1039,7 +1042,7 @@ describe.each(templates)('the template $name', (template) => {
       const near = marks.filter(
         ({ position: at }) =>
           Math.abs(at.y - y) < storey &&
-          Math.hypot(at.x - x, at.z - z) < burns.radius + LARGEST.radius,
+          Math.hypot(at.x - x, at.z - z) < reachOf(burns, LARGEST.radius) + LARGEST.radius,
       );
       expect(near).toEqual([]);
     }
@@ -1490,7 +1493,7 @@ describe('the kind of dungeon', () => {
     for (const key of ['mainRooms', 'sideRooms', 'stairs', 'loops'] as const) {
       expect(kind[key].least, key).toBeLessThanOrEqual(kind[key].most);
     }
-    for (const key of ['glows', 'shafts', 'pyres'] as const) {
+    for (const key of ['glows', 'shafts', 'pyres', 'burnables'] as const) {
       expect(kind.dressing[key].least, key).toBeLessThanOrEqual(kind.dressing[key].most);
     }
     expect(kind.stairs.least).toBeLessThan(kind.mainRooms.least);

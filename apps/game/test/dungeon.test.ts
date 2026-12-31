@@ -100,6 +100,14 @@ describe('the dungeon of a seed', () => {
     expect(Math.min(lights, treasures)).toBeGreaterThan(10);
   });
 
+  // The box of the grate is read from its piece alone, not from all that is solid in the room.
+  it('states the way out of a dungeon with things that burn in it', () => {
+    const { room } = dungeonOf(1);
+
+    expect(room.burnables.length).toBeGreaterThan(0);
+    expect(room.exits).toHaveLength(1);
+  });
+
   it('lets the Warrior out by the grate before the mark exit, stated by its box', () => {
     const { room, plan } = dungeonOf(1);
     const mark = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();

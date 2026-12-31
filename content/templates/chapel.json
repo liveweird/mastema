@@ -148,7 +148,7 @@
   ],
   "marks": [
     { "mark": "middle", "position": { "x": 9, "y": 0, "z": 6 } },
-    { "mark": "post", "position": { "x": 3, "y": 0.75, "z": 4.6 } },
+    { "mark": "post", "position": { "x": 3, "y": 0.75, "z": 4.55 } },
     { "mark": "post", "position": { "x": 8, "y": 0, "z": 3 } },
     { "mark": "post", "position": { "x": 8, "y": 0, "z": 9 } }
   ],
@@ -188,6 +188,13 @@
         },
         "piece": { "piece": "pyre-bed", "position": { "x": 3.25, "y": 0.75, "z": 6.1 }, "turn": 90 }
       }
+    ],
+    "burnables": [
+      [{ "kind": "barrel", "position": { "x": 1.5, "y": 0, "z": 10.5 }, "turn": 0 }],
+      [
+        { "kind": "crate", "position": { "x": 3.6, "y": 0, "z": 1.5 }, "turn": 0 },
+        { "kind": "barrel", "position": { "x": 4.4, "y": 0, "z": 1.5 }, "turn": 0 }
+      ]
     ]
   }
 }

@@ -19,6 +19,17 @@
     "glows": [{}],
     "shafts": {},
     "pyres": [{ "instead": { "light": -1 } }],
+    "burnables": [
+      [],
+      [
+        { "kind": "", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 45 },
+        { "kind": "keg", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 },
+        { "kind": "keg", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 }
+      ],
+      [{ "kind": "keg", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 }],
+      [{ "kind": "keg", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 }],
+      [{ "kind": "keg", "position": { "x": 1, "y": 0, "z": 1 }, "turn": 0 }]
+    ],
     "moss": []
   },
   "weight": 3

@@ -83,7 +83,8 @@ describe('the setup of a room with a fire', () => {
   });
 
   it('has them in a dungeon for the pyre in it, and not without', () => {
-    const { room } = dungeonOf(1);
+    // Without its piles, which burn too.
+    const room = { ...dungeonOf(1).room, burnables: [] };
     const out = { ...room, lights: room.lights.filter(({ source }) => source !== 'pyre') };
 
     expect(out.lights.length).toBeLessThan(room.lights.length);

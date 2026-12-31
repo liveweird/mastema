@@ -7,7 +7,7 @@ import { type Dungeon, generate } from '@mastema/dungeon-gen';
 
 import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from './content';
-import { boxesOf } from './world/pieces';
+import { boxesOfPiece } from './world/pieces';
 
 /** The kind of dungeon that is opened, as named in content/dungeons/. */
 export const KIND = 'catacombs';
@@ -26,7 +26,7 @@ function closing(room: Room, mark: RoomExit['centre']): Pick<RoomExit, 'centre' 
     .filter(({ piece }) => piece === CLOSES)
     .sort((one, other) => far(one) - far(other));
   if (!grate) throw new Error(`A way out has no ${CLOSES}`);
-  const boxes = boxesOf({ ...room, boxes: [], pieces: [grate] }, PIECES);
+  const boxes = boxesOfPiece(grate, PIECES);
   const centre = { x: 0, y: 0, z: 0 };
   const size = { x: 0, y: 0, z: 0 };
   for (const axis of ['x', 'y', 'z'] as const) {

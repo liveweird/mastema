@@ -6,7 +6,7 @@ import { BURNABLES, entry, FEEL, PIECES } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createCut, createPlacing, type Thing } from '../src/render/cut';
-import { boxesOf } from '../src/world/pieces';
+import { boxesOf, burnablePiecesOf } from '../src/world/pieces';
 
 const NUMBERS = entry(FEEL, 'standard').view;
 const PLAYER = 0;
@@ -26,8 +26,8 @@ function atTheStart(seed: number) {
   const place = createPlacing(room.areas, solid);
   const standing = [
     ...room.boxes.filter(({ stone }) => stone !== 'none').map((box) => [box]),
-    ...room.pieces.map((piece) => {
-      const boxes = boxesOf({ ...room, boxes: [], pieces: [piece] }, PIECES, BURNABLES);
+    ...[...room.pieces, ...burnablePiecesOf(room, BURNABLES)].map((piece) => {
+      const boxes = boxesOf({ ...room, boxes: [], pieces: [piece], burnables: [] }, PIECES);
       const small = { centre: piece.position, size: { x: 0.1, y: 0.1, z: 0.1 } };
       return boxes.length > 0 ? boxes : [small];
     }),

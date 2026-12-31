@@ -139,6 +139,12 @@
       }
     ],
     "cobwebs": [],
-    "pyres": []
+    "pyres": [],
+    "burnables": [
+      [
+        { "kind": "crate", "position": { "x": 2.45, "y": 0, "z": 3.75 }, "turn": 0 },
+        { "kind": "barrel", "position": { "x": 2.45, "y": 0, "z": 4.55 }, "turn": 0 }
+      ]
+    ]
   }
 }
