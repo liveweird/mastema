@@ -11,6 +11,17 @@ Updated 2026-12-31. This file holds every idea for the game that is not built ye
 
 Sections marked "0.1" hold what the first playable version left open. "Later" sections come after it. [A draft](docs/after-0.1.md) proposes an order.
 
+## The next session
+
+In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
+
+- [new] **Finish the shorter stagger and the guard that costs energy.** Built on the branch `feat/parry-and-guard`, and the user approved both. An enemy's parry staggers for 0.9 s, and a held guard costs 5 energy a second. The orc warrior is tuned to it. Open: the goblin. It beats one who only Cleaves in 19 of 40 fights, where `tests/goblin-duel.test.ts` asks for 24, and the Rogue caught by one wins 84.5 %, where his band is 70 to 80 %. Its counter after a parry probably comes too late now, as the orc's did, so tune that first and not the Rogue. Then record the kept fights again with `DUEL=changed`, which the user allowed, review, measure and merge.
+- [new] **Finish fire step 4: creatures burn.** Built on the branch `feat/creatures-burn`, and checked only in part. Left: look at its pictures, put it on master with the next `RULES_VERSION`, record the kept fights again, run every check (the whole of the unit tests, the cost and `e2e/built.spec.ts` have not run), review it, measure the difficulty, merge.
+- [new] **Fire step 5: fire in dungeons.** Templates say where a barrel or a crate may stand, the generator draws which, and "How to play" names setting alight.
+- [new] **Release `v0.3.0-alpha.1`** after step 5. Its notes also name the shorter stagger after an enemy's parry and the guard that costs energy.
+- [new] **Fire steps 6 to 12,** from goblins that fear fire to the release candidate.
+- [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
+
 ## Combat (0.1)
 
 - [new] **Aiming at a place on another floor.** The aim lies on the plane at the player's feet, so a place on another floor is missed by 0.67 m along x and 0.88 m along z for each metre of height. A cursor on a [flame](docs/design/combat.md#quenching) or on an enemy's [figure](docs/design/combat.md#the-mark) takes its place; a place with nothing on it, such as where an Overhead Smash should land, does not.
