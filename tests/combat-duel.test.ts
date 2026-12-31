@@ -14,6 +14,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -32,7 +33,7 @@ const DUMMY = 1;
 function practice(): Sim {
   return createSim({
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES)),
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     lights: [],
     rules: rulesOf(CONTENT),
     characters: room.spawns.map(({ character, control, personality, position, facing }) => ({

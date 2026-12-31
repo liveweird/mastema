@@ -5,6 +5,7 @@ import { createSim, isAlight, type Setup, type Sim, step } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   COMBAT_RULES,
   EFFECTS,
@@ -62,7 +63,7 @@ function inPyre(
     ],
   };
   const setup: Setup = setupOf(hall, 1, undefined, level);
-  return createSim({ ...setup, world: new FakeWorld(boxesOf(hall, PIECES)) });
+  return createSim({ ...setup, world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)) });
 }
 
 /** Holds the first of the two at a place for so many ticks, and gives what was told of him. */

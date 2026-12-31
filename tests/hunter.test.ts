@@ -22,6 +22,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AMMUNITION,
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -92,7 +93,7 @@ function fight(spawns: Spawn[], { walls = [], torch, content = CONTENT }: Built 
     burnables: [],
     webs: [],
   };
-  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)), content);
+  return createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)), content);
 }
 
 /** A wall across the way, its near face this far from the middle of one at 0, 0 who faces +x. */

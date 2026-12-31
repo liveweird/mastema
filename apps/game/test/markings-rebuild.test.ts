@@ -7,7 +7,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { buildMarkings } from '../src/render/markings';
 import { createPlayerView } from '../src/render/view';
@@ -49,7 +49,11 @@ const near = (skill: string) => ({
 /** A run with its markings, the number of which never changes, and what is drawn of them. */
 function marked(of: Room) {
   const app = headlessApp();
-  const duel = createDuel({ room: of, seed: 1, world: new FakeWorld(boxesOf(of, PIECES)) });
+  const duel = createDuel({
+    room: of,
+    seed: 1,
+    world: new FakeWorld(boxesOf(of, PIECES, BURNABLES)),
+  });
   const view = createPlayerView(duel, WARRIOR, entry(FEEL, 'standard').view);
   const draw = buildMarkings(app, duel, view);
   const built = app.root.children.length;

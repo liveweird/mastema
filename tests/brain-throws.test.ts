@@ -6,7 +6,7 @@ import { type Command, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { carriesOff } from '../packages/sim/src/brain/throw';
@@ -27,7 +27,7 @@ interface Place {
  */
 function bodyInHeights(who: string) {
   const room = entry(ROOMS, 'heights');
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const fight = (control: 'brain' | 'player') => {
     const spawns: Room['spawns'] = [
       {
@@ -159,7 +159,7 @@ describe('a throw that a brain calls safe', () => {
 /** How many of those with a brain fall in a fight of this room. */
 function falls(drawn: Drawn, seed: number, near: boolean): number {
   const room = populated(drawn, seed, near);
-  const sim: Sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES)));
+  const sim: Sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
   let fallen = 0;
   for (let tick = 0; tick < 2400; tick += 1) {
     step(sim);

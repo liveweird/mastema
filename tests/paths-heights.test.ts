@@ -6,7 +6,7 @@ import { type Body, createPaths, type PathQuery, type Point, type Waypoint } fro
 import { FakeWorld } from '@mastema/sim/testing';
 import { expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
@@ -21,7 +21,7 @@ const BODIES = Object.values(CHARACTERS);
 
 /** A room as its paths see it, with the place where the player begins. */
 function sceneOf(room: Room) {
-  const boxes = boxesOf(room, PIECES);
+  const boxes = boxesOf(room, PIECES, BURNABLES);
   const start = room.spawns[0]?.position ?? { x: 0, y: 0, z: 0 };
   return { boxes, fires: firesOf(setupOf(room, 1).lights), start, world: new FakeWorld(boxes) };
 }

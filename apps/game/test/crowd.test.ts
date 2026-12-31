@@ -3,7 +3,7 @@
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FIGHTS, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FIGHTS, PIECES, ROOMS } from '../src/content';
 import { crowdOf } from '../src/debug/crowd';
 import { createFight, roomOf } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
@@ -13,7 +13,7 @@ const EIGHT = 8;
 const roomOfFight = (id: string) => roomOf(entry(FIGHTS, id));
 const crowded = (id: string, figures: number) => {
   const room = roomOfFight(id);
-  return crowdOf(room, figures, boxesOf(room, PIECES));
+  return crowdOf(room, figures, boxesOf(room, PIECES, BURNABLES));
 };
 
 describe('a crowd', () => {
@@ -46,7 +46,7 @@ describe('a crowd', () => {
     ['three-skirmishers', 60] as const,
   ])('starts the figures of %s, %i of them, clear of walls and of each other', (id, figures) => {
     const room = crowded(id, figures);
-    const boxes = boxesOf(room, PIECES);
+    const boxes = boxesOf(room, PIECES, BURNABLES);
 
     expect(room.spawns.length).toBeGreaterThanOrEqual(figures);
     // It throws when a body would start in a box or in another.
@@ -94,6 +94,6 @@ describe('a crowd', () => {
     const room = entry(ROOMS, 'torch-room');
     const alone = { ...room, spawns: room.spawns.filter(({ control }) => control === 'player') };
 
-    expect(crowdOf(alone, EIGHT, boxesOf(alone, PIECES)).spawns).toEqual(alone.spawns);
+    expect(crowdOf(alone, EIGHT, boxesOf(alone, PIECES, BURNABLES)).spawns).toEqual(alone.spawns);
   });
 });

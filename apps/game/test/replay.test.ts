@@ -10,7 +10,7 @@ import {
 } from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createFight, playerOf, setupOf } from '../src/duel';
 import { replayFile } from '../src/replay-file';
 import { boxesOf } from '../src/world/pieces';
@@ -23,7 +23,7 @@ const room = entry(ROOMS, 'duel');
 
 it('a bot fight replays from its recorded commands', async () => {
   const player = playerOf(room) ?? NaN;
-  const world = await createWorld(boxesOf(room, PIECES));
+  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   const bot = createFight(withBot(room), 3, world);
   // The same fight twice, from the commands that the bot gives in the first.
   const setup = setupOf(room, 3);

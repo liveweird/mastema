@@ -3,7 +3,7 @@ import { type Command, dodgeOf, refusalOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { COMBAT_RULES, entry, ITEMS, PIECES, SKILLS } from '../src/content';
+import { BURNABLES, COMBAT_RULES, entry, ITEMS, PIECES, SKILLS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { type Act, actNamed, actsOf } from '../src/models/acts';
 import { type Figure, MODELS, modelNamed } from '../src/models/catalogue';
@@ -125,7 +125,7 @@ describe('the acts of a figure', () => {
 describe('an act against a run', () => {
   function stage(model: Figure): Duel {
     const room = stageOf(model);
-    return createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    return createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)) });
   }
 
   /** What a run says of the figure, without what only the clock and the drawing know. */
@@ -183,7 +183,7 @@ describe('an act against a run', () => {
   /** A stage on which it has this item on it. */
   function stageWith(model: Figure, item: string): Duel {
     const room = stageOf(model);
-    const world = new FakeWorld(boxesOf(room, PIECES));
+    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
     return createDuel({ room, seed: 1, world, adapt: withCarried([item]) });
   }
 

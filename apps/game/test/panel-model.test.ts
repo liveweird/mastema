@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CONTENT, entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CONTENT, entry, PIECES, ROOMS } from '../src/content';
 import {
   createPanelModel,
   type ContentFile,
@@ -162,7 +162,7 @@ describe('a number of the panel', () => {
 });
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 
 describe('when a number applies', () => {
   it('is at once for a feel number, and the panel says so', () => {

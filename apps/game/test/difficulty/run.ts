@@ -6,7 +6,7 @@ import { generate } from '@mastema/dungeon-gen';
 import { describeCombat, type Sim, TICKS_PER_SECOND } from '@mastema/sim';
 import { hurt } from '@mastema/sim/testing';
 
-import { CONTENT, entry, FIGHTS, PIECES, ROOMS, TEMPLATES } from '../../src/content';
+import { BURNABLES, CONTENT, entry, FIGHTS, PIECES, ROOMS, TEMPLATES } from '../../src/content';
 import type { FightContent } from '../../src/duel';
 import { boxesOf } from '../../src/world/pieces';
 import { createWorld } from '../../src/world/world';
@@ -136,7 +136,7 @@ export async function runRows(
   const player = entry(ROOMS, ROOM).spawns.find(({ control }) => control === 'player');
   if (!player) throw new Error('The room of the duel has no player');
   const he = entry(content.characters, player.character);
-  const world = await createWorld(boxesOf(entry(ROOMS, ROOM), PIECES));
+  const world = await createWorld(boxesOf(entry(ROOMS, ROOM), PIECES, BURNABLES));
 
   const fight = (group: DungeonGroup, seed: number, carried: Carried): Hall => {
     let sim: Sim | undefined;

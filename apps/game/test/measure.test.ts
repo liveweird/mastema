@@ -2,7 +2,7 @@ import { step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createRecorder, lineOf, percentile, walkAt } from '../src/debug/measure';
 import type { Bench } from '../src/debug/reports';
 import { createFight } from '../src/duel';
@@ -130,7 +130,7 @@ describe('the benchmark', () => {
 describe('the walk of the benchmark', () => {
   it('takes the Warrior round a square and back to where he started', () => {
     const room = withoutBrains(entry(ROOMS, 'duel'));
-    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
     const start = { ...(sim.characters[0]?.position ?? { x: 0, y: 0, z: 0 }) };
     const far = { x: 0, z: 0 };
 

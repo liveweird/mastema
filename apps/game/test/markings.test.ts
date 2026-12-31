@@ -2,7 +2,7 @@ import { type Area, attackOf, type Sim, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS, SKILLS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, createFight } from '../src/duel';
 import { createAttackReader } from '../src/render/markings/attacks';
@@ -118,7 +118,7 @@ describe.each(SKILL_IDS)('the marking of %s', (id) => {
   });
 });
 
-const world = new FakeWorld(boxesOf(entry(ROOMS, 'practice'), PIECES));
+const world = new FakeWorld(boxesOf(entry(ROOMS, 'practice'), PIECES, BURNABLES));
 
 /** The practice room with the Warrior using a skill, `ticks` ticks after he asked. */
 function attacking(skill: string, ticks: number): Sim {
@@ -179,7 +179,7 @@ describe('a marking placed in the world', () => {
 
 describe('the light that a marking is seen by', () => {
   const duelRoom = entry(ROOMS, 'duel');
-  const duelWorld = new FakeWorld(boxesOf(duelRoom, PIECES));
+  const duelWorld = new FakeWorld(boxesOf(duelRoom, PIECES, BURNABLES));
 
   /** The goblin's stab in the duel room, the goblin put where it is asked for. */
   function stabAt(x: number, z: number) {

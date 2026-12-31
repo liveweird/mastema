@@ -6,7 +6,7 @@ import { lightLevelAt, step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { readModels, writeModels } from '../src/models/address';
 import { MODELS, modelNamed } from '../src/models/catalogue';
@@ -28,7 +28,7 @@ function show(model: string, light: string, lit: Lamp | null = null) {
   return createDuel({
     room,
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES)),
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     adapt: adaptOf(modelNamed(model), { light, lamp: lit, clip: 'idle' }),
   });
 }

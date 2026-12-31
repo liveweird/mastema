@@ -13,7 +13,7 @@ import type { Point } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
 import { arena, fight } from './arena';
@@ -116,7 +116,7 @@ function sampleOf(template: Template): Asked[] {
   if (!first || !second) throw new Error(`${template.id} has no two marks`);
   const room = arena(template, first.position, second.position, BRUTE);
   const places = walkedFrom(
-    new FakeWorld(boxesOf(room, PIECES)),
+    new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     entry(CHARACTERS, 'warrior'),
     template.marks.map(({ position }) => position),
   ).filter(({ x, z }) => x % APART === 0 && z % APART === 0);

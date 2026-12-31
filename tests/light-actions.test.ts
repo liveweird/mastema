@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { type Command, describeCombat, handOf, lightLevelAt, type Sim, step } from '@mastema/sim';
 
-import { entry, COMBAT_RULES, LIGHT_SOURCES, PIECES, ROOMS } from '../apps/game/src/content';
+import {
+  BURNABLES,
+  COMBAT_RULES,
+  entry,
+  LIGHT_SOURCES,
+  PIECES,
+  ROOMS,
+} from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
@@ -18,7 +25,7 @@ function catacomb(): Sim {
     ...room,
     spawns: room.spawns.map((one) => ({ ...one, control: 'player' as const })),
   };
-  return createFight(alone, 1, new FakeWorld(boxesOf(room, PIECES)));
+  return createFight(alone, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
 }
 const hit = { fraction: 0, normalX: 0, normalZ: 0 };
 const run = (sim: Sim, ticks: number, ...commands: Command[]): void => {
@@ -95,7 +102,7 @@ describe('in the catacomb', () => {
         });
         const sim = catacomb();
         const who = sim.characters[id];
-        const world = new FakeWorld(boxesOf(room, PIECES));
+        const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
         const works = spots.some(({ x, z, angle }) => {
           if (!who) return false;
           Object.assign(who.position, { x, z });

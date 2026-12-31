@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { ATMOSPHERES, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { ATMOSPHERES, BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createSwitches, FRAME_SWITCHES, type Switch } from '../src/debug/picture';
 import { createDuel, type Duel } from '../src/duel';
 import { BEAM_SHOWS, beamShare } from '../src/render/beam';
@@ -264,7 +264,11 @@ describe('the frame for a head wound', () => {
 /** The practice room with a brute, everyone commanded by the test, and its picture without pixels. */
 function wounds() {
   const room = withBrute(entry(ROOMS, 'practice'));
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const switches = createSwitches([], () => undefined);
   return { duel, switches, app: headlessApp() };
 }

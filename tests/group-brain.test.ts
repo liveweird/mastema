@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { describeBrain, type Sim, step } from '@mastema/sim';
 
-import { entry, FIGHTS, PIECES } from '../apps/game/src/content';
+import { BURNABLES, entry, FIGHTS, PIECES } from '../apps/game/src/content';
 import { createFight, roomOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { withBot } from '../apps/game/test/difficulty/batch';
@@ -13,7 +13,7 @@ import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 /** Plays a fight of the content for so many seconds, with the bot as the Warrior. */
 function play(name: string, seed: number, seconds: number, each: (sim: Sim) => void): void {
   const room = withBot(roomOf(entry(FIGHTS, name)));
-  const sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES)));
+  const sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
   for (let tick = 0; tick < seconds * 60; tick += 1) {
     step(sim);
     each(sim);

@@ -6,7 +6,7 @@ import { arrowsIn, type Point, type SimEvent } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { createAim, type Spot, spotOf } from '../src/input/aim';
 import { createInput } from '../src/input/input';
@@ -129,7 +129,7 @@ function scene({ room, at, foes, skill = SHOT, shown, health }: Scene) {
   const duel = createDuel({
     room: made,
     seed: 1,
-    world: new FakeWorld(boxesOf(made, PIECES)),
+    world: new FakeWorld(boxesOf(made, PIECES, BURNABLES)),
     input,
     adapt: (setup) => ({
       ...setup,
@@ -241,7 +241,7 @@ function expectHit(made: ReturnType<typeof scene>, from: Point, to: Point, id = 
 
 const HEIGHTS = entry(ROOMS, 'heights');
 const STOREY = entry(ROOMS, 'storey');
-const STOREY_WORLD = new FakeWorld(boxesOf(STOREY, PIECES));
+const STOREY_WORLD = new FakeWorld(boxesOf(STOREY, PIECES, BURNABLES));
 /** The place on the floor, or on the stair, of the room `storey`. */
 const onStorey = (x: number, z: number): Point => ({
   x,

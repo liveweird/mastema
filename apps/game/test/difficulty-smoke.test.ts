@@ -3,7 +3,7 @@ import { actionOf, type Command, replay, type Sim, step } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
-import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { createFight, withClass } from '../src/duel';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld, type World } from '../src/world/world';
@@ -47,7 +47,7 @@ describe('100 fights of the bot', () => {
   let world: World;
   beforeAll(async () => {
     records = await runBatch(withBot(room), ALL);
-    world = await createWorld(boxesOf(room, PIECES));
+    world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   });
   afterAll(() => {
     world.destroy();
@@ -231,7 +231,7 @@ it('the bot is only measured in a room whose player is the bot', () => {
 });
 
 it('a guard that breaks counts among the blocks', async () => {
-  const world = await createWorld(boxesOf(room, PIECES));
+  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   let blocked = 0;
   let broken = 0;
   // He only hides behind his guard. `sim.events` still holds the tick before.
@@ -300,7 +300,7 @@ describe('the stalker', () => {
   /** Plays it until the bot has him, and says what he had done by then. */
   async function handedOver(facing: number) {
     const room = watched(facing);
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     const sim = createFight(room, 1, world);
     const stalker = createStalker();
     const [he, goblin] = sim.characters;
@@ -396,7 +396,7 @@ describe('a script of the Hunter', () => {
 
   /** Plays it until the bot has him, or for 30 s, and says what he had done by then. */
   async function played(room: ReturnType<typeof watched>, script: Script) {
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     const sim = createFight(room, 1, world);
     const [he, goblin] = sim.characters;
     if (!he || !goblin) throw new Error('The room holds two');

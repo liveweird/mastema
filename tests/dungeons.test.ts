@@ -12,12 +12,13 @@ import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   DUNGEONS,
   entry,
-  LIGHT_SOURCES,
   ITEMS,
+  LIGHT_SOURCES,
   PERSONALITIES,
   PIECES,
   SENSES_RULES,
@@ -375,7 +376,10 @@ describe('the dungeons of the catacombs', () => {
     expect(
       failing(({ room }) => {
         const without = { ...room, pieces: room.pieces.filter((piece) => !isCobweb(piece)) };
-        return JSON.stringify(boxesOf(room, PIECES)) === JSON.stringify(boxesOf(without, PIECES));
+        return (
+          JSON.stringify(boxesOf(room, PIECES, BURNABLES)) ===
+          JSON.stringify(boxesOf(without, PIECES, BURNABLES))
+        );
       }),
     ).toEqual([]);
   });
@@ -426,7 +430,7 @@ describe('the dungeons of the catacombs', () => {
     const found = dungeons
       .slice(0, 50)
       .flatMap(({ room, plan }) =>
-        loosePairs(boxesOf(room, PIECES)).length > 0 ? [plan.seed] : [],
+        loosePairs(boxesOf(room, PIECES, BURNABLES)).length > 0 ? [plan.seed] : [],
       );
 
     expect(found).toEqual([]);
@@ -670,7 +674,7 @@ describe('the dungeons of the catacombs', () => {
     const rules = rulesOf(CONTENT);
 
     const beyond = failing(({ room }) => {
-      const world = new FakeWorld(boxesOf(room, PIECES));
+      const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
       return room.treasures.every((treasure) => {
         const sim = createSim({
           seed: 1,
@@ -703,7 +707,7 @@ describe('the dungeons of the catacombs', () => {
     let asked = 0;
 
     const beyond = dungeons.slice(0, 20).flatMap(({ room, plan }) => {
-      const world = new FakeWorld(boxesOf(room, PIECES));
+      const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
       // What a guard holds, he cannot take while the guard lives: the proof does (tests/proof/).
       return lying(room).flatMap((find) => {
         asked += 1;
@@ -858,7 +862,7 @@ describe('the halls of the catacombs, with their doors shut', () => {
     let pairs = 0;
     let margin = Infinity;
     const heard = failing(({ room, plan }) => {
-      const world = new FakeWorld(boxesOf(room, PIECES));
+      const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
       const { areas, doorways } = room;
       const sim = createSim({ seed: 1, world, lights: [], rules, areas, doorways });
       const halls = plan.fights.filter(({ placed }) => plan.templates[placed]?.part === 'main');

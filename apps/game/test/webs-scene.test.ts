@@ -4,7 +4,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { NEVER } from '../src/scene/blaze';
 import { leafStandings } from '../src/scene/doors';
@@ -37,7 +37,11 @@ function built(room: Room = WEB, numbers = { ...entry(FEEL, 'standard').web }) {
   const lamp = new pc.Entity();
   lamp.addComponent('light', { type: 'omni', layers: LIT_LAYERS });
   app.root.addChild(lamp);
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const halves = webStandings(room.doorways).map(() => {
     const place = new pc.Entity();
     app.root.addChild(place);
@@ -342,7 +346,11 @@ describe('the webs as another than the run reads them', () => {
     const room = WEB;
     const app = headlessApp();
     addShadowProxies(app, [], room.areas);
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const halves = webStandings(room.doorways).map(() => {
       const place = new pc.Entity();
       app.root.addChild(place);

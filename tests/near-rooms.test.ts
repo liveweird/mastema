@@ -3,7 +3,7 @@
 import type { Room } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { measuringDungeon } from '../apps/game/test/tiles';
 import { held } from '../packages/sim/test/reference/compare';
@@ -19,7 +19,7 @@ const MOVES = 100_000;
  */
 function walkers(room: Room, seed: number) {
   const rng = createRng(seed);
-  const world = held(boxesOf(room, PIECES));
+  const world = held(boxesOf(room, PIECES, BURNABLES));
   const walking = room.spawns.map(({ position }) => ({
     x: position.x,
     z: position.z,

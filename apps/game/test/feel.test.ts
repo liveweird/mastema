@@ -855,7 +855,7 @@ describe('the footsteps of one who treads softly', () => {
     ['walk', 'stepWalk', NOISE.walking],
     ['run', 'stepRun', NOISE.running],
   ] as const)('sound of a %s, and carry as his tread has it', (pace, sound, reach) => {
-    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
     const motion = createMotion(NUMBERS.sound.stride, NOISE, {});
     const heard = new Set<string>();
     motion.reset(sim);
@@ -914,7 +914,7 @@ describe('the skills of the Rogue', () => {
     ['backstab', 'hushedSwing', 0],
     ['throw-sand', 'sand', 0],
   ] as const)('carry the stroke of %s as far as the simulation does', (skill, sound, reach) => {
-    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+    const sim = createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
     const motion = createMotion(NUMBERS.sound.stride, NOISE, {
       backstab: 'hushedSwing',
       'throw-sand': 'sand',
@@ -1047,7 +1047,7 @@ describe('the skills of the Hunter', () => {
   });
 
   it('reload the crossbow once in its recovery, in silence for the others', () => {
-    const sim = createFight(far, 1, new FakeWorld(boxesOf(far, PIECES)));
+    const sim = createFight(far, 1, new FakeWorld(boxesOf(far, PIECES, BURNABLES)));
     const reload = [
       { after: 0, sound: 'crossbowReload' },
       { after: 1.2, sound: 'crossbowNock' },

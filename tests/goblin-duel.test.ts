@@ -15,6 +15,7 @@ import * as fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -29,7 +30,7 @@ import { boxesOf } from '../apps/game/src/world/pieces';
 import { createWorld, type World } from '../apps/game/src/world/world';
 
 const room = entry(ROOMS, 'duel');
-const boxes = boxesOf(room, PIECES);
+const boxes = boxesOf(room, PIECES, BURNABLES);
 const SECOND = 60;
 
 interface Spot {

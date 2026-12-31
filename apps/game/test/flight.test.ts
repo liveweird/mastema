@@ -3,7 +3,7 @@ import type { Command } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { COMBAT_RULES, entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, COMBAT_RULES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { landedOn, thrownOf } from '../src/flight';
 import { boxesOf } from '../src/world/pieces';
@@ -15,7 +15,11 @@ const aim: Command = { kind: 'aim', character: 0, x: 3, z: 0 };
 
 describe('a thrown torch', () => {
   it('is in the air from the throw until it lands, and says on which tick it did', () => {
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const torch = () => {
       const light = duel.sim.lights[0];
       if (!light) throw new Error('The catacomb has no torch');

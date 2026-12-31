@@ -2,7 +2,7 @@ import { hashSim } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, createFight, type Duel, playerOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import {
@@ -17,7 +17,7 @@ import { boxesOf } from '../src/world/pieces';
 import { withExit, withoutHeld } from './rooms';
 
 const room = entry(ROOMS, 'practice');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 
 /** A fight in which the Warrior stood until the dummy killed him, and the end screen shows. */
 function lost(seed = 7): Duel {
@@ -160,7 +160,7 @@ describe('a restart in the middle of a dungeon', () => {
     const duel = createDuel({
       room: dungeon,
       seed: 1,
-      world: new FakeWorld(boxesOf(dungeon, PIECES)),
+      world: new FakeWorld(boxesOf(dungeon, PIECES, BURNABLES)),
     });
     duel.tick();
     return duel;
@@ -311,7 +311,7 @@ describe('a room where nobody stands against the player', () => {
     const duel = createDuel({
       room: alone,
       seed: 7,
-      world: new FakeWorld(boxesOf(alone, PIECES)),
+      world: new FakeWorld(boxesOf(alone, PIECES, BURNABLES)),
     });
     expect(playerOf(alone)).toBe(0);
     duel.tick();

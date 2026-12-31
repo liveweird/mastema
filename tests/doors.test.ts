@@ -18,7 +18,15 @@ import {
   vitalsOf,
 } from '@mastema/sim';
 
-import { CHARACTERS, COMBAT_RULES, entry, FIGHTS, PIECES, ROOMS } from '../apps/game/src/content';
+import {
+  BURNABLES,
+  CHARACTERS,
+  COMBAT_RULES,
+  entry,
+  FIGHTS,
+  PIECES,
+  ROOMS,
+} from '../apps/game/src/content';
 import { roomOf, setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { beginFall } from '../packages/sim/src/combat/fall';
@@ -26,7 +34,7 @@ import type { RunningSim } from '../packages/sim/src/sim';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 
 const room = entry(ROOMS, 'doors');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 const DOORWAY = room.doorways[0] ?? expect.fail();
 
 /** Who stands where in a scene: nobody has a brain, so the test commands everyone. */

@@ -14,7 +14,7 @@ import {
 } from '@mastema/sim';
 import { expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
@@ -48,7 +48,7 @@ it('8 in the catacomb cost less than 1,000 µs a tick', async () => {
   });
   expect(crowd.spawns).toHaveLength(8);
 
-  const world = await createWorld(boxesOf(crowd, PIECES));
+  const world = await createWorld(boxesOf(crowd, PIECES, BURNABLES));
   try {
     // The first fight also pays for the compiling of the code.
     fightOut(crowd, 1, world);

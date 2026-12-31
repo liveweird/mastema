@@ -101,7 +101,7 @@ describe('a fire in the rooms', () => {
               },
             ],
           };
-          const sim = createFight(alone, 1, new FakeWorld(boxesOf(room, PIECES)));
+          const sim = createFight(alone, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
           step(sim);
           expect([position, describeEffects(sim, 0).map(({ effect }) => effect)]).toEqual([
             position,

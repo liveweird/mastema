@@ -6,6 +6,7 @@ import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -18,7 +19,7 @@ import { rulesOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 
 const room = entry(ROOMS, 'catacomb');
-const boxes = boxesOf(room, PIECES);
+const boxes = boxesOf(room, PIECES, BURNABLES);
 const world = new FakeWorld(boxes);
 const SECOND = 60;
 const WALKS = 300;

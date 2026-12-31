@@ -5,7 +5,7 @@ import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CLASSES, DEFAULT_CLASS } from '../src/classes';
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { scripted, setupOfShot, SHOTS } from '../src/debug/shots';
 import { createDuel, type Duel, withClass } from '../src/duel';
 import { stepTo } from '../src/loop';
@@ -16,13 +16,13 @@ import { boxesOf } from '../src/world/pieces';
 import { headlessApp } from './headless';
 
 const ROOM = withClass(entry(ROOMS, 'web'), entry(CLASSES, DEFAULT_CLASS));
-const boxes = boxesOf(ROOM, PIECES);
+const boxes = boxesOf(ROOM, PIECES, BURNABLES);
 /** The webs of the room, in its order: over the reliquary, the brazier and the torch on the wall. */
 const [CHEST, BRAZIER, WALL] = [0, 1, 2];
 const WARRIOR = 0;
 
 function duelIn(room: Room): Duel {
-  return createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  return createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)) });
 }
 
 /** The duel of a shot of the room of the web, played to its tick. */

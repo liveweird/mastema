@@ -4,7 +4,7 @@ import type { Room, RoomPiece } from '@mastema/contracts';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { createRise } from '../src/scene/drawn-stone';
 import { boxesOf } from '../src/world/pieces';
@@ -17,7 +17,11 @@ if (!reliquary) throw new Error('There is no treasure');
 const { x, y, z } = reliquary.position;
 
 function built(of: Room = room) {
-  const duel = createDuel({ room: of, seed: 1, world: new FakeWorld(boxesOf(of, PIECES)) });
+  const duel = createDuel({
+    room: of,
+    seed: 1,
+    world: new FakeWorld(boxesOf(of, PIECES, BURNABLES)),
+  });
   return { duel, rise: createRise(of, duel) };
 }
 
