@@ -32,6 +32,7 @@ import { createActClock } from './clock';
 import { createStageHandle, type ModelsStage, type Shown } from './handle';
 import { presetNamed } from './lighting';
 import { adaptOf, stageOf } from './stage';
+import { openingView } from './view';
 
 /**
  * Shows what `asked` names in the canvas, and tells `told` of each step of the loading. Throws if
@@ -111,8 +112,9 @@ export async function bootModels(
   const { camera, lens } = addCamera(app, { near: 0.1, far: 60 });
   const cameraDraw = createCameraDraw(camera, room, undefined);
   const { free, still } = entry(CAMERAS, 'models');
+  const opening = openingView(still, model.character.height);
   const freeCamera = createFreeCamera(free);
-  freeCamera.begin(still);
+  freeCamera.begin(opening);
   // For good: the free camera writes to the one view that is held.
   cameraDraw.hold(freeCamera.view);
   const frame = createFrame(app, lens, atmosphere, off, numbers.lostSight);
@@ -140,7 +142,7 @@ export async function bootModels(
     duel,
     clock,
     camera: freeCamera,
-    still,
+    still: opening,
     frame,
     off: options.off,
     leftOut: preset.off,

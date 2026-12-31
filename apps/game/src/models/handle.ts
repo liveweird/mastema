@@ -59,6 +59,27 @@ export interface ModelsStage extends StageControls {
   readonly tick: () => number;
 }
 
+/**
+ * Takes what is set at the next frame, and only the last of it: a change of light begins the run
+ * anew, which a slider would otherwise do at each step.
+ */
+export function lastPerFrame<T>(
+  take: (value: T) => void,
+  atNextFrame: (run: () => void) => void,
+): (value: T) => void {
+  let waiting: { value: T } | null = null;
+  return (value) => {
+    const asked = waiting !== null;
+    waiting = { value };
+    if (asked) return;
+    atNextFrame(() => {
+      const last = waiting;
+      waiting = null;
+      if (last) take(last.value);
+    });
+  };
+}
+
 export function createStageHandle({
   shown,
   model,

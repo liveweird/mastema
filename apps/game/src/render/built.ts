@@ -144,7 +144,7 @@ export interface Buildable {
 const ALL_BUT = 0.999;
 
 /** All of these at once. */
-export const together =
+const together =
   (...states: readonly State[]): State =>
   () => {
     const leaves = states.map((state) => state());

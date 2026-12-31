@@ -18,6 +18,7 @@ import { createStore, sealable } from './store/store';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view');
 const title = document.querySelector<HTMLElement>('#title');
+const models = document.querySelector<HTMLElement>('#models');
 const menu = document.querySelector<HTMLDialogElement>('#halt');
 const panel = document.querySelector<HTMLDialogElement>('#settings');
 const question = document.querySelector<HTMLDialogElement>('#give-up');
@@ -35,6 +36,7 @@ const loadingBar = loading?.querySelector('progress');
 if (
   !canvas ||
   !title ||
+  !models ||
   !menu ||
   !panel ||
   !question ||
@@ -51,7 +53,7 @@ if (
   !loadingBar
 ) {
   throw new Error(
-    'The page is missing its canvas, its title, its menu, a dialog or its loading message',
+    'The page is missing its canvas, its title, its models, its menu, a dialog or its loading message',
   );
 }
 const store = sealable(createStore());
@@ -97,6 +99,7 @@ function loadingOn(bar: Bar, tell: boolean): (line: string, share: number) => vo
 
 /** The model browser. It plays nothing and saves nothing, so it has no halt and no menu. */
 async function browse(
+  root: HTMLElement,
   view: HTMLCanvasElement,
   bar: Bar,
   options: Options,
@@ -106,8 +109,8 @@ async function browse(
     const loaded = createLoading(loadingOn(bar, !options.paused));
     loaded.at('game');
     // Fetched only now: the title needs neither the engine nor the physics.
-    const { bootModels } = await import('./models/boot');
-    const stage = await bootModels(view, options, asked, loaded.at);
+    const { openModels } = await import('./page/models');
+    const stage = await openModels(root, view, options, asked, loaded.at);
     crash.follow({ stop: stage.stop, tick: stage.tick, run: () => null });
     await stage.begun;
     loaded.done();
@@ -260,7 +263,7 @@ if (showsTitle(location.search)) {
     screen: { width: screen.width * scale, height: screen.height * scale },
   });
   const bar = { root: loading, line: loadingLine, progress: loadingBar };
-  if (options.models) await browse(canvas, bar, options, options.models);
+  if (options.models) await browse(models, canvas, bar, options, options.models);
   else
     await play(canvas, { menu, panel, question, howTo, camera, hint, muted, said }, bar, options);
 }

@@ -9,7 +9,7 @@ import { actsOf } from '../src/models/acts';
 import { readModels } from '../src/models/address';
 import { modelNamed } from '../src/models/catalogue';
 import { createActClock } from '../src/models/clock';
-import { createStageHandle, type Shown } from '../src/models/handle';
+import { createStageHandle, lastPerFrame, type Shown } from '../src/models/handle';
 import { DEFAULT_LAMP, LAMP, presetNamed } from '../src/models/lighting';
 import { adaptOf, stageOf } from '../src/models/stage';
 import { createFreeCamera } from '../src/render/free-camera';
@@ -182,5 +182,25 @@ describe('the camera of the model browser', () => {
   // The free camera and the hook reckon with the field of view of the game's camera.
   it('has the field of view of the standard camera', () => {
     expect(entry(CAMERAS, 'models').fieldOfView).toBe(entry(CAMERAS, 'standard').fieldOfView);
+  });
+});
+
+describe('what a slider changes', () => {
+  it('is taken once a frame, as it was last set', () => {
+    const frames: (() => void)[] = [];
+    const taken: number[] = [];
+    const set = lastPerFrame<number>(
+      (value) => taken.push(value),
+      (run) => frames.push(run),
+    );
+
+    set(1);
+    set(2);
+    expect([taken, frames.length]).toEqual([[], 1]);
+    frames.shift()?.();
+    set(3);
+    frames.shift()?.();
+
+    expect([taken, frames.length]).toEqual([[2, 3], 0]);
   });
 });
