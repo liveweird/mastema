@@ -136,7 +136,7 @@ describe('the dummy, met with each verb', () => {
     let before = 100;
     for (let tick = 101; tick <= 150; tick += 1) {
       until(sim, tick, { kind: 'guard', character: WARRIOR, up: true });
-      const { energy = NaN } = describeCombat(sim, WARRIOR) ?? {};
+      const { energy } = describeCombat(sim, WARRIOR);
       most = Math.max(most, before - energy);
       before = energy;
     }
