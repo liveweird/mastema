@@ -47,7 +47,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - A cell of the path grid is a node for each height at which one can stand, and a waypoint has a height. Ask `PathQuery.straight`, not a sweep, whether a body walks straight to a place. A way goes only where the movement walks: `paths/walk.ts` follows `footing.ts` and `stride.ts`, so change them together.
 - A node of the paths keeps 5 cm from a drop, for a waypoint is passed within 5 cm. `packages/sim/test/paths/walking.test.ts` holds that a body that follows a route comes there.
 - The building of the path grid (`paths/grids.ts`) is held to the last bit to `packages/sim/test/reference/floor-grids.ts`. A change for speed never touches that measure; one that is meant to change routes changes it in the same commit.
-- The paths take a fire by the height of a node, through `reachesHeight` of `fires.ts`, the one rule of whom a fire burns.
+- The paths take a fire by the height of a node, through `reachesHeight` of `fires.ts`, and from above by the body that asks, through `reachOf` there: the one rule of whom a fire burns.
 - A test room for paths needs a floor under its boxes: over nothing there is no edge rule to rely on.
 - A question to the paths touches only the cells that it comes to: nothing the size of the grid is cleared or walked over for it. `tests/paths-twelve.test.ts` holds the cost.
 - `packages/sim/test/reference/` holds the sweep, the ray, the paths and the hash as they were before they were made faster. It is the measure: never change it to make a test pass. Only what a run hashes, which goes with a new `RULES_VERSION`, is changed in `hash-by-bytes.ts` too.

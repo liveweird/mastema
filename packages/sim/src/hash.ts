@@ -7,7 +7,7 @@ import type { RunningSim, Sim } from './sim';
  * differently, and run `make fights-update`: a recording of another version is not replayed.
  * docs/design/simulation.md.
  */
-export const RULES_VERSION = 48;
+export const RULES_VERSION = 50;
 
 // FNV-1a, over bytes. A game takes a hash once a second in the middle of a tick, so not every byte
 // is walked: one that is 0 only multiplies, and most are 0. The numbers are those of a walk over
@@ -171,8 +171,8 @@ export function hashSim(sim: Sim): number {
   }
   // And only one in which a flame was used, whose the spare lights are and who stands in flames.
   if (flames?.used) {
-    const { spares, host, swell, since, last, at } = flames;
-    hash = addValue(hash, [host, swell, since, last, at]);
+    const { spares, host, swell, since, last, at, felt, from, reach, first } = flames;
+    hash = addValue(hash, [host, swell, since, last, at, felt, from, reach, first]);
     for (const place of spares) hash = addValue(hash, lights[place]?.burnsOn);
   }
   // And only one with finds, or whose characters carry items, what each carries and who has taken

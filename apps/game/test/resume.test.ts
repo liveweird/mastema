@@ -3,7 +3,7 @@
 // of the store (`src/page/offer.ts`).
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, type DuelOptions } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { readOptions } from '../src/options';
@@ -24,8 +24,8 @@ const rooms = { dungeon: dungeonOf(3).room, practice: entry(ROOMS, 'practice') }
 let worlds: Readonly<Record<keyof typeof rooms, World>>;
 beforeAll(async () => {
   worlds = {
-    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES)),
-    practice: await createWorld(boxesOf(rooms.practice, PIECES)),
+    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES, BURNABLES)),
+    practice: await createWorld(boxesOf(rooms.practice, PIECES, BURNABLES)),
   };
 });
 

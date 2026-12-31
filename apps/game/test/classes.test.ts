@@ -2,7 +2,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES, DEFAULT_CLASS } from '../src/classes';
-import { CHARACTERS, entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FIGHTS, PERSONALITIES, PIECES, ROOMS } from '../src/content';
 import { createFight, playerOf, roomOf, withClass } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { KEYS } from '../src/input/keys';
@@ -62,7 +62,7 @@ describe('a room with the player of a class', () => {
 
   it('makes a fight in which the player has the skills of his class', () => {
     const made = withClass(room, stranger);
-    const sim = createFight(made, 1, new FakeWorld(boxesOf(made, PIECES)));
+    const sim = createFight(made, 1, new FakeWorld(boxesOf(made, PIECES, BURNABLES)));
 
     expect(sim.characters[0]?.skills.map(({ id }) => id)).toEqual(
       entry(CHARACTERS, stranger.character).skills,

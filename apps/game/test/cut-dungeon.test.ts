@@ -2,7 +2,7 @@
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FEEL, PIECES } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createCut, createPlacing, type Thing } from '../src/render/cut';
@@ -22,12 +22,12 @@ const SEED = 57;
  */
 function atTheStart(seed: number) {
   const { room } = dungeonOf(seed);
-  const solid = boxesOf(room, PIECES);
+  const solid = boxesOf(room, PIECES, BURNABLES);
   const place = createPlacing(room.areas, solid);
   const standing = [
     ...room.boxes.filter(({ stone }) => stone !== 'none').map((box) => [box]),
     ...room.pieces.map((piece) => {
-      const boxes = boxesOf({ ...room, boxes: [], pieces: [piece] }, PIECES);
+      const boxes = boxesOf({ ...room, boxes: [], pieces: [piece] }, PIECES, BURNABLES);
       const small = { centre: piece.position, size: { x: 0.1, y: 0.1, z: 0.1 } };
       return boxes.length > 0 ? boxes : [small];
     }),

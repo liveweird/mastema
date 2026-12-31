@@ -6,7 +6,7 @@ import { FakeWorld, hurt } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { DUNGEONS, entry, FEEL, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
+import { BURNABLES, DUNGEONS, entry, FEEL, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
 import { CLASSES } from '../src/classes';
 import { createDuel, type DuelOptions, setupOf, withClass } from '../src/duel';
 import { createHudReader, ELIXIR_SLOT } from '../src/hud/state';
@@ -25,7 +25,12 @@ const interact: Command = { kind: 'interact', character: WARRIOR };
 
 /** The view of the finds of a room, with an entity of nothing for each. */
 function built(of: Room = room, player: number | null = WARRIOR, adapt?: DuelOptions['adapt']) {
-  const duel = createDuel({ room: of, seed: 1, world: new FakeWorld(boxesOf(of, PIECES)), adapt });
+  const duel = createDuel({
+    room: of,
+    seed: 1,
+    world: new FakeWorld(boxesOf(of, PIECES, BURNABLES)),
+    adapt,
+  });
   const app = headlessApp();
   const places = findStandings(of.finds).map(() => {
     const place = new pc.Entity();
@@ -159,7 +164,9 @@ describe('the finds as they are drawn', () => {
       expect(entry(PIECES, piece).boxes).toEqual([]);
       expect(entry(PIECES, piece).fades).toBe(false);
     }
-    expect(boxesOf(dungeon, PIECES)).toEqual(boxesOf({ ...dungeon, finds: [] }, PIECES));
+    expect(boxesOf(dungeon, PIECES, BURNABLES)).toEqual(
+      boxesOf({ ...dungeon, finds: [] }, PIECES, BURNABLES),
+    );
   });
 });
 

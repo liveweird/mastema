@@ -8,7 +8,7 @@ import { createFight } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
-import { PIECES } from '../src/content';
+import { BURNABLES, PIECES } from '../src/content';
 import { withoutHeld } from './rooms';
 import { walkTo } from './walker';
 
@@ -18,7 +18,7 @@ it.each(SEEDS)('walks from the start to the exit of dungeon %d', async (seed) =>
   const { room, plan } = dungeonOf(seed);
   const exit = plan.marks.find(({ mark }) => mark === 'exit')?.position;
   if (!exit) throw new Error('A dungeon has an exit');
-  const world = await createWorld(boxesOf(room, PIECES));
+  const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   try {
     const alone = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
     const sim = createFight(alone, seed, world);

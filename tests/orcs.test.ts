@@ -12,6 +12,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -161,7 +162,7 @@ describe('the orc warrior, against the bot', () => {
 
   beforeAll(async () => {
     const room = withBot(roomOf(entry(FIGHTS, 'orc-warrior')));
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     const timeOut = secondsToTicks(entry(FIGHTS, 'orc-warrior').timeOut);
     for (let seed = 1; seed <= FIGHTS_FOUGHT; seed += 1) {
       const sim = createFight(room, seed, world);

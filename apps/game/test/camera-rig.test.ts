@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { CAMERAS, entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CAMERAS, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { createAim, type Spot, spotOf } from '../src/input/aim';
 import { createInput } from '../src/input/input';
@@ -18,7 +18,7 @@ const START = { x: 0, y: 0, z: 0 };
 const RIGHT_EDGE = { u: 1, v: 0.5 };
 const ASPECT = 16 / 9;
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 const view = () => cameraAround(START);
 
 /** Where the rig looks, along the floor, after `ticks` of a character and a cursor that hold. */

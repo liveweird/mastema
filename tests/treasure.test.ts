@@ -5,7 +5,7 @@ import { type Box, handOf, type Point, type Sim, step, treasureOf, webOf } from 
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { dungeonOf } from '../apps/game/src/dungeon';
 import { cameraAround } from '../apps/game/src/render/camera';
@@ -37,7 +37,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
     expect(room.treasures.length).toBeGreaterThanOrEqual(2);
 
     for (const [place, { position }] of room.treasures.entries()) {
-      const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES)));
+      const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES, BURNABLES)));
 
       expect(walkTo(sim, position).arrived).toBe(true);
       // One under a web takes a press for the web first, which takes nothing.
@@ -64,7 +64,7 @@ function cutOut(room: Room, { x, y, z }: Point): { room: Room; boxes: Box[] } {
   const moved = <T extends Point>(at: T): T => ({ ...at, x: at.x - x, y: at.y - y, z: at.z - z });
   const isAbout = (at: Point): boolean =>
     Math.abs(at.x) < ABOUT && Math.abs(at.z) < ABOUT && Math.abs(at.y) < 3;
-  const boxes = boxesOf(room, PIECES)
+  const boxes = boxesOf(room, PIECES, BURNABLES)
     .map((box) => ({ ...box, centre: moved(box.centre) }))
     .filter(
       ({ centre, size }) =>
@@ -120,7 +120,7 @@ describe('the reliquary and the hand', () => {
     treasures: [{ position: { x: 0, y: 0, z: 0 }, worth: 100 }],
   };
   const places = [
-    { name: 'on a bare floor', room: bare, boxes: boxesOf(bare, PIECES) },
+    { name: 'on a bare floor', room: bare, boxes: boxesOf(bare, PIECES, BURNABLES) },
     ...[1, 3].flatMap((seed) => {
       const { room } = dungeonOf(seed);
       return room.treasures.map(({ position }, place) => ({

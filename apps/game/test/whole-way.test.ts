@@ -4,7 +4,7 @@ import { carriedOf, describeCombat, type Sim, simOf, step } from '@mastema/sim';
 import { FakeWorld, hurt } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
+import { BURNABLES, entry, ITEMS, PIECES, POTION, ROOMS } from '../src/content';
 import { createFight, setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
@@ -85,7 +85,7 @@ describe('the way', () => {
   };
 
   it('tells what he did not come to, and goes on to the rest', () => {
-    const sim = createFight(bare, 1, new FakeWorld(boxesOf(bare, PIECES)));
+    const sim = createFight(bare, 1, new FakeWorld(boxesOf(bare, PIECES, BURNABLES)));
     const errands: Errand[] = [
       { what: 'a place in the air', at: { x: 2, y: 3, z: 0 }, work: 'pass' },
       { what: 'a place on the floor', at: { x: -2, y: 0, z: 1 }, work: 'pass' },
@@ -111,7 +111,7 @@ describe('what the dead have dropped', () => {
   ];
   const gone = (felled: boolean, potions = 0, missing = 0) => {
     const setup = withPotions(potions)(setupOf(practice, 1));
-    const sim = simOf(setup, new FakeWorld(boxesOf(practice, PIECES)));
+    const sim = simOf(setup, new FakeWorld(boxesOf(practice, PIECES, BURNABLES)));
     if (felled) hurt(sim, 1, 1000);
     hurt(sim, 0, missing);
     step(sim);
@@ -141,7 +141,7 @@ describe('the potions on his way', () => {
   );
   /** Sends him for both potions with so much health missing. */
   const fetched = (missing: number, drinks: boolean) => {
-    const sim = createFight(alone, 1, new FakeWorld(boxesOf(alone, PIECES)));
+    const sim = createFight(alone, 1, new FakeWorld(boxesOf(alone, PIECES, BURNABLES)));
     hurt(sim, 0, missing);
     const { missed } = goThrough(sim, errands, undefined, { drinks });
     return { missed, left: potionsOf(sim, 0), missing: 100 - describeCombat(sim, 0).health };
@@ -155,7 +155,7 @@ describe('the potions on his way', () => {
 
   // He carries one elixir: to take the next, he drinks the one before it.
   it('lets him take every elixir of the room, by drinking each before the next', () => {
-    const sim = createFight(alone, 1, new FakeWorld(boxesOf(alone, PIECES)));
+    const sim = createFight(alone, 1, new FakeWorld(boxesOf(alone, PIECES, BURNABLES)));
     const elixirs = room.finds.flatMap(({ item, position }, find): Errand[] =>
       entry(ITEMS, item).slot === 'elixir' ? [{ what: item, at: position, work: { find } }] : [],
     );
@@ -179,7 +179,7 @@ describe('the potions on his way', () => {
         ...setup,
         characters: setup.characters.map((spawn) => ({ ...spawn, carries: ['axe'] })),
       },
-      new FakeWorld(boxesOf(armed, PIECES)),
+      new FakeWorld(boxesOf(armed, PIECES, BURNABLES)),
     );
     hurt(sim, 0, 10);
     const at = armed.finds[0]?.position ?? { x: 0, y: 0, z: 0 };
@@ -200,7 +200,7 @@ describe('the potions on his way', () => {
   it('are drunk after the fight in which he was hurt, not in it', () => {
     const fight = entry(ROOMS, 'duel');
     const setup = withPotions(2)(setupOf(fight, 2));
-    const sim = simOf(setup, new FakeWorld(boxesOf(fight, PIECES)));
+    const sim = simOf(setup, new FakeWorld(boxesOf(fight, PIECES, BURNABLES)));
     /** For each tick on which somebody hunted him, how many potions he had left. */
     const hunted: number[] = [];
 

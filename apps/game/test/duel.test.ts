@@ -10,7 +10,7 @@ import {
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, COMBAT_RULES, entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CHARACTERS, COMBAT_RULES, entry, PIECES, ROOMS } from '../src/content';
 import {
   type CommandSource,
   createDuel,
@@ -23,7 +23,7 @@ import {
 import { boxesOf } from '../src/world/pieces';
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 
 /** The goblin and the Warrior's ids in the duel room. */
 const WARRIOR = 0;
@@ -74,9 +74,11 @@ describe('a fight from a room', () => {
     const kinds = entry(ROOMS, 'light-kinds');
     const carried = { ...torch, mount: 'hand' as const, carriedBy: GOBLIN };
 
-    const cones = createFight(kinds, 1, new FakeWorld(boxesOf(kinds, PIECES))).lights.filter(
-      ({ cone }) => cone !== null,
-    );
+    const cones = createFight(
+      kinds,
+      1,
+      new FakeWorld(boxesOf(kinds, PIECES, BURNABLES)),
+    ).lights.filter(({ cone }) => cone !== null);
     const sim = createFight({ ...room, lights: [carried] }, 1, world);
 
     expect(cones.map(({ source }) => source.id)).toEqual(['shaft']);
@@ -97,7 +99,7 @@ describe('a fight from a room', () => {
     const duel = createDuel({
       room: torchRoom,
       seed: 1,
-      world: new FakeWorld(boxesOf(torchRoom, PIECES)),
+      world: new FakeWorld(boxesOf(torchRoom, PIECES, BURNABLES)),
     });
 
     duel.tick();
@@ -362,7 +364,7 @@ describe('a restart', () => {
 
 describe('what a duel remembers of a fight', () => {
   const practice = entry(ROOMS, 'practice');
-  const hall = new FakeWorld(boxesOf(practice, PIECES));
+  const hall = new FakeWorld(boxesOf(practice, PIECES, BURNABLES));
   const DUMMY = 1;
   const cleave: Command = { kind: 'use', character: WARRIOR, skill: 'cleave' };
 
@@ -510,7 +512,7 @@ describe('the setup of a room', () => {
 
   it('shuts the door of the room doors from the start, to the light of its torch too', () => {
     const doors = entry(ROOMS, 'doors');
-    const sim = createFight(doors, 1, new FakeWorld(boxesOf(doors, PIECES)));
+    const sim = createFight(doors, 1, new FakeWorld(boxesOf(doors, PIECES, BURNABLES)));
     /** On the floor behind the first gap, as seen from the torch in his hand. */
     const behind = { x: -0.6, y: 0, z: -3 };
     const beside = { x: 1.4, y: 0, z: -1.5 };

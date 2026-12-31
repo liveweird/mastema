@@ -5,7 +5,7 @@ import { step } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { clearance } from '../packages/sim/src/brain/steer';
@@ -14,7 +14,7 @@ import { draws } from './random-rooms';
 
 it('on a flat floor an edge changes no clearance', () => {
   const room = entry(ROOMS, 'duel');
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const spawns: Room['spawns'] = [
     {
       character: 'goblin-skirmisher',

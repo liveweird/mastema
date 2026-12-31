@@ -5,7 +5,7 @@ import { lightLevelAt } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, LIGHT_SOURCES, PIECES, ROOMS } from '../src/content';
 import { createTrialFires, withSpareFires } from '../src/debug/trial-fires';
 import { createDuel } from '../src/duel';
 import { MOST_SPARE_FIRES, OPTION_KEYS, readOptions } from '../src/options';
@@ -17,7 +17,7 @@ const practice = entry(ROOMS, 'practice');
 
 function run(spares: number, seed = 1) {
   const room = withSpareFires(practice, spares);
-  const duel = createDuel({ room, seed, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({ room, seed, world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)) });
   const ticks = (count: number): void => {
     for (let i = 0; i < count; i++) duel.tick();
   };

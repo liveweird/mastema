@@ -41,16 +41,18 @@ function burnsOn(
   fromZ: number,
   toX: number,
   toZ: number,
+  body: number,
 ): boolean {
   const wayX = toX - fromX;
   const wayZ = toZ - fromZ;
   const length = wayX * wayX + wayZ * wayZ;
-  for (const { x, z, radius } of fires) {
+  for (const { x, z, radius, edge } of fires) {
+    const room = Math.max(radius, body + edge) + MARGIN;
     const along = length > 0 ? ((x - fromX) * wayX + (z - fromZ) * wayZ) / length : 0;
     const share = Math.max(0, Math.min(1, along));
     const dx = fromX + wayX * share - x;
     const dz = fromZ + wayZ * share - z;
-    if (dx * dx + dz * dz < (radius + MARGIN) * (radius + MARGIN)) return true;
+    if (dx * dx + dz * dz < room * room) return true;
   }
   return false;
 }
@@ -93,7 +95,7 @@ export function freeCellsBoxByBox(
   for (let cell = 0; cell < free.length; cell += 1) {
     const x = middleOf(originX, cell % columns);
     const z = middleOf(originZ, Math.floor(cell / columns));
-    if (burnsOn(fires, x, z, x, z)) free[cell] = 0;
+    if (burnsOn(fires, x, z, x, z, body.radius)) free[cell] = 0;
   }
   return free;
 }
@@ -161,8 +163,8 @@ export function pathsOverTheWholeGrid(
   };
 
   /** Whether a way may go straight between the two places: nothing stops the body, or burns it. */
-  const open = (body: Body, x: number, z: number, toX: number, toZ: number): boolean =>
-    !burnsOn(fires, x, z, toX, toZ) && clear(body, x, z, toX, toZ);
+  const open = ({ radius }: Grid, body: Body, x: number, z: number, toX: number, toZ: number) =>
+    !burnsOn(fires, x, z, toX, toZ, radius) && clear(body, x, z, toX, toZ);
 
   const column = (cell: number): number => middleOf(originX, cell % columns);
   const row = (cell: number): number => middleOf(originZ, (cell - (cell % columns)) / columns);
@@ -235,9 +237,9 @@ export function pathsOverTheWholeGrid(
       }
     }
     // Nothing leads into a fire, though it may be left straight.
-    end.joined = met >= 0 && !burnsOn(fires, at.x, at.z, at.x, at.z);
+    end.joined = met >= 0 && !burnsOn(fires, at.x, at.z, at.x, at.z, on.radius);
     // Never of one part only: with nothing to lead there, that could be beyond a wall.
-    if (!end.joined && of === ANY && !open(on.grown, at.x, at.z, at.x, at.z)) {
+    if (!end.joined && of === ANY && !open(on, on.grown, at.x, at.z, at.x, at.z)) {
       for (let cell = 0; cell < on.free.length; cell += 1) offer(cell, false);
     }
     end.cell = met;
@@ -271,12 +273,12 @@ export function pathsOverTheWholeGrid(
    * Drops each place of the line whose neighbours see each other. What is left is where the line
    * bends round something.
    */
-  const pull = ({ roomy }: Grid): void => {
+  const pull = (on: Grid): void => {
     let kept = 1;
     for (let next = 2; next < length; next += 1) {
       const fromX = lineX[kept - 1] ?? 0;
       const fromZ = lineZ[kept - 1] ?? 0;
-      if (open(roomy, fromX, fromZ, lineX[next] ?? 0, lineZ[next] ?? 0)) continue;
+      if (open(on, on.roomy, fromX, fromZ, lineX[next] ?? 0, lineZ[next] ?? 0)) continue;
       lineX[kept] = lineX[next - 1] ?? 0;
       lineZ[kept] = lineZ[next - 1] ?? 0;
       kept += 1;
@@ -313,7 +315,7 @@ export function pathsOverTheWholeGrid(
       const on = gridFor(radius);
       // The straight way, and one who is there already.
       const there = from.x === to.x && from.z === to.z;
-      if (there || open(on.roomy, from.x, from.z, to.x, to.z)) {
+      if (there || open(on, on.roomy, from.x, from.z, to.x, to.z)) {
         write(out, 0, to.x, to.z);
         return 1;
       }

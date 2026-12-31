@@ -4,7 +4,7 @@ import type { RunFile } from '@mastema/contracts';
 import { carriedOf, hashSim } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { entry, LEVELS, PIECES, POTION, ROOMS } from '../src/content';
+import { BURNABLES, entry, LEVELS, PIECES, POTION, ROOMS } from '../src/content';
 import { createDuel, type DuelOptions } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import type { LevelName } from '../src/level';
@@ -34,8 +34,8 @@ const rooms = { dungeon: dungeonOf(DUNGEON).room, practice: entry(ROOMS, 'practi
 let worlds: Readonly<Record<keyof typeof rooms, World>>;
 beforeAll(async () => {
   worlds = {
-    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES)),
-    practice: await createWorld(boxesOf(rooms.practice, PIECES)),
+    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES, BURNABLES)),
+    practice: await createWorld(boxesOf(rooms.practice, PIECES, BURNABLES)),
   };
 });
 afterAll(() => {

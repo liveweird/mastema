@@ -2,7 +2,7 @@ import type { Piece, Room, RoomPiece } from '@mastema/contracts';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 
 const room = entry(ROOMS, 'torch-room');
@@ -28,7 +28,7 @@ const at = (turn: RoomPiece['turn']): RoomPiece => ({
 describe('the boxes of a room', () => {
   it('are its own when it has no pieces', () => {
     expect(room.pieces).toEqual([]);
-    expect(boxesOf(room, PIECES)).toEqual(room.boxes);
+    expect(boxesOf(room, PIECES, BURNABLES)).toEqual(room.boxes);
   });
 
   it('are its own and then those of its pieces, which draw themselves', () => {
@@ -75,7 +75,11 @@ describe('the boxes of a room', () => {
     // The wall of 2 m by 1 m by 4 m: across x as it is, across z after a quarter turn.
     const wall = (turn: RoomPiece['turn']) =>
       new FakeWorld(
-        boxesOf(placed({ piece: 'wall-a', position: { x: 0, y: 0, z: 0 }, turn }), PIECES),
+        boxesOf(
+          placed({ piece: 'wall-a', position: { x: 0, y: 0, z: 0 }, turn }),
+          PIECES,
+          BURNABLES,
+        ),
       );
     const beside = [
       { x: 0.8, y: 1, z: -2 },

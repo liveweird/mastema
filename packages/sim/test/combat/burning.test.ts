@@ -292,7 +292,12 @@ describe('a dodge', () => {
     const sim = scene([{}, FAR], {
       torches: [],
       burnables: [],
-      lights: [{ ...wide, source: { ...wide.source, burns: { radius: 9, effect: 'scorched' } } }],
+      lights: [
+        {
+          ...wide,
+          source: { ...wide.source, burns: { radius: 9, edge: 0.45, effect: 'scorched' } },
+        },
+      ],
     });
     run(sim, 1 + CATCHES);
     const rolled = sim.tick + 1;
@@ -331,7 +336,7 @@ describe('the run of one who burns', () => {
     const flames = sim.flames ?? expect.fail();
     const whole = hashSim(sim);
 
-    for (const numbers of [flames.since, flames.last]) {
+    for (const numbers of [flames.since, flames.last, flames.felt, flames.first, flames.reach]) {
       const was = numbers[0] ?? expect.fail();
       numbers[0] = was + 1;
       expect(hashSim(sim)).not.toBe(whole);
@@ -339,8 +344,41 @@ describe('the run of one who burns', () => {
     }
     expect(hashSim(sim)).toBe(whole);
     const at = flames.at[0] ?? expect.fail();
-    at.x += 1;
-    expect(hashSim(sim)).not.toBe(whole);
+    for (const place of [at, flames.from[0] ?? expect.fail()]) {
+      place.x += 1;
+      expect(hashSim(sim)).not.toBe(whole);
+      expect(hashSim(sim)).toBe(hashByBytes(sim));
+      place.x -= 1;
+    }
+  });
+
+  it('keeps the nearest flame that he stood in, whichever is listed first, and past a dodge', () => {
+    // Two pyres that both reach him, the nearer of them ahead; then two as near as each other.
+    for (const [places, nearest] of [
+      [[-0.6, 0.4], 0.4],
+      [[-0.5, 0.5], -0.5],
+    ] as const) {
+      for (const listed of [places, [...places].reverse()]) {
+        const sim = scene([{}, FAR], {
+          torches: [],
+          burnables: [],
+          lights: listed.map((x) => pyre(x)),
+        }) as RunningSim;
+        run(sim, 1 + CATCHES);
+        const flames = sim.flames ?? expect.fail();
+
+        expect(flames.from[0]).toMatchObject({ x: nearest, z: 0 });
+        expect(flames.felt[0]).toBe(sim.tick);
+
+        const felt = flames.felt[0] ?? 0;
+        put(sim, 0, 8);
+        run(sim, 1, dodge(0));
+
+        expect(burns(sim)).toBe(false);
+        expect(flames.last[0]).toBe(-1);
+        expect(flames.felt[0]).toBe(felt);
+      }
+    }
   });
 
   it('comes out the same replayed, and taken up as one burns', () => {
@@ -434,5 +472,43 @@ describe('the run of one who burns', () => {
       }),
       { ...RUNS, numRuns: 60 },
     );
+  });
+});
+
+describe('how near a flame a body burns', () => {
+  it.each([
+    // [its radius, how far from the flame its middle is still in the fire]
+    [0.3, 0.9],
+    [0.4, 0.9],
+    [0.45, 0.9],
+    [0.55, 1],
+    [0.7, 1.15],
+  ])('at a radius of %s m: %s m', (radius, reach) => {
+    for (const [x, burnt] of [
+      [reach - 0.001, true],
+      [reach, true],
+      [reach + 0.001, false],
+    ] as const) {
+      const sim = scene([{ stats: { ...GOBLIN, radius }, x }, FAR], {
+        torches: [],
+        burnables: [],
+        lights: [pyre(0)],
+      });
+      const events = run(sim, 1);
+
+      expect(scorched(events).length > 0, `at ${String(x)} m`).toBe(burnt);
+    }
+  });
+
+  it('goes by the radius of the fire alone in height, however broad he is', () => {
+    // The flame is 1.7 m up: 0.95 m over the head of one 0.75 m tall.
+    const low = { ...GOBLIN, radius: 0.55, height: 0.75 };
+    const sim = scene([{ stats: low, x: 0.5 }, FAR], {
+      torches: [],
+      burnables: [],
+      lights: [pyre(0)],
+    });
+
+    expect(scorched(run(sim, 1))).toEqual([]);
   });
 });

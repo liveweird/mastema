@@ -4,7 +4,7 @@
 import { hashSim } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { PIECES } from '../src/content';
+import { BURNABLES, PIECES } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { takeUp } from '../src/page/resume';
@@ -25,7 +25,7 @@ const { room } = dungeonOf(DUNGEON);
 
 let world: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES));
+  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
 });
 afterAll(() => {
   world.destroy();

@@ -11,6 +11,7 @@ import {
   type Waypoint,
   WAYPOINTS,
 } from '../world-query';
+import { untilWay } from './felt';
 import { isTaken } from './others';
 import { AHEAD } from './steer';
 import type { View } from './view';
@@ -135,7 +136,7 @@ function clear(view: View, paths: PathQuery, place: Point): boolean {
   body.radius = own.radius;
   body.height = own.height;
   if (hangsBeyond(view, place)) return false;
-  if (paths.untilFire(own.position, place, hit) < 1) return false;
+  if (untilWay(view, own.position, place, hit) < 1) return false;
   return paths.straight(body, own.position, place);
 }
 

@@ -4,7 +4,7 @@ import type { Room, Template } from '@mastema/contracts';
 import { actionOf, awareness, type Point, type Sim, step, vitalsOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 
-import { DUNGEONS, entry, PIECES } from '../apps/game/src/content';
+import { BURNABLES, DUNGEONS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 
@@ -89,7 +89,7 @@ function parted(world: FakeWorld, { characters }: Sim): boolean {
 /** One who stands still at `stands` against a foe that starts at `from`, until he is hit. */
 export function fight(template: Template, stands: Point, from: Point, foe: string): Outcome {
   const room = arena(template, stands, from, foe);
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const sim = createFight(room, 1, world);
   const full = vitalsOf(sim, 0).health;
   let noticed = false;

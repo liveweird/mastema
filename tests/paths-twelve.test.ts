@@ -14,7 +14,7 @@ import {
 import { FakeWorld } from '@mastema/sim/testing';
 import { expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { measuringDungeon } from '../apps/game/test/tiles';
@@ -31,7 +31,7 @@ const BODIES: readonly Body[] = [GOBLIN, entry(CHARACTERS, 'warrior')];
 
 /** A room as its paths see it. */
 function sceneOf(room: Room) {
-  return { boxes: boxesOf(room, PIECES), fires: firesOf(setupOf(room, 1).lights) };
+  return { boxes: boxesOf(room, PIECES, BURNABLES), fires: firesOf(setupOf(room, 1).lights) };
 }
 const ONE = sceneOf(entry(ROOMS, 'catacomb'));
 const TWELVE = sceneOf(measuringDungeon());

@@ -5,7 +5,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ATMOSPHERES, entry, PIECES, ROOMS } from '../src/content';
+import { ATMOSPHERES, BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import type { Switch } from '../src/debug/picture';
 import { createDuel } from '../src/duel';
 import { NUMBERS } from '../src/render/cards';
@@ -46,7 +46,7 @@ function draw(
 ) {
   const room: Room = { ...plain, spawns: [player], lights, treasures };
   const app = headlessApp();
-  const boxes = boxesOf(room, PIECES);
+  const boxes = boxesOf(room, PIECES, BURNABLES);
   const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxes) });
   const hands = new Hands();
   const { follow, looks, loose, drawn, warm } = buildLights(app, room, boxes, duel, {

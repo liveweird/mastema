@@ -6,7 +6,7 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
-import { CHARACTERS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FEEL, FIGHTS, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel, type Duel, roomOf, withClass } from '../src/duel';
 import {
   arrowGeometry,
@@ -28,7 +28,7 @@ const ARCHER = 2;
 const room = withoutBrains(roomOf(entry(FIGHTS, 'skirmisher-and-archer')));
 
 const newDuel = (): Duel =>
-  createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)) });
 
 /** The north wall, by a torch: in his sight, 12 m from the Warrior. */
 const LIT_WALL: readonly [number, number] = [-3, -7];
@@ -303,7 +303,7 @@ describe('the arrows in the scene', () => {
     const duel = createDuel({
       room: among,
       seed: 1,
-      world: new FakeWorld(boxesOf(among, PIECES)),
+      world: new FakeWorld(boxesOf(among, PIECES, BURNABLES)),
     });
     const view = buildArrows(app, duel, undefined, (name) => !off.has(name), NO_RISE);
     return { app, duel, view, off };
@@ -550,7 +550,7 @@ describe('the marking of an archer', () => {
     const duel = createDuel({
       room: among,
       seed: 1,
-      world: new FakeWorld(boxesOf(among, PIECES)),
+      world: new FakeWorld(boxesOf(among, PIECES, BURNABLES)),
     });
     const view = createPlayerView(duel, player, entry(FEEL, 'standard').view);
     const draw = buildMarkings(app, duel, view, (name) => !off.has(name));

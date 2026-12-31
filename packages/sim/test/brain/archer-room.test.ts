@@ -407,7 +407,7 @@ describe('an archer with a friend in its line', () => {
     const fireAt = (x: number): readonly LightPlacement[] => [
       ...LIT,
       {
-        source: source({ burns: { radius: 0.9, effect: 'scorched' } }),
+        source: source({ burns: { radius: 0.9, edge: 0.45, effect: 'scorched' } }),
         position: { x, y: 1, z: 0 },
       },
     ];

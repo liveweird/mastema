@@ -83,6 +83,7 @@ function room(rng: Rng, lattice: boolean) {
           y: height() + (rng.next() < 0.5 ? 0.9 : 1.6),
           z: between(-half, half),
           radius: Math.max(0.25, between(0.2, 1.5)),
+          edge: 0.45,
         }))
       : [];
   return { boxes, fires };

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { step } from '@mastema/sim';
 
-import { entry, FIGHTS, PIECES } from '../apps/game/src/content';
+import { BURNABLES, entry, FIGHTS, PIECES } from '../apps/game/src/content';
 import { createFight, roomOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { withBot } from '../apps/game/test/difficulty/batch';
@@ -23,7 +23,7 @@ function play(moved?: { readonly x: number; readonly z: number }) {
   let called = 0;
   let fled = 0;
   for (let seed = 1; seed <= 5; seed += 1) {
-    const sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES)));
+    const sim = createFight(room, seed, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
     for (let tick = 0; tick < 30 * 60; tick += 1) {
       step(sim);
       for (const { kind } of sim.events) {

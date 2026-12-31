@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { attachBench, type BenchPage } from '../src/debug/bench';
 import { scripted, setupOfShot, SHOTS } from '../src/debug/shots';
 import { createDuel } from '../src/duel';
@@ -45,7 +45,7 @@ function pretendApp() {
 }
 
 const room = entry(ROOMS, 'duel');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 
 const page: BenchPage = { show: () => undefined, watch: () => undefined };
 
@@ -125,7 +125,7 @@ describe('the benchmark in the running game', () => {
       const duel = createDuel({
         room: dungeon,
         seed: shot.seed,
-        world: new FakeWorld(boxesOf(dungeon, PIECES)),
+        world: new FakeWorld(boxesOf(dungeon, PIECES, BURNABLES)),
         adapt: setupOfShot(shot),
       });
       const once = scripted(duel, shot);

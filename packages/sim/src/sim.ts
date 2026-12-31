@@ -76,6 +76,7 @@ import type { Harm } from './projectiles/ammunition';
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
 import { createAreaAt } from './sound';
+import { secondsToTicks } from './time';
 import { createTreasures, type Treasures } from './treasures';
 import { createWebbed, type Webbed } from './webbed';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
@@ -255,6 +256,10 @@ export interface RunningSim extends Sim {
   readonly arms: Arms | null;
 }
 
+/** For how long the longest thing of a run burns, in ticks; 0 with none. */
+const longestOf = (things: readonly BurnablePlacement[]): number =>
+  things.reduce((most, { kind }) => Math.max(most, secondsToTicks(kind.lasts)), 0);
+
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
 export function bottomOf(boxes: readonly Box[]): number {
   return boxes.reduce((lowest, { centre, size }) => Math.min(lowest, centre.y + size.y / 2), 0);
@@ -357,7 +362,7 @@ export function createSim(options: SimOptions): Sim {
     arrowHits: [],
     shots: createShots(characters, rules),
     chance: createRng(seed + CHANCE_ROOT),
-    views: createViews(characters, surroundings, rules, paths, bottom, areas),
+    views: createViews(characters, surroundings, rules, paths, bottom, areas, longestOf(things)),
     paths,
     doors,
     exits,

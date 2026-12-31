@@ -6,7 +6,14 @@ import { createAreaAt, createSim, type Point, type Sim, soundDistance } from '@m
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from '../apps/game/src/content';
+import {
+  BURNABLES,
+  CHARACTERS,
+  DUNGEONS,
+  entry,
+  PIECES,
+  TEMPLATES,
+} from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { stoodIn } from '../apps/game/test/shape-rules';
 
@@ -57,7 +64,7 @@ const stacked = dungeons.filter((dungeon) => pairs(dungeon).length > 0);
 const simOf = ({ room }: Dungeon, doorways = room.doorways): Sim =>
   createSim({
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES)),
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     lights: [],
     areas: room.areas,
     doorways,
@@ -120,7 +127,7 @@ describe('the dungeons with a room over another', () => {
   it('hold every place where a body stands, and its eyes, in one and the same area', () => {
     const lost: string[] = [];
     for (const { room, plan } of stacked.slice(0, 12)) {
-      const boxes = boxesOf(room, PIECES);
+      const boxes = boxesOf(room, PIECES, BURNABLES);
       const areaAt = createAreaAt(room.areas);
       const start = plan.marks.filter(({ mark }) => mark === 'start');
       const stood = stoodIn(
@@ -144,7 +151,7 @@ describe('the dungeons with a room over another', () => {
     const lost = dungeons.flatMap(({ room, plan }) => {
       const areaAt = createAreaAt(room.areas);
       const middles = [
-        ...boxesOf(room, PIECES).map(({ centre }) => centre),
+        ...boxesOf(room, PIECES, BURNABLES).map(({ centre }) => centre),
         // A shaft is of the room that it falls into: its light hangs over the ceiling.
         ...room.lights.map(({ position, towards }) => towards ?? position),
       ];

@@ -7,6 +7,7 @@ import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
 import { openDoor } from './doors';
+import { burnsAt, untilWay } from './felt';
 import {
   answeredMove,
   blowAt,
@@ -54,7 +55,16 @@ import {
   strays,
   wantsArrow,
 } from './shots';
-import { clearance, dodgeWay, isEdged, leapCarriesOff, leapsOff, steer, type Way } from './steer';
+import {
+  clearance,
+  dodgeWay,
+  isEdged,
+  leapCarriesOff,
+  leapsOff,
+  steer,
+  wayOut,
+  type Way,
+} from './steer';
 import { type Care, isLevel, type Move, type View, wayTo } from './view';
 
 /** What a brain wants on this tick. `index.ts` turns it into commands. */
@@ -157,8 +167,8 @@ function walkBy(
 }
 
 /** How much of the straight way to a place it can go before a fire burns it. */
-const beforeFire = ({ paths, own }: View, place: Readonly<Waypoint>): number =>
-  paths?.untilFire(own.position, place, fire) ?? 1;
+const beforeFire = (view: View, place: Readonly<Waypoint>): number =>
+  untilWay(view, view.own.position, place, fire);
 
 /**
  * Walks to a place that it does not see, or that `seen` says it does. Returns whether it is there, or
@@ -179,7 +189,7 @@ function goTo(
   const far = Math.sqrt(dx * dx + dz * dz);
   const level = onItsFloor(view, place);
   if (level && far <= THERE) return true;
-  if (view.paths?.burnsAt(place) && far * beforeFire(view, place) <= NEAR_FIRE) return true;
+  if (burnsAt(view, place) && far * beforeFire(view, place) <= NEAR_FIRE) return true;
   // How far above or below the end of a way the place may be, for what it has to do there.
   const { hand, blowHeight } = view.lore;
   const above = forHand ? hand.above : blowHeight;
@@ -702,6 +712,29 @@ function snuffs(view: View, mind: Mind, out: Orders): boolean {
 }
 
 /**
+ * Runs out of the flames in which it stands, away from their flame as straight as it can (`wayOut`),
+ * once it has felt them for its reaction. Only while it is free: what it has begun it ends, or its
+ * blow would go where it runs. Returns whether it does: with no way out, it does as before.
+ */
+function leavesFlames(view: View, out: Orders): boolean {
+  const { own, personality, tick } = view;
+  const { flames, position } = own;
+  if (own.action !== 'free') return false;
+  // What it feels now is of the tick before.
+  if (flames.tick !== tick - 1 || tick - flames.since < secondsToTicks(personality.reaction)) {
+    return false;
+  }
+  wayTo(own, flames.from, toFlames);
+  if (!wayOut(view, -toFlames.x, -toFlames.z, escape)) return false;
+  out.pace = 'run';
+  out.move.x = escape.x;
+  out.move.z = escape.z;
+  // It looks the way that it goes, for nobody runs sideways.
+  aimAt(out, position.x + escape.x, position.z + escape.z);
+  return true;
+}
+
+/**
  * Rolls out its burning, away from where it last felt flames, once it has had its reaction to being out
  * of them: in them it would catch again. Returns whether it does.
  */
@@ -742,6 +775,8 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   takeIn(view, mind);
   view.outOfReach = isOutOfReach(view);
   view.role = mind.role;
+  // The two never fire on one tick: this one while it is in the flames, that one once it is out.
+  if (leavesFlames(view, out)) return;
   if (rollsOut(view, mind, out)) return;
   if (runs(view, mind, out)) return;
   if (tends(view, mind, out)) return;

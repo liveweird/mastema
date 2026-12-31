@@ -7,7 +7,7 @@ import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel, type DuelOptions, withClass } from '../src/duel';
 import { buildMarkings } from '../src/render/markings';
 import { aimLineOf, createAimLine } from '../src/render/markings/aim-line';
@@ -68,7 +68,7 @@ function scene({
   const duel = createDuel({
     room: open,
     seed: 1,
-    world: new FakeWorld(boxesOf(open, PIECES)),
+    world: new FakeWorld(boxesOf(open, PIECES, BURNABLES)),
     ...(adapt && { adapt }),
   });
   const app = headlessApp();

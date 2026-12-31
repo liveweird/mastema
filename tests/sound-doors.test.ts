@@ -4,7 +4,14 @@ import type { Room } from '@mastema/contracts';
 import { describeSenses, type Pace, soundDistance, step } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS, SENSES_RULES } from '../apps/game/src/content';
+import {
+  BURNABLES,
+  CHARACTERS,
+  entry,
+  PIECES,
+  ROOMS,
+  SENSES_RULES,
+} from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { createWorld, type World } from '../apps/game/src/world/world';
@@ -27,7 +34,7 @@ const { noise } = entry(SENSES_RULES, 'rules');
 describe('the goblin in the room doors', () => {
   let world: World;
   beforeAll(async () => {
-    world = await createWorld(boxesOf(room, PIECES));
+    world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   });
   afterAll(() => {
     world.destroy();

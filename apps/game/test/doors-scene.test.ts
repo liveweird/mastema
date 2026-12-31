@@ -4,7 +4,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { createDoorView, leafStandings } from '../src/scene/doors';
 import { addShadowProxies, castingBoxes, LIT_LAYERS } from '../src/scene/shadow-proxies';
@@ -31,7 +31,11 @@ function built(
   const lamp = new pc.Entity();
   lamp.addComponent('light', { type: 'omni', layers: LIT_LAYERS });
   app.root.addChild(lamp);
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const leaves = leafStandings(room.doorways).map(() => {
     const place = new pc.Entity();
     app.root.addChild(place);
@@ -336,7 +340,7 @@ describe('the shadow of a door', () => {
   });
 
   it('is cast by a proxy of its own, which no mesh of the room holds', () => {
-    const { app, duel, view, merge } = built(DOORS, undefined, boxesOf(DOORS, PIECES));
+    const { app, duel, view, merge } = built(DOORS, undefined, boxesOf(DOORS, PIECES, BURNABLES));
     const all = castingBoxes(app).length;
     expect(all).toBeGreaterThan(1);
     for (const merged of [false, true]) {

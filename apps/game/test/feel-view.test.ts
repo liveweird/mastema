@@ -2,7 +2,7 @@
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { createSparkView } from '../src/feel/spark-view';
 import { createSparks } from '../src/feel/sparks';
@@ -67,7 +67,11 @@ describe('the sparks', () => {
     const room = entry(ROOMS, 'practice');
     const numbers = structuredClone(entry(FEEL, 'standard').sparks);
     const app = headlessApp();
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const sparks = createSparkView(
       app,
       new pc.Entity(),

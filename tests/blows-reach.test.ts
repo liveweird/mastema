@@ -13,7 +13,7 @@ import type { Point } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
 import { arena, fight } from './arena';
@@ -116,7 +116,7 @@ function sampleOf(template: Template): Asked[] {
   if (!first || !second) throw new Error(`${template.id} has no two marks`);
   const room = arena(template, first.position, second.position, BRUTE);
   const places = walkedFrom(
-    new FakeWorld(boxesOf(room, PIECES)),
+    new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     entry(CHARACTERS, 'warrior'),
     template.marks.map(({ position }) => position),
   ).filter(({ x, z }) => x % APART === 0 && z % APART === 0);
@@ -136,9 +136,9 @@ function sampleOf(template: Template): Asked[] {
 describe.each(HALLS)('the hall $name', (template) => {
   it('has no place where a foe strikes at what stops its blow, or never hits', () => {
     // In a fire he loses health whatever the foe does.
-    const { height } = entry(CHARACTERS, 'warrior');
+    const warrior = entry(CHARACTERS, 'warrior');
     const asked = [...(NAMED[template.id] ?? []), ...sampleOf(template)].filter(
-      ([, , stands]) => !burnsAt(template, pointOf(stands), height),
+      ([, , stands]) => !burnsAt(template, pointOf(stands), warrior),
     );
     const wrong: string[] = [];
     let known = 0;

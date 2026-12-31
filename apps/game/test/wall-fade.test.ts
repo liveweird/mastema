@@ -4,7 +4,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { CAMERAS, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CAMERAS, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { cameraAround, SCREEN_RIGHT, SCREEN_UP } from '../src/render/camera';
@@ -341,10 +341,14 @@ const ROOM: Room = withoutBrains({
 
 /** The pillar of `ROOM`, which fades, in a fight as the game wires it. */
 function watched() {
-  const duel = createDuel({ room: ROOM, seed: 1, world: new FakeWorld(boxesOf(ROOM, PIECES)) });
+  const duel = createDuel({
+    room: ROOM,
+    seed: 1,
+    world: new FakeWorld(boxesOf(ROOM, PIECES, BURNABLES)),
+  });
   const view = createPlayerView(duel, WARRIOR, entry(FEEL, 'standard').view);
   const rig = createCameraRig(entry(CAMERAS, 'standard'), { x: -5, y: 0, z: -1.3 });
-  const { fadeable, last } = thing(boxesOf(ROOM, PIECES)[1] as Box);
+  const { fadeable, last } = thing(boxesOf(ROOM, PIECES, BURNABLES)[1] as Box);
   const fade = createWallFade([fadeable], NUMBERS);
   attachWallFade(fade, { duel, view, rig, player: WARRIOR });
   const run = (...commands: Command[]): number => {
@@ -372,7 +376,7 @@ describe('a door', () => {
     const duel = createDuel({
       room: doors,
       seed: 1,
-      world: new FakeWorld(boxesOf(doors, PIECES)),
+      world: new FakeWorld(boxesOf(doors, PIECES, BURNABLES)),
     });
     const drawn: number[][] = [[], []];
     const leaves = drawn.map((shares) => {
@@ -526,7 +530,7 @@ describe('the walls that a door stands in', () => {
     const wrong: string[] = [];
     for (let seed = 0; seed < 20; seed++) {
       const { room } = dungeonOf(seed);
-      const place = createPlacing(room.areas, boxesOf(room, PIECES));
+      const place = createPlacing(room.areas, boxesOf(room, PIECES, BURNABLES));
       const solid = room.pieces.filter(({ piece }) => entry(PIECES, piece).boxes.length > 0);
       const walls = thingsOfPieces(
         solid.map((standing) => ({

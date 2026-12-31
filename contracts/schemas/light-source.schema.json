@@ -155,13 +155,19 @@
       "description": "A fire that hurts.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["radius", "effect"],
+      "required": ["radius", "edge", "effect"],
       "properties": {
         "radius": {
-          "description": "How near to it, seen from above, a character burns, in metres.",
+          "description": "How near to it, seen from above, the middle of a character is as he burns, in metres. It is also how far in height the fire reaches from its flame.",
           "type": "number",
           "minimum": 0.1,
           "maximum": 10
+        },
+        "edge": {
+          "description": "How near to it, seen from above, the edge of a broad character is as he burns, in metres: his middle burns within his own radius and this, where that is farther than the radius of the fire.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
         },
         "effect": {
           "description": "The id of the effect that it gives to whoever stands that near.",

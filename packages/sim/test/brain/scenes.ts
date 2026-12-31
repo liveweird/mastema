@@ -5,6 +5,7 @@ import * as fc from 'fast-check';
 
 import {
   type Box,
+  type BurnablePlacement,
   type CharacterSpawn,
   type Command,
   createSim,
@@ -83,6 +84,7 @@ export interface Setting {
   /** Whether the goblin is listed first. */
   readonly goblinFirst?: boolean;
   readonly rules?: SimRules;
+  readonly burnables?: readonly BurnablePlacement[];
 }
 
 /** Light enough to see across any scene here. */
@@ -101,6 +103,7 @@ export function meeting({
   goblin = {},
   goblinFirst = false,
   rules = RULES,
+  burnables,
 }: Setting = {}): { sim: Sim; warrior: number; goblin: number } {
   const him: CharacterSpawn = placed({ stats: WARRIOR, x: 5, facing: 180, ...warrior });
   const it: CharacterSpawn = {
@@ -111,6 +114,7 @@ export function meeting({
     seed,
     world,
     ...(boxes ? { boxes } : {}),
+    ...(burnables ? { burnables } : {}),
     lights,
     rules,
     characters: goblinFirst ? [it, him] : [him, it],

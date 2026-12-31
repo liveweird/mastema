@@ -3,7 +3,7 @@
 import { replay } from '@mastema/sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, type DuelOptions } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { readOptions } from '../src/options';
@@ -248,8 +248,8 @@ const practice = entry(ROOMS, 'practice');
 let world: World;
 let practiceWorld: World;
 beforeAll(async () => {
-  world = await createWorld(boxesOf(room, PIECES));
-  practiceWorld = await createWorld(boxesOf(practice, PIECES));
+  world = await createWorld(boxesOf(room, PIECES, BURNABLES));
+  practiceWorld = await createWorld(boxesOf(practice, PIECES, BURNABLES));
 });
 
 /** The world, of which each question throws while it is broken. */

@@ -8,6 +8,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   entry,
   FIGHTS,
@@ -55,7 +56,7 @@ function crowded({ spawns }: Fight): string[] {
 const firesOf = (fight: Fight) =>
   roomOf(fight).lights.flatMap(({ source, position: { x, y, z }, lit }) => {
     const { burns } = entry(LIGHT_SOURCES, source);
-    return burns && lit ? [{ x, y, z, radius: burns.radius }] : [];
+    return burns && lit ? [{ x, y, z, radius: burns.radius, edge: burns.edge }] : [];
   });
 
 /** The spawns that reach into a fire. */
@@ -72,7 +73,7 @@ function scorched(fight: Fight): number[] {
 
 /** Whether a way of the path grid leads a body of this spawn to the player's place. */
 function walksToPlayer(fight: Fight, spawn: Fight['spawns'][number]): boolean {
-  const boxes = boxesOf(roomOf(fight), PIECES);
+  const boxes = boxesOf(roomOf(fight), PIECES, BURNABLES);
   const { radius, height } = entry(CHARACTERS, spawn.character);
   const paths = createPaths(new FakeWorld(boxes), boxes, [{ radius, height }], firesOf(fight));
   const to = fight.spawns[0]?.position ?? spawn.position;
@@ -92,7 +93,7 @@ function walksToPlayer(fight: Fight, spawn: Fight['spawns'][number]): boolean {
 /** Builds the fight, which throws when a body would start in a box. */
 function start(fight: Fight): void {
   const room = roomOf(fight);
-  createFight(room, 1, new FakeWorld(boxesOf(room, PIECES)));
+  createFight(room, 1, new FakeWorld(boxesOf(room, PIECES, BURNABLES)));
 }
 
 /** The fights of the room `watch`, but for the one that the room itself holds. */

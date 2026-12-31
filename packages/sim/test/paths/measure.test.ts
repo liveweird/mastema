@@ -39,6 +39,7 @@ function room(rng: Rng, lattice: boolean) {
           y: 1,
           z: between(-half, half),
           radius: Math.max(0.25, between(0.2, 1.5)),
+          edge: 0.45,
         }))
       : [];
 

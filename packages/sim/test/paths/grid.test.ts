@@ -69,6 +69,7 @@ describe('the grid', () => {
         y: fc.constant(1),
         z: between(-12, 12),
         radius: between(0.2, 2),
+        edge: fc.constant(0.45),
       }),
       { maxLength: 3 },
     );

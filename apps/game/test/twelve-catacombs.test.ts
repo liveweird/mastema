@@ -6,7 +6,7 @@ import { Ajv } from 'ajv';
 import { expect, it } from 'vitest';
 
 import roomSchema from '../../../contracts/schemas/room.schema.json';
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
 import { demandNewRun, faultOf, keptRun } from './difficulty/kept';
 import { doorRooms, measuringDungeon, runDungeon, tiled } from './tiles';
@@ -48,8 +48,8 @@ it('twelve catacombs are one room of 25 characters that holds its schema', () =>
   const validate = new Ajv().compile(roomSchema);
 
   expect(validate(dungeon), JSON.stringify(validate.errors?.[0])).toBe(true);
-  expect(boxesOf(dungeon, PIECES)).toHaveLength(
-    12 * boxesOf(entry(ROOMS, 'catacomb'), PIECES).length,
+  expect(boxesOf(dungeon, PIECES, BURNABLES)).toHaveLength(
+    12 * boxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES).length,
   );
   expect(dungeon.lights).toHaveLength(240);
   expect(dungeon.spawns.map(({ control }) => control)).toEqual([

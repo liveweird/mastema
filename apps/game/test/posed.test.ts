@@ -2,7 +2,7 @@ import { type Command, effectsOf, type Sim, vitalsOf } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, POTION, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, POTION, ROOMS, SKILLS } from '../src/content';
 import { catchUp } from '../src/save/catch-up';
 import { boxesOf } from '../src/world/pieces';
 import { createDuel, type Duel, type DuelListener } from '../src/duel';
@@ -10,7 +10,7 @@ import { createPosedReader } from '../src/render/characters/posed';
 import { strikeUntil, withBrute, withExit, withFindsOf, withoutBrains, withPotions } from './rooms';
 
 const room = entry(ROOMS, 'practice');
-const world = new FakeWorld(boxesOf(room, PIECES));
+const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
 const WARRIOR = 0;
 const DUMMY = 1;
 
@@ -85,7 +85,7 @@ describe('what a character is read to be doing', () => {
     const duel = createDuel({
       room: { ...heights, spawns: [up, ...others] },
       seed: 1,
-      world: new FakeWorld(boxesOf(heights, PIECES)),
+      world: new FakeWorld(boxesOf(heights, PIECES, BURNABLES)),
     });
     const read = createPosedReader(duel, always);
 
@@ -280,7 +280,7 @@ describe('an enemy that is out of breath', () => {
     return createDuel({
       room: withoutBrains(alone),
       seed: 1,
-      world: new FakeWorld(boxesOf(alone, PIECES)),
+      world: new FakeWorld(boxesOf(alone, PIECES, BURNABLES)),
     });
   }
 
@@ -472,7 +472,7 @@ describe('the torch of a character', () => {
     const duel = createDuel({
       room: catacomb,
       seed: 1,
-      world: new FakeWorld(boxesOf(catacomb, PIECES)),
+      world: new FakeWorld(boxesOf(catacomb, PIECES, BURNABLES)),
     });
     const read = createPosedReader(duel, always);
     expect(read(WARRIOR, 1).torch).toBe(true);
@@ -491,7 +491,11 @@ describe('what a hand is at', () => {
   const interact: Command = { kind: 'interact', character: WARRIOR };
 
   it('is told apart: a door from a thing to pick up', () => {
-    const duel = createDuel({ room: doors, seed: 1, world: new FakeWorld(boxesOf(doors, PIECES)) });
+    const duel = createDuel({
+      room: doors,
+      seed: 1,
+      world: new FakeWorld(boxesOf(doors, PIECES, BURNABLES)),
+    });
     const read = createPosedReader(duel, always);
     run(duel, 5, interact);
     expect(read(WARRIOR, 1)).toMatchObject({ kind: 'interact', atDoor: true });
@@ -520,7 +524,11 @@ describe('what a hand is at', () => {
 
   it('is worked upright at a way out, as at a door', () => {
     const out = withExit(entry(ROOMS, 'practice'));
-    const duel = createDuel({ room: out, seed: 1, world: new FakeWorld(boxesOf(out, PIECES)) });
+    const duel = createDuel({
+      room: out,
+      seed: 1,
+      world: new FakeWorld(boxesOf(out, PIECES, BURNABLES)),
+    });
     const read = createPosedReader(duel, always);
 
     run(duel, 5, interact);

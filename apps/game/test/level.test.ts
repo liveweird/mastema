@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
 import {
+  BURNABLES,
   CHARACTERS,
   entry,
   FIGHTS,
@@ -300,7 +301,7 @@ describe('the setup of a run', () => {
 
   it('keeps its level as the run begins anew, in a fight of content too', async () => {
     const room = withClass(roomOf(entry(FIGHTS, 'two-skirmishers')), CLASSES.hunter);
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world, level: 'hard' });
     const health = (): number[] => duel.sim.characters.map(({ stats }) => stats.health);
     const first = health();
@@ -367,7 +368,7 @@ describe('what the player carries at the start', () => {
     ['a fight', roomOf(entry(FIGHTS, 'two-skirmishers'))],
     ['the practice room', entry(ROOMS, 'practice')],
   ])('is there from the start in %s, and again after a restart', (_, room) => {
-    const world = new FakeWorld(boxesOf(room, PIECES));
+    const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world, level: 'easy' });
     const carried = (): number => carriedOf(duel.sim, 0, POTION);
     expect(carried()).toBe(2);
@@ -383,7 +384,11 @@ describe('what the player carries at the start', () => {
 
   it('is nothing on Normal', () => {
     const room = entry(ROOMS, 'duel');
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
 
     expect(carriedOf(duel.sim, 0, POTION)).toBe(0);
   });
@@ -410,7 +415,7 @@ function faced(character: string, away: number): Room {
  * of each effect. `turned`: with his back to the foe.
  */
 function taken(room: Room, level: LevelName, turned = false) {
-  const world = new FakeWorld(boxesOf(room, PIECES));
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   const duel = createDuel({ room, seed: 1, world, level });
   const blows = new Map<string, number>();
   const beats = new Map<string, number>();

@@ -5,13 +5,13 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, ROOMS } from '../apps/game/src/content';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { placeKey, walkedFrom } from '../apps/game/test/standing';
 import { frameOf, freeCells, middleOf } from '../packages/sim/src/paths/grid';
 import { unwalkedLegs, walkedTo } from '../packages/sim/test/paths/on-foot';
 
-const boxes = boxesOf(entry(ROOMS, 'catacomb'), PIECES);
+const boxes = boxesOf(entry(ROOMS, 'catacomb'), PIECES, BURNABLES);
 const world = new FakeWorld(boxes);
 const { radius, height } = entry(CHARACTERS, 'goblin-skirmisher');
 const GOBLIN: Body = { radius, height };

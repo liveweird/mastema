@@ -16,6 +16,7 @@ import {
   threatOf,
   wouldReach,
 } from './mind';
+import { burnsAt } from './felt';
 import { caughtBy, isBarred, middleOfFoes, missesAllies, nearestFoe, surrounding } from './others';
 import { hasAllies, isAtBay, isCornered, isShaken } from './morale';
 import { noWayTo } from './path';
@@ -128,7 +129,7 @@ function hasBlade({ own }: View): boolean {
 export function isShutIn(view: View, mind: Mind): boolean {
   if (!view.known.seen || !isLevel(view, view.known.place)) return false;
   if (!shotOf(view) || !hasBlade(view) || !friendInLine(view)) return false;
-  if (view.paths?.burnsAt(view.own.position)) return false;
+  if (burnsAt(view, view.own.position)) return false;
   if (hasRoomBack(view, mind)) return false;
   // `hasRoomBack` has written the way that it backs from, so these are the two across it.
   const far = backingLook(view);

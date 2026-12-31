@@ -12,6 +12,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  BURNABLES,
   CHARACTERS,
   CONTENT,
   entry,
@@ -101,8 +102,8 @@ describe.each(['FakeWorld', 'Jolt'])('the senses in the duel room, on %s', (kind
   let jolt: World | undefined;
 
   beforeAll(async () => {
-    if (kind === 'Jolt') jolt = await createWorld(boxesOf(room, PIECES));
-    world = jolt ?? new FakeWorld(boxesOf(room, PIECES));
+    if (kind === 'Jolt') jolt = await createWorld(boxesOf(room, PIECES, BURNABLES));
+    world = jolt ?? new FakeWorld(boxesOf(room, PIECES, BURNABLES));
   });
   afterAll(() => jolt?.destroy());
 

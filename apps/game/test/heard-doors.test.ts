@@ -2,7 +2,7 @@
 import { type Point, soundDistance } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CONTENT, entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CONTENT, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createFight } from '../src/duel';
 import { placeSound } from '../src/feel/heard';
 import { boxesOf } from '../src/world/pieces';
@@ -18,7 +18,7 @@ const FROM: Point = { x: -4, y: 0, z: -1 };
 describe('the player in the room doors', () => {
   let world: World;
   beforeAll(async () => {
-    world = await createWorld(boxesOf(room, PIECES));
+    world = await createWorld(boxesOf(room, PIECES, BURNABLES));
   });
   afterAll(() => {
     world.destroy();

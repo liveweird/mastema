@@ -4,7 +4,7 @@ import type { RunFile } from '@mastema/contracts';
 import { hashSim } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel, type DuelOptions } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { replayFile } from '../src/replay-file';
@@ -31,8 +31,8 @@ let worlds: Readonly<Record<keyof typeof rooms, World>>;
 
 beforeAll(async () => {
   worlds = {
-    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES)),
-    practice: await createWorld(boxesOf(rooms.practice, PIECES)),
+    dungeon: await createWorld(boxesOf(rooms.dungeon, PIECES, BURNABLES)),
+    practice: await createWorld(boxesOf(rooms.practice, PIECES, BURNABLES)),
   };
 });
 afterAll(() => {
@@ -237,7 +237,7 @@ const frail: DuelOptions['adapt'] = (setup) => ({
 describe('the treasure of a run', () => {
   it('is saved and recorded with the worth of what was taken', async () => {
     const room = withTreasure(entry(ROOMS, 'practice'), 1, 250);
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     const storage = fakeStorage();
     const store = createStore(() => storage);
@@ -302,7 +302,7 @@ describe('the end of a run', () => {
 
   it('records an escape', async () => {
     const room = withExit(entry(ROOMS, 'practice'));
-    const world = await createWorld(boxesOf(room, PIECES));
+    const world = await createWorld(boxesOf(room, PIECES, BURNABLES));
     const duel = createDuel({ room, seed: 1, world });
     const storage = fakeStorage();
     const store = createStore(() => storage);

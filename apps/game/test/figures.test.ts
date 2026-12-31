@@ -2,7 +2,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
-import { entry, FEEL, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, playerOf } from '../src/duel';
 import { type Figure, followFigures } from '../src/render/characters/figures';
 import { glint } from '../src/render/characters/glow';
@@ -33,7 +33,11 @@ class Root extends pc.GraphNode {
 /** The fight of a room with a figure of nothing for each of the two. */
 function rig(name: 'duel' | 'practice', more: Partial<Figure> = {}) {
   const room = entry(ROOMS, name);
-  const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+  const duel = createDuel({
+    room,
+    seed: 1,
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+  });
   const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
   const figures = duel.sim.characters.map((): Figure => ({
     root: new Root(),
@@ -90,7 +94,11 @@ describe('a figure that another than the fight poses', () => {
   /** The fight of the practice room and a reader that says of everyone the same. */
   const given = () => {
     const room = entry(ROOMS, 'practice');
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
     const his = createPosed();
     const posed = vi.fn<(id: number, part: number) => Posed>(() => his);
@@ -146,7 +154,11 @@ describe('the start of a figure', () => {
   const watch = (startles: () => boolean) => {
     const posed: number[] = [];
     const room = entry(ROOMS, 'practice');
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
     const figures = duel.sim.characters.map(({ id }): Figure => ({
       root: new Root(),
@@ -196,7 +208,11 @@ describe('the breath of a figure', () => {
   /** How far out of breath the goblin is held to be once it has spent itself. */
   const spent = (pants: () => boolean, start = 0): number => {
     const room = withoutBrains(entry(ROOMS, 'practice'));
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
     vi.spyOn(view.threats, 'start').mockReturnValue(start);
     let held = 0;
@@ -295,7 +311,11 @@ describe('the shield and the shadow of a figure', () => {
     const slung: boolean[] = [];
     const carried: boolean[] = [];
     const room = entry(ROOMS, 'catacomb');
-    const duel = createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+    const duel = createDuel({
+      room,
+      seed: 1,
+      world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
+    });
     const view = createPlayerView(duel, playerOf(room), entry(FEEL, 'standard').view);
     const figures = duel.sim.characters.map(({ id }): Figure => ({
       root: new Root(),

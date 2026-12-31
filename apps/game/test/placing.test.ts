@@ -3,7 +3,7 @@ import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createDuel } from '../src/duel';
 import { buildMarkings } from '../src/render/markings';
 import { createLook, placingLook } from '../src/render/markings/look';
@@ -14,7 +14,8 @@ import { headlessApp } from './headless';
 import { withExit } from './rooms';
 
 const room = entry(ROOMS, 'practice');
-const newDuel = () => createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
+const newDuel = () =>
+  createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)) });
 const CLEAVE = entry(SKILLS, 'cleave');
 const SMASH = entry(SKILLS, 'overhead-smash');
 const empty = () =>
@@ -27,7 +28,7 @@ const bowman = () =>
   createDuel({
     room,
     seed: 1,
-    world: new FakeWorld(boxesOf(room, PIECES)),
+    world: new FakeWorld(boxesOf(room, PIECES, BURNABLES)),
     adapt: (setup) => ({
       ...setup,
       characters: setup.characters.map((spawn, id) => {
@@ -166,7 +167,11 @@ it('its look is an outline alone, for nothing strikes yet', () => {
 
 it('its outline is gone once he has left the run, though he still holds the key', () => {
   const out = withExit(room);
-  const duel = createDuel({ room: out, seed: 1, world: new FakeWorld(boxesOf(out, PIECES)) });
+  const duel = createDuel({
+    room: out,
+    seed: 1,
+    world: new FakeWorld(boxesOf(out, PIECES, BURNABLES)),
+  });
   const app = headlessApp();
   const view = createPlayerView(duel, 0, entry(FEEL, 'standard').view);
   const held = { skill: () => 'cleave', at: () => false };

@@ -4,7 +4,7 @@ import { actionOf, type Command, handOf, type Point, type Sim, step, workOf } fr
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { CHARACTERS, entry, PIECES } from '../apps/game/src/content';
+import { BURNABLES, CHARACTERS, entry, PIECES } from '../apps/game/src/content';
 import { createFight } from '../apps/game/src/duel';
 import { dungeonOf } from '../apps/game/src/dungeon';
 import { cameraAround } from '../apps/game/src/render/camera';
@@ -55,7 +55,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
   it('is left by one who walks to the mark before it, looks at its lock and holds on', () => {
     // Alone: with no brain the enemies stand where they are, and one may stand in a doorway.
     const fought = withoutHeld({ ...room, spawns: room.spawns.slice(0, 1) });
-    const world = new FakeWorld(boxesOf(fought, PIECES));
+    const world = new FakeWorld(boxesOf(fought, PIECES, BURNABLES));
     const sim = createFight(fought, 1, world);
     const to = plan.marks.find(({ mark }) => mark === 'exit')?.position ?? expect.fail();
 
@@ -75,7 +75,7 @@ describe.each([1, 2, 3])('the dungeon of seed %i', (seed) => {
     const [warrior] = standing.spawns;
     if (!warrior) return expect.fail();
     const fought = withoutHeld({ ...standing, spawns: [{ ...warrior, position: from, facing }] });
-    const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES)));
+    const sim = createFight(fought, 1, new FakeWorld(boxesOf(fought, PIECES, BURNABLES)));
     step(sim, [aimAt(aim)]);
     return handOf(sim, 0).work;
   }

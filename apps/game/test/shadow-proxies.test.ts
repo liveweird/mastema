@@ -3,7 +3,7 @@ import type { Box, Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { describe, expect, it } from 'vitest';
 
-import { entry, PIECES, ROOMS } from '../src/content';
+import { BURNABLES, entry, PIECES, ROOMS } from '../src/content';
 import { dungeonOf } from '../src/dungeon';
 import {
   addShadowProxies,
@@ -226,8 +226,8 @@ describe('the proxies of a room', () => {
     ['the catacomb', catacomb],
     ['the dungeon with the most boxes', dungeonOf(886).room],
   ])('give back every box of %s, together and each by itself', (_, room) => {
-    const boxes = boxesOf(room, PIECES).filter(({ stone }) => stone === 'none');
-    const { app, merge } = proxiesOf(boxesOf(room, PIECES), room.areas);
+    const boxes = boxesOf(room, PIECES, BURNABLES).filter(({ stone }) => stone === 'none');
+    const { app, merge } = proxiesOf(boxesOf(room, PIECES, BURNABLES), room.areas);
     const together = meshes(app).length;
 
     expectBoxes(castingBoxes(app), boxes);
