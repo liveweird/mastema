@@ -36,13 +36,14 @@ const DOES: Readonly<Record<Deed, string>> = {
   run: 'Run, while it is held',
   sneak: 'Start or stop sneaking',
   guard: 'Guard: hold it to block, press it just before a hit to parry',
-  dodge: 'Dodge the way you walk, or backwards as you stand',
+  dodge: 'Dodge the way you walk, or backwards as you stand. It also rolls out the flames on you',
   potion: 'Drink a healing potion. You stand still; a step, the guard or a dodge ends it',
   elixir: 'Drink the elixir that you carry. You stand still, as for a potion',
   weapon: 'Change to the weapon that you found, and back. You stand still, as for a potion',
-  interact: 'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, leave',
-  drop: 'Let your torch fall',
-  throw: 'Throw your torch at the cursor',
+  interact:
+    'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, set a barrel or a crate alight with your torch, leave',
+  drop: 'Let your torch fall. It too sets alight a barrel or a crate beside it',
+  throw: 'Throw your torch at the cursor. It sets alight a barrel or a crate that it lands beside',
   'restart same': 'This dungeon again from its start, giving the run up; a room, once it is over',
   'restart new': 'Another dungeon, giving the run up; a room, once it is over',
   halt: 'Pause, and go on',
@@ -76,7 +77,7 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
 };
 
 const RULES: readonly string[] = [
-  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off.',
+  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off. Fire burns whoever stands in it, your foes as well.',
   'The guard stops blows from the front. With a torch in your hand you have none.',
   'Sneaking is nearly silent: from behind a goblin notices a Warrior at 1.8 m, a Hunter at 1.4 m, a Rogue at 1 m. It does not help with a lit torch in your hand: let it fall first.',
   'Skills, blocks and dodges take energy, and so does a guard held up. It comes back once you lower the guard and stop spending. Foes tire too: one that stoops and pants is low, so press on.',
