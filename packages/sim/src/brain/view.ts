@@ -224,7 +224,8 @@ export interface Own extends Kind {
   /**
    * Where it last stood in flames, and the last tick on which it did; -1 for never, and once it has
    * rolled them out. `since` is the first of the last row of ticks in them and `felt` the last of
-   * them, which no dodge takes back; `from` is the flame that it felt on that one.
+   * them, which no dodge takes back; `from` is the flame that it felt on that one, and `reach` how far
+   * that fire reaches it. `first` is the tick since which it knows that fire.
    */
   readonly flames: {
     x: number;
@@ -233,7 +234,9 @@ export interface Own extends Kind {
     tick: number;
     since: number;
     felt: number;
+    first: number;
     readonly from: { x: number; y: number; z: number };
+    reach: number;
   };
 }
 
@@ -469,7 +472,17 @@ export function createView(
       wounds: 0,
       bears: [],
       alight: false,
-      flames: { x: 0, y: 0, z: 0, tick: -1, since: -1, felt: -1, from: { x: 0, y: 0, z: 0 } },
+      flames: {
+        x: 0,
+        y: 0,
+        z: 0,
+        tick: -1,
+        since: -1,
+        felt: -1,
+        first: -1,
+        from: { x: 0, y: 0, z: 0 },
+        reach: 0,
+      },
     },
     post: { x: position.x, y: position.y, z: position.z },
     home: { x: facing.x, z: facing.z },

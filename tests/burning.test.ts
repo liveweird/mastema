@@ -1,7 +1,16 @@
 // Creatures that burn, with the real numbers (docs/design/light.md#creatures-that-burn): the same for
 // every class, enemy and level, and every brain of the game rolls it out.
 import type { Room } from '@mastema/contracts';
-import { createSim, isAlight, secondsToTicks, type Setup, type Sim, step } from '@mastema/sim';
+import {
+  burnableOf,
+  CLEARANCE,
+  createSim,
+  isAlight,
+  secondsToTicks,
+  type Setup,
+  type Sim,
+  step,
+} from '@mastema/sim';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -208,6 +217,136 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     }
 
     expect({ late, caught, dead: body?.dead }).toEqual({ late: 0, caught: false, dead: false });
+  });
+});
+
+// Where the piles stand: a post against a wall or in a corner, or among barrels.
+describe('a brain with little room round it as a barrel is set alight', () => {
+  const { lasts } = entry(BURNABLES, 'barrel');
+  /** The inner faces of the hall's walls, towards -x and -z. */
+  const WALL = { x: -7.75, z: -5.75 };
+  /** Half a barrel and what it keeps off a wall or a body. */
+  const HALF = 0.37;
+  // No body comes nearer to a wall than its clearance.
+  const GAPS = [CLEARANCE, 0.02, 0.05, 0.1, 0.15, 0.18, 0.2, 0.25, 0.3];
+  /** Half a second to get out. */
+  const WALK = 30;
+
+  type Flat = readonly [x: number, z: number];
+
+  /** Where the brain stands, and the barrels round it, the first of which is set alight. */
+  type Place = (radius: number, gap: number) => { post: Flat; barrels: readonly Flat[] };
+
+  const off = (radius: number): number => HALF + radius;
+  const flush = (at: number, wall: number): number => Math.max(at, wall + HALF);
+
+  const PLACES: Readonly<Record<string, Place>> = {
+    'a wall behind, the barrel in front': (radius, gap) => {
+      const x = WALL.x + radius + gap;
+      return { post: [x, 0], barrels: [[x + off(radius), 0]] };
+    },
+    'a wall on one side, the barrel along it': (radius, gap) => {
+      const x = WALL.x + radius + gap;
+      return { post: [x, 0], barrels: [[flush(x, WALL.x), off(radius)]] };
+    },
+    'a corner, the barrel in front of one wall': (radius, gap) => {
+      const [x, z] = [WALL.x + radius + gap, WALL.z + radius + gap];
+      return { post: [x, z], barrels: [[x + off(radius), flush(z, WALL.z)]] };
+    },
+    'a corner, the barrel along the other wall': (radius, gap) => {
+      const [x, z] = [WALL.x + radius + gap, WALL.z + radius + gap];
+      return { post: [x, z], barrels: [[flush(x, WALL.x), z + off(radius)]] };
+    },
+    'a second barrel behind': (radius, gap) => ({
+      post: [0, 0],
+      barrels: [
+        [off(radius), 0],
+        [-off(radius) - gap, 0],
+      ],
+    }),
+    'barrels on three sides': (radius, gap) => ({
+      post: [0, 0],
+      barrels: [
+        [off(radius), 0],
+        [-off(radius) - gap, 0],
+        [0, off(radius) + gap],
+      ],
+    }),
+  };
+
+  /** The ticks in flames after it has had the time to get out, and whether it caught. */
+  function stands(character: string, place: Place, gap: number) {
+    const { post, barrels } = place(entry(CHARACTERS, character).radius, gap);
+    const hall: Room = {
+      ...room,
+      pieces: [],
+      burnables: barrels.map(([x, z]) => ({
+        kind: 'barrel',
+        position: { x, y: 0, z },
+        turn: 0 as const,
+      })),
+      lights: [],
+      spawns: [
+        {
+          character,
+          control: 'brain',
+          personality: character,
+          position: { x: post[0], y: 0, z: post[1] },
+          facing: 0,
+        },
+        {
+          character: 'warrior',
+          control: 'brain',
+          personality: 'training-dummy',
+          position: { x: 6.5, y: 0, z: 4 },
+          facing: 180,
+        },
+      ],
+    };
+    const sim = createSim({
+      ...setupOf(hall, 1),
+      world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)),
+    }) as RunningSim;
+    const thinks = entry(PERSONALITIES, character);
+    if (thinks.brain !== 'utility') expect.fail();
+    ignite(sim, 0, -1);
+    // The tick to feel them, its reaction, and the walk.
+    const most = 1 + secondsToTicks(thinks.reaction) + WALK;
+    const out = sim.tick + most;
+    let entered = false;
+    let stay = 0;
+    let longest = 0;
+    let late = 0;
+    let caught = false;
+    while (sim.tick < out + secondsToTicks(lasts)) {
+      step(sim);
+      const inside = sim.flames?.felt[0] === sim.tick;
+      entered ||= inside;
+      stay = inside ? stay + 1 : 0;
+      longest = Math.max(longest, stay);
+      // Flames that it is in later are of the first fire, so long as no other barrel has caught.
+      const alone = barrels.every((_, at) => at === 0 || burnableOf(sim, at)?.stage !== 'burning');
+      if (inside && alone && sim.tick > out) late += 1;
+      caught ||= isAlight(sim, 0);
+    }
+    return { entered, stayed: longest > most, late, caught };
+  }
+
+  describe.each(Object.keys(PLACES))('with %s', (name) => {
+    it.each(['goblin-skirmisher', 'goblin-archer', 'orc-warrior', 'orc-brute'])(
+      'gets out: %s',
+      (character) => {
+        const place = PLACES[name] ?? expect.fail();
+
+        const stayed = GAPS.flatMap((gap) => {
+          const { entered, stayed: long, late, caught } = stands(character, place, gap);
+          const failed = !entered || long || late > 0 || caught;
+          return failed ? [{ gap, entered, long, late, caught }] : [];
+        });
+
+        expect(stayed).toEqual([]);
+      },
+    );
   });
 });
 

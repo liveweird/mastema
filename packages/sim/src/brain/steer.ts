@@ -3,7 +3,7 @@
 // that it knows of. And the way of its dodge, by which it never goes over an edge.
 import { cosDegrees, sinDegrees } from '../angles';
 import type { SweepHit } from '../world-query';
-import { untilWay } from './felt';
+import { entersFelt, pyreBars, toRim, untilWay } from './felt';
 import { createWalked, floorWalk } from './floor';
 import type { Mind } from './mind';
 import { pastBodies } from './others';
@@ -19,6 +19,22 @@ const TURNS = [20, 40, 60, 80, 100].map((angle) => ({
 }));
 /** The last resorts, once neither side is free. */
 const BACK = [130, 160, 180].map((angle) => ({ cos: cosDegrees(angle), sin: sinDegrees(angle) }));
+/** The turns off the straight way out of the flames: every 10 degrees to straight back, on both sides. */
+const OUT = Array.from({ length: 19 }, (_, count) => ({
+  cos: cosDegrees(count * 10),
+  sin: sinDegrees(count * 10),
+}));
+const SIDES = [1, -1] as const;
+/**
+ * The ways along x and along z, as every wall and every side of a box runs: between two of those a
+ * way may be open that is too narrow for any turn to meet.
+ */
+const ALONG = [
+  { x: 1, z: 0 },
+  { x: -1, z: 0 },
+  { x: 0, z: 1 },
+  { x: 0, z: -1 },
+] as const;
 
 export interface Way {
   x: number;
@@ -115,6 +131,62 @@ export function dodgeWay(view: View, side: number, towards: Readonly<Way>, out: 
   return most >= 0;
 }
 
+/**
+ * Whether it can go along a unit vector until the fire in which it stands burns it no more. That
+ * fire does not bar its own way out.
+ */
+function leadsOut(view: View, x: number, z: number): boolean {
+  const length = toRim(view, x, z);
+  if (pastBodies(view, x, z, length, 1, hit, null) < 1) return false;
+  walk(view, x, z, length);
+  return walked.fraction >= 1 && !pyreBars(view, x, z, length);
+}
+
+/**
+ * Writes into `out` the first of the turns off `x`, `z` that leads out of the flames, and of two that
+ * turn as far the one on the side to which it looks. Returns how much it turns, as a cosine, or -2
+ * when none does.
+ */
+function turnedOut(view: View, x: number, z: number, out: Way): number {
+  const { facing } = view.own;
+  const looks = x * facing.z - z * facing.x >= 0 ? 1 : -1;
+  for (const { cos, sin } of OUT) {
+    for (const side of SIDES) {
+      const turnedX = x * cos - z * sin * side * looks;
+      const turnedZ = x * sin * side * looks + z * cos;
+      if (!leadsOut(view, turnedX, turnedZ)) continue;
+      out.x = turnedX;
+      out.z = turnedZ;
+      return cos;
+    }
+  }
+  return -2;
+}
+
+/**
+ * Writes into `out` the way out of the flames in which it stands: of the turns off the unit vector
+ * `x`, `z`, straight away from the flame, and the ways along x and z, the one that turns least and
+ * leads out. It keeps to the side to which it looks. Returns false when no way leads out.
+ */
+export function wayOut(view: View, x: number, z: number, out: Way): boolean {
+  const { own } = view;
+  // Past the rim already there is nothing to leave, and a walk has no length of less than nothing.
+  if (toRim(view, x, z) <= 0) return false;
+  let least = turnedOut(view, x, z, out);
+  let looks = -2;
+  for (const way of ALONG) {
+    const turn = way.x * x + way.z * z;
+    const ahead = way.x * own.facing.x + way.z * own.facing.z;
+    if (turn < least || (turn === least && ahead <= looks)) continue;
+    if (!leadsOut(view, way.x, way.z)) continue;
+    least = turn;
+    looks = ahead;
+    out.x = way.x;
+    out.z = way.z;
+  }
+  return least > -2;
+}
+
 function tryTurns(
   view: View,
   turns: typeof TURNS,
@@ -185,6 +257,11 @@ export function steer(
   mind.veer = -mind.veer;
   if (tryTurns(view, TURNS, mind.veer, x, z, ahead, goal, out)) return false;
   if (back && tryTurns(view, BACK, mind.veer, x, z, ahead, goal, out)) return false;
-  // Nowhere to go: it leans on the wall, and the slide does what it can.
+  // Nowhere to go: it leans on the wall, and the slide does what it can. But it never leans on into
+  // the fire that it remembers: before that it stands.
+  if (entersFelt(view, x, z, view.own.radius)) {
+    out.x = 0;
+    out.z = 0;
+  }
   return false;
 }

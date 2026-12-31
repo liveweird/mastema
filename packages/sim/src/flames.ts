@@ -33,6 +33,13 @@ export interface Flames {
   readonly felt: number[];
   /** By character: the flame that scorched it on that tick, the nearest where there were several. */
   readonly from: { x: number; y: number; z: number }[];
+  /** By character: how far from that flame, seen from above, it burns this one (`reachOf`). */
+  readonly reach: number[];
+  /**
+   * By character: the first of the ticks in flames since which it knows the fire of `from`; -1 for
+   * never. A return into that fire goes on with it, and another fire begins it anew.
+   */
+  readonly first: number[];
   /**
    * Whether a light was ever lent or anyone ever stood in flames. Until then all of this follows from
    * the setup, and the hash leaves it out with the lights that wait.
@@ -42,6 +49,9 @@ export interface Flames {
   readonly waits: Uint8Array;
   /** By spare: how many who burn share it on this tick. Scratch too. */
   readonly bodies: Int32Array;
+  /** By character: `from` and `first` as they were before this tick, or -1. Scratch too. */
+  readonly before: { x: number; y: number; z: number }[];
+  readonly kept: number[];
 }
 
 /** Orders places of the world, so that what is equal in all else is settled by where it is. */
@@ -86,17 +96,21 @@ export function createFlames(
     at: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
     felt: Array.from({ length: characters }, () => -1),
     from: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
+    reach: Array.from({ length: characters }, () => 0),
+    first: Array.from({ length: characters }, () => -1),
     used: false,
     waits: new Uint8Array(characters),
     bodies: new Int32Array(spares.length),
+    before: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
+    kept: Array.from({ length: characters }, () => -1),
   };
 }
 
 /**
  * Writes into `out` what a character felt itself of the flames, for its brain: where it last stood
- * in them, the flame there, and the ticks. `since` is the first of the last row of ticks in them, and
- * `felt` the last of them. `tick` is that too, but -1 once it has rolled them out. Each is -1 when it
- * never stood in any.
+ * in them, the flame there and how far it reached it, and the ticks. `since` is the first of the last
+ * row of ticks in them, `felt` the last of them, and `first` that since which it knows that fire.
+ * `tick` is as `felt`, but -1 once it has rolled them out. Each tick is -1 when it never stood in any.
  */
 export function feelFlames(
   flames: Flames | null,
@@ -108,13 +122,17 @@ export function feelFlames(
     tick: number;
     since: number;
     felt: number;
+    first: number;
     readonly from: { x: number; y: number; z: number };
+    reach: number;
   },
 ): void {
   out.tick = flames?.last[character] ?? -1;
   out.since = flames?.since[character] ?? -1;
   out.felt = flames?.felt[character] ?? -1;
   if (out.felt < 0) return;
+  out.first = flames?.first[character] ?? -1;
+  out.reach = flames?.reach[character] ?? 0;
   Object.assign(out, flames?.at[character]);
   Object.assign(out.from, flames?.from[character]);
 }

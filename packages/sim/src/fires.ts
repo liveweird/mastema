@@ -126,22 +126,44 @@ function isIn(
 const isNearer = (a: Point, b: Point, body: Point): boolean =>
   (apartSquared(a, body) - apartSquared(b, body) || byPlace(a, b)) < 0;
 
+/** Writes one place over another, without anything new. */
+function copyPlace(to: { x: number; y: number; z: number }, { x, y, z }: Point): void {
+  to.x = x;
+  to.y = y;
+  to.z = z;
+}
+
 /** Notes that a character stands in flames on this tick, in one fire or in several. */
 function noteFlames(
   { flames, tick }: RunningSim,
-  { id, position }: RunningCharacter,
+  { id, position, stats }: RunningCharacter,
   flame: Point,
+  burns: Pick<Fire, 'radius' | 'edge'>,
 ): void {
   if (!flames) return;
   const from = flames.from[id];
-  if (from && (flames.felt[id] !== tick || isNearer(flame, from, position))) {
-    from.x = flame.x;
-    from.y = flame.y;
-    from.z = flame.z;
+  const before = flames.before[id];
+  if (!from || !before) return;
+  // The first of the flames that it stands in on this tick.
+  const opens = flames.felt[id] !== tick;
+  if (opens) {
+    copyPlace(before, from);
+    flames.kept[id] = flames.first[id] ?? -1;
   }
-  flames.felt[id] = tick;
   const last = flames.last[id] ?? -1;
   if (last !== tick && last !== tick - 1) flames.since[id] = tick;
+  // It comes into flames. It knows the fire that it remembered from then on as before, if that is
+  // among them, whichever of them comes first.
+  if (flames.since[id] === tick) {
+    if (opens) flames.first[id] = tick;
+    const kept = flames.kept[id] ?? -1;
+    if (kept >= 0 && byPlace(flame, before) === 0) flames.first[id] = kept;
+  }
+  if (opens || isNearer(flame, from, position)) {
+    copyPlace(from, flame);
+    flames.reach[id] = reachOf(burns, stats.radius);
+  }
+  flames.felt[id] = tick;
   flames.last[id] = tick;
   Object.assign(flames.at[id] ?? {}, position);
   flames.used = true;
@@ -190,7 +212,7 @@ function scorch(
 ): void {
   for (const character of sim.characters) {
     if (character.dead || !isIn(character, flame, burns)) continue;
-    noteFlames(sim, character, flame);
+    noteFlames(sim, character, flame, burns);
     // Told once, and not on every tick that it stands there.
     if (!renew(sim, rules, character, burns.effect)) {
       give(sim, rules, character, burns.effect, null);

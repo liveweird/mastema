@@ -336,7 +336,7 @@ describe('the run of one who burns', () => {
     const flames = sim.flames ?? expect.fail();
     const whole = hashSim(sim);
 
-    for (const numbers of [flames.since, flames.last, flames.felt]) {
+    for (const numbers of [flames.since, flames.last, flames.felt, flames.first, flames.reach]) {
       const was = numbers[0] ?? expect.fail();
       numbers[0] = was + 1;
       expect(hashSim(sim)).not.toBe(whole);

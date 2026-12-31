@@ -55,7 +55,16 @@ import {
   strays,
   wantsArrow,
 } from './shots';
-import { clearance, dodgeWay, isEdged, leapCarriesOff, leapsOff, steer, type Way } from './steer';
+import {
+  clearance,
+  dodgeWay,
+  isEdged,
+  leapCarriesOff,
+  leapsOff,
+  steer,
+  wayOut,
+  type Way,
+} from './steer';
 import { type Care, isLevel, type Move, type View, wayTo } from './view';
 
 /** What a brain wants on this tick. `index.ts` turns it into commands. */
@@ -703,26 +712,20 @@ function snuffs(view: View, mind: Mind, out: Orders): boolean {
 }
 
 /**
- * Runs straight away from the flame in whose fire it stands, once it has felt flames for its
- * reaction. Returns whether it does: hemmed in, it does as before.
+ * Runs out of the flames in which it stands, away from their flame as straight as it can (`wayOut`),
+ * once it has felt them for its reaction. Only while it is free: what it has begun it ends, or its
+ * blow would go where it runs. Returns whether it does: with no way out, it does as before.
  */
-function leavesFlames(view: View, mind: Mind, out: Orders): boolean {
+function leavesFlames(view: View, out: Orders): boolean {
   const { own, personality, tick } = view;
   const { flames, position } = own;
+  if (own.action !== 'free') return false;
   // What it feels now is of the tick before.
   if (flames.tick !== tick - 1 || tick - flames.since < secondsToTicks(personality.reaction)) {
     return false;
   }
   wayTo(own, flames.from, toFlames);
-  const x = -toFlames.x;
-  const z = -toFlames.z;
-  const veer = mind.veer;
-  const free = steer(view, mind, x, z, own.radius * 4, escape, false, false);
-  // With no way past what is before it, `steer` gives the straight one to lean on.
-  if (!free && escape.x === x && escape.z === z) {
-    mind.veer = veer;
-    return false;
-  }
+  if (!wayOut(view, -toFlames.x, -toFlames.z, escape)) return false;
   out.pace = 'run';
   out.move.x = escape.x;
   out.move.z = escape.z;
@@ -773,7 +776,7 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   view.outOfReach = isOutOfReach(view);
   view.role = mind.role;
   // The two never fire on one tick: this one while it is in the flames, that one once it is out.
-  if (leavesFlames(view, mind, out)) return;
+  if (leavesFlames(view, out)) return;
   if (rollsOut(view, mind, out)) return;
   if (runs(view, mind, out)) return;
   if (tends(view, mind, out)) return;
