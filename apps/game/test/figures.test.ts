@@ -151,12 +151,12 @@ describe('the breath of a figure', () => {
     }));
     const characters = followFigures(duel, view, figures, () => true, pants);
     // Out of his view it would be held as he saw it last, so it dodges towards nothing.
-    for (const command of [
-      { kind: 'dodge', character: GOBLIN },
-      { kind: 'use', character: GOBLIN, skill: 'goblin-stab' },
+    for (const [command, ticks] of [
+      [{ kind: 'dodge', character: GOBLIN }, 40],
+      [{ kind: 'use', character: GOBLIN, skill: 'goblin-lunge' }, 100],
     ] as const) {
       duel.play([command]);
-      for (let tick = 0; tick < 70; tick++) duel.tick();
+      for (let tick = 0; tick < ticks; tick++) duel.tick();
     }
     characters.draw(1);
     return held;
