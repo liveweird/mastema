@@ -318,10 +318,7 @@ export function prove(tenth: number): void {
       LIMIT,
     );
 
-    // Skipped until a brain steps out of flames and keeps out (M8 step 5, the branch of fire in
-    // dungeons): as of now a guard who comes to look at a burning pile stands in its flames. It
-    // fails so for seeds 9, 14, 50, 51 and 82.
-    it.skip(
+    it(
       `let no guard die or stay in the flames of a pile, ${named(10 * tenth, 10)}`,
       () => {
         expect(seeds(10 * tenth, 10).flatMap(stayedFaults)).toEqual([]);

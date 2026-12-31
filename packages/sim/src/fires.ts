@@ -3,9 +3,11 @@
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
+import { apartSquared } from './burnables';
 import { torchOf } from './carried';
 import { placeOf, type RunningCharacter } from './characters';
 import { give, renew, takeOff } from './effects';
+import { byPlace } from './flames';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, Sim, SimRules } from './sim';
 import { secondsToTicks } from './time';
@@ -17,8 +19,10 @@ export interface Fire {
   /** The height of the flame. */
   readonly y: number;
   readonly z: number;
-  /** In metres. */
+  /** In metres, seen from above and in height. */
   readonly radius: number;
+  /** How near it the edge of a broad body burns, in metres (`reachOf`). */
+  readonly edge: number;
 }
 
 /** Whether a flame can be taken from a light: from one that can be put out, or that burns. */
@@ -72,8 +76,17 @@ export function goOut(light: RunningLight): void {
 /** The fires of a new run that the ways have to go round. Those that burn cannot be put out. */
 export const firesOf = (lights: readonly LightPlacement[]): Fire[] =>
   lights.flatMap(({ source: { burns }, position: { x, y, z }, lit = true }) =>
-    burns && lit ? [{ x, y, z, radius: burns.radius }] : [],
+    burns && lit ? [{ x, y, z, radius: burns.radius, edge: burns.edge }] : [],
   );
+
+/**
+ * How far from a flame, seen from above, the middle of a body of this radius is while the fire burns
+ * it: the radius of the fire, or `edge` beyond the body where that is farther, so that a broad body
+ * burns as its edge comes near. The one rule of it: whom a fire burns and which ways lead through
+ * one.
+ */
+export const reachOf = ({ radius, edge }: Pick<Fire, 'radius' | 'edge'>, body: number): number =>
+  Math.max(radius, body + edge);
 
 /**
  * Whether a fire reaches up or down to a body of this height with its feet at `feet`: some height
@@ -90,22 +103,67 @@ export function reachesHeight(
 }
 
 /**
- * Whether a body comes within the fire: its middle within the radius of the flame, seen from above,
+ * Whether a body comes within the fire: its middle within its reach of the flame, seen from above,
  * and the flame near enough to it in height (`reachesHeight`).
  */
-function isIn({ position, stats }: RunningCharacter, flame: Point, radius: number): boolean {
+function isIn(
+  { position, stats }: RunningCharacter,
+  flame: Point,
+  burns: Pick<Fire, 'radius' | 'edge'>,
+): boolean {
   const x = position.x - flame.x;
   const z = position.z - flame.z;
+  const reach = reachOf(burns, stats.radius);
   return (
-    reachesHeight(flame.y, radius, position.y, stats.height) && x * x + z * z <= radius * radius
+    reachesHeight(flame.y, burns.radius, position.y, stats.height) && x * x + z * z <= reach * reach
   );
 }
 
+/**
+ * Whether one flame is nearer to a body than another, seen from above, or as near and before it by
+ * where it stands.
+ */
+const isNearer = (a: Point, b: Point, body: Point): boolean =>
+  (apartSquared(a, body) - apartSquared(b, body) || byPlace(a, b)) < 0;
+
+/** Writes one place over another, without anything new. */
+function copyPlace(to: { x: number; y: number; z: number }, { x, y, z }: Point): void {
+  to.x = x;
+  to.y = y;
+  to.z = z;
+}
+
 /** Notes that a character stands in flames on this tick, in one fire or in several. */
-function noteFlames({ flames, tick }: RunningSim, { id, position }: RunningCharacter): void {
+function noteFlames(
+  { flames, tick }: RunningSim,
+  { id, position, stats }: RunningCharacter,
+  flame: Point,
+  burns: Pick<Fire, 'radius' | 'edge'>,
+): void {
   if (!flames) return;
+  const from = flames.from[id];
+  const before = flames.before[id];
+  if (!from || !before) return;
+  // The first of the flames that it stands in on this tick.
+  const opens = flames.felt[id] !== tick;
+  if (opens) {
+    copyPlace(before, from);
+    flames.kept[id] = flames.first[id] ?? -1;
+  }
   const last = flames.last[id] ?? -1;
   if (last !== tick && last !== tick - 1) flames.since[id] = tick;
+  // It comes into flames. It knows the fire that it remembered from then on as before, if that is
+  // among them, whichever of them comes first.
+  if (flames.since[id] === tick) {
+    if (opens) flames.first[id] = tick;
+    const kept = flames.kept[id] ?? -1;
+    if (kept >= 0 && byPlace(flame, before) === 0) flames.first[id] = kept;
+  }
+  if (opens || isNearer(flame, from, position)) {
+    copyPlace(from, flame);
+    flames.reach[id] = reachOf(burns, stats.radius);
+  }
+  flames.felt[id] = tick;
   flames.last[id] = tick;
   Object.assign(flames.at[id] ?? {}, position);
   flames.used = true;
@@ -150,13 +208,15 @@ function scorch(
   sim: RunningSim,
   rules: SimRules,
   flame: Point,
-  { radius, effect }: NonNullable<LightSource['burns']>,
+  burns: NonNullable<LightSource['burns']>,
 ): void {
   for (const character of sim.characters) {
-    if (character.dead || !isIn(character, flame, radius)) continue;
-    noteFlames(sim, character);
+    if (character.dead || !isIn(character, flame, burns)) continue;
+    noteFlames(sim, character, flame, burns);
     // Told once, and not on every tick that it stands there.
-    if (!renew(sim, rules, character, effect)) give(sim, rules, character, effect, null);
+    if (!renew(sim, rules, character, burns.effect)) {
+      give(sim, rules, character, burns.effect, null);
+    }
   }
 }
 

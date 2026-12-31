@@ -1,24 +1,20 @@
 // How near the flames of a pile a guard's place may be: asked of the templates (`piles.test.ts`) and
 // of the dungeons (`proof/piles.ts`).
 import { CHARACTERS, entry, LIGHT_SOURCES } from '../apps/game/src/content';
+import { reachOf } from '../packages/sim/src/fires';
 
 interface Point {
   readonly x: number;
   readonly z: number;
 }
 
-/**
- * How far from the middle of a flame a body of a radius still stands in it, in metres. It is what
- * `reachOf` of the simulation says once enemies step out of flames (M8 step 5): take that then.
- */
 const { burns } = entry(LIGHT_SOURCES, 'wood-fire');
-const EDGE = 0.45;
-const reachOf = (radius: number): number => Math.max(burns?.radius ?? 0, radius + EDGE);
+if (!burns) throw new Error('The fire of a thing that burns must burn');
 
 /** The widest body of the game. */
 export const WIDEST = Object.values(CHARACTERS).reduce((a, b) => (b.radius > a.radius ? b : a));
 /** The flames as far as they reach anybody. */
-export const FLAMES = reachOf(WIDEST.radius);
+export const FLAMES = reachOf(burns, WIDEST.radius);
 
 /**
  * Whether a place is in the flames of a pile or between two of its things, seen from above: near the

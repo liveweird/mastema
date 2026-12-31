@@ -105,6 +105,20 @@ describe('how to play', () => {
     },
   );
 
+  it.each(PLAYED)('tells the %s how to set things alight, and how to roll fire off', (played) => {
+    const { keys, rules } = howToOf(KEYS, played);
+    const rowOf = (code: string) => keys.find((row) => row.codes.includes(code))?.does;
+
+    expect(rowOf('KeyF')).toMatch(/set a barrel or a crate alight with your torch/);
+    expect(rowOf('KeyT')).toMatch(/sets alight a barrel or a crate that it lands beside/);
+    expect(keys.map(({ does }) => does).join(' ')).toMatch(/torch fall\. It too sets alight/);
+    expect(rowOf('Space')).toMatch(/rolls out the flames on you/);
+    // Not all fire: a brazier and a torch on the floor burn nobody.
+    expect(rules.join(' ')).toContain(
+      'The flames of a pyre, a barrel or a crate burn whoever stands in them, your foes as well.',
+    );
+  });
+
   it('names the key of the elixir', () => {
     const row = howToOf(KEYS, 'hunter').keys.find((each) => each.codes.includes('Digit4'));
 

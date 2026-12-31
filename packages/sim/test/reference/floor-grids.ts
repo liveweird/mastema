@@ -106,7 +106,7 @@ function freeCells(
     const z = middleOf(originZ, Math.floor(cell / columns));
     const feet = layers.y[node] ?? 0;
     const near = fires.filter(({ y, radius }) => reachesHeight(y, radius, feet, body.height));
-    if (burnsOn(near, x, z, x, z)) free[node] = 0;
+    if (burnsOn(near, x, z, x, z, body.radius)) free[node] = 0;
   }
   return free;
 }
@@ -118,16 +118,18 @@ function burnsOn(
   fromZ: number,
   toX: number,
   toZ: number,
+  body: number,
 ): boolean {
   const wayX = toX - fromX;
   const wayZ = toZ - fromZ;
   const length = wayX * wayX + wayZ * wayZ;
-  for (const { x, z, radius } of fires) {
+  for (const { x, z, radius, edge } of fires) {
+    const room = Math.max(radius, body + edge) + MARGIN;
     const along = length > 0 ? ((x - fromX) * wayX + (z - fromZ) * wayZ) / length : 0;
     const share = Math.max(0, Math.min(1, along));
     const dx = fromX + wayX * share - x;
     const dz = fromZ + wayZ * share - z;
-    if (dx * dx + dz * dz < (radius + MARGIN) * (radius + MARGIN)) return true;
+    if (dx * dx + dz * dz < room * room) return true;
   }
   return false;
 }

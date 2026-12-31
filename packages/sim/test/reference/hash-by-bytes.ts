@@ -107,8 +107,8 @@ export function hashByBytes(sim: Sim): number {
   }
   // And only one in which a flame was used, whose the spare lights are and who stands in flames.
   if (flames?.used) {
-    const { spares, host, swell, since, last, at } = flames;
-    hash = addValue(hash, [host, swell, since, last, at]);
+    const { spares, host, swell, since, last, at, felt, from, reach, first } = flames;
+    hash = addValue(hash, [host, swell, since, last, at, felt, from, reach, first]);
     for (const place of spares) hash = addValue(hash, lights[place]?.burnsOn);
   }
   // And only one with finds, or whose characters carry items, what each carries and who has taken

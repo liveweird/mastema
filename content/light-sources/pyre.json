@@ -9,5 +9,5 @@
   "drawnAs": "flame",
   "putOut": null,
   "kindle": null,
-  "burns": { "radius": 0.9, "effect": "scorched" }
+  "burns": { "radius": 0.9, "edge": 0.45, "effect": "scorched" }
 }

@@ -396,6 +396,7 @@ function lentStands(index: number, burnables: Room['burnables']): Loose['where']
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   };
   return (sim, under) => {
     const light = sim.lights[index];

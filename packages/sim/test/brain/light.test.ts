@@ -79,7 +79,7 @@ it('comes to rest at the edge of a fire that a noise came from, and looks about'
   const pyre = source({
     putOut: null,
     kindle: null,
-    burns: { radius: FIRE.radius, effect: 'scorched' },
+    burns: { radius: FIRE.radius, edge: 0.45, effect: 'scorched' },
   });
   const thinker = placed({ stats: GOBLIN, x: 2, z: 1, facing: 0 });
   const sim = createSim({

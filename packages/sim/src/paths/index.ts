@@ -59,10 +59,17 @@ export function createPaths(
   const { originX, originZ, columns, rows } = frame;
   const { y: heights, above, column: cellOf } = layers;
   const search = createSearch(layers, Math.max(0, ...grids.map(({ pairs }) => pairs)));
-  /** For a question of no one body: a fire that would reach the tallest is kept clear of. */
+  /** For a question of no one height: a fire that would reach the tallest is kept clear of. */
   const tallest = Math.max(0, ...bodies.map(({ height }) => height));
-  const burns: Barred = (fromX, fromZ, toX, toZ, y, height) =>
-    burnsOn(fires, fromX, fromZ, toX, toZ, y, height);
+  /** Scratch: the body of one question. */
+  const asks = { radius: 0, height: 0 };
+  const sized = (radius: number, height: number): Body => {
+    asks.radius = radius;
+    asks.height = height;
+    return asks;
+  };
+  const burns: Barred = (fromX, fromZ, toX, toZ, y, height, radius) =>
+    burnsOn(fires, fromX, fromZ, toX, toZ, y, sized(radius, height));
 
   // Scratch for one question.
   const cells = new Int32Array(layers.count);
@@ -221,7 +228,7 @@ export function createPaths(
       }
     }
     // Nothing leads into a fire, though it may be left straight.
-    const burning = burns(at.x, at.z, at.x, at.z, y, on.grown.height);
+    const burning = burns(at.x, at.z, at.x, at.z, y, on.grown.height, on.radius);
     end.joined = met >= 0 && !burning && (!end.last || comesTo(met));
     // Never of one part only: with nothing to lead there, that could be beyond a wall.
     stood.x = at.x;
@@ -317,13 +324,22 @@ export function createPaths(
 
   return {
     // Every height from the lower end to the upper: a way between them passes them all.
-    untilFire: (from, to, hit) =>
-      untilFire(fires, from, to, hit, Math.min(from.y, to.y), Math.abs(from.y - to.y) + tallest),
-    burnsAt(place: Point): boolean {
+    untilFire(from, to, hit, radius) {
+      const feet = Math.min(from.y, to.y);
+      return untilFire(
+        fires,
+        from,
+        to,
+        hit,
+        feet,
+        sized(radius, Math.abs(from.y - to.y) + tallest),
+      );
+    },
+    burnsAt(place: Point, radius: number): boolean {
       // A place in the air, such as that of a flame, counts as the floor below it.
       const under = world.ground(0, place);
       const feet = under > -Infinity ? under : place.y;
-      return burns(place.x, place.z, place.x, place.z, feet, tallest);
+      return burns(place.x, place.z, place.x, place.z, feet, tallest, radius);
     },
     holds: (radius: number): boolean => gridOfRadius(radius) !== undefined,
     straight({ radius, height }: Body, from: Point, to: Point): boolean {

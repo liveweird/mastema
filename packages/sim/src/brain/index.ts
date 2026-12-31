@@ -63,6 +63,8 @@ export function createViews(
   bottom: number,
   /** By character id: the area in which it began, -1 for none. */
   areas: readonly number[],
+  /** For how long the longest thing of the run burns, in ticks. */
+  burnsFor: number,
 ): (View | null)[] {
   return characters.map((self) => {
     const { personality } = self;
@@ -80,6 +82,7 @@ export function createViews(
       doors,
       bottom,
       (other) => areas[other.id] === areas[self.id],
+      burnsFor,
     );
   });
 }

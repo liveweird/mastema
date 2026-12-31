@@ -3,7 +3,7 @@
 import type { Room } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Body, describeEffects, type Point, step } from '@mastema/sim';
+import { type Body, CLEARANCE, describeEffects, type Point, step } from '@mastema/sim';
 
 import {
   CHARACTERS,
@@ -17,6 +17,7 @@ import {
 import { createFight } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { walkedFrom } from '../apps/game/test/standing';
+import { reachOf } from '../packages/sim/src/fires';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 
 /** The rooms where somebody starts: in the others, made for the picture, nobody walks. */
@@ -34,6 +35,21 @@ const stoodIn = (room: Room, body: Body): Point[] =>
 
 const farFrom = (a: Point, b: Point): number =>
   Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+
+/**
+ * The places on the floor just inside a ring about a flame where a body has room. The places that are
+ * walked lie too far apart to hold one of the nearest that a broad body can press to.
+ */
+function about(room: Room, body: Body, { x, z }: Point, ring: number): Point[] {
+  const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
+  const grown = { radius: body.radius + CLEARANCE, height: body.height };
+  const hit = { fraction: 0, normalX: 0, normalZ: 0 };
+  return Array.from({ length: 72 }, (_, at) => ({
+    x: x + (ring - 0.001) * Math.cos((at * Math.PI) / 36),
+    y: 0,
+    z: z + (ring - 0.001) * Math.sin((at * Math.PI) / 36),
+  })).filter((place) => !world.sweep(grown, place, place, hit));
+}
 
 /** The lights of the rooms that are not in a hand, with what their source says. */
 const standing = rooms.flatMap((room) =>
@@ -79,14 +95,16 @@ describe('a fire in the rooms', () => {
   it.each(burning.map((one) => [one.room.id, one.light.source, one] as const))(
     'of %s still burns whoever stands in its %s',
     (_room, _source, { room, light, source }) => {
-      const radius = source.burns?.radius ?? 0;
+      const burns = source.burns ?? expect.fail();
       for (const body of bodies) {
-        const inside = stoodIn(room, body).filter(
-          (place) => farFrom(place, light.position) <= radius,
-        );
-        // The widest cannot get that far in. Few of the places will do: they are alike.
+        const reach = reachOf(burns, body.radius);
+        const inside = [
+          ...stoodIn(room, body).filter((place) => farFrom(place, light.position) <= reach),
+          ...about(room, body, light.position, reach),
+        ];
+        // Few of the places will do: they are alike. The widest gets in too, as its edge comes near.
         const places = inside.filter((_, index) => index % 7 === 0);
-        if (body.id === 'warrior') expect(places.length).toBeGreaterThan(0);
+        expect(places.length, body.id).toBeGreaterThan(0);
         for (const position of places) {
           const alone = {
             ...room,

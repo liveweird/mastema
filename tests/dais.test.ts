@@ -43,7 +43,7 @@ function placesOn(template: Template, dais: RoomBox): Point[] {
   for (let x = first('x'); x < dais.centre.x + dais.size.x / 2; x += GRID) {
     for (let z = first('z'); z < dais.centre.z + dais.size.z / 2; z += GRID) {
       const place = { x, y: top(dais), z };
-      if (burnsAt(template, place, height)) continue;
+      if (burnsAt(template, place, { radius, height })) continue;
       if (footingAt(world, radius, place, place.y, { y: 0 }) !== 'ground') continue;
       if (!world.sweep(body, place, place, hit)) places.push(place);
     }
@@ -104,8 +104,7 @@ function placesAll(template: Template): Point[] {
     warrior,
     template.marks.map(({ position }) => position),
   ).filter(
-    (place) =>
-      place.x % APART === 0 && place.z % APART === 0 && !burnsAt(template, place, warrior.height),
+    (place) => place.x % APART === 0 && place.z % APART === 0 && !burnsAt(template, place, warrior),
   );
 }
 

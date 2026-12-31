@@ -114,15 +114,16 @@ export interface PathQuery {
    * How much of the straight way from `from` to `to` one gets before it leads into a fire, from 0 to
    * 1, with 1 for a way that meets none. Below 1 it writes into `hit` the way out of that fire from
    * there. Whoever stands in a fire is free to leave it. A fire counts that burns at some height from
-   * that of one end to that of the other.
+   * that of one end to that of the other, and it reaches as far as it burns a body of this radius.
    */
-  untilFire(from: Point, to: Point, hit: SweepHit): number;
+  untilFire(from: Point, to: Point, hit: SweepHit, radius: number): number;
 
   /**
-   * Whether a place lies in a fire, or so near to one that no way ends there. A place in the air
-   * counts as the floor below it, and a fire counts that would burn the tallest body there.
+   * Whether a body of this radius at a place would be in a fire, or so near to one that no way of it
+   * ends there. A place in the air counts as the floor below it, and a fire counts that would burn
+   * the tallest body there.
    */
-  burnsAt(place: Point): boolean;
+  burnsAt(place: Point, radius: number): boolean;
 }
 
 /**

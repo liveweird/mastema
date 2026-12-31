@@ -200,6 +200,68 @@ export interface BurnableState {
    * of a burning one, what it caught with, 0 by a hand or a torch. 0 once it is burnt.
    */
   warmth: number;
+  /**
+   * With heat in it, where the flame is from whose side it warms, or while it cools did; `null`
+   * without heat. A fire that starts later does not take its place. For the picture: no rule goes by
+   * it.
+   */
+  from: Point | null;
+}
+
+/** The tick on which a thing caught, or `Infinity` for a whole one. */
+function caughtOn({ stage, since, places }: Burnables, place: number): number {
+  const at = since[place] ?? 0;
+  if (stage[place] === 'burning') return at;
+  // A burnt one has burnt for the whole of its time.
+  return stage[place] === 'burnt' ? at - secondsToTicks(places[place]?.kind.lasts ?? 0) : Infinity;
+}
+
+/**
+ * The flame from whose side a thing with heat in it warms, or did. A lit light that burns comes before
+ * all. Then the thing that has burnt the longest, of those that are still in flames and of those that
+ * were when the oldest of these caught, so that one that goes out keeps the side while another warms
+ * on. While none burns: a light that is out, and else the oldest of those that were in flames when the
+ * last to go out caught. For a thing that burns itself only what caught before it counts.
+ */
+function flameOver(sim: RunningSim, burnables: Burnables, thing: number): Point | null {
+  const { stage, since, flames, warmers } = burnables;
+  const before = stage[thing] === 'burning' ? (since[thing] ?? 0) : Infinity;
+  const all = warmers[thing] ?? [];
+  let out: Point | null = null;
+  let oldest = Infinity;
+  let gone = -Infinity;
+  let caughtOfGone = Infinity;
+  for (let at = 0; at < all.length; at += 1) {
+    const { of, place } = all[at] as Warmer;
+    if (of === 'light') {
+      const light = sim.lights[place];
+      if (light?.lit) return light.position;
+      out ??= light?.position ?? null;
+      continue;
+    }
+    const caught = caughtOn(burnables, place);
+    if (caught >= before) continue;
+    if (stage[place] === 'burning') oldest = Math.min(oldest, caught);
+    else if ((since[place] ?? 0) > gone) {
+      gone = since[place] ?? 0;
+      caughtOfGone = caught;
+    }
+  }
+  if (oldest === Infinity && out) return out;
+  const from = oldest === Infinity ? caughtOfGone : oldest;
+  let found: Point | null = null;
+  let first = Infinity;
+  for (let at = 0; at < all.length; at += 1) {
+    const { of, place } = all[at] as Warmer;
+    if (of === 'light') continue;
+    const caught = caughtOn(burnables, place);
+    // Of two that caught together the nearer, which is listed first.
+    if (caught >= before || caught >= first) continue;
+    if (stage[place] === 'burnt' && (since[place] ?? 0) <= from) continue;
+    found = flames[place] ?? null;
+    first = caught;
+  }
+  return found;
 }
 
 /** Writes how a thing that burns stands into `out`; `null` where there is no such one. */
@@ -214,6 +276,7 @@ export function burnableOf(
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   },
 ): BurnableState | null {
   const { burnables } = sim as RunningSim;
@@ -229,5 +292,6 @@ export function burnableOf(
   const warms = burnables.places[thing]?.kind.warms ?? 0;
   const warmth = stage === 'burnt' ? 0 : (burnables.warmth[thing] ?? 0);
   out.warmth = warmth > 0 ? warmth / secondsToTicks(warms) : 0;
+  out.from = warmth > 0 ? flameOver(sim as RunningSim, burnables, thing) : null;
   return out;
 }

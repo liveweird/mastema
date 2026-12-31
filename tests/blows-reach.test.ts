@@ -136,9 +136,9 @@ function sampleOf(template: Template): Asked[] {
 describe.each(HALLS)('the hall $name', (template) => {
   it('has no place where a foe strikes at what stops its blow, or never hits', () => {
     // In a fire he loses health whatever the foe does.
-    const { height } = entry(CHARACTERS, 'warrior');
+    const warrior = entry(CHARACTERS, 'warrior');
     const asked = [...(NAMED[template.id] ?? []), ...sampleOf(template)].filter(
-      ([, , stands]) => !burnsAt(template, pointOf(stands), height),
+      ([, , stands]) => !burnsAt(template, pointOf(stands), warrior),
     );
     const wrong: string[] = [];
     let known = 0;

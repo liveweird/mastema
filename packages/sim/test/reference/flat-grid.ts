@@ -38,14 +38,16 @@ export function frameOf(
     maxX = Math.max(maxX, centre.x + size.x / 2);
     maxZ = Math.max(maxZ, centre.z + size.z / 2);
   }
-  for (const { x, z, radius } of fires) {
-    minX = Math.min(minX, x - radius);
-    minZ = Math.min(minZ, z - radius);
-    maxX = Math.max(maxX, x + radius);
-    maxZ = Math.max(maxZ, z + radius);
+  const widest = Math.max(0, ...bodies.map(({ radius }) => radius));
+  for (const { x, z, radius, edge } of fires) {
+    const reach = Math.max(radius, widest + edge);
+    minX = Math.min(minX, x - reach);
+    minZ = Math.min(minZ, z - reach);
+    maxX = Math.max(maxX, x + reach);
+    maxZ = Math.max(maxZ, z + reach);
   }
   if (minX > maxX || bodies.length === 0) return { originX: 0, originZ: 0, columns: 0, rows: 0 };
-  const around = Math.max(...bodies.map(({ radius }) => radius)) + MARGIN + CELL;
+  const around = widest + MARGIN + CELL;
   const originX = Math.floor((minX - around) / CELL) * CELL;
   const originZ = Math.floor((minZ - around) / CELL) * CELL;
   return {

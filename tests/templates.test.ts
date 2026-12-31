@@ -33,6 +33,7 @@ import {
 } from '../apps/game/src/content';
 import { type Thing, withWalls } from '../apps/game/src/render/cut';
 import { boxesOf } from '../apps/game/src/world/pieces';
+import { reachOf } from '../packages/sim/src/fires';
 import { addedBy, JUST_ABOVE, shiningThrough } from '../apps/game/test/light-rules';
 import { loosePairs, loosePairsAcross } from '../apps/game/test/room-rules';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
@@ -334,7 +335,7 @@ function walk(
     });
   const room = (i: number, j: number, y: number): boolean =>
     !inTheWay(spot(i, j).near, y, LARGEST.height) &&
-    !burnsAt(template, { x: i * grid, y, z: j * grid }, LARGEST.height);
+    !burnsAt(template, { x: i * grid, y, z: j * grid }, LARGEST);
   const nearest = ({ x, z }: Place): [number, number] => [
     Math.round(x / grid),
     Math.round(z / grid),
@@ -1041,7 +1042,7 @@ describe.each([...templates, ...PILED])('the template $name', (template) => {
       const near = marks.filter(
         ({ position: at }) =>
           Math.abs(at.y - y) < storey &&
-          Math.hypot(at.x - x, at.z - z) < burns.radius + LARGEST.radius,
+          Math.hypot(at.x - x, at.z - z) < reachOf(burns, LARGEST.radius) + LARGEST.radius,
       );
       expect(near).toEqual([]);
     }

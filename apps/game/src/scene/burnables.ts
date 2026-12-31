@@ -1,16 +1,24 @@
 // The things of a room that burn, as they are drawn (docs/design/look.md, "Things that burn"). Each is
-// a piece of the room from the load on. While it warms it smoulders: it glows and gives off a few
-// embers. While it burns it stands in flames and throws up embers, and it turns black; black it stays.
-// Nothing is made as it warms, catches or is burnt: the flames are cards of the views that the lights
-// have, and the glow and the black are colours of its meshes.
+// a piece of the room from the load on. While it warms it smoulders: a patch of it chars and glows,
+// from the side of the flame that warms it, and it gives off a few embers. While it burns it stands
+// in flames and throws up embers, and it turns black; black it stays. Nothing is made as it warms,
+// catches or is burnt: the flames are cards of the views that the lights have, and the patch and the
+// black are numbers of its meshes (render/char-patch.ts).
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
-import { type BurnableState, burnableOf, secondsToTicks, TICKS_PER_SECOND } from '@mastema/sim';
+import {
+  type BurnableState,
+  burnableOf,
+  type Point,
+  secondsToTicks,
+  TICKS_PER_SECOND,
+} from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { BURNABLES, entry, LIGHT_SOURCES, PIECES } from '../content';
 import type { ShownBurnable } from '../debug/reports';
 import type { Duel } from '../duel';
 import type { Assets } from '../assets';
+import { markToChar } from '../render/char-patch';
 import { markAsFigure } from '../render/fire-mark';
 import type { FlameView } from '../render/flame-view';
 import { flameStretch, shareOfPlain } from '../render/lights';
@@ -30,9 +38,9 @@ const SMOULDERS_TO = 0.5;
 /** How often its glow swells a second, and by how much of itself. */
 const BREATHES = 1.1;
 const BREATH = 0.25;
-/** How much of its red one loses as it warms to catching, and of its green and blue. */
-const DARKENS = 0.4;
-const REDDENS = 0.85;
+/** How far the patch of one that warms spreads, in metres: as its heat begins, and more by its end. */
+const PATCH = 0.2;
+const SPREADS = 0.45;
 
 export interface BurnableView {
   /** Each thing, as a thing of the room that the cut takes. */
@@ -41,7 +49,7 @@ export interface BurnableView {
   readonly most: number;
   readonly specks: number;
   /**
-   * Blackens them, and adds the flames and embers of those that burn to these views, `part` of the
+   * Chars them, and adds the flames and embers of those that burn to these views, `part` of the
    * way through this tick. A view that is `null` is switched off. It allocates nothing.
    */
   readonly add: (
@@ -54,16 +62,29 @@ export interface BurnableView {
   readonly shown: () => readonly ShownBurnable[];
 }
 
-/** One mesh of a thing, with the colour that it has whole and the numbers that its material gets. */
+/** One mesh of a thing, with the colour that it has whole and the one that its material gets. */
 interface Charring {
   readonly mesh: DrawnPiece['parts'][number]['mesh'];
   readonly whole: pc.Color;
   readonly colour: Float32Array;
+}
+
+/** The numbers of its patch, the same for all its meshes: see render/char-patch.ts. */
+interface Patch {
+  readonly at: Float32Array;
+  readonly wood: Float32Array;
   readonly glow: Float32Array;
 }
 
 interface Drawn {
   readonly meshes: readonly Charring[];
+  /** Its boxes, on which its patch begins. */
+  readonly boxes: readonly RoomBox[];
+  readonly patch: Patch;
+  /** The heat in it, as last drawn. */
+  warmth: number;
+  /** Whether its patch could spread, as last drawn. */
+  spread: boolean;
   readonly tongues: readonly Tongue[];
   readonly embers: EmbersShown & { share: number };
   /** Those of it while it smoulders. */
@@ -79,33 +100,78 @@ interface Drawn {
   flames: number;
 }
 
+/** Writes into `out` the place on these boxes that is nearest to `to`. */
+function nearestOn(boxes: readonly RoomBox[], to: Point, out: Float32Array): void {
+  let nearest = Infinity;
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i];
+    if (!box) continue;
+    const { centre, size } = box;
+    const x = Math.min(centre.x + size.x / 2, Math.max(centre.x - size.x / 2, to.x));
+    const y = Math.min(centre.y + size.y / 2, Math.max(centre.y - size.y / 2, to.y));
+    const z = Math.min(centre.z + size.z / 2, Math.max(centre.z - size.z / 2, to.z));
+    const apart = (x - to.x) ** 2 + (y - to.y) ** 2 + (z - to.z) ** 2;
+    if (apart >= nearest) continue;
+    nearest = apart;
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+  }
+}
+
 /**
- * A part turns so far to the black, from 0 (as whole) to 1, and is so hot, from 0 to 1: it reddens and
- * gives off the colour of its fire, deeper than a flame, for an ember is redder. Both are numbers of
- * its material, never a new one.
+ * The patch of one with so much heat in it, from 0 to 1, its flames' side at `from`. It spreads and
+ * chars with the heat, and its embers give off the colour of its fire, deeper than a flame, for an
+ * ember is redder: `glows` is how much of that, and `charred` how black the thing is all over.
  */
-function paint(
-  { mesh, whole, colour, glow }: Charring,
+function spread(
+  { at, wood, glow }: Patch,
+  boxes: readonly RoomBox[],
+  from: Point | null,
+  warmth: number,
+  glows: number,
   charred: number,
   black: Feel['burnable']['charred'],
-  hot: number,
-  shine: number,
   fire: pc.Color,
 ): void {
-  const left = 1 - REDDENS * hot;
-  colour[0] = whole.r * (1 + (black[0] - 1) * charred) * (1 - DARKENS * hot);
-  colour[1] = whole.g * (1 + (black[1] - 1) * charred) * left;
-  colour[2] = whole.b * (1 + (black[2] - 1) * charred) * left;
+  if (from) nearestOn(boxes, from, at);
+  // Charred all over and with its embers out it shows nothing: its pixels are spared the noise.
+  const shows = charred < 1 || glows > 0;
+  at[3] = from && warmth > 0 && shows ? PATCH + SPREADS * warmth : 0;
+  wood[0] = black[0];
+  wood[1] = black[1];
+  wood[2] = black[2];
+  // Charred well before it catches, for its embers to lie on something dark.
+  wood[3] = Math.min(1, 2 * warmth);
+  glow[0] = fire.r * glows;
+  glow[1] = (fire.g / 2) * glows;
+  glow[2] = fire.b * fire.b * glows;
+  glow[3] = charred;
+}
+
+/**
+ * A part turns so far to the black, from 0 (as whole) to 1, and takes the numbers of the patch of its
+ * thing. All are numbers of its material, never a new one.
+ */
+function paint(
+  { mesh, whole, colour }: Charring,
+  charred: number,
+  black: Feel['burnable']['charred'],
+  patch: Patch,
+): void {
+  colour[0] = whole.r * (1 + (black[0] - 1) * charred);
+  colour[1] = whole.g * (1 + (black[1] - 1) * charred);
+  colour[2] = whole.b * (1 + (black[2] - 1) * charred);
   mesh.setParameter('material_diffuse', colour);
-  glow[0] = fire.r * hot * shine;
-  glow[1] = fire.g * fire.g * hot * shine;
-  glow[2] = fire.b * fire.b * hot * shine;
-  mesh.setParameter('material_emissive', glow);
+  mesh.setParameter('charAt', patch.at);
+  mesh.setParameter('charWood', patch.wood);
+  mesh.setParameter('charGlow', patch.glow);
 }
 
 /**
  * Loads and draws the pieces of the things that burn, one for each in their order. Their materials are
- * their own, and marked as a figure's are: in a pale room what glows there would turn pink.
+ * their own, and marked as a figure's are: in a pale room what glows there would turn pink. And each
+ * can char from one side.
  */
 export async function buildBurnablePieces(
   app: pc.AppBase,
@@ -117,15 +183,18 @@ export async function buildBurnablePieces(
   const pieces = await buildPieces(app, assets, { pieces: standings }, skipping);
   const surfaces = new Set(pieces.flatMap(({ parts }) => parts.map(({ surface }) => surface)));
   for (const { whole, dithered } of surfaces) {
-    markAsFigure(app.graphicsDevice, whole);
-    markAsFigure(app.graphicsDevice, dithered);
+    for (const material of [whole, dithered]) {
+      markAsFigure(app.graphicsDevice, material);
+      markToChar(app.graphicsDevice, material);
+    }
   }
   return pieces;
 }
 
 /**
  * Draws the things that burn with these pieces, one for each in their order. `numbers` are read
- * where they are used: the debug panel changes them while the game runs. `read` says how each is.
+ * where they are used: the debug panel changes them while the game runs. `read` says how each is,
+ * and `spreads` whether a patch does: the switch `char`.
  */
 export function createBurnableView(
   duel: Pick<Duel, 'sim'>,
@@ -134,6 +203,7 @@ export function createBurnableView(
   pieces: readonly DrawnPiece[],
   numbers: Feel['burnable'],
   read: typeof burnableOf = burnableOf,
+  spreads: () => boolean = () => true,
 ): BurnableView {
   const walls: Fadeable[] = [];
   const state: BurnableState = {
@@ -144,6 +214,7 @@ export function createBurnableView(
     fuel: 0,
     light: -1,
     warmth: 0,
+    from: null,
   };
   const all = burnablePiecesOf(room, BURNABLES).map((standing, thing): Drawn => {
     const piece = pieces[thing];
@@ -156,13 +227,17 @@ export function createBurnableView(
     );
     const flame = { ...state.flame };
     const fire = fireOn(light.above, flame, boxes);
+    const own = boxesOfPiece(standing, PIECES);
     const drawn: Drawn = {
       meshes: piece.parts.map(({ mesh, surface }) => ({
         mesh,
         whole: new pc.Color().linear(surface.whole.diffuse),
         colour: new Float32Array(3),
-        glow: new Float32Array(3),
       })),
+      boxes: own,
+      patch: { at: new Float32Array(4), wood: new Float32Array(4), glow: new Float32Array(4) },
+      warmth: 0,
+      spread: true,
       tongues: fire.tongues,
       embers: { ...fire.embers, seed: duel.sim.lights.length + thing, at: flame, colour, share: 0 },
       smoulder: {
@@ -187,7 +262,7 @@ export function createBurnableView(
       flames: 0,
     };
     walls.push({
-      boxes: boxesOfPiece(standing, PIECES),
+      boxes: own,
       mayHide: false,
       setOpacity: (share) => {
         drawn.share = share;
@@ -224,14 +299,22 @@ export function createBurnableView(
           1 - BREATH * (0.5 + 0.5 * Math.sin(seconds * BREATHES * 2 * Math.PI + thing));
         // The square, so that the first of the heat hardly shows and the last of it is plain.
         const glow = heat * heat * breath;
-        if (charred !== drawn.charred || glow !== drawn.glow) {
+        const { warmth } = state;
+        const on = spreads();
+        const stays = charred === drawn.charred && glow === drawn.glow;
+        if (!stays || warmth !== drawn.warmth || on !== drawn.spread) {
           drawn.charred = charred;
           drawn.glow = glow;
+          drawn.warmth = warmth;
+          drawn.spread = on;
+          // Without a side there is no patch.
+          const from = on ? state.from : null;
+          const embers = heat * breath * numbers.smoulder.glow;
+          const { patch, colour } = drawn;
+          spread(patch, drawn.boxes, from, warmth, embers, charred, numbers.charred, colour);
           for (let i = 0; i < drawn.meshes.length; i++) {
             const mesh = drawn.meshes[i];
-            if (mesh) {
-              paint(mesh, charred, numbers.charred, glow, numbers.smoulder.glow, drawn.colour);
-            }
+            if (mesh) paint(mesh, charred, numbers.charred, patch);
           }
         }
         if (specks && heat > 0 && drawn.share > 0) {

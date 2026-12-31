@@ -182,7 +182,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Thing that burns** | What a room lists in `burnables`, such as a barrel or a crate: whole until a torch or the heat of a fire sets it alight, then burning for its fuel, then burnt and charred for good. It stays solid. |
 | **Pile** | One or two things that burn and stand together, which a template states and a dungeon may draw. See [ADR 0010](adr/0010-the-generator.md#dressing). |
 | **Heat** | What a fire gives to the things that burn near it: each warms, and after a while catches. |
-| **Smoulder** | How a whole thing that warms looks: it glows and gives off a few embers. |
+| **Smoulder** | How a whole thing that warms looks: a patch of it chars and glows, from the side of the flame that warms it, and it gives off a few embers. |
 | **Spare light** | One of the dark lights at the end of a run's list, which what burns takes while it burns, a thing or a creature. What stands together shares one. |
 | **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |

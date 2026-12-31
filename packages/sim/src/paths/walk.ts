@@ -51,7 +51,7 @@ function tilesOf({ columns, rows }: Frame, layers: Layers): Float64Array {
   return heights;
 }
 
-/** Whether a stretch of a way, gone with the feet at `y` by a body of this height, may not be taken. */
+/** Whether a stretch of a way, gone with the feet at `y` by a body of this size, may not be taken. */
 export type Barred = (
   fromX: number,
   fromZ: number,
@@ -59,6 +59,7 @@ export type Barred = (
   toZ: number,
   y: number,
   height: number,
+  radius: number,
 ) => boolean;
 
 export interface Walk {
@@ -268,7 +269,7 @@ export function createWalk(
             const changeX = from === 1 ? toX : x + wayX * from;
             const changeZ = from === 1 ? toZ : z + wayZ * from;
             if (stops(swept, runX, runZ, height, changeX, changeZ)) return NaN;
-            if (barred?.(runX, runZ, changeX, changeZ, height, swept.height)) return NaN;
+            if (barred?.(runX, runZ, changeX, changeZ, height, swept.height, radius)) return NaN;
             height = footed.y;
             runX = changeX;
             runZ = changeZ;
@@ -279,7 +280,7 @@ export function createWalk(
         }
       }
       if ((changed || !trusted) && stops(swept, runX, runZ, height, toX, toZ)) return NaN;
-      if (barred?.(runX, runZ, toX, toZ, height, swept.height)) return NaN;
+      if (barred?.(runX, runZ, toX, toZ, height, swept.height, radius)) return NaN;
       return height;
     },
   };
