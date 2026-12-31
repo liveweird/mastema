@@ -56,6 +56,9 @@
   color: var(--ink-cool);
 }
 #models ul {
+  display: grid;
+  /* Room for the ring of a link in focus. */
+  gap: 0.25em;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -151,6 +154,10 @@
   padding-inline: 0.9em;
   /* So that a button in focus keeps its ring. */
   scroll-margin-block: 0.5em;
+}
+/* Two on a line. */
+#models .row button {
+  padding-inline: 0.5em;
 }
 #models button[aria-pressed='true'] {
   color: var(--ink-on-gold);

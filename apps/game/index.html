@@ -135,7 +135,7 @@
         <fieldset data-lamp>
           <legend>Lamp</legend>
           <label><input type="checkbox" name="lit" autocomplete="off" /> Lit</label>
-          <label for="lamp-round">Round</label>
+          <label for="lamp-round">Direction</label>
           <output for="lamp-round"></output>
           <input id="lamp-round" name="round" type="range" min="0" max="355" step="5" />
           <label for="lamp-height">Height</label>
@@ -152,8 +152,10 @@
           <select name="act" aria-label="Act" autocomplete="off"></select>
           <p data-clip></p>
           <div class="row">
-            <button type="button" data-step="-1">Step back</button>
             <button type="button" data-play>Pause</button>
+          </div>
+          <div class="row">
+            <button type="button" data-step="-1">Step back</button>
             <button type="button" data-step="1">Step on</button>
           </div>
         </fieldset>

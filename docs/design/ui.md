@@ -153,9 +153,9 @@ A panel of dark glass stands at each side, 13.5 em wide (13 em under 480 lines),
 | To the title | `#models button[data-title]` | As `Esc` |
 | The picture | `#models [data-picture]` | A drag turns the camera, a right or Shift drag moves it, the wheel brings it closer. With the focus, the walking keys turn it |
 | Light | `[data-lights] input[name="light"]` | Torch, Brazier, Gloom of the catacomb, Plain daylight (no fog, vignette or grading) |
-| Lamp | `[data-lamp]`: `lit`, `round`, `height`, `colour`, `percent` | One more light, which the player moves and colours. Moving a slider lights it |
+| Lamp | `[data-lamp]`: `lit`, `round` ("Direction"), `height`, `colour`, `percent` | One more light, which the player moves and colours. Moving a slider lights it |
 | Act | `select[name="act"]`, `[data-clip]` | What the figure does. Under it the clip's name in the model's file, and while it stands how far it is, in ticks |
-| Step back, Pause or Play, Step on | `button[data-step]`, `button[data-play]` | A step is one tick, and stops the act |
+| Pause or Play, Step back, Step on | `button[data-play]`, `button[data-step]` | A step is one tick, and stops the act |
 | Closer, Further, Reset, Turn slowly | `button[data-closer]`, `[data-further]`, `[data-reset]`, `[data-turn]` | The camera. "Turn slowly" stays pressed |
 
 The address says what is shown (`models=`, `light=`, `lamp=`, `clip=`), and is rewritten with each change. The focus goes through the list, the picture and the controls.
