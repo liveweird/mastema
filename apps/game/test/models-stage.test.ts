@@ -18,6 +18,8 @@ import { boxesOf } from '../src/world/pieces';
 
 const content = resolve(import.meta.dirname, '../../../content');
 
+const FIGURES = MODELS.filter((model) => model.kind === 'figure');
+
 const lamp: Lamp = { round: 90, height: 2.5, colour: 'ff8000', percent: 150 };
 
 /** The room `models` with this figure and these lights, as a run. */
@@ -27,21 +29,22 @@ function show(model: string, light: string, lit: Lamp | null = null) {
     room,
     seed: 1,
     world: new FakeWorld(boxesOf(room, PIECES)),
-    adapt: adaptOf({ light, lamp: lit }),
+    adapt: adaptOf(modelNamed(model), { light, lamp: lit, clip: 'idle' }),
   });
 }
 
 describe('the catalogue', () => {
-  it('has every character of content once', () => {
+  it('has every character of content once, before all else', () => {
     const files = readdirSync(resolve(content, 'characters')).map((file) =>
       file.replace(/\.json$/, ''),
     );
 
-    expect(MODELS.map(({ id }) => id).sort()).toEqual(files.sort());
+    expect(FIGURES.map(({ id }) => id).sort()).toEqual(files.sort());
+    expect(MODELS.slice(0, files.length)).toEqual(FIGURES);
   });
 
   it('gives each its character, its look and a name', () => {
-    for (const { id, name, character, look, own } of MODELS) {
+    for (const { id, name, character, look, own } of FIGURES) {
       expect(character).toBe(entry(CHARACTERS, id));
       expect(look.id).toBe(id);
       expect(name).not.toBe('');
@@ -188,7 +191,7 @@ describe('the stage', () => {
     expect(PRESETS.map(({ off }) => off)).toEqual([[], [], [], ['fog', 'vignette', 'grading']]);
   });
 
-  it.each(MODELS.flatMap(({ id }) => PRESETS.map((preset) => [id, preset.id] as const)))(
+  it.each(FIGURES.flatMap(({ id }) => PRESETS.map((preset) => [id, preset.id] as const)))(
     'builds a run of %s under %s, with the lights of that preset lit',
     (model, light) => {
       const { sim } = show(model, light);

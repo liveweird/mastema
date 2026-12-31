@@ -18,6 +18,7 @@ import { createFindView, findStandings, type FindView, withoutDrops } from './fi
 import { createInstances, type Instances } from './instances';
 import { buildLights, type LightOptions } from './lights';
 import { buildPieces, thingsOfPieces } from './pieces';
+import type { Reads } from './reads';
 import { addShadowProxies } from './shadow-proxies';
 import { createThingWebView, type ThingWebView, thingWebStandings } from './thing-webs';
 import { createTreasureView, treasureStandings, type TreasureView } from './treasures';
@@ -74,6 +75,7 @@ export async function buildRoom(
     readonly web: Feel['web'];
     readonly burnable: Feel['burnable'];
     readonly player: number | undefined;
+    readonly reads?: Reads;
   },
 ): Promise<BuiltRoom> {
   const boxes = boxesOf(room, PIECES, BURNABLES);
@@ -98,10 +100,19 @@ export async function buildRoom(
   mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door or a whole web casts from.
   const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
-  const webs = await buildWebs(app, assets, duel, room.doorways, options.web, skipping);
+  const reads = options.reads ?? {};
+  const webs = await buildWebs(
+    app,
+    assets,
+    duel,
+    room.doorways,
+    options.web,
+    skipping,
+    reads.doorOf,
+  );
   const over = { pieces: thingWebStandings(room, boxes) };
   const halves = await buildPieces(app, assets, over, skipping);
-  const thingWebs = createThingWebView(duel, room, boxes, halves, options.web);
+  const thingWebs = createThingWebView(duel, room, boxes, halves, options.web, reads.webOf);
   // What burns has the colour of the torch that set it alight.
   const fire = new pc.Color().linear(new pc.Color(...entry(LIGHT_SOURCES, 'torch').colour));
   const blaze = createBlaze([...webs.fires, ...thingWebs.fires], () => options.web.burns, fire);
@@ -111,6 +122,7 @@ export async function buildRoom(
     boxes,
     await buildBurnablePieces(app, assets, room, skipping),
     options.burnable,
+    reads.burnableOf,
   );
   const lights = buildLights(app, room, boxes, duel, { ...options, rise, blaze, burnables });
   const place = createPlacing(room.areas, boxes);

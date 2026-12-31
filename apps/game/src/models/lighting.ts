@@ -44,7 +44,7 @@ export interface Lamp {
   readonly percent: number;
 }
 
-/** The lamp's place in the room's list, how far off it stands, and what its sliders can do. */
+/** The lamp's place in the room's list, how far off a figure it stands, and what its sliders do. */
 export const LAMP = {
   at: 5,
   far: 1.6,
@@ -58,9 +58,18 @@ export const DEFAULT_LAMP: Lamp = { round: 30, height: 2, colour: 'ffffff', perc
 /** Which way the figure faces, in degrees from +x towards +z: a little aside of the camera. */
 export const STAGE_FACING = 30;
 
-export function lampPlace({ round, height }: Lamp): Point {
+/** What the lamp goes round, and how far off, in metres. */
+export interface Around {
+  readonly x: number;
+  readonly z: number;
+  readonly far: number;
+}
+
+const FIGURE: Around = { x: 0, z: 0, far: LAMP.far };
+
+export function lampPlace({ round, height }: Lamp, { x, z, far }: Around = FIGURE): Point {
   const angle = ((STAGE_FACING + round) * Math.PI) / 180;
-  return { x: LAMP.far * Math.cos(angle), y: height, z: LAMP.far * Math.sin(angle) };
+  return { x: x + far * Math.cos(angle), y: height, z: z + far * Math.sin(angle) };
 }
 
 /**

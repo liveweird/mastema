@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT_RULES, entry, ITEMS, PIECES, SKILLS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
 import { type Act, actNamed, actsOf } from '../src/models/acts';
-import { type Model, MODELS, modelNamed } from '../src/models/catalogue';
+import { type Figure, MODELS, modelNamed } from '../src/models/catalogue';
 import { createActClock } from '../src/models/clock';
 import { stageOf } from '../src/models/stage';
 import { createShown, shownOf } from '../src/render/characters/clips';
@@ -19,9 +19,17 @@ import { withCarried } from './rooms';
 
 const ID = 0;
 
-const acts = ({ look, character }: Model): readonly Act[] => actsOf(look, character);
+const FIGURES = MODELS.filter((model) => model.kind === 'figure');
 
-function actOf(model: Model, id: string): Act {
+function figureNamed(id: string): Figure {
+  const found = modelNamed(id);
+  if (found.kind !== 'figure') throw new Error(`${id} is no figure`);
+  return found;
+}
+
+const acts = ({ look, character }: Figure): readonly Act[] => actsOf(look, character);
+
+function actOf(model: Figure, id: string): Act {
   const act = actNamed(acts(model), id);
   if (act.id !== id) throw new Error(`${model.id} has no act ${id}`);
   return act;
@@ -35,7 +43,7 @@ function posedAt(act: Act, at: number, part = 1): { doing: Posed; gait: Gait } {
 }
 
 describe('the acts of a figure', () => {
-  it.each(MODELS)('of $id have each a name of its own, and last a while', (model) => {
+  it.each(FIGURES)('of $id have each a name of its own, and last a while', (model) => {
     const ids = acts(model).map(({ id }) => id);
 
     expect(new Set(ids).size).toBe(ids.length);
@@ -47,14 +55,14 @@ describe('the acts of a figure', () => {
     }
   });
 
-  it.each(MODELS)('of $id have one for every blow of its look, by the skill’s name', (model) => {
+  it.each(FIGURES)('of $id have one for every blow of its look, by the skill’s name', (model) => {
     for (const { skill } of model.look.strikes) {
       expect(actOf(model, skill).name).toBe(entry(SKILLS, skill).name);
     }
   });
 
   it('are found by their ids, and the first stands for one that there is not', () => {
-    const rogue = acts(modelNamed('rogue'));
+    const rogue = acts(figureNamed('rogue'));
 
     expect(actNamed(rogue, 'stab').id).toBe('stab');
     // Another's skill is no act of this one.
@@ -62,7 +70,7 @@ describe('the acts of a figure', () => {
   });
 
   it('offer a parry and a drink to whoever can show one', () => {
-    for (const model of MODELS) {
+    for (const model of FIGURES) {
       const ids = acts(model).map(({ id }) => id);
       // An enemy's parry is not announced.
       expect(ids.includes('parry'), model.id).toBe(model.own);
@@ -71,7 +79,7 @@ describe('the acts of a figure', () => {
   });
 
   it('put the axe in the hand for its blows alone', () => {
-    const warrior = modelNamed('warrior');
+    const warrior = figureNamed('warrior');
     const axe = entry(ITEMS, 'axe').wield?.skills.map(({ skill }) => skill) ?? [];
 
     expect(axe).not.toEqual([]);
@@ -94,7 +102,7 @@ describe('the acts of a figure', () => {
     },
   ];
 
-  it.each(MODELS)('of $id show every clip of its look but those named', (model) => {
+  it.each(FIGURES)('of $id show every clip of its look but those named', (model) => {
     const shown = new Set<string>();
     const out = createShown();
     for (const act of acts(model)) {
@@ -115,7 +123,7 @@ describe('the acts of a figure', () => {
 });
 
 describe('an act against a run', () => {
-  function stage(model: Model): Duel {
+  function stage(model: Figure): Duel {
     const room = stageOf(model);
     return createDuel({ room, seed: 1, world: new FakeWorld(boxesOf(room, PIECES)) });
   }
@@ -151,13 +159,13 @@ describe('an act against a run', () => {
     bandage: 'unhurt',
   };
 
-  const uses = MODELS.flatMap((model) =>
+  const uses = FIGURES.flatMap((model) =>
     model.character.skills.map((skill) => [model.id, skill] as const),
   );
 
   it('is refused to a figure on its own for these skills alone', () => {
     const refused = uses.flatMap(([id, skill]) => {
-      const reason = refusalOf(stage(modelNamed(id)).sim, ID, skill);
+      const reason = refusalOf(stage(figureNamed(id)).sim, ID, skill);
       return reason === null ? [] : [[skill, reason] as const];
     });
 
@@ -167,13 +175,13 @@ describe('an act against a run', () => {
   it.each(uses.filter(([, skill]) => !(skill in NOT_ALONE)))(
     'is as %s uses %s, tick by tick',
     (id, skill) => {
-      const model = modelNamed(id);
+      const model = figureNamed(id);
       agrees(stage(model), actOf(model, skill), 'attack', use(skill));
     },
   );
 
   /** A stage on which it has this item on it. */
-  function stageWith(model: Model, item: string): Duel {
+  function stageWith(model: Figure, item: string): Duel {
     const room = stageOf(model);
     const world = new FakeWorld(boxesOf(room, PIECES));
     return createDuel({ room, seed: 1, world, adapt: withCarried([item]) });
@@ -182,7 +190,7 @@ describe('an act against a run', () => {
   it.each(entry(ITEMS, 'axe').wield?.skills.map(({ skill }) => skill) ?? [])(
     'is as the Warrior uses %s with the axe, tick by tick',
     (skill) => {
-      const model = modelNamed('warrior');
+      const model = figureNamed('warrior');
       const duel = stageWith(model, 'axe');
       duel.play([use('axe')]);
       for (let tick = 0; tick < 120; tick++) duel.tick();
@@ -202,10 +210,10 @@ describe('an act against a run', () => {
     { id: 'dodge-right', way: (x, z) => [-z, x] },
   ];
 
-  it.each(MODELS.flatMap((model) => DODGES.map((dodge) => ({ ...dodge, model: model.id }))))(
+  it.each(FIGURES.flatMap((model) => DODGES.map((dodge) => ({ ...dodge, model: model.id }))))(
     'is as $model does a $id, tick by tick',
     ({ model: name, id, way }) => {
-      const model = modelNamed(name);
+      const model = figureNamed(name);
       const act = actOf(model, id);
       const duel = stage(model);
       const facing = duel.sim.characters[ID]?.facing;
@@ -246,7 +254,7 @@ describe('an act against a run', () => {
   );
 
   it('is as a feint goes', () => {
-    const model = modelNamed('warrior');
+    const model = figureNamed('warrior');
     const duel = stage(model);
     duel.play([use('cleave')]);
     duel.tick();
@@ -269,7 +277,7 @@ describe('an act against a run', () => {
   });
 
   it('is as a drink goes, tick by tick', () => {
-    const model = modelNamed('warrior');
+    const model = figureNamed('warrior');
     // An elixir, for a potion that only heals is refused to one who is not hurt.
     const elixir = 'elixir-of-swiftness';
 
@@ -278,7 +286,7 @@ describe('an act against a run', () => {
 
   it('lasts as long as the content has each work of a hand', () => {
     const { door, hand } = entry(COMBAT_RULES, 'rules');
-    const warrior = modelNamed('warrior');
+    const warrior = figureNamed('warrior');
 
     expect(actOf(warrior, 'door').ticks).toBe(door.seconds * 60);
     expect(actOf(warrior, 'pick-up').ticks).toBe(Math.round(hand.pickUp * 60));
@@ -288,7 +296,7 @@ describe('an act against a run', () => {
 });
 
 describe('a stagger and a fall', () => {
-  it.each(MODELS)('of $id show as a flinch and as a reel', (model) => {
+  it.each(FIGURES)('of $id show as a flinch and as a reel', (model) => {
     const out = createShown();
     for (const id of ['flinch', 'reel'] as const) {
       const { doing, gait } = posedAt(actOf(model, id), 0);
@@ -297,18 +305,18 @@ describe('a stagger and a fall', () => {
   });
 
   it('lies a while at its end before it falls anew', () => {
-    const act = actOf(modelNamed('warrior'), 'death');
-    const { from, to } = modelNamed('warrior').look.clips.death;
+    const act = actOf(figureNamed('warrior'), 'death');
+    const { from, to } = figureNamed('warrior').look.clips.death;
     const out = createShown();
     const { doing, gait } = posedAt(act, act.ticks - 1);
 
     expect(act.ticks).toBeGreaterThan((to - from) * 60 + 30);
-    expect(shownOf(modelNamed('warrior').look, doing, gait, out).time).toBe(to);
+    expect(shownOf(figureNamed('warrior').look, doing, gait, out).time).toBe(to);
   });
 });
 
 describe('the clock of an act', () => {
-  const act = actOf(modelNamed('warrior'), 'walk');
+  const act = actOf(figureNamed('warrior'), 'walk');
 
   it('counts the ticks of the run, round and round', () => {
     const clock = createActClock(act);
@@ -347,7 +355,7 @@ describe('the clock of an act', () => {
     const clock = createActClock(act);
     clock.ticked();
     clock.pause();
-    const other = actOf(modelNamed('warrior'), 'cleave');
+    const other = actOf(figureNamed('warrior'), 'cleave');
 
     clock.pick(other);
 
@@ -357,7 +365,7 @@ describe('the clock of an act', () => {
 
   it('walks in place, a whole clip in as long as the clip is', () => {
     const { stride } = posedAt(act, 1).gait;
-    expect(stride).toBe(modelNamed('warrior').look.clips.walk);
+    expect(stride).toBe(figureNamed('warrior').look.clips.walk);
     expect(posedAt(act, 0).gait.time).toBe(0);
     expect(posedAt(act, 32).gait.time).toBeCloseTo((stride?.seconds ?? 0) / 2, 3);
     // Between the last tick of one round and the first of the next.

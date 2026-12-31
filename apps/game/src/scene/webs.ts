@@ -70,8 +70,9 @@ interface Web {
   readonly halves: readonly Leaf[];
   readonly proxy: pc.Entity;
   readonly fire: Fire;
-  /** How far it is torn, from 0 (whole) to 1 (to tatters), as last drawn. */
+  /** How far it is torn, from 0 (whole) to 1 (to tatters), as last drawn, and whether by fire. */
   torn: number;
+  burned: boolean;
   whole: boolean;
 }
 
@@ -141,7 +142,7 @@ function tonguesOf({ size }: Box, along: 'x' | 'z'): Tongue[] {
 /**
  * Draws the webs of these doorways with these halves, two for each web in the order of
  * `webStandings`. Call it after the layers of the shadow proxies are there. `numbers` are read where
- * they are used: the debug panel changes them while the game runs.
+ * they are used: the debug panel changes them while the game runs. `read` says how each is.
  */
 export function createWebView(
   app: pc.AppBase,
@@ -149,6 +150,7 @@ export function createWebView(
   doorways: readonly RoomDoorway[],
   halves: readonly Leaf[],
   numbers: Feel['web'],
+  read: typeof doorOf = doorOf,
 ): WebView {
   const material = proxyMaterial();
   const webs: Web[] = [];
@@ -161,7 +163,17 @@ export function createWebView(
     app.root.addChild(proxy);
     const fire: Fire = { since: NEVER, drawn: 1, at: box.centre, tongues: tonguesOf(box, along) };
     // Nothing is as it is drawn yet.
-    webs.push({ doorway, box, along, halves: pair, proxy, fire, torn: Number.NaN, whole: true });
+    webs.push({
+      doorway,
+      box,
+      along,
+      halves: pair,
+      proxy,
+      fire,
+      torn: Number.NaN,
+      burned: false,
+      whole: true,
+    });
     const fadeable = doorwayFadeable(box, pair);
     walls.push({
       ...fadeable,
@@ -179,7 +191,7 @@ export function createWebView(
       const { sim } = duel;
       for (let i = 0; i < webs.length; i++) {
         const web = webs[i];
-        if (!web || !doorOf(sim, web.doorway, state)) continue;
+        if (!web || !read(sim, web.doorway, state)) continue;
         const ticks = Math.max(1, secondsToTicks(state.burned ? numbers.burns : numbers.falls));
         web.fire.since = state.burned && !state.shut ? state.since : NEVER;
         // One that was cut long ago, as in a run that is taken up, is in tatters at once.
@@ -190,8 +202,9 @@ export function createWebView(
           web.whole = state.shut;
           web.proxy.enabled = state.shut;
         }
-        if (torn === web.torn) continue;
+        if (torn === web.torn && state.burned === web.burned) continue;
         web.torn = torn;
+        web.burned = state.burned;
         tear(web, torn, state.burned);
       }
     },
@@ -209,7 +222,8 @@ export async function buildWebs(
   doorways: readonly RoomDoorway[],
   numbers: Feel['web'],
   skipping: Skipping,
+  read?: typeof doorOf,
 ): Promise<WebView> {
   const halves = await buildPieces(app, assets, { pieces: webStandings(doorways) }, skipping);
-  return createWebView(app, duel, doorways, halves, numbers);
+  return createWebView(app, duel, doorways, halves, numbers, read);
 }

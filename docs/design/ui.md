@@ -143,18 +143,22 @@ A small dialog above the windows, at most 34 em wide. The windows are lower, 24 
 
 ![The models](ui/models.png)
 
-The model browser shows one figure, on a floor, under its own lights. It is a page of its own, for the title starts no graphics device. It has no HUD, no pause menu and no sound, and saves nothing. The [loading](#loading) comes first. The panels come once the figure can be seen, and with `paused=1` only with `hud=1`.
+The model browser shows one model, on a floor, under its own lights: a figure, or a thing of the dungeon. A thing stands as the game draws it, with the stone that it needs about it: a door in its doorway, a cobweb in its corner. It is a page of its own, for the title starts no graphics device. It has no HUD, no pause menu and no sound, and saves nothing. The [loading](#loading) comes first. The panels come once the model can be seen, and with `paused=1` only with `hud=1`.
 
-A panel of dark glass stands at each side, 13.5 em wide (13 em under 480 lines), so that the figure stands in the middle of what they leave free. A panel that does not fit scrolls by itself, and the wheel over it does not move the camera. The camera begins where the figure takes about 60 % of the picture's height.
+A panel of dark glass stands at each side, 13.5 em wide (13 em under 480 lines), so that the model stands in the middle of what they leave free. A panel that does not fit scrolls by itself, and the wheel over it does not move the camera. In the panel of the list only the list scrolls, between its heading and the way back.
+
+The camera begins where a figure takes about 60 % of the picture's height, and a thing, with the flames of one that can burn, about 60 % of its height or width, whichever it fills first. It looks down more steeply at what is flat. About a thing it goes closer and farther than about a figure, by the thing's size, and the lights stand by it too.
 
 | Part | Selector | What it does |
 |---|---|---|
-| Classes, Enemies | `#models ul[data-classes]`, `ul[data-enemies]` | A link for each figure. The one shown is marked and has the focus. A pick is another page in the place of this one, and keeps the light, the lamp, the act (where the figure has it) and every other key of the address |
+| The list | `#models [data-groups]`, `details[data-group]`, `summary` | A heading for each group, which opens and closes it: Classes, Enemies, Finds and weapons, Things that burn, Doors and webs, Walls, Storeys and stairs, Pillars, Floors, Graves, Lights and rubble, The old KayKit look. Only the group of the model shown is open at first |
+| A model | `[data-groups] a` | The one shown is marked and has the focus. A pick is another page in the place of this one, and keeps the light, the lamp, the act or state (where the model has it) and every other key of the address |
 | To the title | `#models button[data-title]` | As `Esc` |
 | The picture | `#models [data-picture]` | A drag turns the camera, a right or Shift drag moves it, the wheel brings it closer. With the focus, the walking keys turn it |
 | Light | `[data-lights] input[name="light"]` | Torch, Brazier, Gloom of the catacomb, Plain daylight (no fog, vignette or grading) |
 | Lamp | `[data-lamp]`: `lit`, `round` ("Direction"), `height`, `colour`, `percent` | One more light, which the player moves and colours. Moving a slider lights it |
-| Act | `select[name="act"]`, `[data-clip]` | What the figure does. Under it the clip's name in the model's file, and while it stands how far it is, in ticks |
+| Act, of a figure | `[data-acts]`: `select[name="act"]`, `[data-clip]` | What the figure does. Under it the clip's name in the model's file, and while it stands how far it is, in ticks |
+| State, of a thing | `[data-acts]`: `select[name="act"]` | A door shut or open; a web whole, cut or burnt; a barrel or crate whole, burning or charred. No other thing has this panel, and no thing has the two rows below |
 | Pause or Play, Step back, Step on | `button[data-play]`, `button[data-step]` | A step is one tick, and stops the act |
 | Closer, Further, Reset, Turn slowly | `button[data-closer]`, `[data-further]`, `[data-reset]`, `[data-turn]` | The camera. "Turn slowly" stays pressed |
 
@@ -451,7 +455,7 @@ The code and the browser tests look these up. A change of one is a change of cod
 |---|---|
 | Ids | `view`, `title`, `models`, `models-title`, `hud`, `foes`, `vitals`, `end`, `end-title`, `halt`, `camera`, `hint`, `muted`, `give-up`, `runs`, `which-run`, `settings`, `keys`, `how`, `credits`, `crash`, `loading`, `readout`, `dungeon`, `level-easy`, `level-normal`, `level-hard`, `loudness`, `shake`, `resolution`, `quality`, `readout-line` |
 | Names of fields | `class`, `level`, `dungeon`, `loudness`, `shake`, `resolution`, `quality`, `readout`, `light`, `lit`, `round`, `height`, `colour`, `percent`, `act` |
-| `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries`, `data-models`, `data-classes`, `data-enemies`, `data-picture`, `data-lights`, `data-lamp`, `data-acts`, `data-clip`, `data-step`, `data-play`, `data-closer`, `data-further`, `data-reset`, `data-turn` |
+| `data-*` that code looks up | Those in the selectors above, and `data-walk`, `data-hide`, `data-no-dungeon`, `data-no-gpu`, `data-version`, `data-draws`, `data-not-saved`, `data-next-page`, `data-not-kept`, `data-said`, `data-message`, `data-where`, `data-scroll`, `data-class`, `dl[data-keys]`, `data-skills`, `data-rules`, `data-authors`, `data-libraries`, `data-models`, `data-groups`, `data-group`, `data-picture`, `data-lights`, `data-lamp`, `data-acts`, `data-clip`, `data-step`, `data-play`, `data-closer`, `data-further`, `data-reset`, `data-turn` |
 | `data-*` that code writes, and CSS or tests read | On a slot: `data-skill`, `data-glass`, `data-icon` (with `--icon`), `data-unusable`, `data-in-use`, `data-refused`, `data-cost`, `data-cooling` (with `--left`). On a key of the HUD: `data-key`, `data-long`, `data-sign` (with `--sign`). On a count: `data-ammo` (with `--ammo`). On a chip: `data-effect`, `data-icon`. On a bar of the player: `--share`, and `data-low` on health. On a foe's bar: `data-foe`, `data-harm`. `data-torch`, `data-waiting`, on the end screen `data-outcome`, on the crash screen `data-own-font`, on the loading's bar `--lit`, `body[data-taking-up]`, `body[data-bare]`, `body[data-camera]` |
 | Classes | `bar`, `health`, `energy`, `foe`, `channel`, `skills`, `skill`, `stock`, `effects`, `hand`, `sneaking`, `main`, `leadlight` (what has the look), `panes` (the loading's bar), `classes` |
 | Tags inside | A slot: `kbd`, `b`, `em.stock`, `small`, `i` (the crack). A bar: `i` (the fill: sized by `width`, and on the player's two cut by `--share`) and `span`. The hand line: `kbd`, `span`. A restart button: `span`, `kbd`. A chip: `li` with `b`, `small` |

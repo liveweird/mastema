@@ -27,10 +27,25 @@
 #models > :is(nav, section) > * {
   flex: 0 0 auto;
 }
-/* A short list takes no more than its height. */
+/* A short list takes no more than its height, and a long one scrolls between its name and the way
+   back. */
 #models > nav {
   align-self: flex-start;
   max-height: 100%;
+  overflow: hidden;
+}
+#models [data-groups] {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.35em;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #5a6490 transparent;
+}
+#models details {
+  flex: 0 0 auto;
 }
 #models > [data-picture] {
   flex: 1;
@@ -40,7 +55,7 @@
   outline-offset: -0.14em;
 }
 
-#models :is(h1, h2, legend) {
+#models :is(h1, legend) {
   margin: 0;
   padding: 0;
   font-weight: 700;
@@ -51,16 +66,26 @@
   line-height: 1.25;
   text-align: center;
 }
-#models h2 {
-  font-size: 1em;
+#models summary {
+  font-weight: 700;
   color: var(--ink-cool);
+  cursor: pointer;
+  /* So that one in focus keeps its ring. */
+  scroll-margin-block: 0.5em;
+}
+#models summary:hover {
+  color: var(--gold);
+}
+#models summary:focus-visible {
+  outline: 0.14em solid var(--focus);
+  outline-offset: -0.14em;
 }
 #models ul {
   display: grid;
   /* Room for the ring of a link in focus. */
   gap: 0.25em;
   margin: 0;
-  padding: 0;
+  padding: 0.25em 0.14em 0;
   list-style: none;
 }
 #models li a {

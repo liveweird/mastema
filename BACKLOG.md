@@ -15,7 +15,6 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [todo] **The objects in the model browser.** "Models" on the title shows the three classes and the four enemies. Add the pieces of the rooms, the weapons and the finds, in a list whose groups open and close. Every model shows from the start.
 - [new] **Fire step 5: fire in dungeons.** Templates say where a barrel or a crate may stand, the generator draws which, and "How to play" names setting alight. Before any stands there: an enemy steps out of the flames of one, and the orc brute can burn at all ([M8](docs/milestones/m8.md#6-steps), step 4 as built).
 - [new] **Release `v0.3.0-alpha.1`** after step 5. Its notes also name the shorter stagger after an enemy's parry and the guard that costs energy.
 - [new] **Fire steps 6 to 12,** from goblins that fear fire to the release candidate.

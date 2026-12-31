@@ -1,11 +1,11 @@
 // Puts the model browser into the canvas: a small composition of its own beside the game's (boot.ts),
-// with the stage's run, the figure, its lights and a free camera. There is no player, no input of a
-// run, no HUD and no feel.
+// with the stage's run, the figure or the thing, its lights and a free camera. There is no player, no
+// input of a run, no HUD and no feel.
 import { createBeginning } from '../begin';
-import { ATMOSPHERES, CAMERAS, entry, FEEL, PIECES } from '../content';
+import { ATMOSPHERES, BURNABLES, CAMERAS, entry, FEEL, PIECES } from '../content';
 import { createDebugHook } from '../debug-hook';
 import type { Switch } from '../debug/picture';
-import { createDuel, hasFire } from '../duel';
+import { createDuel, type Duel, hasFire } from '../duel';
 import { createAutoDraw, createStart, createUpdate, type Start } from '../loop';
 import type { Options } from '../options';
 import { attachCameraDrag } from '../page/camera-drag';
@@ -27,12 +27,24 @@ import { startWorld } from '../world/world';
 import { actNamed, actsOf } from './acts';
 import type { ModelsState } from './address';
 import { buildStage } from './built';
-import { modelNamed } from './catalogue';
+import { type Figure, modelNamed, stateNamed } from './catalogue';
 import { createActClock } from './clock';
 import { createStageHandle, type ModelsStage, type Shown } from './handle';
 import { presetNamed } from './lighting';
 import { adaptOf, STAGE_FLOOR, stageOf } from './stage';
-import { openingView } from './view';
+import { readsOf } from './states';
+import { OWN_LIGHT, thingStage } from './things';
+import { framingOf, limitsOf, openingView } from './view';
+
+/** What a figure has and a thing has not: its acts, their clock and the view that shows it. */
+function posedOn(figure: Figure, duel: Duel, asked: string) {
+  // A class is drawn as the player's own figure is. Before all that asks it.
+  const view = createPlayerView(duel, figure.own ? 0 : undefined, entry(FEEL, 'standard').view);
+  const acts = actsOf(figure.look, figure.character);
+  const clock = createActClock(actNamed(acts, asked));
+  duel.listen(clock);
+  return { view, acts, clock, player: figure.own ? 0 : undefined };
+}
 
 /**
  * Shows what `asked` names in the canvas, and tells `told` of each step of the loading. Throws if
@@ -49,20 +61,20 @@ export async function bootModels(
   const room = stageOf(model);
   const atmosphere = entry(ATMOSPHERES, room.atmosphere);
   told('device');
-  const [gpu, world] = await Promise.all([createGpu(canvas), startWorld(boxesOf(room, PIECES))]);
+  // Before the run, which is begun in that state.
+  if (model.kind === 'thing') shown.clip = stateNamed(model, shown.clip);
+  const [gpu, world] = await Promise.all([
+    createGpu(canvas),
+    startWorld(boxesOf(room, PIECES, BURNABLES)),
+  ]);
   const duel = createDuel({
     room,
     seed: options.seed,
     world,
-    adapt: (setup) => adaptOf(shown)(setup),
+    adapt: (setup) => adaptOf(model, shown)(setup),
   });
-  // A class is drawn as the player's own figure is. Before all that asks it.
-  const player = model.own ? 0 : undefined;
-  const view = createPlayerView(duel, player, entry(FEEL, 'standard').view);
-  const acts = actsOf(model.look, model.character);
-  const clock = createActClock(actNamed(acts, shown.clip));
-  shown.clip = clock.act.id;
-  duel.listen(clock);
+  const figure = model.kind === 'figure' ? posedOn(model, duel, shown.clip) : null;
+  if (figure) shown.clip = figure.clock.act.id;
 
   const app = createApp(canvas, gpu.device, options);
   let stopped = false;
@@ -90,30 +102,38 @@ export async function bootModels(
     door,
     web,
     burnable,
-    player,
+    player: figure?.player,
+    reads: readsOf(() => shown.clip, OWN_LIGHT),
   });
   told('figures');
-  const characters = await buildCharacters(
-    {
-      app,
-      duel,
-      view,
-      glow: numbers.glow,
-      casts: true,
-      hands,
-      fires: bodyFires,
-      isOn,
-      posed: clock.posed,
-      gaitOf: clock.gaitOf,
-    },
-    options.figures,
-  );
+  const characters =
+    figure &&
+    (await buildCharacters(
+      {
+        app,
+        duel,
+        view: figure.view,
+        glow: numbers.glow,
+        casts: true,
+        hands,
+        fires: bodyFires,
+        isOn,
+        posed: figure.clock.posed,
+        gaitOf: figure.clock.gaitOf,
+      },
+      options.figures,
+    ));
 
   const { camera, lens } = addCamera(app, { near: 0.1, far: 60 });
   const cameraDraw = createCameraDraw(camera, room, undefined);
   const { free, still } = entry(CAMERAS, 'models');
-  const opening = openingView(still, model.character.height);
-  const freeCamera = createFreeCamera(free);
+  const aspect = options.width / options.height;
+  const opening =
+    model.kind === 'figure'
+      ? openingView(still, model.character.height)
+      : framingOf(still, thingStage(model).bounds, aspect);
+  // Closer to a small thing and farther from a large one than about a figure.
+  const freeCamera = createFreeCamera(model.kind === 'figure' ? free : limitsOf(free, opening));
   freeCamera.begin(opening, STAGE_FLOOR);
   // For good: the free camera writes to the one view that is held.
   cameraDraw.hold(freeCamera.view);
@@ -123,10 +143,17 @@ export async function bootModels(
     framesDrawn += 1;
   });
 
+  // In the order of the game's (boot.ts).
   const draw = (part: number): void => {
-    characters.draw(part);
+    built.instances.follow();
+    characters?.draw(part);
+    // Before the lights, which draw the flames of a web that burns.
+    built.webs.follow(part);
     // After the hands that hold a torch.
     built.followLights(part);
+    built.doors.follow(part);
+    built.treasures.follow();
+    built.finds.follow();
     cameraDraw.follow(part);
     frame.fogBase(cameraDraw.own.target.y);
   };
@@ -138,9 +165,9 @@ export async function bootModels(
   const { controls, enter, passed } = createStageHandle({
     shown,
     model,
-    acts,
+    acts: figure?.acts ?? [],
     duel,
-    clock,
+    clock: figure?.clock ?? null,
     camera: freeCamera,
     still: opening,
     frame,
@@ -173,6 +200,10 @@ export async function bootModels(
           draw(1);
         },
         asked: shown,
+        states:
+          model.kind === 'thing' && model.states.length > 0
+            ? model.states.map(({ id }) => id)
+            : [shown.clip],
         told: told.bind(null, 'shaders'),
       }),
     start,
@@ -198,7 +229,7 @@ export async function bootModels(
     renderFrame,
     begun,
     framesDrawn: () => framesDrawn,
-    camera: { view: cameraDraw.view, aspect: options.width / options.height },
+    camera: { view: cameraDraw.view, aspect },
     reports: { casting: () => castingBoxes(app) },
     models: stage,
   });

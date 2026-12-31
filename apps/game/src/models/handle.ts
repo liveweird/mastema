@@ -1,5 +1,6 @@
 // What the page of the model browser can ask of the stage that it shows (boot.ts): its lights, the
-// act of the figure and the camera. No DOM and no engine, so that tests run it in Node.
+// act of the figure or the state of the thing, and the camera. No DOM and no engine, so that tests
+// run it in Node.
 import type { Camera } from '@mastema/contracts';
 
 import type { Switch } from '../debug/picture';
@@ -9,7 +10,7 @@ import type { FreeCamera } from '../render/free-camera';
 import { type Act, actNamed } from './acts';
 import type { ModelsState } from './address';
 import type { Lights } from './built';
-import type { Model } from './catalogue';
+import { type Model, type State, stateNamed } from './catalogue';
 import type { ActClock } from './clock';
 import { type Lamp, presetNamed } from './lighting';
 import { STAGE_FLOOR } from './stage';
@@ -22,15 +23,17 @@ const TURNS = 0.1;
 
 export interface StageControls {
   readonly model: Model;
-  /** The acts of its figure, in the order of the list. */
+  /** The acts of its figure, in the order of the list; none for a thing. */
   readonly acts: readonly Act[];
+  /** The states of its thing; none for a figure, and for a thing that is only ever one way. */
+  readonly states: readonly State[];
   /** What is shown, as the address names it. A copy. */
   readonly state: () => ModelsState;
   /** Lights the stage as the preset of this id says. */
   readonly light: (preset: string) => void;
   /** Lights the lamp as it is set, or puts it out with `null`. */
   readonly lamp: (lamp: Lamp | null) => void;
-  /** Has the figure do the act of this id from its start. */
+  /** Has the figure do the act of this id from its start, or shows the thing in this state. */
   readonly act: (id: string) => void;
   /** Whether the act goes on with the run. */
   readonly playing: () => boolean;
@@ -98,7 +101,8 @@ export function createStageHandle({
   readonly model: Model;
   readonly acts: readonly Act[];
   readonly duel: Pick<Duel, 'restart'>;
-  readonly clock: ActClock;
+  /** That of the figure's act, or `null` for a thing. */
+  readonly clock: ActClock | null;
   readonly camera: FreeCamera;
   /** Where the camera begins. */
   readonly still: Camera['still'];
@@ -111,7 +115,7 @@ export function createStageHandle({
   readonly redraw: () => void;
 }): {
   readonly controls: StageControls;
-  /** As `light` and `lamp` at once, without a picture of it: for the build (built.ts). */
+  /** As `light`, `lamp` and `act` of a thing at once, without a picture: for the build. */
   readonly enter: (lights: Lights) => void;
   /** Call with the seconds of each frame: the turntable goes by them. */
   readonly passed: (seconds: number) => void;
@@ -120,10 +124,14 @@ export function createStageHandle({
   let leftOut = begun.join();
   let turning = false;
 
-  const enter = ({ light, lamp }: Lights): void => {
+  const states = model.kind === 'thing' ? model.states : [];
+
+  const enter = ({ light, lamp, clip }: Lights): void => {
     const preset = presetNamed(light);
     shown.light = preset.id;
     shown.lamp = lamp;
+    // A figure's act is its clock's.
+    if (model.kind === 'thing') shown.clip = stateNamed(model, clip);
     // Only when it changes: the engine builds the frame's passes anew.
     if (preset.off.join() !== leftOut) {
       leftOut = preset.off.join();
@@ -146,32 +154,41 @@ export function createStageHandle({
     controls: {
       model,
       acts,
+      states,
       state: () => ({ ...shown }),
       light: (preset) => {
         seen(() => {
-          enter({ light: preset, lamp: shown.lamp });
+          enter({ ...shown, light: preset });
         });
       },
       lamp: (lamp) => {
         seen(() => {
-          enter({ light: shown.light, lamp });
+          enter({ ...shown, lamp });
         });
       },
       act: (id) => {
         seen(() => {
+          if (!clock) {
+            enter({ ...shown, clip: id });
+            return;
+          }
           clock.pick(actNamed(acts, id));
           shown.clip = clock.act.id;
         });
       },
-      playing: () => clock.playing,
-      at: () => clock.at,
-      play: clock.play,
+      playing: () => clock?.playing ?? false,
+      at: () => clock?.at ?? 0,
+      play: () => {
+        clock?.play();
+      },
       pause: () => {
-        seen(clock.pause);
+        seen(() => {
+          clock?.pause();
+        });
       },
       step: (by) => {
         seen(() => {
-          clock.step(by);
+          clock?.step(by);
         });
       },
       turn: (right, up) => {
