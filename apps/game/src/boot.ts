@@ -1,6 +1,6 @@
 import type { Room } from '@mastema/contracts';
 import * as pc from 'playcanvas';
-import { HANDLERS } from './assets';
+import { createBeginning } from './begin';
 import { CLASSES } from './classes';
 import {
   ATMOSPHERES,
@@ -33,10 +33,11 @@ import { createAutoDraw, createStart, createUpdate, type Start, stepTo } from '.
 import type { Options } from './options';
 import type { Game } from './page/game';
 import type { Loading } from './page/loading';
+import { addCamera, createApp } from './render/app';
 import { buildArrows } from './render/arrow-view';
 import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
-import { CAMERA_FOV, type CameraView } from './render/camera';
+import type { CameraView } from './render/camera';
 import { createCameraDraw } from './render/camera-draw';
 import { type CameraRig, createCameraRig, followWithRig } from './render/camera-rig';
 import { buildCharacters } from './render/characters';
@@ -219,22 +220,8 @@ export async function boot(
   // After the view, and before what fades by where the camera stands.
   if (player) followWithRig(player.rig, duel, player.id, player.input?.cursor ?? (() => null));
 
-  const setup = new pc.AppOptions();
-  setup.graphicsDevice = gpu.device;
-  setup.componentSystems = [
-    pc.RenderComponentSystem,
-    pc.CameraComponentSystem,
-    pc.LightComponentSystem,
-  ];
-  setup.resourceHandlers = HANDLERS;
-  const app = new pc.AppBase(canvas);
-  app.init(setup);
-  app.setCanvasFillMode(pc.FILLMODE_NONE);
-  app.setCanvasResolution(pc.RESOLUTION_FIXED, options.width, options.height);
-  // The engine sizes the element to the resolution. It should fill the window instead.
-  canvas.style.width = '100vw';
-  canvas.style.height = '100vh';
-  // Not before the build is done: see `begin`.
+  const app = createApp(canvas, gpu.device, options);
+  // Not before the build is done: see begin.ts.
   const autoDraw = createAutoDraw(app, options.paused, halted);
 
   fadeAsSimulated(gpu.device);
@@ -315,17 +302,9 @@ export async function boot(
     calibration: options.calibration,
   });
 
-  const camera = new pc.Entity();
-  camera.addComponent('camera', {
-    clearColor: new pc.Color(0, 0, 0),
-    fov: CAMERA_FOV,
-    nearClip: 1,
-    farClip: 60,
-  });
+  const { camera, lens } = addCamera(app, { near: 1, far: 60 });
   const cameraDraw = createCameraDraw(camera, room, player?.rig);
   const { view } = cameraDraw;
-  app.root.addChild(camera);
-  if (!camera.camera) throw new Error('The camera component was not created');
   const feel = attachFeel({
     app,
     camera,
@@ -338,7 +317,7 @@ export async function boot(
   });
 
   const { lostSight } = entry(FEEL, 'standard').view;
-  const frame = createFrame(app, camera.camera, atmosphere, off, lostSight);
+  const frame = createFrame(app, lens, atmosphere, off, lostSight);
   const followHead = followWound(duel, player?.id, frame, view, switches.isOn);
   const sight = buildSight(under, duel, limited, characters, switches, lostSight);
 
@@ -425,15 +404,6 @@ export async function boot(
     start = createStart(update, halted);
   }
 
-  const renderFrame = async (): Promise<void> => {
-    await new Promise<void>((resolve) => {
-      app.once('postrender', () => {
-        resolve();
-      });
-      app.renderNextFrame = true;
-    });
-    await gpu.finished();
-  };
   /** Builds all that the picture can need, so that nothing has to be built once the run begins. */
   const build = (): Promise<void> => {
     const stands = (player && duel.sim.characters[player.id]?.position) ?? view.target;
@@ -448,26 +418,13 @@ export async function boot(
     const states = statesOf(parts, placesOf(duel.sim.lights, stands));
     return buildAll(app, states, draw.bind(null, 1), told.bind(null, 'shaders'));
   };
-  const begin = async (): Promise<void> => {
-    told('shaders');
-    await build();
-    told('frames');
-    // Only now: its drawing would switch things off again between two passes of the build.
-    if (start) app.on('update', start.update);
-    autoDraw.built();
-    await renderFrame();
-    if (!start) return;
-    told('frames', 0.5);
-    // The first drawing of a frame still takes its time, such as for the shadow maps, and the
-    // second too: the fight begins when both are done.
-    await renderFrame();
-    start.begin();
-  };
-  // The engine builds on its ticks, so the build waits until the app runs.
-  let run: () => void = () => undefined;
-  const begun = new Promise<void>((resolve) => {
-    run = resolve;
-  }).then(begin);
+  const { renderFrame, run, begun } = createBeginning(app, {
+    finished: gpu.finished,
+    build,
+    start,
+    autoDraw,
+    told,
+  });
   const bench = options.bench
     ? attachBench({
         app,
@@ -525,7 +482,7 @@ export async function boot(
     stepTo(duel.sim, options.shot.tick, scripted(duel, options.shot));
   }
 
-  // Puts everyone in place. What is built, and the first frame, wait for the app to run (`begin`).
+  // Puts everyone in place. What is built, and the first frame, wait for the app to run (begin.ts).
   draw(1);
   app.start();
   run();
