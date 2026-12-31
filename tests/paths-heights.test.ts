@@ -59,7 +59,7 @@ it.each(['catacomb', 'heights'])(
     const paths = createPaths(world, boxes, BODIES, fires);
     for (const body of BODIES) {
       const places = walkedFrom(world, body, [start]).filter(
-        (place) => sparse(place) && !paths.burnsAt(place),
+        (place) => sparse(place) && !paths.burnsAt(place, body.radius),
       );
       const hub = places[0] ?? start;
       const lost = places.filter(

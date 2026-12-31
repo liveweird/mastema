@@ -8,8 +8,9 @@ import type { Point, SweepHit } from '../world-query';
 import type { View } from './view';
 
 // Scratch, made once so that a tick allocates nothing.
-const fire = { x: 0, y: 0, z: 0, radius: 0 };
+const fire = { x: 0, y: 0, z: 0, radius: 0, edge: 0 };
 const fires = [fire];
+const body = { radius: 0, height: 0 };
 const found: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 
 /**
@@ -29,11 +30,13 @@ function recalls({ own, lore, personality, tick }: View): boolean {
 
 /** `PathQuery.untilFire` for its own walk, with the fire that it felt among the fires. */
 export function untilWay(view: View, from: Point, to: Point, hit: SweepHit): number {
-  const free = view.paths?.untilFire(from, to, hit) ?? 1;
+  const { radius, height } = view.own;
+  const free = view.paths?.untilFire(from, to, hit, radius) ?? 1;
   if (!recalls(view)) return free;
   const feet = Math.min(from.y, to.y);
-  const tall = Math.abs(from.y - to.y) + view.own.height;
-  const before = untilFire(fires, from, to, found, feet, tall);
+  body.radius = radius;
+  body.height = Math.abs(from.y - to.y) + height;
+  const before = untilFire(fires, from, to, found, feet, body);
   if (before >= free) return free;
   hit.normalX = found.normalX;
   hit.normalZ = found.normalZ;
@@ -42,10 +45,10 @@ export function untilWay(view: View, from: Point, to: Point, hit: SweepHit): num
 
 /** `PathQuery.burnsAt`, with the fire that it felt among the fires. */
 export function burnsAt(view: View, place: Point): boolean {
-  if (view.paths?.burnsAt(place)) return true;
+  if (view.paths?.burnsAt(place, view.own.radius)) return true;
   if (!recalls(view)) return false;
   // A place in the air counts as the floor below it, as for the paths.
   const under = view.world.ground(0, place);
   const feet = under > -Infinity ? under : place.y;
-  return burnsOn(fires, place.x, place.z, place.x, place.z, feet, view.own.height);
+  return burnsOn(fires, place.x, place.z, place.x, place.z, feet, view.own);
 }

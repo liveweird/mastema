@@ -392,7 +392,7 @@ const PYRE = source({
   id: 'pyre',
   putOut: null,
   kindle: null,
-  burns: { radius: 0.9, effect: 'scorched' },
+  burns: { radius: 0.9, edge: 0.45, effect: 'scorched' },
 });
 const SCORCHED = effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 });
 

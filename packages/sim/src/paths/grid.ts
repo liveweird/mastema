@@ -3,7 +3,7 @@
 import { createNear, type Near } from '../near';
 import { withinStep } from '../footing';
 import { level, moreThanStep } from '../sweep';
-import { type Fire, reachesHeight } from '../fires';
+import { type Fire, reachesHeight, reachOf } from '../fires';
 import type { Body, Box, Point, SweepHit } from '../world-query';
 import { flatLayers, type Layers } from './layers';
 
@@ -47,14 +47,17 @@ export function frameOf(
     maxX = Math.max(maxX, centre.x + size.x / 2);
     maxZ = Math.max(maxZ, centre.z + size.z / 2);
   }
-  for (const { x, z, radius } of fires) {
-    minX = Math.min(minX, x - radius);
-    minZ = Math.min(minZ, z - radius);
-    maxX = Math.max(maxX, x + radius);
-    maxZ = Math.max(maxZ, z + radius);
+  const widest = Math.max(0, ...bodies.map(({ radius }) => radius));
+  for (const fire of fires) {
+    const { x, z } = fire;
+    const reach = reachOf(fire, widest);
+    minX = Math.min(minX, x - reach);
+    minZ = Math.min(minZ, z - reach);
+    maxX = Math.max(maxX, x + reach);
+    maxZ = Math.max(maxZ, z + reach);
   }
   if (minX > maxX || bodies.length === 0) return { originX: 0, originZ: 0, columns: 0, rows: 0 };
-  const around = Math.max(...bodies.map(({ radius }) => radius)) + MARGIN + CELL;
+  const around = widest + MARGIN + CELL;
   const originX = Math.floor((minX - around) / CELL) * CELL;
   const originZ = Math.floor((minZ - around) / CELL) * CELL;
   return {
@@ -153,19 +156,20 @@ export function freeCells(
       }
     }
   }
-  for (const fire of fires) closeBurning(free, frame, layers, body.height, fire);
+  for (const fire of fires) closeBurning(free, frame, layers, body, fire);
   return free;
 }
 
-/** Closes each node at which the fire burns a body of this height that stands in its middle. */
+/** Closes each node at which the fire burns a body of this size that stands in its middle. */
 function closeBurning(
   free: Uint8Array,
   { originX, originZ, columns, rows }: Frame,
   { y, above }: Layers,
-  height: number,
-  { x, y: flame, z, radius }: Fire,
+  body: Body,
+  fire: Fire,
 ): void {
-  const reach = radius + MARGIN;
+  const { x, y: flame, z, radius } = fire;
+  const reach = reachOf(fire, body.radius) + MARGIN;
   const left = Math.max(0, Math.floor((x - reach - originX) / CELL));
   const right = Math.min(columns - 1, Math.floor((x + reach - originX) / CELL));
   const top = Math.max(0, Math.floor((z - reach - originZ) / CELL));
@@ -176,7 +180,7 @@ function closeBurning(
       const dx = middleOf(originX, column) - x;
       if (dx * dx + dz * dz >= reach * reach) continue;
       for (let node = row * columns + column; node >= 0; node = above[node] ?? -1) {
-        if (reachesHeight(flame, radius, y[node] ?? 0, height)) free[node] = 0;
+        if (reachesHeight(flame, radius, y[node] ?? 0, body.height)) free[node] = 0;
       }
     }
   }
@@ -184,7 +188,7 @@ function closeBurning(
 
 /**
  * Whether the straight line between the two places comes into a fire, or within `MARGIN` of it, for
- * a body of this height that goes along it with its feet at `feet`.
+ * a body of this size that goes along it with its feet at `feet`.
  */
 export function burnsOn(
   fires: readonly Fire[],
@@ -193,24 +197,26 @@ export function burnsOn(
   toX: number,
   toZ: number,
   feet: number,
-  height: number,
+  { radius: body, height }: Body,
 ): boolean {
   const wayX = toX - fromX;
   const wayZ = toZ - fromZ;
   const length = wayX * wayX + wayZ * wayZ;
-  for (const { x, y, z, radius } of fires) {
+  for (const fire of fires) {
+    const { x, y, z, radius } = fire;
     if (!reachesHeight(y, radius, feet, height)) continue;
+    const room = reachOf(fire, body) + MARGIN;
     const along = length > 0 ? ((x - fromX) * wayX + (z - fromZ) * wayZ) / length : 0;
     const share = Math.max(0, Math.min(1, along));
     const dx = fromX + wayX * share - x;
     const dz = fromZ + wayZ * share - z;
-    if (dx * dx + dz * dz < (radius + MARGIN) * (radius + MARGIN)) return true;
+    if (dx * dx + dz * dz < room * room) return true;
   }
   return false;
 }
 
 /**
- * `PathQuery.untilFire`, for these fires and a body of this height with its feet at `feet`. It keeps
+ * `PathQuery.untilFire`, for these fires and a body of this size with its feet at `feet`. It keeps
  * `MARGIN` from each, as a way does.
  */
 export function untilFire(
@@ -219,16 +225,17 @@ export function untilFire(
   to: Pick<Point, 'x' | 'z'>,
   hit: SweepHit,
   feet: number,
-  height: number,
+  { radius: body, height }: Body,
 ): number {
   const wayX = to.x - from.x;
   const wayZ = to.z - from.z;
   const length = Math.sqrt(wayX * wayX + wayZ * wayZ);
   if (length === 0) return 1;
   let free = 1;
-  for (const { x, y, z, radius } of fires) {
+  for (const fire of fires) {
+    const { x, y, z, radius } = fire;
     if (!reachesHeight(y, radius, feet, height)) continue;
-    const room = radius + MARGIN;
+    const room = reachOf(fire, body) + MARGIN;
     const dx = x - from.x;
     const dz = z - from.z;
     const along = (dx * wayX + dz * wayZ) / length;

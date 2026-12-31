@@ -292,7 +292,12 @@ describe('a dodge', () => {
     const sim = scene([{}, FAR], {
       torches: [],
       burnables: [],
-      lights: [{ ...wide, source: { ...wide.source, burns: { radius: 9, effect: 'scorched' } } }],
+      lights: [
+        {
+          ...wide,
+          source: { ...wide.source, burns: { radius: 9, edge: 0.45, effect: 'scorched' } },
+        },
+      ],
     });
     run(sim, 1 + CATCHES);
     const rolled = sim.tick + 1;
@@ -467,5 +472,43 @@ describe('the run of one who burns', () => {
       }),
       { ...RUNS, numRuns: 60 },
     );
+  });
+});
+
+describe('how near a flame a body burns', () => {
+  it.each([
+    // [its radius, how far from the flame its middle is still in the fire]
+    [0.3, 0.9],
+    [0.4, 0.9],
+    [0.45, 0.9],
+    [0.55, 1],
+    [0.7, 1.15],
+  ])('at a radius of %s m: %s m', (radius, reach) => {
+    for (const [x, burnt] of [
+      [reach - 0.001, true],
+      [reach, true],
+      [reach + 0.001, false],
+    ] as const) {
+      const sim = scene([{ stats: { ...GOBLIN, radius }, x }, FAR], {
+        torches: [],
+        burnables: [],
+        lights: [pyre(0)],
+      });
+      const events = run(sim, 1);
+
+      expect(scorched(events).length > 0, `at ${String(x)} m`).toBe(burnt);
+    }
+  });
+
+  it('goes by the radius of the fire alone in height, however broad he is', () => {
+    // The flame is 1.7 m up: 0.95 m over the head of one 0.75 m tall.
+    const low = { ...GOBLIN, radius: 0.55, height: 0.75 };
+    const sim = scene([{ stats: low, x: 0.5 }, FAR], {
+      torches: [],
+      burnables: [],
+      lights: [pyre(0)],
+    });
+
+    expect(scorched(run(sim, 1))).toEqual([]);
   });
 });

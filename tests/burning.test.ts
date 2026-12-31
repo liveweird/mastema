@@ -20,6 +20,7 @@ import { setupOf } from '../apps/game/src/duel';
 import type { LevelName } from '../apps/game/src/level';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import { ignite } from '../packages/sim/src/burnables';
+import { reachOf } from '../packages/sim/src/fires';
 import type { RunningSim } from '../packages/sim/src/sim';
 import { FakeWorld } from '../packages/sim/src/testing/fake-world';
 
@@ -151,8 +152,7 @@ describe('every brain of the game', () => {
 
 describe('a brain at its post beside a barrel that is set alight', () => {
   const { lasts } = entry(BURNABLES, 'barrel');
-  /** How far a barrel's flame reaches, in metres. */
-  const REACH = entry(LIGHT_SOURCES, 'wood-fire').burns?.radius ?? 0;
+  const burns = entry(LIGHT_SOURCES, 'wood-fire').burns ?? expect.fail();
 
   /** The hall with one barrel in the middle, and one as near to it as its body lets it stand. */
   function beside(character: string, personality: string): Sim {
@@ -194,7 +194,8 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     if (thinks.brain !== 'utility') expect.fail();
     const reaction = secondsToTicks(thinks.reaction);
     const [body] = sim.characters;
-    const inside = (): boolean => Math.hypot(body?.position.x ?? 0, body?.position.z ?? 0) <= REACH;
+    const reach = reachOf(burns, body?.stats.radius ?? 0);
+    const inside = (): boolean => Math.hypot(body?.position.x ?? 0, body?.position.z ?? 0) <= reach;
     ignite(sim as RunningSim, 0, -1);
     const lit = sim.tick;
     let late = 0;
@@ -207,5 +208,80 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     }
 
     expect({ late, caught, dead: body?.dead }).toEqual({ late: 0, caught: false, dead: false });
+  });
+});
+
+describe('how far a fire reaches', () => {
+  it.each(['pyre', 'wood-fire'])(
+    'is the radius of %s for everybody but the orc brute',
+    (source) => {
+      const burns = entry(LIGHT_SOURCES, source).burns ?? expect.fail();
+      for (const [id, { radius }] of Object.entries(CHARACTERS)) {
+        // To the last bit, so that no run without a brute goes another way than it did.
+        expect(reachOf(burns, radius), id).toBe(id === 'orc-brute' ? 1 : burns.radius);
+      }
+    },
+  );
+
+  /** The orc brute, whom the test walks into what stands in the middle of the hall. */
+  function walksInto(changes: Pick<Room, 'burnables' | 'lights' | 'pieces'>): Sim {
+    const hall: Room = {
+      ...room,
+      ...changes,
+      spawns: [
+        {
+          character: 'orc-brute',
+          control: 'player',
+          personality: 'training-dummy',
+          position: { x: 2, y: 0, z: 0 },
+          facing: 180,
+        },
+        {
+          character: 'warrior',
+          control: 'brain',
+          personality: 'training-dummy',
+          position: { x: -6.5, y: 0, z: -4 },
+          facing: 180,
+        },
+      ],
+    };
+    const sim = createSim({
+      ...setupOf(hall, 1),
+      world: new FakeWorld(boxesOf(hall, PIECES, BURNABLES)),
+    });
+    return sim;
+  }
+
+  /** Whether he catches fire as he presses against it for 3 s, and how near his middle comes. */
+  function presses(sim: Sim) {
+    let nearest = Infinity;
+    let caught = false;
+    for (let tick = 0; tick < 180; tick += 1) {
+      step(sim, [{ kind: 'move', character: 0, x: -1, z: 0, pace: 'walk' }]);
+      nearest = Math.min(nearest, sim.characters[0]?.position.x ?? Infinity);
+      caught ||= isAlight(sim, 0);
+    }
+    return { caught, nearest };
+  }
+
+  it('lets the orc brute catch fire as he presses against a barrel that burns', () => {
+    const barrel = { kind: 'barrel', position: { x: 0, y: 0, z: 0 }, turn: 0 as const };
+    const sim = walksInto({ burnables: [barrel], lights: [], pieces: [] });
+    ignite(sim as RunningSim, 0, -1);
+
+    const { caught, nearest } = presses(sim);
+
+    expect(nearest).toBeGreaterThan(0.9);
+    expect(caught).toBe(true);
+  });
+
+  it('lets him catch fire as he presses against a pyre', () => {
+    const bed = { piece: 'pyre-bed', position: { x: 0, y: 0, z: 0 }, turn: 0 as const };
+    const sim = walksInto({ burnables: [], lights: [PYRE], pieces: [bed] });
+
+    const { caught, nearest } = presses(sim);
+
+    expect(nearest).toBeGreaterThan(0.9);
+    expect(caught).toBe(true);
   });
 });

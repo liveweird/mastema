@@ -105,9 +105,13 @@ export interface Handling {
  */
 export interface Fire {
   /**
-   * How near to it, seen from above, a character burns, in metres.
+   * How near to it, seen from above, the middle of a character is as he burns, in metres. It is also how far in height the fire reaches from its flame.
    */
   radius: number;
+  /**
+   * How near to it, seen from above, the edge of a broad character is as he burns, in metres: his middle burns within his own radius and this, where that is farther than the radius of the fire.
+   */
+  edge: number;
   /**
    * The id of the effect that it gives to whoever stands that near.
    */

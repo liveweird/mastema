@@ -130,7 +130,10 @@ describe('a brain that burns', () => {
       warrior: { x: 25, y: -2 },
       lights: [
         ...LIT,
-        { ...small, source: { ...small.source, burns: { radius: 0.5, effect: 'scorched' } } },
+        {
+          ...small,
+          source: { ...small.source, burns: { radius: 0.5, edge: 0, effect: 'scorched' } },
+        },
       ],
     });
     const running = sim as RunningSim;

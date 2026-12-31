@@ -19,8 +19,10 @@ export interface Fire {
   /** The height of the flame. */
   readonly y: number;
   readonly z: number;
-  /** In metres. */
+  /** In metres, seen from above and in height. */
   readonly radius: number;
+  /** How near it the edge of a broad body burns, in metres (`reachOf`). */
+  readonly edge: number;
 }
 
 /** Whether a flame can be taken from a light: from one that can be put out, or that burns. */
@@ -74,8 +76,17 @@ export function goOut(light: RunningLight): void {
 /** The fires of a new run that the ways have to go round. Those that burn cannot be put out. */
 export const firesOf = (lights: readonly LightPlacement[]): Fire[] =>
   lights.flatMap(({ source: { burns }, position: { x, y, z }, lit = true }) =>
-    burns && lit ? [{ x, y, z, radius: burns.radius }] : [],
+    burns && lit ? [{ x, y, z, radius: burns.radius, edge: burns.edge }] : [],
   );
+
+/**
+ * How far from a flame, seen from above, the middle of a body of this radius is while the fire burns
+ * it: the radius of the fire, or `edge` beyond the body where that is farther, so that a broad body
+ * burns as its edge comes near. The one rule of it: whom a fire burns and which ways lead through
+ * one.
+ */
+export const reachOf = ({ radius, edge }: Pick<Fire, 'radius' | 'edge'>, body: number): number =>
+  Math.max(radius, body + edge);
 
 /**
  * Whether a fire reaches up or down to a body of this height with its feet at `feet`: some height
@@ -92,14 +103,19 @@ export function reachesHeight(
 }
 
 /**
- * Whether a body comes within the fire: its middle within the radius of the flame, seen from above,
+ * Whether a body comes within the fire: its middle within its reach of the flame, seen from above,
  * and the flame near enough to it in height (`reachesHeight`).
  */
-function isIn({ position, stats }: RunningCharacter, flame: Point, radius: number): boolean {
+function isIn(
+  { position, stats }: RunningCharacter,
+  flame: Point,
+  burns: Pick<Fire, 'radius' | 'edge'>,
+): boolean {
   const x = position.x - flame.x;
   const z = position.z - flame.z;
+  const reach = reachOf(burns, stats.radius);
   return (
-    reachesHeight(flame.y, radius, position.y, stats.height) && x * x + z * z <= radius * radius
+    reachesHeight(flame.y, burns.radius, position.y, stats.height) && x * x + z * z <= reach * reach
   );
 }
 
@@ -170,13 +186,15 @@ function scorch(
   sim: RunningSim,
   rules: SimRules,
   flame: Point,
-  { radius, effect }: NonNullable<LightSource['burns']>,
+  burns: NonNullable<LightSource['burns']>,
 ): void {
   for (const character of sim.characters) {
-    if (character.dead || !isIn(character, flame, radius)) continue;
+    if (character.dead || !isIn(character, flame, burns)) continue;
     noteFlames(sim, character, flame);
     // Told once, and not on every tick that it stands there.
-    if (!renew(sim, rules, character, effect)) give(sim, rules, character, effect, null);
+    if (!renew(sim, rules, character, burns.effect)) {
+      give(sim, rules, character, burns.effect, null);
+    }
   }
 }
 

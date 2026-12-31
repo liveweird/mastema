@@ -333,7 +333,7 @@ function walk(
     });
   const room = (i: number, j: number, y: number): boolean =>
     !inTheWay(spot(i, j).near, y, LARGEST.height) &&
-    !burnsAt(template, { x: i * grid, y, z: j * grid }, LARGEST.height);
+    !burnsAt(template, { x: i * grid, y, z: j * grid }, LARGEST);
   const nearest = ({ x, z }: Place): [number, number] => [
     Math.round(x / grid),
     Math.round(z / grid),

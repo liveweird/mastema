@@ -40,7 +40,7 @@ const PYRE = source({
   id: 'pyre',
   putOut: null,
   kindle: null,
-  burns: { radius: 0.9, effect: 'scorched' },
+  burns: { radius: 0.9, edge: 0.45, effect: 'scorched' },
 });
 /** One that goes by its ears alone: a flame in the air would tell it as much. */
 const EARS = { ...GOBLIN, sight: { ...GOBLIN.sight, flame: 0 } };
@@ -478,7 +478,7 @@ describe('a fire that burns', () => {
   });
 
   it('is refused by a run that has not got its effect', () => {
-    const cold = source({ burns: { radius: 1, effect: 'frozen' } });
+    const cold = source({ burns: { radius: 1, edge: 0.45, effect: 'frozen' } });
     expect(() => scene([lamp(0, 0, {}, cold)])).toThrow('frozen');
   });
 });
