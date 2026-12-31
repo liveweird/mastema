@@ -15,6 +15,7 @@
 - What is solid in a room comes from `boxesOf(room, PIECES)`, never from `room.boxes` alone.
 - The boxes of a piece are written by hand in `content/pieces/`. `make assets` builds only its model, and `tests/pieces-fit.test.ts` holds the two within 5 cm of each other (`docs/design/look.md`).
 - The walls on the +x and +z side of a room are ruins, or they hide it from the camera.
+- The room `models` and the light sources `lamp` and `daylight` are the model browser's (`apps/game/src/models/`): no template places them, and the presets take the lights of the room by their places in its list.
 - A stair is treads of 0.125 m on 0.3 m, each solid to the foot and overlapping the next by 5 cm. The heights at which each room can be stood on are listed in `STOOD` of `apps/game/test/content-invariants.test.ts`.
 - Boxes that meet must overlap, by 5 cm or more. Sight and light slip along the plane between blocks that only touch, unless a third solid box holds the whole of their contact and reaches 5 cm past it.
 

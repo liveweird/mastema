@@ -1,0 +1,70 @@
+{
+  "id": "models",
+  "atmosphere": "catacomb",
+  "boxes": [
+    {
+      "stone": "floor",
+      "centre": { "x": 0, "y": -0.15, "z": 0 },
+      "size": { "x": 24, "y": 0.3, "z": 24 }
+    }
+  ],
+  "pieces": [],
+  "lights": [
+    {
+      "source": "torch",
+      "position": { "x": -0.6, "y": 1.9, "z": 1.6 },
+      "lit": true,
+      "mount": "stand",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "brazier",
+      "position": { "x": 2, "y": 1.25, "z": -0.2 },
+      "lit": false,
+      "mount": "none",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "torch",
+      "position": { "x": -6.6, "y": 2.2, "z": -2.4 },
+      "lit": false,
+      "mount": "stand",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "fungus",
+      "position": { "x": -0.95, "y": 0.3, "z": 0.55 },
+      "lit": false,
+      "mount": "none",
+      "towards": null,
+      "carriedBy": null
+    },
+    {
+      "source": "daylight",
+      "position": { "x": 1, "y": 6, "z": 1.7 },
+      "lit": false,
+      "mount": "none",
+      "towards": { "x": 0, "y": 0.9, "z": 0 },
+      "carriedBy": null
+    },
+    {
+      "source": "lamp",
+      "position": { "x": 1.4, "y": 2, "z": 0.8 },
+      "lit": false,
+      "mount": "none",
+      "towards": null,
+      "carriedBy": null
+    }
+  ],
+  "spawns": [],
+  "areas": [],
+  "doorways": [],
+  "exits": [],
+  "treasures": [],
+  "finds": [],
+  "burnables": [],
+  "webs": []
+}

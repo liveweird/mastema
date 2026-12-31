@@ -1,0 +1,21 @@
+{
+  "id": "models",
+  "fieldOfView": 32,
+  "eye": { "x": 3.4, "y": 2.95, "z": 4.5 },
+  "zoom": { "nearest": 0.4, "farthest": 1.6 },
+  "lookAhead": 0,
+  "halfLife": 0,
+  "free": {
+    "nearest": 2,
+    "farthest": 12,
+    "lowest": 2,
+    "highest": 80,
+    "above": 0.1,
+    "leash": 1,
+    "rise": 2
+  },
+  "still": {
+    "eye": { "x": 3.4, "y": 2.95, "z": 4.5 },
+    "target": { "x": 0, "y": 0.9, "z": 0 }
+  }
+}

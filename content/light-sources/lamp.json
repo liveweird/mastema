@@ -1,0 +1,13 @@
+{
+  "id": "lamp",
+  "colour": [1, 1, 1],
+  "brightness": 1,
+  "reach": 8,
+  "flicker": { "amount": 0, "perSecond": 0 },
+  "castsShadows": true,
+  "shape": { "kind": "point" },
+  "drawnAs": "rune",
+  "putOut": null,
+  "kindle": null,
+  "burns": null
+}
