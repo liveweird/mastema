@@ -8,6 +8,7 @@ import {
   arrowsOf,
   awareness,
   type Box,
+  burnableOf,
   describeBrain,
   CLEARANCE,
   createAreaAt,
@@ -22,6 +23,7 @@ import {
 
 import { BURNABLES, PIECES } from '../../apps/game/src/content';
 import { boxesOf } from '../../apps/game/src/world/pieces';
+import type { RunningSim } from '../../packages/sim/src/sim';
 import {
   everyRoomAndFinds,
   type Journey,
@@ -129,6 +131,14 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
       ? []
       : [`find ${String(place)} is not taken`],
   );
+  // No enemy sets anything alight, and nothing of a dungeon catches by itself.
+  const set = dungeon.room.burnables.flatMap((_, thing) => {
+    const state = burnableOf(sim, thing);
+    const by = (sim as RunningSim).burnables?.by[thing];
+    return state?.stage === 'whole' || by === 0
+      ? []
+      : [`thing ${String(thing)} was set alight by ${String(by)}`];
+  });
   const unseen = dungeon.plan.templates.flatMap(({ template }, placed) =>
     entered.has(placed) ? [] : [`he was never in the ${template} ${String(placed)}`],
   );
@@ -137,6 +147,7 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
     ...way.missed.map((what) => `he did not come to ${what}`),
     ...left,
     ...lying,
+    ...set,
     ...unseen,
     ...misplaced,
   ];

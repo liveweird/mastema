@@ -2,7 +2,8 @@
 // body finds a way by the real path query from the mark `start` to every other mark and back, and a
 // run begins with nobody aware of the player. In some of them the rooms hold the rules of a room, and
 // those who begin there stand unhurt. Some are gone through from end to end with everyone awake
-// (`way.ts`). `check:dungeons` runs it
+// (`way.ts`). Their things that burn stand where the kind states, and in some every one is set alight
+// (`piles.ts`). `check:dungeons` runs it
 // outside coverage, in files of a tenth each that run side by side. `?dungeon=<seed>` shows a seed
 // that fails.
 import { readFileSync } from 'node:fs';
@@ -49,6 +50,7 @@ import {
 import { heightsOf } from '../../apps/game/test/standing';
 import { withinStep } from '../../packages/sim/src/footing';
 import { firesOf } from '../../packages/sim/src/fires';
+import { alightFaults, pileFaults, stayedFaults } from './piles';
 import { faultsOfTheWay } from './way';
 
 const KIND = entry(DUNGEONS, 'catacombs');
@@ -124,7 +126,9 @@ function broken(seed: number): string[] {
     'no box that floats': ownFloating(room, floors),
     'no piece that floats': piecesFloating(room, floors),
     'no stair that a body cannot climb': tooSteep(boxes),
-    'no slit in a floor': slitsOf(boxes, heightsOf(stood)),
+    // Without the things: each stands on a floor and takes nothing from it, and its top is no floor,
+    // though it may be as high as a tread of a stair.
+    'no slit in a floor': slitsOf(boxesOf({ ...room, burnables: [] }, PIECES), heightsOf(stood)),
   };
   return Object.entries(found).flatMap(([rule, what]) =>
     what.length === 0
@@ -294,6 +298,33 @@ export function prove(tenth: number): void {
       `lay and hand out each find as the kind states, ${named(100 * tenth, 100)}`,
       () => {
         expect(seeds(100 * tenth, 100).flatMap(astray)).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `stand their piles as the kind states, ${named(100 * tenth, 100)}`,
+      () => {
+        expect(seeds(100 * tenth, 100).flatMap(pileFaults)).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    it(
+      `burn every pile out, all set alight at the start, ${named(10 * tenth, 10)}`,
+      () => {
+        expect(seeds(10 * tenth, 10).flatMap(alightFaults)).toEqual([]);
+      },
+      LIMIT,
+    );
+
+    // Skipped until a brain steps out of flames and keeps out (M8 step 5, the branch of fire in
+    // dungeons): as of now a guard who comes to look at a burning pile stands in its flames. It
+    // fails so for seeds 9, 14, 50, 51 and 82.
+    it.skip(
+      `let no guard die or stay in the flames of a pile, ${named(10 * tenth, 10)}`,
+      () => {
+        expect(seeds(10 * tenth, 10).flatMap(stayedFaults)).toEqual([]);
       },
       LIMIT,
     );

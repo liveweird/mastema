@@ -10,6 +10,7 @@ import { expect, it } from 'vitest';
 import { setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { createWorld } from '../src/world/world';
+import { setAllAlight } from './alight';
 import { timeDearest } from './dearest';
 import { withBot } from './difficulty/batch';
 import { withoutBrains } from './rooms';
@@ -27,9 +28,10 @@ const RUNS = 9;
 
 /**
  * Times a fight in the room with the bot for the player, and holds the mean to the budget. It prints
- * too what one hash of the run at its end cost, which the game takes once a second.
+ * too what one hash of the run at its end cost, which the game takes once a second. `begin` does to
+ * each run what is to be so from its start.
  */
-async function timeFight(name: string, room: Room): Promise<void> {
+async function timeFight(name: string, room: Room, begin?: (sim: Sim) => void): Promise<void> {
   const setup = setupOf(withBot(room), 1);
   const world = await createWorld(setup.boxes);
   try {
@@ -38,6 +40,7 @@ async function timeFight(name: string, room: Room): Promise<void> {
     const run = (): number => {
       const sim = simOf(setup, world);
       last = sim;
+      begin?.(sim);
       const start = performance.now();
       while (sim.tick < TIMED) {
         step(sim);
@@ -106,13 +109,14 @@ it('dungeon 1, a fight in its third hall, costs less than 1,000 µs a tick', asy
  * Times the fight in the third hall of the dungeon for its dearest tick, a checkpoint of the game's
  * recorder with it, and prints what was on that tick. Returns its milliseconds.
  */
-async function watchDearest(seed: number): Promise<number> {
+async function watchDearest(seed: number, begin?: (sim: Sim) => void): Promise<number> {
   const { tick, ms, checkpoint, chose, routes, events, hash, blows } = await timeDearest(
     withBot(inTheThirdHall(seed)),
-    { ticks: TIMED, runs: RUNS },
+    { ticks: TIMED, runs: RUNS, ...(begin && { begin }) },
   );
   process.stdout.write(
-    `\ndungeon ${String(seed)}, its third hall, the dearest tick: ${ms.toFixed(1)} ms, ` +
+    `\ndungeon ${String(seed)}, its third hall${begin ? ', every pile alight' : ''}, ` +
+      `the dearest tick: ${ms.toFixed(1)} ms, ` +
       `tick ${String(tick)}, ${checkpoint ? 'with' : 'without'} a checkpoint, ` +
       `brains that chose: ${String(chose)}, routes asked: ${String(routes)}, ` +
       `events: ${events.join(' ') || 'none'}; a hash ${hash.toFixed(1)} ms\n`,
@@ -123,6 +127,15 @@ async function watchDearest(seed: number): Promise<number> {
 
 it('no tick of a fight in the third hall of dungeon 1 takes 8 ms', async () => {
   expect(await watchDearest(1)).toBeLessThan(MOST_FOR_A_TICK);
+});
+
+// Its things that burn stand in other halls, burn through most of the run and share three lights.
+it('dungeon 1, every pile alight, costs less than 1,000 µs a tick and no tick 8 ms', async () => {
+  const room = inTheThirdHall(1);
+  expect(room.burnables.length).toBeGreaterThan(1);
+
+  await timeFight('dungeon 1, every pile alight', room, setAllAlight);
+  expect(await watchDearest(1, setAllAlight)).toBeLessThan(MOST_FOR_A_TICK);
 });
 
 // Watched, not held: the same fight in two other dungeons.

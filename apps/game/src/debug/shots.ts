@@ -493,6 +493,24 @@ const FELLING: Shot['script'] = [
   { at: DUNGEON_DROP.there + 278, command: { kind: 'aim', character: WARRIOR, x: -10, z: -33 } },
 ];
 
+/**
+ * In the nave of the dungeon of seed 322, a barrel and a crate stand by the wall towards −x. He is
+ * put 1.2 m from the barrel, facing it.
+ */
+const BY_THE_PILE = { 0: { x: 20.7, z: 14.15, facing: 180 } } as const;
+/** He sets the barrel alight by hand, and steps back from it. The crate catches by its heat. */
+const PILE_ALIGHT: Shot['script'] = [
+  { at: 0, command: { kind: 'aim', character: WARRIOR, x: 19.5, z: 14.15 } },
+  { at: 20, command: { kind: 'interact', character: WARRIOR } },
+  { at: 100, command: walk(1, 0.3) },
+  { at: 125, command: walk(0, 0) },
+  { at: 125, command: { kind: 'aim', character: WARRIOR, x: 19.5, z: 14.5 } },
+];
+const PILE_PLACES: readonly Place[] = [
+  at('the barrel', 19.5, 1, 14.15),
+  at('the crate', 19.5, 0.7, 14.95),
+];
+
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
   'dungeon-start': {
@@ -540,6 +558,23 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
     script: DUNGEON_PIT.script,
     tick: DUNGEON_PIT.there + 30,
     places: [{ name: 'the Warrior', x: 22, y: 1, z: 9 }, at('the floor of the pit', 20.5, 0, 9)],
+  },
+  'dungeon-pile': {
+    dungeon: 322,
+    seed: 1,
+    script: [],
+    tick: 30,
+    stands: BY_THE_PILE,
+    places: [{ name: 'the Warrior', x: 20.7, y: 1, z: 14.15 }, ...PILE_PLACES],
+  },
+  'dungeon-pile-burning': {
+    dungeon: 322,
+    seed: 1,
+    script: PILE_ALIGHT,
+    // By now the crate has caught, and both burn for seconds more.
+    tick: 330,
+    stands: BY_THE_PILE,
+    places: [...PILE_PLACES, at('floor beside the pile', 20.6, 0, 15.2)],
   },
   'dungeon-chapel': {
     dungeon: 47,

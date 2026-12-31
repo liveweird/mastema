@@ -39,6 +39,7 @@ import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 import { buildPiece, PIECES as BUILT } from '../tools/assets/pieces/index.mjs';
 import { REACH } from '../tools/assets/pieces/webs.mjs';
 import { burnsAt, EVERY_TEMPLATE } from './every-template';
+import { PILED } from './piled';
 
 const KIND = entry(DUNGEONS, 'catacombs');
 const { cell, storey } = KIND;
@@ -773,7 +774,8 @@ function floorOf(template: Template, web: RoomPiece): number {
   return ground(column(floorsUnder(template), centre.x, centre.z), centre.y - storey / 2);
 }
 
-describe.each(templates)('the template $name', (template) => {
+// With each of its piles standing too: what of a pile is its own is in `piles.test.ts`.
+describe.each([...templates, ...PILED])('the template $name', (template) => {
   const { sockets, marks, rise } = template;
   const length = extent(template);
 

@@ -117,6 +117,6 @@
       { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }
     ],
     "pyres": [],
-    "burnables": []
+    "burnables": [[{ "kind": "crate", "position": { "x": 8.7, "y": 0, "z": 1.2 }, "turn": 0 }]]
   }
 }

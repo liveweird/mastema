@@ -97,7 +97,8 @@ describe('the setup of a room with things that burn', () => {
   });
 
   it('has no key of them in a room without, and rules of fire only for a pyre', () => {
-    const dungeon = dungeonOf(1).room;
+    // Without the piles that it has, its pyre alone is left to burn.
+    const dungeon: Room = { ...dungeonOf(1).room, burnables: [] };
     expect(dungeon.lights.some(({ source }) => source === 'pyre')).toBe(true);
     for (const [room, burns] of [
       [entry(ROOMS, 'duel'), false],

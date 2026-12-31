@@ -163,6 +163,11 @@
       { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }
     ],
     "pyres": [],
-    "burnables": []
+    "burnables": [
+      [
+        { "kind": "barrel", "position": { "x": 1.5, "y": 0, "z": 5.9 }, "turn": 0 },
+        { "kind": "crate", "position": { "x": 2.25, "y": 0, "z": 5.9 }, "turn": 0 }
+      ]
+    ]
   }
 }

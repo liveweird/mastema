@@ -280,12 +280,13 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('0d7cb42bd9b445f4');
+    ).toBe('324c57488261d84b');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
   // docs/milestones/m7.md): where the rooms lie and who stands in them is as it was without it. This
-  // digest was taken before there were finds. It holds through every change of what a room holds.
+  // digest holds through every change of what a room holds. It was taken again when a post of the
+  // chapel moved.
   it('keep their rooms, doorways and foes of 200 seeds', () => {
     const hash = createHash('sha256');
     for (const { room, plan } of dungeons.slice(0, 200)) {
@@ -293,7 +294,7 @@ describe('the dungeons of the catacombs', () => {
       hash.update(JSON.stringify([placed, joins, fights, room.spawns]));
     }
 
-    expect(hash.digest('hex').slice(0, 16)).toBe('6c6b5d00a7f07e90');
+    expect(hash.digest('hex').slice(0, 16)).toBe('d4da8f5c66e6524a');
   });
 
   // The first row of the finds is drawn as it was before there were others (section 4a of

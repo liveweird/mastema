@@ -71,16 +71,18 @@ function tell(duel: Duel, ticks: number): { happened: Happened[]; blows: number 
  */
 export async function timeDearest(
   room: Room,
-  { ticks, runs }: { ticks: number; runs: number },
+  { ticks, runs, begin }: { ticks: number; runs: number; begin?: (sim: Sim) => void },
 ): Promise<Dearest> {
   const world = await createWorld(setupOf(room, SEED).boxes);
   try {
     const duel = createDuel({ room, seed: SEED, world });
     // The first run also pays for the compiling of the code.
+    begin?.(duel.sim);
     const { happened, blows } = tell(duel, ticks);
     let hash = Infinity;
     const times = Array.from({ length: runs }, () => {
       duel.restart();
+      begin?.(duel.sim);
       const run = Array.from({ length: ticks }, () => {
         const before = performance.now();
         duel.tick();

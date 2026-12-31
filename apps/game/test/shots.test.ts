@@ -1,6 +1,7 @@
 import {
   attackOf,
   awareness,
+  burnableOf,
   doorOf,
   handOf,
   lightLevelAt,
@@ -484,6 +485,8 @@ describe('the shots of the dungeon', () => {
     ['under-gallery', 'gallery-hall', 1],
     ['rim', 'charnel-pit', 1],
     ['pit', 'charnel-pit', 1],
+    ['pile', 'nave', 322],
+    ['pile-burning', 'nave', 322],
   ])('take their %s shot in the %s', (shot, name, seed) => {
     const { duel, characters } = play(entry(SHOTS, `dungeon-${shot}`));
     const [warrior] = duel.sim.characters;
@@ -496,6 +499,25 @@ describe('the shots of the dungeon', () => {
     expect(Math.abs(x - area.centre.x)).toBeLessThan(area.size.x / 2);
     expect(Math.abs(z - area.centre.z)).toBeLessThan(area.size.z / 2);
     expect(characters.drawn(warrior.id)).toBe(1);
+  });
+
+  it.each([
+    ['pile', ['whole', 'whole']],
+    ['pile-burning', ['burning', 'burning']],
+  ])('show a pile by him in the %s shot, its things %s', (name, stages) => {
+    const shot = entry(SHOTS, `dungeon-${name}`);
+    const { duel } = play(shot);
+    const [warrior] = duel.sim.characters;
+    if (!warrior) throw new Error('The dungeon has the Warrior');
+    const { burnables } = dungeonOf(shot.dungeon ?? expect.fail()).room;
+    const near = burnables.flatMap(({ position }, thing) =>
+      Math.hypot(position.x - warrior.position.x, position.z - warrior.position.z) < 4
+        ? [burnableOf(duel.sim, thing)?.stage]
+        : [],
+    );
+
+    expect(near).toEqual(stages);
+    expect(vitalsOf(duel.sim, warrior.id).health).toBe(warrior.stats.health);
   });
 
   it('show a pyre that burns, near him', () => {
