@@ -21,7 +21,7 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **Physics:** Jolt, a WebAssembly engine (`docs/adr/0004-physics-engine.md`), for line of sight and, later, breakable props. The simulation's own sweep moves the characters. Combat timing and damage never depend on Jolt.
 - **Assets:** glTF in Git LFS. KayKit (adventurers with their clips) and Poly Haven textures are CC0, as every source must be. Record each source in `assets/LICENSES.md`.
 - **Containers:** Node and Playwright run only in containers, as Blender would if we came to need it, driven by `make dev|build|test|check`. Nothing is installed on the Mac; the game runs in the browser you already have.
-- **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images, with the browser tests shared out over eight machines.
+- **CI:** GitHub Actions on `liveweird/mastema` runs the same `make` targets in the same images, shared out over twelve machines, nine of them for the browser tests.
 - **Saves** live in browser storage, with export and import to a file, because clearing browser data deletes them.
 
 ## Architecture
@@ -106,8 +106,9 @@ Build Mastema as a browser game with PlayCanvas and TypeScript. Combat rules liv
 - **M5 Rogue and Hunter (built, [plan](milestones/m5.md), [playtest](playtests/m5.md) owed):** both classes, stealth, ranged combat. *Done when* each class meets the difficulty targets in its own way.
 - **M6 Version 0.1 (built, [plan](milestones/m6.md), [playtest](playtests/m6.md) owed):** simple treasure, restart the same dungeon or a new one, save on exit, menus, difficulty levels, signs that you were noticed, HUD and sound. Music comes later. *Done when* you can play a full run from start to death or escape.
 - **M7 Version 0.2, "What you find" (in work, [plan](milestones/m7.md), [playtest](playtests/m7.md) owed):** healing potions in side rooms, elixirs, drops, treasure with a worth and a second weapon for each class. Every run still starts from nothing, but on Easy with two healing potions. *Done when* you find a side room worth its danger.
+- **M8 Version 0.3, "Fire" (built, [plan](milestones/m8.md), [playtest](playtests/m8.md) owed):** barrels, crates, wooden doors, oil and creatures that burn, fire that spreads and always ends, burning arrows, goblins that fear fire and goblins with torches. *Done when* you find that fire is worth its risk.
 - **No inventory or loot system in 0.1:** each class has a fixed set of weapons. Treasure lies in set places and only adds to your score for the run. Arrows, bolts and bandages are plain counters.
-- **Later:** everything in the "Later" sections of `BACKLOG.md`, such as inventory, loot, bosses, magic, fire, water and new dungeon types.
+- **Later:** everything in the "Later" sections of `BACKLOG.md`, such as an inventory, bosses, magic, water and new dungeon types.
 
 ## Quality
 - **Many fast tests:** unit and property tests on the simulation and generator, at least 90% line coverage there. Every content file is validated against its schema.

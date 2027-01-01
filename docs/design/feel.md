@@ -23,6 +23,8 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | took | | `treasure` or `find` for a treasure or a find that the player takes, else none |
 | drank | | `drink` for the player, two swallows and a breath as he finishes, else none |
 | wielded | | `find` for the player, else none |
+| threw | | `swing` for the player, who alone throws oil, else none |
+| spilt | | `torchFall` |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
 | kindled | | `kindle` |
 | quenched | | `quench` |
@@ -37,6 +39,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | cut | | `webCut`, the player's own and another's |
 | burned | | `webBurn`, the player's own and another's |
 | ignited | | `catchFire`, as far as it was heard |
+| scattered | | `catchFire` |
 | burntThrough | | `doorForced`, soft, only for one who sees the place of the door |
 | bared | | `webCut`, or `webBurn` for one that fire took |
 | left | | `grate` |

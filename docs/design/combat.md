@@ -382,7 +382,7 @@ A wound, a bleeding, a poison or a strengthening is an **effect**: data in `cont
 | Blinded | sight cone × 0, sight ranges × 0 | 2 s | no | Throw Sand |
 | Hold ground | a blow does not stagger; no dodge | 4 s | no | Hold Ground |
 | Scorched | 5 health each half second | 0.5 s | no | [a fire](light.md#fire-that-burns) |
-| Burning | 3 health a second; he is [lit](light.md#creatures-that-burn) | 4 s | no | half a second in the flames of a fire, or a [burning arrow](#arrows) |
+| Burning | 3 health a second; he is [lit](light.md#creatures-that-burn) | 4 s | no | half a second in the flames of a fire, a [burning arrow](#arrows), or a blow that [scatters](light.md#a-blow-that-scatters) a fire beside him |
 | Lit arrow | his next arrow or bolt [burns](#arrows) | 10 s | no | the [free hand](#the-free-hand) at a fire |
 | Swiftness | speed × 1.25, dodge distance × 1.3 | 30 s | no | the [elixir](#elixirs) of swiftness |
 | Owl's eyes | sight ranges × 1.5, sight cone × 1.25 | 30 s | no | the elixir of owl's eyes |

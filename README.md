@@ -2,7 +2,9 @@
 
 A dark fantasy dungeon crawler for the browser. Light is scarce, every fight is dangerous, and each run explores a randomly generated dungeon.
 
-**Status:** early development, towards version 0.1. A run can be played from its start to death or escape, on three levels of difficulty, and is saved as you play. You can fight a goblin, a group of goblins that call each other, take turns and may flee, or an orc, in a bare room or in a finished catacomb. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. The fights against several are not tuned yet and very hard. A generated dungeon can be walked from its entrance to its exit (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. Each side room holds a reliquary: `F` takes it, and the end screen says how many you found and what they are worth. A harder guard keeps the richer one. You choose the Warrior, the Rogue or the Hunter on the title; in the address, `?class=rogue` and `?class=hunter` do the same. There is no loot and no music yet.
+**Status:** early development. Versions 0.1, 0.2 and 0.3 are built and wait for their [playtests](docs/playtests/); what is out are test versions. A run can be played from its start to death or escape, as the Warrior, the Rogue or the Hunter, on three levels of difficulty, and is saved as you play. Each run is a catacomb of its own (`?dungeon=1`, or any other number): goblins and orcs guard its halls and side rooms, and an orc brute the last hall. An enemy acts only on what it sees and hears, and it feints, guards, parries and dodges as you can. Goblins call each other, take turns and may flee. The fights against several are very hard.
+
+In the side rooms lie potions, elixirs, flasks of oil, an axe and reliquaries: `F` takes each, and the end screen says what the reliquaries are worth. A harder guard keeps the richer one. Barrels, crates, wooden doors and oil burn, and so does whoever stands in the flames. You start the fires with your torch. A grate closes the stair well of the last hall: stand before it and press `F`, and 2 s later the run is over and you are out. A blow or a step breaks it off. There is no music yet.
 
 ![The Warrior in a ruined crypt, lit by a pyre, a fire basket and his torch](e2e/__screenshots__/catacomb.png)
 
@@ -31,7 +33,7 @@ Models and textures are kept in Git LFS. Run `git lfs install` once, and `git lf
 - `make e2e-update SPEC=duel` redraws one reference screenshot: `duel`, `torch-room`, `torch`, `bay`, `catacomb` or `atmosphere` (the bare room)
 - `make gallery` draws every named shot into `reports/gallery/`: one page with the pictures and their numbers
 - `make ui-pictures` takes the pictures of every screen again, for [the description of the interface](docs/design/ui.md)
-- `make difficulty` lets a bot fight 2,000 fights of each of five kinds, from the duel to the orc brute, and checks that it wins as many of each as it should ([how](docs/design/ai.md#the-bot))
+- `make difficulty` lets a bot fight 2,000 fights of each kind, as each class, and checks that it wins as many of each as it should ([how](docs/design/ai.md#the-bot))
 - `make fights-update` records the fights in `e2e/fights/` and the hashes of the measuring dungeon again, after a change of the rules
 - `make format` reformats the code
 - `make contracts` regenerates the types from the schemas
@@ -74,11 +76,11 @@ The keys below can be changed on the title, under "Settings" and "Keys": press a
 | `4` | Drink the elixir that you carry: 1 s, and its gift for 30 s. One that is broken off is not lost |
 | `5` | Hold to see where a flask of oil would land, once you have found one, and let go to throw it there. A tap throws at once. With your torch lit it burns where it lands; else a flame has to come to it. It flies over bodies |
 | `X` | Change between the sword and the axe, once you have found one: 0.8 s, and as long to change back. The axe is for one foe. The left button is then Chop, a hard and narrow blow, `E` is Sunder, which breaks a guard and always bleeds, and `1` is Hamstring, which wounds the leg |
-| `F` | Use the free hand: pick up an arrow, a torch, a potion, an elixir, a flask of oil or an axe, take a treasure, put out a light, light one with the torch in the hand, open or shut a door, cut through a web, or leave a dungeon by its grate. A line above the bars names what it would do |
-| `G` | Let the torch fall. It burns on, and the shield is free |
-| `T` | Throw the torch at the point under the cursor |
+| `F` | Use the free hand: pick up an arrow, a torch, a potion, an elixir, a flask of oil or an axe, take a treasure, put out a light, light one with the torch in the hand, set a barrel, a crate or spilt oil alight with it, or a shut wooden door while you hold the guard, light an arrow at a fire as the Hunter, open or shut a door, cut through a web, or leave a dungeon by its grate. A line above the bars names what it would do |
+| `G` | Let the torch fall. It burns on, and the shield is free. Lit, it sets alight what can burn within 1 m of it |
+| `T` | Throw the torch at the point under the cursor. Lit, it sets alight what can burn within 1 m of where it lands |
 | Right button | Guard. Held, it blocks a hit from in front on energy. Raised just before a hit, it parries. Early in a windup it feints. It also calls off a blow that is still held |
-| `Space` | Dodge the way he walks, or backwards when he stands |
+| `Space` | Dodge the way he walks, or backwards when he stands. It also rolls out the flames on him |
 | `R` | On the end screen: the same fight again. In a dungeon: the same one from its start, at any time |
 | `N` | On the end screen: a new fight, with a new seed, in the same room. In a dungeon, at any time: another dungeon, on a page of its own |
 | `M` | Mute or unmute the sound, which starts with your first key or click. It goes on top of the loudness of the [settings](#settings) and is not kept |
@@ -87,7 +89,7 @@ The keys below can be changed on the title, under "Settings" and "Keys": press a
 | `Escape` or `P` | Pause, and resume. The menu has Resume, the [settings](#settings), the [camera](#taking-pictures), full screen and the way back from it, this dungeon again (in a room: begin again) and the way to the title. In a dungeon that has not ended, the game also pauses by itself when the window loses focus, the tab is hidden or full screen is left, and it stays paused until you resume |
 | `` ` `` (Backquote) | Open or close the debug panel. It is the key left of `1` |
 
-That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1`, Snuff on `2` and his two bandages on `B`. Snuff puts out a flame up to 8 m off: put the cursor on it. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
+That is the Warrior. The Rogue (`?class=rogue`) has Stab on the left button, Backstab on `Q`, Poisoned Blade on `E`, Throw Sand on `1`, Snuff on `2` and his two bandages on `B`. Snuff puts out a flame up to 8 m off, a barrel, a crate, a door or oil that burns too: put the cursor on it. Backstab is quiet, and does two and a half times as much to one who has not noticed him.
 
 The Hunter (`?class=hunter`) has Quick Shot on the left button, Aimed Shot on `Q`, Crippling Bolt on `E`, Kick on `1`, Knife on `2` and his two bandages on `B`. He has 20 arrows and 10 bolts, and `F` takes back those that did not break. His bows need both hands, so let the torch fall first (`G`) or throw it (`T`). Aimed Shot does twice as much to one who has not noticed him. A bolt wounds the leg, and after it he loads for a while, slow and unable to turn.
 
@@ -136,7 +138,7 @@ If the game fails, it stops, says so and writes nothing more, so a saved run sta
 
 A file saved in `content/`, by the panel or by your editor, reloads the page with the same seed. Numbers that you changed and did not save are lost then, and the panel closes. In a dungeon the reload takes up the [saved run](#saving); where the change is to what that run was made from, it cannot, and the page asks or leads to the title.
 
-The playtest sheets are [docs/playtests/m1.md](docs/playtests/m1.md), for the fight, [docs/playtests/m2.md](docs/playtests/m2.md), for the look, [docs/playtests/m4.md](docs/playtests/m4.md), for a whole run through a dungeon, [docs/playtests/m5.md](docs/playtests/m5.md), for the Rogue and the Hunter, [docs/playtests/m6.md](docs/playtests/m6.md), for the levels, saving and the menus, and [docs/playtests/m7.md](docs/playtests/m7.md), for what you find.
+The playtest sheets are [docs/playtests/m1.md](docs/playtests/m1.md), for the fight, [docs/playtests/m2.md](docs/playtests/m2.md), for the look, [docs/playtests/m4.md](docs/playtests/m4.md), for a whole run through a dungeon, [docs/playtests/m5.md](docs/playtests/m5.md), for the Rogue and the Hunter, [docs/playtests/m6.md](docs/playtests/m6.md), for the levels, saving and the menus, [docs/playtests/m7.md](docs/playtests/m7.md), for what you find, and [docs/playtests/m8.md](docs/playtests/m8.md), for fire.
 
 More: [roadmap](docs/roadmap.md), [backlog](BACKLOG.md), [decisions](docs/adr/), [glossary](docs/glossary.md).
 
