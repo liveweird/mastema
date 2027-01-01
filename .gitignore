@@ -6,3 +6,5 @@ reports/
 .DS_Store
 tools/assets/.cache/
 tools/assets/local/
+# It holds the token of the Nagare board
+.mcp.json

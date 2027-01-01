@@ -80,3 +80,8 @@ The game and the light room share http://localhost:5180, so `make dev` and `make
 
 ## Backlog
 Record every new idea from the user in `BACKLOG.md` as `[new]` in the same session. Only the user promotes items. Remove an item when it is done.
+
+The [Nagare](http://127.0.0.1:8076) board `mastema` mirrors `BACKLOG.md`, on trial since 2027-01-01. The file comes first. While the `nagare` tools are there, change the card in the same session as the item:
+- A section is a lane. `[new]` is New, `[todo]` Accepted, `[next]` Ready, `[parked]` and `[blocked]` On Hold, the last with the tag `blocked`. A card's external id is `backlog:` and its first title in kebab case, and stays when the title changes.
+- At the start of work on the backlog, read what the user did on the board. A card that they moved, added or commented on is their word: bring it into the file.
+- Work on an item moves its card to In Progress, and to Feedback once it is merged, with a comment that names the pull request. Only the user takes a card out of New or Feedback. Archive the card of an item that is dropped.
