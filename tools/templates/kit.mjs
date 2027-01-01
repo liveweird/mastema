@@ -483,7 +483,8 @@ export function templateOf(description, kind, pieces) {
     dressing: {
       glows: glows.map(glowAt),
       shafts: shafts.map(shaftAt),
-      // After those in corners: a dungeon draws each by its place in the list.
+      // Those in corners first. A dungeon draws them all from one stream, in this order, so one more
+      // here changes which hang in the rooms after this one.
       cobwebs: [...cobwebs.map(cobwebAt), ...spans.map(spanAt)],
       pyres: pyre ? [pyreAt(pyre, lights, stands)] : [],
       burnables: piles.map(pileAt),

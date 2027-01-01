@@ -614,6 +614,12 @@ describe('the shots of the dungeon', () => {
     );
     const named = shot.places.filter(({ name }) => name.startsWith('the web'));
 
+    // All three of its nave, which is what the seed was chosen for.
+    expect(hung.map(({ piece }) => piece).sort()).toEqual([
+      'cobweb-piers',
+      'cobweb-span',
+      'cobweb-span',
+    ]);
     expect(named).toHaveLength(2);
     for (const { name, x, z } of named) {
       expect(

@@ -790,7 +790,7 @@ function ends(web: RoomPiece): Point[][] {
   const all = vertices(web);
   const half = Math.max(...all.map(({ local }) => Math.abs(local.z)));
   return [-1, 1].map((side) =>
-    all.filter(({ local }) => side * local.z >= half - 0.005).map(({ at }) => at),
+    all.filter(({ local }) => side * local.z >= half - 0.02).map(({ at }) => at),
   );
 }
 
@@ -1293,7 +1293,7 @@ describe.each([...templates, ...PILED])('the template $name', (template) => {
     }
   });
 
-  // Their places in the list are what a dungeon draws them by: a new kind goes after the corners.
+  // A dungeon draws them in the order of the list, all its rooms from one stream.
   it('lists the webs in corners before those that hang overhead', () => {
     const { cobwebs } = template.dressing;
 
@@ -1332,7 +1332,7 @@ describe.each([...templates, ...PILED])('the template $name', (template) => {
   it('hangs no web overhead over a fire', () => {
     const fires = [
       ...template.lights
-        .filter(({ source }) => source === 'brazier')
+        .filter(({ source }) => source === 'brazier' || source === 'torch')
         .map((light) => light.position),
       ...template.dressing.pyres.map(({ light }) => light.position),
     ];
