@@ -5,6 +5,7 @@
 // would measure the coverage and not the game.
 import type { Room } from '@mastema/contracts';
 import {
+  burnableOf,
   CLEARANCE,
   createAreaAt,
   hashSim,
@@ -22,7 +23,7 @@ import { setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
-import { setAllAlight, setDoorsAlight } from './alight';
+import { setAllAlight, setDoorsAlight, throwFlasks } from './alight';
 import { timeDearest } from './dearest';
 import { withBot } from './difficulty/batch';
 import { withoutBrains } from './rooms';
@@ -150,6 +151,56 @@ it('dungeon 1, every pile alight, costs less than 1,000 µs a tick and no tick 8
   const ms = await watchDearest('dungeon 1, every pile alight', room, setAllAlight);
   expect(ms).toBeLessThan(MOST_FOR_A_TICK);
 });
+
+/** The room with two flasks of oil at the Warrior's feet, in place of those of its dungeon. */
+function withTwoFlasks(room: Room): Room {
+  const [him] = room.spawns;
+  if (!him) throw new Error('A dungeon has the player');
+  const flask = { item: 'oil-flask', position: { ...him.position }, heldBy: null };
+  const others = room.finds.filter(({ item }) => item !== flask.item);
+  return { ...room, finds: [...others, flask, { ...flask }] };
+}
+
+/** The guards of the hall in which the player stands: in dungeon 1 a skirmisher and an archer. */
+function guardsOfHisHall({ areas, spawns: [him, ...others] }: Room) {
+  if (!him) throw new Error('A dungeon has the player');
+  const areaAt = createAreaAt(areas);
+  return others.filter(({ position }) => areaAt(position) === areaAt(him.position));
+}
+
+// A pool at the feet of each guard of the fight, beside every pile of the dungeon. The two break
+// within what is timed, and burn for 6 s of its 10.
+it('dungeon 1, every pile alight and two pools burning, costs less than 1,000 µs a tick and no tick 8 ms', async () => {
+  const room = withTwoFlasks(inTheThirdHall(1));
+  const feet = guardsOfHisHall(room).map(({ position }) => position);
+  expect(feet).toHaveLength(2);
+  const begin = (sim: Sim): void => {
+    setAllAlight(sim);
+    throwFlasks(sim, feet);
+  };
+  expect(await poolsAfter(room, begin, TICKS_PER_SECOND)).toEqual(['burning', 'burning']);
+  const name = 'dungeon 1, every pile alight and two pools burning';
+
+  await timeFight(name, room, begin);
+  const ms = await watchDearest(name, room, begin);
+  expect(ms).toBeLessThan(MOST_FOR_A_TICK);
+});
+
+/** The stages of the pools of a run of the room, `ticks` after it began so. */
+async function poolsAfter(room: Room, begin: (sim: Sim) => void, ticks: number): Promise<string[]> {
+  const setup = setupOf(withBot(room), 1);
+  const world = await createWorld(setup.boxes);
+  try {
+    const sim = simOf(setup, world);
+    begin(sim);
+    while (sim.tick < ticks) step(sim);
+    return ((sim as RunningSim).burnables?.loose ?? []).map(
+      (thing) => burnableOf(sim, thing)?.stage ?? 'none',
+    );
+  } finally {
+    world.destroy();
+  }
+}
 
 function setAllAndDoorsAlight(sim: Sim): void {
   setAllAlight(sim);

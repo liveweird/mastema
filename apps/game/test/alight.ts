@@ -1,8 +1,10 @@
 // Sets alight before its first tick every thing that burns of a run but its doors, or every shut door,
-// for the player: the fire of a hand, whose doer a guard who sees it takes for his foe.
-import type { Sim } from '@mastema/sim';
+// for the player: the fire of a hand, whose doer a guard who sees it takes for his foe. And has him
+// throw flasks of oil, though a bot is the player, whose own would be refused.
+import type { Point, Sim } from '@mastema/sim';
 
 import { canCatch, ignite } from '../../../packages/sim/src/burnables';
+import { throwFlask } from '../../../packages/sim/src/flasks';
 import type { RunningSim } from '../../../packages/sim/src/sim';
 
 function setAlight(sim: Sim, doors: boolean): void {
@@ -27,4 +29,31 @@ export function setAllAlight(sim: Sim): void {
 /** Every wooden door that is shut. */
 export function setDoorsAlight(sim: Sim): void {
   setAlight(sim, true);
+}
+
+/**
+ * Has the player throw one of the flasks that lie in the run to each of these places, before its first
+ * tick: they break on the same tick, and burn where he held a lit torch. He takes them with no hand.
+ */
+export function throwFlasks(sim: Sim, places: readonly Point[]): void {
+  const running = sim as RunningSim;
+  const { finds, rules, characters } = running;
+  const [him] = characters;
+  const carried = finds?.carried[0];
+  if (!finds || !rules || !him || !carried || sim.tick !== 0) {
+    throw new Error('Throw at the start, where a flask lies');
+  }
+  for (const { x, z } of places) {
+    const place = finds.places.findIndex(
+      ({ item }, i) => rules.items?.[item]?.throw && finds.takenBy[i] === -1,
+    );
+    const item = finds.places[place]?.item;
+    if (item === undefined) throw new Error('No flask is left to throw');
+    finds.takenBy[place] = 0;
+    carried.push(item);
+    him.intent.aiming = true;
+    him.intent.aim.x = x;
+    him.intent.aim.z = z;
+    throwFlask(running, him, rules, item);
+  }
 }

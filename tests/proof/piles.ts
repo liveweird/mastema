@@ -125,6 +125,15 @@ function runOf(seed: number): { sim: Sim; room: Room } {
   return { sim: simOf(setup, new FakeWorld(setup.boxes)), room };
 }
 
+/** The pools that are anywhere: nobody has thrown a flask, and one that lies sets nothing alight. */
+function poolFaults(seed: number, sim: Sim): string[] {
+  return ((sim as RunningSim).burnables?.loose ?? []).flatMap((thing) =>
+    burnableOf(sim, thing)?.stage === 'away'
+      ? []
+      : [named(seed, `the pool ${String(thing)} is ${String(burnableOf(sim, thing)?.stage)}`)],
+  );
+}
+
 /** With the run of all things alight, the things that are not burnt after the sum of their fuel. */
 interface Piles extends Burnt {
   readonly left: readonly number[];
@@ -152,9 +161,16 @@ function burnOut(seed: number): Piles {
   return { ...run, left: burning() };
 }
 
-/** The things of a dungeon that are not burnt out after the sum of their fuel, all set alight. */
+/**
+ * The things of a dungeon that are not burnt out after the sum of their fuel, all set alight, and the
+ * pools that are anywhere by then.
+ */
 export function alightFaults(seed: number): string[] {
-  return setAlight(seed).left.map((thing) => named(seed, `thing ${String(thing)} is not burnt`));
+  const { sim, left } = setAlight(seed);
+  return [
+    ...left.map((thing) => named(seed, `thing ${String(thing)} is not burnt`)),
+    ...poolFaults(seed, sim),
+  ];
 }
 
 /** The guards who die of the fires of a run or stay in their flames for longer than `stays`. */
@@ -178,7 +194,7 @@ export function stayedFaults(seed: number): string[] {
 
 /**
  * What is wrong with a dungeon all of whose wooden doors are set alight: a door that is not open once
- * they have burnt, and a guard who dies of them or stays in their flames.
+ * they have burnt, a guard who dies of them or stays in their flames, and a pool that is anywhere.
  */
 export function doorFaults(seed: number): string[] {
   const { sim, room } = runOf(seed);
@@ -189,5 +205,5 @@ export function doorFaults(seed: number): string[] {
     const found = doorOf(sim, door);
     return found?.shut && !found.web ? [named(seed, `door ${String(door)} is still there`)] : [];
   });
-  return [...shut, ...guardFaults(seed, run, STAYS_AT_A_DOOR)];
+  return [...shut, ...guardFaults(seed, run, STAYS_AT_A_DOOR), ...poolFaults(seed, sim)];
 }

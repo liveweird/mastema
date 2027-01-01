@@ -50,6 +50,13 @@
         "least": 1,
         "most": 1
       }
+    },
+    {
+      "items": ["oil-flask"],
+      "count": {
+        "least": 1,
+        "most": 2
+      }
     }
   ],
   "drops": [

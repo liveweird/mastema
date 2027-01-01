@@ -2,7 +2,15 @@
 // writer's rules, and refused where it cannot be. What the title and the addresses make of it is in
 // `resume.test.ts`.
 import type { Room } from '@mastema/contracts';
-import { arrowFlame, arrowsIn, burnableOf, doorOf, hashSim, hasLitArrow } from '@mastema/sim';
+import {
+  arrowFlame,
+  arrowsIn,
+  burnableOf,
+  doorOf,
+  flaskOf,
+  hashSim,
+  hasLitArrow,
+} from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
@@ -320,6 +328,85 @@ describe('a run that is saved while a pile burns', () => {
     expect(hashSim(second.duel.sim)).toBe(saved);
     expect(stages(second.duel)).toEqual(['burning', 'burning']);
     run(second.duel, 750);
+    expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  });
+});
+
+describe('a run that is saved while a flask of oil flies, and while its pool burns', () => {
+  /** In this dungeon a flask lies in a side room 7 m from the start. */
+  const SEED = 138;
+  const theirs = dungeonOf(SEED).room;
+  const flask = theirs.finds.find(
+    ({ item, position }) => item === 'oil-flask' && position.x === -32.5,
+  );
+  let ground: World;
+  beforeAll(async () => {
+    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+  });
+  afterAll(() => {
+    ground.destroy();
+  });
+  const there = () => ({ dungeon: SEED, room: theirs, world: ground });
+  /** By then the flask is in the air, for 0.7 s after it left his hand. */
+  const FLYING = 20;
+  /** By then it has broken, and its pool burns for seconds more. */
+  const BURNING = 150;
+  /** By then the pool is burnt out. */
+  const OVER = 600;
+
+  const run = (duel: Duel, ticks: number): void => {
+    for (let i = 0; i < ticks; i++) duel.tick();
+  };
+
+  /** He walks to the flask, takes it, and with his torch lit throws it back the way that he came. */
+  function throwIt(duel: Duel): void {
+    const [him] = theirs.spawns;
+    if (!flask || !him) throw new Error('The dungeon has a flask and the player');
+    const { x, z } = flask.position;
+    const way = walking(duel.sim, flask.position);
+    for (let next = way.next(); !next.done; next = way.next()) {
+      duel.play(next.value);
+      duel.tick();
+    }
+    duel.play([{ kind: 'aim', character: 0, x, z }]);
+    duel.play([{ kind: 'interact', character: 0 }]);
+    run(duel, 60);
+    duel.play([{ kind: 'aim', character: 0, x: him.position.x, z: him.position.z }]);
+    duel.play([{ kind: 'use', character: 0, skill: 'oil-flask' }]);
+    run(duel, 1);
+  }
+
+  /** What the first flask thrown is doing, and its pool once it has one. */
+  const oil = ({ sim }: Duel) => {
+    const thrown = flaskOf(sim, 0);
+    if (!thrown) return 'none';
+    return thrown.flying ? 'flying' : burnableOf(sim, thrown.thing)?.stage;
+  };
+
+  it.each([
+    ['while it flies', FLYING, 'flying'],
+    ['while its pool burns', BURNING, 'burning'],
+  ])('is taken up to the same hash %s, and goes on as one never left', async (_, at, then) => {
+    const never = createDuel({ room: theirs, seed: SEED, world: ground });
+    throwIt(never);
+    run(never, at);
+    const saved = hashSim(never.sim);
+    expect(oil(never)).toBe(then);
+    run(never, OVER - at);
+    expect(oil(never)).toBe('burnt');
+
+    const storage = fakeStorage();
+    const first = page(storage, undefined, there());
+    throwIt(first.duel);
+    run(first.duel, at);
+    expect(first.duel.sim.characters[0]?.dead).toBe(false);
+    first.writer.write();
+    const second = await caughtUp(storage, undefined, there());
+
+    expect(second.ok).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(saved);
+    expect(oil(second.duel)).toBe(then);
+    run(second.duel, OVER - at);
     expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
   });
 });
