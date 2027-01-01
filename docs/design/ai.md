@@ -404,6 +404,21 @@ Watched only, with 400 fights each, and with them the five that he opens from th
 
 His line also says of each shot how many of its arrows hit, were met by a guard and missed, and of each quiver how many are left at the end and in how many fights it was once empty.
 
+### A goblin with a torch
+
+Four kinds are a kind above but that one skirmisher holds a lit torch (`torches` of a fight). By the user's word they have **no band and are only watched**, 400 fights each. The Rogue and the Hunter open theirs from the dark. Their rooms hold nothing that burns and no door, so they say nothing of what his torch sets alight.
+
+The bot wins, in percent:
+
+| Kind | With a torch | Its twin | The twin's line |
+|---|---|---|---|
+| `torch-one-goblin` | 74.8 | `one-goblin` | 80.2 |
+| `torch-two-goblins` | 40.3 | `two-goblins` | 45.1 |
+| `rogue-torch-two-goblins` | 66.8 | `rogue-two-goblins` | 71.5 |
+| `hunter-torch-two-goblins` | 82.8 | `hunter-two-goblins` | 85.5 |
+
+A line of 400 fights is exact to about 5 points. The first three twins have 2,000, but on the 400 seeds of the torch kinds they give 81.8, 48.3 and 70.8: all four are lower with a torch on the same seeds. At least a part of that is the light. He lets the torch fall where the fight is, and [in poor light a brain reads later](senses.md#reaction): with `readsFullFrom` at nearly 0, so that nothing was late for anybody, the bot won 77.5 % against one goblin without a torch and 73.5 % against one with. The openings from the dark came off in every fight, with a torch and without.
+
 ## Seeing what it thinks
 
 `describeBrain(sim, id)` gives plain data: the stage as it knows it, the enemy it attends to, its part and why, its fear and whether it flees, the option chosen, when and why, every score with its reason, the planned answer, its failures, whether it rests or lets a blow pass by a lapse, and the waypoints that it has yet to pass. In the browser console it is all in `__mastema.state()`.

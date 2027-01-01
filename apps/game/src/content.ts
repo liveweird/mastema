@@ -43,6 +43,8 @@ import orcWarriorFight from '@mastema/content/fights/orc-warrior.json';
 import skirmisherAndArcher from '@mastema/content/fights/skirmisher-and-archer.json';
 import threeSkirmishers from '@mastema/content/fights/three-skirmishers.json';
 import torchOneGoblin from '@mastema/content/fights/torch-one-goblin.json';
+import torchSkirmisherAndArcher from '@mastema/content/fights/torch-skirmisher-and-archer.json';
+import torchTwoSkirmishers from '@mastema/content/fights/torch-two-skirmishers.json';
 import twoSkirmishers from '@mastema/content/fights/two-skirmishers.json';
 import twoSkirmishersAndArcher from '@mastema/content/fights/two-skirmishers-and-archer.json';
 import warband from '@mastema/content/fights/warband.json';
@@ -55,6 +57,8 @@ import watchOrcWarriorAway from '@mastema/content/fights/watch-orc-warrior-away.
 import watchOrcWarriorAcross from '@mastema/content/fights/watch-orc-warrior-across.json';
 import watchOrcBruteAway from '@mastema/content/fights/watch-orc-brute-away.json';
 import watchOrcBruteAcross from '@mastema/content/fights/watch-orc-brute-across.json';
+import watchTorchTwoGoblinsAway from '@mastema/content/fights/watch-torch-two-goblins-away.json';
+import watchTorchTwoGoblinsAcross from '@mastema/content/fights/watch-torch-two-goblins-across.json';
 import groupRules from '@mastema/content/groups/rules.json';
 import elixirOfOwlsEyes from '@mastema/content/items/elixir-of-owls-eyes.json';
 import elixirOfStoneskin from '@mastema/content/items/elixir-of-stoneskin.json';
@@ -350,6 +354,10 @@ export const FIGHTS = byId([
   watchOrcBruteAway as Fight,
   watchOrcBruteAcross as Fight,
   torchOneGoblin as Fight,
+  torchTwoSkirmishers as Fight,
+  torchSkirmisherAndArcher as Fight,
+  watchTorchTwoGoblinsAway as Fight,
+  watchTorchTwoGoblinsAcross as Fight,
 ]);
 export const GROUP_RULES = byId([groupRules satisfies GroupRules]);
 export const ITEMS = byId([
