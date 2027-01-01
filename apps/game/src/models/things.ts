@@ -95,6 +95,12 @@ const SET: Readonly<
 /** The doorway of the stage, across x, and the wall on either side of it. */
 const DOORWAY = { centre: { x: 0, y: 1.35, z: 0 }, size: { x: 2.1, y: 3.3, z: 0.3 } };
 
+/**
+ * Where the light of a door that burns stands on the stage: over it and a little before it, for no
+ * light of a room stands in a doorway.
+ */
+const DOOR_LAMP = { x: 0, y: 3.4, z: 0.4 };
+
 function doorway(door: RoomDoorway['door']): ThingStage {
   const area = (z: number) => ({ centre: { x: 0, y: 1.5, z }, size: { x: 8, y: 5, z: 4 } });
   return {
@@ -201,7 +207,8 @@ export function thingStage({ piece, stand }: Thing): ThingStage {
     case 'burnable':
       return burnable(stand.burnable);
     case 'door':
-      return doorway('shut');
+      // With a light where the flame of the game's would be, as for what burns.
+      return { ...doorway('shut'), lights: [dark('lamp', DOOR_LAMP, 'none')] };
     case 'web':
       return doorway('web');
     case 'web-over':

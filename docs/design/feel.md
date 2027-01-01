@@ -37,6 +37,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | cut | | `webCut`, the player's own and another's |
 | burned | | `webBurn`, the player's own and another's |
 | ignited | | `catchFire`, as far as it was heard |
+| burntThrough | | `doorForced`, soft, only for one who sees the place of the door |
 | bared | | `webCut`, or `webBurn` for one that fire took |
 | left | | `grate` |
 
@@ -52,7 +53,7 @@ The way out sounds as the run ends: the grate groans, clanks and falls back. The
 
 Commitment has no sound, for it [does not show](combat.md). The one struck flashes white. A block or a parry does not flash, so that white means hurt or a broken guard.
 
-A [thing that burns](light.md#things-that-burn) catches with a rush and a spitting (`catchFire`). While it burns and the player sees it, it crackles (`crackle`) every `burnable.crackle` seconds. So does [one who burns](light.md#creatures-that-burn), and the player himself. That is for the ear alone: the simulation knows no noise of a fire.
+A [thing that burns](light.md#things-that-burn) catches with a rush and a spitting (`catchFire`). While it burns and the player sees it, it crackles (`crackle`) every `burnable.crackle` seconds. So does [one who burns](light.md#creatures-that-burn), and the player himself. The flame of a [door](combat.md#doors) is inside it, so a door is heard to burn by whoever has a clear line to its flame as its light goes. When it [burns through](combat.md#doors) it gives way with the sound of a forced door, at `sound.quietDoor` of its loudness: it makes no noise in the simulation, so only one who sees the place hears it. That is for the ear alone: the simulation knows no noise of a fire.
 
 Some sounds have no event: `swing`, at the first active tick of an attack that does not shoot, a footfall at each stride, `stepSneak`, `stepWalk` or `stepRun`, and the reload over the 1.8 s of the recovery of a Crippling Bolt: `crossbowReload` as it begins, the string hauled back tooth by tooth, and `crossbowNock` 1.4 s later, a bolt laid in. Only the one who loads hears them. Some skills sound of something else where another swings, once, as each begins to act: Whirlwind of `whirlwind`, Backstab of `hushedSwing`, Throw Sand of `sand`, a dry hiss, the Kick of `kick` and the Knife of `knifeStroke`.
 

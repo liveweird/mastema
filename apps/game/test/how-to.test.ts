@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
-import { CHARACTERS, entry, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, SKILLS } from '../src/content';
 import { bindingsOf } from '../src/input/bindings';
 import { byKey, KEYS } from '../src/input/keys';
 import { howToOf } from '../src/page/how-to';
@@ -152,6 +152,18 @@ describe('how to play', () => {
     expect(hand?.does).toMatch(/light an arrow at a fire \(the Hunter\)/);
     expect(rules.join(' ')).toMatch(
       /The Hunter lights an arrow at any fire\. For 10 s his next shot burns/,
+    );
+  });
+
+  it.each(PLAYED)('tells the %s how a wooden door is burnt, and what then', (played) => {
+    const { keys, rules } = howToOf(KEYS, played);
+    const rowOf = (code: string) => keys.find((row) => row.codes.includes(code))?.does;
+    const lasts = String(entry(BURNABLES, 'door').lasts);
+
+    expect(rowOf('KeyF')).toMatch(/or a wooden door while you hold the guard key/);
+    expect(rowOf('KeyT')).toMatch(/and a shut door$/);
+    expect(rules.join(' ')).toContain(
+      `A wooden door burns for ${lasts} s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides.`,
     );
   });
 

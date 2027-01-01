@@ -15,7 +15,9 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 9 to 12:** wooden doors that burn, oil and a blow that scatters, goblins with torches, and the close with its release candidate.
+- [new] **Fire steps 10 to 12:** oil and a blow that scatters, goblins with torches, and the close with its release candidate.
+- [new] **A key of its own for setting alight.** A door is set alight by `F` with the guard key held (M8, step 9).
+- [new] **An open door that burns.** Only a shut one catches.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
 ## Combat (0.1)
@@ -111,7 +113,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
 - [todo] **Spider webs.** Missing still: webs **for the gloom alone,** between pillars. Those across ways, over things, in corners and against piers hang already.
 - [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
-- [new] **Doors that can be destroyed.**
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**

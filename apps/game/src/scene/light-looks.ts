@@ -2,7 +2,7 @@
 // it, so it casts no shadow, or the floor would look darker than it counts as. No engine here, so
 // that tests run it in Node.
 import type { LightSource, RoomBox, RoomLight } from '@mastema/contracts';
-import { FLOOR_WIDTH, groundAt, type Point } from '@mastema/sim';
+import { type Box, FLOOR_WIDTH, groundAt, type Point } from '@mastema/sim';
 
 import { SCREEN_UP } from '../render/camera';
 import type { EmberSpace } from '../render/specks';
@@ -488,6 +488,45 @@ export function fireOn(
   }));
   const space = { radius: embers.radius, from: -above, to: embers.up };
   return { tongues, embers: underCeiling({ count: embers.count, space }, flame, boxes) };
+}
+
+/**
+ * Where the fire of a door stands along it, as shares of its length from its middle, how far its
+ * flames stand off the middle of its thickness, clear of its planks, how much wider along it each is
+ * spread than on a thing, and how far its embers spread, in metres.
+ */
+const ON_A_DOOR = { along: [-0.26, 0.26], off: 0.2, spread: 1.4, embers: 0.9 } as const;
+
+/**
+ * The flames and embers of a door that burns, in the box of its doorway, measured from its flame:
+ * those of a thing (`fireOn`), standing on its floor at two places along each of its faces.
+ */
+export function fireOnDoor(
+  { centre, size }: Box,
+  flame: Point,
+  floor: number,
+  boxes: readonly RoomBox[],
+): { readonly tongues: readonly Tongue[]; readonly embers: Embers } {
+  const long = size.x < size.z ? 'z' : 'x';
+  const across = long === 'x' ? 'z' : 'x';
+  const one = fireOn(flame.y - floor, flame, boxes);
+  const { along, off, spread, embers } = ON_A_DOOR;
+  const tongues = [-1, 1].flatMap((side) =>
+    along.flatMap((share) =>
+      one.tongues.map(({ at, ...tongue }) => ({
+        ...tongue,
+        at: {
+          x: 0,
+          y: at.y,
+          z: 0,
+          [long]: centre[long] - flame[long] + share * size[long] + at.x * spread,
+          [across]: centre[across] - flame[across] + side * (off + Math.abs(at.z) / 4),
+        },
+      })),
+    ),
+  );
+  const { count, space } = one.embers;
+  return { tongues, embers: { count, space: { ...space, radius: embers } } };
 }
 
 /**

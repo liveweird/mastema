@@ -191,7 +191,7 @@ describe('the states of a thing', () => {
     expect(states).toEqual({
       barrel: ['whole', 'burning', 'charred'],
       crate: ['whole', 'burning', 'charred'],
-      door: ['shut', 'open'],
+      door: ['shut', 'open', 'burning', 'charred', 'burnt'],
       web: ['whole', 'cut', 'burnt'],
       'web-chest': ['whole', 'cut', 'burnt'],
       'web-brazier': ['whole', 'cut', 'burnt'],
@@ -276,6 +276,26 @@ describe('the states of a thing', () => {
 
       expect(reads.doorOf(sim, 0, state)).toBe(state);
       expect(state).toMatchObject({ shut: false, web: true, burned });
+    }
+  });
+
+  it('has a door burn by a light of its own, stand charred once put out, or be burnt through', () => {
+    for (const [clip, stage, shut] of [
+      ['shut', 'whole', true],
+      ['burning', 'burning', true],
+      ['charred', 'whole', true],
+      ['burnt', 'burnt', false],
+    ] as const) {
+      const { sim, reads } = read('door', clip);
+      const state = burnable();
+      reads.burnableOf(sim, 0, state);
+      const door: DoorState = { shut: true, since: 0, web: false, burned: false, thing: -1 };
+      reads.doorOf(sim, 0, door);
+
+      expect([clip, state.stage, door.shut, door.burned]).toEqual([clip, stage, shut, !shut]);
+      expect([clip, state.light >= 0]).toEqual([clip, clip === 'burning']);
+      expect([clip, state.burned > 0]).toEqual([clip, clip === 'burning' || clip === 'charred']);
+      if (clip === 'burning') expect(sim.lights[OWN_LIGHT]?.lit).toBe(true);
     }
   });
 

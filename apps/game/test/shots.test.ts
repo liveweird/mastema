@@ -85,7 +85,11 @@ const BODIES: Readonly<Record<string, string>> = {
   'the goblin': 'goblin-skirmisher',
 };
 
-describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
+/** The refusal of the guard to one whose torch fills the hand of the shield. */
+const isGuardWithTorch = (event: SimEvent): boolean =>
+  event.kind === 'refused' && event.skill === 'guard' && event.reason === 'hands';
+
+describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
   it('names a room that exists, or a dungeon', () => {
     expect(shot.dungeon === undefined ? Object.keys(ROOMS) : [undefined]).toContain(shot.room);
   });
@@ -113,7 +117,10 @@ describe.each(Object.entries(SHOTS))('the shot %s', (_name, shot) => {
     const { duel, refused } = play(shot);
 
     expect(duel.sim.tick).toBe(shot.tick);
-    expect(refused).toEqual([]);
+    // But for the guard key that he holds to a door with his torch in hand: he has no guard then,
+    // and the key has his free hand set the door alight (combat.md, "Doors").
+    const meant = name.startsWith('doors-');
+    expect(refused.filter((event) => !(meant && isGuardWithTorch(event)))).toEqual([]);
   });
 
   it('names places that its picture shows', () => {

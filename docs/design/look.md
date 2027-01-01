@@ -82,6 +82,19 @@ A door is drawn as it is, not as the player's character last saw it, as every li
 
 `?room=doors` shows it, and so do the shots `doors-shut` and `doors-open`.
 
+### A door that burns
+
+A [wooden door](combat.md#doors) is a [thing that burns](#things-that-burn), and its fire is drawn as theirs is (`scene/thing-fire.ts`).
+
+- **Warming,** a patch of its leaves chars and glows from the side of the fire, and a few embers rise from that place, not from its middle. No room warms a door today: none has a fire within reach of one.
+- **Burning,** it stays shut, and flames stand on the floor along both its faces: those of a thing, as tall as half the door, at two places on each side. Embers rise about it, and it turns black over the same seconds as a barrel.
+- **Its light** stands in the middle of it, shines into both rooms, and the door casts no shadow for as long. The air lit about that light makes the black of the wood look brown.
+- **Burnt,** it slides 0.85 of the way into the walls, and a black stump is left at each jamb. The way is open.
+- **Put out,** it is a black door, shut, and casts its shadow again.
+- **It crackles** for a player who has a clear line to its flame in the middle of it.
+
+The shots `doors-smoulder` (it has just caught), `doors-burning` and `doors-burnt` show it, and so does the [model browser](ui.md#models).
+
 ## Webs
 
 A [web](combat.md#webs) across a way is drawn as it is, as a door is (`scene/webs.ts`). It stops light and sight, so it has to look closed, and it must not be taken for a door or for a cobweb in a corner.
@@ -203,7 +216,7 @@ All of it is worked out from the tick and a seed. Nothing reads a clock, `Math.r
 
 ## Things that burn
 
-A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`), and nothing is built as it catches or is burnt.
+A [thing that burns](light.md#things-that-burn) is a piece of the room from the load on (`scene/burnables.ts`, its fire in `scene/thing-fire.ts`), and nothing is built as it catches or is burnt. A [door](#a-door-that-burns) burns in the same way.
 
 - **Whole** it is its model. The barrel is KayKit's, which `make assets` brings to 0.7 m across and 1 m high. The crate is one of our own (`tools/assets/pieces/crate.mjs`), of planks in a frame, 0.7 m each way.
 - **Smouldering,** as it warms, a patch of it chars, from the side of the flame that warms it: it begins at the place of its boxes that is nearest to that flame, `from` of `burnableOf`, with a ragged edge. A fire that starts later does not take the side over: a pyre comes before all, then the thing that has burnt the longest, and it keeps the side when it goes out, or is put out, before another that burned beside it. Once the thing is charred all over and its embers are out, the patch is off (`off=char` has none at all). Deep orange embers lie in flecks in it (`burnable.smoulder` of `content/feel`), which breathe a little, and a few rise over its top. The patch and its embers grow the nearer it is to catching, and go back as it cools. The rest of the wood keeps its own look. There is no smoke. The patch is numbers of the materials that the piece has, whose shader `render/char-patch.ts` adds to: it stops the game if the engine has no such chunks, so after an upgrade of PlayCanvas look at the shot `fire-row`.
@@ -388,7 +401,7 @@ The engine builds a shader and a pipeline when it first draws with them, in that
 - **The states** (`statesOf`): the dithered twin of every thing, with what is at a light as it burns and as it is out; then, at each place to stand, the plain materials with everyone there, once as they are and once lit by a blow. All of these without the blur of a wound, and again with it.
 - **The places** (`placesOf`): below the first fixed light that casts of each shape, a ball or a cone, for the engine draws their shadows with different shaders. The camera looks there, for a light out of its sight casts nothing, and the light casts whether or not the budget gives it a shadow.
 - **A new material** is made when its view is made, never at an event, and hangs on an entity or a mesh that the build can switch on. What swaps a material at an event, or first shows with it, gets a line in `Buildable`. So does a new shape of light, and a new effect of the frame that comes and goes.
-- `e2e/built.spec.ts` plays fights, a door and a walk through a dungeon, and a head wound at low quality too, and fails on a shader or pipeline made after `ready`.
+- `e2e/built.spec.ts` plays fights, a door, one that burns through and a walk through a dungeon, and a head wound at low quality too, and fails on a shader or pipeline made after `ready`.
 
 ## Characters
 

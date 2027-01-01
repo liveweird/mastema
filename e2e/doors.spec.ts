@@ -1,6 +1,8 @@
 import { expect, type JSHandle, type Page } from '@playwright/test';
 
+import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import type { Command } from '../packages/sim/src/index';
 import { brightness, openGame, spotsOf } from './game';
 import { test } from './test';
 
@@ -124,4 +126,64 @@ test('the leaves are half drawn back half way through the slide', async ({ page 
   const [door] = (await game.evaluate((hook) => hook.doors())) ?? [];
   expect(door?.shut).toBe(false);
   expect(door?.share).toBeCloseTo(8 / 15, 9);
+});
+
+/** A spot of the floor on either side of the door, which the fire of the door reaches. */
+const BOTH_SIDES = [
+  { x: 2.2, y: 0.01, z: -4.4 },
+  { x: -3, y: 0.01, z: -4.4 },
+];
+/** He walks away from the door with his torch, so that it is its own fire that lights the spots. */
+const AWAY: Command = { kind: 'move', character: WARRIOR, x: 4.6, z: 6, pace: 'walk' };
+const STOP: Command = { kind: 'move', character: WARRIOR, x: 0, z: 0, pace: 'walk' };
+const LEAVES_AT = 75;
+const STANDS_AT = 215;
+
+/** The light level at both spots, and what the picture shows there, once he has walked away. */
+async function atBothSides(page: Page, alight: boolean) {
+  const shot = SHOTS['doors-burning'];
+  if (!shot) throw new Error('There is no shot doors-burning');
+  const game = await openGame(page, `room=doors&${QUERY}&calibration=1`);
+  const script = [
+    ...(alight ? shot.script : []),
+    { at: LEAVES_AT, command: AWAY },
+    { at: STANDS_AT, command: STOP },
+  ];
+  await game.evaluate(async (hook, lines) => {
+    for (const { at, command } of lines) {
+      await hook.run(at);
+      await hook.play([command]);
+    }
+  }, script);
+  await frame(game, STANDS_AT + 5);
+  const levels = await game.evaluate(
+    (hook, spots) => spots.map(({ x, y, z }) => hook.lightLevelAt(x, y, z)),
+    BOTH_SIDES,
+  );
+  const shows = await brightness(
+    page,
+    await page.locator('canvas').screenshot(),
+    await spotsOf(game, BOTH_SIDES),
+    { side: 3, linear: true },
+  );
+  const stage = await game.evaluate((hook) => hook.doors()?.[0]?.fire?.stage);
+  return { levels, shows, stage, casts: await doorCasts(game) };
+}
+
+// The light of its fire comes through it into both rooms, and it casts no shadow while it burns.
+test('the floor on both sides of a burning door follows the light level', async ({ page }) => {
+  const shut = await atBothSides(page, false);
+  const burning = await atBothSides(page, true);
+  console.log(`both sides of the door: ${JSON.stringify({ shut, burning })}`);
+
+  expect([shut.stage, shut.casts]).toEqual([undefined, true]);
+  expect([burning.stage, burning.casts]).toEqual(['burning', false]);
+  for (const [side, name] of ['near', 'far'].entries()) {
+    expect(burning.levels[side] ?? 0, `the light level on the ${name} side`).toBeGreaterThan(
+      (shut.levels[side] ?? 0) + 0.05,
+    );
+    expect(burning.shows[side] ?? 0, `the picture on the ${name} side`).toBeGreaterThan(
+      (shut.shows[side] ?? 0) * 1.1,
+    );
+  }
 });
