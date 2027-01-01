@@ -57,7 +57,7 @@ import type { SimEvent } from './events';
 import { createExits, type Exits, hasLeft } from './exits';
 import { createFinds, type Finds } from './finds';
 import { stepFireLights } from './fire-lights';
-import { firesOf, stepFires } from './fires';
+import { type Fire, firesOf, stepFires } from './fires';
 import { createFlames, type Flames, spareLights } from './flames';
 import {
   advanceFlicker,
@@ -76,7 +76,6 @@ import type { Harm } from './projectiles/ammunition';
 import { createRng, type Rng, SEED_RANGE } from './rng';
 import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
 import { createAreaAt } from './sound';
-import { secondsToTicks } from './time';
 import { createTreasures, type Treasures } from './treasures';
 import { createWebbed, type Webbed } from './webbed';
 import type { Box, IWorldQuery, PathQuery, Point } from './world-query';
@@ -256,9 +255,13 @@ export interface RunningSim extends Sim {
   readonly arms: Arms | null;
 }
 
-/** For how long the longest thing of a run burns, in ticks; 0 with none. */
-const longestOf = (things: readonly BurnablePlacement[]): number =>
-  things.reduce((most, { kind }) => Math.max(most, secondsToTicks(kind.lasts)), 0);
+/** Each thing that can burn as the fire that it would be, in the order of where they stand. */
+const asFires = (burnables: Burnables | null): Fire[] =>
+  (burnables?.order ?? []).flatMap((thing) => {
+    const flame = burnables?.flames[thing];
+    const burns = burnables?.places[thing]?.source.burns;
+    return flame && burns ? [{ ...flame, radius: burns.radius, edge: burns.edge }] : [];
+  });
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
 export function bottomOf(boxes: readonly Box[]): number {
@@ -287,7 +290,8 @@ export function createSim(options: SimOptions): Sim {
   const seeds = createRng(seed);
   const bodies = characters.map(({ stats }) => stats);
   // A way goes through every doorway, so the paths get the world without its doors.
-  const paths = boxes ? createPaths(given, boxes, bodies, firesOf(options.lights)) : null;
+  const pyres = firesOf(options.lights);
+  const paths = boxes ? createPaths(given, boxes, bodies, pyres) : null;
   // Without a doorway the world is the very one that was given.
   // Without rules nobody hears, and a shut door adds nothing.
   const muffles = rules?.senses.door.muffles;
@@ -362,7 +366,11 @@ export function createSim(options: SimOptions): Sim {
     arrowHits: [],
     shots: createShots(characters, rules),
     chance: createRng(seed + CHANCE_ROOT),
-    views: createViews(characters, surroundings, rules, paths, bottom, areas, longestOf(things)),
+    views: createViews(characters, surroundings, rules, paths, bottom, areas, {
+      burnsFor: flames?.burnsFor ?? 0,
+      things: asFires(burnables),
+      pyres: pyres.length > 0,
+    }),
     paths,
     doors,
     exits,

@@ -35,7 +35,7 @@ import {
   strays,
   wantsArrow,
 } from './shots';
-import { dodgeWay, isFreeAhead, leapsOff, type Way } from './steer';
+import { dodgeWay, isFreeAhead, leapsIntoFire, leapsOff, type Way } from './steer';
 import { throwEnd } from './throw';
 import { type Care, isLevel, type Move, type View } from './view';
 
@@ -112,6 +112,7 @@ function hasRoomBack(view: View, mind: Mind): boolean {
 
 const IN_THE_WAY = 'something stands in the way of its blow';
 const STANDS = 'it stands its ground behind its friend';
+const BARRED = 'a fire keeps it from him';
 
 /** Whether it has a blade to go for one with: a blow that does not fly and is not only to stop his. */
 function hasBlade({ own }: View): boolean {
@@ -376,11 +377,22 @@ function waitsForHim(view: View, mind: Mind, move: Move): boolean {
   return true;
 }
 
+/** Whether a fire keeps it from the step that a blow needs. If so, it says so. */
+function isBarredByFire(view: View, move: Move): boolean {
+  if (!view.held || flies(move) || view.distance <= rangeOf(view, move)) return false;
+  say(0, BARRED);
+  return true;
+}
+
 function attack(view: View, mind: Mind, move: Move | null): void {
   if (!can(view, move, move?.energy ?? 0) || isBeyondIt(view, move)) return;
-  if (waitsForHim(view, mind, move)) return;
+  if (waitsForHim(view, mind, move) || isBarredByFire(view, move)) return;
   if (leapsOff(view, move, move.opens)) {
     say(0, 'its leap would carry it over an edge');
+    return;
+  }
+  if (leapsIntoFire(view, move, move.opens)) {
+    say(0, 'its leap would carry it into a fire');
     return;
   }
   if (flies(move) && friendInLine(view)) {
@@ -410,6 +422,7 @@ function feint(view: View, mind: Mind, move: Move | null): void {
   const { own, lore, distance, known, tick } = view;
   if (!can(view, move, Math.max(move?.energy ?? 0, lore.feintEnergy))) return;
   if (isBeyondIt(view, move) || waitsForHim(view, mind, move)) return;
+  if (isBarredByFire(view, move)) return;
   if (threatOf(view, mind)) say(0, 'a blow is coming');
   else if (mind.resting) say(0, 'it is resting');
   else if (waitsTurn(view, mind)) say(0, 'it waits its turn');
@@ -431,7 +444,8 @@ function approach(view: View, mind: Mind): void {
   const keeps = keepsOff(view);
   const beyond = distance - keeps;
   // Coming nearer would outweigh both, and lead it away from what it has begun.
-  if (holdsCall(view, mind) === '') say(FIRST_OTHERS, 'it calls its friends first');
+  if (view.held) say(0, BARRED);
+  else if (holdsCall(view, mind) === '') say(FIRST_OTHERS, 'it calls its friends first');
   else if (seesToLight(view, mind)) say(FIRST_OTHERS, 'it sees to the light first');
   else if (view.outOfReach) {
     if (isStranded(view, mind)) say(0, 'there is no way to him');

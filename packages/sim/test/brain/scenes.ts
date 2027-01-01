@@ -14,12 +14,14 @@ import {
   type IWorldQuery,
   type LightPlacement,
   type Option,
+  type Point,
   type Sim,
   type SimRules,
   step,
 } from '../../src';
 import { type Mind, OPTIONS } from '../../src/brain/mind';
 import type { View } from '../../src/brain/view';
+import type { Stage } from '../../src/senses/awareness';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { GOBLIN, GOBLIN_SKILLS, placed, type Placed, RULES, WARRIOR } from '../combat/fixtures';
@@ -147,6 +149,24 @@ export function only(...options: readonly Option[]): UtilityPersonality['weights
   const weights = { ...GOBLINS.weights };
   for (const option of OPTIONS) weights[option] = options.includes(option) ? 1 : 0;
   return weights;
+}
+
+/**
+ * Writes over all that a goblin knows of the Warrior, so that its stage is this and he is, or was, at
+ * the place. It holds for the next tick.
+ */
+export function tell(sim: Sim, stage: Stage, place: Point, id = 1, warrior = 0): void {
+  const senses = (sim as RunningSim).senses[id];
+  if (!senses) throw new Error(`There is no character ${String(id)}`);
+  for (const known of [senses.now, ...senses.ring]) {
+    Object.assign(known[warrior] ?? {}, {
+      stage,
+      sense: 'sight',
+      seen: stage === 'alerted',
+      tick: sim.tick,
+      place: { ...place },
+    });
+  }
 }
 
 /** The commands that the brains gave on the last tick, as a copy. */

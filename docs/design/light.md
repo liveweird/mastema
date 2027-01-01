@@ -90,7 +90,7 @@ A room may list things that burn (`burnables`): each names its kind, its place a
 - **It goes on.** When the thing by whose flame it stands is burnt and others still share it, the light goes to the one of them that will burn the longest, straight and at `glides` (3 m/s), for the line must be clear. With none it goes out, and it is free on that very tick. One that is now farther than `share` from where the light goes, or out of its line, is let go of: it gets a light as one that has just caught does, or none.
 - **One source for both kinds,** `wood-fire`, for they may share a light.
 - **Nobody puts it out** (`putOut` is null). A torch can be [lit at each](combat.md#things-that-burn) while it burns, with a light or without.
-- **It is an [unexpected light](senses.md#unexpected-lights),** by the rule of any other: it is the doing of whoever set it alight. One who watches a light go on to another thing follows it with his eyes, and it is no news again. The ways of the brains do not go round it yet, and one that has no way onto it looks about from where it stands.
+- **It is an [unexpected light](senses.md#unexpected-lights),** by the rule of any other: it is the doing of whoever set it alight. One who watches a light go on to another thing follows it with his eyes, and it is no news again. No route of the brains knows of it: one that has seen it [steers round it](ai.md#ways-round-walls) and what stands by it, and comes to look as near as that lets it.
 - **A run without such things** has no key of them in its setup and nothing in its hash. One without any fire has no dark lights either, and no rules of fire: it is as it was.
 
 ## Creatures that burn
@@ -99,7 +99,7 @@ Whoever stands for `catches.after` (0.5 s) in flames without leaving them catche
 
 - **In the flames the harm stays what it was:** 5 health each half second. While he stands in them his burning begins anew on every tick, and with it the time to its first harm. So it takes its own, 3 health a second, only once he is out: 12 in the 4 s after.
 - **A dodge [rolls it out](combat.md#dodge),** and the half second begins anew. So one who rolls and is still in the flames catches again after another half second in them.
-- **A brain steps out of flames** and keeps out of them for a while ([ai](ai.md#ways-round-walls)). The player's character goes only where he is told.
+- **A brain steps out of flames** and keeps out of them for a while, and out of the fires that it sees ([ai](ai.md#ways-round-walls)). The player's character goes only where he is told.
 - **He is lit.** The senses take the light on him to be full, so he is [seen](senses.md#sight) from as far as one in full light, whatever light he has.
 - **He carries a light.** One of the dark lights that are there to be lent goes with him, at the place where he would hold a torch, by the source `body-fire` (0.7 to 6 m). It is on him and in no hand: he works nothing with it, lets it fall nowhere and lights no torch at it.
 - **He shares.** Within `share` of a pyre or of a fire that has a light, he takes none of his own and makes a lent one grow as a thing does; so do two who burn side by side. Once he has walked out of that he takes a free one, and keeps it until he burns no more. With none free he burns and only glows, and gets the next that is free.

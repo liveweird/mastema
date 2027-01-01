@@ -81,6 +81,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - What sets a thing alight besides a hand is in `heat.ts`, and calls `ignite`. What can warm what is worked out once, from the world without its doors (`createBurnables`): a light that could be moved or a new source of heat needs its place there.
 - A thing that catches on a tick warms nothing on it, and torches set alight what they come down beside only after `carryLights`. Whatever of fire must not turn on the order of a room's list goes by `order` of `Burnables`.
 - The spare lights (`flames.ts`) come last in the list, and only in a run with a fire. Whatever numbers lights by the list of a room goes by the first ones (`isOwn`, `fires.ts`). Their `source` is a copy of their own, whose brightness and reach grow, and it is another as the light is lent anew: never keep it or a number of it.
+- Only `senses/fires.ts` writes `known` of `Flames`, the fires that each character knows by sight.
 - A light on one who burns has `burnsOn`, never `carriedBy`: it is in no hand. Ask `bearerOf` (`carried.ts`) where it matters only that a light goes with somebody.
 - Whether somebody burns is `isAlight` (`fires.ts`), by the effect that `fire.catches` names, and never by whether he has a light. What is hashed of all this waits for `flames.used`: set it with the first change of what follows from the setup.
 

@@ -6,9 +6,23 @@ import type { LightSource } from '@mastema/contracts';
 import type { BurnablePlacement } from './burnables';
 import { copyOf } from './characters';
 import type { LightPlacement, SimRules } from './sim';
+import { secondsToTicks } from './time';
 import type { Point } from './world-query';
 
-/** Plain data, for the hash, but for `spares`, `sources` and the two that are scratch. */
+/** What a character knows by sight of the fire by which one lent light stands. */
+export interface KnownFire {
+  /** Where it last saw that light. */
+  x: number;
+  y: number;
+  z: number;
+  /** The tick since which it knows this fire, and the last on which it saw it; both 0 for none. */
+  since: number;
+  seenAt: number;
+}
+
+/**
+ * Plain data, for the hash, but for `spares`, `sources`, `burnsFor` and the two that are scratch.
+ */
 export interface Flames {
   /** The places, among the lights of the run, of the dark ones that are there to be lent: the last. */
   readonly spares: readonly number[];
@@ -40,6 +54,10 @@ export interface Flames {
    * never. A return into that fire goes on with it, and another fire begins it anew.
    */
   readonly first: number[];
+  /** By character, and by spare: what it has seen of fires (`senses/fires.ts`). */
+  readonly known: readonly KnownFire[][];
+  /** For how long the longest thing of the run burns, in ticks; 0 with none. */
+  readonly burnsFor: number;
   /**
    * Whether a light was ever lent or anyone ever stood in flames. Until then all of this follows from
    * the setup, and the hash leaves it out with the lights that wait.
@@ -98,6 +116,10 @@ export function createFlames(
     from: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
     reach: Array.from({ length: characters }, () => 0),
     first: Array.from({ length: characters }, () => -1),
+    known: Array.from({ length: characters }, () =>
+      spares.map(() => ({ x: 0, y: 0, z: 0, since: 0, seenAt: 0 })),
+    ),
+    burnsFor: things.reduce((most, { kind }) => Math.max(most, secondsToTicks(kind.lasts)), 0),
     used: false,
     waits: new Uint8Array(characters),
     bodies: new Int32Array(spares.length),

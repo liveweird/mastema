@@ -1,13 +1,25 @@
 // How a brain finds its way without a path: straight at where it wants to go, and round what is in
 // the way: the walls and the edges, which it asks the world (`floor.ts`), the fires, and the bodies
-// that it knows of. And the way of its dodge, by which it never goes over an edge.
+// that it knows of. And the ways of its dodge and of its leap: it never goes over an edge, nor leaps
+// into a fire.
 import { cosDegrees, sinDegrees } from '../angles';
-import type { SweepHit } from '../world-query';
-import { entersFelt, pyreBars, toRim, untilWay } from './felt';
+import { type Fire, reachOf } from '../fires';
+import { MARGIN } from '../paths/grid';
+import { CLEARANCE, type SweepHit } from '../world-query';
+import {
+  burnsAt,
+  burnsKept,
+  entersFelt,
+  firstKept,
+  pyreBars,
+  recallsAny,
+  toRim,
+  untilWay,
+} from './felt';
 import { createWalked, floorWalk } from './floor';
 import type { Mind } from './mind';
 import { pastBodies } from './others';
-import { carriesOff } from './throw';
+import { carriesOff, throwEnd } from './throw';
 import type { Move, View } from './view';
 
 /** How far ahead it looks for walls, in metres. */
@@ -25,6 +37,8 @@ const OUT = Array.from({ length: 19 }, (_, count) => ({
   sin: sinDegrees(count * 10),
 }));
 const SIDES = [1, -1] as const;
+/** A way that meets a fire head on, off by less than this in metres, goes by it on the side of +1. */
+const HEAD_ON = 1e-9;
 /**
  * The ways along x and along z, as every wall and every side of a box runs: between two of those a
  * way may be open that is too narrow for any turn to meet.
@@ -52,6 +66,11 @@ const to = { x: 0, y: 0, z: 0 };
 const hit: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const flame: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const end: Way = { x: 0, z: 0 };
+const aside: Way = { x: 0, z: 0 };
+const landing = { x: 0, y: 0, z: 0 };
+const abreast = { x: 0, y: 0, z: 0 };
+const shape = { radius: 0, height: 0 };
+const NOT_MET: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 const walked = createWalked();
 
 /** Writes into `walked` how far its body gets along its floor. */
@@ -111,6 +130,26 @@ export const leapsOff = (view: View, move: Move, creeps: number): boolean =>
   leapCarriesOff(view, view.towards.x, view.towards.z, move, creeps);
 
 /**
+ * Whether the leap of a skill along x, z would end in a fire or cross one, though it first creeps on
+ * that way for so many ticks of its windup. Where nothing burns, the movement is not asked.
+ */
+export function leapBurns(
+  view: View,
+  x: number,
+  z: number,
+  { leap, active, creep }: Move,
+  creeps: number,
+): boolean {
+  if (leap === 0 || !(view.lore.pyres || recallsAny(view))) return false;
+  throwEnd(view, x, z, leap, active, creep, creeps, landing);
+  return burnsAt(view, landing) || untilWay(view, view.own.position, landing, flame) < 1;
+}
+
+/** The same of the leap towards its enemy. */
+export const leapsIntoFire = (view: View, move: Move, creeps: number): boolean =>
+  leapBurns(view, view.towards.x, view.towards.z, move, creeps);
+
+/**
  * Writes into `out` the way of a dodge from what comes along `towards`: the first that has room for
  * all of it, or else the one with the most. A way over an edge is none. Returns false when every way
  * leads over one.
@@ -133,13 +172,21 @@ export function dodgeWay(view: View, side: number, towards: Readonly<Way>, out: 
 
 /**
  * Whether it can go along a unit vector until the fire in which it stands burns it no more. That
- * fire does not bar its own way out.
+ * fire does not bar its own way out. With `clear`, the way also ends in no fire that it remembers:
+ * out of one fire and into the next it would go to and fro between the two.
  */
-function leadsOut(view: View, x: number, z: number): boolean {
+function leadsOut(view: View, x: number, z: number, clear: boolean): boolean {
   const length = toRim(view, x, z);
   if (pastBodies(view, x, z, length, 1, hit, null) < 1) return false;
   walk(view, x, z, length);
-  return walked.fraction >= 1 && !pyreBars(view, x, z, length);
+  if (walked.fraction < 1 || pyreBars(view, x, z, length)) return false;
+  if (!clear) return true;
+  const { position } = view.own;
+  // A hair past the rim, on which rounding could put the end on either side.
+  to.x = position.x + x * (length + CLEARANCE);
+  to.y = position.y;
+  to.z = position.z + z * (length + CLEARANCE);
+  return !burnsKept(view, to);
 }
 
 /**
@@ -147,14 +194,14 @@ function leadsOut(view: View, x: number, z: number): boolean {
  * turn as far the one on the side to which it looks. Returns how much it turns, as a cosine, or -2
  * when none does.
  */
-function turnedOut(view: View, x: number, z: number, out: Way): number {
+function turnedOut(view: View, x: number, z: number, out: Way, clear: boolean): number {
   const { facing } = view.own;
   const looks = x * facing.z - z * facing.x >= 0 ? 1 : -1;
   for (const { cos, sin } of OUT) {
     for (const side of SIDES) {
       const turnedX = x * cos - z * sin * side * looks;
       const turnedZ = x * sin * side * looks + z * cos;
-      if (!leadsOut(view, turnedX, turnedZ)) continue;
+      if (!leadsOut(view, turnedX, turnedZ, clear)) continue;
       out.x = turnedX;
       out.z = turnedZ;
       return cos;
@@ -163,28 +210,34 @@ function turnedOut(view: View, x: number, z: number, out: Way): number {
   return -2;
 }
 
-/**
- * Writes into `out` the way out of the flames in which it stands: of the turns off the unit vector
- * `x`, `z`, straight away from the flame, and the ways along x and z, the one that turns least and
- * leads out. It keeps to the side to which it looks. Returns false when no way leads out.
- */
-export function wayOut(view: View, x: number, z: number, out: Way): boolean {
+/** `wayOut`, of the ways that end in no fire that it remembers where `clear` says so. */
+function wayOutBy(view: View, x: number, z: number, out: Way, clear: boolean): boolean {
   const { own } = view;
-  // Past the rim already there is nothing to leave, and a walk has no length of less than nothing.
-  if (toRim(view, x, z) <= 0) return false;
-  let least = turnedOut(view, x, z, out);
+  let least = turnedOut(view, x, z, out, clear);
   let looks = -2;
   for (const way of ALONG) {
     const turn = way.x * x + way.z * z;
     const ahead = way.x * own.facing.x + way.z * own.facing.z;
     if (turn < least || (turn === least && ahead <= looks)) continue;
-    if (!leadsOut(view, way.x, way.z)) continue;
+    if (!leadsOut(view, way.x, way.z, clear)) continue;
     least = turn;
     looks = ahead;
     out.x = way.x;
     out.z = way.z;
   }
   return least > -2;
+}
+
+/**
+ * Writes into `out` the way out of the flames in which it stands: of the turns off the unit vector
+ * `x`, `z`, straight away from the flame, and the ways along x and z, the one that turns least and
+ * leads out. It keeps to the side to which it looks, and it takes a way that ends in no fire that it
+ * remembers where one does. Returns false when no way leads out.
+ */
+export function wayOut(view: View, x: number, z: number, out: Way): boolean {
+  // Past the rim already there is nothing to leave, and a walk has no length of less than nothing.
+  if (toRim(view, x, z) <= 0) return false;
+  return wayOutBy(view, x, z, out, true) || wayOutBy(view, x, z, out, false);
 }
 
 function tryTurns(
@@ -210,6 +263,83 @@ function tryTurns(
   return false;
 }
 
+/** The side on which the way along x, z goes by a fire: that to which its rim sends it. */
+const sideBy = ({ own: { position } }: View, fire: Fire, x: number, z: number): number =>
+  x * (position.z - fire.z) - z * (position.x - fire.x) >= -HEAD_ON ? 1 : -1;
+
+/**
+ * Whether its body has room abreast of a fire on that side of the way along x, z, as far from its
+ * flame as it keeps. Where it has none, no way leads round the fire there: a wall stands in it.
+ */
+function passes(view: View, fire: Fire, x: number, z: number): boolean {
+  const { own, world } = view;
+  const far = (reachOf(fire, own.radius) + MARGIN + CLEARANCE) * sideBy(view, fire, x, z);
+  abreast.x = fire.x - z * far;
+  abreast.y = own.position.y;
+  abreast.z = fire.z + x * far;
+  shape.radius = own.radius + CLEARANCE;
+  shape.height = own.height;
+  return !world.sweep(shape, abreast, abreast, NOT_MET);
+}
+
+/**
+ * The fire of its memory that stands in the straight way along a unit vector, as far as `length`, or
+ * `null`.
+ */
+function inWay(view: View, x: number, z: number, length: number): Fire | null {
+  const { position } = view.own;
+  to.x = position.x + x * length;
+  to.y = position.y;
+  to.z = position.z + z * length;
+  return firstKept(view, position, to);
+}
+
+/** Whether that fire is the first thing in the way: no wall and no body stands before it. */
+function isFirst(view: View, x: number, z: number, length: number): boolean {
+  const { position } = view.own;
+  walk(view, x, z, length);
+  const walls = walked.fraction;
+  to.x = position.x + x * length;
+  to.y = position.y;
+  to.z = position.z + z * length;
+  const fire = untilWay(view, position, to, flame);
+  return fire < 1 && fire <= pastBodies(view, x, z, length, walls, hit, null);
+}
+
+/**
+ * Writes into `out` the first turn forward off a way with a fire of its memory in it, on the one side
+ * to which the rim sends it, and returns whether there is a free one.
+ */
+function roundFire(
+  view: View,
+  fire: Fire,
+  x: number,
+  z: number,
+  length: number,
+  goal: Readonly<Way> | null,
+  out: Way,
+): boolean {
+  return tryTurns(view, TURNS, sideBy(view, fire, x, z), x, z, length, goal, out);
+}
+
+/**
+ * Whether a fire that it remembers holds it from its enemy: one stands in the straight way to him, as
+ * far as a walk looks, and either he stands in such a fire, or there is no room to pass it, or it is
+ * the first thing in the way and no turn round it is free.
+ */
+export function firesHold(view: View): boolean {
+  if (!recallsAny(view)) return false;
+  const { towards, distance, known } = view;
+  const { x, z } = towards;
+  const ahead = Math.min(distance, AHEAD);
+  const fire = inWay(view, x, z, ahead);
+  if (!fire) return false;
+  if (burnsKept(view, known.place) || !passes(view, fire, x, z)) return true;
+  end.x = x * distance;
+  end.z = z * distance;
+  return isFirst(view, x, z, ahead) && !roundFire(view, fire, x, z, ahead, end, aside);
+}
+
 /**
  * Whether the straight way along a unit vector is free for a walk of up to `length` metres, as far
  * ahead as a walk looks. Where it is not, `steer` turns off it.
@@ -223,11 +353,38 @@ export const isFreeAhead = (
 ): boolean => clearance(view, x, z, Math.min(length, AHEAD), goal) >= 1;
 
 /**
+ * `steer` where a fire of its memory stands in the straight way: returns whether that fire decides,
+ * and then `out` is the way, or 0, 0 to stand. It neither leans on such a fire nor turns back from it,
+ * and it takes no other side: before one that bars its only way it would pace for as long as that
+ * burns. A walk that ends in the fire goes straight up to it.
+ */
+function steersByFire(
+  view: View,
+  x: number,
+  z: number,
+  length: number,
+  goal: Readonly<Way> | null,
+  out: Way,
+): boolean {
+  const fire = inWay(view, x, z, length);
+  if (!fire) return false;
+  // Whether a wall stands so near behind or before it that no way leads round.
+  const shut = !passes(view, fire, x, z);
+  if (!shut && !isFirst(view, x, z, length)) return false;
+  if (shut || !roundFire(view, fire, x, z, length, goal, out)) {
+    out.x = 0;
+    out.z = 0;
+  }
+  return true;
+}
+
+/**
  * Writes into `out` the free way nearest to the unit vector `x`, `z`, for a walk of up to `length`
  * metres. It keeps to the side it has begun to go round, so that it does not turn back and forth
  * before a wall. Returns whether the straight way was free. With `arrives`, a place lies at the end
  * of the walk, and a body that stands on it is not walked round. With no `back` it does not turn
- * back on its way: it leans on what is before it.
+ * back on its way: it leans on what is before it. Before a fire that it remembers it goes round by
+ * one side only, the one to which the rim sends it, and with no way free there it stands.
  */
 export function steer(
   view: View,
@@ -249,6 +406,7 @@ export function steer(
     mind.veer = 0;
     return true;
   }
+  if (steersByFire(view, x, z, ahead, goal, out)) return false;
   if (mind.veer === 0) {
     // The side to which the surface itself sends it.
     mind.veer = x * hit.normalZ - z * hit.normalX >= 0 ? 1 : -1;

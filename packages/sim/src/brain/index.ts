@@ -9,6 +9,7 @@ import { countArrows } from '../projectiles';
 import {
   copyAwareness,
   createAwareness,
+  knowsFires,
   recall,
   recalledAt,
   seesArrow,
@@ -22,7 +23,7 @@ import { dummyCommand } from './dummy';
 import { type Answer, createMind, type Mind, type Option, OPTIONS, type Scored } from './mind';
 import { chooseFoe } from './others';
 import { isEmpty } from './shots';
-import { createView, learn, lookAtSelf, measure, type View } from './view';
+import { createView, type FireLore, learn, lookAtSelf, measure, type View } from './view';
 
 export type { Option } from './mind';
 export type { View } from './view';
@@ -63,8 +64,7 @@ export function createViews(
   bottom: number,
   /** By character id: the area in which it began, -1 for none. */
   areas: readonly number[],
-  /** For how long the longest thing of the run burns, in ticks. */
-  burnsFor: number,
+  fire: FireLore,
 ): (View | null)[] {
   return characters.map((self) => {
     const { personality } = self;
@@ -82,7 +82,7 @@ export function createViews(
       doors,
       bottom,
       (other) => areas[other.id] === areas[self.id],
-      burnsFor,
+      fire,
     );
   });
 }
@@ -180,6 +180,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     countArrows(sim, self, view.own.arrows);
     view.own.torch = torchOf(sim, id) !== undefined;
     feelFlames(sim.flames, id, view.own.flames);
+    knowsFires(sim, id, view.seen);
     // Rays are dear: only one who would go and fetch an arrow looks for them.
     view.arrow.seen =
       personality.weights.fetch > 0 && isEmpty(view) && seesArrow(sim, id, view.arrow);

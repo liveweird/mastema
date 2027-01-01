@@ -7,7 +7,7 @@ import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
 import { openDoor } from './doors';
-import { burnsAt, untilWay } from './felt';
+import { burnsAt, burnsKept, untilWay } from './felt';
 import {
   answeredMove,
   blowAt,
@@ -58,8 +58,11 @@ import {
 import {
   clearance,
   dodgeWay,
+  firesHold,
   isEdged,
+  leapBurns,
   leapCarriesOff,
+  leapsIntoFire,
   leapsOff,
   steer,
   wayOut,
@@ -173,7 +176,8 @@ const beforeFire = (view: View, place: Readonly<Waypoint>): number =>
 /**
  * Walks to a place that it does not see, or that `seen` says it does. Returns whether it is there, or
  * as near as a fire lets it: or it would go round that fire until it gave up. It is not at a place on
- * another floor while a way leads there.
+ * another floor while a way leads there, nor at the flame of a fire that it has seen, which it comes
+ * to look at though no way leads up to it.
  */
 function goTo(
   view: View,
@@ -194,7 +198,9 @@ function goTo(
   const { hand, blowHeight } = view.lore;
   const above = forHand ? hand.above : blowHeight;
   const below = forHand ? hand.below : blowHeight;
-  if (!level && noWayTo(view, mind.route, place, above, below)) return true;
+  if (!level && !burnsKept(view, place) && noWayTo(view, mind.route, place, above, below)) {
+    return true;
+  }
   const by = waypointTo(view, mind.route, place, seen);
   if (!by && far <= THERE) return true;
   walkBy(view, mind, by, dx / far, dz / far, far, out);
@@ -290,7 +296,9 @@ function choose(view: View, mind: Mind, rng: Rng): void {
   if (option !== 'circle') return;
   const round = sideToFlank(view, mind);
   if (round !== 0) mind.side = round;
-  else if (rng.next() < TURN_ROUND) mind.side = -mind.side;
+  // One that a fire holds turns round only as it finds that it has no way (`goRound`). It draws all
+  // the same.
+  else if (rng.next() < TURN_ROUND && !view.held) mind.side = -mind.side;
 }
 
 /**
@@ -351,9 +359,12 @@ function hasToChoose(view: View, mind: Mind, rng: Rng): boolean {
   return isTurn(view);
 }
 
-/** Comes to within `stopAt` metres of its enemy, and while he is out of reach, all the way. */
+/**
+ * Comes to within `stopAt` metres of its enemy, and while he is out of reach, all the way. While a
+ * fire holds it from him it stands.
+ */
 function walkIn(view: View, mind: Mind, stopAt: number, out: Orders): void {
-  if (view.distance <= stopAt && !view.outOfReach) return;
+  if (view.held || (view.distance <= stopAt && !view.outOfReach)) return;
   const { known, towards, distance } = view;
   const by = waypointTo(view, mind.route, known.place, known.seen);
   walkBy(view, mind, by, towards.x, towards.z, distance, out);
@@ -372,8 +383,11 @@ function backAway(view: View, mind: Mind, out: Orders): void {
   steer(view, mind, -from.x, -from.z, backingLook(view), out.move, false);
 }
 
-/** Whether it holds back until its turn comes. One with a bow does not: it looks for a free line. */
-const waits = (view: View): boolean => view.role === 'hold' && !shotOf(view);
+/**
+ * Whether it stands where its way is shut: a fire holds it from its enemy, or it holds back until its
+ * turn comes. One with a bow does not hold back: it looks for a free line.
+ */
+const waits = (view: View): boolean => view.held || (view.role === 'hold' && !shotOf(view));
 
 /**
  * Whether it may turn to circle the other way. Where it cannot get at its enemy both ways are often
@@ -400,8 +414,9 @@ function goRound(view: View, mind: Mind, out: Orders): void {
   const x = -towards.z * mind.side + towards.x * pull;
   const z = towards.x * mind.side + towards.z * pull;
   const length = Math.sqrt(x * x + z * z);
-  // Round the other way, if a wall is in this one.
-  if (steer(view, mind, x / length, z / length, ROUND, out.move, false)) return;
+  // Round the other way, if a wall is in this one. One that a fire holds takes no step, free or not:
+  // it would step out of the line of that fire and back again.
+  if (!view.held && steer(view, mind, x / length, z / length, ROUND, out.move, false)) return;
   if (view.role === 'flank') shutSide(view, mind);
   // One that waits stands before what is in its way: the steps that turn it from a wall would take it
   // to and fro along a passage.
@@ -432,16 +447,17 @@ const isChannelled = ({ channelled }: Move): boolean => channelled;
 const isLeap = ({ leap }: Move): boolean => leap > 0;
 
 /**
- * Whether the leap of the blow that it is making would now carry it over an edge: towards the enemy,
- * to whom it turns, and just before it is committed also the way that it faces.
+ * Whether the leap of the blow that it is making would now carry it over an edge or into a fire:
+ * towards the enemy, to whom it turns, and just before it is committed also the way that it faces.
  */
 function leapsAway(view: View, move: Move): boolean {
   const { own, tick } = view;
   // For how many ticks it may yet creep on before it leaps.
   const creeps = Math.max(0, move.opens - (tick - (own.commitsAt - move.commit)));
-  if (leapsOff(view, move, creeps)) return true;
+  if (leapsOff(view, move, creeps) || leapsIntoFire(view, move, creeps)) return true;
   if (own.commitsAt - tick > 2) return false;
-  return leapCarriesOff(view, own.facing.x, own.facing.z, move, creeps);
+  const { x, z } = own.facing;
+  return leapCarriesOff(view, x, z, move, creeps) || leapBurns(view, x, z, move, creeps);
 }
 
 /** What it does while the windup of its blow runs. */
@@ -560,8 +576,10 @@ function strike(view: View, mind: Mind, rng: Rng, option: Option, out: Orders): 
   }
   // What it cannot pay for it never starts: its energy may have gone since it chose.
   if (!own.ready || own.energy < move.energy) return;
-  // Since it chose, an ally may have been quicker, or an edge have come to lie within its leap.
+  // Since it chose, an ally may have been quicker, or an edge or a fire have come to lie within its
+  // leap.
   if (waitsTurn(view, mind) || leapsOff(view, move, move.opens)) return;
+  if (leapsIntoFire(view, move, move.opens)) return;
   // It is free, so what it asked for was refused: the enemy is not where it thinks.
   if (mind.asked) return;
   // Since it chose, something may have come to stand in the way of the blow.
@@ -774,6 +792,7 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   if (!view.foe) return;
   takeIn(view, mind);
   view.outOfReach = isOutOfReach(view);
+  view.held = firesHold(view);
   view.role = mind.role;
   // The two never fire on one tick: this one while it is in the flames, that one once it is out.
   if (leavesFlames(view, out)) return;

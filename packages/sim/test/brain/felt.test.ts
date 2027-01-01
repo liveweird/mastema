@@ -12,7 +12,7 @@ import type { Box, Point } from '../../src/world-query';
 import { barrel, BODY_FIRE, boxOf, FLOOR, pyre, SCORCHING } from '../combat/fire';
 import { GOBLIN, health, placed, STAB, WARRIOR } from '../combat/fixtures';
 import { ARCHER, ARCHERY, SHOT } from '../projectiles/fixtures';
-import { LIT, meeting, only, ordersOf, personalityOf, type Setting, viewOf } from './scenes';
+import { LIT, meeting, only, ordersOf, personalityOf, type Setting, tell, viewOf } from './scenes';
 
 /** The ticks of the reaction of a goblin here. */
 const REACTION = 12;
@@ -59,20 +59,6 @@ function scene({
     ...setting,
   });
   return { sim: made.sim as RunningSim, goblin: made.goblin, warrior: made.warrior };
-}
-
-/** Writes over all that the goblin knows of the Warrior, so that its stage is this. */
-function tell(sim: RunningSim, stage: Stage, place: Point, id = 1, warrior = 0): void {
-  const senses = sim.senses[id] ?? expect.fail();
-  for (const known of [senses.now, ...senses.ring]) {
-    Object.assign(known[warrior] ?? {}, {
-      stage,
-      sense: 'sight',
-      seen: stage === 'alerted',
-      tick: sim.tick,
-      place: { ...place },
-    });
-  }
 }
 
 const positionOf = (sim: Sim, id: number) => sim.characters[id]?.position ?? expect.fail();
