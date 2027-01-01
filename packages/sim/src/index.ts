@@ -16,6 +16,7 @@ export {
   attackOf,
   type AttackPhase,
   canQuench,
+  canQuenchThing,
   cooldownOf,
   describeCombat,
   type Dodge,

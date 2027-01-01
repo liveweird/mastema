@@ -63,7 +63,8 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
   backstab: 'Quiet, and far harder on a foe who has not noticed you.',
   'poisoned-blade': 'A cut whose venom goes on harming.',
   'throw-sand': 'Blinds the foes before you for a moment, and stops their attacks.',
-  snuff: 'Puts out a flame from afar: put the cursor on it.',
+  snuff:
+    'Puts out a flame from afar, a barrel or a crate that burns too: put the cursor on it. It can be lit again.',
   'quick-shot':
     'A quick, quiet arrow along your aim. As you aim, a ring marks whom a shot would hit; broken, it may miss.',
   'aimed-shot': 'A stronger arrow, far harder on a foe who has not noticed you.',

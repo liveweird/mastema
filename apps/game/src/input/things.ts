@@ -1,9 +1,17 @@
 // What the cursor is on, of the things that a skill aims at, and the place that it then aims at. The
 // camera looks down on the floor, so a cursor on a thing that stands over it points behind that
-// thing. A flame for a skill that quenches, and the figure of an enemy for a skill that looses a shot
-// or has a target. No engine here, so that tests run it in Node.
+// thing. A flame for a skill that quenches, of a light or of a thing that burns, and the figure of an
+// enemy for a skill that looses a shot or has a target. No engine here, so that tests run it in Node.
 import type { Skill } from '@mastema/contracts';
-import { canQuench, type Point, type Sim, type SimCharacter, type SimLight } from '@mastema/sim';
+import {
+  burnableOf,
+  type BurnableState,
+  canQuench,
+  canQuenchThing,
+  type Point,
+  type Sim,
+  type SimCharacter,
+} from '@mastema/sim';
 
 import { entry, FEEL, SKILLS } from '../content';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
@@ -31,6 +39,8 @@ export interface ThingAimOptions {
   readonly aspect: number;
   /** Whether anything of what is at the light in this place is drawn. */
   readonly drawn: (light: number) => boolean;
+  /** The same of the thing that burns in this place. */
+  readonly drawnThing: (thing: number) => boolean;
   /** How much higher a thing is drawn that rests in stone that is only drawn. */
   readonly rise: Rise;
   /** Whether a character is drawn as it is now: not from memory, and not left out. */
@@ -47,6 +57,7 @@ export function createThingAim({
   view,
   aspect,
   drawn,
+  drawnThing,
   rise,
   shown,
 }: ThingAimOptions): AimAtThing {
@@ -57,6 +68,18 @@ export function createThingAim({
   const eyes = { x: 0, y: 0, z: 0 };
   const head = { x: 0, y: 0, z: 0 };
   const middle = { x: 0, y: 0, z: 0 };
+  /** How a thing that burns stands, written into again for each, so that a frame makes nothing. */
+  const burnable: BurnableState = {
+    kind: '',
+    flame: { x: 0, y: 0, z: 0 },
+    stage: 'whole',
+    since: 0,
+    fuel: 0,
+    burned: 0,
+    light: -1,
+    warmth: 0,
+    from: null,
+  };
 
   /**
    * How far the cursor is from a spot, as a share of the height of the picture, and Infinity for a
@@ -95,7 +118,7 @@ export function createThingAim({
   const near = (): number => entry(FEEL, 'standard').aim.near;
 
   const atFlame = (sim: Sim, spot: Spot, from: Point, out: { x: number; z: number }): boolean => {
-    let found: SimLight | undefined;
+    let found: Point | undefined;
     let least = near();
     for (let i = 0; i < sim.lights.length; i++) {
       const light = sim.lights[i];
@@ -108,12 +131,20 @@ export function createThingAim({
       const far = farOnScreen(spot, flame);
       // He learns nothing of a flame that he is not shown: one that is cut, or behind a wall.
       if (far > least || !drawn(i) || !sim.world.lineOfSight(eyes, light.position)) continue;
-      found = light;
+      found = light.position;
+      least = far;
+    }
+    // And on the flames of what burns, by the same two rules.
+    for (let i = 0; burnableOf(sim, i, burnable); i++) {
+      if (!canQuenchThing(sim, i, from.y)) continue;
+      const far = farOnScreen(spot, burnable.flame);
+      if (far > least || !drawnThing(i) || !sim.world.lineOfSight(eyes, burnable.flame)) continue;
+      found = burnable.flame;
       least = far;
     }
     if (!found) return false;
-    out.x = found.position.x;
-    out.z = found.position.z;
+    out.x = found.x;
+    out.z = found.z;
     return true;
   };
 
