@@ -581,4 +581,91 @@ describe('a light that another lit meanwhile', () => {
 
     expect(kindled(events)).toEqual([]);
   });
+
+  it.each([true, false])(
+    'ends the striking on the tick on which it is lit (the striker listed first: %s)',
+    (first) => {
+      const striker: Placed = {};
+      const lighter: Placed = { x: 2, facing: 180 };
+      const [his, other] = first ? [0, 1] : [1, 0];
+      const sim = scene(first ? [striker, lighter] : [lighter, striker], [
+        torch(true, other),
+        brazier(),
+      ]);
+      run(sim, 1, interact(his));
+      // With his torch the other takes the 1.5 s of the brazier: 90 ticks.
+      run(sim, 1, interact(other));
+      run(sim, 89);
+      expect(workOf(sim, his)).toBe('flint');
+
+      const events = run(sim, 1);
+
+      expect(kindled(events)).toMatchObject([{ character: other, light: 1 }]);
+      expect(events.filter((event) => 'character' in event && event.character === his)).toEqual([]);
+      expect(workOf(sim, his)).toBe('none');
+      expect(who(sim, his).noise).toBe(0);
+      expect(sparked(run(sim, STRIKE))).toEqual([]);
+    },
+  );
+});
+
+// He wishes for nothing meanwhile, so the striking runs to its end and asks there once more.
+describe('a striking that is done and lights nothing', () => {
+  /** Strikes until the tick before the last, changes something, and gives what the last tick told. */
+  function strikesAndThen(sim: Sim, change: () => void) {
+    run(sim, 10, interact(0));
+    change();
+    run(sim, STRIKE - 10);
+    expect(workOf(sim, 0)).not.toBe('none');
+    const events = run(sim, 1);
+    expect(workOf(sim, 0)).toBe('none');
+    return events;
+  }
+
+  it('is at a light that is out of reach by then', () => {
+    const sim = scene([{}, FAR], [brazier()]);
+
+    const events = strikesAndThen(sim, () => Object.assign(who(sim).position, { x: -1 }));
+
+    expect(kindled(events)).toEqual([]);
+    expect(light(sim).lit).toBe(false);
+  });
+
+  it('is at a light that stone hides by then', () => {
+    const sim = scene([{}, FAR], [brazier()], { boxes: [FLOOR, block(0.55, 0.75, 0.2, 2)] });
+
+    const events = strikesAndThen(sim, () => Object.assign(who(sim).position, { z: 1 }));
+
+    expect(kindled(events)).toEqual([]);
+    expect(light(sim).lit).toBe(false);
+  });
+
+  it('is at a torch that is no longer his', () => {
+    const sim = scene([{}, FAR], [torch()]);
+
+    const events = strikesAndThen(sim, () =>
+      Object.assign(light(sim), { carriedBy: null, lastCarrier: 0 }),
+    );
+
+    expect(kindled(events)).toEqual([]);
+    expect(light(sim).lit).toBe(false);
+  });
+});
+
+describe('a find that he has no room for', () => {
+  const FIND = { item: POTION.id, position: { x: 1, y: 0, z: -0.5 }, heldBy: null };
+  const FULL: Placed = { carries: [POTION.id, POTION.id] };
+
+  it.each([
+    ['a dark sconce', [brazier(0.7, 0.7)]],
+    ['his dark torch', [torch()]],
+  ])('refuses the press as full beside %s, and strikes nothing', (_, lights) => {
+    const sim = scene([FULL, FAR], lights, { finds: [FIND], rules: WITH_ITEMS });
+    expect(handOf(sim, 0).work).toBe('none');
+
+    const events = run(sim, 1, interact(0));
+
+    expect(refused(events)).toEqual([['interact', 'full']]);
+    expect(workOf(sim, 0)).toBe('none');
+  });
 });

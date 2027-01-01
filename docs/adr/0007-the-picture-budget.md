@@ -182,6 +182,14 @@ Room for them all is made at the load: 10 cards and 8 specks for each character 
 
 Room for the 5 cards is made at the load in a room with a fire. No shader is new (`e2e/built.spec.ts`). **The time was not measured.**
 
+**A flint** ([look](../design/look.md#the-flint)) strikes sparks while it is at work.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=specks` | A burst of 14 specks among all specks, for 0.3 s at each strike | 28 triangles at the most and no light. No draw of their own while any other speck shows |
+
+Room for them is made at the load, in every room. No shader is new (`e2e/built.spec.ts`). **The time was not measured.**
+
 **A flask of oil** ([look](../design/look.md#the-flask-of-oil)) and its pool, for each flask of a run.
 
 | Switch | What | Cost |

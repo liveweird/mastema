@@ -29,6 +29,7 @@ import {
   finishWork,
   type HandState,
   leavesOff,
+  litMeanwhile,
   needsTorch,
   tellSparks,
 } from './hand';
@@ -596,7 +597,8 @@ export function stepActions(sim: RunningSim): void {
     if (fighter.action !== 'free' && fighter.action !== 'fall' && tick >= fighter.until) {
       release(fighter);
     }
-    if (leavesOff(fighter, character)) release(fighter);
+    // The hands are done by now, so whatever one of them has lit on this tick is lit for every other.
+    if (leavesOff(fighter, character) || litMeanwhile(sim, fighter)) release(fighter);
     if (fighter.action === 'attack' && !fighter.committed && tick >= fighter.commitsAt) {
       commit(sim, character, fighter);
     }

@@ -75,9 +75,10 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 Everyone whom no brain commands has a flint: no item and no count. With no flame, `interact` at a dark light that stays and states `kindle`, a torch on a wall or a brazier, strikes it, and so, with a dark torch in his hand, at that torch.
 
 - It takes `torch.flint` of `content/combat/rules.json`: 3 s, heard 6 m all the while. Nothing shines until it catches, on the last tick, and the event is then `kindled`.
-- It is done only where the hand finds nothing else: every other [work](combat.md#the-free-hand) goes first, even one further from the point aimed at. A light within reach goes before the torch in the hand, and of two lights the one nearer to the aim. So a brazier and then the torch take 3 s by the flint and 1 s at the brazier.
+- It is done only where the hand finds nothing else: every other [work](combat.md#the-free-hand) goes first, even one further from the point aimed at. A light within reach goes before the torch in the hand, and of two lights the one nearer to the aim. So a brazier and then the torch take 3 s by the flint and 1 s at the brazier. Beside a [find](combat.md#finds) that he has no room for, nothing is struck: a press is refused as `full`.
 - Only one who stands still: while he walks, none is offered, and a press is refused as `nothing`.
-- A new wish to walk or to guard, a dodge, a stagger, and a blow or an arrow that gets through to his body break it off, and nothing is lit. So does letting fall the torch that he strikes.
+- A new wish to walk or to guard, a dodge, a stagger, and a blow or an arrow that gets through to his body break it off, and nothing is lit. So does letting fall the torch that he strikes. Where another lights the light meanwhile, the striking ends on that tick.
+- The line of the hand says of one broken off what it [says of leaving](ui.md#the-line-of-the-free-hand): "A blow stopped you" or "You broke off".
 - It lights no barrel, crate, door, pool of oil, web or arrow. A web over a dark light is cut first.
 - It needs no empty hand: a dark torch may be in it.
 - No brain's hand finds it.

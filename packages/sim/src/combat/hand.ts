@@ -33,7 +33,8 @@ import { inHand, isNearHand } from './reach';
 
 /**
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
- * the torch in the hand, to light that torch at a fire, to open or shut a door, to cut a web over a
+ * the torch in the hand, to strike a light with the flint at one that stays (`flint`) or at that torch
+ * (`flintTorch`), to light that torch at a fire, to open or shut a door, to cut a web over a
  * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to set a thing that burns
  * alight (`ignite`) or to light his torch at one that does (`relightAt`), to light his next arrow at
  * a fire that stands (`lightArrow`) or at a thing that burns (`lightArrowAt`), to leave, or to drink an
@@ -326,11 +327,13 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
  * of the dark lights that stay where they are and can be lit, the nearest to where he aims, and
  * failing that the dark torch in his hand. It is for one whom no brain commands, who holds no flame
  * and does not wish to walk. At a door that has just changed nothing is begun, and no light beside it.
+ * Nor is anything at a find that he has no room for: the press there is for the find, and he is `full`.
  */
 function seekFlint(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   const { id, control, intent } = character;
   if (control === 'brain' || intent.move.x !== 0 || intent.move.z !== 0) return;
   if (holdsFlame(sim, id) || atAChangedDoor(sim, character, rules)) return;
+  if (atAFindTooMany(sim, character, rules)) return;
   let best: Point | null = null;
   for (let place = 0; place < sim.lights.length; place += 1) {
     const light = sim.lights[place];
@@ -687,6 +690,10 @@ const strikes = (work: Work): boolean => work === 'flint' || work === 'flintTorc
 /** Whether its flint is striking a light. */
 export const isStriking = ({ action, hand }: Fighter): boolean =>
   action === 'interact' && strikes(hand.work);
+
+/** Whether the light that its flint strikes at burns by now: another has lit it. */
+export const litMeanwhile = (sim: RunningSim, fighter: Fighter): boolean =>
+  isStriking(fighter) && sim.lights[fighter.hand.thing]?.lit === true;
 
 /** The ticks from one spark of the flint to the next, and from the start of the work to the first. */
 const SPARK_EVERY = secondsToTicks(1);

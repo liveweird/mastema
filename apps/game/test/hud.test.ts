@@ -1304,6 +1304,93 @@ describe('leaving a dungeon', () => {
   });
 });
 
+describe('striking a light', () => {
+  const interact: Command = { kind: 'interact', character: WARRIOR };
+  const walk: Command = { kind: 'move', character: WARRIOR, x: 0, z: 1, pace: 'walk' };
+  /**
+   * The Warrior before a dark brazier, with the brute beyond it, who has a torch that burns where
+   * `torch` says so.
+   */
+  function atABrazier(torch = false) {
+    const brute = withBrute(room);
+    const at = brute.spawns[DUMMY]?.position ?? { x: 0, y: 0, z: 0 };
+    const held = { source: 'torch', position: { ...at, y: 1.5 }, lit: true, towards: null };
+    const brazier = { source: 'brazier', position: { x: 0, y: 1.2, z: 0 }, lit: false };
+    const hud = newHud({
+      ...brute,
+      lights: [
+        ...brute.lights,
+        { ...brazier, mount: 'stand' as const, towards: null, carriedBy: null },
+        ...(torch ? [{ ...held, mount: 'hand' as const, carriedBy: DUMMY }] : []),
+      ],
+    });
+    expect(hud.read().hand).toEqual({ ask: true, text: 'Light the brazier with your flint' });
+    return hud;
+  }
+  /** The first that the line of the hand says after this, up to a second and a half. */
+  function told({ duel, read }: ReturnType<typeof atABrazier>): string | null {
+    for (let tick = 0; tick < 100; tick++) {
+      duel.tick();
+      const { text, ask } = read().hand;
+      if (!ask && text !== null) return text;
+    }
+    return null;
+  }
+
+  it('broken off by his own doing is told so', () => {
+    const { duel, read } = atABrazier();
+    run(duel, 30, interact);
+
+    run(duel, 1, walk);
+
+    expect(read().hand).toEqual({ ask: false, text: 'You broke off' });
+    expect(read().channel.name).toBeNull();
+  });
+
+  it('broken off by a blow is told so', () => {
+    const hud = atABrazier();
+    run(hud.duel, 1, interact, { kind: 'use', character: DUMMY, skill: 'brute-backhand' });
+
+    expect(told(hud)).toBe('A blow stopped you');
+    expect(hud.read().health).toBeLessThan(100);
+  });
+
+  it('broken off by a blow that staggers nothing is told so too', () => {
+    const hud = atABrazier();
+    run(hud.duel, 1, use('hold-ground'));
+    run(hud.duel, 30);
+    run(hud.duel, 1, interact, { kind: 'use', character: DUMMY, skill: 'brute-backhand' });
+    expect(hud.read().channel.name).toBe('Striking a light');
+
+    expect(told(hud)).toBe('A blow stopped you');
+    expect(hud.read().health).toBeLessThan(100);
+  });
+
+  it('says nothing once the light has caught', () => {
+    const { duel, read } = atABrazier();
+
+    run(duel, 181, interact);
+
+    expect(read().hand).toEqual({ ask: true, text: 'Put out the brazier' });
+  });
+
+  it('says nothing when another lights it first', () => {
+    const { duel, read } = atABrazier(true);
+    run(duel, 1, interact);
+    run(duel, 1, { kind: 'interact', character: DUMMY });
+
+    const said: (string | null)[] = [];
+    for (let tick = 0; tick < 100; tick++) {
+      duel.tick();
+      said.push(read().hand.text);
+    }
+
+    expect(read().channel.name).toBeNull();
+    expect(said.at(-1)).toBe('Put out the brazier');
+    expect(said).not.toContain('You broke off');
+  });
+});
+
 describe('the line of the free hand', () => {
   const catacomb = withoutBrains(entry(ROOMS, 'catacomb'));
   const interact: Command = { kind: 'interact', character: WARRIOR };
@@ -1311,17 +1398,21 @@ describe('the line of the free hand', () => {
   const toss: Command = { kind: 'throw', character: WARRIOR };
   const guard: Command = { kind: 'guard', character: WARRIOR, up: true };
 
-  /** The Warrior in the catacomb, with his torch, at a place of it. */
-  function inCatacomb(at = { x: 8, y: 0, z: 0 }, running = true, lit = true) {
+  /**
+   * The Warrior in the catacomb, with his torch, at a place of it. With `full` he carries two potions
+   * and a third lies where he stands.
+   */
+  function inCatacomb(at = { x: 8, y: 0, z: 0 }, running = true, lit = true, full = false) {
     const room = {
       ...catacomb,
       lights: catacomb.lights.map((light) =>
         light.carriedBy === null ? light : { ...light, lit },
       ),
       spawns: catacomb.spawns.map((spawn, i) => (i === 0 ? { ...spawn, position: at } : spawn)),
+      finds: full ? [{ item: POTION, position: at, heldBy: null }] : catacomb.finds,
     };
     const world = new FakeWorld(boxesOf(room, PIECES, BURNABLES));
-    const duel = createDuel({ room, seed: 1, world });
+    const duel = createDuel({ room, seed: 1, world, adapt: full ? withPotions(2) : undefined });
     const view = createPlayerView(duel, WARRIOR, NUMBERS);
     const read = createHudReader(duel, WARRIOR, view, running);
     duel.tick();
@@ -1370,6 +1461,23 @@ describe('the line of the free hand', () => {
     run(duel, 120);
     expect(read().channel.name).toBeNull();
     expect(duel.sim.lights.some((light) => light.carriedBy === WARRIOR && light.lit)).toBe(true);
+  });
+
+  it.each([
+    ['his dark torch', { x: 8, y: 0, z: 0 }, 'Light your torch with your flint'],
+    ['a dark brazier', { x: -7.4, y: 0, z: 3.9 }, 'Light the brazier with your flint'],
+  ])('offers no flint at %s beside a find that he has no room for', (_, at, offered) => {
+    const aim: Command = { kind: 'aim', character: WARRIOR, x: at.x, z: at.z + 1 };
+    const free = inCatacomb(at, true, false);
+    run(free.duel, 60, aim);
+    expect(free.hand()).toEqual({ ask: true, text: offered });
+
+    const { duel, hand } = inCatacomb(at, true, false, true);
+    run(duel, 60, aim);
+    expect(hand()).toEqual({ ask: false, text: null });
+    run(duel, 1, interact);
+
+    expect(hand()).toEqual({ ask: false, text: 'You have no room for it' });
   });
 
   it('names a brazier that he can put out', () => {
