@@ -1,12 +1,22 @@
 import type { Room, RoomDoorway } from '@mastema/contracts';
-import { type Box, doorOf, type Point } from '@mastema/sim';
+import {
+  type Box,
+  burnableOf,
+  type Command,
+  doorOf,
+  type Point,
+  secondsToTicks,
+} from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import * as pc from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 
 import { BURNABLES, entry, FEEL, PIECES, ROOMS } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
-import { createDoorView, leafStandings } from '../src/scene/doors';
+import { catchUp } from '../src/save/catch-up';
+import { createDoorView, type DoorLeaf, leafStandings } from '../src/scene/doors';
+import { fireOnDoor } from '../src/scene/light-looks';
+import { lentStands } from '../src/scene/lights';
 import { addShadowProxies, castingBoxes, LIT_LAYERS } from '../src/scene/shadow-proxies';
 import { boxesOf, type SolidBox } from '../src/world/pieces';
 import { headlessApp } from './headless';
@@ -16,6 +26,8 @@ const DOORS = withoutBrains(entry(ROOMS, 'doors'));
 /** The doorway of the room that has a door. */
 const [DOORWAY] = DOORS.doorways;
 const WARRIOR = 0;
+/** The place of the second of the room's two, the goblin's. */
+const ROGUE = 1;
 /** The box of the model of a leaf. */
 const MODEL = entry(PIECES, 'door-leaf').boxes[0] as Box;
 /** 0.25 s. */
@@ -25,6 +37,7 @@ function built(
   room: Room = DOORS,
   numbers = { ...entry(FEEL, 'standard').door },
   solid: readonly SolidBox[] = [],
+  fire?: Parameters<typeof createDoorView>[5],
 ) {
   const app = headlessApp();
   const merge = addShadowProxies(app, solid, room.areas);
@@ -39,9 +52,16 @@ function built(
   const leaves = leafStandings(room.doorways).map(() => {
     const place = new pc.Entity();
     app.root.addChild(place);
-    return { place, setOpacity: vi.fn() };
+    const mesh = { setParameter: vi.fn() };
+    const surface = { whole: { diffuse: new pc.Color(1, 1, 1) } };
+    return {
+      place,
+      setOpacity: vi.fn(),
+      parts: [{ mesh, surface }] as unknown as NonNullable<DoorLeaf['parts']>,
+      mesh,
+    };
   });
-  const view = createDoorView(app, duel, room.doorways, leaves, numbers);
+  const view = createDoorView(app, duel, room.doorways, leaves, numbers, fire);
   view.follow(1);
   return { app, duel, leaves, view, numbers, merge };
 }
@@ -384,4 +404,272 @@ describe('a door that hides', () => {
     thing?.setOpacity(0.25);
     for (const { setOpacity } of leaves) expect(setOpacity).toHaveBeenLastCalledWith(0.25);
   });
+});
+
+const AIM: Command = { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 };
+const GUARD: Command = { kind: 'guard', character: WARRIOR, up: true };
+const LASTS = secondsToTicks(entry(BURNABLES, 'door').lasts);
+
+/** The door with its flames and embers, as the lights ask for them at this tick. */
+function burning(room: Room = DOORS) {
+  const rig = built(room);
+  const { duel, view } = rig;
+  const flames = { add: vi.fn() };
+  const specks = { add: vi.fn() };
+  const draw = (): void => {
+    view.follow(1);
+    view.add(flames as never, specks as never, duel.sim.tick, 1);
+  };
+  /** The Warrior holds his torch to the door with his guard up, until it burns. */
+  const light = (): void => {
+    duel.play([AIM, GUARD]);
+    duel.tick();
+    duel.play([{ kind: 'interact', character: WARRIOR }]);
+    for (let i = 0; i < 200; i++) {
+      duel.tick();
+      if (burnableOf(duel.sim, 0)?.stage === 'burning') return;
+    }
+    throw new Error('The door did not catch');
+  };
+  /** The last numbers that a mesh of a leaf was given under this name. */
+  const given = (name: string, leaf = 0): number[] => {
+    const calls = rig.leaves[leaf]?.mesh.setParameter.mock.calls ?? [];
+    const last = calls.findLast(([of]) => of === name);
+    return [...((last?.[1] ?? []) as Float32Array)];
+  };
+  return { ...rig, flames, specks, draw, light, given };
+}
+
+/** With a pyre by the near face of the door, on the side of the Warrior. */
+const BY_A_PYRE: Room = {
+  ...DOORS,
+  lights: DOORS.lights.map((light, i) =>
+    i === 1 ? { ...light, source: 'pyre', position: { x: 1.1, y: 1.3, z: -3.5 } } : light,
+  ),
+};
+
+/** The door by the pyre, warm, with the switch `char` off, and its embers as they are asked for. */
+function warm() {
+  const numbers = entry(FEEL, 'standard').burnable;
+  const rig = built(BY_A_PYRE, undefined, [], { numbers, spreads: () => false });
+  const { duel, view } = rig;
+  const specks = { add: vi.fn() };
+  const run = (ticks: number): void => {
+    for (let i = 0; i < ticks; i++) duel.tick();
+    specks.add.mockClear();
+    view.follow(1);
+    view.add(null, specks as never, duel.sim.tick, 1);
+  };
+  run(90);
+  return { ...rig, specks, run };
+}
+
+describe('a door that warms', () => {
+  it('smoulders at itself, whether or not its patch spreads', () => {
+    const { specks } = warm();
+    const { centre, size } = doorway();
+
+    expect(specks.add).toHaveBeenCalled();
+    for (const [x, , z] of specks.add.mock.calls as [number, number, number][]) {
+      expect(Math.abs(x - centre.x)).toBeLessThan(1);
+      expect(Math.abs(z - centre.z)).toBeLessThan(size.z);
+    }
+  });
+
+  it('smoulders no more once it is opened', () => {
+    const { duel, specks, run } = warm();
+
+    duel.play([AIM, { kind: 'interact', character: WARRIOR }]);
+    run(45);
+
+    expect(doorOf(duel.sim, 0)?.shut).toBe(false);
+    expect(burnableOf(duel.sim, 0)?.warmth).toBeGreaterThan(0);
+    expect(specks.add).not.toHaveBeenCalled();
+  });
+});
+
+describe('a door that burns', () => {
+  it('casts no shadow while it does, and is no other door until it catches', () => {
+    const { app, view, light, draw, flames } = burning();
+    draw();
+    expect(castsAs(app, doorway())).toBe(true);
+    expect(view.shown()).toStrictEqual([{ shut: true, share: 0 }]);
+    expect(flames.add).not.toHaveBeenCalled();
+
+    light();
+    draw();
+
+    expect(castsAs(app, doorway())).toBe(false);
+    expect(view.shown()[0]).toMatchObject({ shut: true, share: 0 });
+  });
+
+  it('stands in flames along both its faces, and throws up embers', () => {
+    const { duel, view, light, draw, flames, specks } = burning();
+    light();
+    for (let i = 0; i < 60; i++) duel.tick();
+    flames.add.mockClear();
+    draw();
+
+    const { centre, size } = doorway();
+    const places = flames.add.mock.calls.map(
+      ([tongue, flame]) => (flame as Point).x + (tongue as { at: Point }).at.x,
+    );
+    expect(places.length).toBe(view.most);
+    expect(places.some((x) => x < centre.x - 0.1)).toBe(true);
+    expect(places.some((x) => x > centre.x + 0.1)).toBe(true);
+    // None farther from its face than a hand reaches in.
+    for (const x of places) expect(Math.abs(x - centre.x)).toBeLessThan(size.x / 2 + 0.25);
+    expect(view.shown()[0]?.fire).toMatchObject({ stage: 'burning', flames: view.most });
+    expect(specks.add).toHaveBeenCalled();
+    expect(view.specks).toBeGreaterThan(0);
+  });
+
+  it('turns black as it burns, and its leaves are left as stumps once it is burnt', () => {
+    const { app, duel, view, leaves, light, draw, given, flames } = burning();
+    draw();
+    expect(given('material_diffuse')).toEqual([1, 1, 1]);
+    light();
+    for (let i = 0; i < 400; i++) duel.tick();
+    draw();
+    const black = entry(FEEL, 'standard').burnable.charred;
+    given('material_diffuse').forEach((part, i) => {
+      expect(part).toBeCloseTo(black[i] ?? NaN, 5);
+    });
+
+    for (let i = 0; i < LASTS; i++) duel.tick();
+    flames.add.mockClear();
+    draw();
+
+    expect(doorOf(duel.sim, 0)).toMatchObject({ shut: false, burned: true });
+    expect(view.shown()[0]).toMatchObject({ shut: false, share: 0.85 });
+    expect(view.shown()[0]?.fire).toMatchObject({ stage: 'burnt', charred: 1, flames: 0 });
+    expect(flames.add).not.toHaveBeenCalled();
+    expect(castingBoxes(app)).toEqual([]);
+    const { centre, size } = doorway();
+    const [near, far] = leaves.map(({ place }) => boundsOf(place));
+    expect(leaves.map(({ place }) => place.enabled)).toEqual([true, true]);
+    // A stump at each jamb, and all between is open.
+    expect(near?.high.z).toBeCloseTo(centre.z - size.z / 2 + size.z * 0.075, 5);
+    expect(far?.low.z).toBeCloseTo(centre.z + size.z / 2 - size.z * 0.075, 5);
+  });
+
+  it('is drawn the same after a run is taken up again, and whole after a restart', async () => {
+    const saved = burning();
+    saved.light();
+    for (let i = 0; i < 100; i++) saved.duel.tick();
+    const late = burning();
+
+    const wrong = await catchUp({
+      duel: late.duel,
+      recording: saved.duel.recording(),
+      now: () => 0,
+      breathe: () => Promise.resolve(),
+      progress: () => undefined,
+    });
+    saved.draw();
+    late.draw();
+
+    expect(wrong).toBeNull();
+    expect(saved.flames.add).toHaveBeenCalled();
+    expect(late.view.shown()).toStrictEqual(saved.view.shown());
+    expect(late.flames.add.mock.calls).toStrictEqual(saved.flames.add.mock.calls);
+
+    saved.duel.restart();
+    saved.draw();
+
+    expect(saved.view.shown()).toStrictEqual([{ shut: true, share: 0 }]);
+    expect(saved.given('material_diffuse')).toEqual([1, 1, 1]);
+  });
+
+  it('is put out by Snuff as a charred door, shut, that casts its shadow until it burns again', () => {
+    // A Rogue in the goblin's place, on the Warrior's side of the door.
+    const room: Room = {
+      ...DOORS,
+      spawns: DOORS.spawns.map((spawn, i) =>
+        i === ROGUE ? { ...spawn, character: 'rogue', position: { x: 3, y: 0, z: -3 } } : spawn,
+      ),
+    };
+    const { app, duel, view, light, draw, flames } = burning(room);
+    light();
+    for (let i = 0; i < 200; i++) duel.tick();
+    const { flame } = burnableOf(duel.sim, 0) ?? expect.fail();
+
+    duel.play([{ kind: 'aim', character: ROGUE, x: flame.x, z: flame.z }]);
+    duel.tick();
+    duel.play([{ kind: 'use', character: ROGUE, skill: 'snuff' }]);
+    for (let i = 0; i < 90; i++) duel.tick();
+    flames.add.mockClear();
+    draw();
+
+    expect(view.shown()[0]).toMatchObject({ shut: true, share: 0, fire: { stage: 'whole' } });
+    expect(view.shown()[0]?.fire?.charred).toBeGreaterThan(0);
+    expect(flames.add).not.toHaveBeenCalled();
+    expect(castsAs(app, doorway())).toBe(true);
+
+    light();
+    draw();
+
+    expect(castsAs(app, doorway())).toBe(false);
+    expect(flames.add).toHaveBeenCalled();
+  });
+
+  it('lends a light that the cut takes to lie over the floor of its doorway', () => {
+    const { duel, light } = burning();
+    light();
+    const { light: lent, flame } = burnableOf(duel.sim, 0) ?? expect.fail();
+    const { centre, size } = doorway();
+    const under = { x: 0, y: 0, z: 0 };
+
+    expect(lentStands(lent, DOORS)(duel.sim, under)).toBe('lies');
+    expect(under).toEqual({ x: flame.x, y: centre.y - size.y / 2, z: flame.z });
+  });
+
+  it('draws nothing of its fire while all of it is cut', () => {
+    const { view, light, draw, flames } = burning();
+    light();
+    const [thing] = view.walls;
+    expect(view.drawnThing(0)).toBe(true);
+
+    thing?.setOpacity(0);
+    flames.add.mockClear();
+    draw();
+
+    expect(view.drawnThing(0)).toBe(false);
+    expect(flames.add).not.toHaveBeenCalled();
+  });
+
+  it('chars from the side of the fire while it warms', () => {
+    const { duel, view, leaves } = built(BY_A_PYRE);
+    for (let i = 0; i < 90; i++) duel.tick();
+    view.follow(1);
+    view.add(null, null, duel.sim.tick, 1);
+
+    const calls = leaves[0]?.mesh.setParameter.mock.calls ?? [];
+    const [x = 0, , , far = 0] = [...(calls.findLast(([of]) => of === 'charAt')?.[1] as number[])];
+    expect(x).toBeGreaterThan(doorway().centre.x);
+    expect(far).toBeGreaterThan(0.2);
+    expect(view.shown()[0]?.fire).toMatchObject({ stage: 'whole' });
+    expect(view.shown()[0]?.fire?.glow).toBeGreaterThan(0);
+  });
+});
+
+it('stands the flames of a door on its floor, whichever way it runs', () => {
+  for (const along of ['x', 'z'] as const) {
+    const size = along === 'x' ? { x: 2, y: 2.95, z: 0.3 } : { x: 0.3, y: 2.95, z: 2 };
+    const box = { centre: { x: 0, y: 1.175, z: 0 }, size };
+    const { tongues, embers } = fireOnDoor(box, box.centre, 0, []);
+    const across = along === 'x' ? 'z' : 'x';
+
+    for (const { at, height } of tongues) expect(at.y - height / 2).toBeGreaterThan(-1.3);
+    expect(Math.min(...tongues.map(({ at, height }) => at.y - height / 2))).toBeCloseTo(-1.175, 5);
+    for (const side of [-1, 1]) {
+      const here = tongues.filter(({ at }) => Math.sign(at[across]) === side);
+      expect(here).toHaveLength(tongues.length / 2);
+      // Spread along the door, and none past its ends.
+      const places = here.map(({ at }) => at[along]);
+      expect(Math.max(...places) - Math.min(...places)).toBeGreaterThan(1);
+      for (const place of places) expect(Math.abs(place)).toBeLessThan(1);
+    }
+    expect(embers.space.from).toBeCloseTo(-1.175, 5);
+  }
 });

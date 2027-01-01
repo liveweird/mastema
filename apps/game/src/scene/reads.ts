@@ -7,7 +7,7 @@ import type { burnableOf, doorOf, webOf } from '@mastema/sim';
  */
 export interface Reads {
   readonly burnableOf?: typeof burnableOf;
-  /** Of the webs across ways alone. */
+  /** Of the doors and of the webs across ways. */
   readonly doorOf?: typeof doorOf;
   readonly webOf?: typeof webOf;
 }

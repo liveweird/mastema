@@ -74,7 +74,7 @@ const nameOf = (id: string): string =>
 const statesOf = (...ids: readonly string[]): State[] =>
   ids.map((id) => ({ id, name: nameOf(id) }));
 
-const DOOR = statesOf('shut', 'open');
+const DOOR = statesOf('shut', 'open', 'burning', 'charred', 'burnt');
 const WEB = statesOf('whole', 'cut', 'burnt');
 const FIRE = statesOf('whole', 'burning', 'charred');
 

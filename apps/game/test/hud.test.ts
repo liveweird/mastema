@@ -1406,7 +1406,7 @@ describe('the line of the free hand', () => {
     });
     const read = createHudReader(duel, WARRIOR, createPlayerView(duel, WARRIOR, NUMBERS));
     duel.tick();
-    return { duel, hand: () => ({ ...read().hand }) };
+    return { duel, read, hand: () => ({ ...read().hand }) };
   }
 
   it('offers to burn a web with his torch, and nothing once it is gone', () => {
@@ -1428,15 +1428,24 @@ describe('the line of the free hand', () => {
   });
 
   it('offers to set a shut door alight while the guard key is held', () => {
-    const { duel, hand } = atTheDoor('shut');
+    const { duel, hand, read } = atTheDoor('shut');
 
-    // His torch fills the hand of the shield: he is told so first.
+    // His torch fills the hand of the shield, so the guard is refused him: at a door that the key
+    // is meant for, and he is not told of it.
     run(duel, 1, { kind: 'guard', character: WARRIOR, up: true });
-    run(duel, 300);
     expect(hand()).toEqual({ ask: true, text: 'Set the door alight' });
+    expect(slot(read(), 'guard').refused).toBe(false);
 
     run(duel, 1, { kind: 'guard', character: WARRIOR, up: false });
     expect(hand()).toEqual({ ask: true, text: 'Open the door' });
+  });
+
+  it('flashes the refused guard, where the key sets nothing alight', () => {
+    const { duel, read } = atTheDoor('open');
+
+    run(duel, 1, { kind: 'guard', character: WARRIOR, up: true });
+
+    expect(slot(read(), 'guard').refused).toBe(true);
   });
 
   it('offers to open a shut door, and then to shut it', () => {

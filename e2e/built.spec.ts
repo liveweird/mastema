@@ -89,6 +89,7 @@ const play = (game: JSHandle<DebugHook>, plan: Play): Promise<Played> =>
         'bared',
         'ignited',
         'putOut',
+        'burntThrough',
         'loosed',
       ],
     },
@@ -262,6 +263,32 @@ for (const [quality, query] of [
     const stages = await game.evaluate((hook) => hook.burnables()?.map(({ stage }) => stage));
     expect(stages?.filter((stage) => stage === 'burnt')).toHaveLength(7);
     expect(stages).not.toContain('burning');
+    expect(late).toEqual([]);
+  });
+}
+
+// He holds his torch to the door in his hand, and it burns until it is open for good.
+for (const [quality, query] of [
+  ['high', PAUSED],
+  ['low', LOW],
+] as const) {
+  test(`builds nothing as a door catches and burns through, ${quality} quality`, async ({
+    page,
+  }) => {
+    test.setTimeout(900_000);
+    const shot = SHOTS['doors-burnt'];
+    if (!shot) throw new Error('There is no shot doors-burnt');
+    const game = await open(page, `room=doors&hud=1&${query}`);
+
+    const { late, happened } = await play(game, {
+      script: shot.script,
+      until: shot.tick,
+      every: 30,
+    });
+
+    report(late);
+    expect(happened).toEqual(expect.arrayContaining(['ignited', 'burntThrough']));
+    expect(await game.evaluate((hook) => hook.doors()?.[0]?.fire?.stage)).toBe('burnt');
     expect(late).toEqual([]);
   });
 }
@@ -718,13 +745,14 @@ test('builds nothing in a running game, from ready to the first blow', async ({ 
 });
 
 // The model browser changes the lights, the lamp, the act or state and the camera of a page of its
-// own. The Warrior takes the axe and the Hunter his bows, which no other figure has, and the barrel
-// has flames that the other states have not.
+// own. The Warrior takes the axe and the Hunter his bows, which no other figure has, the barrel has
+// flames that the other states have not, and the door stumps as well.
 for (const [figure, query] of [
   ['warrior', PAUSED],
   ['warrior', LOW],
   ['hunter', PAUSED],
   ['barrel', PAUSED],
+  ['door', PAUSED],
 ] as const) {
   const quality = query === LOW ? 'low quality' : 'high quality';
   test(`builds nothing as the model browser shows the ${figure} under every light, ${quality}`, async ({

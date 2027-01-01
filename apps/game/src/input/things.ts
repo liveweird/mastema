@@ -150,9 +150,8 @@ export function createThingAim({
     for (let i = 0; burnableOf(sim, i, burnable); i++) {
       if (!canQuenchThing(sim, i, from.y)) continue;
       const far = farOnScreen(spot, burnable.flame);
-      // A door stands there to be seen, whatever is drawn of its fire.
-      const there = burnable.kind === WOODEN_DOOR || drawnThing(i);
-      if (far > least || !there || !sim.lightWorld.lineOfSight(eyes, burnable.flame)) continue;
+      if (far > least || !drawnThing(i) || !sim.lightWorld.lineOfSight(eyes, burnable.flame))
+        continue;
       found = burnable.flame;
       least = far;
     }

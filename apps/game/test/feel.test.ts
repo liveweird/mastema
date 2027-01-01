@@ -446,6 +446,41 @@ describe('the table', () => {
     expect(caught()).toBe(2);
   });
 
+  // Its flame is in the middle of its box, where no line of a body's sight goes while it is shut.
+  it('lets a door that burns crackle while the player has a line to its flame', () => {
+    const { duel, run, names } = rig('doors');
+    const heard = (name: string): number => names().filter((one) => one === name).length;
+
+    run(1, [
+      { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 },
+      { kind: 'guard', character: WARRIOR, up: true },
+    ]);
+    run(secondsToTicks(1.5), [interact(WARRIOR)]);
+    expect(burnableOf(duel.sim, 0)?.stage).toBe('burning');
+    const before = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+
+    expect(heard('crackle') - before).toBe(4);
+  });
+
+  it.each([
+    ['says nothing of the guard key that sets a shut door alight', 'shut', 0],
+    ['refuses the guard with a torch in hand where the key sets nothing alight', 'open', 1],
+  ] as const)('%s', (_, door, refusals) => {
+    const doors = entry(ROOMS, 'doors');
+    const { run, names } = rig('doors', {
+      ...doors,
+      doorways: doors.doorways.map((doorway, i) => (i === 0 ? { ...doorway, door } : doorway)),
+    });
+
+    run(1, [
+      { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 },
+      { kind: 'guard', character: WARRIOR, up: true },
+    ]);
+
+    expect(names().filter((name) => name === 'refused')).toHaveLength(refusals);
+  });
+
   it('lets whoever burns crackle while the player sees him, and he himself', () => {
     const { duel, run, names } = rig('fire', inFlames());
     const heard = (name: string): number => names().filter((one) => one === name).length;

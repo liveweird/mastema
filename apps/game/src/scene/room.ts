@@ -101,8 +101,14 @@ export async function buildRoom(
   const mergeShadows = addShadowProxies(app, boxes, room.areas);
   mergeShadows(options.isOn('merged'));
   // After the layers of the proxies, one of which a shut door or a whole web casts from.
-  const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping);
   const reads = options.reads ?? {};
+  const spreads = (): boolean => options.isOn('char');
+  const doors = await buildDoors(app, assets, duel, room.doorways, options.door, skipping, {
+    numbers: options.burnable,
+    boxes,
+    reads,
+    spreads,
+  });
   const webs = await buildWebs(
     app,
     assets,
@@ -125,16 +131,31 @@ export async function buildRoom(
     await buildBurnablePieces(app, assets, room, skipping),
     options.burnable,
     reads.burnableOf,
-    () => options.isOn('char'),
+    spreads,
   );
-  const lights = buildLights(app, room, boxes, duel, { ...options, rise, blaze, burnables });
+  const lights = buildLights(app, room, boxes, duel, {
+    ...options,
+    rise,
+    blaze,
+    // The doors burn as the things do, by the lights that are lent to them.
+    burnables: {
+      most: burnables.most + doors.most,
+      specks: burnables.specks + doors.specks,
+      add: (flames, specks, tick, part) => {
+        burnables.add(flames, specks, tick, part);
+        doors.add(flames, specks, tick, part);
+      },
+    },
+  });
   const place = createPlacing(room.areas, boxes);
   const standing = withoutDrops(pieces, room.finds);
   const fixed = [...stone, ...thingsOfPieces(standing), ...burnables.walls, ...lights.looks];
   return {
     followLights: lights.follow,
     lightDrawn: lights.drawn,
-    thingDrawn: burnables.drawn,
+    // After the things of the room come its doors.
+    thingDrawn: (thing) =>
+      thing < room.burnables.length ? burnables.drawn(thing) : doors.drawnThing(thing),
     warmLights: lights.warm,
     things: withWalls([
       ...[...fixed, ...thingWebs.walls].map((part) => ({

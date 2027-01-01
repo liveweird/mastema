@@ -5,6 +5,7 @@ import { expect, type JSHandle, type Page } from '@playwright/test';
 
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import type { Command } from '../packages/sim/src/index';
 import { countDraws, countFrame, type Frame } from './draws';
 import { openGame, spotsOf } from './game';
 import { canvasOf, open, openPanel } from './panel';
@@ -344,6 +345,48 @@ for (const [name, query, tick] of [
     expect(frame.all.draws).toBeLessThanOrEqual(CEILING);
   });
 }
+
+/**
+ * From beside the pile of `dungeon-pile`, by so many ticks after the shot's own: he sets the barrel
+ * alight, goes to the door behind him and holds his torch to it with the guard key held.
+ */
+const PILE_AND_DOOR: readonly (readonly [at: number, command: Command])[] = [
+  [0, { kind: 'aim', character: 0, x: 19.5, z: 14.15 }],
+  [20, { kind: 'interact', character: 0 }],
+  [120, { kind: 'move', character: 0, x: -1.7, z: -1.85, pace: 'walk' }],
+  [166, { kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }],
+  [167, { kind: 'aim', character: 0, x: 18.1, z: 12 }],
+  [167, { kind: 'guard', character: 0, up: true }],
+  [200, { kind: 'interact', character: 0 }],
+];
+
+test('draws a frame of a dungeon in which a door and a pile burn with no more than 2,000 calls', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await countDraws(page);
+  const game = await openGame(page, `shot=dungeon-pile&${FARTHEST}&${QUICK}`);
+  const from = tickOf('dungeon-pile');
+  await game.evaluate(
+    async (hook, [script, start]) => {
+      for (const [at, command] of script) {
+        await hook.run(start + at);
+        await hook.play([command]);
+      }
+    },
+    [PILE_AND_DOOR, from] as const,
+  );
+
+  const frame = await countFrame(page, game, from + 330);
+
+  tableOf({ 'door and pile': frame });
+  const doors = (await game.evaluate((hook) => hook.doors())) ?? [];
+  expect(doors.filter(({ fire }) => fire?.stage === 'burning')).toHaveLength(1);
+  const things = (await game.evaluate((hook) => hook.burnables())) ?? [];
+  expect(things.filter(({ stage }) => stage === 'burning').length).toBeGreaterThan(0);
+  expect(frame.scene.draws).toBeGreaterThan(0);
+  expect(frame.all.draws).toBeLessThanOrEqual(CEILING);
+});
 
 /**
  * About the Warrior of `dungeon-rim`, over the gallery floor on which he stands, three places for the
