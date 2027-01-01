@@ -129,9 +129,10 @@ function watch(
 }
 
 /** Whether a character of this side could put a light out that nobody holds. */
-function canSnuff(sim: RunningSim, side: string, { source, lastCarrier }: RunningLight): boolean {
-  if (lastCarrier === null) return source.putOut !== null;
-  return ofCharacter(sim.characters, lastCarrier).stats.side !== side;
+function canSnuff(sim: RunningSim, side: string, light: RunningLight): boolean {
+  const by = whoseLight(light);
+  if (by !== null && ofCharacter(sim.characters, by).stats.side === side) return false;
+  return light.lastCarrier !== null || light.source.putOut !== null;
 }
 
 /**

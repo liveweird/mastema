@@ -19,6 +19,7 @@ import type { Fire } from '../fires';
 import { ammunitionOf, shotHarm } from '../projectiles/ammunition';
 import type { RunningAwareness } from '../senses/awareness';
 import type { SeenFires } from '../senses/fires';
+import type { DarkSeen } from '../senses/tending';
 import type { SimRules } from '../sim';
 import { secondsToTicks, TICKS_PER_SECOND } from '../time';
 import type { DoorQuery, IWorldQuery, PathQuery, Point } from '../world-query';
@@ -338,6 +339,11 @@ export interface View {
    * long that takes.
    */
   readonly light: { seen: boolean; x: number; y: number; z: number; seconds: number };
+  /**
+   * Whether it bears a torch to light lights with, and the nearest that it knows to be dark, as it
+   * knew one reaction ago.
+   */
+  readonly dark: DarkSeen;
   /** Its part in the fight. */
   role: Role;
   /** How much it fears, from 0 to 1. */
@@ -581,6 +587,7 @@ export function createView(
     },
     arrow: { seen: false, x: 0, y: 0, z: 0 },
     light: { seen: false, x: 0, y: 0, z: 0, seconds: 0 },
+    dark: { bearer: false, seen: false, x: 0, y: 0, z: 0, seconds: 0 },
     role: 'engage',
     fear: 0,
   };

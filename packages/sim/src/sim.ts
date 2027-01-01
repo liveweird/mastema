@@ -77,7 +77,15 @@ import { createPaths } from './paths';
 import { type Arrow, type ArrowHit, createArrows, createShots, stepArrows } from './projectiles';
 import type { Harm } from './projectiles/ammunition';
 import { createRng, type Rng, SEED_RANGE } from './rng';
-import { createSenses, createStirred, type Senses, type Stirred, stepSenses } from './senses';
+import {
+  createSenses,
+  createStirred,
+  createTending,
+  type Senses,
+  type Stirred,
+  stepSenses,
+  type Tending,
+} from './senses';
 import { createAreaAt } from './sound';
 import { createTreasures, type Treasures } from './treasures';
 import { createWebbed, type Webbed } from './webbed';
@@ -259,6 +267,11 @@ export interface RunningSim extends Sim {
   /** The flasks of oil that were thrown, or `null` in a run without a flask, which hashes nothing. */
   readonly flasks: Flasks | null;
   /**
+   * What the bearers of torches know of the dark lights, or `null` in a run without a bearer, which
+   * hashes nothing of it.
+   */
+  readonly tending: Tending | null;
+  /**
    * The weapons and each character's own skills, or `null` in a run without a weapon. It follows from
    * the setup, so the hash leaves it out.
    */
@@ -403,6 +416,7 @@ export function createSim(options: SimOptions): Sim {
     flames,
     finds: createFinds(options.characters ?? [], options.finds, rules),
     flasks: createFlasks(options.characters ?? [], options.finds, rules, burnables),
+    tending: createTending(characters, options.lights),
     arms: createArms(characters, rules),
   };
   for (const character of sim.characters) {

@@ -10,6 +10,7 @@ import { countArrows } from '../projectiles';
 import {
   copyAwareness,
   createAwareness,
+  knowsDark,
   knowsFires,
   recall,
   recalledAt,
@@ -188,6 +189,7 @@ export function stepBrains(sim: RunningSim, into: Command[]): void {
     view.arrow.seen =
       personality.weights.fetch > 0 && isEmpty(view) && seesArrow(sim, id, view.arrow);
     view.light.seen = personality.weights.snuff > 0 && seesSnuffable(sim, id, view.light);
+    knowsDark(sim, id, view.dark);
     const ran = mind.flees;
     decide(view, mind, rng, orders);
     command(self, orders, into);
