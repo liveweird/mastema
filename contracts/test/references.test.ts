@@ -58,6 +58,8 @@ function lightProblems(
   return problems;
 }
 
+const STANDS_A_DOOR = "a thing of the kind 'door', which only a doorway is";
+
 /**
  * The names that a template holds, and its lights: nobody stands in a template to carry one, and a
  * plug is built as the rest of it is.
@@ -75,21 +77,27 @@ function templateProblems(
   ];
   for (const { piece } of built) known('pieces', piece);
   for (const { kind } of dressing.burnables.flat()) known('burnables', kind);
+  const doors = dressing.burnables.flat().some(({ kind }) => kind === 'door')
+    ? [`its piles stand ${STANDS_A_DOOR}`]
+    : [];
   const held = [
     ['light', lights],
     ['glow', dressing.glows],
     ['shaft', dressing.shafts],
     ['pyre', dressing.pyres.map(({ light }) => light)],
   ] as const;
-  return held.flatMap(([name, list]) =>
-    list.flatMap((light, index) => {
-      known('light-sources', light.source);
-      const found = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
-      return lightProblems(light, 0, found, 'template').map(
-        (problem) => `${name} ${String(index)} ${problem}`,
-      );
-    }),
-  );
+  return [
+    ...doors,
+    ...held.flatMap(([name, list]) =>
+      list.flatMap((light, index) => {
+        known('light-sources', light.source);
+        const found = Object.hasOwn(sources, light.source) ? sources[light.source] : undefined;
+        return lightProblems(light, 0, found, 'template').map(
+          (problem) => `${name} ${String(index)} ${problem}`,
+        );
+      }),
+    ),
+  ];
 }
 
 /** Where the looks and the characters do not go together: each has the other, with all its skills. */
@@ -276,6 +284,10 @@ function referenceProblems(files: Content): string[] {
   for (const [name, value] of Object.entries(files['rooms'] ?? {})) {
     const { atmosphere, pieces, lights, spawns, finds, burnables } = value as Room;
     for (const { kind } of burnables) known('burnables', kind, `rooms/${name}.json`);
+    // Every wooden doorway is one of it: a second, standing by itself, would be a door of nothing.
+    if (burnables.some(({ kind }) => kind === 'door')) {
+      problems.push(`rooms/${name}.json: stands ${STANDS_A_DOOR}`);
+    }
     for (const problem of webProblems(value as Room, sources)) {
       problems.push(`rooms/${name}.json: ${problem}`);
     }

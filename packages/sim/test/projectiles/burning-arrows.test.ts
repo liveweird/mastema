@@ -27,6 +27,7 @@ import {
   boxOf,
   burns as isBurning,
   caught,
+  doorThing,
   FLOOR,
   lightOn,
   pyre,
@@ -439,6 +440,42 @@ describe.each<RoomDoorway['door']>(['shut', 'web'])('a burning arrow in a %s way
 
     expect(loosed(sim).position.y).toBe(high);
     expect(stageOf(sim)).toBe('whole');
+  });
+});
+
+describe('a burning arrow and a wooden door', () => {
+  const DOORWAY: RoomDoorway = {
+    centre: { x: 3, y: 1.5, z: 0 },
+    size: { x: 0.3, y: 3, z: 2 },
+    between: [0, 1],
+    door: 'shut',
+  };
+  const shooting = (): Sim => {
+    const sim = range([bowman(0, 0, { y: 1 }), foe(4)], {
+      boxes: [FLOOR, block(-3, 0.5, -1, 1, 1)],
+      doorways: [DOORWAY],
+      burnables: [doorThing(DOORWAY)],
+    });
+    light(sim);
+    return sim;
+  };
+
+  it('sets it alight where it sticks, for the archer', () => {
+    const sim = shooting();
+    flight(sim);
+
+    expect(stageOf(sim)).toBe('burning');
+    expect(alight(sim)).toBe(0);
+    expect(doorOf(sim, 0)?.shut).toBe(true);
+  });
+
+  it('is never levelled at it', () => {
+    const sim = shooting();
+    run(sim, 60, aim(0, 3, 0));
+    flight(sim);
+
+    // Level, from the eyes: a shot at the middle of the door would slope down to 1.5 m.
+    expect(loosed(sim).position.y).toBeCloseTo(1 + (bowman(0).stats ?? expect.fail()).eyeHeight, 5);
   });
 });
 

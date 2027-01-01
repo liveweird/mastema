@@ -10,6 +10,7 @@ The rules of the game are in `packages/sim`. It knows nothing of the screen. The
 |---|---|
 | `tick` | Whole ticks since the start. |
 | `world` | The world query it was built with, with its [doors](#doors) hung in it where there are any. |
+| `lightWorld` | Where light gets through: `world`, but that a [door that burns](light.md#doors-that-burn) is no wall in it. The very `world` where no door can burn. |
 | `lights` | The lights, in the order given. See [light](light.md). |
 | `characters` | The characters, in the order given. A character's id is its place. |
 | `events` | What happened in the last tick. |
@@ -29,8 +30,8 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 - **With a doorway,** `sim.world` is the world that was given with the shut doors in it (`doors.ts`), and it tells the [way of a sound](senses.md#hearing) (`sound`). So a shut door stops a walk, a dodge, an arrow, a line of sight and light, and its top is ground. Everything asks `sim.world`, the brains too, so to them a shut door is a wall. The game never asks the world that it made.
 - **Without one,** `sim.world` is the very world that was given, and the run hashes nothing of doors.
 - **The paths** get the world as given: a route goes through every doorway.
-- **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start, and in a run with a web across a way whether fire took it. One function changes it (`flipDoor`), and it works the ways of sound out again. `doorOf` reads it. A web over a thing keeps the same three of its own, which `bareThing` alone changes and `webOf` reads (`webbed.ts`).
-- **Who changes it.** A door only the work of a hand ([combat](combat.md#doors)). It is done in step 5, so a door opens or shuts before anyone moves, flies, strikes or looks on that tick. A web falls to a blow as well, in step 8 after every hit of the tick is dealt, so it has stopped every blow of that tick.
+- **The state** of a door is whether it is shut and the tick of its last change, -1000 at the start, and in a run with a web across a way or a door that can burn whether fire took it. One function changes it (`flipDoor`), and it works the ways of sound out again. `doorOf` reads it. A web over a thing keeps the same three of its own, which `bareThing` alone changes and `webOf` reads (`webbed.ts`).
+- **Who changes it.** A door the work of a hand ([combat](combat.md#doors)), and fire (`door-fire.ts`). A hand's work is done in step 5, so a door opens or shuts before anyone moves, flies, strikes or looks on that tick. A door that has [burnt through](combat.md#doors) opens in step 9, after every hit of the tick is dealt, and for good. A web falls to a blow as well, in step 8 after every hit of the tick is dealt, so it has stopped every blow of that tick.
 
 ## Things that burn
 
@@ -58,9 +59,9 @@ With `fire` the rules need `bodyFire`, the light source of [one who burns](light
 6. Movement.
 7. Arrows are loosed and fly.
 8. All hits of the tick, those of arrows too, are collected and then resolved together.
-9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they were before the tick, and what is warm enough catches. What burns uses its fuel. Then fires scorch who stands in them, and who has stood in them for long enough catches fire. Effects work: harm over time is taken, and what has had its time ends.
+9. Heat [warms](light.md#things-that-burn) what stands near a fire, by the stages as they were before the tick, and what is warm enough catches. What burns uses its fuel, and a door with none left opens for good. Then fires scorch who stands in them, and who has stood in them for long enough catches fire. Effects work: harm over time is taken, and what has had its time ends.
 10. The dead are counted.
-11. Carried lights move to their carriers, as those do that burn on somebody, and thrown ones fly. A torch that came down on this tick sets alight what is beside it. Then the lights of what burns are seen to: one that burned on a creature which burns no more goes out, one whose thing is burnt goes on or goes out, the things that caught on this tick get one, then the creatures that have none, and each lent one moves and grows.
+11. Carried lights move to their carriers, as those do that burn on somebody, and thrown ones fly. A torch that came down on this tick sets alight what is beside it, and which doors stop light is settled by what burns now. Then the lights of what burns are seen to: one that burned on a creature which burns no more goes out, one whose thing is burnt goes on or goes out, the things that caught on this tick get one, then the creatures that have none, and each lent one moves and grows.
 12. Senses.
 13. Energy.
 14. Outcome.

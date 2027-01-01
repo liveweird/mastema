@@ -3,11 +3,13 @@
 import type { RoomDoorway } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Box, createSim, hashSim, type Sim, step } from '../../src';
+import { type Box, createSim, doorOf, hashSim, type Sim, step } from '../../src';
+import { ignite } from '../../src/burnables';
 import { believeDoor, flipDoor } from '../../src/doors';
 import { hasNoticed } from '../../src/senses';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
+import { doorThing, SCORCHING } from '../combat/fire';
 import { GOBLIN, placed, type Placed, RULES, WARRIOR } from '../combat/fixtures';
 import { source } from '../fixtures';
 import { block, slab } from '../walks';
@@ -143,5 +145,29 @@ describe('what one knows of a door', () => {
     flip(sim);
 
     expect(known(sim)).toEqual([1]);
+  });
+});
+
+describe('a door that has burnt through unseen', () => {
+  it('is taken to be shut until its handle is seen', () => {
+    const shut = doorway('shut');
+    const sim = createSim({
+      seed: 1,
+      world: new FakeWorld(WALLS),
+      lights: [{ source: source({ reach: 100 }), position: { x: -6, y: 2.5, z: 0 } }],
+      rules: SCORCHING,
+      // Both look away from it, and stand farther than they see without looking.
+      characters: [{ x: -5, facing: 180 }, { x: -3 }].map((one) =>
+        placed({ stats: GOBLIN, ...one }),
+      ),
+      burnables: [doorThing(shut)],
+      doorways: [shut],
+    });
+    ignite(sim as RunningSim, 0, -1);
+    for (let tick = 0; tick < 16 * 60; tick += 1) step(sim);
+
+    expect(doorOf(sim, 0)?.shut).toBe(false);
+    expect(known(sim, 0)).toEqual([1]);
+    expect(known(sim, 1)).toEqual([0]);
   });
 });

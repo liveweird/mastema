@@ -59,7 +59,7 @@ export function canQuenchThing(sim: Sim, thing: number, floor: number): boolean 
 
 /**
  * The flame that goes out for one whose skill lands there: in the area, as high as a hand on its
- * floor gets, and open to his eyes. The nearest to the middle: of a light and a thing as near the
+ * floor gets, and open to his eyes, through a door that burns. The nearest to the middle: of a light and a thing as near the
  * light, of two lights the one listed first, and of two things the first by where they stand.
  */
 function flameIn(
@@ -76,7 +76,7 @@ function flameIn(
     const flame = light.position;
     if (!goesOut(light, area.y, rules) || !overlaps(area, flame.x, flame.z, 0)) continue;
     const far = apartSquared(flame, area);
-    if (far >= nearest || !isOpen(sim, position, stats, flame)) continue;
+    if (far >= nearest || !isOpen(sim, position, stats, flame, sim.lightWorld)) continue;
     found = light;
     nearest = far;
   }
@@ -88,7 +88,7 @@ function flameIn(
     if (!flame || !isAflame(burnables, place, area.y, rules)) continue;
     if (!overlaps(area, flame.x, flame.z, 0)) continue;
     const far = apartSquared(flame, area);
-    if (far >= nearest || !isOpen(sim, position, stats, flame)) continue;
+    if (far >= nearest || !isOpen(sim, position, stats, flame, sim.lightWorld)) continue;
     found = null;
     thing = place;
     nearest = far;

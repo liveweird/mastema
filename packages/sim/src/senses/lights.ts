@@ -110,7 +110,7 @@ function seesFlame(
   const y = flame.y - eyes.y;
   const z = flame.z - eyes.z;
   const { flame: range } = stats.sight;
-  return x * x + y * y + z * z <= range * range && sim.world.lineOfSight(eyes, flame);
+  return x * x + y * y + z * z <= range * range && sim.lightWorld.lineOfSight(eyes, flame);
 }
 
 /** Keeps that a light which it has noticed is still there, and where it now lies. */

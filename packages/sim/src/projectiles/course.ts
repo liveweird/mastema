@@ -115,7 +115,9 @@ export function levelAt(
     const thing = burnables.order[at] ?? 0;
     const place = burnables.places[thing];
     const over = burnables.tops[thing];
-    if (!place || !over || burnables.stage[thing] !== 'whole') continue;
+    // A door is never the mark of a shot.
+    if (!place || !over || place.doorway !== undefined) continue;
+    if (burnables.stage[thing] !== 'whole') continue;
     const x = place.position.x - aim.x;
     const z = place.position.z - aim.z;
     const far = x * x + z * z;

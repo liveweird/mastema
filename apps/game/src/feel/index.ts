@@ -201,6 +201,8 @@ export const SOUND_OF: {
   cut: () => 'webCut',
   burned: () => 'webBurn',
   ignited: () => 'catchFire',
+  // The old wood gives way: no new sound, and a soft one.
+  burntThrough: () => 'doorForced',
   bared: ({ burned }) => (burned ? 'webBurn' : 'webCut'),
   // A torch that was thrown is heard where it lands.
   dropped: ({ light }, sim) => {
@@ -310,6 +312,7 @@ export function createFeel(options: FeelOptions): FightFeel {
       return event.noise < rules.loudDoor ? feel.sound.quietDoor : 1;
     }
     const bow = event.kind === 'skillStarted' || event.kind === 'loosed';
+    if (event.kind === 'burntThrough') return feel.sound.quietDoor;
     return bow && shoots(event.skill) && isQuiet(event.skill) ? feel.sound.quietDraw : 1;
   };
 
@@ -398,6 +401,13 @@ export function createFeel(options: FeelOptions): FightFeel {
         listener !== undefined && (event.by === listener || seesPlace(sim, listener, event.at));
       const name = nameOf(sim, event);
       if (name) sound(sim, name, { from: event.at, reach: 0, own });
+      return;
+    }
+    // A door that burns through makes no noise: only one who sees it hears it go.
+    if (event.kind === 'burntThrough') {
+      const own = listener !== undefined && seesPlace(sim, listener, event.at);
+      const name = nameOf(sim, event);
+      if (name) sound(sim, name, { from: event.at, reach: 0, own }, loudnessOf(event));
       return;
     }
     // What has no character has nobody to flash and no place to be heard from.

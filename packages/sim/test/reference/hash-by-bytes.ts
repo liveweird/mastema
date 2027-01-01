@@ -91,7 +91,7 @@ export function hashByBytes(sim: Sim): number {
   const { doors } = running;
   if (doors) hash = addValue(hash, [doors.shut, doors.since, doors.known]);
   // And only one with a web across a way, which of them fire took.
-  if (doors?.webs) hash = addValue(hash, doors.burned);
+  if (doors?.webs || doors?.things.some((thing) => thing >= 0)) hash = addValue(hash, doors.burned);
   // And only one with an exit, who has left by it.
   if (running.exits) hash = addValue(hash, running.exits.left);
   // And only one with treasure, who has taken what.

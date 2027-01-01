@@ -576,7 +576,7 @@ export function createHudReader(
   };
 
   /** Room for the simulation to write into. */
-  const doorway: DoorState = { shut: false, since: 0, web: false, burned: false };
+  const doorway: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 };
   const burnable: BurnableState = {
     kind: '',
     flame: { x: 0, y: 0, z: 0 },

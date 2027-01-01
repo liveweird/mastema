@@ -5,7 +5,15 @@ import type { RoomDoorway } from '@mastema/contracts';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { type Command, createSim, describeCombat, type Sim, type SimEvent, step } from '../../src';
+import {
+  burnableOf,
+  type Command,
+  createSim,
+  describeCombat,
+  type Sim,
+  type SimEvent,
+  step,
+} from '../../src';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { between, RUNS, source } from '../fixtures';
@@ -28,6 +36,7 @@ import {
   use,
   WARRIOR,
 } from './fixtures';
+import { barrel, boxOf, doorThing, pyre, SCORCHING } from './fire';
 
 /** One thing that one of the three is told to do on a tick. The Warrior is 0, the lunger 1. */
 interface Order {
@@ -621,5 +630,48 @@ describe('a potion that is finished on the tick of a blow', () => {
       [61, 'hit'],
     ]);
     expect(describeCombat(sim, he).health).toBe(50 + 40 - STAB.damage);
+  });
+});
+
+describe('two doors and a pile listed either way round', () => {
+  const doorways: RoomDoorway[] = [-1.5, 1.5].map((z) => ({
+    centre: { x: 0, y: 1.5, z },
+    size: { x: 0.3, y: 3, z: 2 },
+    between: [0, 1],
+    door: 'shut',
+  }));
+  const PILE = [barrel(-1, -0.9), barrel(-1, 0.9)];
+
+  /** Where each thing is and how it stands, on every second of a fire from the pile. */
+  function burnt(turned: boolean): string[] {
+    const given = turned ? [...doorways].reverse() : doorways;
+    const pile = turned ? [...PILE].reverse() : PILE;
+    const burnables = [...pile, ...given.map(doorThing)];
+    const sim = createSim({
+      seed: 1,
+      world: new FakeWorld(PILE.map(boxOf)),
+      lights: [pyre(-2, -0.9)],
+      rules: SCORCHING,
+      burnables,
+      doorways: given,
+    });
+    const told: string[] = [];
+    for (let tick = 1; tick <= 1800; tick += 1) {
+      step(sim);
+      if (tick % 60 !== 0) continue;
+      const stands = burnables.map(({ position: { x, z } }, thing) => {
+        const now = burnableOf(sim, thing) ?? expect.fail();
+        return `${String(x)} ${String(z)} ${now.stage} ${String(now.fuel)} ${String(now.light)}`;
+      });
+      told.push(stands.sort().join('; '));
+    }
+    return told;
+  }
+
+  it('burn the same', () => {
+    const one = burnt(false);
+
+    expect(one.at(-1)).toContain('burnt');
+    expect(burnt(true)).toEqual(one);
   });
 });

@@ -1,7 +1,7 @@
 // Whose light is whose among what burns (docs/design/light.md#things-that-burn): there are few spare
 // lights, so fires that stand together share one, which grows with their number. That of a thing stands
 // by the flame of one of those that share it, and goes on to another when that one is burnt. That of a
-// creature goes with it, until it burns no more.
+// creature goes with it, until it burns no more. A door that burns shares with nothing.
 import { apartSquared, type Burnables, inLine } from './burnables';
 import { glideTo, hold, standAt } from './carried';
 import type { RunningCharacter } from './characters';
@@ -14,6 +14,10 @@ import type { Point } from './world-query';
 
 /** The light of a thing that its own has left behind, within a tick: `lend` settles it. */
 const LEFT = -2;
+
+/** Whether the thing in this place is a door. */
+const isDoor = ({ burnables }: RunningSim, thing: number): boolean =>
+  (burnables?.doors[thing] ?? -1) >= 0;
 
 type Fire = NonNullable<NonNullable<RunningSim['rules']>['combat']['fire']>;
 
@@ -115,7 +119,7 @@ function fireOf(sim: RunningSim, { spares, host }: Flames, spare: number): Point
 /**
  * The spare whose light a flame shares: that of the nearest fire by which one burns, within `share`
  * seen from above, within `rise` in height and in a clear line. -1 for none. A thing shares only with
- * things, for a creature takes its light away with it.
+ * things, for a creature takes its light away with it. Nothing shares the light of a door.
  */
 function shared(
   sim: RunningSim,
@@ -128,7 +132,8 @@ function shared(
   let nearest = Infinity;
   let best: Point | null = null;
   for (let spare = 0; spare < flames.host.length; spare += 1) {
-    if (of === 'thing' && (flames.host[spare] ?? -1) < 0) continue;
+    const host = flames.host[spare] ?? -1;
+    if ((of === 'thing' && host < 0) || isDoor(sim, host)) continue;
     const other = fireOf(sim, flames, spare);
     if (!other) continue;
     const apart = apartSquared(flame, other);
@@ -174,7 +179,8 @@ function take(sim: RunningSim, flames: Flames, burnables: Burnables, thing: numb
 
 /**
  * Gives each thing that has caught on this tick, or that its light has left behind, a light: one that
- * stands near enough, or a free one. Without either it burns on and gives none, and never gets one.
+ * stands near enough, or a free one, and a door only a free one. Without either it burns on and gives
+ * none, and never gets one.
  */
 function lend(sim: RunningSim, flames: Flames, burnables: Burnables, fire: Fire): void {
   const { order, stage, since, light } = burnables;
@@ -183,7 +189,7 @@ function lend(sim: RunningSim, flames: Flames, burnables: Burnables, fire: Fire)
     const flame = burnables.flames[thing];
     if (!flame || stage[thing] !== 'burning') continue;
     if (since[thing] !== sim.tick && light[thing] !== LEFT) continue;
-    let spare = shared(sim, flames, flame, fire, 'thing');
+    let spare = isDoor(sim, thing) ? -1 : shared(sim, flames, flame, fire, 'thing');
     if (spare < 0) spare = take(sim, flames, burnables, thing);
     light[thing] = flames.spares[spare] ?? -1;
   }

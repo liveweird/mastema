@@ -1,0 +1,9 @@
+{
+  "id": "door",
+  "name": "door",
+  "piece": "door-leaf",
+  "kindle": { "seconds": 1, "noise": 4 },
+  "warms": 3,
+  "lasts": 15,
+  "light": { "source": "wood-fire", "above": 0 }
+}

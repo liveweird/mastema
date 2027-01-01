@@ -149,7 +149,7 @@ describe('the act on the model browser', () => {
 
 describe('the state of a thing on the model browser', () => {
   const shut = (duel: ReturnType<typeof handle>['duel']): boolean => {
-    const state: DoorState = { shut: false, since: 0, web: false, burned: false };
+    const state: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 };
     doorOf(duel.sim, 0, state);
     return state.shut;
   };

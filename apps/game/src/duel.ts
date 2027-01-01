@@ -56,17 +56,44 @@ function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {
   }));
 }
 
-/** The things that burn in the room, as a run takes them: each with its kind, light and size. */
-function burnablesOf({ burnables }: Room, content: FightContent): BurnablePlacement[] {
-  return burnables.map(({ kind, position }) => {
-    const found = entry(content.burnables, kind);
-    return {
-      kind: found,
-      source: entry(content['light-sources'], found.light.source),
-      position,
-      ...sizeOfPiece(found.piece, PIECES),
-    };
+/** The kind of thing that every wooden door is. It stands in no room: its doorway does. */
+export const WOODEN_DOOR = 'door';
+
+/** Whether a doorway has a door of wood, shut or open: a web is none. */
+const isWooden = ({ door }: Room['doorways'][number]): boolean =>
+  door === 'shut' || door === 'open';
+
+/** The kind of a thing that burns with the light source of its fire, from these tables. */
+function kindOf(id: string, content: FightContent): Pick<BurnablePlacement, 'kind' | 'source'> {
+  const kind = entry(content.burnables, id);
+  return { kind, source: entry(content['light-sources'], kind.light.source) };
+}
+
+/**
+ * The things that burn in the room, as a run takes them: each with its kind, light and size, and
+ * after them its wooden doors, in the order of their doorways.
+ */
+function burnablesOf({ burnables, doorways }: Room, content: FightContent): BurnablePlacement[] {
+  const things = burnables.map(({ kind, position }) => {
+    const found = kindOf(kind, content);
+    return { ...found, position, ...sizeOfPiece(found.kind.piece, PIECES) };
   });
+  const doors = doorways.flatMap((doorway, place): BurnablePlacement[] => {
+    if (!isWooden(doorway)) return [];
+    const { centre, size } = doorway;
+    return [
+      {
+        ...kindOf(WOODEN_DOOR, content),
+        position: { x: centre.x, y: centre.y - size.y / 2, z: centre.z },
+        // Half the door's box, so that its flame is in the middle of it.
+        height: size.y / 2,
+        // Half a leaf: 0.5 m on a dungeon's door.
+        radius: Math.max(size.x, size.z) / 4,
+        doorway: place,
+      },
+    ];
+  });
+  return [...things, ...doors];
 }
 
 /**
@@ -138,12 +165,16 @@ export function rulesOf(
   };
 }
 
-/** Whether there is a fire in the room, or can be one: a light that burns, or a thing that does. */
+/**
+ * Whether there is a fire in the room, or can be one: a light that burns, or a thing that does, a
+ * wooden door among them.
+ */
 export const hasFire = (
-  { lights, burnables }: Room,
+  { lights, burnables, doorways }: Room,
   content: Pick<FightContent, 'light-sources'> = CONTENT,
 ): boolean =>
   burnables.length > 0 ||
+  doorways.some(isWooden) ||
   lights.some(({ source }) => entry(content['light-sources'], source).burns !== null);
 
 /**
@@ -159,6 +190,7 @@ export function setupOf(
   const characters = spawnsOf(room, content, entry(content.levels, level));
   const items = room.finds.length > 0 || characters.some(({ carries }) => carries !== undefined);
   const webs = room.webs.length > 0 || room.doorways.some(({ door }) => door === 'web');
+  const burnables = burnablesOf(room, content);
   return {
     seed,
     boxes: boxesOf(room, PIECES, content.burnables),
@@ -172,7 +204,7 @@ export function setupOf(
     ...(room.treasures.length > 0 && { treasures: room.treasures }),
     ...(room.finds.length > 0 && { finds: room.finds }),
     ...(room.webs.length > 0 && { webs: room.webs }),
-    ...(room.burnables.length > 0 && { burnables: burnablesOf(room, content) }),
+    ...(burnables.length > 0 && { burnables }),
   };
 }
 

@@ -2,11 +2,12 @@
 // by a hand (`combat/hand.ts`), by a torch that lands or by the heat of a fire (`heat.ts`), burns for
 // as long in all as its kind says and then stands there burnt. A skill that quenches
 // (`combat/quench.ts`) has it whole again with the fuel that is left. It is as solid burnt as whole,
-// by the boxes of its piece. Only this file changes a stage or a fuel; whose light is whose is
-// `fire-lights.ts`.
+// by the boxes of its piece. A wooden door is a thing too, whose box is its doorway's (`door-fire.ts`).
+// Only this file changes a stage or a fuel; whose light is whose is `fire-lights.ts`.
 import type { Burnable, LightSource } from '@mastema/contracts';
 
 import { copyOf } from './characters';
+import type { Doors } from './doors';
 import { byPlace } from './flames';
 import type { LightPlacement, RunningSim, Sim, SimRules } from './sim';
 import { secondsToTicks } from './time';
@@ -23,6 +24,12 @@ export interface BurnablePlacement {
   readonly height: number;
   /** Half as wide as its piece is, in metres, from the middle of its foot. */
   readonly radius: number;
+  /**
+   * Of a wooden door: the place of its doorway. Its position is then the middle of the foot of the
+   * door's box, its height half that of the box, so that its flame is in the middle, and its radius
+   * half a leaf.
+   */
+  readonly doorway?: number;
 }
 
 export type Stage = 'whole' | 'burning' | 'burnt';
@@ -39,6 +46,10 @@ export interface Burnables {
    * which the room lists them goes by it.
    */
   readonly order: readonly number[];
+  /** By thing: the doorway of which it is the door, or -1. */
+  readonly doors: readonly number[];
+  /** By thing: where heat gets at it and comes from it: its flame, or the middles of a door's leaves. */
+  readonly heats: readonly (readonly Point[])[];
   /** By thing: what can warm it, the nearest first. */
   readonly warmers: readonly (readonly Warmer[])[];
   /** By thing. Plain data, for the hash, as are all that follow but `kindlers`. */
@@ -78,46 +89,112 @@ export function apartSquared(a: Point, b: Point): number {
 export const inLine = (world: IWorldQuery, a: Point, b: Point): boolean =>
   world.ray(a, b) === Infinity;
 
+/** The least distance from a place to where heat gets at a thing, seen from above, squared. */
+export function heatAway({ heats }: Burnables, thing: number, from: Point): number {
+  let least = Infinity;
+  const all = heats[thing] ?? [];
+  for (let at = 0; at < all.length; at += 1) {
+    least = Math.min(least, apartSquared(all[at] as Point, from));
+  }
+  return least;
+}
+
+type HeatRules = { readonly heat: number; readonly rise: number };
+
+/** The least distance over which heat gets from one of `from` to one of `to`, squared; or Infinity. */
+function heatApart(
+  from: readonly Point[],
+  to: readonly Point[],
+  { heat, rise }: HeatRules,
+  world: IWorldQuery,
+): number {
+  let least = Infinity;
+  for (const a of from) {
+    for (const b of to) {
+      const apart = apartSquared(a, b);
+      if (apart >= least || apart > heat * heat || Math.abs(a.y - b.y) > rise) continue;
+      if (inLine(world, a, b)) least = apart;
+    }
+  }
+  return least;
+}
+
 /**
  * What can warm each thing: each other thing, and each light that burns and that nobody carries, whose
- * flame is within `rise` of its own in height and in a clear line from it, no farther than `heat` seen
- * from above. The nearest comes first. It is worked out once, from the world without its doors, so a
- * shut door stops no heat.
+ * place of heat is within `rise` of its own in height and in a clear line from it, no farther than
+ * `heat` seen from above. The nearest comes first. It is worked out once, from the world without its
+ * doors, so a shut door stops no heat.
  */
 function warmersOf(
   flames: readonly Point[],
+  heats: readonly (readonly Point[])[],
   lights: readonly LightPlacement[],
-  { heat, rise }: { readonly heat: number; readonly rise: number },
+  rules: HeatRules,
   world: IWorldQuery,
 ): Warmer[][] {
   const fixed = lights.flatMap(({ source, position, carriedBy = null }, place) =>
-    source.burns && carriedBy === null ? [{ of: 'light' as const, place, at: position }] : [],
+    source.burns && carriedBy === null
+      ? [{ of: 'light' as const, place, at: position, from: [position] }]
+      : [],
   );
-  const things = flames.map((at, place) => ({ of: 'thing' as const, place, at }));
-  return flames.map((flame, thing) =>
+  const things = flames.map((at, place) => ({
+    of: 'thing' as const,
+    place,
+    at,
+    from: heats[place] ?? [],
+  }));
+  return flames.map((_, thing) =>
     [...things, ...fixed]
-      .filter(
-        ({ of, place, at }) =>
-          !(of === 'thing' && place === thing) &&
-          apartSquared(at, flame) <= heat * heat &&
-          Math.abs(at.y - flame.y) <= rise &&
-          inLine(world, at, flame),
-      )
-      .sort((a, b) => apartSquared(a.at, flame) - apartSquared(b.at, flame) || byPlace(a.at, b.at))
+      .filter(({ of, place }) => !(of === 'thing' && place === thing))
+      .map((warmer) => ({
+        ...warmer,
+        apart: heatApart(warmer.from, heats[thing] ?? [], rules, world),
+      }))
+      .filter(({ apart }) => apart < Infinity)
+      .sort((a, b) => a.apart - b.apart || byPlace(a.at, b.at))
       .map(({ of, place }) => ({ of, place })),
   );
 }
 
 /**
+ * Takes the doorway of each thing that is a door, and writes into `doors` which thing that is. It
+ * throws where there is no wooden door, and for two things on one.
+ */
+function takeDoors(places: readonly BurnablePlacement[], doors: Doors | null): number[] {
+  return places.map(({ doorway }, thing) => {
+    if (doorway === undefined) return -1;
+    const door = doors?.doorways[doorway]?.door;
+    if (!doors || (door !== 'open' && door !== 'shut') || doors.things[doorway] !== -1) {
+      throw new Error(`There is no wooden door at doorway ${String(doorway)} to burn`);
+    }
+    doors.things[doorway] = thing;
+    return doorway;
+  });
+}
+
+/** Where heat gets at a door: the middles of its two leaves, at the height of its flame. */
+function leavesOf(doors: Doors, doorway: number, { x, y, z }: Point): Point[] {
+  const box = doors.doorways[doorway];
+  if (!box) return [];
+  const along = box.size.x < box.size.z ? { x: 0, z: box.size.z / 4 } : { x: box.size.x / 4, z: 0 };
+  return [
+    { x: x - along.x, y, z: z - along.z },
+    { x: x + along.x, y, z: z + along.z },
+  ];
+}
+
+/**
  * The things that burn of a new run, or `null` for one without, which hashes nothing of them. `lights`
- * are those of the run itself, without the spare ones. `world` is what heat goes through. It throws
- * for a thing whose light does not burn, and for a run with rules that do not have those of fire.
+ * are those of the run itself, without the spare ones. `world` is what heat goes through, and `doors`
+ * those of the run. It throws for a thing whose light does not burn, for a run with rules that do not
+ * have those of fire, and for a door where there is none.
  */
 export function createBurnables(
   given: readonly BurnablePlacement[] | undefined,
   rules: SimRules | undefined,
   lights: readonly LightPlacement[],
   world: IWorldQuery,
+  doors: Doors | null = null,
 ): Burnables | null {
   if (!given || given.length === 0) return null;
   if (rules && !rules.combat.fire) {
@@ -137,6 +214,11 @@ export function createBurnables(
   // Without rules nobody is there to set one alight.
   const fire = rules?.combat.fire;
   const flames = raised(({ height, kind }) => height + kind.light.above);
+  const taken = takeDoors(places, doors);
+  const heats = flames.map((flame, thing) => {
+    const doorway = taken[thing] ?? -1;
+    return doors && doorway >= 0 ? leavesOf(doors, doorway, flame) : [flame];
+  });
   return {
     places,
     tops: raised(({ height }) => height),
@@ -144,7 +226,9 @@ export function createBurnables(
     order: places
       .map((_, thing) => thing)
       .sort((a, b) => byPlace(flames[a] as Point, flames[b] as Point)),
-    warmers: fire ? warmersOf(flames, lights, fire, world) : places.map(() => []),
+    doors: taken,
+    heats,
+    warmers: fire ? warmersOf(flames, heats, lights, fire, world) : places.map(() => []),
     stage: places.map(() => 'whole'),
     since: places.map(() => 0),
     fuel: places.map(({ kind }) => secondsToTicks(kind.lasts)),
@@ -155,11 +239,18 @@ export function createBurnables(
   };
 }
 
-/** Sets a whole thing alight on this tick. Its light is lent to it at the end of the tick. */
+/** Whether a thing can catch now: a whole one, and of a door only while it is shut. */
+export function canCatch({ burnables, doors }: RunningSim, thing: number): boolean {
+  if (burnables?.stage[thing] !== 'whole') return false;
+  const door = burnables.doors[thing] ?? -1;
+  return door < 0 || doors?.shut[door] === 1;
+}
+
+/** Sets a thing alight on this tick. Its light is lent to it at the end of the tick. */
 export function ignite(sim: RunningSim, thing: number, by: number): void {
   const { burnables, tick } = sim;
   const found = burnables?.places[thing];
-  if (!burnables || !found || burnables.stage[thing] !== 'whole') {
+  if (!burnables || !found || !canCatch(sim, thing)) {
     throw new Error(`There is no whole thing ${String(thing)} to set alight`);
   }
   burnables.stage[thing] = 'burning';

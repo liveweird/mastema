@@ -1427,6 +1427,18 @@ describe('the line of the free hand', () => {
     expect(hand()).toEqual({ ask: true, text: 'Cut through the web' });
   });
 
+  it('offers to set a shut door alight while the guard key is held', () => {
+    const { duel, hand } = atTheDoor('shut');
+
+    // His torch fills the hand of the shield: he is told so first.
+    run(duel, 1, { kind: 'guard', character: WARRIOR, up: true });
+    run(duel, 300);
+    expect(hand()).toEqual({ ask: true, text: 'Set the door alight' });
+
+    run(duel, 1, { kind: 'guard', character: WARRIOR, up: false });
+    expect(hand()).toEqual({ ask: true, text: 'Open the door' });
+  });
+
   it('offers to open a shut door, and then to shut it', () => {
     const { duel, hand } = atTheDoor('shut');
     expect(hand()).toEqual({ ask: true, text: 'Open the door' });

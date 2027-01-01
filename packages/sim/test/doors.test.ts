@@ -96,12 +96,14 @@ describe('a door of a run', () => {
       since: -1000,
       web: false,
       burned: false,
+      thing: -1,
     });
     expect(doorOf(hall('open'), 0)).toEqual({
       shut: false,
       since: -1000,
       web: false,
       burned: false,
+      thing: -1,
     });
   });
 
@@ -114,10 +116,10 @@ describe('a door of a run', () => {
   });
 
   it('is written into what it is handed', () => {
-    const out = { shut: false, since: 0, web: false, burned: false };
+    const out = { shut: false, since: 0, web: false, burned: false, thing: -1 };
 
     expect(doorOf(hall('shut'), 0, out)).toBe(out);
-    expect(out).toEqual({ shut: true, since: -1000, web: false, burned: false });
+    expect(out).toEqual({ shut: true, since: -1000, web: false, burned: false, thing: -1 });
   });
 
   it('opens and shuts, and says on which tick', () => {
@@ -125,11 +127,11 @@ describe('a door of a run', () => {
     const through = () => sim.world.lineOfSight(at(-3, 1.5, 0), at(3, 1.5, 0));
 
     flipDoor(doorsOf(sim), 0, 7);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: 7, web: false, burned: false });
+    expect(doorOf(sim, 0)).toEqual({ shut: false, since: 7, web: false, burned: false, thing: -1 });
     expect(through()).toBe(true);
 
     flipDoor(doorsOf(sim), 0, 12);
-    expect(doorOf(sim, 0)).toEqual({ shut: true, since: 12, web: false, burned: false });
+    expect(doorOf(sim, 0)).toEqual({ shut: true, since: 12, web: false, burned: false, thing: -1 });
     expect(through()).toBe(false);
   });
 

@@ -26,7 +26,12 @@ import {
   TEMPLATES,
 } from '../apps/game/src/content';
 import { setupOf } from '../apps/game/src/duel';
-import { boxesOf, boxesOfPiece, burnablePiecesOf } from '../apps/game/src/world/pieces';
+import {
+  boxesOf,
+  boxesOfPiece,
+  burnablePiecesOf,
+  sizeOfPiece,
+} from '../apps/game/src/world/pieces';
 import { heightsOf, placeKey, walkedFrom } from '../apps/game/test/standing';
 import { ignite } from '../packages/sim/src/burnables';
 import { reachesHeight } from '../packages/sim/src/fires';
@@ -461,5 +466,33 @@ describe('the rules of a pile would catch', () => {
 
     expect(near(new FakeWorld(solid(template)))).toBe(true);
     expect(near(alight(template, solid(template), []))).toBe(false);
+  });
+});
+
+// A crate that burns sets a door beside it alight, and a door the crate.
+describe('the piles and the doorways', () => {
+  it('reach a door only in the side room of the vault', () => {
+    const { heat, rise } = entry(COMBAT_RULES, 'rules').fire;
+    const reaching = Object.values(TEMPLATES).filter(({ sockets, dressing }) =>
+      dressing.burnables.flat().some(({ kind, position }) => {
+        const { piece, light } = entry(BURNABLES, kind);
+        const flame = position.y + sizeOfPiece(piece, PIECES).height + light.above;
+        return sockets.some(({ doorway }) => {
+          if (!doorway) return false;
+          const { centre, size } = doorway;
+          const leaf = size.x < size.z ? { x: 0, z: size.z / 4 } : { x: size.x / 4, z: 0 };
+          const within = [-1, 1].some(
+            (side) =>
+              Math.hypot(
+                position.x - centre.x - side * leaf.x,
+                position.z - centre.z - side * leaf.z,
+              ) <= heat,
+          );
+          return within && Math.abs(flame - centre.y) <= rise;
+        });
+      }),
+    );
+
+    expect(reaching.map(({ id }) => id)).toEqual(['vault']);
   });
 });

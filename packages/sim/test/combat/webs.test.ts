@@ -148,7 +148,7 @@ const LAMP: LightPlacement = { source: source({ reach: 100 }), position: { x: 4,
 
 describe('a whole web', () => {
   it('stands as a shut door does, and says that it is a web', () => {
-    const asMade = { shut: true, since: -1000, burned: false };
+    const asMade = { shut: true, since: -1000, burned: false, thing: -1 };
     expect(doorOf(scene([HERE]), 0)).toEqual({ ...asMade, web: true });
     expect(doorOf(scene([HERE], { door: 'shut' }), 0)).toEqual({ ...asMade, web: false });
   });
@@ -233,7 +233,13 @@ describe('a hand at a web', () => {
         tick: WORK + 1,
       },
     ]);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: WORK + 1, web: true, burned: false });
+    expect(doorOf(sim, 0)).toEqual({
+      shut: false,
+      since: WORK + 1,
+      web: true,
+      burned: false,
+      thing: -1,
+    });
     expect(describeCombat(sim, 0).action).toBe('free');
   });
 
@@ -327,7 +333,13 @@ describe('a lit torch at a web', () => {
     expect(ofDoors(events)).toEqual([
       { kind: 'burned', character: 0, door: 0, noise: HEARD, at: where(sim, 0), tick: BURN + 1 },
     ]);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: BURN + 1, web: true, burned: true });
+    expect(doorOf(sim, 0)).toEqual({
+      shut: false,
+      since: BURN + 1,
+      web: true,
+      burned: true,
+      thing: -1,
+    });
   });
 
   it('burns it at any pace', () => {
@@ -576,7 +588,13 @@ describe('a blow at a web', () => {
         tick: hit?.tick,
       },
     ]);
-    expect(doorOf(sim, 0)).toEqual({ shut: false, since: hit?.tick, web: true, burned: false });
+    expect(doorOf(sim, 0)).toEqual({
+      shut: false,
+      since: hit?.tick,
+      web: true,
+      burned: false,
+      thing: -1,
+    });
     // And the way is free.
     run(sim, 90, move(0, 1, 0));
     expect(where(sim, 0).x).toBeGreaterThan(0.5);

@@ -130,6 +130,27 @@ export const barrel = (
   radius: RADIUS,
 });
 
+/** A wooden door, by the numbers of content/ but for its light. */
+export const DOOR: Burnable = {
+  id: 'door',
+  name: 'door',
+  piece: 'door-leaf',
+  kindle: { seconds: 1, noise: 4 },
+  warms: 3,
+  lasts: 15,
+  light: { source: 'barrel-fire', above: 0 },
+};
+
+/** The thing that the door of the doorway in this place is. */
+export const doorThing = ({ centre, size }: RoomDoorway, place = 0): BurnablePlacement => ({
+  kind: DOOR,
+  source: FIRE,
+  position: { x: centre.x, y: centre.y - size.y / 2, z: centre.z },
+  height: size.y / 2,
+  radius: Math.max(size.x, size.z) / 4,
+  doorway: place,
+});
+
 /** The Rogue's skill that quenches, by the numbers of content/. */
 export const SNUFF: Skill = {
   ...CLEAVE,

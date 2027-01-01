@@ -151,6 +151,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     skillStarted: { kind: 'skillStarted', ...who, skill: 'goblin-stab' },
     committed: { kind: 'committed', ...who, skill: 'goblin-stab' },
     feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
+    burntThrough: { kind: 'burntThrough', door: 0, thing: 0, by: WARRIOR, at: at(sim, GOBLIN) },
     hit: { kind: 'hit', ...blow, damage: 20, rear: false, ambush: false },
     blocked: { kind: 'blocked', ...blow, energy: 20 },
     parried: { kind: 'parried', ...blow },

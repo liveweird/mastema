@@ -600,14 +600,15 @@ const ASKERS = ['soundDistance', 'placeSound', 'footingAt'];
 const PASSES_ON = 'apps/game/src/feel/heard.ts';
 
 /**
- * Every question that a file of the game puts to a world which is not the simulation's: the world
+ * Every question that a file of the game puts to a world which is not one of the simulation's: the world
  * that the game made knows nothing of the doors.
  */
 function askedProblems(path: string, text: string): string[] {
   // There the world is made.
   if (path.startsWith('apps/game/src/world/')) return [];
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  const ofSim = (node: ts.Node | undefined) => /(^|\.)sim\.world$/.test(node?.getText(file) ?? '');
+  const ofSim = (node: ts.Node | undefined) =>
+    /(^|\.)sim\.(world|lightWorld)$/.test(node?.getText(file) ?? '');
   const problems: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node)) {
