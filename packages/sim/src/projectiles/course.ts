@@ -83,7 +83,7 @@ const top = { x: 0, y: 0, z: 0 };
 /**
  * The place at which a shot is levelled: the middle of the enemy that it is meant for (`markOf`),
  * or, for a shot that burns, the middle of a whole thing that burns, to whose top the eyes of the
- * archer have a clear line and that is nearer to where he aims. `null` without one. It gives the same
+ * archer have a clear line, that lies ahead of him and that is nearer to where he aims. `null` without one. It gives the same
  * object, filled again.
  */
 export function levelAt(
@@ -122,6 +122,11 @@ export function levelAt(
     const z = place.position.z - aim.z;
     const far = x * x + z * z;
     if (far > nearest || (found !== null && far === nearest)) continue;
+    // One beside him or behind him would bend the shot down that he looses the other way.
+    const ahead =
+      (place.position.x - from.x) * (aim.x - from.x) +
+      (place.position.z - from.z) * (aim.z - from.z);
+    if (ahead <= 0) continue;
     // Just over its top, for a line that ends on the face of its box meets it.
     top.x = over.x;
     top.y = over.y + CLEARANCE;

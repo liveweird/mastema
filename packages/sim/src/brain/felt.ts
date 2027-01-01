@@ -1,37 +1,71 @@
-// The fire that a brain last felt: once it has had its reaction to it, it keeps out of it in its
-// steering as out of a pyre, for as long as the longest thing of the run burns. No route knows of
-// it. Every question of a brain about fires goes through here. docs/design/ai.md says the same in
-// words.
+// The fires that a brain keeps out of in its steering, as out of a pyre, though no route knows of them:
+// the one that it last felt, once it has had its reaction to it, for as long as the longest thing of
+// the run burns, and every thing that stands by a fire that it has seen. Every question of a brain
+// about fires goes through here. docs/design/ai.md says the same in words.
+import { type Fire, reachesHeight, reachOf } from '../fires';
 import { burnsOn, MARGIN, untilFire } from '../paths/grid';
 import { secondsToTicks } from '../time';
+import { withinStep } from '../footing';
 import { CLEARANCE, type Point, type SweepHit } from '../world-query';
 import type { View } from './view';
 
 // Scratch, made once so that a tick allocates nothing.
-const fire = { x: 0, y: 0, z: 0, radius: 0, edge: 0 };
-const fires = [fire];
 const body = { radius: 0, height: 0 };
 const to = { x: 0, y: 0, z: 0 };
 const found: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
+const single: Fire[] = [];
+/** A gap between two fires that it does not try to pass: its turns are too wide to hit it, in metres. */
+const SLIT = 0.5;
+/** No thing that burns reaches further than this from its flame along x or z, in metres. */
+const HALF_THING = 0.4;
+const cluster: Fire[] = [];
 
-/**
- * Writes into `fire` the one that it keeps out of, round its flame as far as that burns this body.
- * Returns false when it keeps out of none.
- */
-function recalls({ own, lore, personality, tick }: View): boolean {
+/** Adds the one that it felt: round its flame as far as that burns this body. */
+function gatherFelt({ own, lore, personality, tick, fires }: View): void {
   const { first, felt, from, reach } = own.flames;
-  if (felt < 0 || tick - felt > lore.burnsFor) return false;
-  if (tick - first < secondsToTicks(personality.reaction)) return false;
-  fire.x = from.x;
-  fire.y = from.y;
-  fire.z = from.z;
-  fire.radius = reach;
-  return true;
+  if (felt < 0 || tick - felt > lore.burnsFor) return;
+  if (tick - first < secondsToTicks(personality.reaction)) return;
+  fires.felt.x = from.x;
+  fires.felt.y = from.y;
+  fires.felt.z = from.z;
+  fires.felt.radius = reach;
+  fires.list.push(fires.felt);
 }
 
-/** Whether a step of this length along a unit vector takes it into the fire that it remembers. */
+/** Whether a thing stands by one of the fires that it has seen. */
+function isBySeen({ seen, lore }: View, thing: Fire): boolean {
+  const { share, rise } = lore;
+  for (let at = 0; at < seen.count; at += 1) {
+    const place = seen.places[at];
+    if (!place || Math.abs(thing.y - place.y) > rise) continue;
+    const x = thing.x - place.x;
+    const z = thing.z - place.z;
+    if (x * x + z * z <= share * share) return true;
+  }
+  return false;
+}
+
+/**
+ * The fires that it keeps out of beyond the pyres: the one that it felt, and each thing by one that it
+ * has seen, the whole pile, whether or not that thing burns. Gathered once a tick.
+ */
+function recalls(view: View): readonly Fire[] {
+  const { fires, tick, kindling, seen } = view;
+  if (fires.tick === tick) return fires.list;
+  fires.tick = tick;
+  fires.list.length = 0;
+  gatherFelt(view);
+  if (seen.count === 0) return fires.list;
+  for (const thing of kindling) if (isBySeen(view, thing)) fires.list.push(thing);
+  return fires.list;
+}
+
+/** Whether it keeps out of any fire beyond the pyres. */
+export const recallsAny = (view: View): boolean => recalls(view).length > 0;
+
+/** Whether a step of this length along a unit vector takes it into a fire that it remembers. */
 export function entersFelt(view: View, x: number, z: number, length: number): boolean {
-  if (!recalls(view)) return false;
+  const fires = recalls(view);
   const { position } = view.own;
   to.x = position.x + x * length;
   to.y = position.y;
@@ -52,8 +86,8 @@ export function toRim({ own }: View, x: number, z: number): number {
   return Math.sqrt(Math.max(0, along * along + rim * rim - dx * dx - dz * dz)) - along;
 }
 
-// For the way out of the flames alone, the next two leave out the fire that it felt: that does not
-// bar its own way out.
+// For the way out of the flames, the next two are of the pyres alone: a fire that it remembers does
+// not bar a way out, and only where that way ends counts (`steer.ts`).
 
 /** Whether it stands in a pyre. */
 export function isInPyre({ own, paths }: View): boolean {
@@ -75,27 +109,200 @@ export function pyreBars(view: View, x: number, z: number, length: number): bool
   return (paths?.untilFire(own.position, to, found, own.radius) ?? 1) < 1;
 }
 
-/** `PathQuery.untilFire` for its own walk, with the fire that it felt among the fires. */
-export function untilWay(view: View, from: Point, to: Point, hit: SweepHit): number {
+/**
+ * The fire of those that it remembers that the straight way between the two places comes to first, or
+ * `null`: a pyre is none of them.
+ */
+export function firstKept(view: View, from: Point, to: Point): Fire | null {
+  let first = 1;
+  let kept: Fire | null = null;
+  // Each on its own, by the one rule of how far a way is free.
+  for (const fire of recalls(view)) {
+    single[0] = fire;
+    const free = untilFire(single, from, to, found, Math.min(from.y, to.y), view.own);
+    if (free >= first) continue;
+    first = free;
+    kept = fire;
+  }
+  return kept;
+}
+
+/** How far from its flame this body keeps, as its middle goes. */
+export const roomOf = (view: View, fire: Fire): number => reachOf(fire, view.own.radius) + MARGIN;
+
+/** How far apart two places are as seen from above, squared. */
+export const apartSquared = (a: Pick<Point, 'x' | 'z'>, b: Pick<Point, 'x' | 'z'>): number =>
+  (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
+
+/**
+ * Writes into `out` the place at which it would stand abreast of a fire, to the side of the unit vector
+ * `x`, `z`: beside the outermost, that way, of that fire and all that it remembers and cannot pass
+ * between.
+ */
+export function besideOf(
+  view: View,
+  fire: Fire,
+  x: number,
+  z: number,
+  out: { x: number; y: number; z: number },
+): void {
+  const { position, height } = view.own;
+  cluster.length = 0;
+  cluster.push(fire);
+  let at = fire;
+  let farthest = roomOf(view, fire);
+  // The list grows as it is walked: what touches what touches the first is of the same lot.
+  for (let index = 0; index < cluster.length; index += 1) {
+    const member = cluster[index] ?? fire;
+    for (const other of recalls(view)) {
+      if (cluster.includes(other) || !isOneLot(view, member, other)) continue;
+      if (!reachesHeight(other.y, other.radius, position.y, height)) continue;
+      cluster.push(other);
+      const aside = (other.x - fire.x) * x + (other.z - fire.z) * z + roomOf(view, other);
+      if (aside <= farthest) continue;
+      farthest = aside;
+      at = other;
+    }
+  }
+  const far = roomOf(view, at) + CLEARANCE;
+  out.x = at.x + x * far;
+  out.y = position.y;
+  out.z = at.z + z * far;
+}
+
+/** How far past the room of a fire the corners lie of a way round the thing that burns, in metres. */
+const CORNERS = 0.5;
+
+/**
+ * The fire that it keeps out of within `more` of whose room a place lies, or `null`: by default the
+ * one that a way past it would turn about.
+ */
+export function fireBy(view: View, place: Point, more = CORNERS): Fire | null {
+  if (!recallsAny(view)) return null;
+  for (const fire of recalls(view)) {
+    if (isNear(view, fire, place, more)) return fire;
+  }
+  return null;
+}
+
+/** Whether it does not try to pass between the two: one lot, which it goes round as one. */
+const isOneLot = (view: View, a: Fire, b: Fire): boolean => {
+  const touch = roomOf(view, a) + roomOf(view, b) + SLIT;
+  return apartSquared(a, b) < touch * touch;
+};
+
+/** Whether a place lies within `more` of the room of the fire. */
+const isNear = (view: View, fire: Fire, place: Point, more: number): boolean => {
+  const far = roomOf(view, fire) + more;
+  return apartSquared(fire, place) < far * far;
+};
+
+/** Whether a place on its way lies in among the fires of one lot, by two of them at once. */
+export function isAmongFires(view: View, place: Point): boolean {
+  if (!recallsAny(view)) return false;
+  const fires = recalls(view);
+  for (let index = 0; index < fires.length; index += 1) {
+    const fire = fires[index];
+    if (!fire || !isNear(view, fire, place, CORNERS)) continue;
+    for (let after = index + 1; after < fires.length; after += 1) {
+      const other = fires[after];
+      if (other && isNear(view, other, place, CORNERS) && isOneLot(view, fire, other)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether it walks straight to a place but for what burns: nothing stands between, or only a thing
+ * that it keeps out of, which it goes round with its fire.
+ */
+export function isOpenTo(view: View, place: Point): boolean {
+  const { own, world } = view;
+  const { position } = own;
+  body.radius = own.radius;
+  body.height = own.height;
+  if (!world.sweep(body, position, place, found)) return true;
+  const x = position.x + (place.x - position.x) * found.fraction;
+  const z = position.z + (place.z - position.z) * found.fraction;
+  const far = HALF_THING + own.radius + CLEARANCE;
+  for (const fire of recalls(view)) {
+    if (Math.abs(fire.x - x) > far || Math.abs(fire.z - z) > far) continue;
+    // And its way leads into that fire, so that it goes round and not into a wall beside it.
+    if (isInTheWay(view, fire, place)) return true;
+  }
+  return false;
+}
+
+/** Whether the straight way to a place comes into the fire. */
+function isInTheWay(view: View, fire: Fire, place: Point): boolean {
+  const { position } = view.own;
+  single[0] = fire;
+  return untilFire(single, position, place, found, Math.min(position.y, place.y), view.own) < 1;
+}
+
+/** Whether the place is in the fire, or so near that it does not walk there. */
+export const isWithin = (view: View, fire: Fire, place: Point): boolean =>
+  apartSquared(fire, place) < roomOf(view, fire) * roomOf(view, fire);
+
+/**
+ * Whether the place is the flame of a thing that it keeps out of and that stands on its own floor, or
+ * within a step of it.
+ */
+export function isFlameOnItsFloor(view: View, place: Point): boolean {
+  if (!recallsAny(view)) return false;
+  for (const thing of view.kindling) {
+    if (!isWithin(view, thing, place) || !isBySeen(view, thing)) continue;
+    if (withinStep(view.own.position.y, thing.foot)) return true;
+  }
+  return false;
+}
+
+/** Whether any of these fires lies within so many metres of it. */
+function isAnyWithin(view: View, fires: readonly Fire[], length: number): boolean {
+  for (const fire of fires) {
+    if (isNear(view, fire, view.own.position, length + CLEARANCE)) return true;
+  }
+  return false;
+}
+
+/** Whether any fire that it keeps out of, a pyre too, lies within so many metres of it. */
+export const isFireWithin = (view: View, length: number): boolean =>
+  isAnyWithin(view, view.lore.pyres, length) || isAnyWithin(view, recalls(view), length);
+
+/**
+ * `PathQuery.untilFire` for its own walk, of the fires that it remembers alone: those that it keeps
+ * out of and that are no pyres.
+ */
+export function untilKept(view: View, from: Point, to: Point, hit: SweepHit): number {
+  const fires = recalls(view);
+  if (fires.length === 0) return 1;
   const { radius, height } = view.own;
-  const free = view.paths?.untilFire(from, to, hit, radius) ?? 1;
-  if (!recalls(view)) return free;
   const feet = Math.min(from.y, to.y);
   body.radius = radius;
   body.height = Math.abs(from.y - to.y) + height;
-  const before = untilFire(fires, from, to, found, feet, body);
+  return untilFire(fires, from, to, hit, feet, body);
+}
+
+/** `PathQuery.untilFire` for its own walk, with the fires that it remembers among the fires. */
+export function untilWay(view: View, from: Point, to: Point, hit: SweepHit): number {
+  const free = view.paths?.untilFire(from, to, hit, view.own.radius) ?? 1;
+  const before = untilKept(view, from, to, found);
   if (before >= free) return free;
   hit.normalX = found.normalX;
   hit.normalZ = found.normalZ;
   return before;
 }
 
-/** `PathQuery.burnsAt`, with the fire that it felt among the fires. */
-export function burnsAt(view: View, place: Point): boolean {
-  if (view.paths?.burnsAt(place, view.own.radius)) return true;
-  if (!recalls(view)) return false;
+/** `PathQuery.burnsAt`, of the fires that it remembers alone. */
+export function burnsKept(view: View, place: Point): boolean {
+  const fires = recalls(view);
+  if (fires.length === 0) return false;
   // A place in the air counts as the floor below it, as for the paths.
   const under = view.world.ground(0, place);
   const feet = under > -Infinity ? under : place.y;
   return burnsOn(fires, place.x, place.z, place.x, place.z, feet, view.own);
 }
+
+/** `PathQuery.burnsAt`, with the fires that it remembers among the fires. */
+export const burnsAt = (view: View, place: Point): boolean =>
+  view.paths?.burnsAt(place, view.own.radius) === true || burnsKept(view, place);

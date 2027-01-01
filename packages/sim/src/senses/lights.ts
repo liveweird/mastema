@@ -97,11 +97,11 @@ export function stirLights({ lights, stirred, tick }: RunningSim): boolean {
 // Scratch, made once so that a tick allocates nothing.
 const eyes = { x: 0, y: 0, z: 0 };
 
-/** Whether there is a line from its eyes to a light no farther than it sees a flame. */
-function seesFlame(
+/** Whether there is a line from its eyes to a flame no farther than it sees one. */
+export function seesFlame(
   sim: RunningSim,
   { position, stats }: SimCharacter,
-  { position: flame }: RunningLight,
+  flame: Point,
 ): boolean {
   eyes.x = position.x;
   eyes.y = position.y + stats.eyeHeight;
@@ -121,7 +121,7 @@ function watch(
   known: NotedLight,
 ): void {
   if (known.tick === 0 || bearerOf(light) !== null || light.thrown) return;
-  if (known.tick !== sim.tick && !seesFlame(sim, observer, light)) return;
+  if (known.tick !== sim.tick && !seesFlame(sim, observer, light.position)) return;
   known.seenAt = sim.tick;
   known.x = light.position.x;
   known.y = light.position.y;
@@ -203,7 +203,7 @@ export function noteLights(sim: RunningSim, observer: SimCharacter, noted: Noted
     const by = whoseLight(light);
     const friendly =
       by !== null && ofCharacter(sim.characters, by).stats.side === observer.stats.side;
-    if (!friendly && !seesFlame(sim, observer, light)) continue;
+    if (!friendly && !seesFlame(sim, observer, position)) continue;
     known.expected = true;
     known.x = position.x;
     known.y = position.y;
