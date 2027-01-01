@@ -189,7 +189,7 @@ export interface Kindling extends Fire {
   readonly door?: boolean;
   /** Of the pool of a flask: its place among the things. Its own place is written every tick. */
   readonly thing?: number;
-  /** Of one too: whether it lies anywhere and can still burn. One that does not is no fire. */
+  /** Of one too: whether it burns. One that does not is no fire. */
   readonly there?: boolean;
 }
 
