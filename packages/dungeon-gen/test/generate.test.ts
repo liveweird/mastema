@@ -1268,10 +1268,10 @@ const PINNED: readonly (readonly string[])[] = [
   ],
 ];
 
-describe('version 17 of the generator', () => {
+describe('version 18 of the generator', () => {
   // Another dungeon for the same input: raise GENERATOR_VERSION, then record these again.
   it('gives these plans for seeds 1, 2 and 3', () => {
-    expect(GENERATOR_VERSION).toBe(17);
+    expect(GENERATOR_VERSION).toBe(18);
     expect([1, 2, 3].map((seed) => lines(generate(seed, KIND, TEMPLATES).plan))).toEqual(PINNED);
   });
 
@@ -1280,7 +1280,11 @@ describe('version 17 of the generator', () => {
   it('gives the same rooms and plans, to the last number', () => {
     const rich = TEMPLATES.map(detailed);
     const one = { least: 1, most: 1 };
-    const kind = { ...FILLED, dressing: { ...FILLED.dressing, shafts: one, pyres: one } };
+    const kind = {
+      ...FILLED,
+      bearers: { characters: ['third', 'side-one'], count: { least: 1, most: 2 } },
+      dressing: { ...FILLED.dressing, shafts: one, pyres: one },
+    };
     const seeds = [1, 2, 3].map((seed) => generate(seed, kind, rich));
     const later = generate(5, { ...kind, loopCells: 1 }, rich);
     // So many halls that cannot be left that attempts run out of rooms to put down.
@@ -1295,12 +1299,12 @@ describe('version 17 of the generator', () => {
       );
     }
     expect([...seeds, later, dead, row].map(digest)).toEqual([
-      '6f2b41e8',
-      '2361e79c',
-      '85300daf',
-      '31fb6a34',
-      'b811a14e',
-      'c8bf3e31',
+      '40341ca9',
+      '28b65560',
+      '16839e81',
+      'e1781645',
+      '8692481d',
+      'b425cbcf',
     ]);
   });
 });

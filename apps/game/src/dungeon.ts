@@ -3,11 +3,10 @@
 // puts there, and his way out at the grate by its mark `exit`. To all that takes a room it is one.
 // No engine here, so that tests run it in Node.
 import type { Room, RoomExit } from '@mastema/contracts';
-import { type Dungeon, generate } from '@mastema/dungeon-gen';
+import { type Dungeon, generate, torchInHand } from '@mastema/dungeon-gen';
 
 import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from './content';
-import { torchInHand } from './duel';
 import { boxesOfPiece } from './world/pieces';
 
 /** The kind of dungeon that is opened, as named in content/dungeons/. */
@@ -40,8 +39,8 @@ function closing(room: Room, mark: RoomExit['centre']): Pick<RoomExit, 'centre' 
 /**
  * The dungeon of a seed, with the player in its room, and its plan. He is the first of its spawns, so
  * that his torch is carried by 0. The places that the plan gives for the others are the generator's,
- * one less than theirs here; those by which the room's finds name their holders, and its webs their
- * lights, are put right.
+ * one less than theirs here; those by which the room's finds name their holders, its lights their
+ * bearers, and its webs their lights, are put right.
  */
 export function dungeonOf(
   seed: number,
@@ -73,5 +72,8 @@ export function dungeonOf(
   const webs = room.webs.map((web) =>
     web.over === 'light' ? { ...web, thing: web.thing + 1 } : web,
   );
-  return { plan, room: { ...room, spawns, lights: [torch, ...room.lights], exits, finds, webs } };
+  const lights = room.lights.map((light) =>
+    light.carriedBy === null ? light : { ...light, carriedBy: light.carriedBy + 1 },
+  );
+  return { plan, room: { ...room, spawns, lights: [torch, ...lights], exits, finds, webs } };
 }

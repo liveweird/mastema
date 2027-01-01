@@ -98,6 +98,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 - A torch fills the hand of the shield and of the bow. A skill that takes that hand states `needsHand`, as every shot does, and a brain with a shield or such a skill lets its torch fall to fight (`own.needsHand`, `brain/view.ts`).
 - `quenches` is done in `combat/quench.ts`, after all hands and commands of the tick: all are judged before any flame goes out. A flame belongs to the floor of the circle by the heights of a hand (`atHandHeight`).
 - `setLit` takes how far the change was heard, and `kindled` and `quenched` tell it: what sounds a light reads the event, never its source.
+- A goblin's torch is a torch as the player's, by the user's word: no rule of where one falls or what it sets alight asks who carried it, but for whose doing a fire is.
 - Only `packages/sim/src/senses` writes what one character knows of another. A brain learns of others through `recall` alone, never from `sim.characters` (`docs/design/senses.md`).
 - Only `senses/tending.ts` writes what a bearer knows of the dark lights (`sim.tending`, `null` in a run without a bearer, which hashes nothing of it). Who bears, and which lights count, are settled as the run is built.
 - The senses skip only work whose result is known (`senses/far.ts`, `stirLights` in `senses/lights.ts`). A new way to notice another that goes neither by sight nor by his noise needs its case in the skip of `stepSenses`, as a landing torch has. A new way in which a light can change must make `stirLights` count it.

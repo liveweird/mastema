@@ -80,6 +80,27 @@ describe('the dungeon of a seed', () => {
     expect(held).toBeGreaterThan(0);
   });
 
+  it('puts the torch of a bearer into his hand, by his place after the player', () => {
+    const kind = entry(DUNGEONS, 'catacombs');
+    for (let seed = 0; seed < 20; seed += 1) {
+      const made = generate(seed, kind, Object.values(TEMPLATES)).room;
+      const { room } = dungeonOf(seed);
+      const held = made.lights.filter(({ carriedBy }) => carriedBy !== null);
+
+      expect(held.length).toBeGreaterThan(0);
+      expect(room.lights.slice(1)).toEqual(
+        made.lights.map((light) =>
+          light.carriedBy === null ? light : { ...light, carriedBy: light.carriedBy + 1 },
+        ),
+      );
+      for (const { carriedBy, position } of room.lights.slice(1)) {
+        if (carriedBy === null) continue;
+        const bearer = room.spawns[carriedBy]?.position ?? expect.fail();
+        expect([position.x, position.z]).toEqual([bearer.x, bearer.z]);
+      }
+    }
+  });
+
   // The torch is the first of the lights, so those of the generator move one place on.
   it('keeps each web over the thing that the generator hung it over', () => {
     let [lights, treasures] = [0, 0];

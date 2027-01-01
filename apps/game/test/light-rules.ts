@@ -99,9 +99,12 @@ export function sights(room: Room, marks: readonly Point[]): Sight[] {
   ];
 }
 
-/** Those of a place's casters that burn at the start. */
+/**
+ * Those of a place's casters that burn at the start where they stand. A torch in a hand goes with its
+ * bearer and takes a shadow by how near it is, as the player's does, and is not counted.
+ */
 export const litOf = (room: Room, { casters }: Sight): number[] =>
-  casters.filter((i) => room.lights[i]?.lit);
+  casters.filter((i) => room.lights[i]?.lit === true && room.lights[i].carriedBy === null);
 
 /** The places of `seen`, the sights of a room, that have more lit casters than shadows are kept for. */
 export const crowded = (room: Room, seen: readonly Sight[]): string[] =>

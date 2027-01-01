@@ -29,6 +29,7 @@
 ## Dungeons
 
 - A row of `fights.side` of a kind of dungeon (`content/dungeons/`) pairs a group with the worth of the treasure that it guards: the harder the guard, the more. A change of a worth alone refuses the saved runs of a dungeon that has such a treasure, for it is in their setup, and moves the first digest of `tests/dungeons.test.ts`.
+- Who may bear a torch in a kind of dungeon and how many is its `bearers`, each by the user's word: a change refuses saved runs and moves the first digest and that of the bearers in `tests/dungeons.test.ts`.
 - A new row of `finds` goes last: a row draws by its place in the list, so one put before others moves their finds.
 
 ## Things that burn

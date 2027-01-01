@@ -114,6 +114,19 @@ export interface DungeonKind {
     side: DungeonSideRow[];
   };
   /**
+   * Who of those that stand in a dungeon begins with a lit torch in his hand. They are drawn after fights has put everyone in his place, from a stream of chance of its own, and none of them stands in the first hall.
+   */
+  bearers: {
+    /**
+     * The ids of the characters that may bear one. With none nobody does.
+     */
+    characters: string[];
+    /**
+     * How many of a dungeon bear one, and no more than there are who may.
+     */
+    count: CountRange;
+  };
+  /**
    * How much of the candidates that templates state stands in a dungeon. It is drawn after the layout, from streams of chance of its own.
    */
   dressing: {

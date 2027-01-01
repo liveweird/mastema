@@ -210,6 +210,10 @@ const shafts = ({ lights }: Room): Room['lights'] =>
 const pyres = ({ lights }: Room): Room['lights'] =>
   lights.filter(({ source }) => source === 'pyre');
 
+/** The torches of those who begin with one in the hand. */
+const torches = ({ lights }: Room): Room['lights'] =>
+  lights.filter(({ carriedBy }) => carriedBy !== null);
+
 const plans = dungeons.map(({ plan }) => plan);
 /** In how many dungeons each template lies. */
 const uses = (id: string): number =>
@@ -259,6 +263,7 @@ process.stdout.write(
     )}`,
     `  shafts: ${tally(dungeons.map(({ room }) => shafts(room).length))}`,
     `  pyres: ${tally(dungeons.map(({ room }) => pyres(room).length))}`,
+    `  bearers: ${tally(dungeons.map(({ room }) => torches(room).length))}`,
     `  rooms that begin with someone: ${tally(plans.map(({ fights }) => fights.length))}`,
     `  enemies: ${tally(dungeons.map(({ room }) => room.spawns.length))}`,
     '',
@@ -280,7 +285,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('7efa14b6c6969434');
+    ).toBe('19915a1e2922983d');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -340,6 +345,68 @@ describe('the dungeons of the catacombs', () => {
     }
 
     expect(hash.digest('hex').slice(0, 16)).toBe('938df15363fecbe5');
+  });
+
+  // Step 11 of docs/milestones/m8.md. The first hall is the first main room but the exit's.
+  it(`give one or two goblin skirmishers a lit torch, none in the first hall, for ${String(SEEDS)} seeds`, () => {
+    const counts = new Set<number>();
+    const wrong = failing(({ room, plan }) => {
+      const first = plan.templates.findIndex(
+        ({ part }, placed) => part === 'main' && placed !== plan.beforeExit,
+      );
+      const inFirst = plan.fights.find(({ placed }) => placed === first)?.spawns ?? [];
+      const held = torches(room);
+      counts.add(held.length);
+      return (
+        new Set(held.map(({ carriedBy }) => carriedBy)).size === held.length &&
+        // They are the last of the room's lights.
+        held.every((torch, i) => torch === room.lights.at(i - held.length)) &&
+        held.every(({ source, lit, mount, carriedBy, position }) => {
+          const bearer = room.spawns[carriedBy ?? -1];
+          return (
+            source === 'torch' &&
+            lit &&
+            mount === 'hand' &&
+            bearer?.character === 'goblin-skirmisher' &&
+            !inFirst.includes(carriedBy ?? -1) &&
+            position.x === bearer.position.x &&
+            position.y === bearer.position.y + 1.5 &&
+            position.z === bearer.position.z
+          );
+        })
+      );
+    });
+
+    expect(wrong).toEqual([]);
+    expect([...counts].sort()).toEqual([1, 2]);
+  });
+
+  // They are drawn from a stream of their own: without them every dungeon is the same but for them.
+  it(`move nothing else by their bearers, for ${String(SEEDS)} seeds`, () => {
+    const nobody = { ...KIND, bearers: { ...KIND.bearers, count: { least: 0, most: 0 } } };
+
+    expect(
+      failing(({ room, plan }) => {
+        const bare = generate(plan.seed, nobody, templates);
+        return (
+          JSON.stringify(bare.plan) === JSON.stringify(plan) &&
+          JSON.stringify(bare.room) ===
+            JSON.stringify({
+              ...room,
+              lights: room.lights.filter(({ carriedBy }) => carriedBy === null),
+            })
+        );
+      }),
+    ).toEqual([]);
+  });
+
+  it(`keep their bearers, for ${String(SEEDS)} seeds`, () => {
+    const hash = createHash('sha256');
+    for (const { room } of dungeons) {
+      hash.update(JSON.stringify(torches(room).map(({ carriedBy }) => carriedBy)));
+    }
+
+    expect(hash.digest('hex').slice(0, 16)).toBe('f06b81ed7108892c');
   });
 
   // The fourth row, drawn from a stream of its own (docs/adr/0010-the-generator.md).
@@ -465,8 +532,10 @@ describe('the dungeons of the catacombs', () => {
   // So that wherever he stands, and whatever he sees, there are shadows enough for all that burns.
   it('have 7 lit casters in a whole dungeon at the most, and one shaft of daylight', () => {
     for (const { room, plan } of dungeons) {
+      // Those that stand: one in a hand takes a shadow by how near it is.
       const lit = room.lights.filter(
-        ({ source, lit }) => lit && entry(LIGHT_SOURCES, source).castsShadows,
+        ({ source, lit, carriedBy }) =>
+          lit && carriedBy === null && entry(LIGHT_SOURCES, source).castsShadows,
       );
 
       expect(lit.length, `seed ${String(plan.seed)}`).toBeLessThanOrEqual(MOST_CASTERS);
@@ -495,6 +564,13 @@ describe('the dungeons of the catacombs', () => {
         seed: plan.seed,
         crowded: crowded(room, seen),
         lit: Math.max(...seen.map((place) => litOf(room, place).length)),
+        // A bearer where he begins, with the player's torch in the eighth shadow.
+        ninth: seen.some(
+          (place) =>
+            litOf(room, place).length +
+              place.casters.filter((i) => room.lights[i]?.carriedBy !== null).length >
+            MOST_CASTERS,
+        ),
         all: Math.max(...seen.map(({ casters }) => casters.length)),
       };
     });
@@ -503,6 +579,12 @@ describe('the dungeons of the catacombs', () => {
       `most lit casters within sight of a place: ${tally(most.map(({ lit }) => lit))}\n` +
         `most casters, lit or not: ${tally(most.map(({ all }) => all))}` +
         ` (${String(over)} seeds over ${String(MOST_CASTERS)})\n`,
+    );
+    // With the bearers' torches more cast in some places than there are shadows beside the
+    // player's: the farthest goes without.
+    process.stdout.write(
+      `seeds with a place that sees more than ${String(MOST_CASTERS)} lit casters, bearers' torches counted: ` +
+        `${String(most.filter(({ ninth }) => ninth).length)}\n`,
     );
 
     expect(most.filter((dungeon) => dungeon.crowded.length > 0)).toEqual([]);

@@ -32,9 +32,18 @@ Three tests hold this. *Blindfold*: what it neither sees nor hears changes nothi
 
 The stage too is one reaction old.
 
+## Torches
+
+A goblin may begin a run with a lit torch in its hand: in a dungeon one or two skirmishers do, none in the first hall ([bearers](../adr/0010-the-generator.md#bearers)), and in a fight those that its `torches` names. Nothing of the rules is its own: it is a [torch](light.md#carried-lights) as yours.
+
+- **By it** it sees further and is [seen further](senses.md#unexpected-lights). It stands at its post with it, and walks no round.
+- **In a fight** it lets it fall on the first tick on which it is alerted and fights, for its shield needs the hand. It falls too as it dies, and at a stagger.
+- **What it sets alight.** Where it comes down within 1 m of what can [burn](light.md#things-that-burn), that catches, and it is its bearer's doing. Its hand sets nothing alight but a [web](#doors) across its way.
+- **Who knows that fire.** Its side from that tick, seen or not, as every fire of its own making: it is no sign to them, and they keep out of it and [fear it](#fear-of-fire) as any. The other side takes the light for a sign. No brain steps clear before it lets go.
+
 ## Lighting again
 
-A **bearer** is one that a brain commands, whose weight for `snuff` is above 0, and that began the run with a lit torch in its hand. Nobody becomes one later. Of the goblins' personalities both have that weight. No orc has it, and the bot has not.
+A **bearer** in what follows is one that a brain commands, whose weight for `snuff` is above 0, and that began the run with a lit torch in its hand. Nobody becomes one later. Of the goblins' personalities both have that weight. No orc has it, and the bot has not.
 
 - **What it goes by.** The nearest light that it [knows to be dark](senses.md#dark-lights), from one reaction after it saw it so.
 - **When.** While it holds its lit torch, is unaware or has given up, and is free. Suspicious, searching or alerted it tends nothing, and a light that goes dark is no sign of anybody. In a fight it lets its torch fall, and as it never takes it up again, a bearer that has fought tends nothing more.

@@ -64,6 +64,12 @@ describe('the lit lights that cast within sight of a place', () => {
     expect(crowdedIn(roomOf(eight(0.5, 'fungus')), [HERE])).toEqual([]);
   });
 
+  it('are not those in a hand, whose shadow goes by how near it is', () => {
+    const held = eight(0.5).map((each, i) => (i === 0 ? { ...each, carriedBy: 0 } : each));
+
+    expect(crowdedIn(roomOf(held), [HERE])).toEqual([]);
+  });
+
   it('are counted from every light too', () => {
     expect(crowdedIn(roomOf(eight(0.5)), [])).toEqual([]);
     expect(crowdedIn(roomOf(eight(0.5)), [at(200, 0, 0)])).toContain(

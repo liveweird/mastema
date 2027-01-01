@@ -1,6 +1,7 @@
 // One fight in a room: the simulation, the commands it is given and who hears what happens.
 // No engine here, so that tests run it in Node.
 import type { Character, Fight, Level, Room, Skill } from '@mastema/contracts';
+import { torchInHand } from '@mastema/dungeon-gen';
 import {
   type BurnablePlacement,
   type CharacterSpawn,
@@ -40,24 +41,6 @@ export type FightContent = Pick<
   | 'senses'
   | 'skills'
 >;
-
-/** How far over his feet a torch begins, in metres. The run holds it in his hand from its first tick. */
-const HELD = 1.5;
-
-/** A lit torch in the hand of the spawn at this place of the list, as a light of a room. */
-export function torchInHand(
-  { x, y, z }: Room['spawns'][number]['position'],
-  carriedBy: number,
-): Room['lights'][number] {
-  return {
-    source: 'torch',
-    position: { x, y: y + HELD, z },
-    lit: true,
-    mount: 'hand',
-    towards: null,
-    carriedBy,
-  };
-}
 
 /**
  * The room of a fight, with those who take part in it in place of the room's own spawns, and after

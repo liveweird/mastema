@@ -19,6 +19,7 @@
     "doors",
     "webs",
     "fights",
+    "bearers",
     "finds",
     "drops",
     "dressing"
@@ -188,6 +189,31 @@
           "items": {
             "$ref": "#/definitions/sideRow"
           }
+        }
+      }
+    },
+    "bearers": {
+      "description": "Who of those that stand in a dungeon begins with a lit torch in his hand. They are drawn after fights has put everyone in his place, from a stream of chance of its own, and none of them stands in the first hall.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["characters", "count"],
+      "properties": {
+        "characters": {
+          "description": "The ids of the characters that may bear one. With none nobody does.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "count": {
+          "description": "How many of a dungeon bear one, and no more than there are who may.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/range"
+            }
+          ]
         }
       }
     },

@@ -27,6 +27,8 @@ export const KIND: DungeonKind = {
   // None, so that a doorway has a door only where the kind names it: FILLED has them.
   webs: { perLoop: 0, over: 0 },
   fights: { halls: [], beforeExit: [], side: [] },
+  // Nobody bears a torch where the kind names nobody who may.
+  bearers: { characters: [], count: { least: 0, most: 0 } },
   finds: [{ items: ['flask-of-the-test'], count: { least: 1, most: 2 } }],
   drops: [],
   dressing: {

@@ -10,9 +10,11 @@ import {
   flaskOf,
   hashSim,
   hasLitArrow,
+  vitalsOf,
 } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import type { RunningSim } from '../../../packages/sim/src/sim';
 import { CLASSES } from '../src/classes';
 import { BURNABLES, entry, PIECES } from '../src/content';
 import { createDuel, type Duel } from '../src/duel';
@@ -645,6 +647,133 @@ describe('a run that is saved after a thing was put out', () => {
     expect(state(second.duel)).toEqual(state(never));
     run(never, 600);
     run(second.duel, 600);
+    expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  });
+});
+
+describe('a run that is saved while a bearer walks to a light that he has seen dark', () => {
+  /** In this dungeon a goblin who holds a torch faces a lit brazier, and no other guard is on the way. */
+  const SEED = 466;
+  const BEARER = 5;
+  const BRAZIER = 6;
+  const theirs = dungeonOf(SEED, entry(CLASSES, 'rogue')).room;
+  let ground: World;
+  beforeAll(async () => {
+    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+  });
+  afterAll(() => {
+    ground.destroy();
+  });
+  const there = () => ({ dungeon: SEED, room: theirs, world: ground, playerClass: 'rogue' });
+
+  const run = (duel: Duel, ticks: number): void => {
+    for (let i = 0; i < ticks; i++) duel.tick();
+  };
+
+  /**
+   * The Rogue lets his torch fall, which would give him away, sneaks up unseen behind the goblin,
+   * snuffs the brazier and waits while he sets off to light it.
+   */
+  function snuff(duel: Duel): void {
+    duel.play([{ kind: 'drop', character: 0 }]);
+    duel.tick();
+    const way = walking(duel.sim, { x: 13.5, y: 6, z: -7 }, () => 'sneak');
+    for (let next = way.next(); !next.done; next = way.next()) {
+      duel.play(next.value);
+      duel.tick();
+    }
+    const { x, z } = theirs.lights[BRAZIER]?.position ?? expect.fail();
+    duel.play([{ kind: 'aim', character: 0, x, z }]);
+    run(duel, 20);
+    duel.play([{ kind: 'use', character: 0, skill: 'snuff' }]);
+    run(duel, 70);
+  }
+
+  /** Whether the brazier burns, and how far the goblin has gone from where he began. */
+  const state = ({ sim }: Duel) => {
+    const post = theirs.spawns[BEARER]?.position ?? expect.fail();
+    const { position } = sim.characters[BEARER] ?? expect.fail();
+    return {
+      lit: sim.lights[BRAZIER]?.lit,
+      gone: Math.hypot(position.x - post.x, position.z - post.z),
+    };
+  };
+
+  it('is taken up to the same hash, and he lights it as in one that was never left', async () => {
+    const never = createDuel({ room: theirs, seed: SEED, world: ground });
+    snuff(never);
+    const saved = hashSim(never.sim);
+    expect(state(never).lit).toBe(false);
+    expect(state(never).gone).toBeGreaterThan(0.5);
+    run(never, 600);
+    expect(state(never).lit).toBe(true);
+
+    const storage = fakeStorage();
+    const first = page(storage, undefined, there());
+    snuff(first.duel);
+    first.writer.write();
+    const second = await caughtUp(storage, undefined, there());
+
+    expect(second.ok).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(saved);
+    expect(state(second.duel).lit).toBe(false);
+    run(second.duel, 600);
+    expect(state(second.duel).lit).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  });
+});
+
+describe('a run that is saved while a pile burns that a bearer’s torch lit', () => {
+  /** In this dungeon a goblin who holds a torch stands where it falls beside a thing of a pile. */
+  const SEED = 101;
+  const BEARER = 7;
+  const THING = 0;
+  const theirs = dungeonOf(SEED).room;
+  let ground: World;
+  beforeAll(async () => {
+    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+  });
+  afterAll(() => {
+    ground.destroy();
+  });
+  const there = () => ({ dungeon: SEED, room: theirs, world: ground });
+
+  const state = ({ sim }: Duel) => burnableOf(sim, THING) ?? expect.fail();
+  const litBy = ({ sim }: Duel) => (sim as RunningSim).burnables?.by[THING];
+
+  /** The Warrior walks into the goblin's room and stands until the pile burns, and a second more. */
+  function draw(duel: Duel): void {
+    const way = walking(duel.sim, { x: 37, y: 0, z: 18 });
+    for (let next = way.next(); !next.done && state(duel).stage === 'whole'; next = way.next()) {
+      duel.play(next.value);
+      duel.tick();
+    }
+    duel.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]);
+    for (let i = 0; i < 120 && state(duel).stage === 'whole'; i++) duel.tick();
+    for (let i = 0; i < 60; i++) duel.tick();
+  }
+
+  it('is taken up to the same hash, and goes on as one that was never left', async () => {
+    const never = createDuel({ room: theirs, seed: SEED, world: ground });
+    draw(never);
+    const saved = hashSim(never.sim);
+    expect(state(never).stage).toBe('burning');
+    expect(litBy(never)).toBe(BEARER);
+    expect(vitalsOf(never.sim, 0).health).toBeGreaterThan(0);
+
+    const storage = fakeStorage();
+    const first = page(storage, undefined, there());
+    draw(first.duel);
+    first.writer.write();
+    const second = await caughtUp(storage, undefined, there());
+
+    expect(second.ok).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(saved);
+    expect(state(second.duel)).toEqual(state(never));
+    for (let i = 0; i < 600; i++) {
+      never.tick();
+      second.duel.tick();
+    }
     expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
   });
 });

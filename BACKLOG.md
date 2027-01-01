@@ -15,7 +15,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 11 and 12:** goblins with torches, and the close with its release candidate.
+- [new] **Fire step 12:** the close with its release candidate.
 - [new] **A flask that breaks on a body.** Oil thrown at an enemy stops at him, and he is oiled.
 - [new] **Webs that catch from a fire,** as the fire of oil under one.
 - [new] **Guards that drop oil,** as they drop potions.
@@ -44,7 +44,6 @@ In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md
 
 ## Light and atmosphere (0.1)
 
-- [new] **Enemies that carry torches.**
 - [new] **Shadows of the still world for lights beyond the 8** that may cast at once. A fire that stands could also keep its shadow until something in its reach moves ([slice 21](docs/milestones/m4-near.md), 21e).
 
 ## Senses (0.1)
@@ -52,11 +51,15 @@ In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md
 Senses matter a great deal in this game and apply to the player and to enemies alike.
 
 - [new] **A shout that tells where the foe is,** not only where the caller stands.
+- [new] **A light that goes dark is a sign** of you to a goblin. Now he only comes to light it.
+- [new] **A fire that a friend's torch starts is a sign.** Now no goblin takes it for one, so a bearer struck down beside a pile calls nobody by it.
 
 ## World and enemies (0.1)
 
 - [new] **A post that states which way its guard faces** (template schema and tool). Now a guard faces its room's lit fire, or else a door.
 - [new] **Groups drawn from a pool by depth,** instead of one group for each hall.
+- [new] **A patrol that walks a round** with its torch. Now a bearer stands at his post.
+- [new] **A bearer that takes its torch up again** after a fight, and lights a dark one at a fire.
 - [new] **One that fights, or has a bow, trembles in a narrow passage:** where both ways round are shut it turns to the other on every tick. Those who wait behind a friend with a blade are cured. An archer held to the same rule found its line of fire half as often. To let it stand instead, as before an edge, makes the goblin weaker: it then beats one who only Cleaves in 19 of 40 fights, where `tests/goblin-duel.test.ts` asks for 24.
 - [new] **Brains without a bow look less far behind them than they walk.** Their walk turns off 0.9 to 1.2 m before a wall and they count as cornered at 0.6 m. No fight is known in which it holds one up. To look as far moves the orc brute's rate and a test of the duel.
 - [new] **A blow all round heeds only the chosen foe.** Only the line to him is asked: the blow is refused when he is screened, though it would hit two others, and `caughtBy` counts bodies behind things. It touches only one with several foes, today the bot.

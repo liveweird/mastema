@@ -83,10 +83,17 @@ export function withFindsOf(room: Room, items: readonly string[]): Room {
   return { ...alone, finds: items.map((item) => ({ item, position: { ...start }, heldBy: null })) };
 }
 
-/** The room without what somebody holds: for one who is to stand in it without its holders. */
+/**
+ * The room without what is held by those who are to be left out of it: their drops, and the torches
+ * of those who are not among its spawns, which are the first ones of the whole list. For one who is
+ * to stand in a room without the others.
+ */
 export const withoutHeld = (room: Room): Room => ({
   ...room,
   finds: room.finds.filter(({ heldBy }) => heldBy === null),
+  lights: room.lights.filter(
+    ({ carriedBy }) => carriedBy === null || carriedBy < room.spawns.length,
+  ),
 });
 
 /**
