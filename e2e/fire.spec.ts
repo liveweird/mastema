@@ -2,6 +2,7 @@ import { expect, type JSHandle } from '@playwright/test';
 
 import { SHOTS } from '../apps/game/src/debug/shots';
 import type { DebugHook } from '../apps/game/src/debug-hook';
+import { countBuilds } from './builds';
 import { brightness, coloursOf, openGame, spotsOf } from './game';
 import { test } from './test';
 
@@ -215,6 +216,71 @@ test('a flask flies, and its pool is told from the floor dark, alight and burnt'
   expect(burnt.pools).toEqual([{ flask: false, pool: 'burnt' }, none]);
   expect(burnt.on).toBeLessThan(0.75 * burnt.beside);
   expect(burnt.flames).toBe(0);
+});
+
+// The real key in a run that takes the keys and the mouse, after the script of the shot has brought
+// him to hold a flask: the circle shows while it is held, and letting go throws it. Nothing is built
+// late for it.
+test('holding 5 shows where the flask would come down, and letting go throws it', async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const shot = SHOTS['oil-aim'];
+  if (!shot?.placing) throw new Error('There is no shot oil-aim that holds a key');
+  const { x, z } = shot.placing;
+  await countBuilds(page);
+  const game = await openGame(page, `room=fire&seed=1&${QUERY}`);
+  const readyAt = await game.evaluate((hook) => hook.ready);
+  for (const { at, command } of shot.script) {
+    await game.evaluate(
+      async (hook, [tick, told]) => {
+        await hook.run(tick);
+        await hook.play([told]);
+      },
+      [at, command] as const,
+    );
+  }
+  const canvas = await page.locator('canvas').boundingBox();
+  if (!canvas) throw new Error('There is no canvas');
+  // The camera looks ahead by the cursor, so the cursor ends on another place than the one it was put
+  // on: put it on the floor beside him, let the camera settle, and read where he aims.
+  const settled = shot.tick + 60;
+  await game.evaluate((hook, until) => hook.run(until), shot.tick);
+  const [spot] = await spotsOf(game, [{ x, y: 0, z: z - 1.5 }]);
+  if (!spot) throw new Error('The place is not in the picture');
+  await page.mouse.move(canvas.x + spot.x * canvas.width, canvas.y + spot.y * canvas.height);
+  await game.evaluate((hook, until) => hook.run(until), settled);
+  const aim = await game.evaluate(
+    (hook) => hook.state().characters[0]?.intent.aim ?? { x: 0, z: 0 },
+  );
+  /** Places on the outline of a circle as wide as a pool burns. */
+  const outline = Array.from({ length: 12 }, (_, i) => ({
+    x: aim.x + 0.71 * Math.cos((i * Math.PI) / 6),
+    y: 0.03,
+    z: aim.z + 0.71 * Math.sin((i * Math.PI) / 6),
+  }));
+  const look = async (): Promise<number[]> => {
+    await game.evaluate((hook, until) => hook.frame(until), settled);
+    const picture = await page.locator('canvas').screenshot();
+    return brightness(page, picture, await spotsOf(game, outline), { side: 2, linear: false });
+  };
+
+  const without = await look();
+  await page.keyboard.down('Digit5');
+  const held = await look();
+  await page.keyboard.up('Digit5');
+
+  expect(held.filter((value, i) => value > (without[i] ?? 255) + 20).length).toBeGreaterThan(8);
+  await game.evaluate((hook, until) => hook.run(until), settled + 60);
+  await game.evaluate((hook, until) => hook.frame(until), settled + 60);
+  expect(await game.evaluate((hook) => hook.pools()?.[0]?.pool)).toBe('burning');
+  const kinds = await game.evaluate((hook) => hook.events().map(({ kind }) => kind));
+  expect(kinds).toEqual(expect.arrayContaining(['took', 'threw', 'spilt']));
+  const late = await page.evaluate(
+    (ready) => window.__builds?.filter(({ at }) => at > ready).map(({ what }) => what),
+    readyAt,
+  );
+  expect(late).toEqual([]);
 });
 
 // Twice the same run, but that in the second no flask is thrown. What differs between the two

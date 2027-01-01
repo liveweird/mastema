@@ -16,9 +16,9 @@ import {
 } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
-import { BURNABLES, entry, LIGHT_SOURCES } from '../content';
+import { BURNABLES, entry } from '../content';
 import type { Duel } from '../duel';
-import { poolsOf } from '../oil';
+import { burnRadiusOf, poolsOf } from '../oil';
 import type { FlameView } from '../render/flame-view';
 import type { Loose } from '../render/loose';
 import { dithered, plainMaterial, type Surface } from '../render/materials';
@@ -288,7 +288,7 @@ export function createPoolView(
     const kind = readThing(duel.sim, thing)?.kind;
     if (!piece || !kind) throw new Error(`The flask ${String(place)} is not there to be drawn`);
     const { light } = entry(BURNABLES, kind);
-    const radius = entry(LIGHT_SOURCES, light.source).burns?.radius ?? 0;
+    const radius = burnRadiusOf(kind);
     const shapes = {
       wet: createShape(app, wet),
       // Under its own flames it is matte, or their light would turn the sheen white.

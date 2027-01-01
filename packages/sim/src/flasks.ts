@@ -5,8 +5,8 @@ import type { Item, RoomFind } from '@mastema/contracts';
 
 import type { Kindling } from './brain/view';
 import { type Burnables, ignite, layPool, spill } from './burnables';
-import { hold, placeOnWay, type Throw, wayOf } from './carried';
-import { type CharacterSpawn, placeOf, type RunningCharacter } from './characters';
+import { endOfWay, hold, placeOnWay, type Throw, type ThrowAim, wayOf } from './carried';
+import { type CharacterSpawn, ofCharacter, placeOf, type RunningCharacter } from './characters';
 import { holdsFlame } from './fires';
 import { byPlace } from './flames';
 import { kindleAsItLies } from './heat';
@@ -110,6 +110,47 @@ export function throwFlask(
   sim.events.push({ kind: 'threw', character: character.id, item, at: placeOf(character) });
 }
 
+/** Writes into `out` where the pool of a flask lies that comes down at `to`: on what is under it. */
+function poolPlace(
+  sim: RunningSim,
+  to: Point,
+  out: { x: number; y: number; z: number },
+): { x: number; y: number; z: number } {
+  out.y = restOf(sim, to);
+  out.x = to.x;
+  out.z = to.z;
+  return out;
+}
+
+// Scratch of `foreseeFlask`, which may be asked on every frame.
+const hand = { x: 0, y: 0, z: 0 };
+const halt = { x: 0, y: 0, z: 0 };
+const landing = { x: 0, y: 0, z: 0 };
+
+/**
+ * Writes into `out` where the pool would lie of a flask of the item `item` that the character threw
+ * on the next tick, at the point `aim` or with `null` straight ahead, and returns it. It goes by the
+ * rules of the throw itself: the hand that he holds it in as he stands and faces now, the range, and
+ * what is solid on the way. It writes nothing of the run and allocates nothing.
+ */
+export function foreseeFlask(
+  sim: Sim,
+  character: number,
+  item: string,
+  aim: ThrowAim,
+  out: { x: number; y: number; z: number },
+): { x: number; y: number; z: number } {
+  const running = sim as RunningSim;
+  const { rules } = running;
+  const { range } = thrownAs(rules, item);
+  const who = ofCharacter(running.characters, character);
+  hold(hand, who);
+  // A flask is thrown as a torch is, and as high as one lies.
+  const lies = rules?.combat.torch.lies ?? 0;
+  endOfWay(running, who, aim, hand, range, lies, halt, landing);
+  return poolPlace(running, landing, out);
+}
+
 /** The first pool of a kind that is nowhere yet. */
 function freePool(burnables: Burnables, kind: string): number {
   for (const thing of burnables.loose) {
@@ -124,8 +165,7 @@ function breaks(sim: RunningSim, flask: Flask): void {
   const { burnables, rules } = sim;
   if (!burnables) return;
   const { spills, noise } = thrownAs(rules, flask.item);
-  const { x, z } = flask.way.to;
-  const at = { x, y: restOf(sim, flask.way.to), z };
+  const at = poolPlace(sim, flask.way.to, { x: 0, y: 0, z: 0 });
   const thing = freePool(burnables, spills);
   flask.landedAt = sim.tick;
   flask.thing = thing;

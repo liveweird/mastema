@@ -2,14 +2,16 @@
 // The player's own is clear. An enemy's is faint, as bright as the light where it lies, and shows as
 // much as the enemy does. An archer's draw has no area: a faint line lies along its aim instead. It
 // shows while the player places a shot too. The player's line ends where his shot would, and a ring
-// lies under the enemy that it would hit (`shot-sight.ts`).
+// lies under the enemy that it would hit (`shot-sight.ts`). While he aims a flask of oil, an outline
+// lies where it would come down, as wide as its pool burns.
 import type { Skill } from '@mastema/contracts';
 import type { Area, SimCharacter } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
-import { AMMUNITION, entry, SKILLS } from '../../content';
+import { AMMUNITION, entry, ITEMS, SKILLS } from '../../content';
 import type { Switches } from '../../debug/picture';
 import type { Duel } from '../../duel';
+import { burnRadiusOf } from '../../oil';
 import { weaponsFor } from '../../weapons';
 import { yawDegrees } from '../characters/layout';
 import { meshOf, unlitMaterial, type Under } from '../flat';
@@ -25,14 +27,14 @@ import {
   teethGeometry,
 } from './geometry';
 import { createLook, lookOf, type MarkingLook, placingLook, RIM } from './look';
-import { createPlacingAim, createPlacingArea, type Placing } from './placing';
+import { createLandingArea, createPlacingAim, createPlacingArea, type Placing } from './placing';
 import { buildShotRing } from './shot-ring-view';
 import { createShotReader, createShotSight } from './shot-sight';
 
 /** The height of each part above the floor, in metres, so that none fights another for a pixel. */
 const HEIGHT = { fill: 0.02, rim: 0.026, teeth: 0.032 };
 
-/** One skill of one character: the meshes of its area. */
+/** One skill of one character, or a thing that he throws: the meshes of its area. */
 interface Group {
   readonly skill: string;
   readonly root: pc.Entity;
@@ -59,10 +61,17 @@ function shapeOf({ aim }: Skill): Shape | null {
     : { radius: aim.reach, arc: aim.arc };
 }
 
-function addGroup(app: Under, skill: Skill, materials: Paint): Group | null {
-  const shape = shapeOf(skill);
-  if (!shape) return null;
-  const root = new pc.Entity(skill.id);
+/** The radius of the pool of each item that is thrown and spills one, by the id of the item. */
+function poolRadii(): ReadonlyMap<string, number> {
+  return new Map(
+    Object.values(ITEMS).flatMap((item) =>
+      item.throw ? [[item.id, burnRadiusOf(item.throw.spills)] as const] : [],
+    ),
+  );
+}
+
+function addGroup(app: Under, id: string, shape: Shape, materials: Paint): Group {
+  const root = new pc.Entity(id);
   const add = (
     geometry: FlatGeometry,
     material: pc.StandardMaterial,
@@ -76,7 +85,7 @@ function addGroup(app: Under, skill: Skill, materials: Paint): Group | null {
     return entity;
   };
   const group = {
-    skill: skill.id,
+    skill: id,
     shape,
     root,
     fill: add(fillGeometry(shape), materials.fill, HEIGHT.fill),
@@ -125,19 +134,34 @@ function skillsOf({ skills }: SimCharacter): readonly Skill[] {
   return [...skills, ...given.map(({ skill }) => entry(SKILLS, skill))];
 }
 
+/** The markings of a skill that has an area, or nothing. */
+function addSkill(app: Under, skill: Skill, materials: Paint): Group | null {
+  const shape = shapeOf(skill);
+  return shape && addGroup(app, skill.id, shape, materials);
+}
+
 /** What one character's markings are made of. */
 interface Marked {
-  /** One for each of those skills that has an area, found by its id. */
+  /** One for each of those skills that has an area, and of the player one for each pool, by its id. */
   readonly groups: Group[];
   readonly materials: Paint;
   /** The line of its draw, for one that aims a skill along a line. */
   readonly line: AimLineView | null;
 }
 
-function addMarked(app: Under, character: SimCharacter, atLeast: number): Marked {
+function addMarked(
+  app: Under,
+  character: SimCharacter,
+  atLeast: number,
+  pools: ReadonlyMap<string, number>,
+): Marked {
   const materials = { fill: unlitMaterial(), rim: unlitMaterial(), teeth: unlitMaterial() };
+  const skills = skillsOf(character).flatMap((skill) => addSkill(app, skill, materials) ?? []);
+  const thrown = [...pools].map(([item, radius]) =>
+    addGroup(app, item, { radius, arc: 360 }, materials),
+  );
   return {
-    groups: skillsOf(character).flatMap((skill) => addGroup(app, skill, materials) ?? []),
+    groups: [...skills, ...thrown],
     materials,
     line: buildAimLine(app, character, atLeast),
   };
@@ -152,7 +176,7 @@ function reshape(app: Under, character: SimCharacter, { groups, materials }: Mar
     if (!group || !shape) continue;
     if (shape.radius === group.shape.radius && shape.arc === group.shape.arc) continue;
     group.root.destroy();
-    const made = addGroup(app, skill, materials);
+    const made = addSkill(app, skill, materials);
     if (made) groups[place] = made;
   }
 }
@@ -172,9 +196,12 @@ export function buildMarkings(
   isOn: Switches['isOn'] = () => true,
   placing: Placing = { skill: () => null, at: () => false },
 ): (part: number) => void {
-  const marked = duel.sim.characters.map((character, id) =>
-    addMarked(app, character, id === view.player ? farthest() : 0),
-  );
+  const pools = poolRadii();
+  const none = new Map<string, number>();
+  const marked = duel.sim.characters.map((character, id) => {
+    const player = id === view.player;
+    return addMarked(app, character, player ? farthest() : 0, player ? pools : none);
+  });
   const look = createLook();
   duel.listen({
     restarted: (sim) => {
@@ -188,6 +215,7 @@ export function buildMarkings(
   const attackBy = createAttackReader(duel, view.live);
   const placingAim = createPlacingAim();
   const placedAt = createPlacingArea(duel, placing.at, placingAim);
+  const landingAt = createLandingArea(duel, placing.at);
   const placed: Area = { kind: 'cone', x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, radius: 0, arc: 0 };
 
   const ring = buildShotRing(app);
@@ -219,14 +247,18 @@ export function buildMarkings(
     return -1;
   };
 
-  /** What the player places now, but not in a run that he has left. */
-  const placedBy = (id: number, part: number): Skill | undefined => {
+  /** What the player holds a key for now, but not in a run that he has left. */
+  const heldBy = (id: number, part: number): string | null => {
     const wanted = id === view.player && !duel.ending?.escaped ? placing.skill() : null;
-    if (wanted === null || view.share(id, part) <= 0) return undefined;
-    const him = duel.sim.characters[id];
-    if (!him || him.dead) return undefined;
-    for (let place = 0; place < him.skills.length; place++) {
-      const skill = him.skills[place];
+    if (wanted === null || view.share(id, part) <= 0) return null;
+    return duel.sim.characters[id]?.dead === false ? wanted : null;
+  };
+
+  /** The skill of his with this id, if it is one. */
+  const skillOf = (id: number, wanted: string): Skill | undefined => {
+    const skills = duel.sim.characters[id]?.skills ?? [];
+    for (let place = 0; place < skills.length; place++) {
+      const skill = skills[place];
       if (skill?.id === wanted) return skill;
     }
     return undefined;
@@ -237,13 +269,17 @@ export function buildMarkings(
 
   /**
    * Draws the marking of one character, if it attacks or is about to: the outline of an area that he
-   * places, or the line of a shot. Returns the place of its group, or -1.
+   * places or of where his flask would come down, or the line of a shot. Returns the place of its
+   * group, or -1.
    */
   const draw = (id: number, one: Marked, part: number): number => {
     const { sim } = duel;
     const attack = attackBy(id);
-    const skill = attack ? undefined : placedBy(id, part);
-    const area = skill && placedAt(id, skill, part, placed);
+    const wanted = attack ? null : heldBy(id, part);
+    const skill = wanted === null ? undefined : skillOf(id, wanted);
+    const radius = wanted === null || skill ? undefined : pools.get(wanted);
+    let area = skill && placedAt(id, skill, part, placed);
+    if (wanted !== null && radius !== undefined) area = landingAt(id, wanted, radius, placed);
     let line: Drawn | null = attack;
     if (skill?.aim.kind === 'line') {
       held.skill = skill.id;
@@ -252,9 +288,9 @@ export function buildMarkings(
     const lined = isOn('aim') ? line : null;
     const endsAt = lined ? endOf(id, lined, lined === held, part) : undefined;
     one.line?.draw(sim, lined, id === view.player, view.share(id, part), endsAt);
-    if (skill && area) {
+    if (wanted !== null && area) {
       placingLook(look);
-      return put(one, skill.id, area);
+      return put(one, wanted, area);
     }
     if (!attack) return -1;
     const at = view.live(id) ? part : 1;

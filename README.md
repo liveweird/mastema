@@ -72,7 +72,7 @@ The keys below can be changed on the title, under "Settings" and "Keys": press a
 | `B` | Bandage: 2.5 s of standing still take away a bleeding and every wound. He has three, and one that is broken off is not lost |
 | `3` | Drink a healing potion: 1 s, and 40 health back. One that is broken off is not lost |
 | `4` | Drink the elixir that you carry: 1 s, and its gift for 30 s. One that is broken off is not lost |
-| `5` | Throw a flask of oil at the point under the cursor, once you have found one. With your torch lit it burns where it lands; else a flame has to come to it. It flies over bodies |
+| `5` | Hold to see where a flask of oil would land, once you have found one, and let go to throw it there. A tap throws at once. With your torch lit it burns where it lands; else a flame has to come to it. It flies over bodies |
 | `X` | Change between the sword and the axe, once you have found one: 0.8 s, and as long to change back. The axe is for one foe. The left button is then Chop, a hard and narrow blow, `E` is Sunder, which breaks a guard and always bleeds, and `1` is Hamstring, which wounds the leg |
 | `F` | Use the free hand: pick up an arrow, a torch, a potion, an elixir, a flask of oil or an axe, take a treasure, put out a light, light one with the torch in the hand, open or shut a door, cut through a web, or leave a dungeon by its grate. A line above the bars names what it would do |
 | `G` | Let the torch fall. It burns on, and the shield is free |

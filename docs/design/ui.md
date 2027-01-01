@@ -290,7 +290,7 @@ It takes no mouse: a click on it goes to the game. It shows in a game with a pla
    [weapon]   [LMB][ Q ][ E ][ 1 ]     ( health  energy )     [ 2 ][ B ][RMB][Space]   [potion][elixir][oil]
 ```
 
-The block is centred, 1.4 cqh over the bottom of the picture, 104 cqh wide without what is carried. In the middle stands the rose of health and energy, and on each side four slots: the class's skills, then the guard and the dodge. The potion and the elixir stand to the right of them, and after them the flask of oil, in a run with a flask to be found or carried and in no other: its icon is a dark jug with a drop of oil on it, and its count the flasks that are carried, read again as one is taken or thrown. The weapon stands to the left, and only the Warrior has it.
+The block is centred, 1.4 cqh over the bottom of the picture, 104 cqh wide without what is carried. In the middle stands the rose of health and energy, and on each side four slots: the class's skills, then the guard and the dodge. The potion and the elixir stand to the right of them, and after them the flask of oil, in a run with a flask to be found or carried and in no other: its icon is a dark jug with a drop of oil on it, and its count the flasks that are carried, read again as one is taken or thrown. Its key is held to [aim](combat.md#oil) and let go to throw. The weapon stands to the left, and only the Warrior has it.
 
 | Class | Health | Energy | Left of the rose | Right of the rose | Weapon slot |
 |---|---|---|---|---|---|
@@ -440,6 +440,7 @@ Much of what the player reads is not HTML. These are meshes and shaders in code.
 | Area of the player's attack | On the floor: bone while winding up, hot iron with teeth once committed, a bright flash as it lands. While it is placed, the outline alone | `render/markings/` |
 | Area of an enemy's attack | Dried blood, as light as the floor it lies on | `render/markings/` |
 | Line of a shot | A faint strip along the aim | `render/markings/aim-line.ts` |
+| Where a flask of oil would come down | While its key is held: an outline in bone, as wide as its pool burns, clear in the dark too | `render/markings/` |
 | Ring under a target | Under the foe that the player's shot would hit: closed when sure, six dashes when it may miss | `render/markings/shot-ring-view.ts` |
 | Edges of the sight cone | Two faint lines on the floor beside the player | `render/view/cone.ts` |
 | "?" and "!" over a foe | A pale hook: it suspects or seeks. An ember red blade: it hunts. 3.2 % of the picture's height | `render/view/threat-view.ts` |
