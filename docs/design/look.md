@@ -360,7 +360,7 @@ The simulation counts light by the boxes, so the boxes cast the shadows and no m
 - A change of who casts compiles nothing and makes no texture.
 - **Characters cast shadows too,** and the simulation does not count them. So inside a character's shadow, and only there, the floor is darker than its light level says. The plain shapes (`figures=shapes`) cast none.
 - Each part of a character has a copy that casts (`render/characters/casting.ts`). It shares the bones and the material of its part, so the shadow of someone who fades fades as well, and someone who is not drawn casts none.
-- **Nobody who carries a light casts a shadow from a light that is carried.** The torch hangs at his shoulder: his own shadow would black out half of the room, where the light level says it is lit. His copies are in a layer of their own, and a carried light does not have it. Every other light does. Once he has let his torch go, they move to the layer of everybody else.
+- **Nobody who carries a light casts a shadow from a light that is carried.** The torch hangs at his shoulder: his own shadow would black out half of the room, where the light level says it is lit. His copies are in a layer of their own, and a carried light does not have it. Every other light does. So a goblin with a torch casts none from yours either, nor you from his. Once he has let his torch go, they move to the layer of everybody else.
 - `casting()` of the browser tests' hook lists what casts, without the characters, box by box also out of a mesh. `e2e/bay.spec.ts` compares it with the boxes of the room.
 
 ## Assets

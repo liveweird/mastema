@@ -37,8 +37,8 @@ export interface Filled {
 
 /**
  * The torches of the bearers, in the order of the spawns. Those who may bear one are the spawns of
- * the named characters but for those of the first hall, so that a run's first fight is fought without
- * one. They are shuffled, and as many of the first as are drawn bear one.
+ * the named characters but for those of the first hall. A side room may still be reached before it.
+ * They are shuffled, and as many of the first as are drawn bear one.
  */
 export function bearTorches(
   { board, spawns, fights }: Filled,

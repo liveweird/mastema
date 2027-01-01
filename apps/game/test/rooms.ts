@@ -85,7 +85,8 @@ export function withFindsOf(room: Room, items: readonly string[]): Room {
 
 /**
  * The room without what is held by those who are to be left out of it: their drops, and the torches
- * of those who are not among its spawns. For one who is to stand in a room without the others.
+ * of those who are not among its spawns, which are the first ones of the whole list. For one who is
+ * to stand in a room without the others.
  */
 export const withoutHeld = (room: Room): Room => ({
   ...room,
