@@ -19,7 +19,7 @@ import { attachBench } from './debug/bench';
 import { createBenchPage } from './debug/bench-page';
 import { crowdOf } from './debug/crowd';
 import { createSwitches, type Switch } from './debug/picture';
-import { scripted, setupOfShot } from './debug/shots';
+import { placingOf, scripted, setupOfShot } from './debug/shots';
 import { createTrialFires, withSpareFires } from './debug/trial-fires';
 import { createDuel, type Duel, hasFire, playerOf, roomOf, withClass } from './duel';
 import { dungeonOf } from './dungeon';
@@ -67,7 +67,7 @@ interface Player {
   readonly rig: CameraRig;
   /** The keys and the mouse. A shot and the benchmark walk him by script, which nothing may disturb. */
   readonly input: Input | undefined;
-  /** The skill that he holds a key for, and where he aims it. */
+  /** The skill or flask that he holds a key for, and where he aims it. */
   readonly placing: Placing;
 }
 
@@ -83,7 +83,8 @@ function createPlayer(
   const spawn = id === undefined ? undefined : room.spawns[id];
   if (id === undefined || !spawn) return undefined;
   const rig = createCameraRig(entry(CAMERAS, 'standard'), spawn.position, zoom / 100);
-  if (shot || bench) {
+  if (shot) return { id, rig, input: undefined, placing: placingOf(shot) };
+  if (bench) {
     return { id, rig, input: undefined, placing: { skill: () => null, at: () => false } };
   }
   const aspect = width / height;
@@ -95,6 +96,7 @@ function createPlayer(
     skillAt: (place) => skillAt(things.running(), id, place),
     elixir: () => carriedFor(things.running(), id, 'elixir'),
     weapon: () => carriedFor(things.running(), id, 'weapon'),
+    flask: () => carriedFor(things.running(), id, 'oil'),
     aimAt,
     aimAtThing,
     isPlaced: (skill) => isPlaced(entry(SKILLS, skill)),

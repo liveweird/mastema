@@ -94,7 +94,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 ## Lights and senses
 
-- A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
+- A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. The way of a torch or a flask that is thrown is `endOfWay` there, and `foreseeFlask` (`flasks.ts`) only asks it: a new rule of a throw goes into it, so that the picture's circle cannot lie. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
 - A torch fills the hand of the shield and of the bow. A skill that takes that hand states `needsHand`, as every shot does, and a brain with a shield or such a skill lets its torch fall to fight (`own.needsHand`, `brain/view.ts`).
 - `quenches` is done in `combat/quench.ts`, after all hands and commands of the tick: all are judged before any flame goes out. A flame belongs to the floor of the circle by the heights of a hand (`atHandHeight`).
 - `setLit` takes how far the change was heard, and `kindled` and `quenched` tell it: what sounds a light reads the event, never its source.

@@ -2,12 +2,20 @@
 // carried, and nowhere until its flask has broken.
 import { type BurnableState, burnableOf, type Sim } from '@mastema/sim';
 
-import { ITEMS } from './content';
+import { BURNABLES, entry, ITEMS, LIGHT_SOURCES } from './content';
 
 /** The kinds of thing that are spilt: no room stands one. */
 export const SPILT: ReadonlySet<string> = new Set(
   Object.values(ITEMS).flatMap((item) => item.throw?.spills ?? []),
 );
+
+/**
+ * How far from its middle a thing of this kind scorches as it burns, in metres: a pool is as wide as
+ * it burns. 0 for a fire that burns nobody.
+ */
+export function burnRadiusOf(kind: string): number {
+  return entry(LIGHT_SOURCES, entry(BURNABLES, kind).light.source).burns?.radius ?? 0;
+}
 
 /** The places of the pools of this run among the things that burn: none in one without a flask. */
 export function poolsOf(sim: Sim): readonly number[] {
