@@ -151,6 +151,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     skillStarted: { kind: 'skillStarted', ...who, skill: 'goblin-stab' },
     committed: { kind: 'committed', ...who, skill: 'goblin-stab' },
     feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
+    burntThrough: { kind: 'burntThrough', door: 0, thing: 0, by: WARRIOR, at: at(sim, GOBLIN) },
     hit: { kind: 'hit', ...blow, damage: 20, rear: false, ambush: false },
     blocked: { kind: 'blocked', ...blow, energy: 20 },
     parried: { kind: 'parried', ...blow },
@@ -443,6 +444,52 @@ describe('the table', () => {
 
     expect(burnableOf(duel.sim, 1)?.stage).toBe('burning');
     expect(caught()).toBe(2);
+  });
+
+  // Its flame is in the middle of its box, where no line of a body's sight goes while it is shut.
+  it('lets a door that burns crackle while the player sees its flame', () => {
+    const { duel, run, names } = rig('doors');
+    const heard = (name: string): number => names().filter((one) => one === name).length;
+
+    run(1, [
+      { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 },
+      { kind: 'guard', character: WARRIOR, up: true },
+    ]);
+    run(secondsToTicks(1.5), [interact(WARRIOR)]);
+    expect(burnableOf(duel.sim, 0)?.stage).toBe('burning');
+    const before = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+
+    expect(heard('crackle') - before).toBe(4);
+
+    // Three metres off and with his back to it he sees it no more.
+    run(secondsToTicks(1), [
+      { kind: 'guard', character: WARRIOR, up: false },
+      { kind: 'aim', character: WARRIOR, x: 20, z: -3 },
+      { kind: 'move', character: WARRIOR, x: 1, z: 0, pace: 'run' },
+    ]);
+    run(10, [{ kind: 'move', character: WARRIOR, x: 0, z: 0, pace: 'walk' }]);
+    const behind = heard('crackle');
+    run(secondsToTicks(NUMBERS.burnable.crackle) * 4);
+    expect(heard('crackle')).toBe(behind);
+  });
+
+  it.each([
+    ['says nothing of the guard key that sets a shut door alight', 'shut', 0],
+    ['refuses the guard with a torch in hand where the key sets nothing alight', 'open', 1],
+  ] as const)('%s', (_, door, refusals) => {
+    const doors = entry(ROOMS, 'doors');
+    const { run, names } = rig('doors', {
+      ...doors,
+      doorways: doors.doorways.map((doorway, i) => (i === 0 ? { ...doorway, door } : doorway)),
+    });
+
+    run(1, [
+      { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 },
+      { kind: 'guard', character: WARRIOR, up: true },
+    ]);
+
+    expect(names().filter((name) => name === 'refused')).toHaveLength(refusals);
   });
 
   it('lets whoever burns crackle while the player sees him, and he himself', () => {

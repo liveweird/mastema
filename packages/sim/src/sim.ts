@@ -51,6 +51,7 @@ import {
   stepQuenching,
 } from './combat';
 import { applyCommand, type Command } from './commands';
+import { burnThrough, syncDoorFires } from './door-fire';
 import { createDoorQuery, createDoors, type Doors, withDoors } from './doors';
 import { type Active, createEffects, stepEffects } from './effects';
 import { effectOf } from './effects/stats';
@@ -161,6 +162,11 @@ export interface Sim {
   /** Whole ticks since the start, 60 a second. */
   readonly tick: number;
   readonly world: IWorldQuery;
+  /**
+   * Where light gets through and a flame is seen: `world`, but that a door is no wall in it while it
+   * burns. The very `world` in a run in which no door can burn.
+   */
+  readonly lightWorld: IWorldQuery;
   /** Where a fall ends that finds nothing under it: the lowest top of the boxes, or 0 if higher. */
   readonly bottom: number;
   /** In the order they were given, and after them the spare ones of a run with a fire. */
@@ -263,7 +269,8 @@ const kindlingOf = (burnables: Burnables | null): Kindling[] =>
     const place = burnables?.places[thing];
     const burns = place?.source.burns;
     if (!flame || !place || !burns) return [];
-    return [{ ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y }];
+    const door = (burnables.doors[thing] ?? -1) >= 0;
+    return [{ ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y, door }];
   });
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -314,7 +321,11 @@ export function createSim(options: SimOptions): Sim {
     };
   };
   // Heat goes through no stone, and a shut door does not stop it.
-  const burnables = createBurnables(options.burnables, rules, options.lights, given);
+  const burnables = createBurnables(options.burnables, rules, options.lights, given, doors);
+  const lightWorld =
+    doors && burnables?.doors.some((door) => door >= 0)
+      ? withDoors(given, createNear(doors.doorways), doors.opaque)
+      : world;
   const things = options.burnables ?? [];
   const arrows = createArrows(characters, rules);
   const flames = createFlames(rules, options.lights, things, characters.length, arrows.length);
@@ -352,6 +363,7 @@ export function createSim(options: SimOptions): Sim {
   const sim: RunningSim = {
     tick: 0,
     world,
+    lightWorld,
     bottom,
     rules,
     lights,
@@ -449,6 +461,8 @@ function stepRest(running: RunningSim): void {
   stepHeat(running);
   // Before the fires: what is burnt on this tick scorches no more, and what has caught does.
   stepBurnables(running);
+  // After the hits and the arrows: nothing gets through a door on the tick on which it goes.
+  burnThrough(running);
   stepFires(running);
   stepEffects(running);
   countDead(running);
@@ -456,6 +470,8 @@ function stepRest(running: RunningSim): void {
   carryLights(running);
   // Once the torches have moved: one that has come down sets alight what is beside it.
   kindleByTorches(running);
+  // By how the doors burn now, before anything asks where light gets through.
+  syncDoorFires(running);
   // Once all that catches on this tick has, so that each gets its light before anyone looks.
   stepFireLights(running);
   stepSenses(running);

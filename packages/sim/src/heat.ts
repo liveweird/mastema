@@ -1,8 +1,9 @@
 // What sets a thing alight besides a hand (docs/design/light.md#things-that-burn): the heat of a fire
 // near it, a torch that comes down beside it and a burning arrow that comes to rest by it. No chance is drawn, and neither turns on the order
 // in which things, lights or characters are listed.
-import { apartSquared, ignite, inLine, type Burnables, type Warmer } from './burnables';
+import { canCatch, heatAway, ignite, inLine, type Burnables, type Warmer } from './burnables';
 import { leftBy } from './carried';
+import { faceTowards, isInDoor } from './doors';
 import { byPlace } from './flames';
 import type { RunningLight, RunningSim } from './sim';
 import { TOUCH } from './sweep';
@@ -31,7 +32,8 @@ const doerOf = (sim: RunningSim, { by }: Burnables, { of, place }: Warmer): numb
   (of === 'thing' ? by[place] : sim.lights[place]?.litBy) ?? -1;
 
 /**
- * One tick of heat: a whole thing near a fire warms by one, and any other whole one cools by one. One
+ * One tick of heat: a whole thing near a fire warms by one, and any other whole one cools by one, as
+ * does a door that is open. One
  * that has stood in it for as long as its kind says catches, and it is the doing of whoever set the
  * nearest of those fires alight. Two fires warm it no faster. Before the fuel is taken, so it goes by
  * the stages as they were before the tick.
@@ -42,7 +44,7 @@ export function stepHeat(sim: RunningSim): void {
   const { stage, warmth, places } = burnables;
   for (let thing = 0; thing < stage.length; thing += 1) {
     if (stage[thing] !== 'whole') continue;
-    const warmer = warmerOf(sim, burnables, thing);
+    const warmer = canCatch(sim, thing) ? warmerOf(sim, burnables, thing) : undefined;
     const heat = warmth[thing] ?? 0;
     if (!warmer) {
       if (heat > 0) warmth[thing] = heat - 1;
@@ -62,39 +64,56 @@ function cameDown(sim: RunningSim, light: RunningLight, place: number): boolean 
   return light.landedAt === sim.tick || leftBy(sim, place) !== undefined;
 }
 
-/** Scratch: the place over a torch at the height of a flame. */
+/** Scratch: the place over a torch at the height of a flame, and on the face of a door. */
 const over = { x: 0, y: 0, z: 0 };
+const face = { x: 0, y: 0, z: 0 };
 
 /**
- * The whole thing that a flame at rest at `position` sets alight: the nearest, within `near` of its
- * middle seen from above, or of its side where `beside`, lying no lower than its foot and no more
- * than `above` over its top. As with heat, nothing solid may stand between, at the height at which
- * its flame would be: lower down the thing itself is in the way. A shut door is solid. -1 for none.
+ * Whether nothing solid stands between a flame at `position` and a thing, at the height at which the
+ * flame of the thing would be: lower down the thing itself is in the way. A shut door is solid. Of a
+ * door the line goes to its face on that side, and one on it or in it needs none.
+ */
+function isClearTo(sim: RunningSim, burnables: Burnables, thing: number, position: Point): boolean {
+  const flame = burnables.flames[thing];
+  if (!flame) return false;
+  over.x = position.x;
+  over.y = flame.y;
+  over.z = position.z;
+  const door = sim.doors?.doorways[burnables.doors[thing] ?? -1];
+  if (!door) return inLine(sim.world, over, flame);
+  if (isInDoor(door, position)) return true;
+  faceTowards(door, over, face);
+  return inLine(sim.world, over, face);
+}
+
+/**
+ * The thing that can catch and that a flame at rest at `position` sets alight: the nearest, within
+ * `near` of its middle, or of a door's leaf, seen from above, or of its side where `beside`, lying no
+ * lower than its foot and no more than `above` over its top. -1 for none.
  */
 function touched(
   sim: RunningSim,
-  { places, tops, flames, order, stage }: Burnables,
+  burnables: Burnables,
   position: Point,
   near: number,
   beside: boolean,
   above: number,
 ): number {
+  const { places, tops, order, doors } = burnables;
   let found = -1;
   let nearest = Infinity;
   for (let at = 0; at < order.length; at += 1) {
     const thing = order[at] ?? 0;
     const place = places[thing];
     const top = tops[thing];
-    const flame = flames[thing];
-    if (!place || !top || !flame || stage[thing] !== 'whole') continue;
-    if (position.y < place.position.y || position.y > top.y + above + TOUCH) continue;
-    const apart = apartSquared(position, place.position);
+    if (!place || !top || !canCatch(sim, thing)) continue;
+    // The flame of a door is in its middle, so its top is its height further up.
+    const crown = (doors[thing] ?? -1) < 0 ? top.y : top.y + place.height;
+    if (position.y < place.position.y || position.y > crown + above + TOUCH) continue;
+    const apart = heatAway(burnables, thing, position);
     const reach = beside ? place.radius + near : near;
     if (apart > reach * reach || apart >= nearest) continue;
-    over.x = position.x;
-    over.y = flame.y;
-    over.z = position.z;
-    if (!inLine(sim.world, over, flame)) continue;
+    if (!isClearTo(sim, burnables, thing, position)) continue;
     found = thing;
     nearest = apart;
   }
@@ -102,8 +121,8 @@ function touched(
 }
 
 /** Whether one torch has a better claim to a thing than another: nearer, or else by where it lies. */
-function isBefore(a: RunningLight, b: RunningLight, at: Point): boolean {
-  const apart = apartSquared(a.position, at) - apartSquared(b.position, at);
+function isBefore(burnables: Burnables, thing: number, a: RunningLight, b: RunningLight): boolean {
+  const apart = heatAway(burnables, thing, a.position) - heatAway(burnables, thing, b.position);
   return apart < 0 || (apart === 0 && byPlace(a.position, b.position) < 0);
 }
 
@@ -116,17 +135,16 @@ export function kindleByTorches(sim: RunningSim): void {
   const { burnables, rules, lights } = sim;
   const fire = rules?.combat.fire;
   if (!burnables || !fire) return;
-  const { kindlers, places } = burnables;
+  const { kindlers } = burnables;
   let any = false;
   for (let place = 0; place < lights.length; place += 1) {
     const light = lights[place];
     if (!light || !cameDown(sim, light, place)) continue;
     const lies = rules.combat.torch.lies;
     const thing = touched(sim, burnables, light.position, fire.landed, false, lies);
-    const at = places[thing]?.position;
-    if (!at) continue;
+    if (thing < 0) continue;
     const other = lights[kindlers[thing] ?? -1];
-    if (!other || isBefore(light, other, at)) kindlers[thing] = place;
+    if (!other || isBefore(burnables, thing, light, other)) kindlers[thing] = place;
     any = true;
   }
   if (!any) return;

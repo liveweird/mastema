@@ -364,12 +364,15 @@ describe('the webs as another than the run reads them', () => {
       halves,
       entry(FEEL, 'standard').web,
       (_, __, out) => {
-        return Object.assign(out ?? { shut: false, since: 0, web: true, burned: false }, {
-          shut: false,
-          since: -1000,
-          web: true,
-          burned,
-        });
+        return Object.assign(
+          out ?? { shut: false, since: 0, web: true, burned: false, thing: -1 },
+          {
+            shut: false,
+            since: -1000,
+            web: true,
+            burned,
+          },
+        );
       },
     );
     view.follow(1);

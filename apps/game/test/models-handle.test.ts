@@ -149,14 +149,20 @@ describe('the act on the model browser', () => {
 
 describe('the state of a thing on the model browser', () => {
   const shut = (duel: ReturnType<typeof handle>['duel']): boolean => {
-    const state: DoorState = { shut: false, since: 0, web: false, burned: false };
+    const state: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 };
     doorOf(duel.sim, 0, state);
     return state.shut;
   };
 
   it('is the one asked for, or the first, and its run begins anew with it', () => {
     const { controls, duel, redraw } = handle('?models=door&clip=walk');
-    expect(controls.states.map(({ id }) => id)).toEqual(['shut', 'open']);
+    expect(controls.states.map(({ id }) => id)).toEqual([
+      'shut',
+      'open',
+      'burning',
+      'charred',
+      'burnt',
+    ]);
     expect([controls.state().clip, shut(duel)]).toEqual(['shut', true]);
     for (let i = 0; i < 3; i++) duel.tick();
 

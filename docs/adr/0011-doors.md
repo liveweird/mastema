@@ -15,6 +15,8 @@ A door is the box of its doorway, there while it is shut and gone while it is op
 3. **A brain's world has the doors as it believes them** (default 20). Its routes do not know doors. So steering, being cornered and roaming take a door that it believes shut for a wall, and never read what is true.
 4. **Sound goes by areas and doorways, not by the path grid** (default 26): straight within an area, from one area to another through the doorways, and never shorter than the straight way. So `isBeyond` stays right. A shut door adds to the way. The ways between all doorways are a table (`packages/sim/src/sound.ts`), made once and worked out again, without new memory, when a door changes.
 
+**Fire** (2027-01-01, M8). A wooden door is also a thing that burns. While it burns it is a wall to every body and no wall to light, so there is a third list, `opaque`: `live` without the doors that burn. `sim.lightWorld` is the walls with that list, and only light and the sight of a flame ask it. A door that has burnt through is an open one for good: `flipDoor` throws for it. Only `door-fire.ts` lets fire change a door.
+
 ## Options that were not taken
 
 - **Doors in the list of boxes behind a mask, and Jolt bodies added and removed.** Two places would have to agree, and every question about a wall would pay for the mask.

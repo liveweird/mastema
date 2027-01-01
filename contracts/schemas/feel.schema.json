@@ -510,6 +510,7 @@
         "burned",
         "bared",
         "ignited",
+        "burntThrough",
         "left"
       ],
       "properties": {
@@ -795,6 +796,14 @@
         },
         "bared": {
           "description": "When a web over a thing is gone, cut or burnt.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "burntThrough": {
+          "description": "When a wooden door has burnt through.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

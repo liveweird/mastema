@@ -88,12 +88,16 @@ function reaches(
   return inHand(position, facing, thing, rules.combat.hand) && isOpen(sim, position, stats, thing);
 }
 
-/** Whether nothing solid stands between the eyes of one who stands there and a thing. */
+/**
+ * Whether nothing solid stands between the eyes of one who stands there and a thing, in this world:
+ * for a flame that is `lightWorld`.
+ */
 export function isOpen(
-  { world }: RunningSim,
+  sim: RunningSim,
   position: Point,
   { eyeHeight }: SimCharacter['stats'],
   thing: Point,
+  world = sim.world,
 ): boolean {
   eyes.x = position.x;
   eyes.y = position.y + eyeHeight;
@@ -132,29 +136,55 @@ function workAtWeb(sim: RunningSim, { id, control }: SimCharacter): Work {
 /**
  * What there is for a character to do at a thing that burns: he sets a whole one alight with a flame,
  * and lights at one in flames a dark torch, or with a free hand his next arrow, whether a light is
- * lent to it or not. No brain's hand finds any of it, as at a web.
+ * lent to it or not. No brain's hand finds any of it, as at a web. A door is found by its handle.
  */
 function workAtBurnable(sim: RunningSim, character: SimCharacter, thing: number): Work {
   const { id, control } = character;
-  if (control === 'brain') return 'none';
+  if (control === 'brain' || (sim.burnables?.doors[thing] ?? -1) >= 0) return 'none';
   const stage = sim.burnables?.stage[thing];
   if (stage === 'whole') return holdsFlame(sim, id) ? 'ignite' : 'none';
   if (stage !== 'burning') return 'none';
   const torch = torchOf(sim, id);
-  if (torch) return !torch.lit && torch.source.kindle ? 'relightAt' : 'none';
+  if (torch) return lightsDarkTorch(torch) ? 'relightAt' : 'none';
   return canLightArrow(sim, character) ? 'lightArrowAt' : 'none';
 }
 
-/** What there is for a character to do at the door of a doorway. */
-function workAtDoor(sim: RunningSim, { id, control }: SimCharacter, door: number): Work {
+const lightsDarkTorch = ({ lit, source }: RunningLight): boolean => !lit && source.kindle !== null;
+
+/**
+ * Whether he holds his torch to a door rather than opens it: no brain commands him, his torch burns
+ * and he holds the guard key. It chooses as a work begins, so to let the key go then changes nothing.
+ */
+const holdsTo = (sim: RunningSim, { id, control, intent }: SimCharacter): boolean =>
+  control !== 'brain' && intent.guard && holdsFlame(sim, id);
+
+/**
+ * What there is for a character to do at the door of a doorway. `burns` says whether he means to set a
+ * wooden one alight. While one burns the only work there is to light a dark torch at it.
+ */
+function workAtDoor(
+  sim: RunningSim,
+  character: SimCharacter,
+  door: number,
+  burns = holdsTo(sim, character),
+): Work {
+  const { id, control } = character;
   const { doors, tick } = sim;
   const doorway = doors?.doorways[door];
   if (!doors || !doorway || doorway.door === 'none') return 'none';
   // Nothing is begun at one that has just changed: who pressed to open it does not shut it instead.
   if (doors.since[door] === tick) return 'none';
+  const stage = sim.burnables?.stage[doors.things[door] ?? -1];
+  if (stage === 'burning') {
+    const torch = control === 'brain' ? undefined : torchOf(sim, id);
+    return torch && lightsDarkTorch(torch) ? 'relightAt' : 'none';
+  }
+  // One that has burnt through is a gap for good.
+  if (doorway.door !== 'web' && doors.burned[door] === 1) return 'none';
   // To cut a whole web is to open it, but who holds a flame burns it instead.
   if (doors.shut[door] === 1) {
-    return doorway.door === 'web' && holdsFlame(sim, id) ? 'burn' : 'open';
+    if (doorway.door === 'web') return holdsFlame(sim, id) ? 'burn' : 'open';
+    return stage === 'whole' && burns ? 'ignite' : 'open';
   }
   // No brain shuts a door, or two could open and shut one for ever. Nobody closes a cut web.
   return control === 'brain' || doorway.door === 'web' ? 'none' : 'shut';
@@ -201,7 +231,8 @@ function seekDoor(
     if (!reaches(sim, character, rules, handle)) continue;
     best = Object.assign(nearestHandle, handle);
     found.work = work;
-    found.thing = door;
+    // What fire does at a door goes by the thing that the door is.
+    found.thing = work === 'ignite' || work === 'relightAt' ? (doors.things[door] ?? -1) : door;
   }
   return best;
 }
@@ -437,19 +468,32 @@ function atAJustBaredThing(sim: RunningSim, character: SimCharacter, rules: SimR
   return false;
 }
 
+/** Writes into `handle` where its hand gets at a thing that burns: a door at its handle. */
+function handleOfThing(sim: RunningSim, { position, stats }: SimCharacter, thing: number): boolean {
+  const door = sim.doors?.doorways[sim.burnables?.doors[thing] ?? -1];
+  const top = sim.burnables?.tops[thing];
+  if (door) handleOf(door, position, stats.eyeHeight, handle);
+  else if (top) {
+    standingThere.position = top;
+    handleOnFloor(standingThere, handle);
+  }
+  return top !== undefined;
+}
+
 /** As `atAJustBaredThing`, at a thing that caught on this very tick. */
 function atAJustLitThing(sim: RunningSim, character: SimCharacter, rules: SimRules): boolean {
   const { burnables, tick } = sim;
   if (!burnables || character.control === 'brain') return false;
   const { position, stats } = character;
   for (let thing = 0; thing < burnables.tops.length; thing += 1) {
-    const top = burnables.tops[thing];
-    if (!top || burnables.stage[thing] !== 'burning' || burnables.since[thing] !== tick) continue;
-    standingThere.position = top;
-    handleOnFloor(standingThere, handle);
-    if (isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)) {
-      return true;
-    }
+    if (burnables.stage[thing] !== 'burning' || burnables.since[thing] !== tick) continue;
+    if (!handleOfThing(sim, character, thing)) continue;
+    // As the hand finds them: he need not face what stands on a floor, but a door.
+    const near =
+      (burnables.doors[thing] ?? -1) < 0
+        ? isNearHand(position, handle, rules.combat.hand) && isOpen(sim, position, stats, handle)
+        : reaches(sim, character, rules, handle);
+    if (near) return true;
   }
   return false;
 }
@@ -775,11 +819,13 @@ function burnAt(
   character: RunningCharacter,
   { work, thing, noise }: HandState,
 ): void {
-  const top = sim.burnables?.tops[thing];
-  if (!top || !sim.rules || workAtBurnable(sim, character, thing) !== work) return;
+  const door = sim.burnables?.doors[thing] ?? -1;
+  const there =
+    door < 0
+      ? workAtBurnable(sim, character, thing)
+      : workAtDoor(sim, character, door, work === 'ignite');
+  if (!sim.rules || there !== work || !handleOfThing(sim, character, thing)) return;
   const { position, stats } = character;
-  standingThere.position = top;
-  handleOnFloor(standingThere, handle);
   if (!isNearHand(position, handle, sim.rules.combat.hand)) return;
   if (!isOpen(sim, position, stats, handle)) return;
   if (work === 'relightAt') {
@@ -864,7 +910,8 @@ function givesWay(
   { work, thing }: HandState,
 ): boolean {
   const doorway = sim.doors?.doorways[thing];
-  if (!doorway || !sim.rules || workAtDoor(sim, character, thing) !== work) return false;
+  // What a hand is at here never sets a door alight: that is a work at the thing that it is.
+  if (!doorway || !sim.rules || workAtDoor(sim, character, thing, false) !== work) return false;
   const { position, stats } = character;
   handleOf(doorway, position, stats.eyeHeight, handle);
   if (!isNearHand(position, handle, sim.rules.combat.hand)) return false;
@@ -921,6 +968,8 @@ function changeDoors(sim: RunningSim): void {
     const isWeb = doors.doorways[door]?.door === 'web';
     // Two at the very same spot are both done at it. The first has cut or burnt it.
     if (isWeb && doors.shut[door] === 0) continue;
+    // A hand has set it alight on this very tick: it stays as it stands.
+    if (sim.burnables?.stage[doors.things[door] ?? -1] === 'burning') continue;
     flipDoor(doors, door, tick);
     if (work !== 'shut') gone.push(door);
     const opening = isWeb ? 'cut' : 'opened';

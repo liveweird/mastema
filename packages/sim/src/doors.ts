@@ -1,7 +1,7 @@
 // The doors of a run: which of its doorways are shut, the world that has those doors in it, where a
 // hand works one and what keeps one from shutting. A door is the box of its doorway, there while it
 // is shut and gone while it is open (ADR 0011). A web is a door that starts shut and, once cut or
-// burnt, never shuts again.
+// burnt, never shuts again. A wooden door that burns through is open for good (`door-fire.ts`).
 import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 
 import { leftBy, torchOf } from './carried';
@@ -42,13 +42,23 @@ export interface Doors {
   readonly shut: number[];
   /** By doorway: the tick of its last change. Hashed. */
   readonly since: number[];
-  /** By doorway: 1 for a web that fire took. Hashed where there are webs. */
+  /** By doorway: 1 for a door or a web that fire took. Hashed where there can be one. */
   readonly burned: number[];
+  /**
+   * By doorway: the place of its door among the things that burn, or -1. It follows from the setup,
+   * so the hash leaves it out.
+   */
+  readonly things: number[];
   /**
    * By doorway: its box while shut, and a gap otherwise. The world with doors reads it. It follows
    * `shut`, so the hash leaves it out.
    */
   readonly live: (Box | undefined)[];
+  /**
+   * By doorway: its box while it stops light, which is `live` without what burns. It follows `shut`
+   * and the stages of the things, so the hash leaves it out.
+   */
+  readonly opaque: (Box | undefined)[];
   /** By character, then by doorway: 1 while that one takes the door to be shut. Hashed. */
   readonly known: readonly number[][];
   /** As `live`, but of each character and by what it takes to be so: its brain's world reads it. */
@@ -90,7 +100,9 @@ export function createDoors(
     shut,
     since: doorways.map(() => LONG_AGO),
     burned: doorways.map(() => 0),
+    things: doorways.map(() => -1),
     live,
+    opaque: [...live],
     known: Array.from({ length: characters }, () => [...shut]),
     believed: Array.from({ length: characters }, () => [...live]),
     near: createNear(doorways),
@@ -99,9 +111,12 @@ export function createDoors(
   };
 }
 
-/** Opens a shut door and shuts an open one, on this tick. A web it cuts, and only once. */
+/**
+ * Opens a shut door and shuts an open one, on this tick. A web it cuts, and only once, and a door
+ * that has burnt through it never touches again.
+ */
 export function flipDoor(
-  { doorways, shut, since, live, sound }: Doors,
+  { doorways, shut, since, burned, live, opaque, sound }: Doors,
   door: number,
   tick: number,
 ): void {
@@ -113,9 +128,13 @@ export function flipDoor(
   if (shuts && doorway.door === 'web') {
     throw new Error(`The web at doorway ${String(door)} is cut and cannot close again`);
   }
+  if (burned[door] === 1 && doorway.door !== 'web') {
+    throw new Error(`The door at doorway ${String(door)} is burnt through`);
+  }
   shut[door] = shuts ? 1 : 0;
   since[door] = tick;
   live[door] = shuts ? doorway : undefined;
+  opaque[door] = live[door];
   sound.work(shut);
 }
 
@@ -206,6 +225,25 @@ export function handleOf(
   out[long] = box.centre[long];
 }
 
+/**
+ * Writes where the face of a box on the side of `place` is nearest to it, 1 cm off it and no higher
+ * or lower than the box.
+ */
+export function faceTowards(
+  box: Box,
+  place: Point,
+  out: { x: number; y: number; z: number },
+): void {
+  const long = onFace(box, place, 0, out);
+  const half = box.size[long] / 2;
+  out[long] = Math.min(box.centre[long] + half, Math.max(box.centre[long] - half, place[long]));
+}
+
+/** Whether a place is in the box of a door or on it, seen from above. */
+export const isInDoor = ({ centre, size }: Box, { x, z }: Point): boolean =>
+  Math.abs(x - centre.x) <= size.x / 2 + CLEARANCE &&
+  Math.abs(z - centre.z) <= size.z / 2 + CLEARANCE;
+
 // Scratch, made once so that a tick allocates nothing.
 const feet = { x: 0, y: 0, z: 0 };
 const met: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
@@ -261,8 +299,10 @@ export interface DoorState {
   shut: boolean;
   /** Whether it is a web. */
   web: boolean;
-  /** Of a web that is gone: whether fire took it. */
+  /** Of a door or a web that is gone: whether fire took it. */
   burned: boolean;
+  /** The place of its door among the things that burn, or -1. */
+  thing: number;
   /** The tick of its last change, well before 0 for one that has stood since the start. */
   since: number;
 }
@@ -271,7 +311,7 @@ export interface DoorState {
 export function doorOf(
   sim: Sim,
   door: number,
-  out: DoorState = { shut: false, since: 0, web: false, burned: false },
+  out: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 },
 ): DoorState | null {
   const { doors } = sim as RunningSim;
   const doorway = doors?.doorways[door];
@@ -280,6 +320,7 @@ export function doorOf(
   out.since = doors.since[door] ?? LONG_AGO;
   out.web = doorway.door === 'web';
   out.burned = doors.burned[door] === 1;
+  out.thing = doors.things[door] ?? -1;
   return out;
 }
 

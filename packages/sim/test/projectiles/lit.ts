@@ -71,7 +71,9 @@ export function range(
     seed = 1,
   }: Range = {},
 ): Sim {
-  const solid = [...boxes, ...burnables.map(boxOf)];
+  // A door is solid by its doorway.
+  const things = burnables.filter(({ doorway }) => doorway === undefined);
+  const solid = [...boxes, ...things.map(boxOf)];
   const sim = createSim({
     seed,
     world: new FakeWorld(solid),

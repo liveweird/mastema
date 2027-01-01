@@ -2,8 +2,8 @@
 // body finds a way by the real path query from the mark `start` to every other mark and back, and a
 // run begins with nobody aware of the player. In some of them the rooms hold the rules of a room, and
 // those who begin there stand unhurt. Some are gone through from end to end with everyone awake
-// (`way.ts`). Their things that burn stand where the kind states, and in some every one is set alight
-// (`piles.ts`). `check:dungeons` runs it
+// (`way.ts`). Their things that burn stand where the kind states, and in some every one of them, or
+// every wooden door, is set alight (`piles.ts`). `check:dungeons` runs it
 // outside coverage, in files of a tenth each that run side by side. `?dungeon=<seed>` shows a seed
 // that fails.
 import { readFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import type { Character, Room } from '@mastema/contracts';
 import { type Dungeon, generate } from '@mastema/dungeon-gen';
 import {
+  burnableOf,
   createPaths,
   type PathQuery,
   type Point,
@@ -50,7 +51,8 @@ import {
 import { heightsOf } from '../../apps/game/test/standing';
 import { withinStep } from '../../packages/sim/src/footing';
 import { firesOf } from '../../packages/sim/src/fires';
-import { alightFaults, pileFaults, stayedFaults } from './piles';
+import type { RunningSim } from '../../packages/sim/src/sim';
+import { alightFaults, doorFaults, pileFaults, stayedFaults } from './piles';
 import { faultsOfTheWay } from './way';
 
 const KIND = entry(DUNGEONS, 'catacombs');
@@ -199,8 +201,12 @@ function unsettled(seed: number): string[] {
 /** How long the player stands still at the start of a run, in ticks. */
 const STANDS = 5 * TICKS_PER_SECOND;
 
-/** Who notices the player while he stands where the run of a dungeon begins, its brains at work. */
-function noticed(seed: number): string[] {
+/**
+ * What goes wrong while the player stands where the run of a dungeon begins, its brains at work: who
+ * notices him, or else which wooden door is not whole and cold at the end of it. Puts into `counts`
+ * how many doors the dungeon has.
+ */
+function disturbed(seed: number, counts: number[]): string[] {
   const { room } = playedOf(seed);
   const setup = setupOf(room, seed);
   const sim = simOf(setup, new FakeWorld(setup.boxes));
@@ -216,7 +222,14 @@ function noticed(seed: number): string[] {
       ];
     }
   }
-  return [];
+  const { burnables } = sim as RunningSim;
+  const doors = (burnables?.doors ?? []).flatMap((door, thing) => (door < 0 ? [] : [thing]));
+  counts.push(doors.length);
+  return doors.flatMap((thing) =>
+    burnableOf(sim, thing)?.stage === 'whole' && burnables?.warmth[thing] === 0
+      ? []
+      : [`seed ${String(seed)} (?dungeon=${String(seed)}): door thing ${String(thing)} is warm`],
+  );
 }
 
 /**
@@ -349,9 +362,25 @@ export function prove(tenth: number): void {
     );
 
     it(
-      `let the player stand 5 s at the start unnoticed, ${named(100 * tenth, 100)}`,
+      `let the player stand 5 s at the start unnoticed, its doors whole, ${named(100 * tenth, 100)}`,
       () => {
-        expect(seeds(100 * tenth, 100).flatMap(noticed)).toEqual([]);
+        const doors: number[] = [];
+
+        expect(seeds(100 * tenth, 100).flatMap((seed) => disturbed(seed, doors))).toEqual([]);
+        // No dungeon without doors would say nothing of them.
+        expect(Math.min(...doors)).toBeGreaterThan(0);
+        process.stdout.write(
+          `\n${named(100 * tenth, 100)}: ${String(Math.min(...doors))} to ` +
+            `${String(Math.max(...doors))} wooden doors\n`,
+        );
+      },
+      LIMIT,
+    );
+
+    it(
+      `burn every door through, all set alight at the start, no guard dying, ${named(10 * tenth, 10)}`,
+      () => {
+        expect(seeds(10 * tenth, 10).flatMap(doorFaults)).toEqual([]);
       },
       LIMIT,
     );

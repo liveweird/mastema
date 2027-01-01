@@ -22,7 +22,7 @@ import { setupOf } from '../src/duel';
 import { dungeonOf } from '../src/dungeon';
 import { boxesOf } from '../src/world/pieces';
 import { createWorld } from '../src/world/world';
-import { setAllAlight } from './alight';
+import { setAllAlight, setDoorsAlight } from './alight';
 import { timeDearest } from './dearest';
 import { withBot } from './difficulty/batch';
 import { withoutBrains } from './rooms';
@@ -148,6 +148,22 @@ it('dungeon 1, every pile alight, costs less than 1,000 µs a tick and no tick 8
 
   await timeFight('dungeon 1, every pile alight', room, setAllAlight);
   const ms = await watchDearest('dungeon 1, every pile alight', room, setAllAlight);
+  expect(ms).toBeLessThan(MOST_FOR_A_TICK);
+});
+
+function setAllAndDoorsAlight(sim: Sim): void {
+  setAllAlight(sim);
+  setDoorsAlight(sim);
+}
+
+// Its doors burn through most of what is timed, each with a fire that takes or wants a light.
+it('dungeon 1, every pile and every door alight, costs less than 1,000 µs a tick and no tick 8 ms', async () => {
+  const room = inTheThirdHall(1);
+  expect(room.doorways.some(({ door }) => door === 'shut')).toBe(true);
+  const name = 'dungeon 1, every pile and every door alight';
+
+  await timeFight(name, room, setAllAndDoorsAlight);
+  const ms = await watchDearest(name, room, setAllAndDoorsAlight);
   expect(ms).toBeLessThan(MOST_FOR_A_TICK);
 });
 

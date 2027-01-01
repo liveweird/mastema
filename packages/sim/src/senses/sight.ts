@@ -9,7 +9,7 @@ import { type Action, actionOf } from '../combat/actions';
 import { isAlight } from '../fires';
 import { lightLevelAt } from '../light';
 import type { RunningSim } from '../sim';
-import type { Point } from '../world-query';
+import type { IWorldQuery, Point } from '../world-query';
 import type { Doing } from './awareness';
 
 /** One exactly on the edge of the cone is inside it, whatever the rounding. */
@@ -60,7 +60,8 @@ export function levelOn(sim: RunningSim, { id, position, stats }: SimCharacter):
 /**
  * Whether `observer` sees what is `height` above `place`. A ray costs far more than the rest, so the
  * cheap questions come first: too far, out of the cone, one line of sight, and only then the light, a
- * ray for each lamp. `body` is whose middle that is, if it is one.
+ * ray for each lamp. `body` is whose middle that is, if it is one. The line is asked of `through`:
+ * that of the light for a flame, which a door that burns does not hide.
  */
 export function seesAt(
   sim: RunningSim,
@@ -68,6 +69,7 @@ export function seesAt(
   place: Point,
   height: number,
   body: SimCharacter | null = null,
+  through: IWorldQuery = sim.world,
 ): boolean {
   const { sight, eyeHeight } = observer.stats;
   const x = place.x - observer.position.x;
@@ -86,7 +88,7 @@ export function seesAt(
   middle.x = place.x;
   middle.y = place.y + height;
   middle.z = place.z;
-  if (!sim.world.lineOfSight(eyes, middle)) return false;
+  if (!through.lineOfSight(eyes, middle)) return false;
 
   // So near that no light is needed.
   if (far <= Math.max(around, Math.min(sight.lit, sight.dark))) return true;

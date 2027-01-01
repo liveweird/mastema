@@ -19,15 +19,19 @@ import {
   type Sim,
   step,
 } from '../../src';
+import { ignite } from '../../src/burnables';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
 import { between, RUNS, source } from '../fixtures';
 import { hashByBytes } from '../reference/hash-by-bytes';
-import { slab } from '../walks';
+import { block, slab } from '../walks';
 import {
   barrel,
+  boxOf,
   CAUGHT,
+  DOOR,
+  doorThing,
   FAR,
   FLOOR,
   ignited,
@@ -866,5 +870,47 @@ describe('the run of a fire that spreads', () => {
     expect(state(resumed.sim, 1).warmth).toBe(0.5);
     to(resumed.sim, sim.tick);
     expect(hashSim(resumed.sim)).toBe(hashSim(sim));
+  });
+});
+
+describe('doors among the things of a fire', () => {
+  /** Two doorways in a wall along x = 5, a metre apart. */
+  const doorways: RoomDoorway[] = [-1.5, 1.5].map((z) => ({
+    centre: { x: 5, y: 1.5, z },
+    size: { x: 0.3, y: 3, z: 2 },
+    between: [0, 1],
+    door: 'shut',
+  }));
+  const WALL = [block(4.85, 5.15, -10, -2.45), block(4.85, 5.15, -0.55, 0.55)];
+  const BY_THEM = [barrel(4, -1), barrel(4, 1), barrel(6, -2), barrel(6, 2), barrel(3, 1)] as const;
+
+  it('ends, and a door is open once its fuel is gone and never before', async () => {
+    const lit = fc.uniqueArray(fc.nat({ max: BY_THEM.length + 1 }), { minLength: 1 });
+    await fc.assert(
+      fc.property(lit, (first) => {
+        const burnables = [...BY_THEM, ...doorways.map(doorThing)];
+        const sim = scene([{}, FAR], {
+          burnables,
+          doorways,
+          boxes: [FLOOR, ...WALL, block(4.85, 5.15, 2.45, 10), ...BY_THEM.map(boxOf)],
+          solid: false,
+        });
+        first.forEach((thing) => {
+          ignite(sim as RunningSim, thing, -1);
+        });
+        const slowest = DOOR.lasts * 60 + DOOR.warms * 60;
+        for (let tick = 0; tick < burnables.length * slowest; tick += 1) {
+          step(sim);
+          for (let door = 0; door < doorways.length; door += 1) {
+            const { stage, fuel } = state(sim, BY_THEM.length + door);
+            if (doorOf(sim, door)?.shut !== fuel > 0 || (stage === 'burnt') !== (fuel === 0)) {
+              expect.fail(`door ${String(door)} at tick ${String(sim.tick)}`);
+            }
+          }
+        }
+        expect(burnables.map((_, thing) => stageOf(sim, thing))).not.toContain('burning');
+      }),
+      { ...RUNS, numRuns: 25 },
+    );
   });
 });

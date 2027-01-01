@@ -194,3 +194,26 @@ describe('light level', () => {
     );
   });
 });
+
+describe('the world of the light', () => {
+  it.each(['shut', 'web'] as const)(
+    'is the world itself where no door can burn, as beside a %s way',
+    (door) => {
+      const sim = createSim({
+        seed: 1,
+        world: new FakeWorld([]),
+        lights: [],
+        doorways: [
+          {
+            centre: { x: 0, y: 1.5, z: 0 },
+            size: { x: 0.3, y: 3, z: 2 },
+            between: [0, 1],
+            door,
+          },
+        ],
+      });
+
+      expect(sim.lightWorld).toBe(sim.world);
+    },
+  );
+});

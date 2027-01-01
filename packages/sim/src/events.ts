@@ -224,6 +224,18 @@ export type SimEvent =
     }
   /** It left the run by an exit. `at` is where it stood. */
   | { readonly kind: 'left'; readonly character: number; readonly at: Point }
+  /**
+   * A wooden door has burnt through and is open for good. `door` is the place of its doorway, `thing`
+   * its place among the things that burn, `by` the one who set it alight, or -1 for nobody, and `at`
+   * the middle of the doorway. Nobody hears it.
+   */
+  | {
+      readonly kind: 'burntThrough';
+      readonly door: number;
+      readonly thing: number;
+      readonly by: number;
+      readonly at: Point;
+    }
   /** It called its allies. */
   | { readonly kind: 'called'; readonly character: number; readonly at: Point }
   /** It took flight, or turned to fight again. */

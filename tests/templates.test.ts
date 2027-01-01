@@ -1522,3 +1522,31 @@ describe('the kind of dungeon', () => {
     },
   );
 });
+
+// A dungeon's door catches by heat, and a pyre burns for ever. A doorway is a socket of the template on
+// each side of it, so each template's own sockets say it for the next one too.
+describe('the pyres and the doorways', () => {
+  it('stand farther apart than heat reaches, on one storey', () => {
+    const { heat, rise } = entry(COMBAT_RULES, 'rules').fire;
+    const near = templates.flatMap(({ name, sockets, dressing }) =>
+      dressing.pyres.flatMap(({ light: { position } }) =>
+        sockets.flatMap(({ doorway }) => {
+          if (!doorway) return [];
+          const { centre, size } = doorway;
+          const leaf = size.x < size.z ? { x: 0, z: size.z / 4 } : { x: size.x / 4, z: 0 };
+          const apart = Math.min(
+            ...[-1, 1].map((side) =>
+              Math.hypot(
+                position.x - centre.x - side * leaf.x,
+                position.z - centre.z - side * leaf.z,
+              ),
+            ),
+          );
+          return apart <= heat && Math.abs(position.y - centre.y) <= rise ? [name] : [];
+        }),
+      ),
+    );
+
+    expect(near).toEqual([]);
+  });
+});

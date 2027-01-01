@@ -2,7 +2,7 @@
 // writer's rules, and refused where it cannot be. What the title and the addresses make of it is in
 // `resume.test.ts`.
 import type { Room } from '@mastema/contracts';
-import { arrowFlame, arrowsIn, burnableOf, hashSim, hasLitArrow } from '@mastema/sim';
+import { arrowFlame, arrowsIn, burnableOf, doorOf, hashSim, hasLitArrow } from '@mastema/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
@@ -320,6 +320,85 @@ describe('a run that is saved while a pile burns', () => {
     expect(hashSim(second.duel.sim)).toBe(saved);
     expect(stages(second.duel)).toEqual(['burning', 'burning']);
     run(second.duel, 750);
+    expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
+  });
+});
+
+describe('a run that is saved while a door burns, and after one has burnt through', () => {
+  /** In this dungeon a shut door stands 5 m from where he begins, and no enemy near. */
+  const SEED = 3;
+  const DOOR = 1;
+  const theirs = dungeonOf(SEED).room;
+  let ground: World;
+  beforeAll(async () => {
+    ground = await createWorld(boxesOf(theirs, PIECES, BURNABLES));
+  });
+  afterAll(() => {
+    ground.destroy();
+  });
+  const there = () => ({ dungeon: SEED, room: theirs, world: ground });
+
+  const state = ({ sim }: Duel) => doorOf(sim, DOOR) ?? expect.fail();
+  const stage = (duel: Duel) => burnableOf(duel.sim, state(duel).thing)?.stage;
+
+  const run = (duel: Duel, ticks: number): void => {
+    for (let i = 0; i < ticks; i++) duel.tick();
+  };
+
+  /** He walks before the door, holds his torch to it with his guard up and steps back. */
+  function light(duel: Duel): void {
+    const { centre, size } = theirs.doorways[DOOR] ?? expect.fail();
+    const from = theirs.spawns[0]?.position ?? expect.fail();
+    const thin = size.x < size.z ? 'x' : 'z';
+    const side = Math.sign(from[thin] - centre[thin]);
+    const before = { x: centre.x, y: from.y, z: centre.z };
+    before[thin] += side * 1.5;
+    const way = walking(duel.sim, before);
+    for (let next = way.next(); !next.done; next = way.next()) {
+      duel.play(next.value);
+      duel.tick();
+    }
+    duel.play([{ kind: 'aim', character: 0, x: centre.x, z: centre.z }]);
+    run(duel, 20);
+    duel.play([{ kind: 'guard', character: 0, up: true }]);
+    run(duel, 20);
+    duel.play([{ kind: 'interact', character: 0 }]);
+    run(duel, 70);
+    const back = { x: 0, z: 0 };
+    back[thin] = side;
+    duel.play([
+      { kind: 'guard', character: 0, up: false },
+      { kind: 'move', character: 0, ...back, pace: 'walk' },
+    ]);
+    run(duel, 30);
+    duel.play([{ kind: 'move', character: 0, x: 0, z: 0, pace: 'walk' }]);
+  }
+
+  it.each([
+    ['while it burns', 100, 'burning'],
+    ['once it has burnt through', 1000, 'burnt'],
+  ])('is taken up to the same hash %s, and goes on alike', async (_, ticks, then) => {
+    const never = createDuel({ room: theirs, seed: SEED, world: ground });
+    light(never);
+    run(never, ticks);
+    const saved = hashSim(never.sim);
+    expect(stage(never)).toBe(then);
+
+    const storage = fakeStorage();
+    const first = page(storage, undefined, there());
+    light(first.duel);
+    run(first.duel, ticks);
+    expect(first.duel.sim.characters[0]?.dead).toBe(false);
+    first.writer.write();
+    const second = await caughtUp(storage, undefined, there());
+
+    expect(second.ok).toBe(true);
+    expect(hashSim(second.duel.sim)).toBe(saved);
+    expect(state(second.duel)).toEqual(state(never));
+    run(never, 900);
+    run(second.duel, 900);
+    expect(stage(second.duel)).toBe('burnt');
+    expect(state(second.duel).shut).toBe(false);
     expect(hashSim(second.duel.sim)).toBe(hashSim(never.sim));
   });
 });

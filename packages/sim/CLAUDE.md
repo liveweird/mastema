@@ -54,7 +54,8 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 ## Doors and sound
 
-- A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. `hashSim` takes the doors only where a run has doorways.
+- A door is the box of its doorway, there while it is shut. Only `flipDoor` (`packages/sim/src/doors.ts`) changes one, and it works the ways of sound out again. Fire changes a door in `door-fire.ts` alone: one that has burnt through opens after all hits are dealt, for good, and `flipDoor` throws for it.
+- A door that burns stops no light and hides no flame: what asks for a line to a light or a flame asks `sim.lightWorld`, and all else `sim.world`. `hashSim` takes the doors only where a run has doorways.
 - A web across a way is a door (`door: 'web'`) that starts shut and is flipped once: `flipDoor` throws on a cut one. A hand's `open` cuts it and is told as `cut`, its `burn` as `burned`, and it muffles no sound.
 - A web over a thing is no door and has no box: `sim.webbed` (`webbed.ts`), `null` without one, changed by `bareThing` alone. Whatever finds a treasure or a light for a hand asks `webOver` first. A blow finds it as `webs.ts` says, and no brain does.
 - A torch that burns a web is made news again by `flareUp` (`senses/lights.ts`). A blow that harms and looses nothing fells it too: `webs.ts` judges which, and `resolveHits` (`combat/hits.ts`) flips them after all hits are dealt. What asks for a door asks for a web too, unless it says otherwise.
@@ -77,6 +78,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 ## Things that burn
 
+- Whether a thing can catch is `canCatch`, for a door is one only while shut. A wooden door is a thing with a `doorway`: heat gets at it at its leaves (`heatAway`), a hand finds it by its handle, and it shares no light and is no mark.
 - Only `burnables.ts` changes a stage or a fuel, and only `fire-lights.ts` whose light is whose: it lights a spare through `takeFlame` and `goOut` of `fires.ts` and moves it by `glideTo` of `carried.ts`. A thing without a light still burns: `stepFires` scorches by the things, never by their spares. Nothing of fire draws chance.
 - A thing's fuel only falls: `ignite` leaves it, and `putOut` of `burnables.ts` is the one way back to whole. What is put out loses its own heat.
 - Which arrows burn is `projectiles/alight.ts` alone, and it is hashed once one was lit (`flames.arrows.used`). A burning arrow is `broken` from the tick on which it rests: ask `arrowFlame` whether it still burns.

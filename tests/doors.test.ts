@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   arrowsIn,
+  awareness,
+  burnableOf,
   type Command,
   createSim,
   describeCombat,
@@ -43,6 +45,7 @@ interface One {
   readonly x: number;
   readonly z: number;
   readonly facing?: number;
+  readonly control?: 'player' | 'brain';
 }
 
 /** The room `doors` with these in it. The first Warrior among them holds its torch. */
@@ -52,10 +55,10 @@ function scene(cast: readonly One[], doorways: readonly RoomDoorway[] = room.doo
   const changed: Room = {
     ...room,
     doorways: [...doorways],
-    spawns: cast.map(({ character, x, z, facing = 0 }) => ({
+    spawns: cast.map(({ character, x, z, facing = 0, control = 'player' }) => ({
       character,
-      control: 'player' as const,
-      personality: warrior.personality,
+      control,
+      personality: control === 'brain' ? character : warrior.personality,
       position: { x, y: 0, z },
       facing,
     })),
@@ -399,5 +402,57 @@ describe('what a brain knows of a door, with the real content', () => {
         ended: true,
       });
     }
+  });
+});
+
+describe('a wooden door that burns through', () => {
+  const { x, z } = DOORWAY.centre;
+
+  /** The Warrior lets his torch fall before the door, out of its flames, and a goblin is beyond. */
+  function dropped(goblin: Partial<One> = {}): Sim {
+    const sim = scene([
+      { character: 'warrior', x: x + 1, z: z + 0.5, facing: 180 },
+      { character: 'goblin-skirmisher', x: -5, z: z + 0.5, facing: 0, ...goblin },
+    ]);
+    run(sim, 60, { kind: 'drop', character: 0 });
+    return sim;
+  }
+
+  it('catches by his torch and is open after 15 s', () => {
+    const sim = dropped();
+    expect(burnableOf(sim, 0)?.stage).toBe('burning');
+    expect(doorOf(sim, 0)?.shut).toBe(true);
+
+    const events = run(sim, 15 * 60);
+
+    expect(doorOf(sim, 0)).toMatchObject({ shut: false, burned: true });
+    expect(events.filter(({ kind }) => kind === 'burntThrough')).toHaveLength(1);
+  });
+
+  it('turns the goblin beyond to the place of the fire while it burns', () => {
+    const sim = dropped({ control: 'brain' });
+    run(sim, 30);
+    const known = awareness(sim, 1, 0);
+
+    expect(known.stage).toBe('suspicious');
+    expect(known.seen).toBe(false);
+    expect(Math.hypot(known.place.x - x, known.place.z - z)).toBeLessThan(1.5);
+  });
+
+  it('muffles a step while it burns, and not once it is gone', () => {
+    const hears = (wait: number): boolean => {
+      // With his back to it all, so that he sees nothing of who walks.
+      const sim = dropped({ facing: 180 });
+      run(sim, wait);
+      let heard = false;
+      for (let tick = 0; tick < 20; tick += 1) {
+        step(sim, tick === 0 ? [move(0, 1, 0)] : []);
+        heard ||= awareness(sim, 1, 0).heard;
+      }
+      return heard;
+    };
+
+    expect(hears(0)).toBe(false);
+    expect(hears(16 * 60)).toBe(true);
   });
 });

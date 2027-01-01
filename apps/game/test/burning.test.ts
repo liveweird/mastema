@@ -60,7 +60,7 @@ const lightOn = ({ sim }: ReturnType<typeof play>['duel'], id: number): number =
 
 describe('the setup of a room with a fire', () => {
   it('has the rules of fire and what one who burns shines with, for a pyre or for things', () => {
-    for (const id of ['catacomb', 'light-kinds', 'fire']) {
+    for (const id of ['catacomb', 'light-kinds', 'fire', 'doors', 'cut']) {
       const room = entry(ROOMS, id);
       const { rules } = setupOf(room, 1);
 
@@ -70,9 +70,17 @@ describe('the setup of a room with a fire', () => {
     }
   });
 
+  it('makes a thing of each wooden door, after those of the room, and of no web', () => {
+    const doors = setupOf(entry(ROOMS, 'doors'), 1).burnables ?? [];
+
+    expect(doors.map(({ kind, doorway }) => [kind.id, doorway])).toEqual([['door', 0]]);
+    expect(doors[0]?.position.y).toBeCloseTo(-0.3, 9);
+    expect(doors[0]?.height).toBeCloseTo(1.65, 9);
+  });
+
   it('is as it was in a room without: none of their keys', () => {
     // Its brazier and its torches burn nobody.
-    for (const id of ['duel', 'web', 'doors']) {
+    for (const id of ['duel', 'watch', 'web']) {
       const room = entry(ROOMS, id);
       const { rules } = setupOf(room, 1);
 
@@ -83,8 +91,8 @@ describe('the setup of a room with a fire', () => {
   });
 
   it('has them in a dungeon for the pyre in it, and not without', () => {
-    // Without its piles, which burn too.
-    const room = { ...dungeonOf(1).room, burnables: [] };
+    // Without its piles, which burn too, and its doors.
+    const room = { ...dungeonOf(1).room, burnables: [], areas: [], doorways: [] };
     const out = { ...room, lights: room.lights.filter(({ source }) => source !== 'pyre') };
 
     expect(out.lights.length).toBeLessThan(room.lights.length);

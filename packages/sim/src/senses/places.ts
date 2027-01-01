@@ -5,10 +5,15 @@ import type { RunningSim, Sim, SimRules } from '../sim';
 import type { Point } from '../world-query';
 import { seesAt } from './sight';
 
-/** Whether `observer`, an id, sees a thing at this point now. The dead see nothing. */
-export function seesPlace(sim: Sim, observer: number, point: Point): boolean {
+/**
+ * Whether `observer`, an id, sees a thing at this point now. The dead see nothing. With `flame` the
+ * thing is a flame, to which there is a line as light goes: through a door that burns.
+ */
+export function seesPlace(sim: Sim, observer: number, point: Point, flame = false): boolean {
   const who = ofCharacter(sim.characters, observer);
-  return !who.dead && seesAt(sim as RunningSim, who, point, 0);
+  if (who.dead) return false;
+  const { world, lightWorld } = sim as RunningSim;
+  return seesAt(sim as RunningSim, who, point, 0, null, flame ? lightWorld : world);
 }
 
 /** Whether a thing lies further above all that one could stand on by it than a hand gets up. */

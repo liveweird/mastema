@@ -137,6 +137,16 @@ Chrome on the Mac was not connected. Each arrow and each piece of a line is a dr
 
 Draws counted on 2026-12-26 in `?room=doors` without its goblin, `off=soft`, on SwiftShader, one frame at tick 30: 111 with colour and 78 into shadow maps with the door shut, 103 and 73 with it open or with no door there. **The time was not measured.**
 
+**A door that burns** ([look](../design/look.md#a-door-that-burns)) adds no draw and no shader: its leaves are drawn as they were, its flames and embers are cards of the calls that all flames have, and its light is one of the three spare ones.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=flames` | 24 cards among those of all flames, 6 at each of two places along each face | 48 triangles and no draw of their own |
+| `off=specks` | 14 embers, or 16 as it warms, among all specks | No draw of their own |
+| `off=char` | The patch as it warms, on both leaves | As on a thing that warms |
+
+While it burns its shadow proxy is off, and once it is burnt its two stumps are drawn as the leaves were. A frame of a dungeon with a door and a pile alight takes 535 draw calls (`dungeon-pile` at the farthest zoom, `off=soft`, on SwiftShader at 640x360, 2027-01-01; `e2e/near.spec.ts` holds it under 2,000). **The time on a real card was not measured.**
+
 **A web over a thing** ([look](../design/look.md#webs)) is a thing of the room as well. Its flames have a switch.
 
 | Switch | What | Cost |

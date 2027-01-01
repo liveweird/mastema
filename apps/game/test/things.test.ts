@@ -5,7 +5,7 @@ import { attackOf, burnableOf, type Command, type Point, type Sim, step } from '
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
 
-import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, entry, FEEL, PIECES, ROOMS, SKILLS } from '../src/content';
 import { createFight } from '../src/duel';
 import { createAim, type Spot, spotOf } from '../src/input/aim';
 import { createInput } from '../src/input/input';
@@ -55,6 +55,7 @@ interface Scene {
   /** In place of the Rogue, and with him. */
   readonly who?: 'rogue' | 'hunter';
   readonly others?: Room['spawns'];
+  readonly doorways?: Room['doorways'];
 }
 
 /** The Rogue alone, the camera on him, and the keys and the mouse as the game wires them. */
@@ -68,6 +69,7 @@ function scene({
   drawnThing = () => true,
   who = 'rogue',
   others = [],
+  doorways = [],
 }: Scene) {
   const room: Room = {
     id: 'floor',
@@ -86,7 +88,7 @@ function scene({
       ...others,
     ],
     areas: [],
-    doorways: [],
+    doorways,
     exits: [],
     treasures: [],
     finds: [],
@@ -445,6 +447,38 @@ describe('a cursor on a burning thing, while he places Snuff', () => {
 
     expect(thing().stage).toBe('whole');
     expect(thing().burned).toBeGreaterThan(0);
+  });
+});
+
+describe('a cursor on a door that burns, while he places Snuff', () => {
+  const DOORWAY = entry(ROOMS, 'doors').doorways[0] ?? expect.fail();
+  const { centre, size } = DOORWAY;
+
+  it.each([
+    ['aims at the door, through its own wood', true],
+    ['aims at the floor while all of it is cut', false],
+  ])('%s', (_, drawn) => {
+    const made = scene({
+      lights: [IN_HAND],
+      doorways: [DOORWAY],
+      at: { x: centre.x + size.x / 2 + 0.6, y: 0, z: centre.z },
+      drawnThing: () => drawn,
+    });
+    // Past the input, which would let the guard key go: no button of the mouse is down.
+    step(made.sim, [{ kind: 'aim', character: 0, x: centre.x, z: centre.z }]);
+    // He turns to it first: a door is worked only from before it.
+    for (let i = 0; i < 30; i++) step(made.sim, []);
+    step(made.sim, [{ kind: 'guard', character: 0, up: true }]);
+    step(made.sim, [{ kind: 'interact', character: 0 }]);
+    for (let i = 0; i < 61; i++) step(made.sim, []);
+    step(made.sim, [{ kind: 'guard', character: 0, up: false }]);
+    const door = burnableOf(made.sim, 0) ?? expect.fail();
+    expect(door.stage).toBe('burning');
+    const spot = made.point(door.flame);
+
+    expect(made.aimHolding()).toEqual(
+      drawn ? { x: door.flame.x, z: door.flame.z } : made.floorAt(spot),
+    );
   });
 });
 

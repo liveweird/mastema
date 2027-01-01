@@ -1,10 +1,12 @@
 // The things that burn of the dungeons that the seeds give: so many, in so many rooms, none where the
-// run begins and none that catches by itself. And runs in which every one is set alight from the
-// start, with the brains at work.
+// run begins and none that catches by itself. And runs in which every one of them, or every wooden
+// door, is set alight from the start, with the brains at work.
+import type { Room } from '@mastema/contracts';
 import { generate } from '@mastema/dungeon-gen';
 import {
   burnableOf,
   createAreaAt,
+  doorOf,
   FLOOR_WIDTH,
   groundAt,
   type Sim,
@@ -24,10 +26,10 @@ import {
   PIECES,
   TEMPLATES,
 } from '../../apps/game/src/content';
-import { setupOf } from '../../apps/game/src/duel';
+import { setupOf, WOODEN_DOOR } from '../../apps/game/src/duel';
 import { dungeonOf as playedOf } from '../../apps/game/src/dungeon';
 import { boxesOf } from '../../apps/game/src/world/pieces';
-import { setAllAlight } from '../../apps/game/test/alight';
+import { setAllAlight, setDoorsAlight } from '../../apps/game/test/alight';
 import type { RunningSim } from '../../packages/sim/src/sim';
 import { flameOf, isAtFlames } from '../flames';
 
@@ -39,8 +41,12 @@ const { heat, rise } = entry(COMBAT_RULES, 'rules').fire;
 const ROOMS = [2, 3] as const;
 const THINGS = [2, 6] as const;
 
-/** How long a guard may stand in flames without a break before he has stayed in them, in ticks. */
+/** How long a guard may stand in the flames of a pile without a break, in ticks. */
 const STAYS = 3 * TICKS_PER_SECOND;
+/** The same in the flames of a door. */
+const STAYS_AT_A_DOOR = 5 * TICKS_PER_SECOND;
+/** For how long a door burns, and so by when every one that was set alight is open. */
+const DOOR_BURNS = entry(BURNABLES, WOODEN_DOOR).lasts * TICKS_PER_SECOND + TICKS_PER_SECOND;
 
 const named = (seed: number, what: string): string =>
   `seed ${String(seed)} (?dungeon=${String(seed)}): ${what}`;
@@ -89,38 +95,18 @@ export function pileFaults(seed: number): string[] {
   return found.map((what) => named(seed, what));
 }
 
-/** A run of a dungeon with all its things alight, watched until the last is burnt. */
+/** A run of a dungeon with something alight from the start, watched while it burns. */
 interface Burnt {
   readonly sim: Sim;
-  /** The things that are not burnt after the sum of their fuel. */
-  readonly left: readonly number[];
   /** By the ids of those who have stood in flames: the most ticks without a break. */
   readonly stayed: ReadonlyMap<number, number>;
 }
 
-/** Two tests ask of one run. */
-const runs = new Map<number, Burnt>();
-
-function setAlight(seed: number): Burnt {
-  const run = runs.get(seed) ?? burnOut(seed);
-  runs.set(seed, run);
-  return run;
-}
-
-function burnOut(seed: number): Burnt {
-  const { room } = playedOf(seed);
-  const setup = setupOf(room, seed);
-  const sim = simOf(setup, new FakeWorld(setup.boxes));
-  const things = room.burnables.map((_, thing) => thing);
-  setAllAlight(sim);
-  const fuel = room.burnables.reduce(
-    (sum, { kind }) => sum + entry(BURNABLES, kind).lasts * TICKS_PER_SECOND,
-    0,
-  );
+/** Steps the run until `done` says so, and keeps who stands in flames and for how long. */
+function watched(sim: Sim, done: () => boolean): Burnt {
   const now = new Map<number, number>();
   const stayed = new Map<number, number>();
-  const burning = (): number[] => things.filter((t) => burnableOf(sim, t)?.stage !== 'burnt');
-  while (sim.tick < fuel && burning().length > 0) {
+  while (!done()) {
     step(sim);
     const { flames } = sim as RunningSim;
     for (const { id, dead } of sim.characters) {
@@ -129,7 +115,41 @@ function burnOut(seed: number): Burnt {
       if (ticks > (stayed.get(id) ?? 0)) stayed.set(id, ticks);
     }
   }
-  return { sim, left: burning(), stayed };
+  return { sim, stayed };
+}
+
+/** The run of a dungeon at its start. */
+function runOf(seed: number): { sim: Sim; room: Room } {
+  const { room } = playedOf(seed);
+  const setup = setupOf(room, seed);
+  return { sim: simOf(setup, new FakeWorld(setup.boxes)), room };
+}
+
+/** With the run of all things alight, the things that are not burnt after the sum of their fuel. */
+interface Piles extends Burnt {
+  readonly left: readonly number[];
+}
+
+/** Two tests ask of one run. */
+const runs = new Map<number, Piles>();
+
+function setAlight(seed: number): Piles {
+  const run = runs.get(seed) ?? burnOut(seed);
+  runs.set(seed, run);
+  return run;
+}
+
+function burnOut(seed: number): Piles {
+  const { sim, room } = runOf(seed);
+  const things = room.burnables.map((_, thing) => thing);
+  setAllAlight(sim);
+  const fuel = room.burnables.reduce(
+    (sum, { kind }) => sum + entry(BURNABLES, kind).lasts * TICKS_PER_SECOND,
+    0,
+  );
+  const burning = (): number[] => things.filter((t) => burnableOf(sim, t)?.stage !== 'burnt');
+  const run = watched(sim, () => sim.tick >= fuel || burning().length === 0);
+  return { ...run, left: burning() };
 }
 
 /** The things of a dungeon that are not burnt out after the sum of their fuel, all set alight. */
@@ -137,9 +157,8 @@ export function alightFaults(seed: number): string[] {
   return setAlight(seed).left.map((thing) => named(seed, `thing ${String(thing)} is not burnt`));
 }
 
-/** The guards who die of the piles or stay in their flames. */
-export function stayedFaults(seed: number): string[] {
-  const { sim, stayed } = setAlight(seed);
+/** The guards who die of the fires of a run or stay in their flames for longer than `stays`. */
+function guardFaults(seed: number, { sim, stayed }: Burnt, stays: number): string[] {
   return sim.characters.flatMap(({ id, stats }) => {
     // The player is the first, and stands at the start.
     if (id === 0) return [];
@@ -147,7 +166,28 @@ export function stayedFaults(seed: number): string[] {
     const ticks = stayed.get(id) ?? 0;
     return [
       ...(vitalsOf(sim, id).health > 0 ? [] : [named(seed, `${who} is dead`)]),
-      ...(ticks <= STAYS ? [] : [named(seed, `${who} stood ${String(ticks)} ticks in flames`)]),
+      ...(ticks <= stays ? [] : [named(seed, `${who} stood ${String(ticks)} ticks in flames`)]),
     ];
   });
+}
+
+/** The guards who die of the piles or stay in their flames. */
+export function stayedFaults(seed: number): string[] {
+  return guardFaults(seed, setAlight(seed), STAYS);
+}
+
+/**
+ * What is wrong with a dungeon all of whose wooden doors are set alight: a door that is not open once
+ * they have burnt, and a guard who dies of them or stays in their flames.
+ */
+export function doorFaults(seed: number): string[] {
+  const { sim, room } = runOf(seed);
+  setDoorsAlight(sim);
+  const run = watched(sim, () => sim.tick >= DOOR_BURNS);
+  // A web is a door to the run, and none of wood.
+  const shut = room.doorways.flatMap((_, door) => {
+    const found = doorOf(sim, door);
+    return found?.shut && !found.web ? [named(seed, `door ${String(door)} is still there`)] : [];
+  });
+  return [...shut, ...guardFaults(seed, run, STAYS_AT_A_DOOR)];
 }

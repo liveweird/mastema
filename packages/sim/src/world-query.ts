@@ -39,6 +39,11 @@ export const STEP = 0.3;
  * How far a body holds itself from what it meets as it moves, in metres, square to the surface.
  */
 export const CLEARANCE = 0.01;
+/**
+ * No farther than this from the middle or from a handle of a door, along the floor, stands the flame
+ * of that door and of nothing else, in metres.
+ */
+export const AT_A_DOOR = 0.5;
 
 /** What the simulation asks of the world around it. */
 export interface IWorldQuery {

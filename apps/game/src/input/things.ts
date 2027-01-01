@@ -16,6 +16,7 @@ import {
 } from '@mastema/sim';
 
 import { BURNABLES, entry, FEEL, PIECES, SKILLS } from '../content';
+import { WOODEN_DOOR } from '../duel';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
 import { flameRise, type Rise } from '../scene/drawn-stone';
 import { sizeOfPiece } from '../world/pieces';
@@ -141,7 +142,7 @@ export function createThingAim({
       flame.z = light.position.z;
       const far = farOnScreen(spot, flame);
       // He learns nothing of a flame that he is not shown: one that is cut, or behind a wall.
-      if (far > least || !drawn(i) || !sim.world.lineOfSight(eyes, light.position)) continue;
+      if (far > least || !drawn(i) || !sim.lightWorld.lineOfSight(eyes, light.position)) continue;
       found = light.position;
       least = far;
     }
@@ -149,7 +150,8 @@ export function createThingAim({
     for (let i = 0; burnableOf(sim, i, burnable); i++) {
       if (!canQuenchThing(sim, i, from.y)) continue;
       const far = farOnScreen(spot, burnable.flame);
-      if (far > least || !drawnThing(i) || !sim.world.lineOfSight(eyes, burnable.flame)) continue;
+      if (far > least || !drawnThing(i) || !sim.lightWorld.lineOfSight(eyes, burnable.flame))
+        continue;
       found = burnable.flame;
       least = far;
     }
@@ -184,7 +186,8 @@ export function createThingAim({
     }
     for (let i = 0; lit && burnableOf(sim, i, burnable); i++) {
       const size = sizes.get(burnable.kind);
-      if (burnable.stage !== 'whole' || !size) continue;
+      // A door is never what a shot is meant for.
+      if (burnable.stage !== 'whole' || !size || burnable.kind === WOODEN_DOOR) continue;
       const { x, y, z } = burnable.flame;
       foot.x = x;
       foot.y = y - size.above - size.height;

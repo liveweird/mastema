@@ -447,6 +447,10 @@ export interface Feel {
      */
     bared: Answer;
     /**
+     * When a wooden door has burnt through.
+     */
+    burntThrough: Answer;
+    /**
      * When a thing that burns has caught fire.
      */
     ignited: Answer;

@@ -75,7 +75,7 @@ A light source with `burns` scorches, while it is lit, whoever has his middle wi
 
 ## Things that burn
 
-A room may list things that burn (`burnables`): each names its kind, its place and its turn. A kind is a file of `content/burnables/`: its piece, how long the hand works at it and how far that is heard, how long it warms before it catches and how long it burns, and its light source with the height of the flame over its top. The barrel (12 s) and the crate (8 s) are the two. Each is solid, whole and burnt, by the boxes of its piece. The numbers of fire that are no kind's are `fire` of `content/combat/rules.json`. The code is `packages/sim/src/burnables.ts`, `heat.ts` and `fire-lights.ts`.
+A room may list things that burn (`burnables`): each names its kind, its place and its turn. A kind is a file of `content/burnables/`: its piece, how long the hand works at it and how far that is heard, how long it warms before it catches and how long it burns, and its light source with the height of the flame over its top. A room lists two: the barrel (12 s) and the crate (8 s). The third, the `door` (15 s), stands in no list: it is every wooden door ([below](#doors-that-burn)). Each is solid, whole and burnt, by the boxes of its piece, but for a door. The numbers of fire that are no kind's are `fire` of `content/combat/rules.json`. The code is `packages/sim/src/burnables.ts`, `heat.ts` and `fire-lights.ts`.
 
 - **Whole, burning, burnt.** It burns until its fuel is used up, and then stands burnt for good. Only a skill that quenches puts it out: whatever else happens around it, it burns on. No chance is drawn, and the order in which a room lists its things changes nothing.
 - **Put out** by a skill that [quenches](combat.md#quenching), it stands whole again from that tick: it scorches nobody, warms nothing and gives its light back. Its own heat is gone, so beside a fire it needs the whole of `warms` again, while what it warmed keeps its heat and cools. A hand, a torch that lands or heat sets it alight again, and it burns for the fuel that is left.
@@ -94,7 +94,21 @@ A room may list things that burn (`burnables`): each names its kind, its place a
 - **One source for both kinds,** `wood-fire`, for they may share a light.
 - **No hand puts it out** (`putOut` is null), and no brain: a skill that [quenches](combat.md#quenching) does. A torch can be [lit at each](combat.md#things-that-burn) while it burns, with a light or without.
 - **It is an [unexpected light](senses.md#unexpected-lights),** by the rule of any other: it is the doing of whoever set it alight. One who watches a light go on to another thing follows it with his eyes, and it is no news again. No route of the brains knows of it: one that has seen it [steers round it](ai.md#ways-round-walls) and what stands by it, and comes to look as near as that lets it.
-- **A run without such things** has no key of them in its setup and nothing in its hash. One without any fire has no dark lights either, and no rules of fire: it is as it was.
+- **A run without such things** has no key of them in its setup and nothing in its hash. A room with a wooden door is a run with them. One without any fire has no dark lights either, and no rules of fire: it is as it was.
+
+### Doors that burn
+
+Every wooden door, shut or open, is a thing that burns, of the kind `door`; a [web](combat.md#webs) is none. It comes after the room's own things in the list of the run, in the order of the doorways. All that is said above holds for it but what follows.
+
+- **Only a shut, whole door catches.** An open one has its leaves in the stone: the hand is offered nothing, a torch or an arrow passes it over, and it has no fire to warm it. A warm door that is opened cools, and warms on once it is shut.
+- **Its flame** is the middle of the doorway's box. **Heat** and fire get at it at the middles of its two leaves, and heat comes from there too, to both sides of it.
+- **A torch that comes down** sets it alight within `landed` (1 m) of the middle of a leaf, lying no lower than its foot and no higher than on its top. Its line goes to the face of the door on its side, and one on top of it needs none. A burning arrow that sticks in it or lies within 1 m of the middle of a leaf does the same. It is never the [mark](combat.md#the-mark) of a shot.
+- **By the hand** only with the guard key held ([the free hand](combat.md#things-that-burn)).
+- **While it burns it stops no light and hides no flame.** Every light shines through it, its own from its middle into both rooms, and a flame beyond it is seen through it. To all else it stands shut ([combat](combat.md#doors)).
+- **It scorches** who has his middle within the reach of its flame of its middle, on either side, but not one who stands on top of it.
+- **Its light is its own.** It shares with nothing and nothing shares it. With none free it takes one from a creature, or burns and gives none, and light passes it all the same.
+- **Put out,** it is whole and shut again, stops light again and can be opened.
+- **Burnt,** it is open for good ([combat](combat.md#doors)).
 
 ## Creatures that burn
 

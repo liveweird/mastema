@@ -6,6 +6,7 @@ import catacomb from '@mastema/content/atmospheres/catacomb.json';
 import plain from '@mastema/content/atmospheres/plain.json';
 import barrel from '@mastema/content/burnables/barrel.json';
 import crate from '@mastema/content/burnables/crate.json';
+import door from '@mastema/content/burnables/door.json';
 import modelsCamera from '@mastema/content/cameras/models.json';
 import standardCamera from '@mastema/content/cameras/standard.json';
 import goblinArcher from '@mastema/content/characters/goblin-archer.json';
@@ -419,7 +420,11 @@ export const PERSONALITIES = byId([
   trainingDummy as Personality,
 ]);
 /** The kinds of things that burn. */
-export const BURNABLES = byId([barrel satisfies Burnable, crate satisfies Burnable]);
+export const BURNABLES = byId([
+  barrel satisfies Burnable,
+  crate satisfies Burnable,
+  door satisfies Burnable,
+]);
 export const PIECES = byId([
   bier,
   bones,
