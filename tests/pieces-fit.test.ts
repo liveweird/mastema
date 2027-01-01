@@ -34,6 +34,8 @@ const DRAWN_ONLY = [
   'cinders-a',
   'cinders-b',
   'cobweb-corner',
+  'cobweb-piers',
+  'cobweb-span',
   'flask',
   'floor-edge',
   'floor-slab-a',
@@ -653,8 +655,48 @@ describe('the cobwebs', () => {
   );
 
   it('are built, and no piece takes the id `web`', () => {
-    expect(webs.map(({ id }) => id)).toContain('cobweb-corner');
+    expect(webs.map(({ id }) => id)).toEqual(['cobweb-corner', 'cobweb-span', 'cobweb-piers']);
     expect(BUILT.map(({ id }) => id)).not.toContain('web');
+  });
+
+  // Nobody walks through one that hangs overhead: the tallest body is 2.1 m. It runs along z from
+  // one stone to the other, 1.5 cm and a little more into each, and is no wider than a pier.
+  it.each([
+    // From a pier to a wall, 2.05 m.
+    ['cobweb-span', 1.07],
+    // From a pier to a pier: 4 m between their shafts, and half a metre over the stump of one to
+    // what is left standing of it.
+    ['cobweb-piers', 2.32],
+  ] as const)('hangs %s overhead, as wide as a pier and no wider', (id, half) => {
+    const piece = BUILT.find((one) => one.id === id);
+    if (!piece) throw new Error(`No ${id} is built`);
+    const all = [...buildPiece(piece).parts.values()].flatMap(({ positions }) => positions);
+    const { min, max } = bounds(all);
+
+    expect(min[1]).toBeGreaterThanOrEqual(2.15);
+    expect(max[1]).toBeLessThanOrEqual(2.65);
+    expect(max[0] - min[0]).toBeGreaterThan(0.75);
+    expect(max[0] - min[0]).toBeLessThanOrEqual(1);
+    expect(min[2]).toBeGreaterThanOrEqual(-half);
+    expect(max[2]).toBeLessThanOrEqual(half);
+    // It is no mirror image, and its two ends lie as far from its middle.
+    expect(min[2]).toBeCloseTo(-max[2], 2);
+  });
+
+  // The flames burn below a web overhead, so no normal of it looks up. One between two piers looks
+  // down. One that ends on a wall is seen against that wall, and has to be paler: its threads look
+  // away from it as its face does, towards +z at turn 0, and a little down.
+  it.each([
+    ['cobweb-span', [0, -0.29, 0.96]],
+    ['cobweb-piers', [0, -1, 0]],
+  ] as const)('lights %s from where its flames are', (id, towards) => {
+    const piece = BUILT.find((one) => one.id === id);
+    if (!piece) throw new Error(`No ${id} is built`);
+    const normals = [...buildPiece(piece).parts.values()].flatMap((part) => part.normals);
+
+    for (const normal of normals) {
+      for (const axis of AXES) expect(normal[axis]).toBeCloseTo(towards[axis], 2);
+    }
   });
 });
 

@@ -24,6 +24,12 @@
 //   +z. Both faces stand whichever sockets are joined: a wall that no plug takes, the stone of a
 //   pit, or a pier. A pier is to the right of who looks into the corner, for only there the web
 //   ends low enough for a broken one: along +z at turn 0, along +x at 270.
+// - `spans`: webs that may hang overhead from one stone to another, each the piece (`cobweb-span` for
+//   2.05 m, `cobweb-piers` for two broken piers 4 m apart), x and z of its middle, a turn and the
+//   floor's height where it has one. At turn 0 it runs along z, and the wide end of `cobweb-span`,
+//   which is for a wall, is towards −z. Both ends end on stone that stands whichever sockets are
+//   joined, and of a broken pier only its last half course stands above 2 m: towards −z at turn 0,
+//   +x at 90, +z at 180 and −x at 270. In no doorway or its lane, and 1 m or more from a fire.
 // - `open`: the squares of the floor that no slab covers, by their middles.
 // - `galleries`: floors of storey 1 that are open below, each from one corner to the other.
 // - `pit`: the hole in the floor of storey 1, which is then solid round it, down to storey 0.
@@ -88,6 +94,8 @@ export const TEMPLATES = [
       ['fungus', 3, 1.25],
     ],
     cobwebs: [[0.95, 0.95]],
+    // From the broken pier to the wall at −x, clear of the doorway's lane.
+    spans: [['cobweb-span', 1.975, 4.25, 270]],
     piles: [
       [['barrel', 9, 1.5]],
       [
@@ -279,6 +287,12 @@ export const TEMPLATES = [
       ['fungus', 1.25, 3],
     ],
     cobwebs: [[0.95, 0.95]],
+    // From the two broken piers of one row to the wall, and from pier to pier across the other way.
+    spans: [
+      ['cobweb-span', 4, 1.975],
+      ['cobweb-span', 12.25, 1.975],
+      ['cobweb-piers', 3.87, 5.73],
+    ],
     piles: [
       [['crate', 13.1, 4.6]],
       [

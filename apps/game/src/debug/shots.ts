@@ -526,6 +526,12 @@ const PILE_PLACES: readonly Place[] = [
   at('the crate', 19.5, 0.7, 14.95),
 ];
 
+/**
+ * In the nave of the dungeon of seed 153 all its webs overhead hang. He is put between the two rows
+ * of piers.
+ */
+const UNDER_THE_WEBS = { 0: { x: 14.5, z: 15.5, facing: 235 } } as const;
+
 /** A dungeon from its seed (docs/milestones/m4.md, slice 14). */
 const DUNGEON: Readonly<Record<string, Shot>> = {
   'dungeon-start': {
@@ -600,6 +606,18 @@ const DUNGEON: Readonly<Record<string, Shot>> = {
       { name: 'the Warrior', x: 14, y: 4, z: 8 },
       at('the floor of the dais', 11, 3.75, 5),
       at('the side of the dais', 11, 3.4, 5.97),
+    ],
+  },
+  'dungeon-webs': {
+    dungeon: 153,
+    seed: 1,
+    script: [],
+    tick: 30,
+    stands: UNDER_THE_WEBS,
+    places: [
+      { name: 'the Warrior', x: 14.5, y: 1, z: 15.5 },
+      at('the web between the piers', 11.9, 2.25, 15.7),
+      at('the web from a pier to the wall', 12, 2.4, 12),
     ],
   },
   'dungeon-pyre': {

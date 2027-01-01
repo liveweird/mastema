@@ -150,7 +150,11 @@ const THINGS: readonly Thing[] = [
   webOver('treasure', 'web-chest', 'Web over a reliquary'),
   webOver('brazier', 'web-brazier', 'Web over a brazier'),
   webOver('torch', 'web-wall', 'Web before a torch'),
-  ...pieces('doors', { 'cobweb-corner': 'Cobweb in a corner' }),
+  ...pieces('doors', {
+    'cobweb-corner': 'Cobweb in a corner',
+    'cobweb-span': 'Cobweb from a pier to a wall',
+    'cobweb-piers': 'Cobweb between two piers',
+  }),
   ...pieces('walls', {
     'wall-a': 'Wall A',
     'wall-b': 'Wall B',
