@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Fight",
-  "description": "Who fights in a room and where each starts. It takes the place of the spawns of the room, and all else of the room stays.",
+  "description": "Who fights in a room and where each starts. It takes the place of the spawns of the room, its torches are lights beside those of the room, and all else of the room stays.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "room", "timeOut", "spawns"],
+  "required": ["id", "room", "timeOut", "spawns", "torches"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name.",
@@ -27,6 +27,17 @@
       "type": "array",
       "items": {
         "$ref": "#/definitions/spawn"
+      }
+    },
+    "torches": {
+      "description": "Who begins with a lit torch in his hand, by their places in the list of spawns, 0 for the first. Each such torch is a light of the fight, after those of the room.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "description": "A place in the list of spawns.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 63
       }
     }
   },

@@ -1,0 +1,30 @@
+{
+  "id": "torch-one-goblin",
+  "room": "duel",
+  "timeOut": 90,
+  "spawns": [
+    {
+      "character": "warrior",
+      "control": "player",
+      "personality": "average-player",
+      "position": {
+        "x": 7,
+        "y": 0,
+        "z": 0
+      },
+      "facing": 180
+    },
+    {
+      "character": "goblin-skirmisher",
+      "control": "brain",
+      "personality": "goblin-skirmisher",
+      "position": {
+        "x": -4,
+        "y": 0,
+        "z": -3.5
+      },
+      "facing": 270
+    }
+  ],
+  "torches": [1]
+}

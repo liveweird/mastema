@@ -7,12 +7,11 @@ import { type Dungeon, generate } from '@mastema/dungeon-gen';
 
 import { CLASSES, DEFAULT_CLASS, type PlayerClass } from './classes';
 import { CHARACTERS, DUNGEONS, entry, PIECES, TEMPLATES } from './content';
+import { torchInHand } from './duel';
 import { boxesOfPiece } from './world/pieces';
 
 /** The kind of dungeon that is opened, as named in content/dungeons/. */
 export const KIND = 'catacombs';
-/** How far over his feet the torch begins, in metres. The run holds it in his hand from its first tick. */
-const HELD = 1.5;
 /** Which way he faces at the start, in degrees from +x to +z, until the player turns him. */
 const FACING = 180;
 /** The piece that closes a way out, as named in content/pieces/. */
@@ -62,14 +61,7 @@ export function dungeonOf(
     },
     ...room.spawns,
   ];
-  const torch: Room['lights'][number] = {
-    source: 'torch',
-    position: { x: start.x, y: start.y + HELD, z: start.z },
-    lit: true,
-    mount: 'hand',
-    towards: null,
-    carriedBy: 0,
-  };
+  const torch = torchInHand(start, 0);
   const { side } = entry(CHARACTERS, character);
   const exits = plan.marks
     .filter(({ mark }) => mark === 'exit')

@@ -41,9 +41,37 @@ export type FightContent = Pick<
   | 'skills'
 >;
 
-/** The room of a fight, with those who take part in it in place of the room's own spawns. */
-export function roomOf({ room, spawns }: Fight, rooms: Table<Room> = ROOMS): Room {
-  return { ...entry(rooms, room), spawns };
+/** How far over his feet a torch begins, in metres. The run holds it in his hand from its first tick. */
+const HELD = 1.5;
+
+/** A lit torch in the hand of the spawn at this place of the list, as a light of a room. */
+export function torchInHand(
+  { x, y, z }: Room['spawns'][number]['position'],
+  carriedBy: number,
+): Room['lights'][number] {
+  return {
+    source: 'torch',
+    position: { x, y: y + HELD, z },
+    lit: true,
+    mount: 'hand',
+    towards: null,
+    carriedBy,
+  };
+}
+
+/**
+ * The room of a fight, with those who take part in it in place of the room's own spawns, and after
+ * its lights the torches that the fight hands them.
+ */
+export function roomOf({ id, room, spawns, torches }: Fight, rooms: Table<Room> = ROOMS): Room {
+  const its = entry(rooms, room);
+  if (torches.length === 0) return { ...its, spawns };
+  const held = torches.map((place) => {
+    const spawn = spawns[place];
+    if (!spawn) throw new Error(`${id}: there is no spawn ${String(place)} to hold a torch`);
+    return torchInHand(spawn.position, place);
+  });
+  return { ...its, lights: [...its.lights, ...held], spawns };
 }
 
 function lightsOf({ lights }: Room, content: FightContent): LightPlacement[] {

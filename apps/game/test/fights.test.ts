@@ -119,11 +119,18 @@ it('has fights', () => {
     'orc-warrior',
     'skirmisher-and-archer',
     'three-skirmishers',
+    'torch-one-goblin',
     'two-skirmishers',
     'two-skirmishers-and-archer',
     'warband',
     ...WATCHED_FROM.map((id) => `watch-${id}`),
   ]);
+});
+
+it('names the fight that hands a torch to nobody', () => {
+  const fight = { ...entry(FIGHTS, 'torch-one-goblin'), torches: [5] };
+
+  expect(() => roomOf(fight)).toThrow('torch-one-goblin: there is no spawn 5');
 });
 
 describe.each(Object.values(FIGHTS))('the fight $id', (fight) => {
@@ -157,9 +164,23 @@ describe.each(Object.values(FIGHTS))('the fight $id', (fight) => {
   });
 
   it('keeps the boxes, the pieces and the lights of its room, with its own spawns', () => {
-    expect(roomOf(fight)).toEqual({ ...room, spawns });
-    expect(roomOf(fight).boxes).toBe(room.boxes);
-    expect(roomOf(fight).lights).toBe(room.lights);
+    const made = roomOf(fight);
+    const lights = made.lights.slice(0, room.lights.length);
+
+    expect({ ...made, lights }).toEqual({ ...room, spawns });
+    expect(made.boxes).toBe(room.boxes);
+    if (fight.torches.length === 0) expect(made.lights).toBe(room.lights);
+  });
+
+  // After the lights of its room, so that none of those changes its place or its flicker.
+  it('hands each of its torches to a goblin skirmisher who has none from the room', () => {
+    const added = roomOf(fight).lights.slice(room.lights.length);
+
+    expect(added.map(({ carriedBy }) => carriedBy)).toEqual(fight.torches);
+    for (const place of fight.torches) {
+      expect(spawns[place]).toMatchObject({ character: 'goblin-skirmisher', control: 'brain' });
+      expect(room.lights.map(({ carriedBy }) => carriedBy)).not.toContain(place);
+    }
   });
 
   // A light names its carrier by its place among the spawns.

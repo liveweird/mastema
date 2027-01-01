@@ -1,7 +1,7 @@
 // Generated from schemas/fight.schema.json by `make contracts`. Do not edit.
 
 /**
- * Who fights in a room and where each starts. It takes the place of the spawns of the room, and all else of the room stays.
+ * Who fights in a room and where each starts. It takes the place of the spawns of the room, its torches are lights beside those of the room, and all else of the room stays.
  */
 export interface Fight {
   /**
@@ -20,6 +20,12 @@ export interface Fight {
    * Who takes part, and where each starts. The first is the player. A light that the room has carried stays with the same place in this list.
    */
   spawns: Spawn[];
+  /**
+   * Who begins with a lit torch in his hand, by their places in the list of spawns, 0 for the first. Each such torch is a light of the fight, after those of the room.
+   *
+   * Items: A place in the list of spawns.
+   */
+  torches: number[];
 }
 /**
  * Where a character starts.
