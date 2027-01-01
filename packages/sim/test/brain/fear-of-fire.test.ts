@@ -500,6 +500,22 @@ describe.each([
     expect(aside).toBeLessThan(0.05);
     expect(positionOf(sim, goblin).z).toBeLessThan(-4);
   });
+
+  it('bars nothing either while another burns on its own side, farther off than a pile reaches', () => {
+    const { sim, goblin, warrior } = scene({
+      things: [lasting(1.45, 0, 30), lasting(0, 6.4, 30)],
+      walls: CORRIDOR,
+      goblin: { x: 0, z: 3.3, facing: 270, stats },
+    });
+    kindle(sim, 0, goblin);
+    kindle(sim, 1, goblin);
+    for (let tick = 0; tick < 600; tick += 1) {
+      tell(sim, 'searching', { x: 0, y: 0, z: -6 }, goblin, warrior);
+      step(sim);
+    }
+
+    expect(positionOf(sim, goblin).z).toBeLessThan(-4);
+  });
 });
 
 describe('a brain that keeps off a fire, with its foe where its way out leads', () => {

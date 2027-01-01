@@ -57,22 +57,25 @@ function gatherFelt({ own, lore, personality, tick, fires }: View): void {
   fires.list.push(fires.felt);
 }
 
+/** Whether two flames are as near each other as those of one pile: within `share` and `rise`. */
+function isOfOnePile({ lore: { share, rise } }: View, a: Point, b: Point): boolean {
+  return Math.abs(a.y - b.y) <= rise && apartSquared(a, b) <= share * share;
+}
+
 /** Whether a thing stands by one of the fires that it has seen. */
-function isBySeen({ seen, lore }: View, thing: Fire): boolean {
-  const { share, rise } = lore;
+function isBySeen(view: View, thing: Fire): boolean {
+  const { seen } = view;
   for (let at = 0; at < seen.count; at += 1) {
     const place = seen.places[at];
-    if (!place || Math.abs(thing.y - place.y) > rise) continue;
-    const x = thing.x - place.x;
-    const z = thing.z - place.z;
-    if (x * x + z * z <= share * share) return true;
+    if (place && isOfOnePile(view, thing, place)) return true;
   }
   return false;
 }
 
 /**
- * Drops the fires that a wall hides from its body, which bar nothing here. One of a lot with a fire
- * that it has before it stays: in a pile one thing hides another.
+ * Drops the fires that a wall hides from its body, which bar nothing here. One of a pile with a fire
+ * that it has before it stays, for there one thing hides another. Not one of its lot: circles of 3 m
+ * touch through many a wall.
  */
 function dropHidden(view: View, list: Fire[]): void {
   let hidden = 0;
@@ -90,7 +93,7 @@ function dropHidden(view: View, list: Fire[]): void {
     let open = opened[at] === true;
     for (let other = 0; !open && other < list.length; other += 1) {
       const by = list[other];
-      open = opened[other] === true && by !== undefined && isOneLot(view, fire, by);
+      open = opened[other] === true && by !== undefined && isOfOnePile(view, fire, by);
     }
     if (!open) continue;
     // Never ahead of `at`, so what `opened` says of the places after it still holds.

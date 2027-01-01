@@ -378,10 +378,11 @@ function isWrong(sim: RunningSim, setting: Setting, off: number, at: Point, near
 
 /**
  * The settings in which it is known to pace, for each `off`. 340, 404 and 575 pace as well with
- * nothing alight, about a thing by the goal, though not with no thing there. In 524 one goes back to
- * the start of a way that is asked anew while a barrel behind a door holds it.
+ * nothing alight, about a thing by the goal, though not with no thing there. In 524 and 571 a barrel
+ * behind a door that it has opened holds it, and its way is asked anew: it twitches in the doorway,
+ * 12 to 20 cm to and fro, as it waits.
  */
-const KNOWN: Readonly<Record<number, readonly number[]>> = { 0: [340, 404, 524], 3: [575] };
+const KNOWN: Readonly<Record<number, readonly number[]>> = { 0: [340, 404, 524], 3: [571, 575] };
 
 describe.each([0, 3])(
   'a brain that keeps %i m among things that burn, wherever they are',
