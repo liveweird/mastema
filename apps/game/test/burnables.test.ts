@@ -70,10 +70,12 @@ describe('the setup of a room with things that burn', () => {
       kind: entry(BURNABLES, 'barrel'),
       position: ROOM.burnables[LONE]?.position,
       height: 1,
+      radius: 0.35,
     });
     expect(setup.burnables?.[ROW[0]]).toMatchObject({
       kind: entry(BURNABLES, 'crate'),
       height: 0.7,
+      radius: 0.35,
     });
     expect(setup.rules.combat.fire).toBeDefined();
   });

@@ -4,18 +4,22 @@ import { describe, expect, it } from 'vitest';
 
 import {
   type Command,
+  createSim,
   describeBrain,
   effectsOf,
   type LightPlacement,
   type Sim,
   step,
 } from '../../src';
+import { give } from '../../src/effects';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import { CATCHES, pyre, SCORCHING } from '../combat/fire';
-import { energy, GOBLIN, health } from '../combat/fixtures';
+import { EFFECTS } from '../effects/fixtures';
+import { ARCHER, ARROW, SHOT } from '../projectiles/fixtures';
+import { energy, GOBLIN, health, placed } from '../combat/fixtures';
 import { slab } from '../walks';
-import { LIT, meeting, personalityOf, type Setting } from './scenes';
+import { GOBLINS, LIT, meeting, personalityOf, type Setting } from './scenes';
 
 /** The ticks of the reaction of a goblin here. */
 const REACTION = 12;
@@ -159,5 +163,75 @@ describe('a brain that burns', () => {
       { rolled: 0, flames: -1 },
       { rolled: 0, flames: -1 },
     ]);
+  });
+});
+
+/** Sets the goblin burning as an arrow would: by nothing that it stood in. */
+function setAlight(sim: RunningSim, id: number): number {
+  if (!sim.rules) expect.fail();
+  give(sim, sim.rules, bodyOf(sim, id), 'burning', 0);
+  return sim.tick;
+}
+
+describe('a brain that an arrow has set alight', () => {
+  it.each([0, 3])(
+    'rolls it out one reaction later, by its facing, though it never stood in flames, at %d m from the origin too',
+    (x) => {
+      const { sim, goblin } = meeting({
+        rules: SCORCHING,
+        warrior: { x: 25 },
+        goblin: { x, stats: { ...GOBLIN, health: 500 } },
+        lights: LIT,
+      });
+      const run_ = sim as RunningSim;
+      for (let tick = 0; tick < 20; tick += 1) step(sim);
+      const { facing } = bodyOf(run_, goblin);
+      const looked = { x: facing.x, z: facing.z };
+      const caught = setAlight(run_, goblin);
+
+      // It feels it as of the tick before, and answers after its reaction.
+      expect(untilItRolls(run_, goblin, 60)).toBe(caught + 1 + REACTION);
+
+      expect(isBurning(sim, goblin)).toBe(false);
+      const { dodge } = run_.combat[goblin] ?? expect.fail();
+      expect(dodge.x * looked.x + dodge.z * looked.z).toBeLessThan(-0.6);
+    },
+  );
+
+  it('waits its reaction also where it has stood in flames before', () => {
+    const { sim, goblin } = burning();
+    hold(sim, goblin, 0, 0, 1 + CATCHES);
+    Object.assign(bodyOf(sim, goblin).position, { x: 3, z: 0 });
+    untilItRolls(sim, goblin, 60);
+    expect(isBurning(sim, goblin)).toBe(false);
+    for (let tick = 0; tick < 120; tick += 1) step(sim);
+
+    const caught = setAlight(sim, goblin);
+
+    expect(untilItRolls(sim, goblin, 60)).toBe(caught + 1 + REACTION);
+  });
+});
+
+describe('a brain beside a pyre', () => {
+  it('never lights an arrow at it', () => {
+    const sim = createSim({
+      seed: 1,
+      world: new FakeWorld([]),
+      lights: [...LIT, pyre(1.2)],
+      rules: {
+        ...SCORCHING,
+        ammunition: { arrow: ARROW },
+        effects: { ...EFFECTS, ...SCORCHING.effects },
+      },
+      characters: [
+        placed({ x: 20, facing: 180 }),
+        { ...placed({ stats: ARCHER, skills: [SHOT], control: 'brain' }), personality: GOBLINS },
+      ],
+    });
+
+    for (let tick = 0; tick < 600; tick += 1) {
+      step(sim);
+      expect(effectsOf(sim, 1).map(({ effect }) => effect)).not.toContain('lit-arrow');
+    }
   });
 });

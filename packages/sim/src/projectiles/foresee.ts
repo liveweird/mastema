@@ -5,8 +5,9 @@ import type { Skill } from '@mastema/contracts';
 import { ofCharacter, type RunningCharacter } from '../characters';
 import type { RunningSim, Sim } from '../sim';
 import type { Point } from '../world-query';
+import { hasLitArrow } from './alight';
 import { ammunitionOf } from './ammunition';
-import { markOf, meet, met, slopeTo, turned } from './course';
+import { levelAt, meet, met, slopeTo, turned } from './course';
 
 /** A shot that has not been loosed, as `foreseeShot` is asked about it. */
 export interface AskedShot {
@@ -60,7 +61,8 @@ function flown(sim: RunningSim, asked: AskedShot, degrees: number): number {
 
 /**
  * Writes into `out` what the shot would meet if all stood as they stand now, and returns it. It
- * goes by the rules of the loosed arrow: from the eyes, sloped to the mark, out to the range of the
+ * goes by the rules of the loosed arrow: from the eyes, sloped to the mark, or for one that burns to
+ * a thing that burns, out to the range of the
  * ammunition, stopped by stone, by the bottom of the room and by bodies. Movement, a guard and a
  * dodge are not guessed at, and an enemy that the asker may not be told of is no mark either: where
  * the real shot is sloped to such a one, the answer does not say so.
@@ -79,9 +81,10 @@ export function foreseeShot(sim: Sim, asked: AskedShot, out: ForeseenShot): Fore
   eye.x = from.x;
   eye.y = from.y + who.stats.eyeHeight;
   eye.z = from.z;
-  const mark = markOf(running, who, from, asked.aim, rules.combat.targetRadius, asked.told);
+  const lit = hasLitArrow(running, archer);
+  const at = levelAt(running, who, from, asked.aim, rules.combat.targetRadius, lit, asked.told);
   course.range = range;
-  course.slope = slopeTo(running, from, eye.y, mark);
+  course.slope = slopeTo(from, eye.y, at);
   course.length = Math.sqrt(1 + course.slope * course.slope);
 
   out.target = flown(running, asked, 0);

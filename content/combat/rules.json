@@ -23,7 +23,13 @@
     "grows": 0.35,
     "most": 2,
     "swells": 0.7,
-    "glides": 3
+    "glides": 3,
+    "arrow": {
+      "kindle": { "seconds": 0.6, "noise": 2 },
+      "effect": "lit-arrow",
+      "burns": 5,
+      "near": 0.5
+    }
   },
   "web": { "burn": { "seconds": 0.3, "noise": 2 }, "radius": 0.45 },
   "exit": { "seconds": 2, "noise": 6 },

@@ -40,6 +40,18 @@ export interface Flames {
    * never. A return into that fire goes on with it, and another fire begins it anew.
    */
   readonly first: number[];
+  /** What is kept of the arrows that burn, each list by arrow. `projectiles/alight.ts` alone. */
+  readonly arrows: {
+    /** 0 for a dark one, -1 while it burns in the air, and else the tick on which its flame ends. */
+    readonly until: number[];
+    /** The id of the one who loosed it, while it or its flame is there. */
+    readonly by: number[];
+    /**
+     * Whether one was ever loosed burning. Until then both follow from the setup, and the hash leaves
+     * them out.
+     */
+    used: boolean;
+  };
   /**
    * Whether a light was ever lent or anyone ever stood in flames. Until then all of this follows from
    * the setup, and the hash leaves it out with the lights that wait.
@@ -74,6 +86,7 @@ export function createFlames(
   lights: readonly LightPlacement[],
   things: readonly BurnablePlacement[],
   characters: number,
+  arrows: number,
 ): Flames | null {
   const fire = rules?.combat.fire;
   if (!fire || firePlaces(lights, things).length === 0) return null;
@@ -98,6 +111,11 @@ export function createFlames(
     from: Array.from({ length: characters }, () => ({ x: 0, y: 0, z: 0 })),
     reach: Array.from({ length: characters }, () => 0),
     first: Array.from({ length: characters }, () => -1),
+    arrows: {
+      until: Array.from({ length: arrows }, () => 0),
+      by: Array.from({ length: arrows }, () => -1),
+      used: false,
+    },
     used: false,
     waits: new Uint8Array(characters),
     bodies: new Int32Array(spares.length),

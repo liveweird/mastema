@@ -2,7 +2,7 @@
 // character sees the place (decision 27 of docs/milestones/m3.md), and the simulation says where it
 // is: this reads it and never writes. Also the thin shape of an arrow. No engine here, so that tests
 // run it in Node.
-import { type Arrow, arrowsIn, type Point, seesPlace, type Sim } from '@mastema/sim';
+import { type Arrow, arrowFlame, arrowsIn, type Point, seesPlace, type Sim } from '@mastema/sim';
 
 import type { Duel, Place } from '../duel';
 import type { Rise } from '../scene/drawn-stone';
@@ -13,13 +13,20 @@ import type { Lying } from './loose';
 export const isLoose = ({ state }: Readonly<Arrow>): boolean =>
   state === 'flight' || state === 'stuck' || state === 'lying';
 
+/** Whether the arrow at this place is lost and still burns: it is drawn for as long. */
+const burnsOn = (sim: Sim, { state }: Readonly<Arrow>, place: number): boolean =>
+  state === 'broken' && arrowFlame(sim, place) > 0;
+
 /**
  * How the arrow at this place among them is, for the cut (loose.ts): it lies where it has come to
- * rest, stuck or lying, by the underside of its head.
+ * rest, stuck, lying or lost and burning, by the underside of its head.
  */
 export function arrowLies(sim: Sim, place: number, under: Place): Lying {
   const arrow = arrowsIn(sim)[place];
-  if (arrow?.state !== 'stuck' && arrow?.state !== 'lying') return 'free';
+  if (!arrow) return 'free';
+  if (arrow.state !== 'stuck' && arrow.state !== 'lying' && !burnsOn(sim, arrow, place)) {
+    return 'free';
+  }
   under.x = arrow.position.x;
   under.y = arrow.position.y - HEAD;
   under.z = arrow.position.z;
@@ -80,8 +87,8 @@ export type ArrowReader = (place: number, part: number, out: DrawnArrow) => bool
 
 /**
  * Follows the arrows of the duel, and returns a function that gives the one at a place among them,
- * or says that it is not drawn: it is in a quiver or broken, or the player's character does not see
- * where it is. Without a player, or once he is dead, every loose one is drawn, as everyone is. One
+ * or says that it is not drawn: it is in a quiver, or broken and dark, or the player's character does
+ * not see where it is. Without a player, or once he is dead, every loose one is drawn, as everyone is. One
  * at rest in stone that is only drawn is drawn on top of it.
  */
 export function createArrowReader(
@@ -113,7 +120,7 @@ export function createArrowReader(
     const { sim } = duel;
     const arrow = arrowsIn(sim)[place];
     const kept = all[place];
-    if (!arrow || !kept || !isLoose(arrow)) return false;
+    if (!arrow || !kept || !(isLoose(arrow) || burnsOn(sim, arrow, place))) return false;
     const rest = 1 - part;
     out.x = kept.from.x * rest + arrow.position.x * part;
     out.y = kept.from.y * rest + arrow.position.y * part;

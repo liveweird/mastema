@@ -1419,6 +1419,15 @@ describe('what is heard of a torch and a fire', () => {
 
     expect(names()).toEqual(['scorch', 'alight']);
   });
+
+  it('is the kindling of the arrow that he lights', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { afflicted } = eventsOf(duel.sim);
+
+    pretend([{ ...afflicted, character: WARRIOR, effect: 'lit-arrow' } as SimEvent]);
+
+    expect(names()).toEqual(['kindle']);
+  });
 });
 
 describe('what is heard of a call', () => {

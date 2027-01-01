@@ -169,10 +169,11 @@ An enemy that is low on [energy](combat.md#energy) shows it, so that the player 
 
 Every arrow of a run exists from the start, so the picture makes one thin shape for each and keeps them (`render/arrow-view.ts`). A bolt is the same shape, shorter and thicker (`buildOfArrow`). A restart with another number of arrows makes them anew. `off=arrows` draws none.
 
-- **What is drawn** (`render/arrows.ts`): an arrow in flight, stuck or lying. One in a quiver and a broken one are not.
+- **What is drawn** (`render/arrows.ts`): an arrow in flight, stuck or lying. One in a quiver and a broken one are not, but for one that still [burns](combat.md#arrows).
 - **Only where he sees.** An arrow is drawn when `seesPlace` says that the player's character sees the place where it is drawn. In the dark beyond his sight there is nothing, and nothing fades: it is there or it is not. The dead see all, as of the [limited view](senses.md#what-the-player-is-shown).
 - **Where.** The head stands where the simulation has the arrow and the shaft goes back along its `way`. In flight it moves between two ticks, as the figures do. One that has fallen lies flat.
 - **It is lit like anything else,** and casts no shadow.
+- **One that burns** has a small flame just behind its head, in the air and where it has come to rest, and the player's own figure one at the hand that would hold a torch while his arrow is lit (`render/arrow-fire.ts`). They are cards among those of all flames and give no light. At most 4 arrows have one at once. Where an arrow is not drawn, neither is its flame, and `off=flames` leaves them out.
 
 **The line of a draw** (`render/markings/aim-line.ts`) is the marking of an archer: a faint strip on the floor along its aim, for as long as it draws. An enemy's runs up to where stone stops a level shot. The player's shows too while he [places](feel.md#slowed-time) a shot, and turns with the cursor. It lies in pieces of a metre, and each piece of an enemy's is as strong as the floor under it is light, so it has no part in the dark. It looks the same before and after commitment. `off=aim` leaves it out.
 

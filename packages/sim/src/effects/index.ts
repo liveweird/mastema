@@ -142,6 +142,34 @@ export function isTreatable(sim: RunningSim, rules: SimRules, character: number)
   return false;
 }
 
+/** Takes one effect off a character and tells that it is over. Returns whether it lay on him. */
+export function end(
+  sim: RunningSim,
+  rules: SimRules,
+  character: RunningCharacter,
+  id: string,
+): boolean {
+  const active = ofCharacter(sim.effects, character.id);
+  let kept = 0;
+  for (const one of active) {
+    if (one.effect === id) {
+      sim.events.push({
+        kind: 'relieved',
+        character: character.id,
+        effect: id,
+        at: placeOf(character),
+      });
+    } else {
+      active[kept] = one;
+      kept += 1;
+    }
+  }
+  if (kept === active.length) return false;
+  active.length = kept;
+  workOutStats(character, active, rules.effects);
+  return true;
+}
+
 /** Takes away every effect that a bandage treats, or that a dodge rolls out, and no other. */
 export function takeOff(
   sim: RunningSim,

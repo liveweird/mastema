@@ -27,7 +27,9 @@ import {
   use,
   WARRIOR,
 } from '../combat/fixtures';
+import { barrel, RADIUS } from '../combat/fire';
 import { block, slab } from '../walks';
+import { AWAY, bowman, light, range as fireRange } from './lit';
 import { archer, ARCHERY, arrowsIn, CROSSBOW, quiver, SHOT } from './fixtures';
 
 /** The tick on which the arrow leaves that is asked for on tick 2. */
@@ -321,4 +323,29 @@ it('is what the loosed arrow does to targets that stand still', async () => {
   }
   // The fights drawn are of every sort that the rules tell apart.
   for (const [sort, count] of Object.entries(seen)) expect(count, sort).toBeGreaterThan(20);
+});
+
+describe('a lit shot at a thing', () => {
+  const ahead = (lit: boolean): Sim => {
+    const sim = fireRange([bowman(0), AWAY], { burnables: [barrel(5)] });
+    if (lit) light(sim);
+    run(sim, 30, aim(0, 5, 0));
+    return sim;
+  };
+
+  it('is foreseen as it is flown: sloped to the thing, and ending at its face', () => {
+    const sim = ahead(true);
+
+    const seen = ask(sim, SHOT);
+
+    expect(seen).toMatchObject({ target: -1, sure: true });
+    expect(seen.reach).toBeCloseTo(5 - RADIUS, 9);
+    run(sim, 120, use(0, SHOT));
+    const arrow = arrowsIn(sim).find(({ state }) => state !== 'quiver');
+    expect(arrow?.position.x).toBeCloseTo(seen.reach, 1);
+  });
+
+  it('flies level over it while no arrow is lit', () => {
+    expect(ask(ahead(false), SHOT).reach).toBe(18);
+  });
 });
