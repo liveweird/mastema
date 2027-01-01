@@ -99,6 +99,7 @@ const AXE: Item = {
       { for: WHIRL.id, skill: HAMSTRING.id },
     ],
   },
+  throw: null,
 };
 
 const skillsOfAxe = (...skills: readonly Skill[]): Record<string, Skill> =>
@@ -436,6 +437,7 @@ describe('a run without a weapon in a hand', () => {
     most: 2,
     drink: { seconds: 1, heals: 40, gives: null },
     wield: null,
+    throw: null,
   };
   const unarmed: Wielder = { ...HE, carries: [] };
   const after = (rules: SimRules): Sim => {

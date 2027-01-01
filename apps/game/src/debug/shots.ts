@@ -4,6 +4,7 @@
 import type { Command, Point, Setup } from '@mastema/sim';
 
 import type { Duel } from '../duel';
+import type { Placing } from '../render/markings/placing';
 import { type Switch, SWITCHES } from './picture';
 
 /** A point of the world at which the gallery reads the brightness and the hue of the picture. */
@@ -28,6 +29,11 @@ interface ShotPlayed {
   readonly script: readonly { readonly at: number; readonly command: Command }[];
   /** The tick whose picture is held. */
   readonly tick: number;
+  /**
+   * What the player holds a key for in the picture, and the point of the floor that his cursor is on:
+   * a shot has no keys.
+   */
+  readonly placing?: { readonly skill: string; readonly x: number; readonly z: number };
   /** Show the bars and the skills, which a shot otherwise hides. */
   readonly hud?: boolean;
   /** The effects of the picture to leave out. */
@@ -804,6 +810,48 @@ const setThreeFires: Shot['script'] = [
   { at: LIT_BY, command: toss },
 ];
 
+/** The two flasks lie between the start and the middle of the room, 1 m apart. */
+const TO_THE_FLASK = way(FIRE_START, [['walk', 1.1, -3.6]], [0.6, -3.6]);
+/** From there a few steps on, towards the open floor. */
+const ON_FROM_THE_FLASK = way([1.1, -3.6], [['walk', 1.2, -2]], [2.6, -0.4]);
+/** Where he throws the oil to. */
+const OPEN_FLOOR = { x: 2.5, z: -0.5 };
+const AT_THE_OPEN_FLOOR: Command = { kind: 'aim', character: WARRIOR, ...OPEN_FLOOR };
+/** Takes a flask, walks on and throws it, from `from`: it lands 42 ticks after `at`. */
+const takeAndThrow = (from: number): { readonly script: Shot['script']; readonly at: number } => {
+  const taken = from + TO_THE_FLASK.there + 10;
+  const at = taken + SET + ON_FROM_THE_FLASK.there + 30;
+  return {
+    script: [
+      ...leg(from, TO_THE_FLASK),
+      { at: taken, command: interact },
+      ...leg(taken + SET, ON_FROM_THE_FLASK),
+      { at, command: AT_THE_OPEN_FLOOR },
+      { at, command: use('oil-flask') },
+    ],
+    at,
+  };
+};
+/** With a flask in his hand and his torch lit, before he lets go of the key. */
+const OIL_AIMED: Shot['script'] = [
+  { at: 5, command: interact },
+  ...takeAndThrow(TORCH_LIT_IN).script.filter(({ command }) => command.kind !== 'use'),
+];
+/** With his torch lit the oil burns as it lands. */
+const OIL_LIT = takeAndThrow(TORCH_LIT_IN);
+const burnOil: Shot['script'] = [{ at: 5, command: interact }, ...OIL_LIT.script];
+/** With it dark it lies. He goes back for the light of the torch on the wall, and comes again. */
+const OIL_DARK = takeAndThrow(5);
+const BACK_TO_LIGHT = way([1.2, -2], [['walk', 3, -4.3]], [3, -5.5]);
+const AGAIN = way([3, -4.3], [['walk', 1.5, -1.7]], [2.6, -0.4]);
+const RELIT_AT = OIL_DARK.at + 60 + BACK_TO_LIGHT.there + 10;
+const leaveOil: Shot['script'] = [
+  ...OIL_DARK.script,
+  ...leg(OIL_DARK.at + 60, BACK_TO_LIGHT),
+  { at: RELIT_AT, command: interact },
+  ...leg(RELIT_AT + TORCH_LIT_IN, AGAIN),
+];
+
 function inFire(tick: number, script: Shot['script'] = setThree): Shot {
   return { room: 'fire', seed: 1, script, tick, places: [] };
 }
@@ -1087,6 +1135,16 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   'burning-warrior': { ...inFire(OUT_AT + OUT_OF_FLAMES.there + 30, intoFlames), hud: true },
   // A Cleave into a burning barrel: its flames are gone, it is black and its embers fly.
   'fire-scattered': inFire(STRUCK_AT + 42, scatterOne),
+  // A flask of oil: dark on the floor in the light of his torch, in flames, and the scorch mark.
+  'oil-dark': inFire(RELIT_AT + TORCH_LIT_IN + AGAIN.there + 30, leaveOil),
+  'oil-flying': inFire(OIL_LIT.at + 20, burnOil),
+  // The circle on the floor where the flask would come down, while its key is held.
+  'oil-aim': {
+    ...inFire(OIL_LIT.at + 20, OIL_AIMED),
+    placing: { skill: 'oil-flask', ...OPEN_FLOOR },
+  },
+  'oil-burning': inFire(OIL_LIT.at + 42 + 100, burnOil),
+  'oil-burnt': inFire(OIL_LIT.at + 42 + 480, burnOil),
   bay: {
     room: 'bay',
     seed: 1,
@@ -1139,6 +1197,19 @@ const placed = (setup: Setup, stands: NonNullable<Shot['stands']>): Setup => ({
     return { ...spawn, position: { x, y: spawn.position.y, z }, facing };
   }),
 });
+
+/** What the markings of a shot are told is held, and where: nothing, for all but a few. */
+export function placingOf({ placing }: Shot): Placing {
+  return {
+    skill: () => placing?.skill ?? null,
+    at: (_from, out) => {
+      if (!placing) return false;
+      out.x = placing.x;
+      out.z = placing.z;
+      return true;
+    },
+  };
+}
 
 /**
  * How the run of a shot is set up, so that nothing disturbs the script: nobody notices a flame. In a

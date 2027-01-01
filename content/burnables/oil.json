@@ -1,0 +1,10 @@
+{
+  "id": "oil",
+  "name": "oil",
+  "piece": "oil-flask",
+  "kindle": { "seconds": 1, "noise": 4 },
+  "warms": 0.5,
+  "lasts": 6,
+  "light": { "source": "oil-fire", "above": 1.1 },
+  "scatter": null
+}

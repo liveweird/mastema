@@ -33,7 +33,7 @@ It stands on one side of the room, 23 m from what it looks at and 42 degrees abo
 
 ### Taking pictures
 
-- **`U` hides the interface** (`page/bare.ts`): the HUD, the frame-time line, the debug panel and the menu of a halt, and with them the marks that lie in the scene for the player to read, which hang under one entity (`marks`, `boot.ts`): the markings of attacks, the edges of the sight cone, the rings, the signs over enemies and the blind floor. Nothing else changes, and the game can be played so. A line says for 2.5 s which key brings it all back, and again at a halt. It is not stored.
+- **`U` hides the interface** (`page/bare.ts`): the HUD, the frame-time line, the debug panel and the menu of a halt, and with them the marks that lie in the scene for the player to read, which hang under one entity (`marks`, `boot.ts`): the markings of attacks and of where a flask would come down, the edges of the sight cone, the rings, the signs over enemies and the blind floor. Nothing else changes, and the game can be played so. A line says for 2.5 s which key brings it all back, and again at a halt. It is not stored.
 - **The camera mode** (`page/camera-mode.ts`), "Camera" in the pause menu, is a clear dialog over the halted game, which moves a free camera (`render/free-camera.ts`). It turns about what it looks at, from nearly level to nearly straight down. `free` in `content/cameras` bounds it. It begins where the camera of the run is, and that one is there again once it closes.
 - **It decides nothing of what is shown.** Who is seen, what is cut and what is left out as far away goes by the character as ever, and never by the free camera. A leash of 6 m keeps it to what a few steps would show.
 - **What hides him or an enemy that he sees is left out whole** (`look`, `render/wall-fade.ts`), for a faded wall would lay its dots over the picture. A wall that hides only a place stays, or one could look into a room before entering it.
@@ -302,6 +302,21 @@ A healing potion that lies on a floor is the piece `flask`: a round bottle of re
 It is drawn where `liesAt` says it lies (`scene/finds.ts`), as a reliquary is: no box, no shadow, and never faded. One that a guard [held](combat.md#drops) lies by his body, ahead of its feet where there is room, so that the body does not hide it, and is drawn as a loose arrow is: only where the player's character sees the place, and everywhere once he is dead. The shots `dungeon-find` and `dungeon-drop` show one of each.
 
 An elixir is a phial: the pieces `phial-swiftness`, `phial-owls-eyes` and `phial-stoneskin` are one slim shape, about 0.42 m high and 0.16 m wide, with a narrow neck, a lip and a cork, so that none is taken for the round flask. Each has a plain glass of its own, `phial-green`, `phial-amber` and `phial-slate`. In a dungeon they read as green, straw gold and blue grey, and are drawn as the flask is. The grading leaves little of a yellow, so the colour of `phial-amber` in content has more green than the picture shows: a redder one read as the rose of the flask. With the light behind it, a phial or a flask is a dark shape.
+
+## The flask of oil
+
+A flask of oil ([combat](combat.md#oil)) that lies to be taken is the piece `oil-flask`, a squat jug of dark clay with its neck to one side. It is drawn as the other [finds](#the-flask) are. Once thrown, all of it is drawn by `scene/pools.ts`, one flask and one pool for each flask of the run, there from the load on and read from the simulation on every frame.
+
+- **In the air** it is the same jug, half again as large, and it tumbles.
+- **A dark pool** is a flat, uneven patch about 1.5 m across, of a dark brown that is drawn by the lights and never gives light of its own. It gives back a weak amber sheen, so that a torch shows in it without making a white spot that would read as a light.
+- **Burning,** the flames of a barrel stand over it at several places, low and spread, and embers rise, no higher than a floor over the pool. Under them the pool is matte. Its light is drawn as that of any thing that burns.
+- **Burnt,** it is a scorch mark, which stays: a brown patch that runs out unevenly, black at its heart.
+- **It ends at stone** that stands over it, as a wall or a shut door, and at the edge of what it lies on, as the top of a crate (`scene/pool-shape.ts`). The outline is worked out as the pool comes to lie, and again if a door by it opens or shuts. Whom it burns goes by the simulation, not by this outline.
+- The cut takes the flask and the pool as loose things.
+
+While its key is held, an outline lies where it would [come down](combat.md#oil) (`render/markings/`), in the look of any area that is placed.
+
+The shots `oil-aim`, `oil-flying`, `oil-dark`, `oil-burning` and `oil-burnt` of `?room=fire` show them.
 
 ## The axe
 

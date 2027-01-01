@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Item",
-  "description": "Something that is carried: a potion or an elixir, which is used up, or a weapon, which is changed to and back and never spent. It is no skill: it has no key among them. It is drunk or wielded, never both.",
+  "description": "Something that is carried: a potion or an elixir, which is used up, a weapon, which is changed to and back and never spent, or a flask, which is thrown and used up. It is no skill: it has no key among them. It is drunk, wielded or thrown, exactly one.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "piece", "slot", "most", "drink", "wield"],
+  "required": ["id", "name", "piece", "slot", "most", "drink", "wield", "throw"],
   "properties": {
     "id": {
       "description": "The name that other content and code use for this. The file has the same name. No skill has it.",
@@ -24,7 +24,7 @@
     "slot": {
       "description": "Where it is carried. Each slot has its own key, and all items of one slot share its room.",
       "type": "string",
-      "enum": ["potion", "elixir", "weapon"]
+      "enum": ["potion", "elixir", "weapon", "oil"]
     },
     "most": {
       "description": "How many items of its slot one can carry, of whichever kind, as a count. All items of a slot state the same.",
@@ -39,6 +39,10 @@
     "wield": {
       "description": "What changing to it takes and does, or null for what is no weapon.",
       "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/wield" }]
+    },
+    "throw": {
+      "description": "How it is thrown and what it spills, or null for what is not thrown.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/throw" }]
     }
   },
   "definitions": {
@@ -86,6 +90,38 @@
           "items": {
             "$ref": "#/definitions/swap"
           }
+        }
+      }
+    },
+    "throw": {
+      "title": "FlaskThrow",
+      "description": "How an item is thrown. It flies as a torch does, over bodies, breaks where it comes down and is spent as it leaves the hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spills", "range", "seconds", "noise"],
+      "properties": {
+        "spills": {
+          "description": "The id of the kind of thing that burns which lies where it breaks. No room states a thing of that kind.",
+          "type": "string",
+          "minLength": 1
+        },
+        "range": {
+          "description": "How far it can be thrown, seen from above, in metres.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "seconds": {
+          "description": "How long it is in the air, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 5
+        },
+        "noise": {
+          "description": "How far it is heard as it breaks, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
         }
       }
     },

@@ -11,7 +11,7 @@ import {
   type SimCharacter,
 } from '@mastema/sim';
 
-import { ELIXIR, POTION, WEAPON } from '../content';
+import { ELIXIR, OIL, POTION, WEAPON } from '../content';
 import type { CommandSource } from '../duel';
 import type { Restart } from '../restart';
 import { SCREEN_RIGHT, SCREEN_UP } from '../render/camera';
@@ -38,6 +38,8 @@ export type Action =
   | { readonly act: 'use'; readonly place: number }
   /** Ask to drink a potion, or the elixir that he carries, at each press. */
   | { readonly act: 'potion' | 'elixir' }
+  /** Ask to throw a flask of oil at the cursor: with one carried, at each release. */
+  | { readonly act: 'oil' }
   /** Ask to change to the weapon that he carries, or from it back, at each press. */
   | { readonly act: 'weapon' }
   /** Ask the free hand to work, or let go of the torch or throw it, at each press. */
@@ -77,7 +79,10 @@ export interface Input extends CommandSource {
    * for, aims at it. Returns false, and leaves `out` as it was, while the cursor points nowhere.
    */
   readonly aimFrom: (at: Point, out: { x: number; z: number }) => boolean;
-  /** The skill that the player holds to place it, or `null`. Letting go asks for it. */
+  /**
+   * The skill that the player holds to place it, or the flask of oil that he holds to aim, or `null`.
+   * Letting go asks for it.
+   */
   readonly placing: () => string | null;
 }
 
@@ -100,6 +105,11 @@ export interface InputOptions {
   readonly elixir?: (() => string | null) | undefined;
   /** The id of the weapon that he carries now, or `null`. */
   readonly weapon?: (() => string | null) | undefined;
+  /**
+   * The id of the flask of oil that he carries now, or `null`. With one he holds the key to aim it;
+   * with none the press asks at once, to be told so.
+   */
+  readonly flask?: (() => string | null) | undefined;
   readonly aimAt: AimAt;
   /** The place of a thing that the cursor is on, for a skill that aims at such things. */
   readonly aimAtThing?: AimAtThing | undefined;
@@ -129,6 +139,7 @@ export function createInput({
   skillAt,
   elixir = () => null,
   weapon = () => null,
+  flask = () => null,
   aimAt,
   aimAtThing = () => false,
   isPlaced = () => false,
@@ -147,10 +158,19 @@ export function createInput({
   let sneaking = false;
   /** What was pressed for since the last tick and is asked once, such as a skill, in order. */
   const asked: Command[] = [];
-  /** The key that is held to place its skill, and the place that it asks for. */
-  let placing: { readonly code: string; readonly place: number } | null = null;
-  /** The skill that he places: what is at its place now, for he may change his weapon meanwhile. */
-  const placed = (): string | null => (placing === null ? null : (skillAt(placing.place) ?? null));
+  /**
+   * The key that is held to place its skill, and the place that it asks for; `null` for the key of
+   * the oil, which has none.
+   */
+  let placing: { readonly code: string; readonly place: number | null } | null = null;
+  /**
+   * The skill or the flask that he places: what is at its place now, or what he carries, for he may
+   * change his weapon meanwhile and a flask may leave him.
+   */
+  const placed = (): string | null => {
+    if (placing === null) return null;
+    return placing.place === null ? flask() : (skillAt(placing.place) ?? null);
+  };
   /** The skill that is asked for and not yet begun, which he still aims for. */
   let waiting: string | null = null;
   /** The shot that he draws, which he aims for until it is loosed. */
@@ -292,6 +312,9 @@ export function createInput({
         placing = null;
         const item = action.act === 'potion' ? POTION : (elixir() ?? ELIXIR);
         asked.push({ kind: 'use', character, skill: item });
+      } else if (action.act === 'oil') {
+        placing = flask() === null ? null : { code, place: null };
+        if (!placing) asked.push({ kind: 'use', character, skill: OIL });
       } else if (action.act === 'weapon') {
         placing = null;
         asked.push({ kind: 'use', character, skill: weapon() ?? WEAPON });

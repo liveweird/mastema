@@ -181,6 +181,10 @@ export const SOUND_OF: {
   drank: ({ character }, _, listener) => (character === listener ? 'drink' : null),
   // His own change of weapon sounds as a find that he takes: changing makes no noise either.
   wielded: ({ character }, _, listener) => (character === listener ? 'find' : null),
+  // Only his own hand throws one, for no brain does.
+  threw: ({ character }, _, listener) => (character === listener ? 'swing' : null),
+  // No sound of its own yet: the knock of what lands.
+  spilt: () => 'torchFall',
   left: () => 'grate',
   called: ({ character }, sim) => callOf(sim, character),
   fled: () => 'shriek',
@@ -303,7 +307,7 @@ export function createFeel(options: FeelOptions): FightFeel {
       return event.noise;
     }
     if (event.kind === 'ignited' || event.kind === 'putOut') return event.noise;
-    if (event.kind === 'scattered') return event.noise;
+    if (event.kind === 'scattered' || event.kind === 'spilt') return event.noise;
     if (event.kind === 'left') return rules.exit;
     return sim.characters[event.character]?.noise ?? 0;
   };

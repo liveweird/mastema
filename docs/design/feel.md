@@ -69,7 +69,7 @@ It lives in the loop. While it holds, no tick runs and none is lost, so replays 
 
 ## Slowed time
 
-While the player holds the key of an attack that he places, such as the Cleave, the Overhead Smash or a shot, the game runs at `slowAim.speed` of its usual speed. The outline of the area lies where the blow would land once he has turned to the cursor; of a shot, the [line of a draw](look.md#arrows) lies that way, up to where the shot would end, with a ring under the enemy that it would hit. Letting go strikes, or asks for the shot, at full speed. The guard, a dodge, the hand's work or another skill calls it off, and nothing has begun or been paid.
+While the player holds the key of an attack that he places, such as the Cleave, the Overhead Smash or a shot, or that of the [flask of oil](combat.md#oil) with one to throw, the game runs at `slowAim.speed` of its usual speed. The outline of the area lies where the blow would land once he has turned to the cursor; of a shot, the [line of a draw](look.md#arrows) lies that way, up to where the shot would end, with a ring under the enemy that it would hit; of a flask, where it would come down, as wide as its pool burns. Letting go strikes, or asks for the shot or the throw, at full speed. The guard, a dodge, the hand's work, another skill, a drink or a change of weapon calls it off, and nothing has begun or been paid.
 
 - **It lives in the loop**, as the hit pause does (`feel/slow-aim.ts`). The simulation hears of nothing until the key is let go, so replays, bots and the difficulty measure never notice.
 - **It runs out** after `most` seconds and is whole again after `refill` more. Once it has run out, only a new press slows time again.

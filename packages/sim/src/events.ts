@@ -222,6 +222,24 @@ export type SimEvent =
       readonly inHand: boolean;
       readonly at: Point;
     }
+  /** A flask of oil left its hand and is spent. `item` is its id. */
+  | {
+      readonly kind: 'threw';
+      readonly character: number;
+      readonly item: string;
+      readonly at: Point;
+    }
+  /**
+   * A flask that it threw has broken. `thing` is the place of its pool among the things that burn,
+   * `at` where that lies, and `noise` how far it was heard from there.
+   */
+  | {
+      readonly kind: 'spilt';
+      readonly character: number;
+      readonly thing: number;
+      readonly noise: number;
+      readonly at: Point;
+    }
   /**
    * Its blow scattered a thing that burned, which is burnt out. `thing` is its place among those of
    * the run, `at` where the one who struck stood, and `noise` how far that was heard: as far as the

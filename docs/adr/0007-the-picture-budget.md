@@ -182,6 +182,15 @@ Room for them all is made at the load: 10 cards and 8 specks for each character 
 
 Room for the 5 cards is made at the load in a room with a fire. No shader is new (`e2e/built.spec.ts`). **The time was not measured.**
 
+**A flask of oil** ([look](../design/look.md#the-flask-of-oil)) and its pool, for each flask of a run.
+
+| Switch | What | Cost |
+|---|---|---|
+| None | The jug in the air, and a dark or burning pool: one flat mesh of 32 triangles, or two for a scorch mark. What the pool shows is play, so no switch takes it away | 1 draw call in the camera's passes for a pool, 2 for a scorch mark, and those of the jug while it flies |
+| `off=flames`, `off=specks` | The fire of a pool: cards among those of all flames, and embers among all specks | No draw of their own |
+
+Room for them all is made at the load, and nothing is built late (`e2e/built.spec.ts`). **The time was not measured.**
+
 **The cut** ([ADR 0012](0012-the-cut.md)) is what is not drawn for being in the way.
 
 | Switch | What | Cost |

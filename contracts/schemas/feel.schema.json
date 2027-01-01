@@ -515,6 +515,8 @@
         "took",
         "drank",
         "wielded",
+        "threw",
+        "spilt",
         "called",
         "fled",
         "rallied",
@@ -825,6 +827,22 @@
         },
         "scattered": {
           "description": "When a blow has scattered a thing that burned.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "threw": {
+          "description": "When a flask of oil leaves a hand.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "spilt": {
+          "description": "When a flask of oil breaks.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

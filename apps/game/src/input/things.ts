@@ -17,6 +17,7 @@ import {
 
 import { BURNABLES, entry, FEEL, PIECES, SKILLS } from '../content';
 import { WOODEN_DOOR } from '../duel';
+import { SPILT } from '../oil';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
 import { flameRise, type Rise } from '../scene/drawn-stone';
 import { sizeOfPiece } from '../world/pieces';
@@ -77,7 +78,8 @@ export function createThingAim({
   const sizes = new Map(
     Object.values(BURNABLES).map(({ id, piece, light }) => [
       id,
-      { height: sizeOfPiece(piece, PIECES).height, above: light.above },
+      // What is spilt has no boxes: it is no higher than its foot.
+      { height: SPILT.has(id) ? 0 : sizeOfPiece(piece, PIECES).height, above: light.above },
     ]),
   );
   /** How a thing that burns stands, written into again for each, so that a frame makes nothing. */

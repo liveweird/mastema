@@ -34,13 +34,24 @@ import {
 } from '@mastema/sim';
 
 import { isKeyToADoor } from '../door-key';
-import { AMMUNITION, BURNABLES, ELIXIR, entry, ITEMS, POTION, SKILLS, WEAPON } from '../content';
+import {
+  AMMUNITION,
+  BURNABLES,
+  ELIXIR,
+  entry,
+  ITEMS,
+  OIL,
+  POTION,
+  SKILLS,
+  WEAPON,
+} from '../content';
 import type { Duel } from '../duel';
 import { actOf } from '../input/bindings';
 import type { Bindings } from '../input/input';
 import { labelOf } from '../input/keys';
 import type { PlayerView } from '../render/view';
 import { endShows } from '../restart';
+import { poolsOf } from '../oil';
 import { weaponsFor } from '../weapons';
 import { type ChipView, createChips, type Harm, harmOf } from './effects';
 import { type Glass, glassOf } from './glass';
@@ -55,7 +66,8 @@ export const NOTICE_TICKS = TICKS_PER_SECOND;
 
 /**
  * The two slots after the skills. They are no skills of the character, but ways to defend. After
- * them come the slots of the potion, of the elixir and, for one whom a weapon fits, of the weapon.
+ * them come the slots of the potion, of the elixir, in a run with a flask of the oil and, for one
+ * whom a weapon fits, of the weapon.
  */
 export const DEFENCES = ['guard', 'dodge'] as const;
 
@@ -170,6 +182,7 @@ const NOTICES: ReadonlyMap<string, string> = new Map([
   ['interact', 'Nothing here'],
   ['drop', 'No torch in hand'],
   ['throw', 'No torch in hand'],
+  [OIL, 'No flask of oil'],
 ]);
 
 /** What a press says when a door does not shut for what stands or lies in it. */
@@ -336,6 +349,8 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
     ...DEFENCES.map((defence) => slot(defence, 'green', skillPicture(defence))),
     slot(POTION, 'violet', itemPicture(POTION)),
     slot(ELIXIR_SLOT, 'violet', itemPicture('elixir-none')),
+    // Only where there is a flask to be found: elsewhere it would say 0 for ever.
+    ...(poolsOf(sim).length > 0 ? [slot(OIL, 'violet', itemPicture(OIL))] : []),
     ...(armed ? [slot(WEAPON_SLOT, 'blue', itemPicture('weapon-none'))] : []),
   ];
 }
@@ -390,7 +405,7 @@ export function createHudReader(
   /**
    * The simulation gives the count of the bandages only as a copy, so what he has left is read when
    * it can have changed: at a start, when an effect leaves him, as one does with each bandage, when
-   * an arrow leaves his quiver or comes into it, when he takes or drinks an item, and when he
+   * an arrow leaves his quiver or comes into it, when he takes, drinks or throws an item, and when he
    * changes his weapon, for the skills at the places may then spend another thing.
    */
   const countSupplies = (sim: Sim): void => {
@@ -407,7 +422,9 @@ export function createHudReader(
       else slot.stock = null;
     }
     for (const slot of view.slots) {
-      if (slot.skill === POTION) slot.stock = carriedOf(sim, player, POTION);
+      if (slot.skill === POTION || slot.skill === OIL) {
+        slot.stock = carriedOf(sim, player, slot.skill);
+      }
       if (slot.skill === ELIXIR_SLOT) {
         const elixir = carriedIn(sim, player, 'elixir');
         slot.stock = elixir === null ? 0 : 1;
@@ -472,7 +489,8 @@ export function createHudReader(
           event?.kind === 'relieved' ||
           event?.kind === 'loosed' ||
           event?.kind === 'took' ||
-          event?.kind === 'drank';
+          event?.kind === 'drank' ||
+          event?.kind === 'threw';
         if (spent && event.character === player) countSupplies(sim);
         if (event?.kind === 'wielded' && event.character === player) readHeld(sim);
       }
@@ -508,7 +526,7 @@ export function createHudReader(
     else if (id === WEAPON_SLOT) asked = carriedIn(sim, player, 'weapon') ?? WEAPON;
     const refusal = refusalOf(sim, player, id === 'dodge' ? null : asked);
     // A run in which nobody carries an item has no rules of one, and so does not know its name.
-    const item = id === POTION || id === ELIXIR_SLOT || id === WEAPON_SLOT;
+    const item = id === POTION || id === OIL || id === ELIXIR_SLOT || id === WEAPON_SLOT;
     return refusal === 'unknown' && item ? 'supplies' : refusal;
   };
 

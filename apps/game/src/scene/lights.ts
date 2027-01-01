@@ -6,6 +6,8 @@ import {
   type BurnableState,
   doorOf,
   type DoorState,
+  flaskOf,
+  type FlaskState,
   type Sim,
   type SimLight,
   TICKS_PER_SECOND,
@@ -409,6 +411,7 @@ export function lentStands(
     from: null,
   };
   const door: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 };
+  const flask: FlaskState = { item: '', position: { x: 0, y: 0, z: 0 }, flying: false, thing: -1 };
   /** The height of what a thing stands on: of a door, the foot of its box. */
   const footOf = (sim: Sim, thing: number): number | undefined => {
     const standing = burnables[thing];
@@ -416,6 +419,10 @@ export function lentStands(
     for (let i = 0; i < doorways.length; i++) {
       const box = doorways[i];
       if (box && doorOf(sim, i, door)?.thing === thing) return box.centre.y - box.size.y / 2;
+    }
+    // And a pool, which is where its flask broke.
+    for (let place = 0; flaskOf(sim, place, flask); place++) {
+      if (flask.thing === thing) return flask.position.y;
     }
     return undefined;
   };

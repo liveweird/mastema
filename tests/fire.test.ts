@@ -7,6 +7,7 @@ import {
   burnableOf,
   type Command,
   createSim,
+  describeCombat,
   describeSenses,
   secondsToTicks,
   type Sim,
@@ -225,5 +226,55 @@ describe('the fire of the real numbers', () => {
 
     expect(caught).toEqual([1, 2, 3, 4, 5].map((place) => place * WARMS));
     expect(row.map((_, thing) => burnableOf(sim, thing)?.stage)).toEqual(row.map(() => 'burnt'));
+  });
+});
+
+// The two of the room lie some steps off, so this one lays one at the Warrior's feet instead.
+describe('a flask of oil with the real numbers', () => {
+  const [warrior] = room.spawns;
+  if (!warrior) throw new Error('The room has no spawn');
+  const flask = { item: 'oil-flask', position: { x: -1, y: 0, z: 1 }, heldBy: null };
+  const laid: Room = {
+    ...room,
+    finds: [flask],
+    lights: room.lights.map((light, i) => (i === 0 ? { ...light, lit: true } : light)),
+    spawns: [
+      { ...warrior, position: flask.position, facing: 0 },
+      {
+        character: 'goblin-skirmisher',
+        control: 'player',
+        personality: 'goblin-skirmisher',
+        position: { x: -3.4, y: 0, z: -1.9 },
+        facing: 180,
+      },
+    ],
+  };
+  const setup = setupOf(laid, 1);
+
+  it('brings one pool for it, flat and as wide as it burns', () => {
+    const pools = setup.burnables?.filter(({ loose }) => loose);
+
+    expect(pools).toEqual([
+      expect.objectContaining({ height: 0, radius: 0.75, kind: entry(BURNABLES, 'oil') }),
+    ]);
+    expect(setupOf({ ...room, finds: [] }, 1).burnables?.some(({ loose }) => loose)).toBe(false);
+  });
+
+  it('is picked up, thrown with a lit torch, and burns a goblin where it lands', () => {
+    const world = new FakeWorld(boxesOf(laid, PIECES, BURNABLES));
+    const sim = createSim({ ...setup, world });
+    const pool = (setup.burnables?.length ?? 0) - 1;
+    run(sim, 60, interact);
+
+    run(
+      sim,
+      80,
+      { kind: 'aim', character: WARRIOR, x: -3.4, z: -1.9 },
+      { kind: 'use', character: WARRIOR, skill: 'oil-flask' },
+    );
+
+    expect(burnableOf(sim, pool)).toMatchObject({ kind: 'oil', stage: 'burning' });
+    const goblin = sim.characters[GOBLIN];
+    expect(describeCombat(sim, GOBLIN).health).toBeLessThan(goblin?.stats.health ?? 0);
   });
 });

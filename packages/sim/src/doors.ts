@@ -6,6 +6,7 @@ import type { RoomArea, RoomDoorway } from '@mastema/contracts';
 
 import { leftBy, torchOf } from './carried';
 import { copyOf, ofCharacter } from './characters';
+import { holdsOil } from './flasks';
 import { createGround } from './ground';
 import { sweptShape } from './movement';
 import { createNear, type Near } from './near';
@@ -268,8 +269,8 @@ function holdsALight(sim: RunningSim, box: Box): boolean {
 
 /**
  * Whether something keeps the door of a doorway from shutting: a living body that its box would
- * leave no room, or a torch that lies in it or flies through it, unless it left a hand on this very
- * tick. One who falls counts with all the
+ * leave no room, or a torch or oil that lies in it or flies through it, unless it left a hand on this
+ * very tick. One who falls counts with all the
  * way that it has still to go down, or it would land inside the door; and for the torch in its hand
  * even when it has died in the air. The other dead and arrows do not hold a door.
  */
@@ -290,7 +291,7 @@ export function inTheWay(sim: RunningSim, door: number): boolean {
     shape.height += y - feet.y;
     if (sweep(shape, feet, feet, met)) return true;
   }
-  return holdsALight(sim, doorway);
+  return holdsALight(sim, doorway) || holdsOil(sim, doorway);
 }
 
 /** A door as the picture reads it. */

@@ -44,7 +44,7 @@ export interface AttachOptions {
   readonly view: PlayerView;
   /** The window, which gives the first key or click, and the keys of the page. */
   readonly keys: { readonly window: Listening; readonly bindings: Bindings };
-  /** The skill that the player holds a key for, to place it, or `null`. */
+  /** The skill or flask that the player holds a key for, to place it, or `null`. */
   readonly placing: () => string | null;
   /** Whether the run is halted. */
   readonly halted: () => boolean;

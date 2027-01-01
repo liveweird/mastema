@@ -33,7 +33,7 @@ The distance is the **way of the sound** (`packages/sim/src/sound.ts`).
 
 A call, a fall, a torch that lands and all that the player hears go this way. The ways between the doorways are worked out at the start and again when a door changes, and no light asks for one. Sound does not bend round a corner within an area: a room with a bend that should is written as two areas with a doorway without a door between them.
 
-A thrown torch is heard where it lands, for 8 m. One who hears it, and neither sees nor hears the thrower, takes it for him and notes him at that place.
+A thrown torch is heard where it lands, for 8 m, and a [flask of oil](combat.md#oil) where it breaks, as far. One who hears it, and neither sees nor hears the thrower, takes it for him and notes him at that place.
 
 ## Unexpected lights
 
@@ -43,7 +43,7 @@ Everyone knows the lights that burn in their places from the start. Any other li
 
 The light of a [thing that burns](light.md#things-that-burn) tells where a fire is (`senses/fires.ts`). One sees a fire on a tick when it sees such a light, which to it is an [unexpected](#unexpected-lights) one, or when the fire is its own side's doing, which it knows without looking. A light that it first noted as a friend's, and that has not moved 1 m since, it does not watch as an unexpected one: of such a light it sees a fire by a clear line to it. It keeps the place, the tick since which it has known it and the tick on which it last saw it, for each of the lights that are lent: so it knows at most `fire.lights` (3) fires by sight. A light that goes on to a thing within `fire.share` (2.5 m) is the same fire. A [door that burns](light.md#doors-that-burn) has a light of its own, seen from both sides. One that such a door scorched stops keeping out of [what it felt](ai.md#ways-round-walls) there once it believes the door open, or has a line to its near face and the door burns no more.
 
-It forgets one that it does not see once the longest thing of the run could have burnt out since, or, sooner, when it has a clear line to the place within its `sight.flame` and no light stands there by a thing any more. It sees that at once, as it does a door. A door that was put out hides its own middle, where its flame was: of the fire of a door it looks at the face on its side. A light on one who burns is no fire, and the dead keep nothing. A fire without a light is known only to one who stands in it. The brain goes by what it has known for one reaction ([AI](ai.md#ways-round-walls)).
+It forgets one that it does not see once the longest thing of the run could have burnt out since, or, sooner, when it has a clear line to the place within its `sight.flame` and no light stands there by a thing any more. It sees that at once, as it does a door. A door that was put out hides its own middle, where its flame was: of the fire of a door it looks at the face on its side. A [pool of oil](combat.md#oil) that burns is a fire as any other, and a dark one is none. A light on one who burns is no fire, and the dead keep nothing. A fire without a light is known only to one who stands in it. The brain goes by what it has known for one reaction ([AI](ai.md#ways-round-walls)).
 
 ## Doors
 

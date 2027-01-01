@@ -85,6 +85,7 @@ export const KEYS: Bindings = {
   // What is carried.
   Digit3: { act: 'potion' },
   Digit4: { act: 'elixir' },
+  Digit5: { act: 'oil' },
   KeyX: { act: 'weapon' },
   // The free hand and the torch.
   KeyF: { act: 'interact' },

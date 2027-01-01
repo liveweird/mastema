@@ -72,7 +72,7 @@ export function range(
   }: Range = {},
 ): Sim {
   // A door is solid by its doorway.
-  const things = burnables.filter(({ doorway }) => doorway === undefined);
+  const things = burnables.filter(({ doorway, loose }) => doorway === undefined && !loose);
   const solid = [...boxes, ...things.map(boxOf)];
   const sim = createSim({
     seed,

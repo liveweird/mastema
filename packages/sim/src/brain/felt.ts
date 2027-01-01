@@ -78,6 +78,7 @@ function isAtADoor(view: View, place: Point): boolean {
  */
 function isBySeen(view: View, thing: Kindling): boolean {
   const { seen, lore } = view;
+  if (thing.there === false) return false;
   const share = thing.door ? AT_A_DOOR : lore.share;
   for (let at = 0; at < seen.count; at += 1) {
     const place = seen.places[at];
@@ -121,7 +122,8 @@ function dropHidden(view: View, list: Fire[]): void {
 
 /**
  * The fires that it keeps out of beyond the pyres: the one that it felt, and each thing by one that it
- * has seen, the whole pile, whether or not that thing burns, but none behind a wall from its body.
+ * has seen, the whole pile, whether or not that thing burns, but a pool of oil only while it does, and
+ * none behind a wall from its body.
  * Gathered once a tick.
  */
 function recalls(view: View): readonly Fire[] {

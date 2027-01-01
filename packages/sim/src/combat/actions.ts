@@ -5,6 +5,7 @@ import type { Item, Skill } from '@mastema/contracts';
 
 import { fits } from '../arms';
 import { letFall, throwTorch, torchOf } from '../carried';
+import { throwFlask } from '../flasks';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give, isTreatable } from '../effects';
 import { hasLeft } from '../exits';
@@ -226,16 +227,18 @@ function hindrance(
 }
 
 /**
- * Why an item of the rules cannot be drunk or changed to, or `null`. A drink that only heals is
- * refused in full health, and one that gives an effect only to a character that has none of it. A
- * weapon is refused to one whom it does not fit.
+ * Why an item of the rules cannot be drunk, changed to or thrown, or `null`. A drink that only heals
+ * is refused in full health, and one that gives an effect only to a character that has none of it. A
+ * weapon is refused to one whom it does not fit, and a flask to one whom a brain commands.
  */
 function itemHindrance(
   sim: RunningSim,
-  { id, stats }: SimCharacter,
-  { id: what, drink }: Item,
+  { id, stats, control }: SimCharacter,
+  { id: what, drink, throw: thrown }: Item,
 ): Refusal | null {
+  if (thrown && control === 'brain') return 'unknown';
   if (carriedOf(sim, id, what) === 0) return 'supplies';
+  if (thrown) return null;
   if (!drink) return fits(sim, id, what) ? null : 'unknown';
   if (drink.gives !== null) return null;
   return ofCharacter(sim.combat, id).health < stats.health ? null : 'unhurt';
@@ -303,7 +306,7 @@ function commit(sim: RunningSim, character: RunningCharacter, fighter: Fighter):
 
 /**
  * Sets its hand to drinking the item that was asked for, or to changing to that weapon or from it, or
- * says why not.
+ * throws it at once, or says why not.
  */
 function startItem(
   sim: RunningSim,
@@ -322,6 +325,7 @@ function startItem(
   lowerGuard(fighter.guard, sim.tick, rules);
   if (item.wield) beginWield(sim, character, fighter, place, item.wield);
   else if (item.drink) beginDrink(sim, character, fighter, place, item.drink);
+  else if (item.throw) throwFlask(sim, character, rules, item.id);
 }
 
 /**

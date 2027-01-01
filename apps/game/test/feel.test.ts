@@ -34,6 +34,7 @@ import {
   SKILLS,
 } from '../src/content';
 import { boxesOf } from '../src/world/pieces';
+import { withFlasks } from './oil';
 import {
   createDuel,
   createFight,
@@ -153,6 +154,8 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     feinted: { kind: 'feinted', ...who, skill: 'goblin-stab' },
     burntThrough: { kind: 'burntThrough', door: 0, thing: 0, by: WARRIOR, at: at(sim, GOBLIN) },
     scattered: { kind: 'scattered', ...who, thing: 0, noise: 20 },
+    threw: { kind: 'threw', ...who, item: 'oil-flask' },
+    spilt: { kind: 'spilt', ...who, thing: 0, noise: 8 },
     hit: { kind: 'hit', ...blow, damage: 20, rear: false, ambush: false },
     blocked: { kind: 'blocked', ...blow, energy: 20 },
     parried: { kind: 'parried', ...blow },
@@ -1727,5 +1730,19 @@ describe('what is heard of a door', () => {
     // The muffle of the door, and not the 2 m of the straight line.
     expect(way()).toBeGreaterThan(10);
     expect(heard(past)).toEqual([fullWithin / way()]);
+  });
+});
+
+describe('the sounds of a flask of oil', () => {
+  it('are a swish as he throws it, and a knock where it breaks', () => {
+    const { run, names } = rig('fire', withFlasks(1));
+    run(60, [{ kind: 'interact', character: WARRIOR }]);
+    const before = names().length;
+
+    run(1, [{ kind: 'use', character: WARRIOR, skill: 'oil-flask' }]);
+    expect(names().slice(before)).toEqual(['swing']);
+
+    run(60);
+    expect(names().slice(before)).toEqual(['swing', 'torchFall']);
   });
 });

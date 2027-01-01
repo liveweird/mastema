@@ -9,5 +9,6 @@
     "heals": null,
     "gives": "stoneskin"
   },
-  "wield": null
+  "wield": null,
+  "throw": null
 }

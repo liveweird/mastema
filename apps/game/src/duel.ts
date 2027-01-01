@@ -97,6 +97,39 @@ function burnablesOf({ burnables, doorways }: Room, content: FightContent): Burn
 }
 
 /**
+ * The pools of the flasks that lie in the room or are carried, one for each: each is nowhere until its
+ * flask has broken, and comes after all else that burns.
+ */
+function poolsOf(
+  { finds }: Room,
+  characters: readonly CharacterSpawn[],
+  content: FightContent,
+): BurnablePlacement[] {
+  const items = [
+    ...finds.map(({ item }) => item),
+    ...characters.flatMap(({ carries }) => carries ?? []),
+  ];
+  return items.flatMap((id): BurnablePlacement[] => {
+    const thrown = entry(content.items, id).throw;
+    if (!thrown) return [];
+    const found = kindOf(thrown.spills, content);
+    // A pool is flat, and as wide as it burns.
+    const radius = found.source.burns?.radius ?? 0;
+    return [{ ...found, position: { x: 0, y: 0, z: 0 }, height: 0, radius, loose: true }];
+  });
+}
+
+/** Whether a flask lies in the room or is carried into it. */
+const hasFlask = (
+  room: Room,
+  carries: readonly string[],
+  content: Pick<FightContent, 'items'>,
+): boolean =>
+  [...room.finds.map(({ item }) => item), ...carries].some(
+    (id) => entry(content.items, id).throw !== null,
+  );
+
+/**
  * Whose spawn is the player's, for what he carries: the one under his control, or where his bot has
  * them all, the first that is no enemy. `undefined` for a room with nobody of his side.
  */
@@ -113,7 +146,7 @@ function carrierOf(room: Room, content: FightContent): number | undefined {
  */
 function spawnsOf(room: Room, content: FightContent, level: Level): CharacterSpawn[] {
   const carrier = carrierOf(room, content);
-  const burning = hasFire(room, content);
+  const burning = hasFire(room, content) || hasFlask(room, level.carries, content);
   return room.spawns.map(({ character, control, personality, position, facing }, id) => {
     const its = onLevel(
       level,
@@ -195,12 +228,14 @@ export function setupOf(
   const characters = spawnsOf(room, content, entry(content.levels, level));
   const items = room.finds.length > 0 || characters.some(({ carries }) => carries !== undefined);
   const webs = room.webs.length > 0 || room.doorways.some(({ door }) => door === 'web');
-  const burnables = burnablesOf(room, content);
+  const pools = poolsOf(room, characters, content);
+  const burnables = [...burnablesOf(room, content), ...pools];
+  const burning = hasFire(room, content) || pools.length > 0;
   return {
     seed,
     boxes: boxesOf(room, PIECES, content.burnables),
     lights: lightsOf(room, content),
-    rules: rulesOf(content, room.exits.length > 0, items, webs, hasFire(room, content)),
+    rules: rulesOf(content, room.exits.length > 0, items, webs, burning),
     characters,
     // A room without doorways, exits, treasure, finds, webs over things or things that burn has none
     // of their keys, for the same reason.

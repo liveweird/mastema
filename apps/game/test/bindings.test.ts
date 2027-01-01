@@ -109,6 +109,15 @@ describe('a chosen key that is the default of a later act', () => {
     expect(codesOf(keys, 'interface')).toEqual(['KeyO']);
   });
 
+  it('goes as well for the key of the oil, which takes the next of its own', () => {
+    const one = bindingsOf(keyChoicesOf({ dodge: 'Digit5' }));
+    const two = bindingsOf(keyChoicesOf({ dodge: 'Digit5', sneak: 'Digit6' }));
+
+    expect(codesOf(one, 'dodge')).toEqual(['Digit5']);
+    expect(codesOf(one, 'oil')).toEqual(['Digit6']);
+    expect(codesOf(two, 'oil')).toEqual(['Digit7']);
+  });
+
   it('gives way where every key that the later one could take instead is chosen too', () => {
     const all = { dodge: 'KeyX', sneak: 'KeyZ', run: 'KeyV', drop: 'KeyH', throw: 'KeyY' };
     const keys = bindingsOf(keyChoicesOf(all));

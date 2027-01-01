@@ -118,7 +118,10 @@ describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
       expect(command.character).toBe(playerOf(room));
       if (command.kind !== 'use') continue;
       const spawn = room.spawns[command.character];
-      expect(entry(CHARACTERS, spawn?.character ?? '').skills).toContain(command.skill);
+      // Or he throws a flask that the room has for him.
+      const flasks = room.finds.map(({ item }) => item);
+      const has = [...entry(CHARACTERS, spawn?.character ?? '').skills, ...flasks];
+      expect(has).toContain(command.skill);
     }
   });
 

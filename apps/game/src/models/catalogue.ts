@@ -45,6 +45,8 @@ export type Stand =
   | { readonly as: 'find'; readonly item: string }
   | { readonly as: 'treasure' }
   | { readonly as: 'burnable'; readonly burnable: string }
+  /** What a flask spills, which stands in no list of a room: a find of the flask brings it. */
+  | { readonly as: 'pool'; readonly item: string; readonly burnable: string }
   | { readonly as: 'door' }
   | { readonly as: 'web' }
   | { readonly as: 'web-over'; readonly over: 'treasure' | 'brazier' | 'torch' };
@@ -77,6 +79,7 @@ const statesOf = (...ids: readonly string[]): State[] =>
 const DOOR = statesOf('shut', 'open', 'burning', 'charred', 'burnt');
 const WEB = statesOf('whole', 'cut', 'burnt');
 const FIRE = statesOf('whole', 'burning', 'charred');
+const POOL = statesOf('dark', 'burning', 'burnt');
 
 const thing = (
   group: Group,
@@ -125,12 +128,21 @@ const FIGURES: readonly Figure[] = Object.values(CHARACTERS)
 const THINGS: readonly Thing[] = [
   item('axe'),
   item('healing-potion'),
+  item('oil-flask'),
   item('elixir-of-swiftness'),
   item('elixir-of-stoneskin'),
   item('elixir-of-owls-eyes'),
   thing('finds', 'reliquary', 'Reliquary', 'reliquary', { as: 'treasure' }),
   burnable('barrel'),
   burnable('crate'),
+  thing(
+    'burning',
+    'oil',
+    'Pool of oil',
+    'oil-flask',
+    { as: 'pool', item: 'oil-flask', burnable: 'oil' },
+    POOL,
+  ),
   thing('doors', 'door', 'Door', 'door-leaf', { as: 'door' }, DOOR),
   ...pieces('doors', { gate: 'Gate', 'well-grate': 'Well grate' }),
   thing('doors', 'web', 'Web across a way', 'web-half', { as: 'web' }, WEB),

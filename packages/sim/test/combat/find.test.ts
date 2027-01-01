@@ -38,6 +38,7 @@ const POTION: Item = {
   most: 2,
   drink: { seconds: 1, heals: 40, gives: null },
   wield: null,
+  throw: null,
 };
 const WITH_ITEMS: SimRules = { ...RULES, items: { [POTION.id]: POTION } };
 

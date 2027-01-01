@@ -76,6 +76,7 @@ describe('the bindings', () => {
       'Digit2',
       'Digit3',
       'Digit4',
+      'Digit5',
       'Escape',
       'IntlBackslash',
       'KeyA',
@@ -1299,5 +1300,125 @@ describe('the aim of a player who stands higher', () => {
     input.commands(sim);
 
     expect(heights).toEqual([3]);
+  });
+});
+
+describe('the key of the oil', () => {
+  const thrown = { kind: 'use', character: 0, skill: 'oil-flask' };
+
+  it('asks for a flask to be thrown, once for each press, of one who has none', () => {
+    const input = newInput();
+    const sim = newSim();
+
+    expect(input.press('Digit5')).toBe(true);
+
+    expect(input.placing()).toBeNull();
+    expect(given(input, sim)).toEqual([thrown]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  /** One who carries `left.count` flasks. */
+  function withFlask(halted?: () => boolean) {
+    const left = { count: 1 };
+    const input = createInput({
+      character: 0,
+      bindings: KEYS,
+      skillAt: byPlaces(),
+      flask: () => (left.count > 0 ? 'oil-flask' : null),
+      aimAt: () => false,
+      isPlaced: (skill) => skill === 'cleave',
+      halted,
+    });
+    return { input, left, sim: newSim() };
+  }
+
+  it('is held to aim with a flask, which is asked for once the key is let go', () => {
+    const { input, sim } = withFlask();
+
+    input.press('Digit5');
+    expect(input.placing()).toBe('oil-flask');
+    expect(given(input, sim)).toEqual([]);
+    input.release('Digit5');
+
+    expect(input.placing()).toBeNull();
+    expect(given(input, sim)).toEqual([thrown]);
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('is asked for by a tap between two ticks', () => {
+    const { input, sim } = withFlask();
+
+    input.press('Digit5');
+    input.release('Digit5');
+
+    expect(given(input, sim)).toEqual([thrown]);
+    expect(input.placing()).toBeNull();
+  });
+
+  // The guard, a dodge, the hand's work, a skill that is placed and one that is not, a drink of each
+  // kind and the weapon.
+  it.each([
+    'Mouse2',
+    'Space',
+    'KeyF',
+    'KeyG',
+    'KeyT',
+    'Mouse0',
+    'KeyQ',
+    'Digit3',
+    'Digit4',
+    'KeyX',
+  ])('is called off by %s, with nothing thrown', (code) => {
+    const { input, sim } = withFlask();
+    input.press('Digit5');
+    input.press(code);
+    given(input, sim);
+
+    input.release('Digit5');
+
+    expect(input.placing()).not.toBe('oil-flask');
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('takes the place of a skill that is held', () => {
+    const { input, sim } = withFlask();
+    input.press('Mouse0');
+    input.press('Digit5');
+    input.release('Mouse0');
+    expect(input.placing()).toBe('oil-flask');
+    input.release('Digit5');
+
+    expect(given(input, sim)).toEqual([thrown]);
+  });
+
+  it.each(['releaseAll', 'reset'] as const)('is forgotten by %s', (forget) => {
+    const { input, sim } = withFlask();
+    input.press('Digit5');
+    input[forget]();
+    expect(input.placing()).toBeNull();
+    input.release('Digit5');
+
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('is not taken while the run is halted', () => {
+    const { input, sim } = withFlask(() => true);
+
+    expect(input.press('Digit5')).toBe(false);
+    input.release('Digit5');
+
+    expect(input.placing()).toBeNull();
+    expect(given(input, sim)).toEqual([]);
+  });
+
+  it('aims nothing once the flask has left him while he holds', () => {
+    const { input, left, sim } = withFlask();
+    input.press('Digit5');
+
+    left.count = 0;
+    expect(input.placing()).toBeNull();
+    input.release('Digit5');
+
+    expect(given(input, sim)).toEqual([]);
   });
 });

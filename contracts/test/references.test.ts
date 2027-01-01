@@ -60,6 +60,19 @@ function lightProblems(
 
 const STANDS_A_DOOR = "a thing of the kind 'door', which only a doorway is";
 
+/** The kinds that the flasks among the items spill. */
+const spiltBy = (files: Content): string[] =>
+  Object.values((files['items'] ?? {}) as Record<string, Item>).flatMap(
+    (item) => (item as Partial<Item>).throw?.spills ?? [],
+  );
+
+const standsSpilt = (kind: string): string =>
+  `a thing of the kind '${kind}', which only a flask spills`;
+
+/** What is wrong with the kinds of the things that stand in a room or a template. */
+const spiltProblems = (kinds: readonly string[], spilt: readonly string[]): string[] =>
+  spilt.filter((kind) => kinds.includes(kind)).map(standsSpilt);
+
 /**
  * The names that a template holds, and its lights: nobody stands in a template to carry one, and a
  * plug is built as the rest of it is.
@@ -244,6 +257,10 @@ function referenceProblems(files: Content): string[] {
       known(folder, id, file);
     });
     problems.push(...found.map((problem) => `${file}: ${problem}`));
+    const piled = (value as Template).dressing.burnables.flat().map(({ kind }) => kind);
+    for (const problem of spiltProblems(piled, spiltBy(files))) {
+      problems.push(`${file}: its piles stand ${problem}`);
+    }
   }
   for (const [name, value] of Object.entries(files['dungeons'] ?? {})) {
     const { atmosphere, drops } = value as DungeonKind;
@@ -263,6 +280,8 @@ function referenceProblems(files: Content): string[] {
       known('skills', swap.for, `items/${name}.json`);
       known('skills', swap.skill, `items/${name}.json`);
     }
+    const spills = (value as Partial<Item>).throw?.spills;
+    if (spills !== undefined) known('burnables', spills, `items/${name}.json`);
   }
   for (const [name, value] of Object.entries(files['levels'] ?? {})) {
     const file = `levels/${name}.json`;
@@ -287,6 +306,10 @@ function referenceProblems(files: Content): string[] {
     // Every wooden doorway is one of it: a second, standing by itself, would be a door of nothing.
     if (burnables.some(({ kind }) => kind === 'door')) {
       problems.push(`rooms/${name}.json: stands ${STANDS_A_DOOR}`);
+    }
+    const stood = burnables.map(({ kind }) => kind);
+    for (const problem of spiltProblems(stood, spiltBy(files))) {
+      problems.push(`rooms/${name}.json: stands ${problem}`);
     }
     for (const problem of webProblems(value as Room, sources)) {
       problems.push(`rooms/${name}.json: ${problem}`);
@@ -613,6 +636,53 @@ describe('the names in content', () => {
       "burnables/gone.json: names 'crate', which pieces/ does not have",
       "burnables/gone.json: names 'embers', which light-sources/ does not have",
       "rooms/cellar.json: names 'sack', which burnables/ does not have",
+    ]);
+  });
+
+  it('would be caught spilling what there is not, or standing what a flask spills', () => {
+    const broken: Content = {
+      items: {
+        jug: { id: 'jug', throw: { spills: 'oil' } },
+        gourd: { id: 'gourd', throw: { spills: 'tar' } },
+      },
+      'light-sources': {},
+      pieces: { puddle: { id: 'puddle' } },
+      burnables: { oil: { id: 'oil', piece: 'puddle', light: { source: 'none', above: 1 } } },
+      templates: {
+        nook: {
+          id: 'nook',
+          sockets: [],
+          pieces: [],
+          lights: [],
+          dressing: {
+            cobwebs: [],
+            pyres: [],
+            glows: [],
+            shafts: [],
+            burnables: [[{ kind: 'oil' }]],
+          },
+        },
+      },
+      rooms: {
+        cellar: {
+          id: 'cellar',
+          atmosphere: 'dim',
+          pieces: [],
+          lights: [],
+          spawns: [],
+          finds: [],
+          burnables: [{ kind: 'oil' }],
+          webs: [],
+        },
+      },
+      atmospheres: { dim: { id: 'dim' } },
+    };
+
+    expect(referenceProblems(broken).toSorted()).toEqual([
+      "burnables/oil.json: names 'none', which light-sources/ does not have",
+      "items/gourd.json: names 'tar', which burnables/ does not have",
+      "rooms/cellar.json: stands a thing of the kind 'oil', which only a flask spills",
+      "templates/nook.json: its piles stand a thing of the kind 'oil', which only a flask spills",
     ]);
   });
 

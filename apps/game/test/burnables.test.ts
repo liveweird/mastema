@@ -71,7 +71,8 @@ describe('the setup of a room with things that burn', () => {
   it('has them with the height of their pieces, and the rules of them', () => {
     const setup = setupOf(ROOM, 1);
 
-    expect(setup.burnables).toHaveLength(ROOM.burnables.length);
+    // After them come the pools of the flasks that lie in the room.
+    expect(setup.burnables).toHaveLength(ROOM.burnables.length + ROOM.finds.length);
     expect(setup.burnables?.[LONE]).toMatchObject({
       kind: entry(BURNABLES, 'barrel'),
       position: ROOM.burnables[LONE]?.position,

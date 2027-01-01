@@ -79,6 +79,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 ## Things that burn
 
 - Whether a thing can catch is `canCatch`, for a door is one only while shut. A wooden door is a thing with a `doorway`: heat gets at it at its leaves (`heatAway`), a hand finds it by its handle, and it shares no light and is no mark.
+- A `loose` thing, the pool of a [flask](../../docs/design/combat.md#oil), is nowhere (`away`) and out of `order` until `layPool`, which alone sets the place of a thing and works out anew what warms it. Only `flasks.ts` throws one. Only a loose thing asks for a clear line to whom it burns, and may lie a hair under what lights it.
 - Only `burnables.ts` changes a stage or a fuel, and only `fire-lights.ts` whose light is whose: it lights a spare through `takeFlame` and `goOut` of `fires.ts` and moves it by `glideTo` of `carried.ts`. A thing without a light still burns: `stepFires` scorches by the things, never by their spares. Nothing of fire draws chance.
 - A thing's fuel only falls: `ignite` leaves it, `burnOut` takes all of it, and `putOut` of `burnables.ts` is the one way back to whole. What is put out loses its own heat.
 - What a blow scatters is `scatter.ts`: `combat/hits.ts` notes it as it collects the hits and does it after all are dealt, before it fells the webs. `Burnables.scattered` is for the picture: no rule may go by it, for the hash leaves it out.
@@ -93,7 +94,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 ## Lights and senses
 
-- A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
+- A light's place changes only in `carried.ts`, and whether it burns only in `fires.ts`. The way of a torch or a flask that is thrown is `endOfWay` there, and `foreseeFlask` (`flasks.ts`) only asks it: a new rule of a throw goes into it, so that the picture's circle cannot lie. What a free hand does is in `combat/hand.ts`. `step` moves carried lights after the hits and before the senses.
 - A torch fills the hand of the shield and of the bow. A skill that takes that hand states `needsHand`, as every shot does, and a brain with a shield or such a skill lets its torch fall to fight (`own.needsHand`, `brain/view.ts`).
 - `quenches` is done in `combat/quench.ts`, after all hands and commands of the tick: all are judged before any flame goes out. A flame belongs to the floor of the circle by the heights of a hand (`atHandHeight`).
 - `setLit` takes how far the change was heard, and `kindled` and `quenched` tell it: what sounds a light reads the event, never its source.

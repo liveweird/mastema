@@ -1,7 +1,7 @@
 // Generated from schemas/item.schema.json by `make contracts`. Do not edit.
 
 /**
- * Something that is carried: a potion or an elixir, which is used up, or a weapon, which is changed to and back and never spent. It is no skill: it has no key among them. It is drunk or wielded, never both.
+ * Something that is carried: a potion or an elixir, which is used up, a weapon, which is changed to and back and never spent, or a flask, which is thrown and used up. It is no skill: it has no key among them. It is drunk, wielded or thrown, exactly one.
  */
 export interface Item {
   /**
@@ -19,7 +19,7 @@ export interface Item {
   /**
    * Where it is carried. Each slot has its own key, and all items of one slot share its room.
    */
-  slot: 'potion' | 'elixir' | 'weapon';
+  slot: 'potion' | 'elixir' | 'weapon' | 'oil';
   /**
    * How many items of its slot one can carry, of whichever kind, as a count. All items of a slot state the same.
    */
@@ -32,6 +32,10 @@ export interface Item {
    * What changing to it takes and does, or null for what is no weapon.
    */
   wield: null | Wield;
+  /**
+   * How it is thrown and what it spills, or null for what is not thrown.
+   */
+  throw: null | FlaskThrow;
 }
 /**
  * What drinking it takes and does.
@@ -84,4 +88,25 @@ export interface Swap {
    * The id of the skill that it gives at that place. It looses no arrow.
    */
   skill: string;
+}
+/**
+ * How an item is thrown. It flies as a torch does, over bodies, breaks where it comes down and is spent as it leaves the hand.
+ */
+export interface FlaskThrow {
+  /**
+   * The id of the kind of thing that burns which lies where it breaks. No room states a thing of that kind.
+   */
+  spills: string;
+  /**
+   * How far it can be thrown, seen from above, in metres.
+   */
+  range: number;
+  /**
+   * How long it is in the air, in seconds.
+   */
+  seconds: number;
+  /**
+   * How far it is heard as it breaks, in metres.
+   */
+  noise: number;
 }

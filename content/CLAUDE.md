@@ -34,7 +34,7 @@
 ## Things that burn
 
 - A character states `fearsFire` ([ai](../docs/design/ai.md#fear-of-fire)), all 0 for one that has none.
-- A kind of thing that burns is a file of `content/burnables/`. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. Kinds that may stand together share one source, for they share a light.
+- A kind of thing that burns is a file of `content/burnables/`. The one that a flask spills, `oil`, has no boxes, and its own source shines as `wood-fire` does, for they may share a light. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. Kinds that may stand together share one source, for they share a light.
 - A thing within `fire.heat` of another, or of a pyre, catches from it: in a room, what must not catch stands farther off. A room states its `burnables`, `[]` where it has none, and what is solid in it then comes from `boxesOf(room, PIECES, BURNABLES)`.
 - An effect with `rolledOut` is one that a dodge takes off, and every brain that may dodge then dodges for it. One who burns shines by the light source that `fire.catches` names, which burns nobody itself.
 - A round thing fills its box, or light lies on the floor in the corners under it. Its filled box stands 5 cm clear of the floor, on a low unfilled one that reaches into it (`kaykit-barrel`): a filled box that reached into the floor would blacken its foot.
@@ -44,7 +44,7 @@
 - A light with `castsShadows: false` must add under 0.03 wherever a box hides it, for the picture cannot shade it. A test names the light that does not: `shiningThrough` (`apps/game/test/light-rules.ts`) looks in every area, at any height, so also behind a wall and under a floor, and in a room without areas over every floor at 0.
 - Light a brazier or a pyre well above its coals: what holds it shades the floor. The piece `brazier` holds flames from 1.3 m up, but there its bowl darkens the floor 2.6 m each way: the templates light it at 1.7 m, where the shade ends at 1.1 m.
 - A new class stands in the Warrior's place in `tests/combat-invariants.test.ts`: what enemies do must be answerable by him, but not what he does. Nothing of an enemy is tuned for a class.
-- An item is drunk or, a weapon, wielded. A drunk one gives health, an effect or both, a weapon's skills are no character's, and the items of one slot state the same `most` (`tests/effects-content.test.ts`).
+- An item is drunk, thrown or, a weapon, wielded. A drunk one gives health, an effect or both, a thrown one spills a kind of thing that burns, which no room or template stands, a weapon's skills are no character's, and the items of one slot state the same `most` (`tests/effects-content.test.ts`).
 - A weapon needs, for every character that it fits, a skill for each that it replaces, a clip for each in the look, a `second` there with `wielded`, and a motion in `MOTIONS` (`render/characters/stance.ts`). The invariants of combat are asked with it in hand.
 - A find's `heldBy` names a spawn of its room that is no player's, and a dungeon has one row of `drops` for a character at the most (`contracts/test/references.test.ts`).
 - A new effect or ammunition moves the setups in `e2e/fights/` and the fingerprint of the one in `apps/game/test/kept/twelve-catacombs.json`, and no checkpoint.

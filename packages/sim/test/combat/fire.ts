@@ -216,7 +216,8 @@ export function setup(
   );
   return {
     seed: 1,
-    boxes: [...boxes, ...(solid ? burnables.map(boxOf) : [])],
+    // A pool of oil is not solid.
+    boxes: [...boxes, ...(solid ? burnables.filter(({ loose }) => !loose).map(boxOf) : [])],
     lights: [...held, ...lights],
     rules,
     characters: characters.map((each): CharacterSpawn => placed(each)),

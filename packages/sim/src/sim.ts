@@ -58,6 +58,7 @@ import { effectOf } from './effects/stats';
 import type { SimEvent } from './events';
 import { createExits, type Exits, hasLeft } from './exits';
 import { createFinds, type Finds } from './finds';
+import { createFlasks, type Flasks, stepFlasks } from './flasks';
 import { stepFireLights } from './fire-lights';
 import { firesOf, stepFires } from './fires';
 import { createFlames, type Flames, spareLights } from './flames';
@@ -255,6 +256,8 @@ export interface RunningSim extends Sim {
   readonly flames: Flames | null;
   /** The finds and what is carried, or `null` in a run without any, which hashes nothing. */
   readonly finds: Finds | null;
+  /** The flasks of oil that were thrown, or `null` in a run without a flask, which hashes nothing. */
+  readonly flasks: Flasks | null;
   /**
    * The weapons and each character's own skills, or `null` in a run without a weapon. It follows from
    * the setup, so the hash leaves it out.
@@ -262,15 +265,19 @@ export interface RunningSim extends Sim {
   readonly arms: Arms | null;
 }
 
-/** Each thing that can burn as the fire that it would be, in the order of where they stand. */
+/**
+ * Each thing that can burn as the fire that it would be, in the order of where they stand, and after
+ * them the pools of the flasks, which are nowhere yet (`placePools`).
+ */
 const kindlingOf = (burnables: Burnables | null): Kindling[] =>
-  (burnables?.order ?? []).flatMap((thing) => {
+  [...(burnables?.order ?? []), ...(burnables?.loose ?? [])].flatMap((thing) => {
     const flame = burnables?.flames[thing];
     const place = burnables?.places[thing];
     const burns = place?.source.burns;
     if (!flame || !place || !burns) return [];
     const door = (burnables.doors[thing] ?? -1) >= 0;
-    return [{ ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y, door }];
+    const fire = { ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y, door };
+    return [place.loose ? { ...fire, thing, there: false } : fire];
   });
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
@@ -395,6 +402,7 @@ export function createSim(options: SimOptions): Sim {
     burnables,
     flames,
     finds: createFinds(options.characters ?? [], options.finds, rules),
+    flasks: createFlasks(options.characters ?? [], options.finds, rules, burnables),
     arms: createArms(characters, rules),
   };
   for (const character of sim.characters) {
@@ -469,6 +477,8 @@ function stepRest(running: RunningSim): void {
   countDead(running);
   // After the dead are counted, so that the light of one who fell on this tick is down before anyone looks.
   carryLights(running);
+  // Once the torches have moved, for one that lies by the oil of a flask that breaks now lights it.
+  stepFlasks(running);
   // Once the torches have moved: one that has come down sets alight what is beside it.
   kindleByTorches(running);
   // By how the doors burn now, before anything asks where light gets through.

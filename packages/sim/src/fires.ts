@@ -3,7 +3,7 @@
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
-import { apartSquared } from './burnables';
+import { apartSquared, inLine } from './burnables';
 import { torchOf } from './carried';
 import { placeOf, type RunningCharacter } from './characters';
 import { give, renew, takeOff } from './effects';
@@ -215,15 +215,34 @@ export function rollOut(sim: RunningSim, rules: SimRules, character: RunningChar
   if (sim.flames) sim.flames.last[character.id] = -1;
 }
 
-/** Gives whoever stands in the flames at a place what they give. */
+// Scratch, made once so that a tick allocates nothing.
+const over = { x: 0, y: 0, z: 0 };
+
+/**
+ * Whether nothing solid, nor a shut door, stands between a flame and the place over the middle of a
+ * body at the height of the flame.
+ */
+function isInSight({ world }: RunningSim, flame: Point, { position }: RunningCharacter): boolean {
+  over.x = position.x;
+  over.y = flame.y;
+  over.z = position.z;
+  return inLine(world, flame, over);
+}
+
+/**
+ * Gives whoever stands in the flames at a place what they give. The flames of oil, which may lie right
+ * before a wall or a door, give it only with a clear line (`lined`).
+ */
 function scorch(
   sim: RunningSim,
   rules: SimRules,
   flame: Point,
   burns: NonNullable<LightSource['burns']>,
+  lined = false,
 ): void {
   for (const character of sim.characters) {
     if (character.dead || !isIn(character, flame, burns)) continue;
+    if (lined && !isInSight(sim, flame, character)) continue;
     noteFlames(sim, character, flame, burns);
     // Told once, and not on every tick that it stands there.
     if (!renew(sim, rules, character, burns.effect)) {
@@ -253,8 +272,9 @@ export function stepFires(sim: RunningSim): void {
   for (let thing = 0; burnables && thing < burnables.stage.length; thing += 1) {
     if (burnables.stage[thing] !== 'burning') continue;
     const flame = burnables.flames[thing];
-    const burns = burnables.places[thing]?.source.burns;
-    if (flame && burns) scorch(sim, rules, flame, burns);
+    const place = burnables.places[thing];
+    const burns = place?.source.burns;
+    if (flame && burns) scorch(sim, rules, flame, burns, place.loose);
   }
   catchFire(sim, rules);
 }

@@ -297,7 +297,13 @@
   border-image-source: url('../../../../assets/ui/panel/band-red.webp');
 }
 /* What is carried stands outside the row. */
-#vitals .skill:is([data-skill='healing-potion'], [data-skill='elixir'], [data-skill='weapon']) {
+#vitals
+  .skill:is(
+    [data-skill='healing-potion'],
+    [data-skill='elixir'],
+    [data-skill='oil-flask'],
+    [data-skill='weapon']
+  ) {
   position: absolute;
   bottom: 0;
   left: calc(100% + 1.4cqh);
@@ -305,6 +311,9 @@
 }
 #vitals .skill[data-skill='elixir'] {
   left: calc(100% + 11.5cqh);
+}
+#vitals .skill[data-skill='oil-flask'] {
+  left: calc(100% + 21.6cqh);
 }
 #vitals .skill[data-skill='weapon'] {
   right: calc(100% + 1.4cqh);
