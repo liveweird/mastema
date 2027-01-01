@@ -459,6 +459,27 @@ describe('the shot of the stair', () => {
   });
 });
 
+describe('the shot of the barrel that is put out', () => {
+  const shot = entry(SHOTS, 'fire-snuffed');
+
+  it('shows it whole and half charred, and the crate beside it in flames', () => {
+    const { duel } = play(shot);
+    const { burnables } = entry(ROOMS, 'fire');
+    const at = (x: number, z: number) => {
+      const thing = burnables.findIndex(({ position }) => position.x === x && position.z === z);
+      return burnableOf(duel.sim, thing) ?? expect.fail();
+    };
+    const chars = secondsToTicks(entry(FEEL, 'standard').burnable.chars);
+
+    const barrel = at(5.2, 1.9);
+    expect(barrel.stage).toBe('whole');
+    expect(barrel.burned / chars).toBeGreaterThan(0.4);
+    expect(barrel.burned / chars).toBeLessThan(0.6);
+    expect(at(4.2, 1.2).stage).toBe('burning');
+    expect(vitalsOf(duel.sim, 0).health).toBe(entry(CHARACTERS, 'rogue').health);
+  });
+});
+
 describe('the shots of the dungeon', () => {
   it('start at the mark start of their dungeon', () => {
     const { duel } = play(entry(SHOTS, 'dungeon-start'));

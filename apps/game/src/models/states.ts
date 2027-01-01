@@ -25,6 +25,7 @@ export function readsOf(clip: () => string, fire: number): Required<Reads> {
         state.stage = 'burning';
         state.since = sim.tick - secondsToTicks(BURNT_FOR);
         state.fuel = secondsToTicks(LEFT_TO_BURN);
+        state.burned = secondsToTicks(BURNT_FOR);
         state.light = fire;
       } else if (shown === 'charred') {
         state.stage = 'burnt';

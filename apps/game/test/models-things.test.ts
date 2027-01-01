@@ -220,6 +220,7 @@ describe('the states of a thing', () => {
     stage: 'whole',
     since: 0,
     fuel: 0,
+    burned: 0,
     light: -1,
     warmth: 0,
     from: null,
@@ -233,6 +234,8 @@ describe('the states of a thing', () => {
     expect(reads.burnableOf(sim, 0, state)).toBe(state);
     expect(state).toMatchObject({ kind: 'barrel', stage: 'burning', warmth: 0 });
     expect(state.fuel).toBeGreaterThan(0);
+    // Charred as far as it is shown to have burnt.
+    expect(state.burned).toBe(sim.tick - state.since);
     expect(state.since).toBeLessThan(sim.tick);
     const light = sim.lights[state.light];
     expect(light?.lit).toBe(true);

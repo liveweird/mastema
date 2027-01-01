@@ -32,6 +32,8 @@ export interface BuiltRoom {
   readonly followLights: (part: number) => void;
   /** Whether anything of what is at the light in this place is drawn: not while all of it is cut. */
   readonly lightDrawn: (light: number) => boolean;
+  /** The same of the thing that burns in this place. */
+  readonly thingDrawn: (thing: number) => boolean;
   /**
    * All of the room that can be drawn in part: every stone box, piece, reliquary, door, web and
    * flask, but no flask that a guard held, and what is at every light that stays where it is. Each
@@ -132,6 +134,7 @@ export async function buildRoom(
   return {
     followLights: lights.follow,
     lightDrawn: lights.drawn,
+    thingDrawn: burnables.drawn,
     warmLights: lights.warm,
     things: withWalls([
       ...[...fixed, ...thingWebs.walls].map((part) => ({

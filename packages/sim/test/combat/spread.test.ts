@@ -38,11 +38,12 @@ import {
   pyre,
   scene,
   setup,
+  SNUFF,
   spares,
   stageOf,
   WARMS,
 } from './fire';
-import { aim, GOBLIN, health, move, type Placed, run } from './fixtures';
+import { aim, GOBLIN, health, move, type Placed, run, use } from './fixtures';
 
 const state = (sim: Sim, thing: number) => burnableOf(sim, thing) ?? expect.fail();
 const drop: Command = { kind: 'drop', character: 0 };
@@ -732,6 +733,59 @@ describe('any fire', () => {
         expect(spares(sim, 1).every(({ lit }) => !lit)).toBe(true);
       }),
       { ...RUNS, numRuns: 60 },
+    );
+  });
+
+  // A Rogue who may snuff without rest or cost, and does so at any of them at any time.
+  const ready = { ...SNUFF, windup: 0.1, recovery: 0.1, energy: 0, cooldown: 0 };
+  const rogue: Placed = { skills: [ready], x: -2 };
+  const snuffAt = fc.nat({ max: 6 }).map((place) => ({ snuff: place }));
+
+  it('burns nothing for longer than its fuel, however often it is put out', async () => {
+    const steps = fc.array(
+      fc.tuple(
+        fc.oneof(
+          { weight: 1, arbitrary: command },
+          { weight: 2, arbitrary: snuffAt },
+          { weight: 1, arbitrary: fc.constant(interact(0)) },
+        ),
+        fc.integer({ min: 1, max: 80 }),
+      ),
+      { maxLength: 16 },
+    );
+    await fc.assert(
+      fc.property(things, steps, (burnables, commands) => {
+        const sim = scene([{}, rogue, FAR], { burnables });
+        const burned = burnables.map(() => 0);
+        const fuel = burnables.map(() => LASTS);
+        const tick = (given: Command[] = []): void => {
+          step(sim, given);
+          for (let thing = 0; thing < burnables.length; thing += 1) {
+            const { stage, fuel: left } = state(sim, thing);
+            if (stage === 'burning') burned[thing] = (burned[thing] ?? 0) + 1;
+            // Its fuel never rises, and it has burnt no more ticks than it has lost of it. One that
+            // burns still owes the tick on which it caught.
+            const paid = LASTS - left + (stage === 'burning' ? 1 : 0);
+            if (left > (fuel[thing] ?? 0) || (burned[thing] ?? 0) > paid) {
+              expect.fail(`thing ${String(thing)} at tick ${String(sim.tick)}`);
+            }
+            fuel[thing] = left;
+          }
+        };
+        for (const [given, ticks] of commands) {
+          if ('snuff' in given) {
+            const { x, z } = burnables[given.snuff % burnables.length]?.position ?? expect.fail();
+            tick([aim(1, x, z), use(1, ready)]);
+          } else tick([given]);
+          for (let after = 1; after < ticks; after += 1) tick();
+        }
+        // The last command's work or throw, and then one thing after another at the slowest.
+        const bound = sim.tick + KINDLE + 60 + burnables.length * (WARMS + LASTS);
+        while (sim.tick < bound) tick();
+        expect(burnables.map((_, thing) => stageOf(sim, thing))).not.toContain('burning');
+        expect(spares(sim, 1).every(({ lit }) => !lit)).toBe(true);
+      }),
+      { ...RUNS, numRuns: 80 },
     );
   });
 

@@ -1,7 +1,7 @@
 // Generated from schemas/burnable.schema.json by `make contracts`. Do not edit.
 
 /**
- * A kind of thing that burns once, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt.
+ * A kind of thing that burns, such as a barrel. The hand of one who holds a lit torch, a torch that lands beside it or the heat of a fire sets it alight, it burns for a while, and then it stands there burnt. A skill that quenches puts it out: then it can be set alight again, and burns for what was left.
  */
 export interface Burnable {
   /**
@@ -42,7 +42,7 @@ export interface Burnable {
    */
   light: {
     /**
-     * The id of its light source. It burns, and nobody can put it out or kindle it: what that burns is what this thing does to whoever stands in it.
+     * The id of its light source. It burns, and no hand can put it out or kindle it: what that burns is what this thing does to whoever stands in it.
      */
     source: string;
     /**

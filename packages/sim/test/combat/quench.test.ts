@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   awareness,
   type Box,
+  burnableOf,
   type CharacterSpawn,
   type Command,
   createSim,
@@ -26,6 +27,22 @@ import { effect } from '../effects/fixtures';
 import { open, source } from '../fixtures';
 import { block, slab } from '../walks';
 import {
+  barrel,
+  BURNT,
+  CAUGHT,
+  FLOOR,
+  LASTS,
+  lightOn,
+  burns as isBurning,
+  type Options,
+  pyre,
+  scene as fireScene,
+  SNUFF,
+  spares,
+  stageOf,
+  WARMS,
+} from './fire';
+import {
   aim,
   CLEAVE,
   energy,
@@ -39,24 +56,6 @@ import {
   use,
   WARRIOR,
 } from './fixtures';
-
-const SNUFF: Skill = {
-  ...CLEAVE,
-  id: 'snuff',
-  name: 'Snuff',
-  aim: { kind: 'circle', radius: 0.6, range: 8 },
-  windup: 0.3,
-  active: 0.05,
-  recovery: 0.3,
-  energy: 10,
-  damage: 0,
-  guardCost: 0,
-  stagger: 0,
-  cooldown: 4,
-  walkShare: 0,
-  harm: 'none',
-  quenches: true,
-};
 
 /** A Snuff that is asked for on tick 1 is active on this one. */
 const GOES_OUT = 19;
@@ -260,10 +259,10 @@ describe('the work of a hand says how far it is heard', () => {
 });
 
 describe('a flame is not put out through', () => {
-  const FLOOR = slab(-10, 12, -6, 6, 0);
+  const GROUND = slab(-10, 12, -6, 6, 0);
 
   it('a wall', () => {
-    const world = new FakeWorld([FLOOR, block(4, 4.3, -3, 3)]);
+    const world = new FakeWorld([GROUND, block(4, 4.3, -3, 3)]);
 
     expect(after({ lights: [lamp(8)], world })).toEqual([true]);
   });
@@ -272,7 +271,7 @@ describe('a flame is not put out through', () => {
     ['shut', true],
     ['open', false],
   ] as const)('a door that is %s: left burning %s', (door, burns) => {
-    const walls: Box[] = [FLOOR, block(4, 4.3, -6, -1), block(4, 4.3, 1, 6)];
+    const walls: Box[] = [GROUND, block(4, 4.3, -6, -1), block(4, 4.3, 1, 6)];
     const doorway: RoomDoorway = {
       centre: { x: 4.15, y: 1.5, z: 0 },
       size: { x: 0.3, y: 3, z: 2.1 },
@@ -584,5 +583,342 @@ describe('a brain with a skill that only quenches', () => {
     }
     // With blows of its own it does fight here.
     expect(blows > 0).toBe(skills.length > 1);
+  });
+});
+
+// A Warrior with a lit torch sets the barrel a metre ahead of him alight, and a Rogue who stands
+// 7 m off to one side of it puts it out (step 8 of docs/milestones/m8.md).
+const KINDLER = 0;
+const QUENCHER = 1;
+const AT_SEVEN: Placed = { skills: [SNUFF], x: 1, z: -7 };
+/** The Rogue asks for Snuff on the tick after the barrel has caught, and it is active 18 later. */
+const ASKED = CAUGHT + 1;
+const OUT = ASKED + 18;
+
+const thing = (sim: Sim, place = 0) => burnableOf(sim, place) ?? expect.fail();
+
+const kindled = (options?: Options, others: readonly Placed[] = [AT_SEVEN]): Sim =>
+  fireScene([{}, ...others], options);
+
+/** The Warrior lights the barrel, and the Rogue puts the circle at these places and asks. */
+const LIGHT_AND_SNUFF = { 1: [interact(KINDLER)], [ASKED]: snuff(1, 0, QUENCHER) };
+
+/** Steps to `until` and gives the ticks on which the thing stood in flames. */
+function inFlames(
+  sim: Sim,
+  script: Readonly<Record<number, readonly Command[]>>,
+  until: number,
+): number[] {
+  const ticks: number[] = [];
+  while (sim.tick < until) {
+    step(sim, script[sim.tick + 1] ?? []);
+    if (stageOf(sim) === 'burning') ticks.push(sim.tick);
+  }
+  return ticks;
+}
+
+describe('a thing that burns in the circle', () => {
+  it('is put out as the skill becomes active, and stands whole with the fuel that was left', () => {
+    const sim = kindled();
+
+    play(sim, LIGHT_AND_SNUFF, OUT - 1);
+    expect(thing(sim)).toMatchObject({ stage: 'burning', fuel: LASTS - (OUT - 1 - CAUGHT) });
+    play(sim, {}, OUT);
+
+    // It has burnt on each tick from the one on which it caught to the last before this one.
+    expect(thing(sim)).toMatchObject({
+      stage: 'whole',
+      since: OUT,
+      fuel: LASTS - (OUT - CAUGHT),
+      burned: OUT - CAUGHT,
+      light: -1,
+      warmth: 0,
+    });
+  });
+
+  it('burns no longer in all than its fuel, for the Rogue puts it out and a hand lights it', () => {
+    const sim = kindled();
+    const again = OUT + 10;
+
+    const ticks = inFlames(sim, { ...LIGHT_AND_SNUFF, [again]: [interact(KINDLER)] }, 600);
+
+    expect(ticks).toHaveLength(LASTS);
+    expect(thing(sim)).toMatchObject({ stage: 'burnt', fuel: 0, burned: LASTS });
+  });
+
+  it('is burnt where it is put out on the tick on which it would have burnt out', () => {
+    const sim = kindled();
+
+    play(sim, { 1: [interact(KINDLER)], [BURNT - 18]: snuff(1, 0, QUENCHER) }, BURNT);
+
+    expect(thing(sim)).toMatchObject({ stage: 'burnt', since: BURNT, fuel: 0, light: -1 });
+  });
+
+  it('has all of its fuel where it is put out on the tick on which it caught', () => {
+    const sim = kindled();
+
+    play(sim, { 1: [interact(KINDLER)], [CAUGHT - 18]: snuff(1, 0, QUENCHER) }, CAUGHT);
+
+    expect(sim.events.map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(['ignited', 'putOut']),
+    );
+    expect(thing(sim)).toMatchObject({ stage: 'whole', since: CAUGHT, fuel: LASTS, burned: 0 });
+  });
+
+  it('scorches nobody from that tick, and gives its light back', () => {
+    const inIt: Placed = { stats: GOBLIN, x: 1.8, facing: 180 };
+    const sim = kindled({}, [AT_SEVEN, inIt]) as RunningSim;
+
+    play(sim, LIGHT_AND_SNUFF, OUT - 1);
+    expect(sim.flames?.last[2]).toBe(OUT - 1);
+    expect(spares(sim, 1).some(({ lit }) => lit)).toBe(true);
+    play(sim, {}, OUT);
+
+    expect(spares(sim, 1).every(({ lit }) => !lit)).toBe(true);
+    play(sim, {}, OUT + 60);
+    expect(sim.flames?.last[2]).toBe(OUT - 1);
+  });
+
+  it('warms nothing from that tick, and what it warmed keeps its heat, which cools', () => {
+    const slow = barrel(1, 1.4, 0, { warms: 10 });
+    const sim = kindled({ burnables: [barrel(1), slow] });
+    const heat = () => thing(sim, 1).warmth * 600;
+
+    play(sim, LIGHT_AND_SNUFF, OUT - 1);
+    // It warms on each tick after the one on which the first caught.
+    expect(heat()).toBeCloseTo(OUT - 1 - CAUGHT);
+    play(sim, {}, OUT);
+    expect(heat()).toBeCloseTo(OUT - 2 - CAUGHT);
+    play(sim, {}, OUT + 5);
+    expect(heat()).toBeCloseTo(OUT - 7 - CAUGHT);
+    expect(stageOf(sim, 1)).toBe('whole');
+  });
+
+  it('has lost its own heat: beside a fire it needs the whole of the warming again', () => {
+    // A pyre 1.4 m beyond it sets it alight without a hand.
+    const sim = fireScene([{}, AT_SEVEN], { torches: [], lights: [pyre(2.4)] });
+    const script = { [WARMS + 2]: snuff(1, 0, QUENCHER) };
+    const out = WARMS + 2 + 18;
+
+    play(sim, script, out);
+    expect(thing(sim)).toMatchObject({ stage: 'whole', since: out });
+    play(sim, {}, out + WARMS - 2);
+    expect(stageOf(sim)).toBe('whole');
+    play(sim, {}, out + WARMS - 1);
+
+    const left = LASTS - (out - WARMS);
+    expect(thing(sim)).toMatchObject({ stage: 'burning', since: out + WARMS - 1, fuel: left });
+  });
+
+  it.each<[string, Command]>([
+    ['by a hand', interact(KINDLER)],
+    ['by a torch that lands', { kind: 'drop', character: KINDLER }],
+  ])('is lit again %s, and burns only for what was left', (_, command) => {
+    const sim = kindled();
+    play(sim, { ...LIGHT_AND_SNUFF, [OUT + 10]: [command] }, OUT + 9);
+    const left = thing(sim).fuel;
+
+    while (stageOf(sim) === 'whole') {
+      expect(sim.tick).toBeLessThan(OUT + 200);
+      step(sim, sim.tick === OUT + 9 ? [command] : []);
+    }
+    const { since } = thing(sim);
+    play(sim, {}, since + left - 1);
+    expect(stageOf(sim)).toBe('burning');
+    play(sim, {}, since + left);
+
+    expect(stageOf(sim)).toBe('burnt');
+  });
+
+  // The barrel's middle is 0.25 m from the middle of the circle.
+  it.each([
+    ['a light farther off', 0.6, ['whole'], true],
+    ['a light nearer', 0.3, ['burning'], false],
+    ['a light as near', 0.5, ['burning'], false],
+  ])('is one flame in all with %s, the nearest to the middle', (_, z, stages, lampLit) => {
+    const sim = kindled({ lights: [lamp(1, z)] });
+
+    play(sim, { 1: [interact(KINDLER)], [ASKED]: snuff(1, 0.25, QUENCHER) }, OUT);
+
+    expect([stageOf(sim)]).toEqual(stages);
+    // The lamp is the second light, after the torch.
+    expect(sim.lights[1]?.lit).toBe(lampLit);
+  });
+
+  it.each([
+    ['as they stand', [0, 1]],
+    ['listed the other way round', [1, 0]],
+  ])('takes of two as near the first by where they stand, %s', (_, listed) => {
+    const places = [barrel(1), barrel(1, 1)];
+    const sim = kindled({ burnables: listed.map((place) => places[place] ?? expect.fail()) });
+    // The second catches by the heat of the first.
+    const asked = CAUGHT + WARMS + 10;
+
+    play(sim, { 1: [interact(KINDLER)], [asked]: snuff(1, 0.5, QUENCHER) }, asked + 18);
+
+    expect([0, 1].map((at) => stageOf(sim, listed.indexOf(at)))).toEqual(['whole', 'burning']);
+  });
+
+  it('is not put out through a wall', () => {
+    const sim = kindled({ boxes: [FLOOR, block(-2, 4, -4.3, -4)] });
+
+    play(sim, LIGHT_AND_SNUFF, OUT);
+
+    expect(stageOf(sim)).toBe('burning');
+  });
+
+  it('is not put out from the floor above', () => {
+    const above: Placed = { ...AT_SEVEN, y: 3 };
+    const sim = kindled({ boxes: [FLOOR, slab(0, 2, -8, -6, 3)] }, [above]);
+
+    play(sim, LIGHT_AND_SNUFF, OUT);
+
+    expect(stageOf(sim)).toBe('burning');
+  });
+
+  it('is not put out by a skill that is broken off', () => {
+    const hammer: Skill = { ...CLEAVE, id: 'hammer', windup: 0.2, interrupts: true };
+    const smith: Placed = { stats: GOBLIN, x: 2.2, z: -7, facing: 180, skills: [hammer] };
+    const sim = kindled({}, [AT_SEVEN, smith]);
+
+    const events = play(
+      sim,
+      { 1: [interact(KINDLER)], [ASKED]: [...snuff(1, 0, QUENCHER), use(2, hammer)] },
+      OUT + 5,
+    );
+
+    expect(ofKind(events, 'staggered')).toHaveLength(1);
+    expect(ofKind(events, 'putOut')).toEqual([]);
+    expect(stageOf(sim)).toBe('burning');
+  });
+
+  it.each([
+    ['whole', {}, 'whole'],
+    ['burnt', { 1: [interact(KINDLER)] }, 'burnt'],
+  ])('is nothing to the skill where it is %s, which is paid for all the same', (_, lit, stage) => {
+    const sim = kindled();
+    const asked = BURNT + 10;
+    play(sim, lit, asked - 1);
+
+    const events = play(sim, { [asked]: snuff(1, 0, QUENCHER) }, asked + 20);
+
+    const kinds = events.flatMap(({ kind }) => (kind === 'noticed' ? [] : [kind]));
+    expect(kinds).toEqual(['skillStarted', 'committed']);
+    expect(stageOf(sim)).toBe(stage);
+    expect(energy(sim, QUENCHER)).toBeLessThan(WARRIOR.energy);
+    expect(refusalOf(sim, QUENCHER, 'snuff')).toBe('cooldown');
+  });
+
+  // Two barrels 2 m apart, which share the light that stands by the first of them.
+  const pair = (): Sim =>
+    fireScene([{}, { z: 2 }, { ...AT_SEVEN, z: -5 }], {
+      torches: ['lit', 'lit'],
+      burnables: [barrel(1, 0, 0, { lasts: 6 }), barrel(1, 2, 0, { lasts: 6 })],
+    });
+  const snuffed = (sim: Sim, z: number): void => {
+    play(sim, { 1: [interact(0), interact(1)], 120: snuff(1, z, 2) }, 137);
+    expect(thing(sim, 0).light).toBe(thing(sim, 1).light);
+    play(sim, {}, 200);
+  };
+  const swell = (sim: Sim): number | undefined => (sim as RunningSim).flames?.swell[0];
+  const shared = (sim: Sim): RunningLight => lightIn(sim, 2);
+
+  it('hands its light on to one that shared it, where it was the one by which that stood', () => {
+    const sim = pair();
+
+    snuffed(sim, 0);
+
+    expect([stageOf(sim, 0), stageOf(sim, 1)]).toEqual(['whole', 'burning']);
+    expect(shared(sim)).toMatchObject({ lit: true, position: { x: 1, z: 2 } });
+    expect(thing(sim, 1).light).toBe(2);
+    expect(swell(sim)).toBe(1);
+  });
+
+  it('makes the light shrink where it only shared it', () => {
+    const sim = pair();
+
+    snuffed(sim, 2);
+
+    expect([stageOf(sim, 0), stageOf(sim, 1)]).toEqual(['burning', 'whole']);
+    expect(shared(sim)).toMatchObject({ lit: true, position: { x: 1, z: 0 } });
+    expect(swell(sim)).toBe(1);
+  });
+
+  it.each([[[1, 2]], [[2, 1]]])(
+    'is put out by both of two who choose it on a tick, whoever is listed first: %j',
+    (listed) => {
+      const rogues: Placed[] = [AT_SEVEN, { ...AT_SEVEN, z: 7 }];
+      const sim = kindled(
+        {},
+        listed.map((who) => rogues[who - 1] ?? {}),
+      );
+
+      const events = play(
+        sim,
+        { 1: [interact(0)], [ASKED]: [...snuff(1, 0, 1), ...snuff(1, 0, 2)] },
+        OUT,
+      );
+
+      expect(ofKind(events, 'putOut').map(({ character, thing: of }) => [character, of])).toEqual([
+        [1, 0],
+        [2, 0],
+      ]);
+      // It burned no more for being put out twice.
+      expect(thing(sim).burned).toBe(OUT - CAUGHT);
+    },
+  );
+
+  it('is told as `putOut`, with no noise, and is news to nobody', () => {
+    const listener: Placed = { stats: EARS, x: 1, z: -9, facing: 90 };
+    const sim = kindled({}, [AT_SEVEN, listener]);
+    play(sim, LIGHT_AND_SNUFF, OUT - 1);
+
+    const events = play(sim, {}, OUT);
+
+    expect(events.filter(({ kind }) => kind !== 'noticed')).toEqual([
+      {
+        kind: 'putOut',
+        character: QUENCHER,
+        thing: 0,
+        noise: 0,
+        at: { x: 1, y: 0, z: -7 },
+        tick: OUT,
+      },
+    ]);
+    play(sim, {}, OUT + 60);
+    expect(awareness(sim, 2, QUENCHER)).toMatchObject({ stage: 'unaware', heard: false });
+  });
+});
+
+describe('what Snuff still leaves', () => {
+  it('is one who burns, with the circle on him, and the light on him', () => {
+    const second: Placed = { ...AT_SEVEN, x: 2.5 };
+    const inIt: Placed = { stats: GOBLIN, x: 1.8, facing: 180 };
+    const sim = kindled({}, [AT_SEVEN, second, inIt]);
+    const asked = CAUGHT + 40;
+    // The first Rogue puts the barrel out once the goblin has caught, and he keeps a light.
+    play(sim, { 1: [interact(0)], [asked]: snuff(1, 0, 1) }, asked + 20);
+    expect([stageOf(sim), isBurning(sim, 3)]).toEqual(['whole', true]);
+    expect(lightOn(sim, 3)?.lit).toBe(true);
+
+    const events = play(sim, { [asked + 21]: snuff(1.8, 0, 2) }, asked + 50);
+
+    expect(ofKind(events, 'putOut')).toEqual([]);
+    expect(ofKind(events, 'quenched')).toEqual([]);
+    expect(isBurning(sim, 3)).toBe(true);
+    expect(lightOn(sim, 3)?.lit).toBe(true);
+  });
+
+  it('is a pyre', () => {
+    const sim = fireScene([{}, { ...AT_SEVEN, x: 8, z: -7 }], {
+      torches: [],
+      lights: [pyre(8)],
+    });
+
+    const events = play(sim, { 1: snuff(8, 0, QUENCHER) });
+
+    expect(lit(sim)[0]).toBe(true);
+    expect(ofKind(events, 'quenched')).toEqual([]);
+    expect(ofKind(events, 'putOut')).toEqual([]);
   });
 });

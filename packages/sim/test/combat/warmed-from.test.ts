@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { burnableOf, type Point, type Sim, step } from '../../src';
+import { putOut } from '../../src/burnables';
 import type { RunningSim } from '../../src/sim';
 import { barrel, FAR, FLAME, interact, type Options, pyre, scene, stageOf } from './fire';
 import { run } from './fixtures';
@@ -45,6 +46,20 @@ describe('the flame that warms a thing', () => {
     expect(state(sim, 1).warmth).toBeGreaterThan(0);
     expect(state(sim, 1).from).toEqual({ x: 1, y: FLAME, z: 0 });
 
+    until(sim, () => state(sim, 1).warmth === 0);
+    expect(state(sim, 1).from).toBeNull();
+  });
+
+  it('stays that of a thing that was put out, while it cools', () => {
+    const sim = two();
+    run(sim, 1, interact(0));
+    until(sim, () => state(sim, 1).warmth > 0.1);
+
+    putOut(sim as RunningSim, 0);
+    step(sim);
+
+    expect(state(sim, 1).warmth).toBeGreaterThan(0);
+    expect(state(sim, 1).from).toEqual({ x: 1, y: FLAME, z: 0 });
     until(sim, () => state(sim, 1).warmth === 0);
     expect(state(sim, 1).from).toBeNull();
   });

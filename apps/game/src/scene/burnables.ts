@@ -1,9 +1,10 @@
 // The things of a room that burn, as they are drawn (docs/design/look.md, "Things that burn"). Each is
 // a piece of the room from the load on. While it warms it smoulders: a patch of it chars and glows,
 // from the side of the flame that warms it, and it gives off a few embers. While it burns it stands
-// in flames and throws up embers, and it turns black; black it stays. Nothing is made as it warms,
-// catches or is burnt: the flames are cards of the views that the lights have, and the patch and the
-// black are numbers of its meshes (render/char-patch.ts).
+// in flames and throws up embers, and it turns black by the time that it has burnt; black it stays,
+// also when it is put out. Nothing is made as it warms, catches or is burnt: the flames are cards of
+// the views that the lights have, and the patch and the black are numbers of its meshes
+// (render/char-patch.ts).
 import type { Feel, Room, RoomBox } from '@mastema/contracts';
 import {
   type BurnableState,
@@ -60,6 +61,8 @@ export interface BurnableView {
   ) => void;
   /** Each as it was last drawn, in their order. */
   readonly shown: () => readonly ShownBurnable[];
+  /** Whether anything of the thing in this place is drawn: not while all of it is cut. */
+  readonly drawn: (thing: number) => boolean;
 }
 
 /** One mesh of a thing, with the colour that it has whole and the one that its material gets. */
@@ -212,6 +215,7 @@ export function createBurnableView(
     stage: 'whole',
     since: 0,
     fuel: 0,
+    burned: 0,
     light: -1,
     warmth: 0,
     from: null,
@@ -287,10 +291,11 @@ export function createBurnableView(
         if (!drawn || !read(sim, thing, state)) continue;
         const burning = state.stage === 'burning';
         const passed = now - state.since;
-        let charred = state.stage === 'burnt' ? 1 : 0;
-        if (burning) {
-          charred = Math.min(1, Math.max(0, passed / Math.max(1, secondsToTicks(numbers.chars))));
-        }
+        // By all that it has burnt, between two ticks while it burns, but on the tick on which it
+        // catches, which takes none of its fuel.
+        const ran = burning && state.since < tick ? state.burned - 1 + part : state.burned;
+        const chars = Math.max(1, secondsToTicks(numbers.chars));
+        const charred = state.stage === 'burnt' ? 1 : Math.min(1, ran / chars);
         drawn.stage = state.stage;
         // What warmed it goes on glowing until its flames stand.
         const stands = burning ? Math.min(1, Math.max(0, passed / secondsToTicks(RISES))) : 0;
@@ -355,6 +360,7 @@ export function createBurnableView(
         }
       }
     },
+    drawn: (thing) => (all[thing]?.share ?? 0) > 0,
     shown: () =>
       all.map(({ stage, charred, glow, flames }) => ({
         stage,
