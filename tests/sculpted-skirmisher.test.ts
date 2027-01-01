@@ -210,7 +210,11 @@ describe('skirmisher', () => {
   const carrying = () => {
     const { idle, sneak, walk, run, left, right } = look.clips;
     return [
-      { clip: idle.clip, time: 0, gait: standing },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        clip: idle.clip,
+        time: (i / 8) * idle.seconds,
+        gait: standing,
+      })),
       ...[sneak, walk, run, left, right].flatMap((stride) =>
         Array.from({ length: 8 }, (_, i) => {
           const time = (i / 8) * stride.seconds;
@@ -219,6 +223,23 @@ describe('skirmisher', () => {
       ),
     ];
   };
+
+  /** He is struck, or he shouts, and holds it still. */
+  const within = (clip: string, from: number, to: number) =>
+    Array.from({ length: 12 }, (_, i) => ({
+      clip,
+      time: from + ((to - from) * i) / 11,
+      gait: standing,
+    }));
+  const flinching = () =>
+    within(look.clips.flinch.clip, look.clips.flinch.from, look.clips.flinch.to);
+  const shouting = () => {
+    const shout = look.strikes.find(({ skill }) => skill === 'goblin-shout');
+    assert(shout, 'The skirmisher shouts');
+    return within(shout.clip, 0, shout.end);
+  };
+  /** A blow from behind before he lets go staggers him. */
+  const reeling = () => within(look.clips.reel.clip, look.clips.reel.from, look.clips.reel.to);
 
   /** What is drawn of a torch in a hand, by how far it goes below and above its flame. */
   const torchPieces = () => {
@@ -234,7 +255,11 @@ describe('skirmisher', () => {
     return { wood, rag, flame: tongues[0].width / 2 };
   };
 
-  it('holds a torch in its closed left hand, the flame off its head', () => {
+  /**
+   * How deep the stick and the rag of the torch in his hand go into him at a pose, in metres, and
+   * where his hand and his head are to them.
+   */
+  const torchAt = () => {
     const { bone, posedVertex, region, rig, updateJoints, vertices } = skirmisher;
     const grip = look.torch;
     assert(grip, 'The skirmisher needs a grip for a torch');
@@ -243,40 +268,65 @@ describe('skirmisher', () => {
     const rest = vertices.filter((vertex) => !inHand.has(vertex));
     const head = region((name) => name === 'head');
     const { wood, rag, flame } = torchPieces();
-    // The stick goes through the fist, which holds it below the rag.
-    expect(grip.above).toBeLessThanOrEqual(-wood.bottom);
-    expect(grip.above).toBeGreaterThan(-rag.bottom);
-
-    for (const { clip, time, gait } of carrying()) {
-      const where = `${clip} ${String(time)}s`;
+    const measure = ({ clip, time, gait }: ReturnType<typeof carrying>[number]) => {
       rig.pose({ clip, time, legsWalk: false }, gait, false);
       updateJoints();
       const fist = bone(grip.bone)
         .getWorldTransform()
         .transformPoint(new pc.Vec3(grip.at.x, grip.at.y, grip.at.z));
-      // The stick is in the fist: its side passes within 2 cm of the middle of the hand.
       const middle = fingers
         .reduce((sum, vertex) => sum.add(posedVertex(vertex)), new pc.Vec3())
         .mulScalar(1 / fingers.length);
-      expect(Math.hypot(middle.x - fist.x, middle.z - fist.z), where).toBeLessThan(
-        wood.radius + 0.02,
-      );
-
       const top = fist.y + grip.above;
-      /** How near the body comes to what stands over the fist between two heights. */
-      const near = (bottom: number, upTo: number): number =>
-        rest.reduce((nearest, vertex) => {
+      /** How far the body is inside a piece of this radius over the fist, between two heights. */
+      const into = (radius: number, bottom: number, upTo: number): number =>
+        rest.reduce((deepest, vertex) => {
           const at = posedVertex(vertex);
           const height = pc.math.clamp(at.y, bottom, upTo);
-          return Math.min(nearest, Math.hypot(at.x - fist.x, at.y - height, at.z - fist.z));
-        }, Infinity);
-      // His arm hangs, so the stick goes up beside it: it may graze him, by 2 cm at the most.
-      expect(near(Math.max(fist.y, top + wood.bottom), top + rag.top), where).toBeGreaterThan(
-        wood.radius - 0.02,
-      );
+          const off = Math.hypot(at.x - fist.x, at.y - height, at.z - fist.z);
+          return Math.max(deepest, radius - off);
+        }, 0);
       const burns = new pc.Vec3(fist.x, top, fist.z);
-      const off = Math.min(...head.map((vertex) => posedVertex(vertex).distance(burns)));
-      expect(off, where).toBeGreaterThan(flame);
+      return {
+        wood: into(wood.radius, Math.max(fist.y, top + wood.bottom), top + wood.top),
+        rag: into(rag.radius, top + rag.bottom, top + rag.top),
+        beside: Math.hypot(middle.x - fist.x, middle.z - fist.z),
+        up: middle.y - top,
+        off: Math.min(...head.map((vertex) => posedVertex(vertex).distance(burns))),
+      };
+    };
+    return { measure, grip, wood, rag, flame };
+  };
+
+  it('holds a torch in its closed left hand, the flame off its head', () => {
+    const { measure, grip, wood, rag, flame } = torchAt();
+    // The stick goes through the fist, which holds it below the rag.
+    expect(grip.above).toBeLessThanOrEqual(-wood.bottom);
+    expect(grip.above).toBeGreaterThan(-rag.bottom);
+
+    for (const pose of [...carrying(), ...flinching(), ...shouting()]) {
+      const where = `${pose.clip} ${String(pose.time)}s`;
+      const torch = measure(pose);
+      // The stick is in the fist: its side passes within 2 cm of the middle of the hand, which is
+      // at a height that the wood has.
+      expect(torch.beside, where).toBeLessThan(wood.radius + 0.02);
+      expect(torch.up, where).toBeGreaterThan(wood.bottom);
+      expect(torch.up, where).toBeLessThan(wood.top);
+      // His arm hangs, so the torch goes up against it. No grip in the fist keeps the broad rag
+      // out of his forearm: these are the depths that docs/design/look.md states.
+      expect(torch.wood, where).toBeLessThan(0.02);
+      expect(torch.rag, where).toBeLessThan(0.038);
+      expect(torch.off, where).toBeGreaterThan(flame);
+    }
+  });
+
+  it('has its torch deeper in its arm while it reels, as docs/design/look.md states', () => {
+    const { measure } = torchAt();
+    for (const pose of reeling()) {
+      const where = `${pose.clip} ${String(pose.time)}s`;
+      const torch = measure(pose);
+      expect(torch.wood, where).toBeLessThan(0.035);
+      expect(torch.rag, where).toBeLessThan(0.061);
     }
   });
 
@@ -310,8 +360,8 @@ describe('skirmisher', () => {
 
     arm({ skill: null, torch: true, wields: null });
     expect(held.parent).toBe(back);
-    for (const { clip, time, gait } of carrying()) {
-      const where = `${clip} ${String(time)}s`;
+    /** How far the nearest of his back and head is past the inner side of the rim, in metres. */
+    const past = ({ clip, time, gait }: ReturnType<typeof carrying>[number]): number => {
       rig.pose({ clip, time, legsWalk: false }, gait, false);
       updateJoints();
       const into = held.getWorldTransform().clone().invert();
@@ -320,10 +370,18 @@ describe('skirmisher', () => {
         const at = into.transformPoint(posedVertex(vertex));
         if (Math.hypot(at.x, at.y) < radius) deepest = Math.max(deepest, at.z);
       }
-      // Nothing of his back or head is through it, and it is not off his back: by how far the
-      // nearest of them is from the rim, in metres.
-      expect(deepest, where).toBeLessThan(inner);
-      expect((inner - deepest) * look.scale, where).toBeLessThan(0.04);
+      return (deepest - inner) * look.scale;
+    };
+    // Nothing of his back or head is through it, and it is not off his back.
+    for (const pose of [...carrying(), ...flinching(), ...shouting()]) {
+      const where = `${pose.clip} ${String(pose.time)}s`;
+      const into = past(pose);
+      expect(into, where).toBeLessThan(0);
+      expect(into, where).toBeGreaterThan(-0.04);
+    }
+    // While he reels it is in him, as docs/design/look.md states.
+    for (const pose of reeling()) {
+      expect(past(pose), `${pose.clip} ${String(pose.time)}s`).toBeLessThan(0.07);
     }
 
     arm({ skill: null, torch: false, wields: null });

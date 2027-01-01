@@ -99,13 +99,18 @@ const isGuardWithTorch = (event: SimEvent, character: number | undefined): boole
   event.skill === 'guard' &&
   event.reason === 'hands';
 
-describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
-  it('names a room that exists, or a fight, or a dungeon', () => {
-    if (shot.dungeon !== undefined) return;
-    if (shot.fight !== undefined) expect(Object.keys(FIGHTS)).toContain(shot.fight);
-    else expect(Object.keys(ROOMS)).toContain(shot.room);
-  });
+// A shot in a dungeon names only its seed.
+describe.each(Object.entries(SHOTS).filter(([, shot]) => shot.dungeon === undefined))(
+  'where the shot %s is taken',
+  (_, shot) => {
+    it('is a room or a fight that exists', () => {
+      const named = shot.fight === undefined ? ROOMS : FIGHTS;
+      expect(Object.keys(named)).toContain(shot.fight ?? shot.room);
+    });
+  },
+);
 
+describe.each(Object.entries(SHOTS))('the shot %s', (name, shot) => {
   it('gives each line of its script before its tick, in the order of the ticks', () => {
     const at = shot.script.map((line) => line.at);
 
