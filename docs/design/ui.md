@@ -340,7 +340,7 @@ A tag centred over the place of the channel bar: the key and what it would do (2
 
 ![The line of the free hand, the frame-time line top left and the sign of the sound top right](ui/hud-free-hand.png)
 
-With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Leave the dungeon".
+With the key: "Open the door", "Shut the door", "Cut through the web", "Burn the web", "Pick up the torch", "Light your torch", "Light an arrow", "Pick up the arrow" (or bolt), "Pick up the healing potion" (or the name of an item), "Take the treasure, worth 350", "Put out the torch" (or brazier, fire), "Light the torch" (or brazier, fire), "Leave the dungeon".
 
 Without a key, for 1 s: "Nothing here", "No torch in hand", "Something is in the way", "You have no room for it", "A blow stopped you", "You broke off".
 

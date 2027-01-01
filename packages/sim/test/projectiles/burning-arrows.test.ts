@@ -252,6 +252,28 @@ describe('a burning arrow at rest', () => {
     expect(way.y / way.x).toBeCloseTo((0.6 - 1.05) / 5, 2);
   });
 
+  it('is levelled at no thing farther from the aim than an enemy may be', () => {
+    // 3 m is as far as a mark may be from the aim.
+    const slopeAt = (off: number): number => {
+      const sim = volley([], { burnables: [barrel(8, off)] }, [8, 0]);
+      run(sim, DRAW + 1, shoot());
+      return loosed(sim).way.y;
+    };
+
+    expect(slopeAt(2.95)).toBeLessThan(0);
+    expect(slopeAt(3.05)).toBe(0);
+  });
+
+  it('is levelled at no thing behind him or beside him, however near to the aim', () => {
+    for (const behind of [barrel(-0.8), barrel(0, 1)]) {
+      const sim = volley([], { burnables: [behind] }, [1.5, 0]);
+
+      run(sim, DRAW + 1, shoot());
+
+      expect(loosed(sim).way.y).toBe(0);
+    }
+  });
+
   it('flies level over a barrel when it is not lit', () => {
     const sim = range([bowman(0), AWAY], { burnables: [barrel(5)] });
     run(sim, 60, aim(0, 5, 0));
