@@ -25,7 +25,7 @@ import {
   SKILLS,
   TEMPLATES,
 } from '../apps/game/src/content';
-import { rulesOf } from '../apps/game/src/duel';
+import { rulesOf, setupOf } from '../apps/game/src/duel';
 import { boxesOf } from '../apps/game/src/world/pieces';
 import {
   crowded,
@@ -280,7 +280,7 @@ describe('the dungeons of the catacombs', () => {
       'Other dungeons from the same seeds. Where packages/dungeon-gen/test/generate.test.ts ' +
         'passes, a template or the kind changed: record this digest again. Where it fails too, ' +
         'the generator changed: raise GENERATOR_VERSION first.',
-    ).toBe('3e3b255cb78dce48');
+    ).toBe('7efa14b6c6969434');
   });
 
   // What lies on the floor is drawn from a stream of its own (section 1.5 of
@@ -340,6 +340,31 @@ describe('the dungeons of the catacombs', () => {
     }
 
     expect(hash.digest('hex').slice(0, 16)).toBe('938df15363fecbe5');
+  });
+
+  // The fourth row, drawn from a stream of its own (docs/adr/0010-the-generator.md).
+  it(`have one or two flasks of oil where they have a side room, each in one of its own, for ${String(SEEDS)} seeds`, () => {
+    const counts = new Set<number>();
+    const wrong = failing(({ room, plan }) => {
+      const flasks = lying(room).filter(({ item }) => item === 'oil-flask');
+      // Which mark each lies on, and so which room.
+      const rooms = flasks.map(
+        ({ position }) =>
+          plan.marks.find((each) => each.mark === 'find' && each.position === position)?.placed,
+      );
+      if (count(plan, 'side') === 0) return flasks.length === 0;
+      counts.add(flasks.length);
+      return (
+        flasks.length >= 1 &&
+        flasks.length <= 2 &&
+        new Set(rooms).size === flasks.length &&
+        rooms.every((placed) => plan.templates[placed ?? -1]?.part === 'side') &&
+        held(room).every(({ item }) => item !== 'oil-flask')
+      );
+    });
+
+    expect(wrong).toEqual([]);
+    expect([...counts].sort()).toEqual([1, 2]);
   });
 
   it('have one or two elixirs, two of them different, and no two finds on one mark', () => {
@@ -704,7 +729,6 @@ describe('the dungeons of the catacombs', () => {
   // As for the treasures, in 20 seeds: the way to each is the proof's.
   it('let the Warrior, standing at each of their finds, take it', () => {
     const warrior = entry(CHARACTERS, 'warrior');
-    const rules = rulesOf(CONTENT, false, true);
     let asked = 0;
 
     const beyond = dungeons.slice(0, 20).flatMap(({ room, plan }) => {
@@ -712,11 +736,14 @@ describe('the dungeons of the catacombs', () => {
       // What a guard holds, he cannot take while the guard lives: the proof does (tests/proof/).
       return lying(room).flatMap((find) => {
         asked += 1;
+        // A run with a flask to be found needs the pool that it spills, and so the rules of fire.
+        const { rules, burnables = [] } = setupOf({ ...room, finds: [find] }, 1);
         const sim = createSim({
           seed: 1,
           world,
           lights: [],
           rules,
+          burnables: burnables.filter(({ loose }) => loose),
           finds: [find],
           characters: [
             {

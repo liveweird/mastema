@@ -127,6 +127,7 @@
     { "mark": "find", "position": { "x": 2, "y": 0, "z": 3.5 } },
     { "mark": "find", "position": { "x": 6, "y": 0, "z": 3 } },
     { "mark": "find", "position": { "x": 4, "y": 0, "z": 4.5 } },
+    { "mark": "find", "position": { "x": 6, "y": 0, "z": 1.75 } },
     { "mark": "post", "position": { "x": 2, "y": 0, "z": 8.5 } },
     { "mark": "post", "position": { "x": 6, "y": 0, "z": 7 } }
   ],

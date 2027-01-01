@@ -132,10 +132,15 @@ function faultsOfTheEnd({ dungeon, sim, way }: Journey, entered: ReadonlySet<num
       : [`find ${String(place)} is not taken`],
   );
   // No enemy sets anything alight, no door either, and nothing of a dungeon catches by itself.
-  const set = ((sim as RunningSim).burnables?.stage ?? []).flatMap((_, thing) => {
-    const state = burnableOf(sim, thing);
-    const by = (sim as RunningSim).burnables?.by[thing];
-    return state?.stage === 'whole' || by === 0
+  // Nobody throws a flask: one that lies or is carried sets nothing alight, and its pool is nowhere.
+  const { burnables } = sim as RunningSim;
+  const set = (burnables?.stage ?? []).flatMap((_, thing) => {
+    const stage = burnableOf(sim, thing)?.stage;
+    const by = burnables?.by[thing];
+    if (burnables?.loose.includes(thing)) {
+      return stage === 'away' ? [] : [`the pool ${String(thing)} is ${String(stage)}`];
+    }
+    return stage === 'whole' || by === 0
       ? []
       : [`thing ${String(thing)} was set alight by ${String(by)}`];
   });

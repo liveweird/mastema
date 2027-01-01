@@ -346,6 +346,26 @@ for (const [name, query, tick] of [
   });
 }
 
+// In the room of fire: a dungeon gives him no flask where he begins, and has them far apart.
+test('draws a frame of a pile and two pools burning with no more than 2,000 calls', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await countDraws(page);
+  const game = await openGame(page, `shot=oil-pile&${FARTHEST}&${QUICK}`);
+
+  const frame = await countFrame(page, game, tickOf('oil-pile'));
+
+  tableOf({ 'pile and two pools': frame });
+  const pools = await game.evaluate((hook) => hook.pools());
+  expect(pools?.map(({ pool }) => pool)).toEqual(['burning', 'burning']);
+  const things = (await game.evaluate((hook) => hook.burnables())) ?? [];
+  // Of the pile, which is listed without the pools.
+  expect(things.filter(({ stage }) => stage === 'burning').length).toBeGreaterThan(0);
+  expect(frame.scene.draws).toBeGreaterThan(0);
+  expect(frame.all.draws).toBeLessThanOrEqual(CEILING);
+});
+
 /**
  * From beside the pile of `dungeon-pile`, by so many ticks after the shot's own: he sets the barrel
  * alight, goes to the door behind him and holds his torch to it with the guard key held.

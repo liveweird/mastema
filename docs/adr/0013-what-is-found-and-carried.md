@@ -26,7 +26,7 @@ Option 2.
 
 ## Oil
 
-The [flask of oil](../design/combat.md#oil) is a third kind of item, by the plan of [M8](../milestones/m8.md): it has a slot of its own, `oil`, and `throw` where another has its `drink` or `wield`. What it leaves is a thing that burns, not a new kind of state. Nothing is made in a run, so a run has its pools from the start, one for each flask: each is nowhere until its flask breaks. What was thrown is a part of the run of its own (`flasks.ts`), `null` in a run without flasks, which hashes nothing of it.
+The [flask of oil](../design/combat.md#oil) is a third kind of item, by the plan of [M8](../milestones/m8.md): it has a slot of its own, `oil`, and `throw` where another has its `drink` or `wield`. What it leaves is a thing that burns, not a new kind of state. Nothing is made in a run, so a run has its pools from the start, one for each flask: each is nowhere until its flask breaks. What was thrown is a part of the run of its own (`flasks.ts`), `null` in a run without flasks, which hashes nothing of it. In a dungeon a fourth row of [finds](0010-the-generator.md#finds) lays one or two.
 
 ## Weapons
 
