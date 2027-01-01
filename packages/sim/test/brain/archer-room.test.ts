@@ -38,7 +38,7 @@ const BOWMAN = personalityOf({
 /** With what a fire does. */
 const BURNING = {
   ...ARCHERY,
-  effects: { ...ARCHERY.effects, scorched: effect('scorched', { lasts: 1 }) },
+  effects: { ...ARCHERY.effects, burning: effect('burning', { lasts: 1 }) },
 };
 const STURDY = { ...WARRIOR, health: 10_000 };
 /** Within so many ticks of the start an arrow has to fly. */
@@ -407,7 +407,7 @@ describe('an archer with a friend in its line', () => {
     const fireAt = (x: number): readonly LightPlacement[] => [
       ...LIT,
       {
-        source: source({ burns: { radius: 0.9, edge: 0.45, effect: 'scorched' } }),
+        source: source({ burns: { radius: 0.9, edge: 0.45, effect: 'burning' } }),
         position: { x, y: 1, z: 0 },
       },
     ];

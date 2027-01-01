@@ -93,7 +93,6 @@ const TAKES_HOLD: Readonly<Record<string, SoundName>> = {
   blinded: 'grit',
   'lit-arrow': 'kindle',
   // What a fire gives.
-  scorched: 'scorch',
   burning: 'alight',
 };
 

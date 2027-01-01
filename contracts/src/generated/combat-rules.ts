@@ -124,15 +124,11 @@ export interface CombatRules {
    */
   fire: {
     /**
-     * How one who stands in the flames of a light or a thing catches fire.
+     * What one has who is on fire: at once as he touches the flames of a light or a thing, and by an arrow or a blow that sets him alight.
      */
     catches: {
       /**
-       * How long one stands in flames without leaving them until one catches, in seconds.
-       */
-      after: number;
-      /**
-       * The id of the effect in effects/ that one then has. It starts anew on every tick in the flames, so it harms and runs out only out of them.
+       * The id of the effect in effects/ that one then has, which every light source that burns gives. Its time starts anew on every tick in the flames, and the beat of its harm runs on.
        */
       effect: string;
       /**

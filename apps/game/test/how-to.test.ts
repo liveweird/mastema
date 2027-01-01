@@ -115,7 +115,7 @@ describe('how to play', () => {
     expect(rowOf('Space')).toMatch(/rolls out the flames on you/);
     // Not all fire: a brazier and a torch on the floor burn nobody.
     expect(rules.join(' ')).toContain(
-      'The flames of a pyre, a barrel, a crate or a door burn whoever stands in them, your foes as well.',
+      'The flames of a pyre, a barrel, a crate or a door set alight whoever touches them, your foes as well: 5 health a second in them and for 5 s after. A dodge rolls it out.',
     );
   });
 

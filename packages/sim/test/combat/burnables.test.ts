@@ -25,6 +25,7 @@ import {
   AHEAD,
   barrel,
   BURNS,
+  caught,
   BURNT,
   CAUGHT,
   FAR,
@@ -36,7 +37,6 @@ import {
   LASTS,
   scene,
   SCORCHING,
-  scorched,
   setup,
   SNUFF,
   spares,
@@ -369,23 +369,23 @@ describe('a thing that burns', () => {
 });
 
 describe('the flames of a thing that burns', () => {
-  it('scorch whoever stands in them, the one who lit it too, and nobody further off', () => {
+  it('set alight whoever stands in them, the one who lit it too, and nobody further off', () => {
     const sim = scene([{}, { stats: GOBLIN, x: 1.8 }, { stats: GOBLIN, x: 1, z: 1.2 }, FAR], {
       burnables: [barrel(0.8)],
     });
 
     const events = run(sim, CAUGHT, interact(0));
 
-    expect(scorched(events).map(({ character, tick }) => [character, tick])).toEqual([[0, CAUGHT]]);
+    expect(caught(events).map(({ character, tick }) => [character, tick])).toEqual([[0, CAUGHT]]);
     const near = scene([{}, { stats: GOBLIN, x: 1.6 }, FAR], { burnables: [barrel(0.8)] });
-    expect(scorched(run(near, CAUGHT, interact(0))).map(({ character }) => character)).toEqual([
+    expect(caught(run(near, CAUGHT, interact(0))).map(({ character }) => character)).toEqual([
       0, 1,
     ]);
     run(near, 60);
     expect(health(near, 1)).toBeLessThan(GOBLIN.health);
   });
 
-  it('scorch no more once it is burnt', () => {
+  it('set nobody alight once it is burnt', () => {
     const sim = scene([{}, FAR], { burnables: [barrel(0.8)] });
     // Until his own burning, which he took from it, is over too.
     run(sim, BURNT + BURNS, interact(0));
@@ -397,8 +397,8 @@ describe('the flames of a thing that burns', () => {
     expect(health(sim)).toBe(left);
   });
 
-  it('scorch without a light as with one', () => {
-    // The warrior of the fourth, which gets no light, stands close enough to be scorched.
+  it('burn without a light as with one', () => {
+    // The warrior of the fourth, which gets no light, stands close enough to catch.
     const fourth = scene([{}, { z: 4 }, { z: 8 }, { x: 0.6, z: 12 }, FAR], {
       torches: ['lit', 'lit', 'lit', 'lit'],
       burnables: [0, 4, 8, 12].map((z) => barrel(1.4, z)),
@@ -406,7 +406,7 @@ describe('the flames of a thing that burns', () => {
     const events = run(fourth, CAUGHT, ...[0, 1, 2, 3].map(interact));
 
     expect(burnableOf(fourth, 3)?.light).toBe(-1);
-    expect(scorched(events).map(({ character }) => character)).toContain(3);
+    expect(caught(events).map(({ character }) => character)).toContain(3);
   });
 
   it('do not reach through the floor of a storey above, nor down to one below', () => {
@@ -415,15 +415,15 @@ describe('the flames of a thing that burns', () => {
       boxes: [FLOOR, upper],
     });
     const events = run(sim, CAUGHT + 30, interact(0));
-    expect(scorched(events).map(({ character }) => character)).not.toContain(1);
+    expect(caught(events).map(({ character }) => character)).not.toContain(1);
 
     const above = scene([{ y: 3 }, { stats: GOBLIN, x: 1.6 }, FAR], {
       boxes: [FLOOR, upper],
       burnables: [barrel(1, 0, 3)],
     });
-    expect(
-      scorched(run(above, CAUGHT + 30, interact(0))).map(({ character }) => character),
-    ).toEqual([]);
+    expect(caught(run(above, CAUGHT + 30, interact(0))).map(({ character }) => character)).toEqual(
+      [],
+    );
   });
 });
 

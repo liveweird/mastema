@@ -17,7 +17,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | dodged | | `dodge` |
 | feinted | | `feint` |
 | refused | | `refused`, for the player only |
-| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `scorch` for a fire, `alight` for one who catches, else none |
+| afflicted | | `wound` for any wound, `holdGround` for Hold Ground, `venom` for venom, `grit` for sand in the eyes, `alight` for one who catches fire, else none |
 | relieved | | `smother` for burning that a dodge rolls out, else none |
 | committed, staggered, noticed, ended, hurt, interrupted | | none |
 | took | | `treasure` or `find` for a treasure or a find that the player takes, else none |

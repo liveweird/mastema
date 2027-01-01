@@ -730,7 +730,7 @@ describe('a brain and a door that burns', () => {
     kindle(sim);
     let scorched = -1;
     watch(sim, 120, alerted(1, 0), (now) => {
-      if (scorched < 0 && now.events.some(({ kind }) => kind === 'hurt')) scorched = now.tick;
+      if (scorched < 0 && now.events.some(({ kind }) => kind === 'afflicted')) scorched = now.tick;
     });
     expect(scorched).toBeGreaterThan(-1);
     expect(off(sim, 0)).toBeGreaterThan(0.9);
@@ -773,11 +773,11 @@ describe('a brain and a door that burns', () => {
   const scorched = (): Sim => {
     const sim = fireHall([BRAIN({ stats: FEARS, x: -0.8 }), PLAYER(HIM)]);
     kindle(sim);
-    let hurt = false;
+    let felt = false;
     watch(sim, 300, alerted(1, 0), (now) => {
-      hurt ||= now.events.some(({ kind }) => kind === 'hurt');
+      felt ||= now.events.some(({ kind }) => kind === 'afflicted');
     });
-    expect(hurt).toBe(true);
+    expect(felt).toBe(true);
     expect(viewOf(sim, 0).seen.count).toBe(1);
     return sim;
   };

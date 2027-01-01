@@ -10,6 +10,7 @@ import {
   type Command,
   createSim,
   describeCombat,
+  describeEffects,
   describeSenses,
   handOf,
   hashSim,
@@ -31,7 +32,7 @@ const RULES_WITH_FIRE = {
   ...RULES,
   effects: {
     ...EFFECTS,
-    scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }),
+    burning: effect('burning', { harm: { health: 5, every: 1 }, lasts: 5 }),
   },
 };
 const BASH = { ...CLEAVE, id: 'bash', needsHand: true };
@@ -40,7 +41,7 @@ const PYRE = source({
   id: 'pyre',
   putOut: null,
   kindle: null,
-  burns: { radius: 0.9, edge: 0.45, effect: 'scorched' },
+  burns: { radius: 0.9, edge: 0.45, effect: 'burning' },
 });
 /** One that goes by its ears alone: a flame in the air would tell it as much. */
 const EARS = { ...GOBLIN, sight: { ...GOBLIN.sight, flame: 0 } };
@@ -441,7 +442,7 @@ describe('a light', () => {
 
 describe('a fire that burns', () => {
   const HEALTH = WARRIOR.health;
-  it('scorches who stands in it, beat by beat, and tells once', () => {
+  it('sets alight who stands in it, and tells once', () => {
     const sim = scene([lamp(0, 0, {}, PYRE)], [{ x: 0.89 }, { x: 0.92, z: 2 }, { x: -0.5 }]);
 
     const events = run(sim, 90);
@@ -449,13 +450,14 @@ describe('a fire that burns', () => {
     expect(of('afflicted', events).map((event) => 'character' in event && event.character)).toEqual(
       [0, 2],
     );
-    expect(of('afflicted', events)[0]).toMatchObject({ effect: 'scorched', by: null, tick: 1 });
-    expect(describeCombat(sim, 0).health).toBe(HEALTH - 10);
+    expect(of('afflicted', events)[0]).toMatchObject({ effect: 'burning', by: null, tick: 1 });
+    expect(describeCombat(sim, 0).health).toBe(HEALTH - 5);
     expect(describeCombat(sim, 1).health).toBe(HEALTH);
-    // It ends half a second after he has left.
+    // It ends five seconds after he has left.
     run(sim, 60, { kind: 'move', character: 0, x: 1, z: 0, pace: 'run' });
+    run(sim, 300);
     const left = describeCombat(sim, 0).health;
-    expect(left).toBeGreaterThanOrEqual(HEALTH - 15);
+    expect(describeEffects(sim, 0)).toEqual([]);
     run(sim, 60);
     expect(describeCombat(sim, 0).health).toBe(left);
   });
@@ -466,7 +468,7 @@ describe('a fire that burns', () => {
       [{ stats: { ...WARRIOR, health: 5 } }, { x: 9, stats: GOBLIN }],
     );
 
-    const events = run(sim, 40);
+    const events = run(sim, 70);
 
     expect(of('died', events)).toMatchObject([{ character: 0, by: null }]);
     expect(of('ended', events)).toMatchObject([{ winner: 'greenskins' }]);

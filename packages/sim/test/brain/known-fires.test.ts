@@ -201,7 +201,7 @@ const GAP: readonly Box[] = [
 /** At one jamb of the gap, with flames that reach past the other. */
 const BARRING: BurnablePlacement = {
   ...lasting(0, -0.5, 12),
-  source: { ...FIRE, burns: { radius: 1.1, edge: 0.45, effect: 'scorched' } },
+  source: { ...FIRE, burns: { radius: 1.1, edge: 0.45, effect: 'burning' } },
 };
 
 describe('a brain before a fire that bars its way', () => {

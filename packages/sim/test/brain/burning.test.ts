@@ -14,7 +14,7 @@ import {
 import { give } from '../../src/effects';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
-import { CATCHES, pyre, SCORCHING } from '../combat/fire';
+import { pyre, SCORCHING } from '../combat/fire';
 import { EFFECTS } from '../effects/fixtures';
 import { ARCHER, ARROW, SHOT } from '../projectiles/fixtures';
 import { energy, GOBLIN, health, placed } from '../combat/fixtures';
@@ -77,7 +77,7 @@ describe('a brain that burns', () => {
       [-1.5, 1.5],
     ] as const) {
       const { sim, goblin } = burning();
-      hold(sim, goblin, 0, 0, 1 + CATCHES);
+      hold(sim, goblin, 0, 0, 1);
       const left = sim.tick;
       expect(hold(sim, goblin, x, z, REACTION)).toBe(0);
       const before = energy(sim, goblin);
@@ -110,7 +110,7 @@ describe('a brain that burns', () => {
 
   it('burns on without the energy, and rolls once it has it', () => {
     const { sim, goblin } = burning();
-    hold(sim, goblin, 0, 0, 1 + CATCHES);
+    hold(sim, goblin, 0, 0, 1);
     const fighter = sim.combat[goblin] ?? expect.fail();
     fighter.energy = 0;
     const before = health(sim, goblin);
@@ -136,12 +136,12 @@ describe('a brain that burns', () => {
         ...LIT,
         {
           ...small,
-          source: { ...small.source, burns: { radius: 0.5, edge: 0, effect: 'scorched' } },
+          source: { ...small.source, burns: { radius: 0.5, edge: 0, effect: 'burning' } },
         },
       ],
     });
     const running = sim as RunningSim;
-    hold(running, goblin, 0, 0, 1 + CATCHES);
+    hold(running, goblin, 0, 0, 1);
 
     expect(hold(running, goblin, 0.9, 0.9, 60)).toBe(0);
 
@@ -200,7 +200,7 @@ describe('a brain that an arrow has set alight', () => {
 
   it('waits its reaction also where it has stood in flames before', () => {
     const { sim, goblin } = burning();
-    hold(sim, goblin, 0, 0, 1 + CATCHES);
+    hold(sim, goblin, 0, 0, 1);
     Object.assign(bodyOf(sim, goblin).position, { x: 3, z: 0 });
     untilItRolls(sim, goblin, 60);
     expect(isBurning(sim, goblin)).toBe(false);

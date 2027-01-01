@@ -17,7 +17,6 @@ In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md
 
 - [new] **More things for the second hand** (the user, 2027-01-01). A map, a magical sigil and a hand lamp, which the [swap](docs/design/combat.md#the-second-hand) would reach beside the torch.
 - [new] **A torch that is put away drawn at the belt.** Now nothing shows it.
-- [new] **Fire as a nasty harm over time** (the user, 2027-01-01: "when I set the door on fire and touched it, I nearly instantly died"). Measured at a burning door of `?room=doors`: one who stands in the flames loses 10 health a second, so the Warrior dies in 9.5 s, the Rogue in 7 and the Hunter in 5; and the goblin behind it lunges for 20 on the tick on which the door is gone.
 - [new] **A flask that breaks on a body.** Oil thrown at an enemy stops at him, and he is oiled.
 - [new] **Webs that catch from a fire,** as the fire of oil under one.
 - [new] **Guards that drop oil,** as they drop potions.
@@ -93,6 +92,9 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 
 ## Later: fire and light
 
+- [new] **Fire is not halved on Easy,** as blows are: harm over time is the same on every level ([levels](docs/design/levels.md)).
+- [new] **Guards gather behind a burning door** and all come through on the tick on which it goes, on one who has no guard with a torch in his hand ([ai](docs/design/ai.md#ways-round-walls)).
+- [new] **A goblin flees through fire.** In a corner behind a burning barrel, a goblin takes flight through its flames again and again until the barrel is burnt out. Its flight should not lead through fire. Before a pyre, which never burns out, it does so without end at one gap of nine, and loses nothing.
 - [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight on purpose.
 - [new] **A bundle of fire arrows as a find.** Arrows that burn without a fire to light them at (M8, decision 2).
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).

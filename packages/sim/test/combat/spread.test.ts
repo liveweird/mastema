@@ -369,7 +369,7 @@ describe('a torch that comes down', () => {
     // With a last bit of health, in a pyre too far from the barrel to warm it.
     const sim = scene([{}, FAR], { lights: [pyre(-0.6)] });
     ((sim as RunningSim).combat[0] ?? expect.fail()).health = 1;
-    while (sim.characters[0]?.dead === false && sim.tick < 60) step(sim);
+    while (sim.characters[0]?.dead === false && sim.tick < 120) step(sim);
 
     expect(sim.characters[0]?.dead).toBe(true);
     expect(state(sim, 0)).toMatchObject({ stage: 'burning', warmth: 0 });

@@ -62,22 +62,21 @@ export function give(
 }
 
 /**
- * Lets the time of an effect that lies there start again, and says nothing of it; with `beat`, that to
- * its next harm too, so that one renewed on every tick harms only once that stops. Returns false when
- * it does not lie there.
+ * Lets the time of an effect that lies there start again, and says nothing of it. It is nobody's from
+ * then on, for a fire alone renews one. The beat of its harm runs on. Returns false when it does not
+ * lie there.
  */
 export function renew(
   sim: RunningSim,
   rules: SimRules,
   character: RunningCharacter,
   id: string,
-  beat = false,
 ): boolean {
-  const { lasts, harm } = effectOf(rules.effects, id);
+  const { lasts } = effectOf(rules.effects, id);
   for (const one of ofCharacter(sim.effects, character.id)) {
     if (one.effect !== id) continue;
     if (lasts !== null) one.until = sim.tick + secondsToTicks(lasts);
-    if (beat && harm) one.harmsAt = sim.tick + secondsToTicks(harm.every);
+    one.by = null;
     return true;
   }
   return false;

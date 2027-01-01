@@ -51,7 +51,7 @@ export const OIL_FIRE = source({
   reach: 8,
   putOut: null,
   kindle: null,
-  burns: { radius: 0.75, edge: 0.45, effect: 'scorched' },
+  burns: { radius: 0.75, edge: 0.45, effect: 'burning' },
 });
 
 /** The pool of one flask of a run, which is nowhere until the flask has broken. */

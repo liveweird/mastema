@@ -1226,7 +1226,7 @@ describe('the colour of an enemy’s bar', () => {
     expect(of('bleeding', 'leg-wound')).toBe('bleeding');
     expect(of('bleeding', 'poison')).toBe('poison');
     expect(of('poison', 'venom')).toBe('venom');
-    expect(of('venom', 'burning', 'scorched')).toBe('burning');
+    expect(of('venom', 'burning')).toBe('burning');
     // It lasts the shortest, and says the most of what one can do about it.
     expect(of('burning', 'blinded')).toBe('blinded');
   });

@@ -37,7 +37,7 @@
 - A character states `fearsFire` ([ai](../docs/design/ai.md#fear-of-fire)), all 0 for one that has none.
 - A kind of thing that burns is a file of `content/burnables/`. The one that a flask spills, `oil`, has no boxes, and its own source shines as `wood-fire` does, for they may share a light. How far it burns and what that gives are the `burns` of its light source, which states `putOut` and `kindle` null. Kinds that may stand together share one source, for they share a light.
 - A thing within `fire.heat` of another, or of a pyre, catches from it: in a room, what must not catch stands farther off. A room states its `burnables`, `[]` where it has none. No find, treasure or light stands where a thing that burns does (`clearOfThings`).
-- An effect with `rolledOut` is one that a dodge takes off, and every brain that may dodge then dodges for it. One who burns shines by the light source that `fire.catches` names, which burns nobody itself.
+- An effect with `rolledOut` is one that a dodge takes off, and every brain that may dodge then dodges for it. Flames give the effect that `fire.catches` names: every light source that burns names it as its own, so it has one home (`tests/effects-content.test.ts`). One who burns shines by the source that `fire.catches` names too, which burns nobody itself.
 - A round thing fills its box, or light lies on the floor in the corners under it. Its filled box stands 5 cm clear of the floor, on a low unfilled one that reaches into it (`kaykit-barrel`): a filled box that reached into the floor would blacken its foot.
 
 ## Lights

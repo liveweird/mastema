@@ -34,7 +34,7 @@ const at = (x: number, z = 0) => ({ x, y: 1.5, z });
 const brazier = (x = 1, z = 0, lit = true) => ({
   source: source({
     id: 'brazier',
-    burns: { radius: 0.5, edge: 0, effect: 'scorched' },
+    burns: { radius: 0.5, edge: 0, effect: 'burning' },
     kindle: null,
   }),
   position: at(x, z),

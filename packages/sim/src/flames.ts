@@ -45,11 +45,11 @@ export interface Flames {
   readonly at: { x: number; y: number; z: number }[];
   /** By character: that tick, which no dodge begins anew; -1 for never. */
   readonly felt: number[];
-  /** By character: the flame that scorched it on that tick, the nearest where there were several. */
+  /** By character: the flame that it stood in on that tick, the nearest where there were several. */
   readonly from: { x: number; y: number; z: number }[];
   /**
    * By character: how far from that flame, seen from above, it burns this one (`reachOf`). 0 once it
-   * knows the door that scorched it to burn no more.
+   * knows the door in whose flames it stood to burn no more.
    */
   readonly reach: number[];
   /**

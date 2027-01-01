@@ -97,24 +97,40 @@ function hold(sim: Sim, x: number, ticks: number) {
   return told;
 }
 
+/**
+ * What burning has done to the first of a run on the last tick: the health that it took, and how often
+ * he caught it and a dodge rolled it out. Blows reach him too, so his health alone tells nothing.
+ */
+function ofBurning(sim: Sim) {
+  const own = sim.events.filter((event) => 'character' in event && event.character === 0);
+  const burning = own.filter((event) => 'effect' in event && event.effect === catches.effect);
+  const dodged = own.some(({ kind }) => kind === 'dodged');
+  return {
+    lost: burning.reduce((all, event) => all + (event.kind === 'hurt' ? event.damage : 0), 0),
+    caught: burning.filter(({ kind }) => kind === 'afflicted').length,
+    rolled: dodged ? burning.filter(({ kind }) => kind === 'relieved').length : 0,
+  };
+}
+
 /** For 1.2 s in the fire, and then 5 s out of it. */
 const burnt = (sim: Sim) => [...hold(sim, 0, 72), ...hold(sim, 4, 300)];
 
 describe('burning, by the numbers of content', () => {
-  it('takes 3 health a second for 4 s, and a dodge takes it off', () => {
+  it('takes 5 health a second for 5 s, and a dodge takes it off', () => {
     expect(entry(EFFECTS, catches.effect)).toMatchObject({
-      harm: { health: 3, every: 1 },
-      lasts: 4,
+      harm: { health: 5, every: 1 },
+      lasts: 5,
       rolledOut: true,
       bandage: false,
     });
-    expect(catches.after).toBe(0.5);
   });
 
   it('is the same for every class and enemy, on every level', () => {
     const first = burnt(inPyre('warrior'));
     expect(first.filter(([, , effect]) => effect === 'burning').map(([, kind]) => kind)).toEqual([
       'afflicted',
+      'hurt',
+      'hurt',
       'hurt',
       'hurt',
       'hurt',
@@ -197,7 +213,7 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     ['orc-warrior', 'orc-warrior'],
     ['orc-brute', 'orc-brute'],
     ['warrior', 'average-player'],
-  ])('steps out of its flames and does not catch: %s', (character, personality) => {
+  ])('steps out of its flames, and rolls it out: %s', (character, personality) => {
     const sim = beside(character, personality);
     const thinks = entry(PERSONALITIES, personality);
     if (thinks.brain !== 'utility') expect.fail();
@@ -209,15 +225,21 @@ describe('a brain at its post beside a barrel that is set alight', () => {
     ignite(sim as RunningSim, 0, -1);
     const lit = sim.tick;
     let late = 0;
-    let caught = false;
+    const burnt = { lost: 0, caught: 0, rolled: 0 };
     while (sim.tick < lit + secondsToTicks(lasts)) {
       step(sim);
       // The tick to feel them, its reaction, and half a second to get out.
       if (sim.tick > lit + 1 + reaction + 30 && inside()) late += 1;
-      caught ||= isAlight(sim, 0);
+      const now = ofBurning(sim);
+      burnt.lost += now.lost;
+      burnt.caught += now.caught;
+      burnt.rolled += now.rolled;
     }
 
-    expect({ late, caught, dead: body?.dead }).toEqual({ late: 0, caught: false, dead: false });
+    expect({ late, dead: body?.dead }).toEqual({ late: 0, dead: false });
+    // It catches once, and rolls it out before the first harm.
+    expect(burnt).toEqual({ lost: 0, caught: 1, rolled: 1 });
+    expect(isAlight(sim, 0)).toBe(false);
     // One that fears fire goes on until it is about as far as it keeps off.
     if ((body?.stats.fearsFire?.keeps ?? 0) > 0) expect(off()).toBeGreaterThanOrEqual(2.7);
   });
@@ -277,7 +299,10 @@ describe('a brain with little room round it as a barrel is set alight', () => {
     }),
   };
 
-  /** The ticks in flames after it has had the time to get out, and whether it caught. */
+  /**
+   * Whether it dies, stands too long in the flames, or for how long it is in them again once it has had
+   * the time to get out; what burning did to it, and whether it burns at the end.
+   */
   function stands(character: string, place: Place, gap: number) {
     const { post, barrels } = place(entry(CHARACTERS, character).radius, gap);
     const hall: Room = {
@@ -320,9 +345,13 @@ describe('a brain with little room round it as a barrel is set alight', () => {
     let stay = 0;
     let longest = 0;
     let late = 0;
-    let caught = false;
+    const burnt = { lost: 0, caught: 0, rolled: 0 };
     while (sim.tick < out + secondsToTicks(lasts)) {
       step(sim);
+      const now = ofBurning(sim);
+      burnt.lost += now.lost;
+      burnt.caught += now.caught;
+      burnt.rolled += now.rolled;
       const inside = sim.flames?.felt[0] === sim.tick;
       entered ||= inside;
       stay = inside ? stay + 1 : 0;
@@ -330,9 +359,35 @@ describe('a brain with little room round it as a barrel is set alight', () => {
       // Flames that it is in later are of the first fire, so long as no other barrel has caught.
       const alone = barrels.every((_, at) => at === 0 || burnableOf(sim, at)?.stage !== 'burning');
       if (inside && alone && sim.tick > out) late += 1;
-      caught ||= isAlight(sim, 0);
     }
-    return { entered, stayed: longest > most, late, caught };
+    return {
+      entered,
+      stayed: longest > most,
+      late,
+      alight: isAlight(sim, 0),
+      dead: sim.characters[0]?.dead,
+      ...burnt,
+    };
+  }
+
+  /**
+   * Every brain that burns takes flight, if it fears fire. Out of one corner the way of that flight
+   * leads a goblin through the flames again until the barrel is burnt, at these gaps. There it is in
+   * them again for `late` ticks at the most, and one bite of the burning may get at it.
+   */
+  const DRIVEN_BACK = {
+    place: 'a corner, the barrel in front of one wall',
+    by: {
+      'goblin-skirmisher': { gaps: [CLEARANCE, 0.02, 0.05, 0.1, 0.15, 0.18, 0.2], late: 95 },
+      'goblin-archer': { gaps: [0.1, 0.18], late: 76 },
+    } as Readonly<Record<string, { readonly gaps: readonly number[]; readonly late: number }>>,
+  };
+  const BITE = entry(EFFECTS, catches.effect).harm?.health ?? 0;
+
+  /** What is allowed of one who stands so: nothing, but where its flight drives it back. */
+  function allowed(name: string, character: string, gap: number) {
+    const driven = name === DRIVEN_BACK.place ? DRIVEN_BACK.by[character] : undefined;
+    return driven?.gaps.includes(gap) ? { late: driven.late, lost: BITE } : { late: 0, lost: 0 };
   }
 
   describe.each(Object.keys(PLACES))('with %s', (name) => {
@@ -342,9 +397,19 @@ describe('a brain with little room round it as a barrel is set alight', () => {
         const place = PLACES[name] ?? expect.fail();
 
         const stayed = GAPS.flatMap((gap) => {
-          const { entered, stayed: long, late, caught } = stands(character, place, gap);
-          const failed = !entered || long || late > 0 || caught;
-          return failed ? [{ gap, entered, long, late, caught }] : [];
+          const its = stands(character, place, gap);
+          const most = allowed(name, character, gap);
+          const failed =
+            !its.entered ||
+            its.stayed ||
+            its.dead !== false ||
+            its.alight ||
+            its.late > most.late ||
+            its.lost > most.lost ||
+            // A dodge rolls it out each time: none burns out by itself.
+            its.caught === 0 ||
+            its.rolled !== its.caught;
+          return failed ? [{ gap, ...its }] : [];
         });
 
         expect(stayed).toEqual([]);

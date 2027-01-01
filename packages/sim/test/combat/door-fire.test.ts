@@ -268,19 +268,19 @@ describe('a door that burns through', () => {
     expect(shut(sim)).toBe(true);
   });
 
-  it('scorches whoever is within 0.9 m of its middle, on either side, and none on top', () => {
-    const scorchedOf = (who: readonly Placed[]): number[] => {
+  it('sets alight whoever is within 0.9 m of its middle, on either side, and none on top', () => {
+    const caughtOf = (who: readonly Placed[]): number[] => {
       const sim = hall(who);
       alight(sim);
       return ofKind(run(sim, 30), 'afflicted')
-        .filter(({ effect }) => effect === 'scorched')
+        .filter(({ effect }) => effect === 'burning')
         .map(({ character }) => character)
         .sort();
     };
 
-    expect(scorchedOf([{ x: -0.85 }, { stats: GOBLIN, x: 0.85, facing: 180 }])).toEqual([0, 1]);
-    expect(scorchedOf([{ x: -0.95 }, { stats: GOBLIN, x: 0.95, facing: 180 }])).toEqual([]);
-    expect(scorchedOf([{ x: 0, y: 3, z: 0.3 }])).toEqual([]);
+    expect(caughtOf([{ x: -0.85 }, { stats: GOBLIN, x: 0.85, facing: 180 }])).toEqual([0, 1]);
+    expect(caughtOf([{ x: -0.95 }, { stats: GOBLIN, x: 0.95, facing: 180 }])).toEqual([]);
+    expect(caughtOf([{ x: 0, y: 3, z: 0.3 }])).toEqual([]);
   });
 });
 

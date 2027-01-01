@@ -57,7 +57,7 @@ export const FIRE = source({
   reach: 8,
   putOut: null,
   kindle: null,
-  burns: { radius: 0.9, edge: 0.45, effect: 'scorched' },
+  burns: { radius: 0.9, edge: 0.45, effect: 'burning' },
 });
 
 /** What one who burns shines with. */
@@ -69,10 +69,8 @@ export const BODY_FIRE = source({
   kindle: null,
 });
 
-/** The ticks in the flames after which one catches. */
-export const CATCHES = 30;
-/** And for which he burns once he has left them. */
-export const BURNS = 240;
+/** The ticks for which one burns once he has left the flames. */
+export const BURNS = 300;
 
 /** The rules of a run with a fire, by the numbers of content/. */
 export const SCORCHING: SimRules = {
@@ -80,7 +78,7 @@ export const SCORCHING: SimRules = {
   combat: {
     ...RULES.combat,
     fire: {
-      catches: { after: 0.5, effect: 'burning', light: 'body-fire' },
+      catches: { effect: 'burning', light: 'body-fire' },
       lights: 3,
       heat: 1.5,
       rise: 1.2,
@@ -99,8 +97,7 @@ export const SCORCHING: SimRules = {
     },
   },
   effects: {
-    scorched: effect('scorched', { harm: { health: 5, every: 0.5 }, lasts: 0.5 }),
-    burning: effect('burning', { harm: { health: 3, every: 1 }, lasts: 4, rolledOut: true }),
+    burning: effect('burning', { harm: { health: 5, every: 1 }, lasts: 5, rolledOut: true }),
     'lit-arrow': effect('lit-arrow', { lasts: 10 }),
   },
   bodyFire: BODY_FIRE,
@@ -111,7 +108,7 @@ export const PYRE = source({
   id: 'pyre',
   putOut: null,
   kindle: null,
-  burns: { radius: 0.9, edge: 0.45, effect: 'scorched' },
+  burns: { radius: 0.9, edge: 0.45, effect: 'burning' },
 });
 
 export const pyre = (x: number, z = 0, lit = true): LightPlacement => ({
@@ -249,8 +246,6 @@ export const stageOf = (sim: Sim, place = 0) => burnableOf(sim, place)?.stage;
 export const spares = (sim: Sim, given: number) => sim.lights.slice(given);
 export type Told = readonly (SimEvent & { tick: number })[];
 export const ignited = (events: Told) => ofKind(events, 'ignited');
-export const scorched = (events: Told) =>
-  ofKind(events, 'afflicted').filter((event) => event.effect === 'scorched');
 /** When whom has caught fire. */
 export const caught = (events: Told) =>
   ofKind(events, 'afflicted')

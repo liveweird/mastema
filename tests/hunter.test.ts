@@ -562,7 +562,7 @@ describe('the burning arrow of the Hunter', () => {
   });
 
   it.each(['quick-shot', 'crippling-bolt'])(
-    'sets a goblin that a %s meets burning, which takes 12 more',
+    'sets a goblin that a %s meets burning, which takes 25 more',
     (skill) => {
       const goblin = at('goblin-skirmisher', 3, 2, 270);
       // One barrel far off his line, for a room with nothing that burns has no rules of fire.
@@ -578,7 +578,7 @@ describe('the burning arrow of the Hunter', () => {
 
       const byShot = whole - vitalsOf(dark, GOBLIN).health;
       expect(byShot).toBeGreaterThan(0);
-      expect(whole - vitalsOf(alight, GOBLIN).health).toBe(byShot + 12);
+      expect(whole - vitalsOf(alight, GOBLIN).health).toBe(byShot + 25);
     },
   );
 

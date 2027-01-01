@@ -10,10 +10,10 @@
     "stagger": 1
   },
   "harm": {
-    "health": 3,
+    "health": 5,
     "every": 1
   },
-  "lasts": 4,
+  "lasts": 5,
   "stacks": 1,
   "wound": false,
   "bandage": false,

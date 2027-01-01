@@ -1,16 +1,15 @@
-// What burns: which lights are lit, whom a fire scorches and who catches fire. `lit` changes in this
-// file alone.
+// What burns: which lights are lit, and whom a fire sets alight. `lit` changes in this file alone.
 // docs/design/light.md says the same in words.
 import type { LightSource } from '@mastema/contracts';
 
 import { apartSquared, inLine } from './burnables';
 import { torchOf } from './carried';
-import { placeOf, type RunningCharacter } from './characters';
+import { ofCharacter, placeOf, type RunningCharacter } from './characters';
+import { invulnerable } from './combat/dodge';
 import { give, renew, takeOff } from './effects';
 import { byPlace } from './flames';
 import { flickeredBrightness } from './light';
 import type { LightPlacement, RunningLight, RunningSim, Sim, SimRules } from './sim';
-import { secondsToTicks } from './time';
 import type { Point } from './world-query';
 
 /** A round place that burns whoever stands in it, at the height of its flame. */
@@ -191,25 +190,7 @@ export function isAlight(sim: Sim, character: number): boolean {
   return false;
 }
 
-/**
- * Sets on fire whoever has stood in flames for long enough without leaving them. While one who burns
- * stands in any, his burning begins anew on every tick, and so does the time to its next harm: in
- * them only what the fire itself gives takes health, and the burning takes its own once he is out.
- */
-function catchFire(sim: RunningSim, rules: SimRules): void {
-  const { flames, tick } = sim;
-  const catches = rules.combat.fire?.catches;
-  if (!flames?.used || !catches) return;
-  const after = secondsToTicks(catches.after);
-  for (const character of sim.characters) {
-    if (flames.last[character.id] !== tick || character.dead) continue;
-    if (renew(sim, rules, character, catches.effect, true)) continue;
-    if (tick - (flames.since[character.id] ?? tick) < after) continue;
-    give(sim, rules, character, catches.effect, null);
-  }
-}
-
-/** Takes off one who dodges what a dodge rolls out. In flames his time to catch begins anew. */
+/** Takes off one who dodges what a dodge rolls out. His time in flames begins anew. */
 export function rollOut(sim: RunningSim, rules: SimRules, character: RunningCharacter): void {
   takeOff(sim, rules, character, 'rolledOut');
   if (sim.flames) sim.flames.last[character.id] = -1;
@@ -230,8 +211,9 @@ function isInSight({ world }: RunningSim, flame: Point, { position }: RunningCha
 }
 
 /**
- * Gives whoever stands in the flames at a place what they give. The flames of oil, which may lie right
- * before a wall or a door, give it only with a clear line (`lined`).
+ * Gives whoever stands in the flames at a place what they give, which is nobody's doing, even where
+ * another had set him alight. In the harmless ticks of a dodge flames catch nobody. The flames of
+ * oil, which may lie right before a wall or a door, give it only with a clear line (`lined`).
  */
 function scorch(
   sim: RunningSim,
@@ -244,6 +226,7 @@ function scorch(
     if (character.dead || !isIn(character, flame, burns)) continue;
     if (lined && !isInSight(sim, flame, character)) continue;
     noteFlames(sim, character, flame, burns);
+    if (invulnerable(ofCharacter(sim.combat, character.id), sim.tick)) continue;
     // Told once, and not on every tick that it stands there.
     if (!renew(sim, rules, character, burns.effect)) {
       give(sim, rules, character, burns.effect, null);
@@ -257,8 +240,8 @@ export const isOwn = ({ flames }: RunningSim, place: number): boolean =>
 
 /**
  * Gives whoever stands in a fire what it gives: in that of a light of the run's own, and in that of a
- * thing that burns, at its own flame, whatever light it shares or has none. Then whoever has stood in
- * one for long enough catches fire. After the hits, so that its harm is of this tick.
+ * thing that burns, at its own flame, whatever light it shares or has none. After the hits, so that
+ * one whom a blow or an arrow has set alight on this tick is in the flames as anyone.
  */
 export function stepFires(sim: RunningSim): void {
   const { rules, burnables, lights } = sim;
@@ -276,7 +259,6 @@ export function stepFires(sim: RunningSim): void {
     const burns = place?.source.burns;
     if (flame && burns) scorch(sim, rules, flame, burns, place.loose);
   }
-  catchFire(sim, rules);
 }
 
 /** How long putting out a light takes and how far it is heard; `null` when nobody can. */

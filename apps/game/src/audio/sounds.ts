@@ -338,16 +338,6 @@ export const SOUNDS = {
       dull(8000, flutter(noise(0.1, 0.03, 0.55, 0.5, band(4600, 3200, 1.6)), 27, 0.8)),
     ],
   },
-  // Flesh in the fire: a sharp sizzle that spits.
-  scorch: {
-    priority: 2,
-    layers: [
-      dull(9000, flutter(noise(0, 0.004, 0.1, 1.1, band(3900, 3200, 1.5)), 71, 1)),
-      dull(9000, flutter(noise(0.14, 0.004, 0.1, 1.1, band(4200, 3400, 1.5)), 67, 1)),
-      dull(9000, flutter(noise(0.28, 0.004, 0.18, 1, band(3700, 2700, 1.5)), 59, 1)),
-      tone('sawtooth', [170, 120], 0.02, 0.02, 0.3, 0.2, band(560, 420, 3)),
-    ],
-  },
   // A goblin's shout: high and drawn out, up and then breaking.
   shout: {
     priority: 2,

@@ -25,7 +25,6 @@ import {
   BODY_FIRE,
   burns,
   BURNS,
-  CATCHES,
   CAUGHT,
   FAR,
   interact,
@@ -57,7 +56,7 @@ function alight(places: readonly (readonly [x: number, z: number])[], options: O
     ...options,
     lights: [...places.map(([, z]) => pyre(-15, z)), ...(options.lights ?? [])],
   });
-  run(sim, 1 + CATCHES);
+  run(sim, 1);
   places.forEach(([x, z], id) => {
     put(sim, id, x, z);
   });
@@ -135,7 +134,7 @@ describe('the light of one who burns', () => {
 
   it('is that of a thing that burns near him, which grows by him while he is there', () => {
     const sim = scene([{ stats: TOUGH }, FAR], { burnables: [barrel(0.8, 0, 0, { lasts: 30 })] });
-    run(sim, CAUGHT + CATCHES + 90, interact(0));
+    run(sim, CAUGHT + 90, interact(0));
     const lent = sim.lights[1] ?? expect.fail();
     expect(burns(sim)).toBe(true);
     expect(bearers(sim)).toEqual([null, null, null]);
@@ -186,7 +185,7 @@ describe('the light of one who burns', () => {
       lights: [0, 4, 8].map((z) => pyre(-15, z)),
       burnables: [barrel(1)],
     });
-    run(sim, 1 + CATCHES, interact(0));
+    run(sim, 1, interact(0));
     places.forEach(({ z = 0 }, place) => {
       put(sim, 1 + place, -8, z);
     });
@@ -292,13 +291,13 @@ describe('what others see of one who burns', () => {
         lights: [pyre(-15)],
       },
     );
-    run(sim, 1 + CATCHES);
+    run(sim, 1);
     put(sim, 0, 0);
     run(sim, 5);
     const noted = (observer: number) => describeSenses(sim, observer).lights[1];
 
     expect(noted(1)).toMatchObject({ tick: 0, expected: true });
-    expect(noted(2)?.tick).toBeGreaterThan(CATCHES);
+    expect(noted(2)?.tick).toBeGreaterThan(1);
     const { tick } = noted(2) ?? expect.fail();
     // As he goes on with it, it is news again, as a torch in a hand is.
     put(sim, 0, 0, 1.5);

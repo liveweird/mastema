@@ -665,7 +665,7 @@ describe('a thing that burns in the circle', () => {
     expect(thing(sim)).toMatchObject({ stage: 'whole', since: CAUGHT, fuel: LASTS, burned: 0 });
   });
 
-  it('scorches nobody from that tick, and gives its light back', () => {
+  it('sets nobody alight from that tick, and gives its light back', () => {
     const inIt: Placed = { stats: GOBLIN, x: 1.8, facing: 180 };
     const sim = kindled({}, [AT_SEVEN, inIt]) as RunningSim;
 
@@ -674,7 +674,9 @@ describe('a thing that burns in the circle', () => {
     expect(spares(sim, 1).some(({ lit }) => lit)).toBe(true);
     play(sim, {}, OUT);
 
-    expect(spares(sim, 1).every(({ lit }) => !lit)).toBe(true);
+    // The one who stood in it burns on, and shines by his own.
+    const on = spares(sim, 1).filter(({ lit }) => lit);
+    expect(on.map(({ burnsOn }) => burnsOn)).toEqual([2]);
     play(sim, {}, OUT + 60);
     expect(sim.flames?.last[2]).toBe(OUT - 1);
   });
