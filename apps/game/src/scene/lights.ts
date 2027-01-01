@@ -4,6 +4,9 @@ import {
   type Box,
   burnableOf,
   type BurnableState,
+  doorOf,
+  type DoorState,
+  type Sim,
   type SimLight,
   TICKS_PER_SECOND,
 } from '@mastema/sim';
@@ -385,10 +388,14 @@ const goesWith = ({ carriedBy, burnsOn }: SimLight): boolean =>
 
 /**
  * How a light that is lent to what burns is, for the cut: it is over the floor on which one of its
- * things stands, where it now is, for it may be on its way from one to the next. One that burns on
- * somebody goes where he does, and there is nothing of one that is dark.
+ * things stands, where it now is, for it may be on its way from one to the next. One of a door is
+ * over the floor of its doorway. One that burns on somebody goes where he does, and there is nothing
+ * of one that is dark.
  */
-function lentStands(index: number, burnables: Room['burnables']): Loose['where'] {
+export function lentStands(
+  index: number,
+  { burnables, doorways }: Pick<Room, 'burnables' | 'doorways'>,
+): Loose['where'] {
   const state: BurnableState = {
     kind: '',
     flame: { x: 0, y: 0, z: 0 },
@@ -401,15 +408,27 @@ function lentStands(index: number, burnables: Room['burnables']): Loose['where']
     warmth: 0,
     from: null,
   };
+  const door: DoorState = { shut: false, since: 0, web: false, burned: false, thing: -1 };
+  /** The height of what a thing stands on: of a door, the foot of its box. */
+  const footOf = (sim: Sim, thing: number): number | undefined => {
+    const standing = burnables[thing];
+    if (standing) return standing.position.y;
+    for (let i = 0; i < doorways.length; i++) {
+      const box = doorways[i];
+      if (box && doorOf(sim, i, door)?.thing === thing) return box.centre.y - box.size.y / 2;
+    }
+    return undefined;
+  };
   return (sim, under) => {
     const light = sim.lights[index];
     if (light && light.burnsOn !== null) return 'free';
     const at = light?.position;
     for (let thing = 0; at && burnableOf(sim, thing, state); thing++) {
-      const stands = burnables[thing]?.position;
-      if (state.light !== index || !stands) continue;
+      if (state.light !== index) continue;
+      const foot = footOf(sim, thing);
+      if (foot === undefined) continue;
       under.x = at.x;
-      under.y = stands.y;
+      under.y = foot;
       under.z = at.z;
       return 'lies';
     }
@@ -562,7 +581,7 @@ export interface LightOptions {
   /** The flames of what burns and is no light; left out, there are none. */
   readonly blaze?: Blaze;
   /** The things of the room that burn: their flames and embers are drawn with those of the lights. */
-  readonly burnables?: BurnableView;
+  readonly burnables?: Pick<BurnableView, 'add' | 'most' | 'specks'>;
   /** And the fire on the characters that burn. */
   readonly bodyFires?: Pick<BodyFires, 'most' | 'specks' | 'add'>;
   /** The flames of the arrows that burn, and of one that is lit. */
@@ -631,7 +650,7 @@ export function buildLights(
   for (let index = room.lights.length; index < duel.sim.lights.length; index++) {
     const simulated = duel.sim.lights[index];
     if (!simulated) continue;
-    const stands = lentStands(index, room.burnables);
+    const stands = lentStands(index, room);
     all.push(
       addLight(app, simulated, index, PLAIN, materials, cap, surfaces, 0, skipping, rise, stands),
     );

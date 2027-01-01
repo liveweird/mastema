@@ -711,6 +711,17 @@ const atTheDoor = (script: Shot['script'], tick: number, room = 'doors'): Shot =
   places: [floor('floor beside him', 1.4, -1.8), { name: 'the doorway', x: 0.3, y: 1.5, z: -3.5 }],
 });
 
+/**
+ * With the guard key held he sets the door alight with the torch in his hand, and then lets the key
+ * go. It catches on tick 61.
+ */
+const DOOR_ALIGHT: Shot['script'] = [
+  { at: 0, command: { kind: 'aim', character: WARRIOR, x: 0.1, z: -3 } },
+  { at: 0, command: { kind: 'guard', character: WARRIOR, up: true } },
+  { at: 1, command: { kind: 'interact', character: WARRIOR } },
+  { at: 70, command: { kind: 'guard', character: WARRIOR, up: false } },
+];
+
 /** Where the Warrior starts in the room of the web. */
 const WEB_START = [1.4, -3] as const;
 /** To the reliquary in that room, with the torch in his hand. */
@@ -1017,6 +1028,11 @@ export const SHOTS: Readonly<Record<string, Shot>> = {
   // The room of the doors, with the door shut in the player's hand, and then open and at rest.
   'doors-shut': atTheDoor([], 30),
   'doors-open': atTheDoor([{ at: 0, command: { kind: 'interact', character: WARRIOR } }], 60),
+  // A door that has just caught, one that burns, and one that has burnt through: its stumps at the
+  // jambs, and the way open. No room warms a door, so none shows one that only smoulders.
+  'doors-catching': atTheDoor(DOOR_ALIGHT, 75),
+  'doors-burning': atTheDoor(DOOR_ALIGHT, 180),
+  'doors-burnt': atTheDoor(DOOR_ALIGHT, 990),
   // The room of the web, with the web whole in his hand, and then cut and in tatters. He lets his
   // torch fall to cut it, or he would burn it, and aims at it, or he would take the torch up again.
   'web-whole': atTheDoor([], 30, 'web'),

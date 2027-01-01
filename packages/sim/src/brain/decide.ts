@@ -6,7 +6,7 @@ import { inHand } from '../combat/reach';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
-import { openDoor } from './doors';
+import { heldByDoor, openDoor } from './doors';
 import { burnsAt, isFlameOnItsFloor, isOpenTo, recallsAny, untilWay } from './felt';
 import {
   answeredMove,
@@ -392,22 +392,26 @@ function backAway(view: View, mind: Mind, out: Orders): void {
 /**
  * Whether a fire that it remembers holds it from its enemy, on the way that it keeps to him, which it
  * keeps up to date, or else on the straight way where no wall stands in that: `firesHold`, and a way
- * that leads into a fire and that it has walked up.
+ * that leads into a fire and that it has walked up. A door on that way that burns it walks up to and
+ * waits at (`doors.ts`): there it is held, and `atDoor` says so.
  */
 function isHeld(view: View, mind: Mind): boolean {
+  view.atDoor.waits = false;
   if (!recallsAny(view)) return false;
   const { known, towards, distance } = view;
   const { route, veer } = mind;
   const by = hasWayTo(route, known.place) ? waypointTo(view, route, known.place, known.seen) : null;
-  if (!by) {
-    return isOpenTo(view, known.place) && firesHold(view, veer, towards.x, towards.z, distance);
-  }
-  if (!leadsPast(view, mind, by) && isUpToFire(view, by)) return true;
   const { position } = view.own;
-  const dx = by.x - position.x;
-  const dz = by.z - position.z;
-  const far = Math.sqrt(dx * dx + dz * dz);
-  return far > 0 && firesHold(view, veer, dx / far, dz / far, far);
+  const dx = by ? by.x - position.x : 0;
+  const dz = by ? by.z - position.z : 0;
+  const far = by ? Math.sqrt(dx * dx + dz * dz) : distance;
+  const x = by ? dx / far : towards.x;
+  const z = by ? dz / far : towards.z;
+  const atDoor = far > 0 ? heldByDoor(view, veer, x, z, far, by !== null) : null;
+  if (atDoor !== null) return atDoor;
+  if (!by) return isOpenTo(view, known.place) && firesHold(view, veer, x, z, far);
+  if (!leadsPast(view, mind, by) && isUpToFire(view, by)) return true;
+  return far > 0 && firesHold(view, veer, x, z, far);
 }
 
 /**
@@ -551,17 +555,29 @@ function snuffLight(view: View, mind: Mind, out: Orders): void {
 }
 
 /**
- * Writes into `out` the way of one that fears fire and knows of no foe to run from, as a unit vector:
- * from the flame that it last felt, or else, set alight by an arrow, back from where it faces. Returns
- * whether it has one.
+ * Whether it was in flames within its memory of them, which is as long as the longest thing of the run
+ * burns, and no shorter than a flight.
  */
-function fromFlame({ own, lore }: View, out: Way): boolean {
+const remembersFlame = ({ own, lore, tick }: View): boolean =>
+  own.flames.felt >= 0 && tick - own.flames.felt <= Math.max(lore.burnsFor, lore.fleesFor);
+
+/**
+ * Writes into `out` the way of one that fears fire and knows of no foe to run from, as a unit vector:
+ * from the flame that it remembers; with none, back from where it faces, where it burns or its burning
+ * began the flight, as that of one set alight by an arrow. A flight that fear began has no way then.
+ * Returns whether it has one.
+ */
+function fromFlame(view: View, mind: Mind, out: Way): boolean {
+  const { own, lore, personality } = view;
   if (lore.fearsFire.keeps === 0) return false;
   const { position, flames, facing } = own;
-  if (flames.felt < 0 || !unitOf(position.x - flames.from.x, position.z - flames.from.z, out)) {
-    out.x = -facing.x;
-    out.z = -facing.z;
+  if (remembersFlame(view) && unitOf(position.x - flames.from.x, position.z - flames.from.z, out)) {
+    return true;
   }
+  // `fledWith` is the fear that a flight was taken with: fear begins one only past its courage.
+  if (!own.alight && mind.fledWith > personality.courage) return false;
+  out.x = -facing.x;
+  out.z = -facing.z;
   return true;
 }
 
@@ -571,8 +587,8 @@ function runAway(view: View, mind: Mind, out: Orders): void {
   if (own.action !== 'free') return;
   let backwards = false;
   if (!awayFrom(view, escape)) {
-    if (!fromFlame(view, escape)) return;
-    backwards = own.flames.felt < 0;
+    if (!fromFlame(view, mind, escape)) return;
+    backwards = !remembersFlame(view);
   }
   out.pace = 'run';
   // Never back on its way, or it would tremble in a pocket instead of finding that it is stuck.
@@ -678,6 +694,11 @@ function carryOut(view: View, mind: Mind, rng: Rng, out: Orders): void {
   // A guard covers only its arc, so it turns to the blow that it answers.
   const faced = facedBy(view, mind);
   aimAt(out, faced.place.x, faced.place.z);
+  // Before a door that burns it has nowhere to go, and looks at the door.
+  if (view.atDoor.waits && (option === 'approach' || option === 'circle')) {
+    aimAt(out, view.atDoor.x, view.atDoor.z);
+    return;
+  }
   switch (option) {
     case 'none':
       break;
@@ -808,9 +829,16 @@ function leavesFlames(view: View, out: Orders): boolean {
   return true;
 }
 
+/** Writes into its view the fear that it has now. */
+function feelsFear(view: View): void {
+  view.fear = hasAllies(view) ? fearOf(view) : 0;
+}
+
 /** One that fears fire takes flight from its burning, but not before a flight of its own has ended. */
 function runsBurning(view: View, mind: Mind): void {
-  if (view.lore.fearsFire.keeps > 0 && view.tick >= mind.fleesUntil) takeFlight(view, mind);
+  if (view.lore.fearsFire.keeps === 0 || view.tick < mind.fleesUntil) return;
+  feelsFear(view);
+  takeFlight(view, mind);
 }
 
 /**
@@ -859,7 +887,7 @@ function shies(view: View, out: Orders): boolean {
 
 /** Goes on with a flight, whomever it loses from its sight on the way. Returns whether it is on one. */
 function runs(view: View, mind: Mind, out: Orders): boolean {
-  view.fear = hasAllies(view) ? fearOf(view) : 0;
+  feelsFear(view);
   if (!runsOn(view, mind)) return false;
   runAway(view, mind, out);
   return true;

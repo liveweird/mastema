@@ -1,19 +1,32 @@
 // A brain and the doors (slice 16b of docs/milestones/m4-doors.md, defaults 19 to 25): it goes by
 // what it believes of each, and opens the one that its way leads through.
-import type { RoomDoorway, Skill, UtilityPersonality } from '@mastema/contracts';
+import type { Character, RoomDoorway, Skill, UtilityPersonality } from '@mastema/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { type Box, type CharacterSpawn, type Command, createSim, type Sim, step } from '../../src';
+import {
+  type Box,
+  type BurnablePlacement,
+  type CharacterSpawn,
+  type Command,
+  createSim,
+  type LightPlacement,
+  type Sim,
+  step,
+  vitalsOf,
+} from '../../src';
+import { putOut } from '../../src/burnables';
 import { stagger } from '../../src/combat/actions';
 import { createDoorQuery, createDoors, flipDoor } from '../../src/doors';
 import { createNear } from '../../src/near';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
+import { barrel, boxOf, doorThing, kindle, SCORCHING, stageOf } from '../combat/fire';
 import { GOBLIN, GOBLIN_SKILLS, placed, type Placed, RULES, WARRIOR } from '../combat/fixtures';
 import { source } from '../fixtures';
 import { block, slab, stair } from '../walks';
 import {
   anyone,
+  decisionOf,
   fc,
   givenTo,
   GOBLINS,
@@ -21,6 +34,7 @@ import {
   ordersOf,
   only,
   personalityOf,
+  tell,
   viewOf,
 } from './scenes';
 
@@ -544,5 +558,367 @@ describe('a brain never shuts a door', () => {
     // Proof that doors were there to open.
     expect(opened).toBeGreaterThan(15);
     expect(shut).toBeGreaterThan(3);
+  });
+});
+
+const FEARS: Character = { ...GOBLIN, health: 500, fearsFire: { keeps: 3, near: 5, fear: 0 } };
+/** As broad as an orc, who keeps out of the flames and no farther. */
+const ORC: Character = { ...GOBLIN, health: 500, radius: 0.55, height: 2.1, eyeHeight: 1.85 };
+const WAITS = 'it waits for the door to burn through';
+/** A door burns for 15 s. */
+const BURNS = 900;
+
+interface Burning {
+  readonly doorways?: readonly RoomDoorway[];
+  readonly boxes?: readonly Box[];
+  /** What else can burn, after the doors. */
+  readonly things?: readonly BurnablePlacement[];
+  /** How many lights there are to lend to what burns. */
+  readonly lights?: number;
+  readonly torch?: number;
+}
+
+/** The hall of above, in a run with the rules of fire, where each doorway has a door that can burn. */
+function fireHall(characters: readonly CharacterSpawn[], options: Burning = {}): Sim {
+  const { doorways = [doorway()], things = [], lights = 3, torch } = options;
+  const fire = SCORCHING.combat.fire ?? expect.fail();
+  const boxes = [...(options.boxes ?? WALLS), ...things.map(boxOf)];
+  const lamps: LightPlacement[] = [-4, 4].map((x) => ({
+    source: source({ reach: 100 }),
+    position: { x, y: 2.5, z: 0 },
+  }));
+  if (torch !== undefined) {
+    lamps.push({ source: source(), position: { x: 0, y: 1.5, z: 0 }, carriedBy: torch });
+  }
+  return createSim({
+    seed: 1,
+    world: new FakeWorld(boxes),
+    boxes,
+    lights: lamps,
+    rules: {
+      ...SCORCHING,
+      senses: CLEAR_EARS.senses,
+      combat: { ...SCORCHING.combat, fire: { ...fire, lights } },
+    },
+    characters,
+    doorways,
+    burnables: [...doorways.map(doorThing), ...things],
+  });
+}
+
+/** How far from the middle of the door at x = `x` it is, seen from above. */
+const off = (sim: Sim, id: number, x = 0): number => {
+  const at = sim.characters[id]?.position ?? expect.fail();
+  return Math.hypot(at.x - x, at.z);
+};
+
+/** Each goblin is told on every tick that the Warrior is there, beyond the door. */
+const alerted =
+  (warrior: number, ...goblins: number[]) =>
+  (sim: Sim): Command[] => {
+    const place = sim.characters[warrior]?.position ?? expect.fail();
+    for (const id of goblins) tell(sim, 'alerted', place, id, warrior);
+    return [];
+  };
+
+const HIM: Placed = { x: 5, facing: 180 };
+
+describe('a brain and a door that burns', () => {
+  it('sets no door alight, though it holds a lit torch at one', () => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -4 }), PLAYER(HIM)], { torch: 0 });
+    let lit = 0;
+    const told = watch(sim, 200, alerted(1, 0), (now) => {
+      lit += now.events.filter(({ kind }) => kind === 'ignited').length;
+    });
+
+    expect(told.flips.map(({ kind }) => kind)).toEqual(['opened']);
+    expect(lit).toBe(0);
+    expect(stageOf(sim)).toBe('whole');
+  });
+
+  it.each([
+    ['a goblin, which keeps 3 m off', FEARS, 3.05],
+    ['an orc, which keeps out of the flames', ORC, 1.05],
+  ])('has %s come to the rim, look at the door and wait', (_, stats, room) => {
+    const sim = fireHall([BRAIN({ stats, x: -6 }), PLAYER(HIM)]);
+    kindle(sim);
+    const places: number[] = [];
+    const told = watch(sim, 500, alerted(1, 0), (now) => {
+      if (now.tick > 300) places.push(off(now, 0));
+    });
+
+    expect(told.asked).toEqual([]);
+    expect(Math.min(...places)).toBeGreaterThan(room - 0.1);
+    expect(Math.max(...places)).toBeLessThanOrEqual(room + 0.01);
+    const { facing } = sim.characters[0] ?? expect.fail();
+    expect(facing.x).toBeGreaterThan(0.99);
+    expect(decisionOf(sim, 0).scores.approach).toEqual({ score: 0, why: WAITS });
+  });
+
+  it('waits on its way to a noise beyond it too, before it is alerted', () => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -6 }), PLAYER(HIM)]);
+    kindle(sim);
+    let nearest = Infinity;
+    const told = watch(
+      sim,
+      600,
+      (now) => noise(now, 1),
+      (now) => {
+        nearest = Math.min(nearest, off(now, 0));
+      },
+    );
+
+    expect(told.asked).toEqual([]);
+    expect(nearest).toBeGreaterThan(2.95);
+    expect(nearest).toBeLessThan(3.1);
+  });
+
+  it('comes through once it has burnt through, and so does the one beside it', () => {
+    const sim = fireHall([
+      BRAIN({ stats: FEARS, x: -6, z: -0.6 }),
+      BRAIN({ stats: FEARS, x: -6, z: 0.6 }),
+      PLAYER(HIM),
+    ]);
+    kindle(sim);
+    const passed = new Set<number>();
+    watch(sim, BURNS + 180, alerted(2, 0, 1), (now) => {
+      for (const id of [0, 1]) if (through(now, id)) passed.add(id);
+    });
+
+    expect(stageOf(sim)).toBe('burnt');
+    expect([...passed].sort()).toEqual([0, 1]);
+    // What it saw of the fire it has seen to be gone.
+    expect(viewOf(sim, 0).seen.count).toBe(0);
+  });
+
+  it('comes through two of them whose circles overlap', () => {
+    const second: RoomDoorway = { ...doorway(), centre: { x: 2.4, y: 1.5, z: 0 }, between: [1, 2] };
+    const boxes = [...WALLS, block(2.25, 2.55, -4.05, -0.95), block(2.25, 2.55, 0.95, 4.05)];
+    const sim = fireHall(
+      [BRAIN({ stats: FEARS, x: -6 }), BRAIN({ stats: FEARS, x: 1.2 }), PLAYER(HIM)],
+      { boxes, doorways: [doorway(), second] },
+    );
+    kindle(sim, 0);
+    kindle(sim, 1);
+    const passed = new Set<number>();
+    watch(sim, BURNS + 300, alerted(2, 0, 1), (now) => {
+      for (const id of [0, 1]) if (xOf(now, id) > 2.9) passed.add(id);
+    });
+
+    expect([...passed].sort()).toEqual([0, 1]);
+  });
+
+  it('opens it once it has seen that it was put out', () => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -6 }), PLAYER(HIM)]);
+    kindle(sim);
+    const told = watch(sim, 300, alerted(1, 0));
+    expect(viewOf(sim, 0).seen.count).toBe(1);
+
+    putOut(running(sim), 0);
+    watch(sim, 30, alerted(1, 0), undefined, told);
+    // The door hides its middle again, where the flame was.
+    expect(viewOf(sim, 0).seen.count).toBe(0);
+    watch(sim, 180, alerted(1, 0), undefined, told);
+
+    expect(told.flips.map(({ kind }) => kind)).toEqual(['opened']);
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('is scorched where it did not know, steps out and remembers', () => {
+    // With no light to lend, the door burns unseen.
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -0.8 }), PLAYER(HIM)], { lights: 0 });
+    kindle(sim);
+    let scorched = -1;
+    watch(sim, 120, alerted(1, 0), (now) => {
+      if (scorched < 0 && now.events.some(({ kind }) => kind === 'hurt')) scorched = now.tick;
+    });
+    expect(scorched).toBeGreaterThan(-1);
+    expect(off(sim, 0)).toBeGreaterThan(0.9);
+    const { health } = vitalsOf(sim, 0);
+
+    const told = watch(sim, 300, alerted(1, 0));
+    expect(told.asked).toEqual([]);
+    expect(vitalsOf(sim, 0).health).toBe(health);
+
+    // It comes through once it no longer remembers, at the latest.
+    watch(sim, 2 * BURNS, alerted(1, 0));
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('finds no work where it walks up to one unseen, and goes on once it is gone', () => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -4 }), PLAYER(HIM)], { lights: 0 });
+    kindle(sim);
+    const told = watch(sim, 300, alerted(1, 0));
+    expect(told.asked.length).toBeGreaterThan(0);
+    expect(told.flips).toEqual([]);
+
+    watch(sim, BURNS, alerted(1, 0), undefined, told);
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('takes a door that burnt down unseen to be shut until it sees the handle', () => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -7, facing: 180 }), PLAYER(HIM)], { lights: 0 });
+    kindle(sim);
+    watch(sim, BURNS + 30);
+    expect(isShut(sim)).toBe(false);
+    expect(knows(sim, 0)).toBe(1);
+
+    const told = watch(sim, 400, alerted(1, 0));
+    expect(knows(sim, 0)).toBe(0);
+    expect(told.asked).toEqual([]);
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  /** One that was scorched by the door, and has stepped out and seen its light since. */
+  const scorched = (): Sim => {
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -0.8 }), PLAYER(HIM)]);
+    kindle(sim);
+    let hurt = false;
+    watch(sim, 300, alerted(1, 0), (now) => {
+      hurt ||= now.events.some(({ kind }) => kind === 'hurt');
+    });
+    expect(hurt).toBe(true);
+    expect(viewOf(sim, 0).seen.count).toBe(1);
+    return sim;
+  };
+
+  it('waits still at the rim where it was scorched there and sees it', () => {
+    const sim = scorched();
+    const places: number[] = [];
+    const told = watch(sim, 400, alerted(1, 0), (now) => {
+      places.push(off(now, 0));
+    });
+
+    expect(told.asked).toEqual([]);
+    // Where it stops running out: 0.3 m inside the 3 m that it keeps.
+    expect(Math.min(...places)).toBeGreaterThan(2.7);
+    expect(Math.max(...places) - Math.min(...places)).toBeLessThan(0.1);
+    expect(decisionOf(sim, 0).scores.approach).toEqual({ score: 0, why: WAITS });
+  });
+
+  it('opens it soon after it was put out, though it was scorched there', () => {
+    const sim = scorched();
+    putOut(running(sim), 0);
+    const told = watch(sim, 240, alerted(1, 0));
+
+    expect(told.flips.map(({ kind }) => kind)).toEqual(['opened']);
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('walks through soon after it has burnt through, though it was scorched there', () => {
+    const sim = scorched();
+    const { fuel } = running(sim).burnables ?? expect.fail();
+    fuel[0] = 30;
+    watch(sim, 240, alerted(1, 0));
+
+    expect(stageOf(sim)).toBe('burnt');
+    expect(through(sim, 0)).toBe(true);
+  });
+
+  it('has two from the same side both wait at one door, and both go through after', () => {
+    const sim = fireHall([
+      BRAIN({ stats: FEARS, x: -6, z: -0.6 }),
+      BRAIN({ stats: FEARS, x: -6, z: 0.6 }),
+      PLAYER(HIM),
+    ]);
+    kindle(sim);
+    const places: number[][] = [[], []];
+    watch(sim, 600, alerted(2, 0, 1), (now) => {
+      if (now.tick > 400) for (const id of [0, 1]) places[id]?.push(off(now, id));
+    });
+    for (const [id, seen] of places.entries()) {
+      expect(Math.min(...seen)).toBeGreaterThan(2.95);
+      expect(Math.max(...seen)).toBeLessThan(4);
+      expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(0.3);
+      expect(decisionOf(sim, id).scores.approach).toEqual({ score: 0, why: WAITS });
+    }
+    const passed = new Set<number>();
+    watch(sim, BURNS - 600 + 240, alerted(2, 0, 1), (now) => {
+      for (const id of [0, 1]) if (through(now, id)) passed.add(id);
+    });
+    expect([...passed].sort()).toEqual([0, 1]);
+  });
+
+  it('walks round a friend who waits before it, and comes up beside him', () => {
+    const sim = fireHall([
+      BRAIN({ stats: FEARS, x: -3.1 }),
+      BRAIN({ stats: FEARS, x: -6 }),
+      PLAYER(HIM),
+    ]);
+    kindle(sim);
+    // The one in front has seen the fire and stepped back to where he waits.
+    watch(sim, 40, alerted(2, 0, 1));
+    const { x, z } = sim.characters[0]?.position ?? expect.fail();
+    watch(sim, 360, alerted(2, 0, 1));
+
+    const at = sim.characters[0]?.position ?? expect.fail();
+    expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(0.05);
+    expect(off(sim, 1)).toBeLessThanOrEqual(3.07);
+  });
+
+  // The corridors of the dungeons are 3 m wide. In a narrower one the broad would pace: BACKLOG.md.
+  it.each([
+    ['goblin', FEARS],
+    ['orc', ORC],
+  ] as const)(
+    'stands still, a second %s in a corridor behind one who waits before it',
+    (_, stats) => {
+      const sim = fireHall([BRAIN({ stats, x: -3.1 }), BRAIN({ stats, x: -6 }), PLAYER(HIM)], {
+        boxes: [...WALLS, block(-8, -0.15, -4, -1.5), block(-8, -0.15, 1.5, 4)],
+      });
+      kindle(sim);
+      watch(sim, 300, alerted(2, 0, 1));
+      const { x, z } = sim.characters[1]?.position ?? expect.fail();
+      let farthest = 0;
+      watch(sim, 300, alerted(2, 0, 1), (now) => {
+        const at = now.characters[1]?.position ?? expect.fail();
+        farthest = Math.max(farthest, Math.hypot(at.x - x, at.z - z));
+      });
+
+      expect(farthest).toBeLessThan(0.05);
+    },
+  );
+
+  it('goes round another fire on its way to one, as anywhere', () => {
+    const other = barrel(-3.5, 1.2, 0, { lasts: 60, warms: 10_000 });
+    const sim = fireHall([BRAIN({ stats: FEARS, x: -5.9, z: -1.5 }), PLAYER(HIM)], {
+      things: [other],
+    });
+    kindle(sim, 0);
+    kindle(sim, 1);
+    let nearest = Infinity;
+    watch(
+      sim,
+      400,
+      (now) => noise(now, 1),
+      (now) => {
+        const { x, z } = now.characters[0]?.position ?? expect.fail();
+        nearest = Math.min(nearest, Math.hypot(x + 3.5, z - 1.2));
+      },
+    );
+
+    // It keeps 3 m off: walked into straight, it would be shy of it and walk in again.
+    expect(nearest).toBeGreaterThan(2.95);
+  });
+
+  it('takes no crate to burn for the light of a door near it', () => {
+    const crate = barrel(-1.2, -1.4, 0, { lasts: 60, warms: 10_000 });
+    const sim = fireHall([BRAIN({ stats: ORC, x: -6 }), PLAYER(HIM)], { things: [crate] });
+    kindle(sim);
+    watch(sim, 100, alerted(1, 0));
+
+    expect(stageOf(sim, 1)).toBe('whole');
+    expect(viewOf(sim, 0).fires.list.map(({ x }) => x)).toEqual([0]);
+  });
+
+  it('takes no door to burn for a fire that burns near it', () => {
+    const near = barrel(-1.2, -1.4, 0, { lasts: 60 });
+    const sim = fireHall([BRAIN({ stats: ORC, x: -6 }), PLAYER(HIM)], { things: [near] });
+    kindle(sim, 1);
+    const told = watch(sim, 300, alerted(1, 0));
+
+    expect(stageOf(sim, 1)).toBe('burning');
+    expect(told.flips.map(({ kind }) => kind)).toEqual(['opened']);
+    expect(viewOf(sim, 0).fires.list.map(({ x }) => x)).not.toContain(0);
   });
 });

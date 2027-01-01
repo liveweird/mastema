@@ -1,13 +1,15 @@
 // What a character knows by sight of the fires: for each light that is lent, where it last saw it
 // stand by a thing, since when it knows that fire and when it saw it last. A fire on a creature is
 // none, and one without a light is known only by feeling it. A brain is handed what is one reaction
-// old. docs/design/senses.md says the same in words.
+// old. Of a door that scorched it, it also takes from what it felt once it knows that one to burn no
+// more. docs/design/senses.md says the same in words.
 import type { CombatRules } from '@mastema/contracts';
 
 import { ofCharacter, type SimCharacter } from '../characters';
+import { faceTowards } from '../doors';
 import type { KnownFire } from '../flames';
 import type { RunningLight, RunningSim } from '../sim';
-import type { Point } from '../world-query';
+import { AT_A_DOOR, type Point } from '../world-query';
 import { type NotedLight, seesFlame, whoseLight } from './lights';
 
 /** Whether a light there still stands by the fire that was seen here: within `share` and `rise`. */
@@ -34,6 +36,57 @@ function isOfItsSide(sim: RunningSim, { stats }: SimCharacter, light: RunningLig
 const isUnwatched = (note: NotedLight | undefined): boolean =>
   note !== undefined && note.expected && note.tick === 0;
 
+// Scratch, made once so that a tick allocates nothing.
+const from = { x: 0, y: 0, z: 0 };
+const face = { x: 0, y: 0, z: 0 };
+
+/** The door whose flame is within `near` of a place, or -1. */
+function doorAt({ burnables, doors }: RunningSim, place: Point, near: number): number {
+  for (let door = 0; burnables && doors && door < doors.things.length; door += 1) {
+    const flame = burnables.flames[doors.things[door] ?? -1];
+    if (!flame) continue;
+    const x = flame.x - place.x;
+    const z = flame.z - place.z;
+    if (x * x + z * z <= near * near && Math.abs(flame.y - place.y) <= near) return door;
+  }
+  return -1;
+}
+
+/**
+ * Where it looks to see whether a fire that it knows is gone. A door that is shut again hides its own
+ * middle, where its flame was, so of the fire of a door it looks at the near face.
+ */
+function placeToLook(sim: RunningSim, { position }: SimCharacter, known: Point): Point {
+  const box = sim.doors?.doorways[doorAt(sim, known, AT_A_DOOR)];
+  if (!box) return known;
+  from.x = position.x;
+  from.y = known.y;
+  from.z = position.z;
+  faceTowards(box, from, face);
+  return face;
+}
+
+/**
+ * Takes the reach from the memory of having been scorched by a door, once it believes that door open,
+ * or sees that it burns no more: or it would keep out of a doorway with no fire in it. Its flight goes
+ * by the flame and the tick, which stay. Not on a tick on which it stands in flames, which it leaves
+ * by that reach.
+ */
+function coolDoor(sim: RunningSim, observer: SimCharacter): void {
+  const { flames, burnables, doors, tick } = sim;
+  const { id } = observer;
+  const felt = flames?.from[id];
+  if (!felt || !burnables || !doors || (flames.reach[id] ?? 0) <= 0) return;
+  if (flames.felt[id] === tick) return;
+  const door = doorAt(sim, felt, 0);
+  if (door < 0) return;
+  const cold =
+    doors.known[id]?.[door] === 0 ||
+    (burnables.stage[doors.things[door] ?? -1] !== 'burning' &&
+      seesFlame(sim, observer, placeToLook(sim, observer, felt)));
+  if (cold) flames.reach[id] = 0;
+}
+
 function forget(known: KnownFire): void {
   known.since = 0;
   known.seenAt = 0;
@@ -54,6 +107,7 @@ export function noteFires(
   const fire = rules?.combat.fire;
   // Until a flame is used nothing is lent, and nothing is known.
   if (!flames?.used || !fire) return;
+  coolDoor(sim, observer);
   const kept = flames.known[observer.id];
   if (!kept) return;
   for (let spare = 0; spare < kept.length; spare += 1) {
@@ -77,7 +131,10 @@ export function noteFires(
       known.seenAt = tick;
     } else if (known.seenAt > 0) {
       const gone = !(stands && isSameFire(light.position, known, fire));
-      if (tick - known.seenAt > flames.burnsFor || (gone && seesFlame(sim, observer, known))) {
+      if (
+        tick - known.seenAt > flames.burnsFor ||
+        (gone && seesFlame(sim, observer, placeToLook(sim, observer, known)))
+      ) {
         forget(known);
       }
     }

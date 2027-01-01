@@ -15,11 +15,11 @@ import {
   firstKept,
   inFlames,
   isAmongFires,
-  isBehindWall,
   isOpenOff,
   isOpenTo,
   isFireWithin,
   isWithin,
+  nearsFlame,
   pyreBars,
   recallsAny,
   roomOf,
@@ -270,7 +270,8 @@ export function wayOut(view: View, x: number, z: number, out: Way): boolean {
 /** Whether it has room to run along a unit vector out of what it keeps off. */
 function hasRoomOff(view: View, x: number, z: number): boolean {
   const { position } = view.own;
-  if (pastBodies(view, x, z, AHEAD, 1, hit, null) < 1) return false;
+  // Its foe is a body too: through him there is no way out.
+  if (pastBodies(view, x, z, AHEAD, 1, hit, null, null) < 1) return false;
   walk(view, x, z, AHEAD);
   if (walked.fraction < 1) return false;
   to.x = position.x + x * AHEAD;
@@ -293,7 +294,7 @@ export function wayOff(view: View, out: Way): boolean {
     for (const side of SIDES) {
       const turnedX = x * cos - z * sin * side * looks;
       const turnedZ = x * sin * side * looks + z * cos;
-      if (!hasRoomOff(view, turnedX, turnedZ)) continue;
+      if (nearsFlame(view, turnedX, turnedZ) || !hasRoomOff(view, turnedX, turnedZ)) continue;
       out.x = turnedX;
       out.z = turnedZ;
       return true;
@@ -378,7 +379,7 @@ function sideOfCorner(view: View, mind: Mind, at: Pick<Point, 'x' | 'z'>): numbe
   const fire = fireBy(view, point, 0);
   const side = fire ? sideOfPlace(view, fire, point, after) : 0;
   // And on from there: one point beside a fire by the end of a wall is no way past.
-  return side !== 0 && isOpenTo(view, after, abreast) ? side : 0;
+  return side !== 0 && isOpenTo(view, abreast) && isOpenTo(view, after, abreast) ? side : 0;
 }
 
 /** Whether a corner of its way that lies in a fire leads on past it (`sideOfCorner`). */
@@ -396,6 +397,9 @@ const lateral = ({ own: { position } }: View, at: Point, x: number, z: number): 
 const shorterSide = (view: View, x: number, z: number): number =>
   lateral(view, abreast, x, z) + lateral(view, opposite, x, z) <= HEAD_ON ? 1 : -1;
 
+/** Whether there is room at a place abreast of a fire, and no wall on the straight way there. */
+const isWayAbreast = (view: View, at: Point): boolean => hasRoom(view, at) && isOpenTo(view, at);
+
 /**
  * The side on which the way along x, z goes by a fire and all that stands with it: the one that it has
  * begun to go round, or else the one that is less of a way round, unless only the other has room. 0
@@ -405,21 +409,17 @@ function sideRound(view: View, fire: Fire, x: number, z: number, veer: number): 
   besideOf(view, fire, -z, x, abreast);
   besideOf(view, fire, z, -x, opposite);
   const side = veer === 0 ? shorterSide(view, x, z) : veer;
-  if (hasRoom(view, side > 0 ? abreast : opposite)) return side;
-  return hasRoom(view, side > 0 ? opposite : abreast) ? -side : 0;
+  if (isWayAbreast(view, side > 0 ? abreast : opposite)) return side;
+  return isWayAbreast(view, side > 0 ? opposite : abreast) ? -side : 0;
 }
 
-/**
- * The fire of its memory that stands in the straight way along a unit vector, as far as `length`, on
- * this side of the walls, or `null`. One behind a wall is the wall's business.
- */
+/** The fire of its memory that stands in the straight way along a unit vector, as far as `length`. */
 function inWay(view: View, x: number, z: number, length: number): Fire | null {
   const { position } = view.own;
   to.x = position.x + x * length;
   to.y = position.y;
   to.z = position.z + z * length;
-  const fire = firstKept(view, position, to);
-  return fire && !isBehindWall(view, fire) ? fire : null;
+  return firstKept(view, position, to);
 }
 
 /** Whether a remembered fire stands in the straight way along a unit vector. */

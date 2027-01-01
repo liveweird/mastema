@@ -156,7 +156,7 @@ export function adaptOf(
     lights: setup.lights.map((placement, at) => {
       // A thing's own stays as its room has it, unless it burns.
       if (at >= OWN_LIGHT) {
-        const burns = stand === 'burnable' && clip === 'burning';
+        const burns = (stand === 'burnable' || stand === 'door') && clip === 'burning';
         return burns ? { ...placement, lit: true, source: fireSource() } : placement;
       }
       if (at !== LAMP.at) {

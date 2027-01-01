@@ -17,6 +17,7 @@ import {
 import type { SoundPlayer } from '../audio/engine';
 import type { SoundName } from '../audio/sounds';
 import { COMBAT_RULES, EFFECTS, entry, GROUP_RULES, SKILLS } from '../content';
+import { isKeyToADoor } from '../door-key';
 import type { Duel } from '../duel';
 import { landedOn, thrownOf } from '../flight';
 import type { HitPause } from './hit-pause';
@@ -333,8 +334,9 @@ export function createFeel(options: FeelOptions): FightFeel {
   const byHand = (sim: Sim, thing: number): boolean =>
     sim.events.some((event) => event.kind === 'ignited' && event.thing === thing);
 
+  /** Scratch: where the eyes of one who listens are. */
   /**
-   * What burns crackles while the player sees it, each from when it caught, so that two do not sound
+   * What burns crackles while the player sees its flame, each from when it caught, so that two do not sound
    * as one. One that catches by heat or by a torch is heard to catch, too, by one who sees it. Once
    * he has escaped the fires stand still, and are silent.
    */
@@ -345,7 +347,8 @@ export function createFeel(options: FeelOptions): FightFeel {
       const { stage, since, flame } = burnt;
       if (stage !== 'burning' || (sim.tick - since) % every !== 0) continue;
       const caught = sim.tick === since;
-      if ((caught && byHand(sim, thing)) || !seesPlace(sim, listener, flame)) continue;
+      // By the line of light: the flame of a door is inside its box.
+      if ((caught && byHand(sim, thing)) || !seesPlace(sim, listener, flame, true)) continue;
       sound(sim, caught ? 'catchFire' : 'crackle', { from: flame, reach: 0, own: true });
     }
     // Whoever burns does too, if the player sees him or it is he: by his id, so that two are apart.
@@ -425,8 +428,8 @@ export function createFeel(options: FeelOptions): FightFeel {
     if (!name || !('at' in event)) return;
     const own =
       character === listener || ('by' in event && event.by === listener) || seesArcher(sim, event);
-    // Only the player is told what he cannot do.
-    if (event.kind === 'refused' && !own) return;
+    // Only the player is told what he cannot do, and not of the key that he holds to a door.
+    if (event.kind === 'refused' && (!own || isKeyToADoor(sim, event))) return;
     sound(sim, name, { from: event.at, reach: reachOf(sim, event), own }, loudnessOf(event));
   };
 

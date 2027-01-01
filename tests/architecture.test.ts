@@ -616,14 +616,15 @@ const PASSES_ON = 'apps/game/src/feel/heard.ts';
 
 /**
  * Every question that a file of the game puts to a world which is not one of the simulation's: the world
- * that the game made knows nothing of the doors.
+ * that the game made knows nothing of the doors. The world of the light takes a door that burns for a
+ * gap, so it is asked for a line of sight and nothing else.
  */
 function askedProblems(path: string, text: string): string[] {
   // There the world is made.
   if (path.startsWith('apps/game/src/world/')) return [];
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  const ofSim = (node: ts.Node | undefined) =>
-    /(^|\.)sim\.(world|lightWorld)$/.test(node?.getText(file) ?? '');
+  const ofSim = (node: ts.Node | undefined) => /(^|\.)sim\.world$/.test(node?.getText(file) ?? '');
+  const ofLight = (node: ts.Node) => /(^|\.)sim\.lightWorld$/.test(node.getText(file));
   const problems: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node)) {
@@ -631,7 +632,8 @@ function askedProblems(path: string, text: string): string[] {
       const asks =
         ts.isPropertyAccessExpression(callee) &&
         QUESTIONS.includes(callee.name.text) &&
-        !ofSim(callee.expression);
+        !ofSim(callee.expression) &&
+        !(callee.name.text === 'lineOfSight' && ofLight(callee.expression));
       const hands =
         ts.isIdentifier(callee) &&
         ASKERS.includes(callee.text) &&
@@ -698,13 +700,18 @@ describe('the doors', () => {
     ['a ray', 'createWorld(boxes).ray(a, b);'],
     ['the ground', 'options.world.ground(0, a);'],
     ['a sound by it', 'soundDistance(world, a, b);'],
+    // That of the light takes a door that burns for a gap, and carries no sound.
+    ['a sound by the world of the light', 'soundDistance(sim.lightWorld, a, b);'],
+    ['a foot on the world of the light', 'footingAt(duel.sim.lightWorld, a);'],
+    ['a sweep of the world of the light', 'sim.lightWorld.sweep(a, b);'],
   ])('catches %s', (_what, text) => {
     expect(askedProblems('apps/game/src/boot.ts', text)).toHaveLength(1);
   });
 
   it('lets the game ask the world of the simulation', () => {
     const text =
-      'sim.world.ray(a, b); duel.sim.world.lineOfSight(a, b); soundDistance(sim.world, a, b);';
+      'sim.world.ray(a, b); duel.sim.world.lineOfSight(a, b); soundDistance(sim.world, a, b);' +
+      'sim.lightWorld.lineOfSight(a, b); duel.sim.lightWorld.lineOfSight(a, b);';
 
     expect(askedProblems('apps/game/src/boot.ts', text)).toEqual([]);
   });

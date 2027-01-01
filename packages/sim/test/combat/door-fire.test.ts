@@ -14,12 +14,13 @@ import {
   hashSim,
   type LightPlacement,
   lightLevelAt,
+  seesPlace,
   type Setup,
   type Sim,
   soundDistance,
   step,
 } from '../../src';
-import { ignite } from '../../src/burnables';
+import { ignite, putOut } from '../../src/burnables';
 import { flipDoor } from '../../src/doors';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
@@ -358,6 +359,21 @@ describe('the light of a door that burns', () => {
     expect(sim.lights[of(sim, 1)]?.position).toEqual({ x: 0, y: 1.5, z: 0 });
   });
 
+  it('is one still where the door is put out and set alight again on one tick', () => {
+    const sim = hall();
+    lightUp(sim, 0);
+    run(sim, 2);
+    const before = sim.lights.filter(({ lit }) => lit).length;
+
+    putOut(running(sim), 0);
+    lightUp(sim, 0);
+    run(sim, 2);
+
+    expect(of(sim, 0)).toBeGreaterThanOrEqual(0);
+    expect(sim.lights.filter(({ lit }) => lit)).toHaveLength(before);
+    expect(running(sim).flames?.host.filter((thing) => thing === 0)).toHaveLength(1);
+  });
+
   it('is none where none is free, and the door burns on', () => {
     const far = { lasts: 10 };
     const sim = hall([AWAY], {
@@ -388,6 +404,23 @@ describe('light through a door that burns', () => {
 
     expect(lightLevelAt(sim, NEAR)).toBeGreaterThan(0);
     expect(lightLevelAt(sim, FAR_SIDE)).toBeGreaterThan(0);
+  });
+
+  it('lets a flame behind it be seen, by the range and the cone as ever, and nothing else', () => {
+    const near: Placed = { stats: GOBLIN, x: -3, z: 0 };
+    const sim = hall([near, { ...near, z: 3, facing: 180 }]);
+    const beyond = { x: 2, y: 1, z: 0 };
+    expect(seesPlace(sim, 0, beyond, true)).toBe(false);
+    lightUp(sim);
+    run(sim, 2);
+
+    expect(seesPlace(sim, 0, beyond, true)).toBe(true);
+    // For all but a flame the door is a wall as it burns.
+    expect(seesPlace(sim, 0, beyond)).toBe(false);
+    // Out of its cone, behind a wall, and farther than anything is seen.
+    expect(seesPlace(sim, 1, beyond, true)).toBe(false);
+    expect(seesPlace(sim, 0, { x: 2, y: 1, z: 8 }, true)).toBe(false);
+    expect(seesPlace(sim, 0, { x: 60, y: 1, z: 0 }, true)).toBe(false);
   });
 
   it('shines through it from another, and after it as through an open door', () => {

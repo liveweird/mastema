@@ -49,6 +49,8 @@ export interface ShownDoor {
   readonly shut: boolean;
   /** How far its leaves are drawn back into the walls, from 0 (shut) to 1 (open). */
   readonly share: number;
+  /** Its fire, for one that has one: it warms, burns or is charred. */
+  readonly fire?: ShownBurnable;
 }
 
 /** A web as the picture has it. */

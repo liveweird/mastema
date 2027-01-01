@@ -269,7 +269,8 @@ const kindlingOf = (burnables: Burnables | null): Kindling[] =>
     const place = burnables?.places[thing];
     const burns = place?.source.burns;
     if (!flame || !place || !burns) return [];
-    return [{ ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y }];
+    const door = (burnables.doors[thing] ?? -1) >= 0;
+    return [{ ...flame, radius: burns.radius, edge: burns.edge, foot: place.position.y, door }];
   });
 
 /** The lowest top of the boxes, or 0 if that is higher (decision 22 of docs/milestones/m4.md). */
