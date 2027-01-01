@@ -3,6 +3,7 @@
 // written into the paused page, whose code writes only what changes.
 import { expect, type Page } from '@playwright/test';
 
+import { SHOTS } from '../apps/game/src/debug/shots';
 import { openGame } from './game';
 import { test } from './test';
 
@@ -283,4 +284,15 @@ test('frames each of its lines under the forced colours of the system', async ({
     }),
   );
   expect(bare).toEqual([]);
+});
+
+test('a lit arrow has a chip with its seconds', async ({ page }) => {
+  test.setTimeout(300_000);
+  const game = await openGame(page, 'shot=fire-arrow-lit&width=640&height=360&paused=1&off=soft');
+  const shot = SHOTS['fire-arrow-lit'];
+  if (!shot) throw new Error('There is no shot fire-arrow-lit');
+
+  await game.evaluate((hook, tick) => hook.frame(tick), shot.tick);
+
+  await expect(page.locator('#vitals .effects li')).toHaveText(/Lit arrow\s*9 s/);
 });

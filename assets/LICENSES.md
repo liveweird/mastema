@@ -124,6 +124,7 @@ Written by `make assets`. Do not edit it.
 | ui/icon/effect/head-wound.webp | tools/assets/ui | Mastema | this repository | MIT | ae42485c6f7150a4903b2993b996a78dabadee8110f8465c6940c6995507e412 |
 | ui/icon/effect/hold-ground.webp | tools/assets/ui | Mastema | this repository | MIT | a6f7614b67b182dee901b6eef31e24502f09f3aae5044247e3c171167296edd4 |
 | ui/icon/effect/leg-wound.webp | tools/assets/ui | Mastema | this repository | MIT | d7ead7e5795956a8dcc152aaa805812a0ae112fec2d23186ddb24bfd1d7315e7 |
+| ui/icon/effect/lit-arrow.webp | tools/assets/ui | Mastema | this repository | MIT | aa4e1fe9826a291cee831c4ed05e44e6cb4abcf8ebc78f985210643622c5c533 |
 | ui/icon/effect/owls-eyes.webp | tools/assets/ui | Mastema | this repository | MIT | 3297c20005ab5a056d55547bdbe8c4edbafab90461d6d164ee21972890a8d074 |
 | ui/icon/effect/poison.webp | tools/assets/ui | Mastema | this repository | MIT | 6b5d7e1eb91bb12fb218fddddfa5a5cabe1698f24a0843b46787ae97398e0b6e |
 | ui/icon/effect/scorched.webp | tools/assets/ui | Mastema | this repository | MIT | 455a3f9793c8de4dc15180268d99478510f3ed0af872cb1c50ea7b7f614257a9 |

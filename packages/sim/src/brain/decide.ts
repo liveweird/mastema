@@ -786,14 +786,19 @@ function leavesFlames(view: View, out: Orders): boolean {
 
 /**
  * Rolls out its burning, away from where it last felt flames, once it has had its reaction to being out
- * of them: in them it would catch again. Returns whether it does.
+ * of them: in them it would catch again. One that never stood in any, whom an arrow set alight, rolls
+ * backwards, after the same reaction. Returns whether it does.
  */
 function rollsOut(view: View, mind: Mind, out: Orders): boolean {
   const { own, personality, tick } = view;
   if (!own.alight || !mayDodge(view) || !canStart(view)) return false;
   // What it feels now is of the tick before.
-  if (tick - 1 - own.flames.tick < secondsToTicks(personality.reaction)) return false;
-  wayTo(own, own.flames, toFlames);
+  if (tick - 1 - own.alightAt < secondsToTicks(personality.reaction)) return false;
+  if (own.flames.felt >= 0) wayTo(own, own.flames, toFlames);
+  else {
+    toFlames.x = own.facing.x;
+    toFlames.z = own.facing.z;
+  }
   if (!dodgeWay(view, mind.side, toFlames, dodged)) return false;
   out.dodge = true;
   out.move.x = dodged.x;

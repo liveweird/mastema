@@ -255,6 +255,9 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'relight':
     case 'relightAt':
       return 'Light your torch';
+    case 'lightArrow':
+    case 'lightArrowAt':
+      return 'Light an arrow';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';
     case 'strip':

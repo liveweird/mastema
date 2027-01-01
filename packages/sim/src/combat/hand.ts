@@ -2,7 +2,8 @@
 // treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries or
 // changes to a weapon of it, and leaves a run by an exit. A web across a way it cuts as it opens a
 // door, one over a thing it cuts too, and with a lit torch it burns either, or sets alight a thing
-// that burns. docs/design/combat.md says the same in words.
+// that burns, and with an arrow in his quiver lights it at a fire. docs/design/combat.md says the
+// same in words.
 import type { Drink, Wield } from '@mastema/contracts';
 
 import { fits, wield } from '../arms';
@@ -15,6 +16,7 @@ import { exitHandle, isWayOut } from '../exits';
 import { canCarry, itemAt, itemOfFind, liesAt } from '../finds';
 import { holdsFlame, isFire, putOutOf, setLit } from '../fires';
 import { atRest, isNearer, shakeLoose } from '../projectiles';
+import { canLightArrow, lightArrow } from '../projectiles/alight';
 import { takes } from '../projectiles/ammunition';
 import { flareUp } from '../senses';
 import type { RunningLight, RunningSim, Sim, SimRules } from '../sim';
@@ -32,7 +34,8 @@ import { inHand, isNearHand } from './reach';
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
  * the torch in the hand, to light that torch at a fire, to open or shut a door, to cut a web over a
  * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to set a thing that burns
- * alight (`ignite`) or to light his torch at one that does (`relightAt`), to leave, or to drink an
+ * alight (`ignite`) or to light his torch at one that does (`relightAt`), to light his next arrow at
+ * a fire that stands (`lightArrow`) or at a thing that burns (`lightArrowAt`), to leave, or to drink an
  * item or change to a weapon or from it, which the hand does not find: a skill's command asks for
  * either. To cut a web across a way is to `open` it.
  */
@@ -52,6 +55,8 @@ export type Work =
   | 'burn'
   | 'ignite'
   | 'relightAt'
+  | 'lightArrow'
+  | 'lightArrowAt'
   | 'leave'
   | 'drink'
   | 'wield';
@@ -97,7 +102,8 @@ export function isOpen(
 }
 
 /** What there is for a character to do at a light. */
-function workAt(sim: RunningSim, { id, stats }: SimCharacter, light: RunningLight): Work {
+function workAt(sim: RunningSim, character: SimCharacter, light: RunningLight): Work {
+  const { id, stats } = character;
   const { source, lit, lastCarrier } = light;
   if (light.carriedBy !== null || light.thrown) return 'none';
   const torch = torchOf(sim, id);
@@ -109,6 +115,8 @@ function workAt(sim: RunningSim, { id, stats }: SimCharacter, light: RunningLigh
   }
   if (!lit) return holdsFlame(sim, id) && source.kindle ? 'kindle' : 'none';
   if (torch && !torch.lit) return isFire(source) && torch.source.kindle ? 'relight' : 'none';
+  // With a free hand his next arrow goes before putting the fire out.
+  if (!torch && isFire(source) && canLightArrow(sim, character)) return 'lightArrow';
   return source.putOut ? 'quench' : 'none';
 }
 
@@ -123,16 +131,18 @@ function workAtWeb(sim: RunningSim, { id, control }: SimCharacter): Work {
 
 /**
  * What there is for a character to do at a thing that burns: he sets a whole one alight with a flame,
- * and lights a dark torch at one in flames, whether a light is lent to it or not. No brain's hand
- * finds either, as at a web.
+ * and lights at one in flames a dark torch, or with a free hand his next arrow, whether a light is
+ * lent to it or not. No brain's hand finds any of it, as at a web.
  */
-function workAtBurnable(sim: RunningSim, { id, control }: SimCharacter, thing: number): Work {
+function workAtBurnable(sim: RunningSim, character: SimCharacter, thing: number): Work {
+  const { id, control } = character;
   if (control === 'brain') return 'none';
   const stage = sim.burnables?.stage[thing];
   if (stage === 'whole') return holdsFlame(sim, id) ? 'ignite' : 'none';
   if (stage !== 'burning') return 'none';
   const torch = torchOf(sim, id);
-  return torch && !torch.lit && torch.source.kindle ? 'relightAt' : 'none';
+  if (torch) return !torch.lit && torch.source.kindle ? 'relightAt' : 'none';
+  return canLightArrow(sim, character) ? 'lightArrowAt' : 'none';
 }
 
 /** What there is for a character to do at the door of a doorway. */
@@ -243,8 +253,8 @@ function seekStanding(
 
 /**
  * As `seekDoor`, for what stands or lies on a floor, before all else: a treasure or the web over it,
- * which stands in its place, a find that he has room for, and a thing that he can set alight or light
- * his torch at. A find that he has no room for is none for his hand, and hides nothing further off,
+ * which stands in its place, a find that he has room for, and a thing that he can set alight, or light
+ * his torch or an arrow at. A find that he has no room for is none for his hand, and hides nothing further off,
  * and nor is a thing that burns with which he can do neither. The hand of no brain gets at any of
  * them.
  */
@@ -378,6 +388,9 @@ function costOf(
     case 'ignite':
       // At any pace.
       return sim.burnables?.places[thing]?.kind.kindle ?? null;
+    case 'lightArrow':
+    case 'lightArrowAt':
+      return rules.combat.fire?.arrow.kindle ?? null;
     case 'leave':
       // A run with an exit has them: `createSim` sees to it.
       return rules.combat.exit ?? null;
@@ -597,7 +610,7 @@ function listOf(
   | 'exits'
   | 'items' {
   if (work === 'drink' || work === 'wield') return 'items';
-  if (work === 'ignite' || work === 'relightAt') return 'burnables';
+  if (work === 'ignite' || work === 'relightAt' || work === 'lightArrowAt') return 'burnables';
   if (work === 'strip' || work === 'burnOff') return 'webs';
   if (work === 'arrow') return 'arrows';
   if (work === 'treasure') return 'treasures';
@@ -629,6 +642,9 @@ function atOne(a: HandState, b: HandState): boolean {
   return list === listOf(b.work) && (list === 'exits' || a.thing === b.thing);
 }
 
+/** The works that take a flame from a fire: what one takes is there for the next. */
+const TAKES_FLAME: readonly Work[] = ['relight', 'relightAt', 'lightArrow', 'lightArrowAt'];
+
 /**
  * Whether another, whose hand is done with the same thing on this tick, is nearer to it, each to the
  * exit that he is at. Two as near go by their places, for the list decides nothing.
@@ -647,8 +663,7 @@ function isBeaten(
     if (other === character || other.dead || !isDone(fighter, sim.tick)) continue;
     const { work } = fighter.hand;
     if (!atOne(fighter.hand, hand)) continue;
-    // A flame that one takes is there for the next.
-    if (work === hand.work && (work === 'relight' || work === 'relightAt')) continue;
+    if (TAKES_FLAME.includes(work) && TAKES_FLAME.includes(hand.work)) continue;
     const by =
       from(other, placeAt(sim, fighter.hand) ?? thing) - from(character, thing) ||
       other.position.x - position.x ||
@@ -752,8 +767,8 @@ function bare(
 }
 
 /**
- * Sets alight the thing that its hand was at, or lights his torch at it, if that is still what there
- * is to do there and he still gets at it.
+ * Sets alight the thing that its hand was at, or lights his torch or his next arrow at it, if that is
+ * still what there is to do there and he still gets at it.
  */
 function burnAt(
   sim: RunningSim,
@@ -770,6 +785,10 @@ function burnAt(
   if (work === 'relightAt') {
     const torch = torchOf(sim, character.id);
     if (torch) setLit(sim, character, torch, true, noise);
+    return;
+  }
+  if (work === 'lightArrowAt') {
+    lightArrow(sim, sim.rules, character);
     return;
   }
   ignite(sim, thing, character.id);
@@ -792,7 +811,7 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
     bare(sim, character, hand);
     return;
   }
-  if (work === 'ignite' || work === 'relightAt') {
+  if (work === 'ignite' || work === 'relightAt' || work === 'lightArrowAt') {
     burnAt(sim, character, hand);
     return;
   }
@@ -828,6 +847,7 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   if (!sim.rules || !isNearHand(position, light.position, sim.rules.combat.hand)) return;
   if (!isOpen(sim, position, stats, light.position)) return;
   if (work === 'torch') pickUp(sim, character, light);
+  else if (work === 'lightArrow') lightArrow(sim, sim.rules, character);
   else if (work === 'relight') {
     const torch = torchOf(sim, character.id);
     if (torch) setLit(sim, character, torch, true, noise);

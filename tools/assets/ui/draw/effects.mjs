@@ -78,6 +78,27 @@ export const EFFECTS = {
       1.3,
     ),
   ),
+  // An arrow with a flame at its head.
+  'lit-arrow': icon(
+    93,
+    pane('straw', 'M1 56L8 63L44 28L37 21Z', 1.25),
+    // Its two feathers, swept back from the shaft.
+    pane(
+      'steel',
+      '<path d="M19 36L7 32L-1 40L4 52Z"/><path d="M28 45L32 57L24 65L12 60Z"/>',
+      1.2,
+    ),
+    pane(
+      'flame',
+      'M47 -1C48 9 63 14 64 28C65 40 56 46 47 45C36 44 29 37 29 27C29 20 34 16 36 10C38 15 40 17 43 18C47 13 49 7 47 -1Z',
+      1.2,
+    ),
+    pane(
+      'gold',
+      'M47 17C49 24 56 27 56 34C56 40 52 43 47 43C41 43 38 39 38 34C38 28 45 25 47 17Z',
+      1.3,
+    ),
+  ),
   // Somebody in the flames, where the fire alone is what scorches.
   burning: icon(
     92,

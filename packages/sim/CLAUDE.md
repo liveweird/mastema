@@ -79,6 +79,7 @@ Read `packages/CLAUDE.md` too, and `packages/sim/src/brain/CLAUDE.md` before a c
 
 - Only `burnables.ts` changes a stage or a fuel, and only `fire-lights.ts` whose light is whose: it lights a spare through `takeFlame` and `goOut` of `fires.ts` and moves it by `glideTo` of `carried.ts`. A thing without a light still burns: `stepFires` scorches by the things, never by their spares. Nothing of fire draws chance.
 - A thing's fuel only falls: `ignite` leaves it, and `putOut` of `burnables.ts` is the one way back to whole. What is put out loses its own heat.
+- Which arrows burn is `projectiles/alight.ts` alone, and it is hashed once one was lit (`flames.arrows.used`). A burning arrow is `broken` from the tick on which it rests: ask `arrowFlame` whether it still burns.
 - What sets a thing alight besides a hand is in `heat.ts`, and calls `ignite`. What can warm what is worked out once, from the world without its doors (`createBurnables`): a light that could be moved or a new source of heat needs its place there.
 - A thing that catches on a tick warms nothing on it, and torches set alight what they come down beside only after `carryLights`. Whatever of fire must not turn on the order of a room's list goes by `order` of `Burnables`.
 - The spare lights (`flames.ts`) come last in the list, and only in a run with a fire. Whatever numbers lights by the list of a room goes by the first ones (`isOwn`, `fires.ts`). Their `source` is a copy of their own, whose brightness and reach grow, and it is another as the light is lent anew: never keep it or a number of it.

@@ -41,6 +41,18 @@ export function boxesOfPiece(
   return found.boxes.map((box) => placed(box, standing));
 }
 
+/** How high a piece stands over its foot, and half as wide as its widest box is, in metres. */
+export function sizeOfPiece(
+  piece: string,
+  pieces: Readonly<Record<string, Piece>>,
+): { readonly height: number; readonly radius: number } {
+  const boxes = boxesOfPiece({ piece, position: { x: 0, y: 0, z: 0 }, turn: 0 }, pieces);
+  return {
+    height: Math.max(...boxes.map(({ centre, size }) => centre.y + size.y / 2)),
+    radius: Math.max(...boxes.flatMap(({ size }) => [size.x, size.z])) / 2,
+  };
+}
+
 /** The things that burn in a room as pieces that stand in it, by the pieces of their kinds. */
 export function burnablePiecesOf(
   { burnables }: Pick<Room, 'burnables'>,

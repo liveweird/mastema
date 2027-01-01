@@ -316,7 +316,8 @@ export function createSim(options: SimOptions): Sim {
   // Heat goes through no stone, and a shut door does not stop it.
   const burnables = createBurnables(options.burnables, rules, options.lights, given);
   const things = options.burnables ?? [];
-  const flames = createFlames(rules, options.lights, things, characters.length);
+  const arrows = createArrows(characters, rules);
+  const flames = createFlames(rules, options.lights, things, characters.length, arrows.length);
   const waiting = spareLights(flames, options.lights, things);
   const lights = [...options.lights, ...waiting].map((placement): RunningLight => {
     const { source, position, lit = true, towards = null, carriedBy = null } = placement;
@@ -365,7 +366,7 @@ export function createSim(options: SimOptions): Sim {
     stirred: createStirred(lights),
     brains: createBrains(characters, seed ^ CHARACTER_ROOT),
     effects: createEffects(characters),
-    arrows: createArrows(characters, rules),
+    arrows,
     arrowHits: [],
     shots: createShots(characters, rules),
     chance: createRng(seed + CHANCE_ROOT),
@@ -400,7 +401,10 @@ export function createSim(options: SimOptions): Sim {
   for (const { source } of lights) {
     if (rules && source.burns) effectOf(rules.effects, source.burns.effect);
   }
-  if (flames && rules?.combat.fire) effectOf(rules.effects, rules.combat.fire.catches.effect);
+  if (flames && rules?.combat.fire) {
+    effectOf(rules.effects, rules.combat.fire.catches.effect);
+    effectOf(rules.effects, rules.combat.fire.arrow.effect);
+  }
   carryLights(sim);
   return sim;
 }

@@ -1,21 +1,24 @@
 // What the cursor is on, of the things that a skill aims at, and the place that it then aims at. The
 // camera looks down on the floor, so a cursor on a thing that stands over it points behind that
 // thing. A flame for a skill that quenches, of a light or of a thing that burns, and the figure of an
-// enemy for a skill that looses a shot or has a target. No engine here, so that tests run it in Node.
+// enemy for a skill that looses a shot or has a target, and for a shot whose arrow is lit a whole
+// thing that burns too. No engine here, so that tests run it in Node.
 import type { Skill } from '@mastema/contracts';
 import {
   burnableOf,
   type BurnableState,
   canQuench,
   canQuenchThing,
+  hasLitArrow,
   type Point,
   type Sim,
   type SimCharacter,
 } from '@mastema/sim';
 
-import { entry, FEEL, SKILLS } from '../content';
+import { BURNABLES, entry, FEEL, PIECES, SKILLS } from '../content';
 import { CAMERA_FOV, type CameraView } from '../render/camera';
 import { flameRise, type Rise } from '../scene/drawn-stone';
+import { sizeOfPiece } from '../world/pieces';
 import { type Spot, spotOf } from './aim';
 
 /**
@@ -68,6 +71,14 @@ export function createThingAim({
   const eyes = { x: 0, y: 0, z: 0 };
   const head = { x: 0, y: 0, z: 0 };
   const middle = { x: 0, y: 0, z: 0 };
+  const foot = { x: 0, y: 0, z: 0 };
+  /** By kind of thing: how high its top is over its foot, and its flame over its top. */
+  const sizes = new Map(
+    Object.values(BURNABLES).map(({ id, piece, light }) => [
+      id,
+      { height: sizeOfPiece(piece, PIECES).height, above: light.above },
+    ]),
+  );
   /** How a thing that burns stands, written into again for each, so that a frame makes nothing. */
   const burnable: BurnableState = {
     kind: '',
@@ -96,12 +107,12 @@ export function createThingAim({
   const farOnScreen = (spot: Spot, point: Point): number =>
     spotOf(view, CAMERA_FOV, aspect, point, seen) ? farFrom(spot, seen) : Infinity;
 
-  /** The same for a figure: the upright line from its feet to its head. */
-  const farFromFigure = (spot: Spot, { position, stats }: SimCharacter): number => {
-    head.x = position.x;
-    head.y = position.y + stats.height;
-    head.z = position.z;
-    if (!spotOf(view, CAMERA_FOV, aspect, position, seen)) return Infinity;
+  /** The same for what stands, as a figure: the upright line from its feet to so far above them. */
+  const farFromUpright = (spot: Spot, feet: Point, height: number): number => {
+    head.x = feet.x;
+    head.y = feet.y + height;
+    head.z = feet.z;
+    if (!spotOf(view, CAMERA_FOV, aspect, feet, seen)) return Infinity;
     if (!spotOf(view, CAMERA_FOV, aspect, head, top)) return Infinity;
     // The nearest spot of the line between the two, which is a line in the picture too.
     const x = (top.u - seen.u) * aspect;
@@ -148,30 +159,45 @@ export function createThingAim({
     return true;
   };
 
+  /** `lit`: the shot would fly alight, so that it can be meant for a thing that burns. */
   const atFigure = (
     sim: Sim,
     { stats }: SimCharacter,
     spot: Spot,
     out: { x: number; z: number },
+    lit: boolean,
   ): boolean => {
-    let found: SimCharacter | undefined;
+    let found: Point | undefined;
     let least = near();
     for (let i = 0; i < sim.characters.length; i++) {
       const other = sim.characters[i];
       if (!other || other.dead || other.stats.side === stats.side) continue;
-      const far = farFromFigure(spot, other);
+      const far = farFromUpright(spot, other.position, other.stats.height);
       // He learns nothing of an enemy that he is not shown.
       if (far > least || !shown(i)) continue;
       middle.x = other.position.x;
       middle.y = other.position.y + other.stats.height / 2;
       middle.z = other.position.z;
       if (!sim.world.lineOfSight(eyes, middle)) continue;
-      found = other;
+      found = other.position;
+      least = far;
+    }
+    for (let i = 0; lit && burnableOf(sim, i, burnable); i++) {
+      const size = sizes.get(burnable.kind);
+      if (burnable.stage !== 'whole' || !size) continue;
+      const { x, y, z } = burnable.flame;
+      foot.x = x;
+      foot.y = y - size.above - size.height;
+      foot.z = z;
+      const far = farFromUpright(spot, foot, size.height);
+      // Of one as near as an enemy, the enemy is meant.
+      if (far >= least || !drawnThing(i) || !sim.world.lineOfSight(eyes, burnable.flame)) continue;
+      found = burnable.flame;
       least = far;
     }
     if (!found) return false;
-    out.x = found.position.x;
-    out.z = found.position.z;
+    out.x = found.x;
+    out.z = found.z;
     return true;
   };
 
@@ -185,6 +211,7 @@ export function createThingAim({
     eyes.x = from.x;
     eyes.y = from.y + he.stats.eyeHeight;
     eyes.z = from.z;
-    return flames ? atFlame(sim, spot, from, out) : atFigure(sim, he, spot, out);
+    if (flames) return atFlame(sim, spot, from, out);
+    return atFigure(sim, he, spot, out, data.ammunition !== null && hasLitArrow(sim, player));
   };
 }

@@ -164,6 +164,14 @@ Draws counted on 2026-12-30 with and without webs over things, `off=soft`, on Sw
 
 Room for them all is made at the load: 10 cards and 8 specks for each character of a room with a fire. **The time was not measured.**
 
+**An arrow that burns** ([look](../design/look.md#arrows)), and one that is lit.
+
+| Switch | What | Cost |
+|---|---|---|
+| `off=flames` | A card at each burning arrow, at most 4, and one at the hand of the player while his arrow is lit, among those of all flames | 10 triangles at the most, and no draw of their own, nor any light |
+
+Room for the 5 cards is made at the load in a room with a fire. No shader is new (`e2e/built.spec.ts`). **The time was not measured.**
+
 **The cut** ([ADR 0012](0012-the-cut.md)) is what is not drawn for being in the way.
 
 | Switch | What | Cost |

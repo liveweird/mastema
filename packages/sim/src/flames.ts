@@ -58,6 +58,18 @@ export interface Flames {
   readonly known: readonly KnownFire[][];
   /** For how long the longest thing of the run burns, in ticks; 0 with none. */
   readonly burnsFor: number;
+  /** What is kept of the arrows that burn, each list by arrow. `projectiles/alight.ts` alone. */
+  readonly arrows: {
+    /** 0 for a dark one, -1 while it burns in the air, and else the tick on which its flame ends. */
+    readonly until: number[];
+    /** The id of the one who loosed it, while it or its flame is there. */
+    readonly by: number[];
+    /**
+     * Whether one was ever loosed burning. Until then both follow from the setup, and the hash leaves
+     * them out.
+     */
+    used: boolean;
+  };
   /**
    * Whether a light was ever lent or anyone ever stood in flames. Until then all of this follows from
    * the setup, and the hash leaves it out with the lights that wait.
@@ -92,6 +104,7 @@ export function createFlames(
   lights: readonly LightPlacement[],
   things: readonly BurnablePlacement[],
   characters: number,
+  arrows: number,
 ): Flames | null {
   const fire = rules?.combat.fire;
   if (!fire || firePlaces(lights, things).length === 0) return null;
@@ -120,6 +133,11 @@ export function createFlames(
       spares.map(() => ({ x: 0, y: 0, z: 0, since: 0, seenAt: 0 })),
     ),
     burnsFor: things.reduce((most, { kind }) => Math.max(most, secondsToTicks(kind.lasts)), 0),
+    arrows: {
+      until: Array.from({ length: arrows }, () => 0),
+      by: Array.from({ length: arrows }, () => -1),
+      used: false,
+    },
     used: false,
     waits: new Uint8Array(characters),
     bodies: new Int32Array(spares.length),

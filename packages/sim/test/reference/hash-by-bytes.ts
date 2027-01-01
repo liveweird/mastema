@@ -111,6 +111,8 @@ export function hashByBytes(sim: Sim): number {
     hash = addValue(hash, [host, swell, since, last, at, felt, from, reach, first, known]);
     for (const place of spares) hash = addValue(hash, lights[place]?.burnsOn);
   }
+  // And only one in which an arrow was loosed burning, which arrows burn and whose they were.
+  if (flames?.arrows.used) hash = addValue(hash, [flames.arrows.until, flames.arrows.by]);
   // And only one with finds, or whose characters carry items, what each carries and who has taken
   // which.
   if (running.finds) {

@@ -19,7 +19,8 @@ import {
   looses,
   shotHarm,
 } from './ammunition';
-import { before, markOf, meet, met, slopeTo, turned } from './course';
+import { arrowFlame, fliesAlight, hasLitArrow, kindleFrom, restAlight, takeLit } from './alight';
+import { before, levelAt, meet, met, slopeTo, turned } from './course';
 
 export { atRest, isNearer };
 
@@ -49,6 +50,8 @@ export interface ArrowHit {
   readonly arrow: Arrow;
   readonly by: number;
   readonly target: number;
+  /** Whether it burns. */
+  readonly alight: boolean;
 }
 
 /** How far in front of a face an arrow comes to rest, in metres, so that it can be seen there. */
@@ -147,8 +150,10 @@ function loose(sim: RunningSim, rules: SimRules, archer: RunningCharacter, skill
   const { x, z } = aimed;
   const eyes = position.y + stats.eyeHeight;
   const { aiming, aim } = archer.intent;
-  const mark = markOf(sim, archer, position, aiming ? aim : null, rules.combat.targetRadius);
-  const slope = slopeTo(sim, position, eyes, mark);
+  const lit = hasLitArrow(sim, archer.id);
+  const toward = aiming ? aim : null;
+  const at = levelAt(sim, archer, position, toward, rules.combat.targetRadius, lit);
+  const slope = slopeTo(position, eyes, at);
   const length = Math.sqrt(1 + slope * slope);
   arrow.state = 'flight';
   arrow.skill = skill.id;
@@ -159,13 +164,15 @@ function loose(sim: RunningSim, rules: SimRules, archer: RunningCharacter, skill
   arrow.way.x = x / length;
   arrow.way.y = slope / length;
   arrow.way.z = z / length;
+  const place = sim.arrows.indexOf(arrow);
   sim.events.push({
     kind: 'loosed',
     character: archer.id,
     skill: skill.id,
-    arrow: sim.arrows.indexOf(arrow),
+    arrow: place,
     at: { ...arrow.position },
   });
+  takeLit(sim, rules, archer, place);
 }
 
 /** The skill with which a character looses an arrow on this tick, or `null`. */
@@ -175,11 +182,23 @@ function loosing({ skills, dead }: SimCharacter, fighter: Fighter, tick: number)
   return skill && skill.ammunition !== null ? skill : null;
 }
 
-/** Leaves an arrow where it came to rest, or broken. */
-function land(sim: RunningSim, arrow: Arrow, state: 'stuck' | 'lying', survives: number): void {
-  arrow.state = sim.chance.next() < survives ? state : 'broken';
+/**
+ * Leaves an arrow where it came to rest, or broken. One that burns is always lost, no chance drawn,
+ * and burns on there.
+ */
+function land(
+  sim: RunningSim,
+  rules: SimRules,
+  place: number,
+  arrow: Arrow,
+  state: 'stuck' | 'lying',
+  survives: number,
+): void {
+  const alight = fliesAlight(sim, place);
+  arrow.state = !alight && sim.chance.next() < survives ? state : 'broken';
   arrow.owner = -1;
   arrow.skill = '';
+  if (alight) restAlight(sim, rules, place);
 }
 
 /** Lets an arrow down to whatever is under it: the top of a box, or the bottom of the room. */
@@ -198,16 +217,28 @@ const isBy = ({ x, y, z }: Point, { centre, size }: Box): boolean =>
   Math.abs(y - centre.y) <= size.y / 2 + HELD_BY + ROUNDING &&
   Math.abs(z - centre.z) <= size.z / 2 + HELD_BY + ROUNDING;
 
+// Scratch: the burning arrows that a door has let down.
+const down: { readonly position: Point; readonly place: number }[] = [];
+
 /**
  * Lets down every arrow at rest that the box of a door held, for the door has gone from there: one
- * stuck in it, and one that lies on its top. No chance is drawn. One at its foot stays where it is.
+ * stuck in it, and one that lies on its top, a lost one too while it still burns, which then sets
+ * alight what it lies by. No chance is drawn. One at its foot stays where it is.
  */
 export function shakeLoose(sim: RunningSim, box: Box): void {
-  for (const arrow of sim.arrows) {
-    if (!atRest(arrow) || !isBy(arrow.position, box)) continue;
+  down.length = 0;
+  for (let place = 0; place < sim.arrows.length; place += 1) {
+    const arrow = sim.arrows[place];
+    if (!arrow) continue;
+    const burns = arrow.state === 'broken' && arrowFlame(sim, place) > 0;
+    if (!(atRest(arrow) || burns) || !isBy(arrow.position, box)) continue;
     fall(sim, arrow);
-    arrow.state = 'lying';
+    if (burns) down.push({ position: arrow.position, place });
+    else arrow.state = 'lying';
   }
+  // By where they lie, so that of two at one thing the list of the arrows decides nothing.
+  byPlace(down);
+  for (const { place } of down) kindleFrom(sim, place);
 }
 
 // Scratch, made once so that a tick without arrows allocates nothing.
@@ -230,6 +261,7 @@ function fly(sim: RunningSim, rules: SimRules, arrow: Arrow): void {
 
   meet(sim, position, to, owner, dodging);
   const { floor, stone, struck, nearest } = met;
+  const place = sim.arrows.indexOf(arrow);
 
   const share = Math.min(nearest, stone, 1);
   arrow.flown += length * share;
@@ -237,9 +269,15 @@ function fly(sim: RunningSim, rules: SimRules, arrow: Arrow): void {
   position.y += (to.y - position.y) * share;
   position.z += (to.z - position.z) * share;
   if (struck && nearest <= stone) {
-    sim.arrowHits.push({ arrow: { ...arrow, way: { ...way } }, by: owner, target: struck.id });
+    const alight = fliesAlight(sim, place);
+    sim.arrowHits.push({
+      arrow: { ...arrow, way: { ...way } },
+      by: owner,
+      target: struck.id,
+      alight,
+    });
     fall(sim, arrow);
-    land(sim, arrow, 'lying', survives.body);
+    land(sim, rules, place, arrow, 'lying', survives.body);
     return;
   }
   const spent = arrow.flown >= range;
@@ -249,15 +287,15 @@ function fly(sim: RunningSim, rules: SimRules, arrow: Arrow): void {
     position.x -= way.x * CLEAR;
     position.y -= way.y * CLEAR;
     position.z -= way.z * CLEAR;
-    land(sim, arrow, 'stuck', survives.stone);
+    land(sim, rules, place, arrow, 'stuck', survives.stone);
   } else {
     fall(sim, arrow);
-    land(sim, arrow, 'lying', survives.stone);
+    land(sim, rules, place, arrow, 'lying', survives.stone);
   }
   sim.events.push({
     kind: 'struck',
     by: owner,
-    arrow: sim.arrows.indexOf(arrow),
+    arrow: place,
     broke: arrow.state === 'broken',
     at: { ...position },
   });

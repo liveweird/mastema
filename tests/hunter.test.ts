@@ -5,6 +5,7 @@ import type { Room, Spawn } from '@mastema/contracts';
 import {
   actionOf,
   arrowsOf,
+  burnableOf,
   type Command,
   describeCombat,
   describeSenses,
@@ -16,6 +17,7 @@ import {
   type SimEvent,
   step,
   TICKS_PER_SECOND,
+  vitalsOf,
 } from '@mastema/sim';
 import { FakeWorld } from '@mastema/sim/testing';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +30,7 @@ import {
   entry,
   PERSONALITIES,
   PIECES,
+  ROOMS,
   SKILLS,
 } from '../apps/game/src/content';
 import { createFight, type FightContent } from '../apps/game/src/duel';
@@ -506,5 +509,102 @@ describe('the bot of the Hunter', () => {
       return event.kind === 'loosed' && event.character === HUNTER ? ['loosed'] : [];
     });
     expect(acts.slice(0, 2)).toEqual(['took', 'loosed']);
+  });
+});
+
+describe('the burning arrow of the Hunter', () => {
+  const made = entry(ROOMS, 'fire');
+  /** The torch on the wall of the room of fire, and no other light. */
+  const wallTorch = made.lights.filter(({ mount }) => mount === 'wall');
+  /** Where he stands by it. */
+  const BY_IT = at('hunter', 3, -4.3, 270);
+  /** A barrel and one of the goblins, each alone across the hall. */
+  const BARREL = { x: -4, y: 0, z: -2.5 };
+
+  function inRoom(spawns: Spawn[], room: Partial<Room> = {}): Sim {
+    const its: Room = { ...made, lights: wallTorch, spawns, ...room };
+    return createFight(its, 1, new FakeWorld(boxesOf(its, PIECES, BURNABLES)));
+  }
+
+  const lit = (sim: Sim) => effectsOf(sim, HUNTER).find(({ effect }) => effect === 'lit-arrow');
+
+  /** He aims at the torch and reaches for it, and his hand has its time. */
+  const lightAtTorch = (sim: Sim): SimEvent[] =>
+    run(sim, 60, [
+      { kind: 'aim', character: HUNTER, x: 3, z: -5.5 },
+      { kind: 'interact', character: HUNTER },
+    ]);
+
+  it('is lit at the torch in 0.6 s, is heard 2 m far, and stays lit for 10 s', () => {
+    const sim = inRoom([BY_IT]);
+    run(sim, 1, [
+      { kind: 'aim', character: HUNTER, x: 3, z: -5.5 },
+      { kind: 'interact', character: HUNTER },
+    ]);
+    expect(sim.characters[HUNTER]?.noise).toBe(2);
+    run(sim, secondsToTicks(0.6) - 1);
+    expect(lit(sim)).toBeUndefined();
+    run(sim, 1);
+    expect(lit(sim)).toBeDefined();
+    run(sim, secondsToTicks(10) - 1);
+    expect(lit(sim)).toBeDefined();
+    run(sim, 1);
+    expect(lit(sim)).toBeUndefined();
+  });
+
+  it('sets a barrel alight across the hall with a Quick Shot', () => {
+    const sim = inRoom([BY_IT]);
+    lightAtTorch(sim);
+
+    run(sim, 120, useAt(HUNTER, 'quick-shot', BARREL.x, BARREL.z));
+
+    expect(burnableOf(sim, 0)?.stage).toBe('burning');
+  });
+
+  it.each(['quick-shot', 'crippling-bolt'])(
+    'sets a goblin that a %s meets burning, which takes 12 more',
+    (skill) => {
+      const goblin = at('goblin-skirmisher', 3, 2, 270);
+      // One barrel far off his line, for a room with nothing that burns has no rules of fire.
+      const burnables = [{ kind: 'barrel', position: BARREL, turn: 0 as const }];
+      const dark = inRoom([BY_IT, goblin], { burnables });
+      const alight = inRoom([BY_IT, goblin], { burnables });
+      const whole = vitalsOf(dark, GOBLIN).health;
+      run(dark, 60);
+      lightAtTorch(alight);
+
+      for (const sim of [dark, alight])
+        run(sim, secondsToTicks(6), use(sim, HUNTER, skill, GOBLIN));
+
+      const byShot = whole - vitalsOf(dark, GOBLIN).health;
+      expect(byShot).toBeGreaterThan(0);
+      expect(whole - vitalsOf(alight, GOBLIN).health).toBe(byShot + 12);
+    },
+  );
+
+  it('is none of his bot, which never lights one', () => {
+    const sim = inRoom([
+      { ...BY_IT, control: 'brain' },
+      at('goblin-skirmisher', -6, -4, 0, 'brain'),
+    ]);
+
+    const events = run(sim, secondsToTicks(20));
+
+    expect(events.some((event) => event.kind === 'afflicted' && event.effect === 'lit-arrow')).toBe(
+      false,
+    );
+  });
+
+  it('is not lit in the room of the watch, where he puts the brazier out', () => {
+    const its: Room = { ...entry(ROOMS, 'watch'), spawns: [at('hunter', -7.4, 0, 180)] };
+    const sim = createFight(its, 1, new FakeWorld(boxesOf(its, PIECES, BURNABLES)));
+
+    run(sim, 180, [
+      { kind: 'aim', character: HUNTER, x: -8.5, z: 0 },
+      { kind: 'interact', character: HUNTER },
+    ]);
+
+    expect(lit(sim)).toBeUndefined();
+    expect(sim.lights[0]?.lit).toBe(false);
   });
 });

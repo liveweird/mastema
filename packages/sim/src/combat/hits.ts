@@ -44,6 +44,8 @@ interface Blow {
   readonly quiet: boolean;
   /** Whether it is an arrow: its archer is out of the reach of a parry, and is not heard. */
   readonly flies: boolean;
+  /** Whether it is an arrow that burns, which sets alight whom it gets through to. */
+  readonly alight: boolean;
   /** Where it comes from. */
   readonly x: number;
   readonly y: number;
@@ -228,6 +230,7 @@ function add(
   x: number,
   y: number,
   z: number,
+  alight = false,
 ): void {
   const fighter = ofCharacter(sim.combat, target.id);
   const round = bearing(x, z, target);
@@ -241,6 +244,7 @@ function add(
     ambush: awareness(sim, target.id, attacker.id).stage === 'alerted' ? 1 : skill.ambush,
     quiet: skill.quiet,
     flies,
+    alight,
     x,
     y,
     z,
@@ -267,7 +271,7 @@ function shotOf(sim: RunningSim, skill: Skill): Harm {
 
 /** Adds the arrows that met a body on this tick. Each comes from where it flew from. */
 function collectArrows(sim: RunningSim, rules: SimRules): void {
-  for (const { arrow, by, target: struck } of sim.arrowHits) {
+  for (const { arrow, by, target: struck, alight } of sim.arrowHits) {
     const target = ofCharacter(sim.characters, struck);
     const attacker = ofCharacter(sim.characters, by);
     const skill = skillOf(attacker, arrow.skill);
@@ -275,7 +279,7 @@ function collectArrows(sim: RunningSim, rules: SimRules): void {
     const x = target.position.x - arrow.way.x;
     const y = target.position.y - arrow.way.y;
     const z = target.position.z - arrow.way.z;
-    add(sim, rules, attacker, target, skill, does, false, true, x, y, z);
+    add(sim, rules, attacker, target, skill, does, false, true, x, y, z, alight);
   }
 }
 
@@ -371,15 +375,20 @@ function stun(sim: RunningSim, rules: SimRules, blow: Blow): void {
   stagger(sim, stunned, rules, ticks, (parried ? target : attacker).id);
 }
 
-/** Gives what a blow that got through gives, to one who has health left. */
+/**
+ * Gives what a blow that got through gives, to one who has health left. An arrow that burns sets him
+ * alight besides, at once.
+ */
 function afflict(sim: RunningSim, rules: SimRules, blow: Blow): void {
-  const { attacker, target, does, rear, staggered, met } = blow;
+  const { attacker, target, does, rear, staggered, met, alight } = blow;
   if (met !== 'body' || ofCharacter(sim.combat, target.id).health <= 0) return;
   for (const { effect, on } of does.gives) {
     if (on === 'hit' || (on === 'critical' && (rear || staggered))) {
       give(sim, rules, target, effect, attacker.id);
     }
   }
+  const catches = rules.combat.fire?.catches;
+  if (alight && catches) give(sim, rules, target, catches.effect, attacker.id);
 }
 
 /**

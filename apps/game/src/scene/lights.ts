@@ -15,6 +15,7 @@ import { type Thrown, thrownOf } from '../flight';
 import type { Buildable } from '../render/built';
 import type { Loose } from '../render/loose';
 import { cameraPlace } from '../render/camera';
+import type { ArrowFire } from '../render/arrow-fire';
 import type { BodyFires } from '../render/characters/body-fire';
 import { markAsCoal } from '../render/fire-mark';
 import { createFlameView, type FlameView } from '../render/flame-view';
@@ -563,6 +564,8 @@ export interface LightOptions {
   readonly burnables?: BurnableView;
   /** And the fire on the characters that burn. */
   readonly bodyFires?: Pick<BodyFires, 'most' | 'specks' | 'add'>;
+  /** The flames of the arrows that burn, and of one that is lit. */
+  readonly arrowFire?: ArrowFire;
   /** How many lights at the end of the list are spare fires (`debug/trial-fires.ts`). */
   readonly spares?: number;
 }
@@ -591,7 +594,7 @@ export function buildLights(
   room: Room,
   boxes: readonly RoomBox[],
   duel: Duel,
-  { shadows, isOn, hands, rise, blaze, burnables, bodyFires, spares = 0 }: LightOptions,
+  { shadows, isOn, hands, rise, blaze, burnables, bodyFires, arrowFire, spares = 0 }: LightOptions,
 ): BuiltLights {
   const materials = createMaterials();
   const cap = createCapMesh(app.graphicsDevice);
@@ -634,7 +637,11 @@ export function buildLights(
   }
   const flames = createFlameView(
     app,
-    tongues + (blaze?.most ?? 0) + (burnables?.most ?? 0) + (bodyFires?.most ?? 0),
+    tongues +
+      (blaze?.most ?? 0) +
+      (burnables?.most ?? 0) +
+      (bodyFires?.most ?? 0) +
+      (arrowFire?.most ?? 0),
   );
   const specks = createSpeckView(
     app,
@@ -686,6 +693,7 @@ export function buildLights(
     if (views.flames && isOn('blaze')) blaze?.add(views.flames, tick, part);
     burnables?.add(views.flames, views.specks, tick, part);
     bodyFires?.add(views.flames, views.specks, seconds, part);
+    if (views.flames) arrowFire?.add(views.flames, part);
     flames.end();
     specks.end();
   };

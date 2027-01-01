@@ -1,0 +1,19 @@
+{
+  "id": "lit-arrow",
+  "name": "Lit arrow",
+  "multiplies": {
+    "speed": 1,
+    "dodgeDistance": 1,
+    "windup": 1,
+    "sightCone": 1,
+    "sightRange": 1,
+    "stagger": 1
+  },
+  "harm": null,
+  "lasts": 10,
+  "stacks": 1,
+  "wound": false,
+  "bandage": false,
+  "rolledOut": false,
+  "canDodge": true
+}

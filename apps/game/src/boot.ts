@@ -34,6 +34,7 @@ import type { Options } from './options';
 import type { Game } from './page/game';
 import type { Loading } from './page/loading';
 import { addCamera, createApp } from './render/app';
+import { createArrowFire } from './render/arrow-fire';
 import { buildArrows } from './render/arrow-view';
 import { buildAll, placesOf, statesOf } from './render/built';
 import { plainSurfaces } from './render/calibration';
@@ -254,12 +255,22 @@ export async function boot(
   const { shadows } = atmosphere;
   const hands = new Hands();
   const bodyFires = new BodyFires(duel, hasFire(room));
+  // The arrows are made after the room, whose lights draw these flames.
+  let arrowShare: (place: number) => number = () => 1;
+  const arrowFire = createArrowFire(duel, {
+    player: player?.id,
+    fire: hasFire(room),
+    hand: (character) => hands.bare(character),
+    rise: (at, under) => rise(at, under),
+    share: (place) => arrowShare(place),
+  });
   told('room');
   const built = await buildRoom(app, room, duel, {
     shadows,
     isOn: switches.isOn,
     hands,
     bodyFires,
+    arrowFire,
     door: entry(FEEL, 'standard').door,
     web: entry(FEEL, 'standard').web,
     burnable: entry(FEEL, 'standard').burnable,
@@ -290,6 +301,7 @@ export async function boot(
   const under = { graphicsDevice: gpu.device, root: marks };
   const followAttacks = buildMarkings(under, duel, limited, switches.isOn, player?.placing);
   const arrows = buildArrows(app, duel, player?.id, switches.isOn, rise);
+  arrowShare = arrows.share;
   // After the figures and the arrows, which it takes, and hears a restart after they do.
   const roomFade = createRoomFade({
     room: built,
