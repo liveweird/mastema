@@ -15,7 +15,7 @@ Sections marked "0.1" hold what the first playable version left open. "Later" se
 
 In the order that is proposed. The steps are those of [M8](docs/milestones/m8.md#6-steps).
 
-- [new] **Fire steps 6 to 12,** from goblins that fear fire to the release candidate.
+- [new] **Fire steps 7 to 12,** from burning arrows to the release candidate.
 - [new] **The user's part:** the playtest sheet of [0.2](docs/playtests/m7.md), on which `v0.2.0` waits, and frame times on a real graphics card ([ADR 0007](docs/adr/0007-the-picture-budget.md)).
 
 ## Combat (0.1)
@@ -84,6 +84,8 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Setting things on fire,** what is left of it: enemies who set something or somebody alight.
 - [new] **Immolating arrows.** Special ammunition that sets its target on fire.
 - [new] **Fire that spreads by creatures.** Fire moves to and from creatures that burn. Between things it spreads already ([light](docs/design/light.md#things-that-burn)).
+- [new] **A fire with no light is unknown to brains until felt.** A fourth fire only glows, and a brain knows a fire [by its light](docs/design/senses.md#fires).
+- [new] **Before a fire a brain tries only the short way round** ([ai](docs/design/ai.md#ways-round-walls)). Where that side is shut it stands, though the long side is open.
 - [new] **A more dramatic fade of light.** A brighter pool near the flame and deeper gloom further out. It must change in the rules and in the picture together.
 - [new] **More light sources.** Lanterns, more kinds of torches, magical light orbs and others.
 
@@ -114,7 +116,7 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.
 - [new] **More enemy types.**
-- [new] **Enemies that are afraid of fire, or even of light.** They avoid it. Near it they are slower, less accurate and of poorer morale, and a new source of light may even make them flee. Only some kinds: goblins now try to put out your torch, and orcs walk towards it.
+- [new] **Enemies that are afraid of light, and slowed by fire.** Near a fire they would be slower and less accurate, and a new source of light may even make them flee. Only some kinds. Goblins [fear fire](docs/design/ai.md#fear-of-fire) already; they also try to put out your torch, and orcs walk towards it.
 - [new] **Bosses.**
 - [new] **Traps.**
 - [new] **A minimap.**

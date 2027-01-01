@@ -36,7 +36,7 @@ Each character gets two copies of its numbers: `base`, which never changes, and 
 
 `burnables` are the [things that burn](light.md#things-that-burn) of a room, each with its light source and the height of its piece, and may be left out. A run with them needs `fire` in the rules of combat, and `createSim` works out once what each can be warmed by. `burnableOf` reads how one stands.
 
-With `fire` the rules need `bodyFire`, the light source of [one who burns](light.md#creatures-that-burn). Then a run with such things or with a light that burns gets the dark lights that are there to be lent, after those that it was given. A run without either has none of this and hashes nothing of it. One with a pyre alone hashes nothing of it until somebody stands in flames.
+With `fire` the rules need `bodyFire`, the light source of [one who burns](light.md#creatures-that-burn). A character states its [fear of fire](ai.md#fear-of-fire), `fearsFire`, only in a run with a fire: the game leaves it out elsewhere, so such a run is as it was. Then a run with such things or with a light that burns gets the dark lights that are there to be lent, after those that it was given. A run without either has none of this and hashes nothing of it. One with a pyre alone hashes nothing of it until somebody stands in flames.
 
 ## Leaving
 

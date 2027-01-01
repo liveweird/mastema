@@ -6,7 +6,7 @@ export {
   type BurnableState,
   type Stage as FireStage,
 } from './burnables';
-export type { CharacterSpawn, Intent, SimCharacter } from './characters';
+export type { CharacterSpawn, Intent, SimCharacter, Stats } from './characters';
 export {
   type Action,
   actionOf,

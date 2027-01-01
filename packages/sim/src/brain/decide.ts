@@ -1,13 +1,13 @@
 // The brain: from what it is handed to what it orders. By the stage of its awareness it stands, goes
 // and looks, searches or walks back; alerted, it scores its options and carries the choice out.
 // docs/design/ai.md says the same in words.
-import { cosDegrees, sinDegrees } from '../angles';
+import { cosDegrees, sinDegrees, unitOf } from '../angles';
 import { inHand } from '../combat/reach';
 import type { Rng } from '../rng';
 import { secondsToTicks } from '../time';
 import type { SweepHit, Waypoint } from '../world-query';
 import { openDoor } from './doors';
-import { burnsAt, burnsKept, untilWay } from './felt';
+import { burnsAt, burnsKept, NEAR_FIRE, untilWay } from './felt';
 import {
   answeredMove,
   blowAt,
@@ -58,13 +58,14 @@ import {
 import {
   clearance,
   dodgeWay,
-  firesHold,
   isEdged,
+  isHeld,
   leapBurns,
   leapCarriesOff,
   leapsIntoFire,
   leapsOff,
   steer,
+  wayOff,
   wayOut,
   type Way,
 } from './steer';
@@ -104,8 +105,6 @@ export function createOrders(): Orders {
 
 /** Where it stops short of a place it goes to, in metres. */
 const THERE = 0.1;
-/** A place in a fire counts as reached this near to the edge of the fire, in metres: over a cell. */
-const NEAR_FIRE = 0.4;
 // Scratch, made once so that a tick allocates nothing.
 const fire: SweepHit = { fraction: 0, normalX: 0, normalZ: 0 };
 /** How long it looks one way while it searches, in ticks, and how far it then turns, in degrees. */
@@ -516,10 +515,24 @@ function snuffLight(view: View, mind: Mind, out: Orders): void {
   }
 }
 
-/** Runs from the foes that it knows of, with its back to them. */
+/**
+ * Writes into `out` the way from the flame that it last felt, as a unit vector, for one that fears
+ * fire. Returns whether there is one.
+ */
+function fromFlame({ own, lore }: View, out: Way): boolean {
+  if (lore.fearsFire.keeps === 0 || own.flames.felt < 0) return false;
+  const { position, flames, facing } = own;
+  if (!unitOf(position.x - flames.from.x, position.z - flames.from.z, out)) {
+    out.x = facing.x;
+    out.z = facing.z;
+  }
+  return true;
+}
+
+/** Runs from the foes that it knows of, with its back to them; with none, from the flame. */
 function runAway(view: View, mind: Mind, out: Orders): void {
   const { own } = view;
-  if (own.action !== 'free' || !awayFrom(view, escape)) return;
+  if (own.action !== 'free' || !(awayFrom(view, escape) || fromFlame(view, escape))) return;
   out.pace = 'run';
   // Never back on its way, or it would tremble in a pocket instead of finding that it is stuck.
   steer(view, mind, escape.x, escape.z, own.radius * 4, out.move, false, false);
@@ -752,20 +765,47 @@ function leavesFlames(view: View, out: Orders): boolean {
   return true;
 }
 
+/** One that fears fire takes flight from its burning, but not before a flight of its own has ended. */
+function runsBurning(view: View, mind: Mind): void {
+  if (view.lore.fearsFire.keeps > 0 && view.tick >= mind.fleesUntil) takeFlight(view, mind);
+}
+
 /**
  * Rolls out its burning, away from where it last felt flames, once it has had its reaction to being out
- * of them: in them it would catch again. Returns whether it does.
+ * of them: in them it would catch again. Returns whether it does. One that fears fire takes flight as
+ * it rolls, and where it cannot roll it does so once it is free.
  */
 function rollsOut(view: View, mind: Mind, out: Orders): boolean {
   const { own, personality, tick } = view;
-  if (!own.alight || !mayDodge(view) || !canStart(view)) return false;
+  if (!own.alight) return false;
   // What it feels now is of the tick before.
   if (tick - 1 - own.flames.tick < secondsToTicks(personality.reaction)) return false;
-  wayTo(own, own.flames, toFlames);
-  if (!dodgeWay(view, mind.side, toFlames, dodged)) return false;
+  const may = mayDodge(view);
+  if (may && !canStart(view)) return false;
+  if (may) wayTo(own, own.flames, toFlames);
+  if (!may || !dodgeWay(view, mind.side, toFlames, dodged)) {
+    if (own.action === 'free') runsBurning(view, mind);
+    return false;
+  }
+  runsBurning(view, mind);
   out.dodge = true;
   out.move.x = dodged.x;
   out.move.z = dodged.z;
+  return true;
+}
+
+/**
+ * Runs out of the distance that it keeps from the fires that it has seen, where it stands too deep in
+ * it (`wayOff`). Only while it is free. Returns whether it does: hemmed in, it does as before.
+ */
+function shies(view: View, out: Orders): boolean {
+  const { position, action } = view.own;
+  if (action !== 'free' || !wayOff(view, escape)) return false;
+  out.pace = 'run';
+  out.move.x = escape.x;
+  out.move.z = escape.z;
+  // It looks the way that it goes, for nobody runs sideways.
+  aimAt(out, position.x + escape.x, position.z + escape.z);
   return true;
 }
 
@@ -792,12 +832,13 @@ export function decide(view: View, mind: Mind, rng: Rng, out: Orders): void {
   if (!view.foe) return;
   takeIn(view, mind);
   view.outOfReach = isOutOfReach(view);
-  view.held = firesHold(view);
+  view.held = isHeld(view);
   view.role = mind.role;
   // The two never fire on one tick: this one while it is in the flames, that one once it is out.
   if (leavesFlames(view, out)) return;
   if (rollsOut(view, mind, out)) return;
   if (runs(view, mind, out)) return;
+  if (shies(view, out)) return;
   if (tends(view, mind, out)) return;
   switch (mind.stage) {
     case 'unaware':

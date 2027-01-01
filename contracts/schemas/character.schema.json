@@ -24,7 +24,8 @@
     "shield",
     "poise",
     "resists",
-    "supplies"
+    "supplies",
+    "fearsFire"
   ],
   "properties": {
     "id": {
@@ -343,6 +344,32 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100
+        }
+      }
+    },
+    "fearsFire": {
+      "description": "How much it fears fire. All 0 for one that has no fear of it. A run without any fire leaves the key out.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keeps", "near", "fear"],
+      "properties": {
+        "keeps": {
+          "description": "How far from the flame of a fire that it has seen it keeps, in metres, seen from above. One with more than 0 also runs as it burns.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "near": {
+          "description": "How near a fire that it has seen adds to its fear, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "fear": {
+          "description": "What such a fire adds to its fear, which is from 0 to 1. No unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

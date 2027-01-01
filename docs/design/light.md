@@ -99,7 +99,7 @@ Whoever stands for `catches.after` (0.5 s) in flames without leaving them catche
 
 - **In the flames the harm stays what it was:** 5 health each half second. While he stands in them his burning begins anew on every tick, and with it the time to its first harm. So it takes its own, 3 health a second, only once he is out: 12 in the 4 s after.
 - **A dodge [rolls it out](combat.md#dodge),** and the half second begins anew. So one who rolls and is still in the flames catches again after another half second in them.
-- **A brain steps out of flames** and keeps out of them for a while, and out of the fires that it sees ([ai](ai.md#ways-round-walls)). The player's character goes only where he is told.
+- **A brain steps out of flames** and keeps out of them for a while, and out of the fires that it sees ([ai](ai.md#ways-round-walls)). Goblins keep farther from those ([fear of fire](ai.md#fear-of-fire)). The player's character goes only where he is told.
 - **He is lit.** The senses take the light on him to be full, so he is [seen](senses.md#sight) from as far as one in full light, whatever light he has.
 - **He carries a light.** One of the dark lights that are there to be lent goes with him, at the place where he would hold a torch, by the source `body-fire` (0.7 to 6 m). It is on him and in no hand: he works nothing with it, lets it fall nowhere and lights no torch at it.
 - **He shares.** Within `share` of a pyre or of a fire that has a light, he takes none of his own and makes a lent one grow as a thing does; so do two who burn side by side. Once he has walked out of that he takes a free one, and keeps it until he burns no more. With none free he burns and only glows, and gets the next that is free.

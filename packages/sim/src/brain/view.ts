@@ -2,7 +2,6 @@
 // fighter knows of the skills there are. Never the simulation. docs/design/ai.md says the same in
 // words.
 import type {
-  Character,
   CombatRules,
   Effect,
   GroupRules,
@@ -11,7 +10,7 @@ import type {
 } from '@mastema/contracts';
 
 import { unitOf } from '../angles';
-import type { SimCharacter } from '../characters';
+import type { SimCharacter, Stats } from '../characters';
 import type { Fighter } from '../combat/actions';
 import { isBlow, withinBlowHeight } from '../combat/areas';
 import type { Active } from '../effects';
@@ -170,6 +169,8 @@ export interface Lore {
    * or below, in metres. */
   readonly share: number;
   readonly rise: number;
+  /** How much it fears fire, by its character: all 0 for one that does not, and in a run without. */
+  readonly fearsFire: NonNullable<Stats['fearsFire']>;
 }
 
 /** What a run holds of fire as it begins, for its brains. */
@@ -301,7 +302,7 @@ export interface View {
    * of it: it has to go to him.
    */
   outOfReach: boolean;
-  /** The things that can burn, which it knows as it knows the walls. */
+  /** The things that can burn, which it knows as it knows the walls, each with what it keeps off. */
   readonly kindling: readonly Fire[];
   /** Where the fires are that it has seen, as it knew one reaction ago. */
   readonly seen: SeenFires;
@@ -409,9 +410,12 @@ function kindOf(character: SimCharacter, rules: SimRules): Kind {
 const needsHandOf = ({ stats, skills }: SimCharacter): boolean =>
   stats.shield || skills.some((skill) => skill.needsHand);
 
+/** What a run without any fire says of a character's fear of one. */
+const NO_FEAR: Lore['fearsFire'] = { keeps: 0, near: 0, fear: 0 };
+
 function loreOf(
   { combat, groups, senses }: SimRules,
-  { guard }: Character,
+  { guard, fearsFire = NO_FEAR }: Stats,
   { burnsFor, pyres }: FireLore,
 ): Lore {
   const breakStagger = secondsToTicks(combat.guard.breakStagger);
@@ -441,6 +445,7 @@ function loreOf(
     pyres,
     share: combat.fire?.share ?? 0,
     rise: combat.fire?.rise ?? 0,
+    fearsFire,
   };
 }
 
@@ -461,11 +466,13 @@ export function createView(
   fire: FireLore = { burnsFor: 0, pyres: false, things: [] },
 ): View {
   const { stats, position, facing } = self;
+  const lore = loreOf(rules, stats, fire);
+  const { keeps } = lore.fearsFire;
   return {
     tick: 0,
     seenAt: 0,
     personality,
-    lore: loreOf(rules, self.stats, fire),
+    lore,
     bottom,
     world,
     doors,
@@ -536,7 +543,8 @@ export function createView(
     distance: 0,
     towards: { x: 0, z: 0 },
     outOfReach: false,
-    kindling: fire.things,
+    // Copies of its own, made once, with the distance that its character keeps.
+    kindling: keeps > 0 ? fire.things.map((thing) => ({ ...thing, keeps })) : fire.things,
     seen: {
       count: 0,
       places: Array.from({ length: rules.combat.fire?.lights ?? 0 }, () => ({ x: 0, y: 0, z: 0 })),

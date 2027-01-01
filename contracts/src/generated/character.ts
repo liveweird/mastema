@@ -213,4 +213,21 @@ export interface Character {
      */
     bandages: number;
   };
+  /**
+   * How much it fears fire. All 0 for one that has no fear of it. A run without any fire leaves the key out.
+   */
+  fearsFire: {
+    /**
+     * How far from the flame of a fire that it has seen it keeps, in metres, seen from above. One with more than 0 also runs as it burns.
+     */
+    keeps: number;
+    /**
+     * How near a fire that it has seen adds to its fear, in metres.
+     */
+    near: number;
+    /**
+     * What such a fire adds to its fear, which is from 0 to 1. No unit.
+     */
+    fear: number;
+  };
 }

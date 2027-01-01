@@ -468,7 +468,12 @@ describe('fear', () => {
     fearOf({
       tick: 1000,
       own: { health, wounds, position: { x: 0, y: 0, z: 0 } },
-      lore: { near, blowHeight: RULES.combat.blowHeight, fear: { ...fear, fallenWithin: 600 } },
+      lore: {
+        near,
+        blowHeight: RULES.combat.blowHeight,
+        fear: { ...fear, fallenWithin: 600 },
+        fearsFire: { keeps: 0, near: 0, fear: 0 },
+      },
       others: allies.map((how) => ({
         hostile: false,
         known: {
