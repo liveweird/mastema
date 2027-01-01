@@ -58,6 +58,8 @@ const stone = (
 
 /** How high a wall of bare stone stands, and how far it reaches into the floor. */
 const WALL: readonly [number, number] = [-0.3, 3];
+/** And one of a broken pier. */
+const PIER: readonly [number, number] = [-0.3, 2.38];
 
 /** How a piece stands that does not simply stand on the floor at 0. */
 const SET: Readonly<
@@ -89,6 +91,19 @@ const SET: Readonly<
       stone('wall', [-0.75, -0.45], WALL, [-0.75, 1.3]),
     ],
     corner: true,
+  },
+  // It runs along z: a wall at one end of it, and at the other as much of a pier as holds it.
+  'cobweb-span': {
+    boxes: [
+      stone('wall', [-0.75, 0.75], WALL, [-1.35, -1.025]),
+      stone('wall', [-0.22, 0.23], PIER, [1.025, 1.47]),
+    ],
+  },
+  'cobweb-piers': {
+    boxes: [
+      stone('wall', [-0.37, 0.62], PIER, [-2.72, -2.28]),
+      stone('wall', [-0.37, 0.09], PIER, [2.28, 2.72]),
+    ],
   },
 };
 

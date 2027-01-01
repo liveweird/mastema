@@ -124,7 +124,6 @@ Senses matter a great deal in this game and apply to the player and to enemies a
 - [new] **Shallow water.** Small springs and pools that can be crossed but slow the character down.
 - [new] **Deep water.** Too deep to go through, so it blocks the way and has to be walked around.
 - [new] **Locks and keys** of different kinds, for the doors that M4 brings.
-- [todo] **Spider webs.** Missing still: webs **for the gloom alone,** between pillars. Those across ways, over things, in corners and against piers hang already.
 - [new] **Spiders, an enemy that goes with the webs.** An unbroken web across a way says that nobody has gone there for long, or that what lives behind it needs no door. Open: how they fight, and whether they feel it when a web is cut.
 - [new] **A bridge:** a passage that leads over another.
 - [new] **A second kind of dungeon** from the same generator as the catacombs.

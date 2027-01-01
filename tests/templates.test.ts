@@ -26,6 +26,7 @@ import {
   COMBAT_RULES,
   DUNGEONS,
   entry,
+  FEEL,
   LIGHT_SOURCES,
   PIECES,
   SENSES_RULES,
@@ -112,6 +113,9 @@ const STOOD: Readonly<Record<string, readonly number[]>> = {
   // The floor, and up on a heap of `rubble-a`.
   collapse: [0, 0.198],
 };
+
+/** How far over his feet a thing begins that the cut takes for one of the storey above. */
+const ABOVE = entry(FEEL, 'standard').view.cut.above;
 
 const RADII = Object.values(CHARACTERS).map(({ radius }) => radius);
 const HEIGHTS = Object.values(CHARACTERS).map(({ height }) => height);
@@ -769,11 +773,54 @@ const legs = (web: RoomPiece): Point[][] =>
       .map(({ at }) => at),
   );
 
+/** The web that hangs across a corner. Every other hangs overhead from one stone to another. */
+const CORNER_WEB = 'cobweb-corner';
+const inCorners = ({ dressing }: Template): RoomPiece[] =>
+  dressing.cobwebs.filter(({ piece }) => piece === CORNER_WEB);
+const overhead = ({ dressing }: Template): RoomPiece[] =>
+  dressing.cobwebs.filter(({ piece }) => piece !== CORNER_WEB);
+
+/** How low a web that hangs overhead may come over its floor: over the tallest body. */
+const OVERHEAD = 2.15;
+/** How far to the side of a fire a web overhead keeps, at the least, in the floor plan, in metres. */
+const FROM_A_FIRE = 1;
+
+/** The two ends of a web overhead, which runs along z in its model: the vertices at each. */
+function ends(web: RoomPiece): Point[][] {
+  const all = vertices(web);
+  const half = Math.max(...all.map(({ local }) => Math.abs(local.z)));
+  return [-1, 1].map((side) =>
+    all.filter(({ local }) => side * local.z >= half - 0.005).map(({ at }) => at),
+  );
+}
+
+/** How far a place of the floor plan is from what a web covers of it. */
+function aside(web: RoomPiece, { x, z }: { x: number; z: number }): number {
+  const { centre, size } = boundsOf(vertices(web).map(({ at }) => at));
+  return Math.hypot(
+    Math.max(0, Math.abs(x - centre.x) - size.x / 2),
+    Math.max(0, Math.abs(z - centre.z) - size.z / 2),
+  );
+}
+
 /** How high the floor is under the middle of a cobweb. */
 function floorOf(template: Template, web: RoomPiece): number {
   const { centre } = boundsOf(vertices(web).map(({ at }) => at));
   return ground(column(floorsUnder(template), centre.x, centre.z), centre.y - storey / 2);
 }
+
+it('hangs webs overhead in the nave and the crypt hall', () => {
+  const found = Object.values(TEMPLATES).flatMap((template) =>
+    overhead(template).map(({ piece }) => `${template.id} ${piece}`),
+  );
+
+  expect(found.sort()).toEqual([
+    'crypt-hall cobweb-span',
+    'nave cobweb-piers',
+    'nave cobweb-span',
+    'nave cobweb-span',
+  ]);
+});
 
 // With each of its piles standing too: what of a pile is its own is in `piles.test.ts`.
 describe.each([...templates, ...PILED])('the template $name', (template) => {
@@ -1161,8 +1208,8 @@ describe.each([...templates, ...PILED])('the template $name', (template) => {
     ).toEqual(solid(template));
   });
 
-  it('hangs each cobweb high over its floor, ending at 2.65 m or lower', () => {
-    for (const web of template.dressing.cobwebs) {
+  it('hangs each cobweb in a corner high over its floor, ending at 2.65 m or lower', () => {
+    for (const web of inCorners(template)) {
       const floor = floorOf(template, web);
       const heights = vertices(web).map(({ at }) => at.y - floor);
 
@@ -1173,8 +1220,8 @@ describe.each([...templates, ...PILED])('the template $name', (template) => {
   });
 
   // With every plug out: what only a plug holds would hang in the air once its socket is joined.
-  it('hangs each cobweb on two walls, or on a wall and a pier, that always stand', () => {
-    for (const web of template.dressing.cobwebs) {
+  it('hangs each cobweb in a corner on two walls, or on a wall and a pier, that always stand', () => {
+    for (const web of inCorners(template)) {
       const found = legs(web).map((ends) => {
         const names = ends.map(
           (end) =>
@@ -1237,13 +1284,61 @@ describe.each([...templates, ...PILED])('the template $name', (template) => {
       };
       const walls = withWalls([...things, hung]).at(-1)?.standsIn ?? [];
 
-      for (const ends of legs(web)) {
-        for (const end of ends) {
-          expect(
-            walls.some((place) => held[place]?.boxes.some((box) => apart(box, end) <= HELD)),
-            JSON.stringify({ web, end }),
-          ).toBe(true);
+      for (const end of (web.piece === CORNER_WEB ? legs(web) : ends(web)).flat()) {
+        expect(
+          walls.some((place) => held[place]?.boxes.some((box) => apart(box, end) <= HELD)),
+          JSON.stringify({ web, end }),
+        ).toBe(true);
+      }
+    }
+  });
+
+  // Their places in the list are what a dungeon draws them by: a new kind goes after the corners.
+  it('lists the webs in corners before those that hang overhead', () => {
+    const { cobwebs } = template.dressing;
+
+    expect(cobwebs).toEqual([...inCorners(template), ...overhead(template)]);
+  });
+
+  // The cut takes what begins `cut.above` over the feet for a thing of the storey above.
+  it('hangs each web overhead over the tallest head, and ends it at 2.65 m or lower', () => {
+    for (const web of overhead(template)) {
+      const floor = floorOf(template, web);
+      const heights = vertices(web).map(({ at }) => at.y - floor);
+
+      expect(floor % storey, JSON.stringify(web)).toBe(0);
+      expect(OVERHEAD).toBeGreaterThan(TALLEST.height);
+      expect(Math.min(...heights), JSON.stringify(web)).toBeGreaterThanOrEqual(OVERHEAD);
+      expect(Math.min(...heights), JSON.stringify(web)).toBeLessThan(ABOVE);
+      expect(Math.max(...heights), JSON.stringify(web)).toBeLessThanOrEqual(2.65);
+    }
+  });
+
+  it('hangs each web overhead by both its ends on stone that always stands', () => {
+    for (const web of overhead(template)) {
+      for (const end of ends(web)) {
+        expect(end.length, JSON.stringify(web)).toBeGreaterThan(0);
+        for (const point of end) {
+          const name = holders(template).find(({ boxes }) =>
+            boxes.some((box) => apart(box, point) <= HELD),
+          )?.name;
+
+          expect(name ?? 'air', JSON.stringify({ web, point })).toMatch(/^(storey-|pier-|stone$)/);
         }
+      }
+    }
+  });
+
+  it('hangs no web overhead over a fire', () => {
+    const fires = [
+      ...template.lights
+        .filter(({ source }) => source === 'brazier')
+        .map((light) => light.position),
+      ...template.dressing.pyres.map(({ light }) => light.position),
+    ];
+    for (const web of overhead(template)) {
+      for (const fire of fires) {
+        expect(aside(web, fire), JSON.stringify({ web, fire })).toBeGreaterThanOrEqual(FROM_A_FIRE);
       }
     }
   });

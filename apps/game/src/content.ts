@@ -126,6 +126,8 @@ import cindersA from '@mastema/content/pieces/cinders-a.json';
 import charredHeap from '@mastema/content/pieces/charred-heap.json';
 import cindersB from '@mastema/content/pieces/cinders-b.json';
 import cobwebCorner from '@mastema/content/pieces/cobweb-corner.json';
+import cobwebPiers from '@mastema/content/pieces/cobweb-piers.json';
+import cobwebSpan from '@mastema/content/pieces/cobweb-span.json';
 import crateBox from '@mastema/content/pieces/crate.json';
 import doorLeaf from '@mastema/content/pieces/door-leaf.json';
 import fireBasket from '@mastema/content/pieces/fire-basket.json';
@@ -454,6 +456,8 @@ export const PIECES = byId([
   charredHeap,
   cindersB,
   cobwebCorner,
+  cobwebPiers,
+  cobwebSpan,
   crateBox,
   brazierPiece,
   doorLeaf,

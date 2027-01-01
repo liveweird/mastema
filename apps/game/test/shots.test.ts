@@ -560,6 +560,7 @@ describe('the shots of the dungeon', () => {
     ['pit', 'charnel-pit', 1],
     ['pile', 'nave', 322],
     ['pile-burning', 'nave', 322],
+    ['webs', 'nave', 153],
   ])('take their %s shot in the %s', (shot, name, seed) => {
     const { duel, characters } = play(entry(SHOTS, `dungeon-${shot}`));
     const [warrior] = duel.sim.characters;
@@ -604,6 +605,22 @@ describe('the shots of the dungeon', () => {
     expect(
       Math.hypot(warrior.position.x - pyre.position.x, warrior.position.z - pyre.position.z),
     ).toBeLessThan(4);
+  });
+
+  it('show the webs overhead that hang where the picture is read', () => {
+    const shot = entry(SHOTS, 'dungeon-webs');
+    const hung = dungeonOf(153).room.pieces.filter(({ piece }) =>
+      ['cobweb-span', 'cobweb-piers'].includes(piece),
+    );
+    const named = shot.places.filter(({ name }) => name.startsWith('the web'));
+
+    expect(named).toHaveLength(2);
+    for (const { name, x, z } of named) {
+      expect(
+        hung.some(({ position }) => Math.hypot(position.x - x, position.z - z) < 1.5),
+        name,
+      ).toBe(true);
+    }
   });
 
   it('show him half way up a stair', () => {

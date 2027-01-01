@@ -223,7 +223,10 @@
       }
     ],
     "cobwebs": [
-      { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 }
+      { "piece": "cobweb-corner", "position": { "x": 1.4, "y": 0, "z": 1.4 }, "turn": 0 },
+      { "piece": "cobweb-span", "position": { "x": 4, "y": 0, "z": 1.975 }, "turn": 0 },
+      { "piece": "cobweb-span", "position": { "x": 12.25, "y": 0, "z": 1.975 }, "turn": 0 },
+      { "piece": "cobweb-piers", "position": { "x": 3.87, "y": 0, "z": 5.73 }, "turn": 0 }
     ],
     "pyres": [
       {

@@ -75,7 +75,7 @@ const KNOWN = {
   description: [
     ...['id', 'kind', 'roles', 'cells', 'rise', 'sockets', 'stair'],
     ...['boxes', 'modules', 'things', 'braziers', 'torches', 'glows', 'shafts', 'cobwebs', 'open'],
-    ...['marks', 'galleries', 'pit', 'climbs', 'pyre', 'piles'],
+    ...['marks', 'galleries', 'pit', 'climbs', 'pyre', 'piles', 'spans'],
   ],
   sockets: ['side', 'cell', 'storey'],
   boxes: ['from', 'to', 'top', 'stone', 'faced'],
@@ -342,6 +342,11 @@ function cobwebAt([x, z, turn = 0, floor = 0]) {
   return standing('cobweb-corner', { x: x + across, y: floor, z: z + along }, turn);
 }
 
+/** A web that may hang overhead: its piece, where its middle is, its turn and the floor's height. */
+function spanAt([piece, x, z, turn = 0, floor = 0]) {
+  return standing(piece, { x, y: floor, z }, turn);
+}
+
 /**
  * A pile of things that burn that may stand: each of its things its kind, x, z, a turn and the
  * floor's height where it has one.
@@ -400,6 +405,7 @@ export function templateOf(description, kind, pieces) {
     pit,
     pyre,
     piles = [],
+    spans = [],
     stair,
   } = description;
   const size = { width: cellsX * kind.cell, depth: cellsZ * kind.cell };
@@ -477,7 +483,8 @@ export function templateOf(description, kind, pieces) {
     dressing: {
       glows: glows.map(glowAt),
       shafts: shafts.map(shaftAt),
-      cobwebs: cobwebs.map(cobwebAt),
+      // After those in corners: a dungeon draws each by its place in the list.
+      cobwebs: [...cobwebs.map(cobwebAt), ...spans.map(spanAt)],
       pyres: pyre ? [pyreAt(pyre, lights, stands)] : [],
       burnables: piles.map(pileAt),
     },

@@ -5,6 +5,8 @@ export interface Mesh {
     string,
     {
       readonly positions: readonly (readonly [number, number, number])[];
+      /** The way that each vertex looks, by which it is lit. */
+      readonly normals: readonly (readonly [number, number, number])[];
       /** Three places among the positions for each triangle. */
       readonly indices: readonly number[];
     }

@@ -1,5 +1,6 @@
-// Cobwebs, half of the web that closes a doorway, and the webs over things: the tents over a chest
-// and over a brazier, and the web before a torch on a wall. They are drawn and no more: nobody
+// Cobwebs in a corner and overhead from one stone to another, half of the web that closes a
+// doorway, and the webs over things: the tents over a chest and over a brazier, and the web before a
+// torch on a wall. They are drawn and no more: nobody
 // bumps into one, and no model of a room casts a shadow. What the web across a way stops, the box of
 // its doorway stops; one over a thing stops nothing.
 
@@ -58,8 +59,11 @@ export function thread(mesh, points, facing, width = WIDE, material = 'bone', bo
  * the order round the hub. Of the threads that `torn` names, as `[ring, place]`, only the start
  * hangs down.
  */
-export function web(mesh, next, { hub, rim, rings, sag, torn = [], facing, width, material }) {
-  for (const end of rim) thread(mesh, [hub, end], facing, width, material);
+export function web(mesh, next, { hub, rim, rings, sag, torn = [], facing, width, material, lit }) {
+  const strand = (points) => {
+    thread(mesh, points, facing, width, material, true, lit);
+  };
+  for (const end of rim) strand([hub, end]);
   const at = rings.map((share) => rim.map((end) => between(hub, end, share + (next() - 0.5) * 0.09)));
   at.forEach((ring, j) => {
     ring.forEach((from, i) => {
@@ -68,10 +72,10 @@ export function web(mesh, next, { hub, rim, rings, sag, torn = [], facing, width
       if (torn.some(([ripped, place]) => ripped === j && place === i)) {
         const kink = add(between(from, to, 0.25), [0, -2.5 * drop - 0.04, 0]);
         const end = add(kink, [0.01, -0.07 - 0.08 * next(), 0.01]);
-        thread(mesh, [from, kink, end], facing, width, material);
+        strand([from, kink, end]);
         return;
       }
-      thread(mesh, [from, add(between(from, to, 0.5), [0, -drop, 0]), to], facing, width, material);
+      strand([from, add(between(from, to, 0.5), [0, -drop, 0]), to]);
     });
   });
 }
@@ -108,6 +112,205 @@ function cornerWeb(mesh) {
       [1, 6],
     ],
     facing,
+  });
+}
+
+/**
+ * A web overhead runs along z from one stone to another, and is seen from above. Its threads lie so
+ * that the camera, towards +x and +z, sees their width, whichever way it is turned.
+ */
+const ABOVE = normalise([0.35, 1, 0.35]);
+/** A hanging thread is upright, and seen from the side. */
+const BESIDE = normalise([1, 0.4, 1]);
+/**
+ * Every flame of a room burns under a web overhead, and a thread that looked up would be black. One
+ * between two piers is lit as if it looked down.
+ */
+const FROM_BELOW = [0, -1, 0];
+/**
+ * One that ends on a wall is seen against it, and lit from below it drew darker than the stone. It is
+ * lit as if it looked away from that wall, which is at -z, and a little down.
+ */
+const OFF_THE_WALL = normalise([0, -0.3, 1]);
+/** No thread comes nearer to the floor than this, for the tallest body passes under it. */
+const OVERHEAD = 2.165;
+
+/**
+ * A web overhead. `near` and `far` are the places on the stone at its end towards -z and towards +z,
+ * from -x to +x, each `[x, y]`; the stone lies `half` from its middle, and the ends sink `SINK` and as
+ * much again into it, for its faces are rough. `right` and `left` are the places of its edges in the
+ * air, from -z to +z. Round `hub`, which is off the middle, rings are spun out to `reach` places of
+ * those. `guys` are long threads from one stone to the other, each `[near, far, sag]` by the places
+ * of both. `ties` run across from one edge to the other, each `[left, right]`. `hanging` are torn
+ * threads, each `[from, to, share, length]`: from a place at that share of the way between two
+ * others.
+ */
+function overhead(mesh, next, shape) {
+  const { half, near, far, right, left, hub, reach, rings, guys, ties, hanging, width, lit } = shape;
+  const end = half + 2 * SINK;
+  const at = {
+    near: near.map(([x, y]) => [x, y, -end]),
+    far: far.map(([x, y]) => [x, y, end]),
+    right,
+    left,
+  };
+  const place = ([list, i]) => at[list][i];
+  const strand = (points, wide = width, facing = ABOVE) => {
+    thread(mesh, points, facing, wide, 'bone', true, lit);
+  };
+  /** A thread that sags under its own weight by `sag` metres, drawn in three lengths. */
+  const slack = (a, b, sag, wide) => {
+    const low = (share, drop) => add(between(a, b, share), [(next() - 0.5) * 0.04, -drop, 0]);
+    strand([a, low(0.3, sag * 0.8), low(0.65, sag), b], wide);
+  };
+  // Its two edges, from one stone to the other.
+  for (const [list, i] of [
+    ['right', at.near.length - 1],
+    ['left', 0],
+  ]) {
+    const edge = [at.near[i], ...at[list], at.far[i === 0 ? 0 : at.far.length - 1]];
+    for (let k = 0; k + 1 < edge.length; k++) {
+      strand([edge[k], add(between(edge[k], edge[k + 1], 0.5), [0, -0.012, 0]), edge[k + 1]]);
+    }
+  }
+  for (const [from, to, sag] of guys) slack(at.near[from], at.far[to], sag, width * 1.4);
+  web(mesh, next, {
+    hub,
+    rim: reach.map(place),
+    rings,
+    sag: 0.03,
+    facing: ABOVE,
+    width,
+    lit,
+  });
+  for (const [a, b] of ties) slack(at.left[a], at.right[b], 0.02 + 0.025 * next(), width);
+  for (const [from, to, share, length] of hanging) {
+    const top = between(place(from), place(to), share);
+    const low = Math.max(OVERHEAD, top[1] - length);
+    const kink = [top[0] + 0.03, (top[1] + low) / 2, top[2] + 0.015];
+    strand([top, kink, [top[0] + 0.015, low, top[2] + 0.04]], width, BESIDE);
+  }
+}
+
+/**
+ * From a wall at -z to a pier at +z, 2.05 m apart: wide and high at the wall, and drawn together to
+ * what still stands of the pier, of which a broken one has no more than half.
+ */
+function spanWeb(mesh) {
+  overhead(mesh, random(1009), {
+    half: 1.025,
+    near: [
+      [-0.45, 2.5],
+      [-0.07, 2.6],
+      [0.43, 2.42],
+    ],
+    far: [
+      [-0.17, 2.26],
+      [0.03, 2.32],
+      [0.18, 2.22],
+    ],
+    right: [
+      [0.32, 2.34, -0.62],
+      [0.19, 2.23, -0.05],
+      [0.23, 2.23, 0.55],
+    ],
+    left: [
+      [-0.36, 2.37, -0.55],
+      [-0.23, 2.25, 0.08],
+      [-0.26, 2.27, 0.66],
+    ],
+    hub: [0.07, 2.28, -0.36],
+    reach: [
+      ['near', 0],
+      ['near', 1],
+      ['near', 2],
+      ['right', 0],
+      ['right', 1],
+      ['far', 2],
+      ['far', 0],
+      ['left', 1],
+      ['left', 0],
+    ],
+    rings: [0.24, 0.47, 0.74],
+    guys: [
+      [0, 2, 0.08],
+      [2, 0, 0.11],
+    ],
+    ties: [
+      [2, 2],
+      [2, 1],
+    ],
+    hanging: [
+      [['near', 0], ['near', 1], 0.6, 0.24],
+      [['left', 0], ['left', 1], 0.4, 0.17],
+      [['right', 0], ['near', 2], 0.5, 0.2],
+    ],
+    width: 0.013,
+    lit: OFF_THE_WALL,
+  });
+}
+
+/**
+ * From one broken pier to another, 4 m from shaft to shaft. The one at -z has only the far half of
+ * its last course, so the web reaches 0.5 m further, over the stump, and is 4.62 m long. It hangs
+ * flat, for little room is between the tallest head and the top of a broken pier. Its hub is towards
+ * -z, and the long way to the other stone has threads across it.
+ */
+function piersWeb(mesh) {
+  overhead(mesh, random(1013), {
+    half: 2.28,
+    near: [
+      [-0.3, 2.3],
+      [0.08, 2.34],
+      [0.57, 2.26],
+    ],
+    far: [
+      [-0.3, 2.27],
+      [-0.12, 2.33],
+      [0.04, 2.23],
+    ],
+    right: [
+      [0.43, 2.26, -1.5],
+      [0.24, 2.22, -0.45],
+      [0.21, 2.2, 0.5],
+      [0.14, 2.23, 1.45],
+    ],
+    left: [
+      [-0.27, 2.25, -1.35],
+      [-0.2, 2.21, -0.35],
+      [-0.33, 2.22, 0.65],
+      [-0.31, 2.25, 1.55],
+    ],
+    hub: [0.08, 2.24, -1.05],
+    reach: [
+      ['near', 0],
+      ['near', 1],
+      ['near', 2],
+      ['right', 0],
+      ['right', 1],
+      ['left', 1],
+      ['left', 0],
+    ],
+    rings: [0.25, 0.5, 0.77],
+    guys: [
+      [0, 2, 0.08],
+      [2, 0, 0.1],
+      [1, 1, 0.07],
+    ],
+    ties: [
+      [1, 2],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+      [3, 3],
+    ],
+    hanging: [
+      [['near', 1], ['near', 2], 0.4, 0.2],
+      [['left', 1], ['left', 2], 0.55, 0.12],
+      [['right', 2], ['right', 3], 0.5, 0.14],
+    ],
+    width: 0.014,
+    lit: FROM_BELOW,
   });
 }
 
@@ -583,6 +786,8 @@ function webWall(mesh) {
 
 export const WEBS = [
   { id: 'cobweb-corner', build: cornerWeb },
+  { id: 'cobweb-span', build: spanWeb },
+  { id: 'cobweb-piers', build: piersWeb },
   { id: 'web-half', build: webHalf },
   { id: 'web-chest', build: chestWeb },
   { id: 'web-brazier', build: brazierWeb },
