@@ -1,6 +1,6 @@
 // Fights with a brain in them: a goblin that thinks, a Warrior whom the test drives, and how to look
 // at what the brain gave.
-import type { Skill, UtilityPersonality } from '@mastema/contracts';
+import type { RoomDoorway, Skill, UtilityPersonality } from '@mastema/contracts';
 import * as fc from 'fast-check';
 
 import {
@@ -87,6 +87,7 @@ export interface Setting {
   readonly goblinFirst?: boolean;
   readonly rules?: SimRules;
   readonly burnables?: readonly BurnablePlacement[];
+  readonly doorways?: readonly RoomDoorway[];
 }
 
 /** Light enough to see across any scene here. */
@@ -106,6 +107,7 @@ export function meeting({
   goblinFirst = false,
   rules = RULES,
   burnables,
+  doorways,
 }: Setting = {}): { sim: Sim; warrior: number; goblin: number } {
   const him: CharacterSpawn = placed({ stats: WARRIOR, x: 5, facing: 180, ...warrior });
   const it: CharacterSpawn = {
@@ -117,6 +119,7 @@ export function meeting({
     world,
     ...(boxes ? { boxes } : {}),
     ...(burnables ? { burnables } : {}),
+    ...(doorways ? { doorways } : {}),
     lights,
     rules,
     characters: goblinFirst ? [it, him] : [him, it],

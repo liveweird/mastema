@@ -551,17 +551,29 @@ function snuffLight(view: View, mind: Mind, out: Orders): void {
 }
 
 /**
- * Writes into `out` the way of one that fears fire and knows of no foe to run from, as a unit vector:
- * from the flame that it last felt, or else, set alight by an arrow, back from where it faces. Returns
- * whether it has one.
+ * Whether it was in flames within its memory of them, which is as long as the longest thing of the run
+ * burns, and no shorter than a flight.
  */
-function fromFlame({ own, lore }: View, out: Way): boolean {
+const remembersFlame = ({ own, lore, tick }: View): boolean =>
+  own.flames.felt >= 0 && tick - own.flames.felt <= Math.max(lore.burnsFor, lore.fleesFor);
+
+/**
+ * Writes into `out` the way of one that fears fire and knows of no foe to run from, as a unit vector:
+ * from the flame that it remembers; with none, back from where it faces, where it burns or its burning
+ * began the flight, as that of one set alight by an arrow. A flight that fear began has no way then.
+ * Returns whether it has one.
+ */
+function fromFlame(view: View, mind: Mind, out: Way): boolean {
+  const { own, lore, personality } = view;
   if (lore.fearsFire.keeps === 0) return false;
   const { position, flames, facing } = own;
-  if (flames.felt < 0 || !unitOf(position.x - flames.from.x, position.z - flames.from.z, out)) {
-    out.x = -facing.x;
-    out.z = -facing.z;
+  if (remembersFlame(view) && unitOf(position.x - flames.from.x, position.z - flames.from.z, out)) {
+    return true;
   }
+  // `fledWith` is the fear that a flight was taken with: fear begins one only past its courage.
+  if (!own.alight && mind.fledWith > personality.courage) return false;
+  out.x = -facing.x;
+  out.z = -facing.z;
   return true;
 }
 
@@ -571,8 +583,8 @@ function runAway(view: View, mind: Mind, out: Orders): void {
   if (own.action !== 'free') return;
   let backwards = false;
   if (!awayFrom(view, escape)) {
-    if (!fromFlame(view, escape)) return;
-    backwards = own.flames.felt < 0;
+    if (!fromFlame(view, mind, escape)) return;
+    backwards = !remembersFlame(view);
   }
   out.pace = 'run';
   // Never back on its way, or it would tremble in a pocket instead of finding that it is stuck.
@@ -808,9 +820,16 @@ function leavesFlames(view: View, out: Orders): boolean {
   return true;
 }
 
+/** Writes into its view the fear that it has now. */
+function feelsFear(view: View): void {
+  view.fear = hasAllies(view) ? fearOf(view) : 0;
+}
+
 /** One that fears fire takes flight from its burning, but not before a flight of its own has ended. */
 function runsBurning(view: View, mind: Mind): void {
-  if (view.lore.fearsFire.keeps > 0 && view.tick >= mind.fleesUntil) takeFlight(view, mind);
+  if (view.lore.fearsFire.keeps === 0 || view.tick < mind.fleesUntil) return;
+  feelsFear(view);
+  takeFlight(view, mind);
 }
 
 /**
@@ -859,7 +878,7 @@ function shies(view: View, out: Orders): boolean {
 
 /** Goes on with a flight, whomever it loses from its sight on the way. Returns whether it is on one. */
 function runs(view: View, mind: Mind, out: Orders): boolean {
-  view.fear = hasAllies(view) ? fearOf(view) : 0;
+  feelsFear(view);
   if (!runsOn(view, mind)) return false;
   runAway(view, mind, out);
   return true;
