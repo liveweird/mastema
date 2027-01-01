@@ -42,7 +42,7 @@ const DOES: Readonly<Record<Deed, string>> = {
   oil: 'Hold it to see where a flask of oil would come down, let go to throw it there; a tap throws at once. With your torch lit it burns where it lands; else it takes a torch thrown beside it or held to it by your free hand, a burning arrow or the heat of a fire beside it. A brazier or a torch carried past will not do',
   weapon: 'Change to the weapon that you found, and back. You stand still, as for a potion',
   interact:
-    'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, set a barrel or a crate alight with your torch, or a wooden door while you hold the guard key, light an arrow at a fire (the Hunter), leave',
+    'Your free hand: pick up, take, light, put out, open, shut, cut or burn a web, set a barrel or a crate alight with your torch, or a wooden door while you hold the guard key, light an arrow at a fire (the Hunter), leave. With nothing else to do and no flame, stand still: it strikes your flint at a dark torch or brazier, or at your own torch',
   drop: 'Let your torch fall. It too sets alight a barrel, a crate or a shut door beside it',
   throw:
     'Throw your torch at the cursor. It sets alight a barrel or a crate that it lands beside, and a shut door',
@@ -80,7 +80,7 @@ const SKILL_LINES: Readonly<Record<string, string>> = {
 };
 
 const RULES: readonly string[] = [
-  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off. The flames of a pyre, a barrel, a crate or a door burn whoever stands in them, your foes as well. A wooden door burns for 15 s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides. A blow scatters a barrel or a crate that burns: it is burnt out, and everyone within 2 m burns, you too. The Hunter lights an arrow at any fire. For 10 s his next shot burns: it sets alight what it hits, and whom.',
+  'Light gives you away: in the dark a foe sees you only from near, and a torch shows you from far off. The flames of a pyre, a barrel, a crate or a door burn whoever stands in them, your foes as well. A dark torch or brazier you light with your flint: 3 s, standing still, and not quietly. A wooden door burns for 15 s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides. A blow scatters a barrel or a crate that burns: it is burnt out, and everyone within 2 m burns, you too. The Hunter lights an arrow at any fire. For 10 s his next shot burns: it sets alight what it hits, and whom.',
   'The guard stops blows from the front. With a torch in your hand you have none.',
   'Sneaking is nearly silent: from behind a goblin notices a Warrior at 1.8 m, a Hunter at 1.4 m, a Rogue at 1 m. It does not help with a lit torch in your hand: let it fall first.',
   'Skills, blocks and dodges take energy, and so does a guard held up. It comes back once you lower the guard and stop spending. Foes tire too: one that stoops and pants is low, so press on.',

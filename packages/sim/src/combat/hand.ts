@@ -1,5 +1,5 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
-// treasure, lights a light and puts one out, opens or shuts a door, drinks what it carries or
+// treasure, lights a light and puts one out, strikes its flint, opens or shuts a door, drinks what it carries or
 // changes to a weapon of it, and leaves a run by an exit. A web across a way it cuts as it opens a
 // door, one over a thing it cuts too, and with a lit torch it burns either, or sets alight a thing
 // that burns, and with an arrow in his quiver lights it at a fire. docs/design/combat.md says the
@@ -33,7 +33,8 @@ import { inHand, isNearHand } from './reach';
 
 /**
  * To pick up an arrow, a torch or a find, to take a treasure, to put out a light or to light one with
- * the torch in the hand, to light that torch at a fire, to open or shut a door, to cut a web over a
+ * the torch in the hand, to strike a light with the flint at one that stays (`flint`) or at that torch
+ * (`flintTorch`), to light that torch at a fire, to open or shut a door, to cut a web over a
  * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to set a thing that burns
  * alight (`ignite`) or to light his torch at one that does (`relightAt`), to light his next arrow at
  * a fire that stands (`lightArrow`) or at a thing that burns (`lightArrowAt`), to leave, or to drink an
@@ -49,6 +50,8 @@ export type Work =
   | 'quench'
   | 'kindle'
   | 'relight'
+  | 'flint'
+  | 'flintTorch'
   | 'open'
   | 'shut'
   | 'strip'
@@ -320,11 +323,44 @@ function seekLying(sim: RunningSim, character: SimCharacter, rules: SimRules): P
 }
 
 /**
+ * Takes for `found` what he can strike a light on with his flint, where his hand found nothing else:
+ * of the dark lights that stay where they are and can be lit, the nearest to where he aims, and
+ * failing that the dark torch in his hand. It is for one whom no brain commands, who holds no flame
+ * and does not wish to walk. At a door that has just changed nothing is begun, and no light beside it.
+ * Nor is anything at a find that he has no room for: the press there is for the find, and he is `full`.
+ */
+function seekFlint(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
+  const { id, control, intent } = character;
+  if (control === 'brain' || intent.move.x !== 0 || intent.move.z !== 0) return;
+  if (holdsFlame(sim, id) || atAChangedDoor(sim, character, rules)) return;
+  if (atAFindTooMany(sim, character, rules)) return;
+  let best: Point | null = null;
+  for (let place = 0; place < sim.lights.length; place += 1) {
+    const light = sim.lights[place];
+    if (!light || light.lit || (best && !isNearer(towards, light.position, best))) continue;
+    // Not a torch, in a hand or out of one, and no light that is lent to what burns.
+    if (light.lastCarrier !== null || light.carriedBy !== null || light.thrown) continue;
+    if (light.source.kindle === null || sim.flames?.spares.includes(place)) continue;
+    // A web over a light stands in its place, and is cut first.
+    if (webOver(sim.webbed, 'light', place) >= 0) continue;
+    if (!reaches(sim, character, rules, light.position)) continue;
+    best = light.position;
+    found.work = 'flint';
+    found.thing = place;
+  }
+  if (best) return;
+  const torch = torchOf(sim, id);
+  if (!torch || !lightsDarkTorch(torch)) return;
+  found.work = 'flintTorch';
+  found.thing = sim.lights.indexOf(torch);
+}
+
+/**
  * Writes into `found` what the hand of a character would do now. Of all that it can get at it is the
  * nearest to where it aims, or to itself while it has not aimed; of two as near, the one that comes
  * first by where it is. But what stands or lies on a floor goes before every light that stays where
  * it is: a wall torch behind a reliquary is nearer to the floor under a cursor on its roof than the
- * reliquary is.
+ * reliquary is. His flint comes after all of it (`seekFlint`).
  */
 function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
   const { position, intent } = character;
@@ -365,6 +401,7 @@ function seek(sim: RunningSim, character: SimCharacter, rules: SimRules): void {
     found.thing = web < 0 ? place : web;
   }
   seekExit(sim, character, rules, seekDoor(sim, character, rules, best));
+  if (found.work === 'none') seekFlint(sim, character, rules);
 }
 
 /**
@@ -405,6 +442,9 @@ function costOf(
       return light ? putOutOf(light, rules) : null;
     case 'kindle':
       return light?.source.kindle ?? null;
+    case 'flint':
+    case 'flintTorch':
+      return rules.combat.torch.flint;
     case 'relight':
     case 'relightAt':
       return torchOf(sim, character.id)?.source.kindle ?? null;
@@ -631,11 +671,40 @@ export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharac
   return action === 'interact' && !picksUp(hand.work) && wantsAnew(held, intent);
 }
 
-const BY_TORCH: readonly Work[] = ['kindle', 'relight', 'relightAt', 'burn', 'burnOff', 'ignite'];
+const BY_TORCH: readonly Work[] = [
+  'kindle',
+  'relight',
+  'relightAt',
+  'flintTorch',
+  'burn',
+  'burnOff',
+  'ignite',
+];
 
-/** Whether its hand is at a work that its own torch does. */
+/** Whether its hand is at a work that its own torch does, or that is done to it. */
 export const needsTorch = ({ action, hand }: Fighter): boolean =>
   action === 'interact' && BY_TORCH.includes(hand.work);
+
+const strikes = (work: Work): boolean => work === 'flint' || work === 'flintTorch';
+
+/** Whether its flint is striking a light. */
+export const isStriking = ({ action, hand }: Fighter): boolean =>
+  action === 'interact' && strikes(hand.work);
+
+/** Whether the light that its flint strikes at burns by now: another has lit it. */
+export const litMeanwhile = (sim: RunningSim, fighter: Fighter): boolean =>
+  isStriking(fighter) && sim.lights[fighter.hand.thing]?.lit === true;
+
+/** The ticks from one spark of the flint to the next, and from the start of the work to the first. */
+const SPARK_EVERY = secondsToTicks(1);
+const FIRST_SPARK = secondsToTicks(0.5);
+
+/** Tells of a strike of the flint on this tick, if its hand is at one. It changes nothing. */
+export function tellSparks(sim: RunningSim, character: SimCharacter, fighter: Fighter): void {
+  if (!isStriking(fighter) || (sim.tick - fighter.since) % SPARK_EVERY !== FIRST_SPARK) return;
+  const light = fighter.hand.thing;
+  sim.events.push({ kind: 'sparked', character: character.id, light, at: placeOf(character) });
+}
 
 /** Whether its work is done on this tick. */
 const isDone = ({ action, until }: Fighter, tick: number): boolean =>
@@ -843,6 +912,24 @@ function burnAt(
   sim.events.push({ kind: 'ignited', character: character.id, thing, noise, at });
 }
 
+/**
+ * Lights the light that its flint struck at, if it is still dark, and either still in his hand or
+ * still fixed, near and open to his eyes.
+ */
+function strikeLight(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
+  const light = sim.lights[hand.thing];
+  if (!sim.rules || !light || light.lit) return;
+  const { position, stats } = character;
+  if (hand.work === 'flintTorch') {
+    if (torchOf(sim, character.id) !== light) return;
+  } else {
+    if (light.lastCarrier !== null) return;
+    if (!isNearHand(position, light.position, sim.rules.combat.hand)) return;
+    if (!isOpen(sim, position, stats, light.position)) return;
+  }
+  setLit(sim, character, light, true, hand.noise);
+}
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
   const { work, thing, noise } = hand;
@@ -872,6 +959,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'wield') {
     if (sim.rules) wield(sim, character, itemAt(sim.rules, thing));
+    return;
+  }
+  if (strikes(work)) {
+    strikeLight(sim, character, hand);
     return;
   }
   if (work === 'arrow') {

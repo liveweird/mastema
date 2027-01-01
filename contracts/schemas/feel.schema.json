@@ -15,6 +15,7 @@
     "door",
     "web",
     "burnable",
+    "flint",
     "sound",
     "events"
   ],
@@ -376,6 +377,39 @@
         }
       }
     },
+    "flint": {
+      "description": "The sparks at a light that a flint strikes at, a burst for each strike.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colour", "life", "sparks", "reach"],
+      "properties": {
+        "colour": {
+          "description": "The colour of the sparks: red, green and blue.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "life": {
+          "description": "How long a burst of them flies before it is dark, in seconds.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1
+        },
+        "sparks": {
+          "description": "How many there are in a burst, as a count. The picture makes room for them at the load: save and reload after a change.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "reach": {
+          "description": "How far from the light they fly, and how high over it, at the most, in metres.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      }
+    },
     "web": {
       "description": "How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.",
       "type": "object",
@@ -512,6 +546,7 @@
         "interrupted",
         "loosed",
         "struck",
+        "sparked",
         "took",
         "drank",
         "wielded",
@@ -675,6 +710,14 @@
         },
         "loosed": {
           "description": "When an arrow leaves the bow.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "sparked": {
+          "description": "When a flint strikes sparks.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

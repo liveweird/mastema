@@ -29,7 +29,9 @@ import {
   finishWork,
   type HandState,
   leavesOff,
+  litMeanwhile,
   needsTorch,
+  tellSparks,
 } from './hand';
 import {
   createGuard,
@@ -595,7 +597,8 @@ export function stepActions(sim: RunningSim): void {
     if (fighter.action !== 'free' && fighter.action !== 'fall' && tick >= fighter.until) {
       release(fighter);
     }
-    if (leavesOff(fighter, character)) release(fighter);
+    // The hands are done by now, so whatever one of them has lit on this tick is lit for every other.
+    if (leavesOff(fighter, character) || litMeanwhile(sim, fighter)) release(fighter);
     if (fighter.action === 'attack' && !fighter.committed && tick >= fighter.commitsAt) {
       commit(sim, character, fighter);
     }
@@ -608,6 +611,7 @@ export function stepActions(sim: RunningSim): void {
     }
     act(sim, character, rules, fighter);
     character.noise = Math.max(character.noise, fighter.hand.noise);
+    tellSparks(sim, character, fighter);
     if (calls(character, fighter, tick)) {
       character.noise = Math.max(character.noise, rules.groups.call.reach);
       sim.events.push({ kind: 'called', character: character.id, at: placeOf(character) });

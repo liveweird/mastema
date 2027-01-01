@@ -282,6 +282,16 @@ export type SimEvent =
       readonly noise: number;
       readonly at: Point;
     }
+  /**
+   * Its flint struck sparks, once a second while it strikes a light. `light` is the place among the
+   * lights of the run of the one that it strikes at, and `at` where it stood.
+   */
+  | {
+      readonly kind: 'sparked';
+      readonly character: number;
+      readonly light: number;
+      readonly at: Point;
+    }
   /** A torch left its hand. `light` is its place among the lights of the run. */
   | {
       readonly kind: 'dropped';

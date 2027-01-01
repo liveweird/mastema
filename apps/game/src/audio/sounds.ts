@@ -378,6 +378,17 @@ export const SOUNDS = {
       tone('sine', [58, 52], 0.05, 0.2, 1.13, 0.25),
     ],
   },
+  // Steel struck along a flint: two clipped bright scrapes, and a short spit after the second.
+  flint: {
+    priority: 1,
+    layers: [
+      dull(11000, noise(0, 0.001, 0.025, 1.3, band(6000, 4200, 3))),
+      tone('triangle', [3100, 3050], 0, 0.001, 0.03, 0.05),
+      dull(11000, noise(0.065, 0.001, 0.03, 1.5, band(6800, 4700, 3))),
+      tone('triangle', [3400, 3340], 0.065, 0.001, 0.035, 0.06),
+      dull(11000, flutter(noise(0.075, 0.003, 0.05, 0.5, high(6500)), 67, 1)),
+    ],
+  },
   // A dull knock: not now.
   refused: {
     priority: 1,

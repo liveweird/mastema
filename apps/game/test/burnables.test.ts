@@ -550,14 +550,15 @@ describe('the Warrior before a barrel', () => {
     expect(before(true).read().hand.text).toBe('Set the barrel alight');
   });
 
-  it('can do nothing at it without one', () => {
+  it('can do nothing at it without one, but strike his torch with his flint', () => {
     const { duel, read } = before(false);
-    expect(read().hand.text).toBeNull();
+    expect(read().hand.text).toBe('Light your torch with your flint');
 
     duel.play([{ kind: 'interact', character: WARRIOR }]);
-    for (let tick = 0; tick < 120; tick++) duel.tick();
+    for (let tick = 0; tick < 200; tick++) duel.tick();
 
     expect(burnableOf(duel.sim, FIRST)?.stage).toBe('whole');
+    expect(read().hand.text).toBe('Set the barrel alight');
   });
 
   it('has its light drawn where it burns on the tick on which it catches, not on its way there', () => {

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CLASSES } from '../src/classes';
-import { BURNABLES, CHARACTERS, entry, SKILLS } from '../src/content';
+import { BURNABLES, CHARACTERS, COMBAT_RULES, SKILLS, entry } from '../src/content';
 import { bindingsOf } from '../src/input/bindings';
 import { byKey, KEYS } from '../src/input/keys';
 import { howToOf } from '../src/page/how-to';
@@ -165,6 +165,16 @@ describe('how to play', () => {
     expect(rules.join(' ')).toContain(
       `A wooden door burns for ${lasts} s and is then open for good: nobody opens it meanwhile, and its fire shows on both sides.`,
     );
+  });
+
+  it.each(PLAYED)('tells the %s of his flint, and how long it takes', (played) => {
+    const { keys, rules } = howToOf(KEYS, played);
+    const { seconds } = entry(COMBAT_RULES, 'rules').torch.flint;
+
+    expect(keys.find((row) => row.codes.includes('KeyF'))?.does).toMatch(
+      /stand still: it strikes your flint at a dark torch or brazier, or at your own torch$/,
+    );
+    expect(rules.join(' ')).toContain(`with your flint: ${String(seconds)} s, standing still`);
   });
 
   it('says which foes keep off a fire, and which light again what is put out', () => {

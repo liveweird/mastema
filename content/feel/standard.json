@@ -62,6 +62,12 @@
     "smoulder": { "glow": 0.22, "embers": 16 },
     "burst": { "seconds": 0.7, "embers": 48 }
   },
+  "flint": {
+    "colour": [1, 0.72, 0.3],
+    "life": 0.3,
+    "sparks": 14,
+    "reach": 0.35
+  },
   "sound": {
     "volume": 0.6,
     "fullWithin": 3,
@@ -169,6 +175,11 @@
       "flash": 0
     },
     "struck": {
+      "pause": 0,
+      "trauma": 0,
+      "flash": 0
+    },
+    "sparked": {
       "pause": 0,
       "trauma": 0,
       "flash": 0

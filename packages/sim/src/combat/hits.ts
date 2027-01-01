@@ -27,7 +27,7 @@ import { damage } from './damage';
 import { invulnerable } from './dodge';
 import { inSteps, spend } from './energy';
 import { lowerGuard, parrying } from './guard';
-import { letDown } from './hand';
+import { isStriking, letDown } from './hand';
 
 /** A hit found and not yet dealt. */
 interface Blow {
@@ -369,8 +369,9 @@ function land(sim: RunningSim, rules: SimRules, blow: Blow): void {
   const fighter = ofCharacter(sim.combat, target.id);
   const taken = damage(fighter, harmOf(rules, blow), attacker.id);
   sim.events.push({ kind: 'hit', ...event, damage: taken, rear, ambush: ambush > 1 });
-  // What gets through to his body breaks off a leaving, whether it staggers him or not.
-  if (fighter.hand.work === 'leave') release(fighter);
+  // What gets through to his body breaks off a leaving and the striking of a light, whether it
+  // staggers him or not.
+  if (fighter.hand.work === 'leave' || isStriking(fighter)) release(fighter);
 }
 
 /**

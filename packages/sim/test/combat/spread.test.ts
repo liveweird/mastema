@@ -674,7 +674,8 @@ describe('a torch that is lit at what burns', () => {
     run(gone, CAUGHT, interact(0), interact(1));
     to(gone, CAUGHT + 61);
     expect(gone.lights[3]?.position.z).toBeLessThan(0.2);
-    expect(handOf(gone, 2).work).toBe('none');
+    // There is no fire for his dark torch, so only his flint is left.
+    expect(handOf(gone, 2).work).toBe('flintTorch');
 
     const sim = shared([1, 1]);
     to(sim, CAUGHT + 55);

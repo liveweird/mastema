@@ -245,6 +245,30 @@ export interface Feel {
     };
   };
   /**
+   * The sparks at a light that a flint strikes at, a burst for each strike.
+   */
+  flint: {
+    /**
+     * The colour of the sparks: red, green and blue.
+     *
+     * @minItems 3
+     * @maxItems 3
+     */
+    colour: [number, number, number];
+    /**
+     * How long a burst of them flies before it is dark, in seconds.
+     */
+    life: number;
+    /**
+     * How many there are in a burst, as a count. The picture makes room for them at the load: save and reload after a change.
+     */
+    sparks: number;
+    /**
+     * How far from the light they fly, and how high over it, at the most, in metres.
+     */
+    reach: number;
+  };
+  /**
    * How a web is drawn, across a doorway or over a thing. The simulation takes it on one tick.
    */
   web: {
@@ -387,6 +411,10 @@ export interface Feel {
      * When an arrow leaves the bow.
      */
     loosed: Answer;
+    /**
+     * When a flint strikes sparks.
+     */
+    sparked: Answer;
     /**
      * When an arrow strikes stone.
      */

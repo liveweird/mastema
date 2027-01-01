@@ -26,6 +26,7 @@ How the game answers what happens, so that the player feels it and, in the dark,
 | threw | | `swing` for the player, who alone throws oil, else none |
 | spilt | | `torchFall` |
 | dropped | | `torchFall`; for a throw when the torch lands, which no event tells |
+| sparked | | `flint`, once for each strike, as far as the [flint](light.md#the-flint) is heard |
 | kindled | | `kindle` |
 | quenched | | `quench` |
 | putOut | | `quench` |
@@ -51,6 +52,8 @@ A door worked [quietly](combat.md#doors) sounds the same, at the share `sound.qu
 A [web](combat.md#webs) that gives way is a dry tear of 0.35 s that falls in pitch, over a soft puff. It carries what its event tells, and a quiet cut sounds as softly as a quiet door. So one that a [quiet](combat.md#noise) blow felled is heard only by the one who struck. One that is [burnt](combat.md#burning) goes up in a short soft rush and a fine crackle (`webBurn`).
 
 A treasure drags a little on its stone and comes free with a dull click of old metal: no chime. It is silent to the [simulation](combat.md#treasure), so only the one who takes it hears it, and an arrow or a torch picked up makes no sound at all. A [find](combat.md#finds) is silent in the same way and sounds of glass: a small clink as the flask comes free, and one slop of what is in it. The [axe](combat.md#weapons) has no sound of its own yet: taking it, and changing to it or back, sound as a find does.
+
+A [flint](light.md#the-flint) is steel on stone: two short bright scrapes, and a spitting after the second. It sounds with each burst of [sparks](look.md#the-flint).
 
 The way out sounds as the run ends: the grate groans, clanks and falls back. The 2 s of work before have no sound here, as the work at a door has none until it is done.
 

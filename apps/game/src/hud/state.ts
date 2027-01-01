@@ -122,7 +122,7 @@ export interface FoeView {
   harm: Harm | null;
 }
 
-/** A channel that the player runs, his way out, or what he drinks. */
+/** A channel that the player runs, the striking of his flint, his way out, or what he drinks or changes. */
 export interface ChannelView {
   /** The name of its skill, or of what he does; `null` when none of these runs. */
   name: string | null;
@@ -196,10 +196,11 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ['full', FULL],
 ]);
 
-/** Why his leaving was broken off: a blow, or what he did himself. */
+/** Why his leaving or the striking of his flint was broken off: a blow, or what he did himself. */
 const STRUCK = 'A blow stopped you';
 const STAYED = 'You broke off';
-/** What the bar says while he leaves, while he drinks and while he changes his weapon. */
+/** What the bar says while he strikes his flint, leaves, drinks or changes his weapon. */
+const STRIKING = 'Striking a light';
 const LEAVING = 'Leaving';
 const DRINKING = 'Drinking';
 const CHANGING = 'Changing weapon';
@@ -208,11 +209,15 @@ const CHANGING = 'Changing weapon';
 const NOT_HURT = 'not hurt';
 
 /** What is written of a light that a hand can put out or light, by the kind of its source. */
-const LIGHTS: ReadonlyMap<string, Readonly<Record<'quench' | 'kindle', string>>> = new Map([
-  ['torch', { quench: 'Put out the torch', kindle: 'Light the torch' }],
-  ['brazier', { quench: 'Put out the brazier', kindle: 'Light the brazier' }],
-]);
-const A_FIRE = { quench: 'Put out the fire', kindle: 'Light the fire' };
+const wordsOf = (name: string): Readonly<Record<'quench' | 'kindle' | 'flint', string>> => ({
+  quench: `Put out the ${name}`,
+  kindle: `Light the ${name}`,
+  flint: `Light the ${name} with your flint`,
+});
+const LIGHTS: ReadonlyMap<string, ReturnType<typeof wordsOf>> = new Map(
+  ['torch', 'brazier'].map((name) => [name, wordsOf(name)]),
+);
+const A_FIRE = wordsOf('fire');
 
 /** What is written to pick up each ammunition and each item, by its name. */
 const PICK_UP = new Map<string, string>();
@@ -272,6 +277,8 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'lightArrow':
     case 'lightArrowAt':
       return 'Light an arrow';
+    case 'flintTorch':
+      return 'Light your torch with your flint';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';
     case 'strip':
@@ -287,6 +294,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
       return 'Leave the dungeon';
     case 'quench':
     case 'kindle':
+    case 'flint':
       return ((id !== undefined && LIGHTS.get(id)) || A_FIRE)[work];
   }
 }
@@ -449,20 +457,31 @@ export function createHudReader(
   const refusedAt = new Map<string, number>();
   /** Why the last press of a key of the hand or the torch got nothing, and since which tick. */
   let notice: { readonly text: string; readonly at: number } | null = null;
-  /** Whether he was leaving after the last tick. */
-  let leaving = false;
-  /** Says why, when he is leaving no more and has not left. */
-  const readLeaving = (sim: Sim): void => {
-    const still = workOf(sim, player) === 'leave';
-    if (leaving && !still && !sim.events.some(({ kind }) => kind === 'left')) {
+  /** What he was at after the last tick, of the works that say why they were broken off. */
+  let breakable: 'leave' | 'strike' | null = null;
+  /** Whether that work ended on this tick by doing what it was for, or by another's having done it. */
+  const cameOff = (sim: Sim, work: 'leave' | 'strike'): boolean =>
+    sim.events.some((event) =>
+      work === 'leave'
+        ? event.kind === 'left'
+        : event.kind === 'kindled' && event.character === player,
+    );
+  /** Says why, when he is leaving or striking no more and it has come to nothing. */
+  const readBrokenOff = (sim: Sim): void => {
+    const work = workOf(sim, player);
+    const strikes = work === 'flint' || work === 'flintTorch';
+    const still = work === 'leave' ? 'leave' : strikes ? 'strike' : null;
+    if (breakable !== null && still !== breakable && !cameOff(sim, breakable)) {
       // A blow need not stagger to break it off, and what does stagger need not be a blow.
       const struck = sim.events.some(
         (event) =>
           (event.kind === 'hit' || event.kind === 'staggered') && event.character === player,
       );
-      notice = { text: struck ? STRUCK : STAYED, at: sim.tick };
+      // A strike also ends, with nothing to tell, when another has lit the light meanwhile.
+      const outdone = breakable === 'strike' && sim.events.some(({ kind }) => kind === 'kindled');
+      if (struck || !outdone) notice = { text: struck ? STRUCK : STAYED, at: sim.tick };
     }
-    leaving = still;
+    breakable = still;
   };
   /** A flash and a notice are of the moment. */
   const forget = (): void => {
@@ -495,11 +514,11 @@ export function createHudReader(
         if (event?.kind === 'wielded' && event.character === player) readHeld(sim);
       }
       for (const foe of view.foes) if (limited.live(foe.id)) readFoe(sim, foe);
-      readLeaving(sim);
+      readBrokenOff(sim);
     },
     restarted: (sim) => {
       forget();
-      leaving = false;
+      breakable = null;
       for (const foe of view.foes) readFoe(sim, foe);
       readHeld(sim);
     },
@@ -571,6 +590,7 @@ export function createHudReader(
   let attack: Attack | undefined;
   /** What the bar says of the work that his hand is at, where it takes a while. */
   const barOf = (sim: Sim): string | null => {
+    if (busyWith(sim, 'flint') || busyWith(sim, 'flintTorch')) return STRIKING;
     if (busyWith(sim, 'leave')) return LEAVING;
     if (busyWith(sim, 'drink')) return DRINKING;
     return busyWith(sim, 'wield') ? CHANGING : null;

@@ -170,6 +170,8 @@ export const SOUND_OF: {
   interrupted: () => null,
   loosed: ({ skill }) => LOOSES[skill] ?? 'bowLoose',
   struck: () => 'arrowStone',
+  // Heard as far as the work that strikes it.
+  sparked: () => 'flint',
   // A hand that picks a thing up is quiet, and picking up makes no noise: so only the treasure and
   // the find that the player takes himself have a sound, which tells him nothing that he has not
   // done.

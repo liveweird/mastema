@@ -351,12 +351,10 @@ describe('a light', () => {
     expect(sim.characters[0]?.noise).toBe(0);
   });
 
-  it('is lit only with a torch that burns', () => {
+  it('is lit in its own time only with a torch that burns, and else by the flint', () => {
     const cold = lamp(1, 0, { lit: false }, BRAZIER);
-    expect(of('refused', run(scene([cold]), 2, does('interact')))).toMatchObject([
-      { skill: 'interact', reason: 'nothing' },
-    ]);
-    expect(handOf(scene([cold, torch(0, { lit: false })]), 0).work).toBe('none');
+    expect(handOf(scene([cold]), 0).work).toBe('flint');
+    expect(handOf(scene([cold, torch(0, { lit: false })]), 0).work).toBe('flint');
 
     const sim = scene([cold, torch()]);
     const events = run(sim, 91, does('interact'));
@@ -401,8 +399,10 @@ describe('a light', () => {
       const sim = scene([lamp(1.2, 0, {}, of)]);
       expect(handOf(sim, 0).work).toBe('none');
     }
-    // Nor does a rune light a torch.
-    expect(handOf(scene([lamp(1, 0, {}, rune), torch(0, { lit: false })]), 0).work).toBe('none');
+    // Nor does a rune light a torch: only his flint does.
+    expect(handOf(scene([lamp(1, 0, {}, rune), torch(0, { lit: false })]), 0).work).toBe(
+      'flintTorch',
+    );
   });
 
   it.each<[string, Command]>([
