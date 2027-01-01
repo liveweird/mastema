@@ -14,7 +14,7 @@ import {
   withKey,
 } from '../src/input/bindings';
 import { KEYS } from '../src/input/keys';
-import { listenForHalt } from '../src/input/input';
+import { type Bindings, listenForHalt } from '../src/input/input';
 import { readSettings } from '../src/store/settings';
 import { createStore } from '../src/store/store';
 import { fakeStorage } from './fake-storage';
@@ -131,6 +131,48 @@ describe('a chosen key that is the default of a later act', () => {
   });
 });
 
+describe('the swap, which took G, and the drop, which went to H', () => {
+  const keys = (stored: Record<string, string>): Bindings => bindingsOf(keyChoicesOf(stored));
+
+  it('are on G and H for one who chose nothing', () => {
+    expect(codesOf(keys({}), 'swap')).toEqual(['KeyG']);
+    expect(codesOf(keys({}), 'drop')).toEqual(['KeyH']);
+  });
+
+  it('keeps the drop on G for who chose that, and the swap takes another', () => {
+    expect(codesOf(keys({ drop: 'KeyG' }), 'drop')).toEqual(['KeyG']);
+    expect(codesOf(keys({ drop: 'KeyG' }), 'swap')).toEqual(['KeyL']);
+    expect(keys({ drop: 'KeyG' }).KeyH).toBeUndefined();
+  });
+
+  it.each([
+    ['G', 'KeyG', 'swap', 'KeyL'],
+    ['H', 'KeyH', 'drop', 'Comma'],
+  ])('keeps another act on %s where it was chosen', (_what, code, moved, to) => {
+    const bound = keys({ dodge: code });
+
+    expect(codesOf(bound, 'dodge')).toEqual([code]);
+    expect(codesOf(bound, moved)).toEqual([to]);
+  });
+
+  it('give the weapon no spare key that the drop is on', () => {
+    const bound = keys({ dodge: 'KeyX', sneak: 'KeyZ', run: 'KeyV' });
+
+    expect(codesOf(bound, 'weapon')).toEqual(['KeyY']);
+    expect(codesOf(bound, 'drop')).toEqual(['KeyH']);
+  });
+
+  it('leave no key to two acts, whatever is chosen of theirs', () => {
+    const chosen = ['KeyG', 'KeyH', 'KeyL', 'Comma', 'KeyF'];
+    for (const first of chosen) {
+      for (const second of chosen) {
+        const bound = keys({ weapon: first, interact: second });
+        for (const id of IDS) expect(codesOf(bound, id).length, id).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
 describe('what is stored of the keys', () => {
   it('is kept where it is good', () => {
     const stored = { interact: 'KeyG', drop: 'KeyF', 'skill-1': 'Mouse1' };
@@ -155,7 +197,7 @@ describe('what is stored of the keys', () => {
     ['is a button for the sound', { mute: 'Mouse1' }, {}],
     // The act that comes first in the table keeps it.
     ['is there twice', { dodge: 'KeyX', sneak: 'KeyX' }, { sneak: 'KeyX' }],
-    ['is the only key of another act', { interact: 'KeyG' }, {}],
+    ['is the only key of another act', { interact: 'KeyT' }, {}],
     ['is a Shift that leaves no key to run', { dodge: 'ShiftLeft' }, {}],
   ])('gives way where it %s', (_what, stored, kept) => {
     expect(keyChoicesOf(stored)).toEqual(kept);
@@ -183,6 +225,12 @@ describe('what is stored of the keys', () => {
         'KeyV',
         'KeyH',
         'KeyY',
+        // And of the swap and the drop.
+        'KeyL',
+        'Period',
+        'Digit0',
+        'Comma',
+        'Semicolon',
         'ArrowUp',
         'Mouse1',
         'Mouse4',

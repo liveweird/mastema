@@ -2,7 +2,14 @@
 // or in parts. The simulation answers; here is what the player may be told of it. No engine here, so
 // that tests run it in Node.
 import type { Skill } from '@mastema/contracts';
-import { arrowsOf, type AskedShot, foreseeShot, type Sim, type SimCharacter } from '@mastema/sim';
+import {
+  arrowsOf,
+  type AskedShot,
+  foreseeShot,
+  inHandOf,
+  type Sim,
+  type SimCharacter,
+} from '@mastema/sim';
 
 import type { Pose } from '../../duel';
 import type { PlayerView } from '../view';
@@ -54,7 +61,7 @@ function shotOf({ skills }: SimCharacter, id: string): Skill | null {
  */
 function canLoose(sim: Sim, archer: number, { ammunition, needsHand }: Skill): boolean {
   if (arrowsOf(sim, archer, ammunition) === 0) return false;
-  if (needsHand) for (const { carriedBy } of sim.lights) if (carriedBy === archer) return false;
+  if (needsHand) for (const light of sim.lights) if (inHandOf(light) === archer) return false;
   return true;
 }
 

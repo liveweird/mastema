@@ -186,6 +186,7 @@ One word per thing, in code, content and documents alike. British spelling: `col
 | **Heat** | What a fire gives to the things that burn near it: each warms, and after a while catches. |
 | **Smoulder** | How a whole thing that warms looks: a patch of it chars and glows, from the side of the flame that warms it, and it gives off a few embers. |
 | **Spare light** | One of the dark lights at the end of a run's list, which what burns takes while it burns, a thing or a creature. What stands together shares one. |
+| **Second hand** | The hand of the shield, the bow or the Rogue's second dagger. It holds the usual thing or the torch, and the [swap](design/combat.md#the-second-hand) changes between them. |
 | **Work of the hand** | What `interact` does: to pick up, to light, to put out, or to open or shut a door. |
 | **Unexpected light** | A lit light that a character does not reckon with, for an enemy carries or lit it. |
 | **Stirred light** | A light that is not as it was when the run began: lit, put out, carried or thrown since. Only such a light can be unexpected. |

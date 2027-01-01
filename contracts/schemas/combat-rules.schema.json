@@ -504,7 +504,7 @@
       "description": "A torch out of the hand.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["lies", "letGoStagger", "putOut", "flint", "throw"],
+      "required": ["lies", "letGoStagger", "putOut", "flint", "swap", "throw"],
       "properties": {
         "lies": {
           "description": "How high above the floor the flame of one that lies burns, in metres.",
@@ -555,6 +555,20 @@
               "type": "number",
               "minimum": 0,
               "maximum": 100
+            }
+          }
+        },
+        "swap": {
+          "description": "Putting the torch in the hand away, which puts it out, or taking it again. It is silent.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds"],
+          "properties": {
+            "seconds": {
+              "description": "How long it takes, in seconds.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 5
             }
           }
         },

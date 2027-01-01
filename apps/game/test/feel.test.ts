@@ -155,6 +155,7 @@ function eventsOf(sim: Sim): { readonly [K in SimEventKind]: SimEvent } {
     burntThrough: { kind: 'burntThrough', door: 0, thing: 0, by: WARRIOR, at: at(sim, GOBLIN) },
     fellApart: { kind: 'fellApart', thing: 0, at: at(sim, GOBLIN) },
     scattered: { kind: 'scattered', ...who, thing: 0, noise: 20 },
+    swapped: { kind: 'swapped', ...who, light: 0, stowed: true, quenched: true },
     threw: { kind: 'threw', ...who, item: 'oil-flask' },
     spilt: { kind: 'spilt', ...who, thing: 0, noise: 8 },
     hit: { kind: 'hit', ...blow, damage: 20, rear: false, ambush: false },
@@ -419,6 +420,20 @@ describe('the table', () => {
     pretend([{ ...wielded, character: WARRIOR } as SimEvent]);
 
     expect(names()).toEqual(['find']);
+  });
+
+  it('lets the player hear his torch put out as he puts it away, and taken as he takes it', () => {
+    const { duel, pretend, names } = rig('practice');
+    const { swapped } = eventsOf(duel.sim);
+    pretend([swapped]);
+    expect(names()).toEqual([]);
+
+    pretend([{ ...swapped, character: WARRIOR } as SimEvent]);
+    expect(names()).toEqual(['quench']);
+
+    pretend([{ ...swapped, character: WARRIOR, stowed: false, quenched: false } as SimEvent]);
+
+    expect(names()).toEqual(['quench', 'find']);
   });
 
   it('lets a thing that catches be heard, and then crackle while he sees it', () => {

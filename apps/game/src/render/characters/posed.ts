@@ -11,6 +11,7 @@ import {
   effectsOf,
   type Guard,
   guardOf,
+  inHandOf,
   isAlight,
   TICKS_PER_SECOND,
   type Vitals,
@@ -44,6 +45,9 @@ const UPRIGHT: ReadonlySet<Work> = new Set([
   'lightArrowAt',
   'leave',
   'wield',
+  'swap',
+  'flint',
+  'flintTorch',
 ]);
 
 /** What one who stands and does nothing is doing. */
@@ -200,10 +204,13 @@ export function createPosedReader(
     posed.alongZ = x * facing.x + z * facing.z;
   };
 
-  /** Whether it carries a light, which a torch alone can be. */
+  /** Whether it holds a light, which a torch alone can be. */
   const carries = (id: number): boolean => {
     const { lights } = duel.sim;
-    for (let i = 0; i < lights.length; i++) if (lights[i]?.carriedBy === id) return true;
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i];
+      if (light && inHandOf(light) === id) return true;
+    }
     return false;
   };
 

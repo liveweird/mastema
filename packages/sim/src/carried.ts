@@ -1,6 +1,8 @@
-// Lights that a character carries, lets fall, throws and picks up. A light's place changes in this
-// file alone. docs/design/light.md says the same in words.
+// Lights that a character carries, puts away, lets fall, throws and picks up. A light's place changes
+// in this file alone. docs/design/light.md says the same in words.
 import { ofCharacter, placeOf, type RunningCharacter } from './characters';
+import { goOut } from './fires';
+import type { SimLight } from './light';
 import { restOf } from './rest';
 import type { RunningLight, RunningSim, SimRules } from './sim';
 import { TOUCH } from './sweep';
@@ -22,11 +24,50 @@ export interface Throw {
 /** How far in front of what stopped it a thrown thing falls, in metres. */
 const CLEAR = 0.05;
 
-/** The light in the hand of a character, lit or not; `undefined` for one with a free hand. */
+/**
+ * In whose hand a light is; `null` for one that is in nobody's, as one that its owner has put away.
+ * `carriedBy` alone says whose it is.
+ */
+export const inHandOf = ({ carriedBy, stowed }: SimLight): number | null =>
+  stowed ? null : carriedBy;
+
+/**
+ * The light in the hand of a character, lit or not; `undefined` for one with a free hand. The one
+ * question of what is in the hand: a torch that is put away is not.
+ */
 export function torchOf(sim: RunningSim, character: number): RunningLight | undefined {
   // A loop, for it is asked on every tick.
-  for (const light of sim.lights) if (light.carriedBy === character) return light;
+  for (const light of sim.lights) if (inHandOf(light) === character) return light;
   return undefined;
+}
+
+/** The torch that a character has put away, or `undefined`. */
+export function stowedOf(sim: RunningSim, character: number): RunningLight | undefined {
+  for (const light of sim.lights) {
+    if (light.stowed && light.carriedBy === character) return light;
+  }
+  return undefined;
+}
+
+/**
+ * Puts the torch in its hand away, which puts it out, or takes the one that it has put away into its
+ * hand, dark as it is. Nothing where it has neither.
+ */
+export function swapTorch(sim: RunningSim, character: RunningCharacter): void {
+  const { id } = character;
+  const light = torchOf(sim, id) ?? stowedOf(sim, id);
+  if (!light) return;
+  const quenched = !light.stowed && light.lit;
+  light.stowed = !light.stowed;
+  if (light.stowed) goOut(light);
+  sim.events.push({
+    kind: 'swapped',
+    character: id,
+    light: sim.lights.indexOf(light),
+    stowed: light.stowed,
+    quenched,
+    at: placeOf(character),
+  });
 }
 
 /** Whom a light goes with: in whose hand it is, or on whom it burns; `null` for nobody. */

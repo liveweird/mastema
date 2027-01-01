@@ -1,4 +1,5 @@
 import type { Room } from '@mastema/contracts';
+import { inHandOf } from '@mastema/sim';
 import * as pc from 'playcanvas';
 import { createBeginning } from './begin';
 import { CLASSES } from './classes';
@@ -480,9 +481,11 @@ export async function boot(
       finds: finds.shown,
       blurred: frame.blurred,
       torches: () =>
-        duel.sim.lights.flatMap(({ carriedBy, lastCarrier, position }) => {
+        duel.sim.lights.flatMap((light) => {
+          const { carriedBy, lastCarrier, position } = light;
           if (lastCarrier === null) return [];
-          const hand = carriedBy === null ? null : hands.of(carriedBy);
+          const by = inHandOf(light);
+          const hand = by === null ? null : hands.of(by);
           return [
             {
               carriedBy,

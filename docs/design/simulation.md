@@ -84,10 +84,11 @@ A command states what one character wants.
 | `use` | A skill, or an item: a [potion](combat.md#potions) to drink, a [weapon](combat.md#weapons) to change to or from. | Asks once. |
 | `dodge` | | Asks once. |
 | `interact` | To pick up an arrow that it [can carry](combat.md#arrows) or a torch within reach, to put out a light or to light one, to open a door or to shut it. | Asks once. |
+| `swap` | To put the torch in the hand away, or to take the one put away: see [the second hand](combat.md#the-second-hand). | Asks once. |
 | `throw` | To throw the torch at the point aimed at, or straight ahead. | Asks once. |
 | `drop` | To let the torch fall. | At once. |
 
-Only the newest `use`, `dodge`, `interact` or `throw` is kept. While the character is busy it waits, for up to 12 ticks: see [combat](combat.md).
+Only the newest `use`, `dodge`, `interact`, `swap` or `throw` is kept. While the character is busy it waits, for up to 12 ticks: see [combat](combat.md).
 
 ## Events
 

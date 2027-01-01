@@ -2,7 +2,7 @@
 // where it has come to rest, and one at the free hand of the player while his next is lit. They are
 // cards as any flame is and give no light, so that the picture keeps to the light level. No engine
 // here but its colours, so that tests run it in Node.
-import { arrowFlame, arrowsIn, hasLitArrow, type Point } from '@mastema/sim';
+import { arrowFlame, arrowsIn, hasLitArrow, inHandOf, type Point } from '@mastema/sim';
 import * as pc from 'playcanvas';
 
 import { COMBAT_RULES, entry, LIGHT_SOURCES } from '../content';
@@ -56,7 +56,8 @@ export function createArrowFire(
     const { sim } = duel;
     if (!hasLitArrow(sim, character)) return false;
     for (let i = 0; i < sim.lights.length; i++) {
-      if (sim.lights[i]?.carriedBy === character) return false;
+      const light = sim.lights[i];
+      if (light && inHandOf(light) === character) return false;
     }
     return true;
   };

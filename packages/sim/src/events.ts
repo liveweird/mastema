@@ -297,6 +297,19 @@ export type SimEvent =
       readonly light: number;
       readonly at: Point;
     }
+  /**
+   * It put the torch in its hand away, or took it into its hand again. `light` is its place among the
+   * lights of the run, `stowed` whether it is put away now, and `quenched` whether that put a flame
+   * out. Nobody hears it.
+   */
+  | {
+      readonly kind: 'swapped';
+      readonly character: number;
+      readonly light: number;
+      readonly stowed: boolean;
+      readonly quenched: boolean;
+      readonly at: Point;
+    }
   /** A torch left its hand. `light` is its place among the lights of the run. */
   | {
       readonly kind: 'dropped';

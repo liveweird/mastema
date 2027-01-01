@@ -12,6 +12,7 @@
 - The picture tells nothing that the simulation keeps from the player's character. The two exceptions are of an enemy which he sees: that it has noticed him (`docs/design/senses.md`, "That he was noticed"), and that it is low on energy (`docs/design/look.md`, "Tired enemies"). Add no other without the user.
 - A run that is left stands still, and its senses with it: what would go on by the frame or a held key asks `duel.ending?.escaped`, as the rings (`render/view`), the outline and the slowed time of a placed attack and the skill row do.
 - What runs every frame allocates nothing.
+- A hand of a figure holds a torch only where `inHandOf` of the simulation says so: `carriedBy` is also that of a torch put away, which nothing draws.
 - A weapon swaps a character's skills at their places, so nothing keeps them from the load. Ask the run at each use (`input/carried.ts`), read them again on `wielded`, `restarted` and `takenUp` (`hud/state.ts`), or make at the load what every skill that he can have needs (`weaponsFor`, `weapons.ts`), as the markings do.
 
 ## Rooms, fights and dungeons

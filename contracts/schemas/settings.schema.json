@@ -85,6 +85,7 @@
           "oil",
           "weapon",
           "interact",
+          "swap",
           "drop",
           "throw",
           "restart-same",

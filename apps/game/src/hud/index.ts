@@ -13,7 +13,15 @@ import { ABOVE_THE_HEAD, type PlayerView } from '../render/view';
 import type { Restart } from '../restart';
 import { createBars, createFoeBar, type FoeBar } from './bars';
 import { createEndScreen } from './end-screen';
-import { createHudReader, ELIXIR_SLOT, keyOf, NO_ELIXIR, NO_WEAPON, WEAPON_SLOT } from './state';
+import {
+  createHudReader,
+  ELIXIR_SLOT,
+  keyOf,
+  NO_ELIXIR,
+  NO_WEAPON,
+  TORCH_SLOT,
+  WEAPON_SLOT,
+} from './state';
 
 /** The slots that are no skills: the act whose key each shows, and its name. */
 const OTHERS: Readonly<Record<string, { readonly act: string; readonly name: string }>> = {
@@ -23,6 +31,7 @@ const OTHERS: Readonly<Record<string, { readonly act: string; readonly name: str
   [ELIXIR_SLOT]: { act: 'elixir', name: NO_ELIXIR },
   [WEAPON_SLOT]: { act: 'weapon', name: NO_WEAPON },
   [OIL]: { act: 'oil', name: entry(ITEMS, OIL).name },
+  [TORCH_SLOT]: { act: 'swap', name: 'Torch' },
 };
 
 export interface HudOptions {
@@ -75,7 +84,7 @@ export function createHud(options: HudOptions): (part: number) => void {
   const bars = createBars(find('#vitals'), labels, {
     hand: keyOf(bindings, 'interact'),
     sneak: keyOf(bindings, 'sneak'),
-    drop: keyOf(bindings, 'drop'),
+    swap: keyOf(bindings, 'swap'),
   });
   const { dungeon, level } = options;
   const keys = {

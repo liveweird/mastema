@@ -4,7 +4,7 @@
 import type { Item, Skill } from '@mastema/contracts';
 
 import { fits } from '../arms';
-import { letFall, throwTorch, torchOf } from '../carried';
+import { letFall, stowedOf, throwTorch, torchOf } from '../carried';
 import { throwFlask } from '../flasks';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { endEffects, give, isTreatable } from '../effects';
@@ -23,6 +23,7 @@ import { spend } from './energy';
 import { createFall, type FallState } from './fall';
 import {
   beginDrink,
+  beginSwap,
   beginWield,
   beginWork,
   createHand,
@@ -497,12 +498,32 @@ function reach(
   else if (reason !== 'unsaid') refuse(sim, character, 'interact', reason);
 }
 
+/**
+ * Sets its hand to putting its torch away, or to taking it again, or says that it has none on it.
+ */
+function swap(
+  sim: RunningSim,
+  character: RunningCharacter,
+  rules: SimRules,
+  fighter: Fighter,
+): void {
+  const { id } = character;
+  const light = torchOf(sim, id) ?? stowedOf(sim, id);
+  if (!light) {
+    refuse(sim, character, 'swap', 'nothing');
+    return;
+  }
+  lowerGuard(fighter.guard, sim.tick, rules);
+  beginSwap(sim, character, fighter, sim.lights.indexOf(light), rules.combat.torch.swap);
+}
+
 /** Whether it is in an attack that can still be dropped. */
 const windingUp = ({ action, committed }: Fighter): boolean => action === 'attack' && !committed;
 
 /**
  * What the commands of this tick, and those still waiting, make of a living character: it lets go of
- * its torch, then a dodge, a feint, a skill, a hand's work or a throw, and its guard, in this order. A dodge goes before the guard can
+ * its torch, then a dodge, a feint, a skill, a hand's work, a swap or a throw, and its guard, in this
+ * order. A dodge goes before the guard can
  * feint, for it drops a windup, or what a hand is at, at its own price. Only a windup that was
  * running before this tick can be feinted. And a skill goes before the guard is raised.
  */
@@ -521,7 +542,7 @@ function act(
   if (intent.drops && fighter.action !== 'fall') {
     intent.drops = false;
     if (!letFall(sim, character, rules)) refuse(sim, character, 'drop', 'nothing');
-    else if (needsTorch(fighter)) release(fighter);
+    else if (needsTorch(fighter) || fighter.hand.work === 'swap') release(fighter);
   }
   if (
     intent.request === 'dodge' &&
@@ -542,6 +563,10 @@ function act(
   }
   if (intent.request === 'interact' && fighter.action === 'free' && !locked(guard, tick, rules)) {
     reach(sim, character, rules, fighter);
+    forget(intent);
+  }
+  if (intent.request === 'swap' && fighter.action === 'free' && !locked(guard, tick, rules)) {
+    swap(sim, character, rules, fighter);
     forget(intent);
   }
   if (intent.request === 'throw' && fighter.action === 'free') {

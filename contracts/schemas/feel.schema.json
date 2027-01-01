@@ -550,6 +550,7 @@
         "took",
         "drank",
         "wielded",
+        "swapped",
         "threw",
         "spilt",
         "called",
@@ -871,6 +872,14 @@
         },
         "scattered": {
           "description": "When a blow has scattered a thing that burned.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/answer"
+            }
+          ]
+        },
+        "swapped": {
+          "description": "When a character puts its torch away, or takes it again.",
           "allOf": [
             {
               "$ref": "#/definitions/answer"

@@ -110,6 +110,27 @@ describe('the lights of a room', () => {
     expect(casting()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
+  // It is out as it is put away, so its flame and embers are gone anyway; the stick would be left.
+  it('draw no stick of a torch that is put away, and draw it again in the hand', () => {
+    const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
+    const { app, duel, follow } = draw([own], []);
+    const light = app.root.findComponent('light') as pc.LightComponent;
+    const stick = light.entity.children[0] as pc.Entity;
+    const swap = (): void => {
+      duel.play([{ kind: 'swap', character: 0 }]);
+      for (let tick = 0; tick < 60; tick++) duel.tick();
+      follow(1);
+    };
+    expect(stick.enabled).toBe(true);
+
+    swap();
+    expect(duel.sim.lights[0]?.stowed).toBe(true);
+    expect(stick.enabled).toBe(false);
+
+    swap();
+    expect(stick.enabled).toBe(true);
+  });
+
   it('have a warmed one that is carried shine on who carries it, too', () => {
     const own: Light = { ...torch, mount: 'hand', carriedBy: 0 };
     const { app, warm, follow } = draw([own]);

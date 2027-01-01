@@ -198,6 +198,7 @@ export interface RunningLight extends SimLight {
   lit: boolean;
   brightness: number;
   carriedBy: number | null;
+  stowed: boolean;
   burnsOn: number | null;
   lastCarrier: number | null;
   /** Its way through the air, or `null`. */
@@ -381,6 +382,7 @@ export function createSim(options: SimOptions): Sim {
       lit,
       brightness: lit ? flickeredBrightness(source, flicker) : 0,
       carriedBy,
+      stowed: false,
       burnsOn: null,
       lastCarrier: carriedBy,
       thrown: null,

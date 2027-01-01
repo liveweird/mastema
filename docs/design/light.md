@@ -57,6 +57,7 @@ A light of a room may be carried by one of its spawns. Its place then counts for
 - **It is picked up** by its own side, in 0.6 s. The other side can only stamp it out.
 - **A goblin's is one as any.** In a dungeon one or two [begin with a torch](ai.md#torches): theirs falls, lies and sets alight as yours does.
 - **It fills the hand that the shield and the bow need.** With a torch in the hand, lit or not, there is no guard, no parry and no skill with `needsHand`: they are refused with `hands`. A brain with a shield, or with a skill that needs the hand, lets its torch fall once it fights.
+- **It is put away** with the swap of [the second hand](combat.md#the-second-hand), and that puts it out. Put away, it stays with him and is in no hand: it gives no light, no hand finds it, it holds no door, and neither a stagger nor death lets it fall. Taken again it is dark.
 - A light remembers who carried it last, so that a torch on the floor still belongs to a side.
 - The picture draws it between its places before and after the last tick, as it draws its carrier. A torch that has left the hand is drawn [lying or turning over](look.md#fire-embers-and-dust).
 

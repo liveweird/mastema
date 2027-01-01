@@ -1,6 +1,7 @@
 // What a character does with its free hand: it picks up an arrow, a torch or a find, takes a
-// treasure, lights a light and puts one out, strikes its flint, opens or shuts a door, drinks what it carries or
-// changes to a weapon of it, and leaves a run by an exit. A web across a way it cuts as it opens a
+// treasure, lights a light and puts one out, strikes its flint, opens or shuts a door, drinks what it
+// carries or changes to a weapon of it, puts its torch away or takes it again, and leaves a run by an
+// exit. A web across a way it cuts as it opens a
 // door, one over a thing it cuts too, and with a lit torch it burns either, or sets alight a thing
 // that burns, and with an arrow in his quiver lights it at a fire. docs/design/combat.md says the
 // same in words.
@@ -8,7 +9,7 @@ import type { Drink, Wield } from '@mastema/contracts';
 
 import { fits, wield } from '../arms';
 import { ignite } from '../burnables';
-import { leftBy, letDownTorches, pickUp, torchOf } from '../carried';
+import { leftBy, letDownTorches, pickUp, stowedOf, swapTorch, torchOf } from '../carried';
 import { ofCharacter, placeOf, type RunningCharacter, type SimCharacter } from '../characters';
 import { flipDoor, handleOf, inTheWay } from '../doors';
 import { letDownPools } from '../flasks';
@@ -38,8 +39,8 @@ import { inHand, isNearHand } from './reach';
  * thing (`strip`) or burn it (`burnOff`), to burn one across a way (`burn`), to set a thing that burns
  * alight (`ignite`) or to light his torch at one that does (`relightAt`), to light his next arrow at
  * a fire that stands (`lightArrow`) or at a thing that burns (`lightArrowAt`), to leave, or to drink an
- * item or change to a weapon or from it, which the hand does not find: a skill's command asks for
- * either. To cut a web across a way is to `open` it.
+ * item, to change to a weapon or from it or to put his torch away or take it again (`swap`), which
+ * the hand does not find: a command asks for each. To cut a web across a way is to `open` it.
  */
 export type Work =
   | 'none'
@@ -63,7 +64,8 @@ export type Work =
   | 'lightArrowAt'
   | 'leave'
   | 'drink'
-  | 'wield';
+  | 'wield'
+  | 'swap';
 
 /** What a hand is at. Plain data, for the hash walks it. */
 export interface HandState {
@@ -118,7 +120,8 @@ function workAt(sim: RunningSim, character: SimCharacter, light: RunningLight): 
   if (lastCarrier !== null) {
     // A torch on the floor. Its own side picks it up, and the other stamps it out.
     const own = ofCharacter(sim.characters, lastCarrier).stats.side === stats.side;
-    if (own) return torch ? 'none' : 'torch';
+    // One torch each: one that is put away is still his.
+    if (own) return torch || stowedOf(sim, id) ? 'none' : 'torch';
     return lit ? 'quench' : 'none';
   }
   if (!lit) return holdsFlame(sim, id) && source.kindle ? 'kindle' : 'none';
@@ -468,6 +471,7 @@ function costOf(
       return rules.combat.exit ?? null;
     case 'drink':
     case 'wield':
+    case 'swap':
     case 'none':
       return null;
   }
@@ -637,6 +641,17 @@ export function beginWield(
   begin(sim, character, fighter, { work: 'wield', thing: item }, { seconds, noise: NO_NOISE });
 }
 
+/** Sets its hand to putting away, or taking again, the torch at this place among the lights. */
+export function beginSwap(
+  sim: RunningSim,
+  character: SimCharacter,
+  fighter: Fighter,
+  light: number,
+  { seconds }: { readonly seconds: number },
+): void {
+  begin(sim, character, fighter, { work: 'swap', thing: light }, { seconds, noise: NO_NOISE });
+}
+
 const picksUp = (work: Work): boolean =>
   work === 'arrow' || work === 'torch' || work === 'treasure' || work === 'find';
 
@@ -663,8 +678,8 @@ export function pickingUp(sim: Sim, character: number): string | null {
 }
 
 /**
- * Whether it leaves a light, a door, a way out, a drink or a change of weapon alone after all, for it
- * wants to walk or to guard. To pick something up takes so short a time that nothing but a dodge
+ * Whether it leaves a light, a door, a way out, a drink, a change of weapon or its torch alone after
+ * all, for it wants to walk or to guard anew. To pick something up takes so short a time that nothing but a dodge
  * breaks it off.
  */
 export function leavesOff({ action, hand, held }: Fighter, { intent }: SimCharacter): boolean {
@@ -930,6 +945,9 @@ function strikeLight(sim: RunningSim, character: RunningCharacter, hand: HandSta
   setLit(sim, character, light, true, hand.noise);
 }
 
+/** Whether a work is at what he alone has, which no other hand can be at. */
+const isHisOwn = (work: Work): boolean => work === 'swap' || listOf(work) === 'items';
+
 /** Does what a hand was at. Meanwhile it may have come to nothing. */
 function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): void {
   const { work, thing, noise } = hand;
@@ -959,6 +977,10 @@ function finish(sim: RunningSim, character: RunningCharacter, hand: HandState): 
   }
   if (work === 'wield') {
     if (sim.rules) wield(sim, character, itemAt(sim.rules, thing));
+    return;
+  }
+  if (work === 'swap') {
+    swapTorch(sim, character);
     return;
   }
   if (strikes(work)) {
@@ -1087,8 +1109,8 @@ export function finishWork(sim: RunningSim): void {
   for (const character of sim.characters) {
     const fighter = ofCharacter(sim.combat, character.id);
     if (character.dead || !isDone(fighter, sim.tick)) continue;
-    // What he drinks or changes to is his own: no other hand can be at it.
-    if (listOf(fighter.hand.work) === 'items') {
+    // What he drinks or changes to is his own, and so is his torch.
+    if (isHisOwn(fighter.hand.work)) {
       done.push(character);
       continue;
     }

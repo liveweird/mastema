@@ -26,6 +26,7 @@ const KIND = {
   interact: 8,
   drop: 9,
   throw: 10,
+  swap: 11,
 } as const;
 /** Over the kind: another command of the same tick follows. */
 const MORE = 0x10;
@@ -206,6 +207,8 @@ function read(from: In, header: number, skills: readonly string[]): Command {
       return { kind: 'drop', character };
     case KIND.throw:
       return { kind: 'throw', character };
+    case KIND.swap:
+      return { kind: 'swap', character };
     default:
       throw new CommandsError(`There is no command of kind ${String(kind)}`);
   }

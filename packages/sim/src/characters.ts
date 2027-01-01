@@ -42,7 +42,7 @@ export interface Intent {
   /** Whether it wants its guard up. */
   guard: boolean;
   /** What is asked for and not yet begun: one at a time, the newest. */
-  request: 'none' | 'use' | 'dodge' | 'interact' | 'throw';
+  request: 'none' | 'use' | 'dodge' | 'interact' | 'throw' | 'swap';
   /** The skill asked for, when `request` is `use`. */
   skill: string;
   /** The tick on which it was asked for. */

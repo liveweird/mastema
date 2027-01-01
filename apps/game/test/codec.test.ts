@@ -27,7 +27,13 @@ const command: fc.Arbitrary<Command> = fc.oneof(
   plain({ kind: fc.constant('guard' as const), character, up: fc.boolean() }),
   plain({ kind: fc.constant('use' as const), character, skill }),
   plain({
-    kind: fc.constantFrom('dodge' as const, 'interact' as const, 'drop' as const, 'throw' as const),
+    kind: fc.constantFrom(
+      'dodge' as const,
+      'interact' as const,
+      'swap' as const,
+      'drop' as const,
+      'throw' as const,
+    ),
     character,
   }),
 );
@@ -99,6 +105,19 @@ describe('the commands as text', () => {
   it('keeps what a plain text would lose', () => {
     expect(decodeCommands(encodeCommands(SAMPLE))).toStrictEqual(SAMPLE);
     expect(decodeCommands(encodeCommands([]))).toStrictEqual([]);
+  });
+
+  // A swap is kind 11: what a file of before holds, it reads as before.
+  it('writes a swap in a byte of its own kind, and reads a drop as it did', () => {
+    const commands: Given[] = [
+      { tick: 1, given: [{ kind: 'drop', character: 0 }] },
+      { tick: 2, given: [{ kind: 'swap', character: 0 }] },
+    ];
+
+    const text = encodeCommands(commands);
+
+    expect(Array.from(atob(text), (letter) => letter.charCodeAt(0))).toEqual([0, 2, 1, 9, 1, 11]);
+    expect(decodeCommands(text)).toStrictEqual(commands);
   });
 
   it('takes 18 bytes for a tick with one aim', () => {

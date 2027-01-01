@@ -78,6 +78,11 @@ describe('the flame at his hand', () => {
     Object.assign(duel.sim.lights[0] ?? {}, { carriedBy: HUNTER });
 
     expect(frame()).toEqual([]);
+
+    // Put away, it is his and is in no hand.
+    Object.assign(duel.sim.lights[0] ?? {}, { stowed: true });
+
+    expect(frame()).toHaveLength(1);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   type DoorState,
   flaskOf,
   type FlaskState,
+  inHandOf,
   type Sim,
   type SimLight,
   TICKS_PER_SECOND,
@@ -544,6 +545,8 @@ function addLight(
       const cast = forced.cast === index;
       copyLight(now, light, drawn, cast ? 1 : shadow, drawnShare);
       carried = now.carriedBy !== null;
+      // A torch that is put away is not drawn: it is out, and so has no flame and no embers either.
+      if (look.pivot !== null && body.enabled === now.stowed) body.enabled = !now.stowed;
       // One that is made to cast shines on all, or the shadow of who carries it would be left out.
       const layers = goesWith(now) && !cast ? CARRIED_LAYERS : LIT_LAYERS;
       // Only when they change, for the engine sorts its casters anew.
@@ -718,7 +721,8 @@ export function buildLights(
       const light = lights[index];
       if (!light) continue;
       duel.lightBetween(index, part, at);
-      const hand = light.carriedBy === null ? null : hands.of(light.carriedBy);
+      const by = inHandOf(light);
+      const hand = by === null ? null : hands.of(by);
       all[index]?.follow(light, at, hand, moment, budget.strengthOf(index), views, forced);
       if (views.specks && all[index]?.drawn()) {
         flint.add(views.specks, index, hand ?? at, tick, part);

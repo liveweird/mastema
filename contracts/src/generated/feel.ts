@@ -492,6 +492,10 @@ export interface Feel {
      */
     scattered: Answer;
     /**
+     * When a character puts its torch away, or takes it again.
+     */
+    swapped: Answer;
+    /**
      * When a flask of oil leaves a hand.
      */
     threw: Answer;

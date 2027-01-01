@@ -77,11 +77,16 @@ export const NO_ELIXIR = 'Elixir';
 /** The same of the weapon that he carries. */
 export const WEAPON_SLOT = 'weapon';
 export const NO_WEAPON = 'Weapon';
+/** The slot of his torch, which the swap key takes and puts away. */
+export const TORCH_SLOT = 'torch';
+
+/** Where his torch is: in his hand lit or dark, put away, or no longer on him. */
+export type TorchShows = 'lit' | 'dark' | 'away' | 'gone';
 
 export interface SlotView {
   /**
-   * The id of a skill or of the potion, one of `DEFENCES`, `ELIXIR_SLOT` or `WEAPON_SLOT`. That of a
-   * skill changes with the weapon in his hand.
+   * The id of a skill or of the potion, one of `DEFENCES`, `ELIXIR_SLOT`, `WEAPON_SLOT` or
+   * `TORCH_SLOT`. That of a skill changes with the weapon in his hand.
    */
   skill: string;
   /** What it is called now, for a slot whose name changes; else `null`. */
@@ -108,6 +113,8 @@ export interface SlotView {
   refused: boolean;
   /** Whether asking now would get nothing: it would be refused, or the player is dead. */
   unusable: boolean;
+  /** Of the slot of the torch, where that is; `null` for every other, and once he is done. */
+  torch: TorchShows | null;
 }
 
 export interface FoeView {
@@ -182,6 +189,7 @@ const NOTICES: ReadonlyMap<string, string> = new Map([
   ['interact', 'Nothing here'],
   ['drop', 'No torch in hand'],
   ['throw', 'No torch in hand'],
+  ['swap', 'No torch with you'],
   [OIL, 'No flask of oil'],
 ]);
 
@@ -199,8 +207,13 @@ const REASONS: ReadonlyMap<string, string> = new Map([
 /** Why his leaving or the striking of his flint was broken off: a blow, or what he did himself. */
 const STRUCK = 'A blow stopped you';
 const STAYED = 'You broke off';
-/** What the bar says while he strikes his flint, leaves, drinks or changes his weapon. */
+/**
+ * What the bar says while he strikes his flint, leaves, drinks, changes his weapon, or takes his torch
+ * or puts it away.
+ */
 const STRIKING = 'Striking a light';
+const TAKING = 'Taking the torch';
+const PUTTING_AWAY = 'Putting the torch away';
 const LEAVING = 'Leaving';
 const DRINKING = 'Drinking';
 const CHANGING = 'Changing weapon';
@@ -262,6 +275,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'none':
     case 'drink':
     case 'wield':
+    case 'swap':
       return null;
     case 'arrow':
       return id === undefined ? null : pickUpWords(entry(AMMUNITION, id).name);
@@ -278,7 +292,7 @@ export function promptFor(work: Work, of: string | number | undefined): string |
     case 'lightArrowAt':
       return 'Light an arrow';
     case 'flintTorch':
-      return 'Light your torch with your flint';
+      return 'Light your dark torch with your flint';
     case 'open':
       return of === 'web' ? CUT_WEB : 'Open the door';
     case 'strip':
@@ -299,8 +313,12 @@ export function promptFor(work: Work, of: string | number | undefined): string |
   }
 }
 
-/** The slot that shows what was asked for: an elixir and a weapon have the one of their kind. */
+/**
+ * The slot that shows what was asked for: an elixir and a weapon have the one of their kind, and the
+ * swap that of the torch.
+ */
 function slotFor(asked: string): string {
+  if (asked === 'swap') return TORCH_SLOT;
   if (!Object.hasOwn(ITEMS, asked)) return asked;
   const { slot } = entry(ITEMS, asked);
   if (slot === 'elixir') return ELIXIR_SLOT;
@@ -348,8 +366,13 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
     inUse: false,
     refused: false,
     unusable: false,
+    torch: null,
   });
   if (!who) return [];
+  // Only for one who begins with a torch, in his hand or since let fall: elsewhere it is never his.
+  const bears = sim.lights.some(
+    ({ carriedBy, lastCarrier }) => carriedBy === player || lastCarrier === player,
+  );
   // No slot for one whom no weapon fits: it would say 0 for ever.
   const armed = weaponsFor(who.skills.map(({ id }) => id)).length > 0;
   return [
@@ -360,6 +383,7 @@ function slotsOf(sim: Sim, player: number): SlotView[] {
     // Only where there is a flask to be found: elsewhere it would say 0 for ever.
     ...(poolsOf(sim).length > 0 ? [slot(OIL, 'violet', itemPicture(OIL))] : []),
     ...(armed ? [slot(WEAPON_SLOT, 'blue', itemPicture('weapon-none'))] : []),
+    ...(bears ? [slot(TORCH_SLOT, 'blue', itemPicture('torch'))] : []),
   ];
 }
 
@@ -567,12 +591,38 @@ export function createHudReader(
     return seconds ? Math.min(1, ticks / (seconds * TICKS_PER_SECOND)) : 0;
   };
 
+  /** Where his torch is, in a run in which he has one. */
+  const torchShows = (sim: Sim): TorchShows => {
+    // A loop, for this runs on every frame.
+    for (let i = 0; i < sim.lights.length; i++) {
+      const light = sim.lights[i];
+      if (light?.carriedBy !== player) continue;
+      if (light.stowed) return 'away';
+      return light.lit ? 'lit' : 'dark';
+    }
+    return 'gone';
+  };
+
+  /** The slot of the torch: in use while it is in his hand, and dark once it lies elsewhere. */
+  const readTorch = (sim: Sim, slot: SlotView, done: boolean): void => {
+    const shows = done ? null : torchShows(sim);
+    slot.torch = shows;
+    slot.inUse = shows === 'lit' || shows === 'dark';
+    slot.unusable = done || shows === 'gone';
+  };
+
   const readSlots = (sim: Sim): void => {
     for (let i = 0; i < view.slots.length; i++) {
       const slot = view.slots[i];
       if (!slot) continue;
       // The dead and one who is out are refused nothing and do nothing: there is no reason to give.
       const done = sim.characters[player]?.dead === true || duel.ending?.escaped === true;
+      const at = refusedAt.get(slot.skill);
+      slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
+      if (slot.skill === TORCH_SLOT) {
+        readTorch(sim, slot, done);
+        continue;
+      }
       slot.refusal = done ? null : refusalFor(sim, slot.skill);
       slot.unusable = done || slot.refusal !== null;
       slot.cooldown = cooldownOf(sim, player, slot.skill);
@@ -581,8 +631,6 @@ export function createHudReader(
       const costs = slot.skill === 'dodge' && !done && slot.refusal === null;
       slot.cost = costs ? (sim.characters[player]?.stats.dodge.energy ?? null) : null;
       slot.inUse = !done && inUse(sim, slot.skill);
-      const at = refusedAt.get(slot.skill);
-      slot.refused = at !== undefined && sim.tick - at < FLASH_TICKS;
     }
   };
 
@@ -590,6 +638,7 @@ export function createHudReader(
   let attack: Attack | undefined;
   /** What the bar says of the work that his hand is at, where it takes a while. */
   const barOf = (sim: Sim): string | null => {
+    if (busyWith(sim, 'swap')) return torchShows(sim) === 'away' ? TAKING : PUTTING_AWAY;
     if (busyWith(sim, 'flint') || busyWith(sim, 'flintTorch')) return STRIKING;
     if (busyWith(sim, 'leave')) return LEAVING;
     if (busyWith(sim, 'drink')) return DRINKING;

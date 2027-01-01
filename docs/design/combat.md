@@ -204,6 +204,16 @@ So a shot that has a mark is sloped down to him also when it is aimed past him, 
 - A torch that another lets go of is not there for a hand until the next tick, so that it does not matter who is listed first.
 - `handOf` says what the hand would do now, and `workOf` what it is at, for the picture.
 
+### The second hand
+
+The hand of the shield and the bow, and of the Rogue's second dagger, holds one of two things: the usual one, which is the shield, the bow or that dagger, or the torch. `swap` changes between them: one wish for both ways. It is for one who has a torch, in the hand or put away, and each has one at most. No brain does it.
+
+- **It is work of [the free hand](#the-free-hand),** by the rules of [drinking](#potions): he stands still, makes no noise and lowers his guard, and a dodge, a stagger or a new wish to walk or to guard ends it with nothing changed. It takes `torch.swap` of `content/combat/rules.json`, 0.5 s, and he is free at once. One who already walks as he presses stands for that long and walks on. Asked in the middle of an action it [waits](#asking-too-early).
+- **A torch that is put away goes out** on the tick on which the work ends. So it has to be [lit again](light.md#lighting-and-putting-out), at a fire or by the [flint](light.md#the-flint). A lit arrow stays lit.
+- **It is not in the hand** ([light](light.md#carried-lights)): he guards, parries and uses every skill that needs the hand, he sets nothing alight with it, and `drop` and `throw` are refused as `nothing`.
+- The event is `swapped`, with whether he put it away and whether that put it out. `torchOf` says what is in the hand.
+- **One torch each.** A torch from the floor is picked up into the hand, and by one who has put his own away it is not: for him it is not there.
+
 ### Treasure
 
 A room's `treasures` are places, and may be left out. One who stands before one takes it: that is picking up, 0.6 s and silent. It is then gone for everyone, `sim.treasures` keeps who took it, and the event is `took` with `treasure`, which the player [hears](feel.md#the-table) when it is his. It has no weight and buys nothing. It states a [worth](../glossary.md), which is higher behind a harder guard ([ADR 0010](../adr/0010-the-generator.md#treasure)): the line of the hand names it, and the end screen and the list of runs say how many were taken and what they are worth together. While he plays no sum shows.
@@ -414,7 +424,7 @@ A skill, a dodge or a hand's work is refused, and said to be, for one of these r
 | `held` | A dodge, while an effect forbids it. |
 | `supplies` | A bandage, a shot or an item, and no bandage, no arrow of its kind or none of the item is left, or the weapon is not carried. |
 | `unhurt` | A bandage, and nothing lies on him that it would treat; or a healing potion, and he is in full health. So none is wasted. |
-| `nothing` | A hand's work with nothing to do within reach, or a torch to drop or throw and none in the hand. |
+| `nothing` | A hand's work with nothing to do within reach, a torch to drop or throw and none in the hand, or a swap with no torch in the hand or put away. |
 | `full` | A hand's work with nothing to do but a find that he has no room for. |
 | `blocked` | A door does not shut: something is in the way. |
 | `hands` | The guard, or a skill that needs the hand (`needsHand`), with a torch in that hand. |

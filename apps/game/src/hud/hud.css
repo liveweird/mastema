@@ -302,7 +302,8 @@
     [data-skill='healing-potion'],
     [data-skill='elixir'],
     [data-skill='oil-flask'],
-    [data-skill='weapon']
+    [data-skill='weapon'],
+    [data-skill='torch']
   ) {
   position: absolute;
   bottom: 0;
@@ -315,9 +316,22 @@
 #vitals .skill[data-skill='oil-flask'] {
   left: calc(100% + 21.6cqh);
 }
-#vitals .skill[data-skill='weapon'] {
+#vitals .skill:is([data-skill='weapon'], [data-skill='torch']) {
   right: calc(100% + 1.4cqh);
   left: auto;
+}
+/* Beyond the weapon, where he has a slot of one. */
+#vitals .skill[data-skill='weapon'] ~ .skill[data-skill='torch'] {
+  right: calc(100% + 11.5cqh);
+}
+/* A dark torch says on two lines what lights it, in a small picture too. It stands on its key and
+   grows upwards, so a long key, on a third line, covers none of it. A line of whole pixels, or two of
+   them come to one more than their box. */
+#vitals .skill[data-skill='torch'] small:not(:empty) {
+  top: auto;
+  bottom: 8cqh;
+  line-height: round(up, 2.3cqh, 1px);
+  white-space: pre-line;
 }
 
 /* Lines over the picture: dark glass between two ruby ends. From the rose up: the chips, the bar of
