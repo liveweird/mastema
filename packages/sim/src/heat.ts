@@ -220,8 +220,10 @@ export function kindleAsItLies(sim: RunningSim, thing: number): void {
     const apart = reachOfFlame(sim, burnables, thing, position, fire.landed, false, lies);
     offer(apart, position, lastCarrier);
   }
+  // An arrow counts only where no torch does.
+  const byArrows = lying.apart === Infinity;
   const { near } = fire.arrow;
-  for (let place = 0; lying.apart === Infinity && place < arrows.length; place += 1) {
+  for (let place = 0; byArrows && place < arrows.length; place += 1) {
     const arrow = arrows[place];
     const left = arrowFlame(sim, place);
     // One in the air burns until it comes to rest, and lights what it lands by then.

@@ -225,8 +225,8 @@ export function letDownPools(sim: RunningSim): void {
 type Writable<T> = { -readonly [Key in keyof T]: T[Key] };
 
 /**
- * Writes into the things that a brain knows where the pools of oil lie now, and whether each is there
- * to burn. It knows them as it knows the walls.
+ * Writes into the things that a brain knows where the pools of oil lie now, and whether each burns:
+ * no other is anything to it. It knows where they lie as it knows the walls.
  */
 export function placePools({ burnables }: RunningSim, kindling: readonly Kindling[]): void {
   if (!burnables || burnables.loose.length === 0) return;
@@ -241,7 +241,7 @@ export function placePools({ burnables }: RunningSim, kindling: readonly Kindlin
     out.y = flame?.y ?? out.y;
     out.z = flame?.z ?? out.z;
     out.foot = burnables.places[thing]?.position.y ?? 0;
-    out.there = stage === 'whole' || stage === 'burning';
+    out.there = stage === 'burning';
   }
 }
 

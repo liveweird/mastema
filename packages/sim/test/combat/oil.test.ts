@@ -11,16 +11,29 @@ import {
   describeSenses,
   doorOf,
   flaskOf,
+  handOf,
   hashSim,
+  hasLitArrow,
   replay,
   type Sim,
   step,
+  webOf,
 } from '../../src';
+import { layPool, spill as lay } from '../../src/burnables';
 import type { RunningSim } from '../../src/sim';
 import { FakeWorld } from '../../src/testing/fake-world';
 import type { Box } from '../../src/world-query';
-import { between, RUNS } from '../fixtures';
-import { bowman, DRAW, light, range, ARCHERY_BY_FIRE, AWAY } from '../projectiles/lit';
+import { between, RUNS, source } from '../fixtures';
+import {
+  ARCHERY_BY_FIRE,
+  AWAY,
+  bowman,
+  DRAW,
+  light,
+  LIGHTING,
+  range,
+  type Range,
+} from '../projectiles/lit';
 import { SHOT } from '../projectiles/fixtures';
 import { hashByBytes } from '../reference/hash-by-bytes';
 import { block } from '../walks';
@@ -33,10 +46,10 @@ import {
   FLOOR,
   kindle,
   pyre,
+  scene as fireScene,
   scorched,
   SNUFF,
   stageOf,
-  taken,
 } from './fire';
 import {
   aim,
@@ -194,6 +207,27 @@ describe('a flask of oil that is thrown', () => {
     expect(flasksOf(commanded)).toBe(1);
   });
 
+  it('waits for an action to end, if that is soon, as a drink does', () => {
+    // A Cleave is 57 ticks, and what is asked waits for 12 at most.
+    for (const [after, thrown] of [
+      [50, true],
+      [20, false],
+    ] as const) {
+      const sim = oiled([thrower(), FAR]);
+      run(sim, after, use(0, CLEAVE));
+
+      const events = run(sim, 1, toss());
+
+      expect(ofKind(events, 'threw')).toEqual([]);
+      expect(flasksOf(sim)).toBe(1);
+      const later = run(sim, 40);
+      expect(ofKind(later, 'threw').length, `asked after ${String(after)} ticks`).toBe(
+        thrown ? 1 : 0,
+      );
+      expect(ofKind([...events, ...later], 'refused')).toEqual([]);
+    }
+  });
+
   it('leaves the torch in the hand, and lowers the guard', () => {
     const sim = oiled([thrower(), FAR], { torches: ['lit'] });
     run(sim, 2, toss());
@@ -285,13 +319,88 @@ describe('dark oil', () => {
     expect((sim as RunningSim).burnables?.by[0]).toBe(1);
   });
 
-  it('is not set alight by one torch that lies 1.1 m off, or one that is carried past', () => {
-    const sim = oiled([thrower(), { x: 5, z: 3 }, FAR], { torches: [null, 'lit'] });
+  it('is not set alight by a torch that lay 1.1 m off as it landed', () => {
+    const sim = oiled([thrower(), { z: 3 }, FAR], { torches: [null, 'lit'] });
+    run(sim, LANDS, aim(1, 6.1, 0), toTorch(1));
+    expect(sim.lights[0]?.position.x).toBeCloseTo(6.1);
+
     spill(sim, 5);
+
+    expect(stageOf(sim)).toBe('whole');
+  });
+
+  it('is not set alight by a torch in a hand, beside where it lands or carried past', () => {
+    // Held so low that it is at the height of the oil: only that it is held keeps it off.
+    const stats = { ...GOBLIN, carry: { forward: 0.2, left: 0.2, height: 0.2 } };
+    const sim = oiled([thrower(), { stats, x: 5, z: 0.9 }, FAR], { torches: [null, 'lit'] });
+    spill(sim, 5);
+    expect(sim.lights[0]?.position.y).toBeCloseTo(0.2);
+    expect(stageOf(sim)).toBe('whole');
 
     run(sim, 300, move(1, 0, -1));
 
+    expect(sim.characters[1]?.position.z).toBeLessThan(-1);
     expect(stageOf(sim)).toBe('whole');
+  });
+
+  it.each([
+    [5.9, 5.5, 2],
+    [5.5, 5.9, 1],
+  ])(
+    'is the doing of whoever had the nearer of two torches that lie there (%d and %d)',
+    (first, second, by) => {
+      const sim = oiled([thrower(), { z: 3 }, { z: -3 }], { torches: [null, 'lit', 'lit'] });
+      run(sim, LANDS, aim(1, first, 0), toTorch(1), aim(2, second, 0), toTorch(2));
+
+      spill(sim, 5);
+
+      expect((sim as RunningSim).burnables?.by[0]).toBe(by);
+    },
+  );
+
+  /** A range with a pool, and with burning arrows laid by hand: each where, and whose. */
+  function littered(
+    arrows: readonly (readonly [x: number, by: number])[],
+    options: Range = {},
+  ): Sim {
+    // The two after him are there for an arrow to be theirs.
+    const others = [AWAY, { ...AWAY, x: -27 }];
+    const sim = range([bowman(0, 0, { carries: flasks(1) }), ...others], {
+      rules: { ...ARCHERY_BY_FIRE, items: OILED.items ?? {} },
+      burnables: [pool()],
+      ...options,
+    });
+    const { arrows: all, flames, tick } = sim as RunningSim;
+    arrows.forEach(([x, by], place) => {
+      Object.assign(all[place] ?? {}, { state: 'broken', position: { x, y: 0, z: 0 } });
+      Object.assign(flames?.arrows.until ?? [], { [place]: tick + 300 });
+      Object.assign(flames?.arrows.by ?? [], { [place]: by });
+    });
+    return sim;
+  }
+
+  it.each([
+    { first: [9, 1], second: [8.5, 2] },
+    { first: [8.5, 2], second: [9, 1] },
+  ] as const)(
+    'is the doing of the archer of the nearer of two arrows, whichever is listed first',
+    ({ first, second }) => {
+      const sim = littered([first, second]);
+
+      run(sim, LANDS, ...tossAt(8));
+
+      expect((sim as RunningSim).burnables?.by[0]).toBe(2);
+    },
+  );
+
+  it('is lit by a torch that lies there before an arrow that is nearer', () => {
+    const torch = { source: source(), position: { x: 8.9, y: 0.3, z: 0 }, lit: true };
+    const sim = littered([[8.2, 2]], { lights: [torch] });
+    Object.assign(sim.lights[0] ?? {}, { lastCarrier: 1 });
+
+    run(sim, LANDS, ...tossAt(8));
+
+    expect((sim as RunningSim).burnables?.by[0]).toBe(1);
   });
 
   it('is set alight by a burning arrow that is loosed at it from 8 m', () => {
@@ -346,6 +455,23 @@ describe('dark oil', () => {
     }
   });
 
+  it.each([
+    [6.4, 'burning'],
+    [6.6, 'whole'],
+  ] as const)('%d m along is set alight by a burning pool at 5 m, or not: %s', (x, stage) => {
+    // The first throws with his torch lit, and the second with a dark hand.
+    const sim = oiled([thrower(), thrower(1, { z: 3 }), FAR], { torches: ['lit'] });
+    run(sim, LANDS, ...tossAt(5), ...tossAt(x, 0, 1));
+    const dark = [0, 1].find((place) => thing(sim, place).stage === 'whole');
+    expect(dark).toBeDefined();
+
+    to(sim, LANDS + OIL_WARMS - 1);
+    expect(stageOf(sim, dark)).toBe('whole');
+    step(sim);
+
+    expect(stageOf(sim, dark)).toBe(stage);
+  });
+
   it('is set alight by a pyre', () => {
     const sim = spill(oiled([thrower(), FAR], { lights: [pyre(6)] }), 5);
 
@@ -397,9 +523,52 @@ describe('oil that burns', () => {
       const events = run(sim, 60);
 
       expect(scorched(events).length > 0, `at ${String(off)} m`).toBe(hit);
-      expect(taken(events, 'burning', 1).length > 0).toBe(false);
-      expect(ofKind(events, 'afflicted').some(({ effect }) => effect === 'burning')).toBe(hit);
+      // A flask breaks after the fires of its tick have scorched, so he is in the flames from the tick
+      // after, and catches 0.5 s, 30 ticks, later.
+      const caught = ofKind(events, 'afflicted').filter(({ effect }) => effect === 'burning');
+      expect(caught.map(({ tick }) => tick)).toEqual(hit ? [LANDS + 31] : []);
     }
+  });
+
+  it('is where an archer lights his next arrow', () => {
+    const sim = range([bowman(0), AWAY], { burnables: [pool()] });
+    lay(sim as RunningSim, 0, { x: 1, y: 0, z: 0 });
+    kindle(sim);
+    // Nothing is offered at a thing on the tick on which it catches.
+    run(sim, 2);
+    expect(handOf(sim, 0)).toEqual({ work: 'lightArrowAt', thing: 0 });
+
+    run(sim, LIGHTING + 1, interact(0));
+
+    expect(hasLitArrow(sim, 0)).toBe(true);
+  });
+
+  it('is where a dark torch is lit', () => {
+    const sim = fireScene([{}, FAR], { burnables: [pool()], torches: ['unlit'] });
+    lay(sim as RunningSim, 0, { x: 1, y: 0, z: 0 });
+    kindle(sim);
+    // Nothing is offered at a thing on the tick on which it catches.
+    run(sim, 2);
+    expect(handOf(sim, 0)).toEqual({ work: 'relightAt', thing: 0 });
+
+    run(sim, 90, interact(0));
+
+    expect(sim.lights[0]).toMatchObject({ lit: true, carriedBy: 0 });
+  });
+
+  it('leaves a web over a thing right above it whole', () => {
+    const made = oilSetup([thrower(), FAR], { torches: ['lit'] });
+    const sim = createSim({
+      ...made,
+      treasures: [{ position: { x: 5, y: 0, z: 0 }, worth: 250 }],
+      webs: [{ over: 'treasure', thing: 0 }],
+      world: new FakeWorld(made.boxes),
+    });
+
+    run(sim, LANDS + BURNS_FOR, ...tossAt(5));
+
+    expect(stageOf(sim)).toBe('burnt');
+    expect(webOf(sim, 0)).toMatchObject({ whole: true, burned: false });
   });
 
   it('burns the thrower too', () => {
@@ -569,13 +738,14 @@ describe('a pool and a door', () => {
     const sim = oiled([thrower(), { x: 3.8, z: 0 }, FAR], { doorways: [low] });
     spill(sim, 5);
     // Laid on the door by hand: no throw from this floor gets there.
-    const burnables = (sim as RunningSim).burnables;
-    Object.assign(burnables?.places[0]?.position ?? {}, { x: 5, y: 1.2, z: 0 });
+    const burnables = (sim as RunningSim).burnables ?? expect.fail();
+    layPool(burnables, 0, { x: 5, y: 1.2, z: 0 });
+    expect(thing(sim).flame.y).toBeCloseTo(2.3);
 
     run(sim, 60, aim(1, 5, 0), interact(1));
 
     expect(doorOf(sim, 0)?.shut).toBe(false);
-    expect(burnables?.places[0]?.position.y).toBeCloseTo(0);
+    expect(burnables.places[0]?.position.y).toBeCloseTo(0);
     expect(thing(sim).flame.y).toBeCloseTo(1.1);
   });
 
@@ -729,9 +899,14 @@ describe('a run with a flask', () => {
   });
 
   it('tells apart by its hash where a pool lies', () => {
-    const hashes = [4, 5].map((x) => hashSim(spill(oiled([thrower(), FAR]), x)));
+    const [one, other] = [4, 4].map((x) => spill(oiled([thrower(), FAR]), x));
+    if (!one || !other) throw new Error('There are two runs');
+    expect(hashSim(other)).toBe(hashSim(one));
 
-    expect(hashes[0]).not.toBe(hashes[1]);
+    // Moved by hand, and nothing else with it: not the throw, and not a stage or a fuel.
+    Object.assign((other as RunningSim).burnables?.places[0]?.position ?? {}, { x: 4.5 });
+
+    expect(hashSim(other)).not.toBe(hashSim(one));
   });
 
   it('lets one lie on the top of what it comes down on', () => {
