@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   # Together these are `make check`. The browser tests draw without a GPU and take the longest, so
-  # they are shared out over eight machines. Shares are equal by the count of tests, not by time, so
+  # they are shared out over nine machines. Shares are equal by the count of tests, not by time, so
   # the three files with the slowest are shared out apart from the rest, or all of those could meet
   # on one machine: more machines alone gained nothing. The thousand dungeons keep every core of one
   # busy, and the tests of the whole game another, for with the other tests they came near the limit
@@ -28,11 +28,13 @@ jobs:
           - name: dungeons
             run: make check-dungeons
           - name: slow-1
-            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=1/3"
+            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=1/4"
           - name: slow-2
-            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=2/3"
+            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=2/4"
           - name: slow-3
-            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=3/3"
+            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=3/4"
+          - name: slow-4
+            run: make e2e ARGS="e2e/built.spec.ts e2e/near.spec.ts e2e/panel.spec.ts --shard=4/4"
           - name: browser-1
             run: make e2e ARGS="--grep-invert='(built|near|panel).spec' --shard=1/5"
           - name: browser-2
